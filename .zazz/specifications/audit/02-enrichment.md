@@ -55,14 +55,15 @@ Read this specification end to end first.
 
 ### 1.b Feature / Milestone Context
 
-- [Series index](README.md) — the shared rules and "Running locally and in CI".
+- [Series index](README.md) — the shared rules, and [where OSV is used](README.md#where-osv-is-used)
+  for every ecosystem and "Running locally and in CI".
 - [SCA design](../../architecture/sca-design.md) — §Findings and graph correlation: advisory data
   establishes the match; nothing is invented.
 
 ### 1.c Prior Specifications In This Delivery Effort
 
 - [01 npm and pnpm](01-node.md) — the findings model, report, summary, exit codes, `--out` rule and
-  invariants 2 to 6, all reused.
+  invariants 2 to 7, all reused.
 
 ### 1.d Standards
 
@@ -89,7 +90,8 @@ only; it needs no key and has no cost.
 `audit` makes HTTPS `GET` requests only, to `api.osv.dev`, `services.nvd.nist.gov`, `www.cisa.gov`
 and `api.first.org`, and to no other host. A request carries only advisory or CVE identifiers (the
 KEV catalog download carries none). It never sends a package name, a version, a path, file contents
-or anything else from the target. The User-Agent is `zazzles-audit/<version>` with no user details.
+or anything else from the target. The User-Agent is `zazzles-audit/<audit_version>`
+([01 D-21](01-node.md#d-21--the-audit-version)) with no user details.
 
 ### INVARIANT 2 — `--offline` means no network
 
@@ -144,6 +146,7 @@ Code changes live under `audit/`. Documentation changes are limited to the files
 | `audit/testdata/enrich/` | New | Captured responses from each source and golden files |
 | `docs/audit/advisory-sources.md` | New | What each source adds, what is sent, rate limits, offline use; links to the NVD key setup in `docs/audit/README.md` |
 | `docs/audit/README.md`, `docs/audit/findings-schema.md` | Modified | The enrichment fields and the risk ordering |
+| `docs/audit/rules.md` | Modified | The advisory enrichment section (D-9) |
 | `.zazz/project/implementation-plan.md`, `.zazz/specifications/spec-index.md`, `.zazz/specifications/audit/README.md` | Modified | State |
 
 ### Out Of Scope
@@ -197,6 +200,15 @@ it is the reference most policies cite, and 3.1 before 4.0 because more CVEs car
 rows compare like with like. A stated precedence is easy to check; a combined number would hide
 where it came from.
 
+### D-11 — `--fail-on` uses the CVSS band
+
+**Decision.** Once an advisory has a D-3 ordering score, [01 D-10](01-node.md#d-10--exit-codes)'s
+`--fail-on` compares its CVSS band (`critical`, `high`, `medium` as `moderate`, `low`) instead of
+the tool's label. An advisory with no score keeps the tool's label, and `unknown` still meets every
+threshold. With `--offline`, the tool's label is used.
+**Why.** The report orders and groups by the CVSS band, so the CI gate must use the same severity
+the reader sees.
+
 ### D-4 — On by default, with `--offline` and `--sources`
 
 **Decision.** `run` and `ingest` enrich unless `--offline` is given. `--sources osv,nvd,kev,epss`
@@ -233,10 +245,50 @@ documentation, so each reader must be built from real responses, not from memory
 
 ### D-8 — Fill a missing fix target from OSV
 
-**Decision.** When the audit tool gave no fix version (Composer never does), the lowest OSV `fixed`
-event above the installed version for that package becomes `fix.target`, with `fix.source: "osv"`;
-the change size follows [01 D-7](01-node.md#d-7--fix-target-and-change-size-only-when-exact).
-**Why.** Zazzles Agent needs a target to plan an upgrade, and OSV states it exactly.
+**Decision.** For each advisory in a record's `fix.unresolved` (the tool gave no exact fix; Composer
+never does), the lowest OSV `fixed` event above the installed version for that package is its
+minimum, and the advisory leaves `unresolved`. The record's `fix.target` is then recomputed by
+[01 D-7](01-node.md#d-7--fix-target-and-change-size-only-when-exact): the highest minimum across
+the tool's and OSV's, with the change size by the same rule. When OSV supplied any minimum that
+raised or set the target, `fix.source` (from 01, always `"tool"` there) becomes `"osv"`. An advisory OSV gives no
+`fixed` event for stays in `unresolved`. The tool's own fields are untouched (INVARIANT 3).
+**Why.** Zazzles Agent needs a target to plan an upgrade, and OSV states it exactly. Recomputing by
+01's rule keeps one meaning for the target: the lowest version that clears every advisory with a
+known fix.
+
+### D-10 — Record the vulnerable functions an advisory names
+
+**Decision.** When an OSV record lists the affected functions or symbols for the advisory's package
+(in `affected[].ecosystem_specific` or `affected[].database_specific`, in the shape phase 1 finds),
+copy them as written into `enrichment.osv.affected_symbols`, with the field they came from. When
+the record lists none, the field is absent, never empty-as-safe. `audit` does no analysis of the
+target's code.
+**Why.** It is advisory data, cheap to keep, and it lets Code Scan's later dependency-usage output
+and Zazzles Agent ask whether the app calls the vulnerable function, not only whether it uses the
+package ([design: findings and graph correlation](../../architecture/sca-design.md#findings-and-graph-correlation)).
+
+### D-9 — Enrichment rules and setup in the user guides
+
+**Decision.** Add an advisory enrichment section to `docs/audit/rules.md` in the
+[01 D-13](01-node.md#d-13--the-rules-are-documented-for-users-what-is-recommended-and-why) form,
+"What audit does", "What we recommend" and "Why" for each rule, linking to
+`docs/audit/advisory-sources.md` for the source details:
+
+| Rule | Recommendation it gives |
+| --- | --- |
+| Four sources, identifiers only (INVARIANT 1) | Leave enrichment on; only advisory and CVE IDs leave the machine |
+| Sources stay separate (INVARIANT 3) | Read each source's severity; when they disagree, the ordering score says which one ordered the row |
+| Order by CVSS severity (D-3) | Work critical then high first, in report order; Zazzles Agent follows the same `rank` |
+| Known exploited and EPSS (D-2) | Among equal scores, fix KEV-listed flaws first and meet CISA's due date where your policy follows it |
+| A missing answer is shown (INVARIANT 4) | Treat `failed` or `not found` as unknown, not as safe; re-run with `audit enrich` |
+| Fix target from OSV (D-8) | Check `fix.source`; an OSV target comes from the advisory, not from the audit tool |
+| Offline and cache (D-4, D-5) | Use `--offline` only where the network is not allowed; re-run `audit enrich` when the cache is older than a day |
+| NVD key (INVARIANT 5, D-6) | Get a free key and set `NVD_API_KEY` in the Git-ignored `.env`; without it NVD lookups are about ten times slower. Links to the setup in `docs/audit/README.md` |
+
+The NVD key setup lives only in `docs/audit/README.md` ("Setup: NVD API key"): request the key, set
+`NVD_API_KEY` in `.env`, load `.env` into the shell, and use a secret in CI. No other page repeats it.
+**Why.** The series rule: every rule that shapes the findings is explained to users with what we
+recommend and why. One home for the key setup keeps it from drifting.
 
 ---
 
@@ -263,7 +315,8 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
 
 - **AC1 — OSV.** From captured responses, the reader records aliases, description, CWE, CVSS vector,
   affected and fixed ranges for the advisory's package, and references by type, including `FIX`
-  commits. A 404 is `not found`. Verified by `TestOSVReader`.
+  commits; a record that lists affected functions gives `affected_symbols` with its source field, and
+  one that lists none leaves it absent (D-10). A 404 is `not found`. Verified by `TestOSVReader`.
 - **AC2 — NVD.** From captured responses, the reader records each CVSS version present with base
   score, severity, vector and source, analysis status, CWE, English description, dates, and
   references with their tags. A CVE NVD does not list is `not found`; an advisory with no CVE is
@@ -305,12 +358,21 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
   by CVSS severity, the critical and high advisories with their scores and fix versions, and every
   KEV entry. Golden files for `vuln-nextjs` with captured responses:
   `vuln-nextjs.enriched.findings.json`, `.report.html`, `.summary.md`. Verified by
-  `TestEnrichedGolden` and `TestSeverityOrder`.
+  `TestEnrichedGolden` and `TestSeverityOrder`. `--fail-on high` exits 1 for an advisory the tool
+  labels `moderate` and NVD scores 7.5 (D-11), verified by `TestFailOnBand`.
 - **AC12 — Live check on a sample copy.** With `NVD_API_KEY` set in the owner's environment,
   `./bin/audit run` on a copy of `vuln-nextjs` with all four sources: every advisory has an OSV status, every advisory with a CVE has NVD, KEV and EPSS
   statuses, GHSA-f82v-jwr5-mffw shows CVE-2025-29927 with an NVD CVSS score, and the owner reviews
   the report. The request counts per source are recorded. Verified by the run log's evidence entry.
 - **AC13 — Clean and in scope.** As 01 AC13 and AC14.
+- **AC14 — Fix fill recomputes the target.** A record with one tool-fixed advisory (`>=1.2.0`) and one
+  unresolved advisory that OSV fixes at 1.4.0 gets target 1.4.0, `fix.source: "osv"`, and an empty
+  `unresolved`; an advisory OSV has no `fixed` event for stays in `unresolved`. Verified by
+  `TestFixFromOSV`.
+- **AC15 — User documentation.** `docs/audit/rules.md` has the D-9 section with the three headings
+  for each rule, and the NVD key setup appears only in `docs/audit/README.md`. Verified by the
+  enrichment rows of 01's `TestRulesDocumented` and by the verifier reading both pages against D-1
+  to D-9.
 
 ---
 
@@ -318,7 +380,8 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
 
 Reference data, captured in phase 1 and committed under `audit/testdata/enrich/`:
 
-- `osv/`: responses for the `vuln-nextjs` advisories, plus `GHSA-35jh-r3h4-6jhm` (lodash, two fixed
+- `osv/`: responses for the `vuln-nextjs` advisories, one record that lists affected functions
+  (phase 1 picks one and notes it), plus `GHSA-35jh-r3h4-6jhm` (lodash, two fixed
   ranges across packages) and one 404.
 - `nvd/`: responses for the CVEs those advisories carry, one with CVSS 3.1 and 4.0, one awaiting
   analysis, and one 404.
@@ -331,7 +394,7 @@ Every client test runs against `httptest.Server` with the base URLs injected; no
 the network. Tests: `TestOSVReader`, `TestNVDReader`, `TestKEVReader`, `TestEPSSReader`,
 `TestRequestsCarryOnlyIdentifiers`, `TestOffline`, `TestNVDPacing`, `TestRetryRule`,
 `TestNVDKeyNeverWritten`, `TestEnrichCache`, `TestEnrichmentKeepsToolFacts`, `TestFixFromOSV`,
-`TestEnrichedGolden`, `TestSeverityOrder`.
+`TestEnrichedGolden`, `TestSeverityOrder`, and the enrichment rows of 01's `TestRulesDocumented`.
 
 ---
 
@@ -369,7 +432,7 @@ key header) and `cache.go`, with `TestNVDPacing`, `TestRetryRule`, `TestNVDKeyNe
 **Phase 5: Report, summary and CLI.** Risk order, enriched rows, summary lines, `audit enrich` and
 the flags; golden files.
 
-**Phase 6: Docs**, then AC12.
+**Phase 6: Docs**, including the D-9 section of `rules.md`, then AC12.
 
 ### Skeleton: `audit/internal/model/enrichment.go`
 
@@ -407,7 +470,7 @@ the schema stays `zazzles.audit/v1`.
 
 ## 9. Definition Of Done
 
-As [01 §9](01-node.md#9-definition-of-done), with AC1–AC13 of this specification and the AC12 live
+As [01 §9](01-node.md#9-definition-of-done), with AC1–AC15 of this specification and the AC12 live
 check recorded.
 
 ---
@@ -448,7 +511,8 @@ carry only identifiers. Never print, log or write NVD_API_KEY. Unit tests never 
 Follow §5 halt conditions. Finish with the DoD and a verifier:
 
 "Verify Dependency Audit 02 in audit-mvp. Read 02-enrichment.md, 01-node.md and the run log. Run each
-AC's test or command. Read every HTTP call site and confirm INVARIANTs 1, 2 and 5. Check git diff
+AC's test or command. Read every HTTP call site and confirm INVARIANTs 1, 2 and 5. Read the
+enrichment section of docs/audit/rules.md against D-1 to D-9. Check git diff
 stage --stat against §3. Do not modify anything. Return PASS or FAIL per AC with evidence."
 
 Prepare a draft PR into stage. Do not merge.
@@ -475,3 +539,41 @@ answer. OQ-1 and OQ-3 are resolved.
 
 **Verification Impact.** `TestRiskOrder` becomes `TestSeverityOrder` with the D-3 precedence table;
 AC12 runs with `NVD_API_KEY` set.
+
+### 2026-11-28 — Rules in the user guide; fix fill uses 01's target rule
+
+**Source.** Deliverable Owner review of 01.
+
+**Changed Sections.** §3 In Scope, D-8, D-9 (new), AC14 and AC15 (new), §7, §8 phase 6, §9, §12.
+
+**Rationale.** 01 now explains every rule to users as what is recommended and why, and sets one fix
+target per record with `fix.unresolved`.
+
+**Summary.** An enrichment section in `docs/audit/rules.md`; the NVD key setup stays only in
+`docs/audit/README.md`, using `.env`. OSV fixes move advisories out of `unresolved`, and the target is
+recomputed by 01 D-7.
+
+**Verification Impact.** New AC14 and AC15; the verifier reads both pages.
+
+### 2026-11-28 — Affected functions from OSV
+
+**Source.** Deliverable Owner review.
+
+**Changed Sections.** D-10 (new), AC1, §7.
+
+**Rationale.** The owner wants to know, for a vulnerable library, which of its functions the app
+uses, so Zazzles Agent can choose between upgrading and replacing it. Usage analysis belongs to Code
+Scan and the Agent; the advisory's own list of vulnerable functions is data enrichment can keep now.
+
+**Summary.** `enrichment.osv.affected_symbols` records the functions an OSV record names, when it
+names any.
+
+### 2026-11-28 — `--fail-on` uses the CVSS band
+
+**Source.** Deliverable Owner review of 01.
+
+**Changed Sections.** D-11 (new).
+
+**Summary.** The CI gate compares the CVSS band where an advisory has an ordering score, else the
+tool's label; `unknown` still meets every threshold. AC11's severity-order test adds a `--fail-on`
+case where the tool says `moderate` and NVD scores 7.5, which meets `high`.

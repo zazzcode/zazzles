@@ -63,6 +63,34 @@ version `target` when known. The proposed package may be a parent. `change` is `
 `major`, `unknown` or `none`. Fix `source` is `tool`. `unresolved` lists the first identifiers
 of advisories without an exact tool target for the record.
 
+### Enrichment and ordering
+
+These fields are additive in `zazzles.audit/v1`. `advisory_details` at the top level is `enabled`
+after enrichment or `offline` when lookups were disabled. Older findings can omit it. The run
+manifest can retain `advisory_details` for an explicitly offline run.
+
+| Field | Meaning |
+| --- | --- |
+| `rank` | One-based run-wide library order. In HTML, each project and dependency scope displays its applicable rows in rank order. |
+| `ordering` | The advisory's optional CVSS `score`, `source`, and display `band`. A tool label remains available when a score is missing. |
+| `enrichment` | `aliases`, optional `osv`, `nvd`, `kev`, and `epss` records, plus `status` and optional `cve_status`. |
+| `status` | One field for each source. Values are `fetched`, `not_found`, `not_applicable`, `failed`, or `skipped`. The optional `reasons` map names a failed source or source and public identifier. |
+| `cve_status` | Per-`cve` status for `nvd`, `kev`, and `epss`. |
+| `tool_fix` | Original tool fix object when enrichment removes an unresolved advisory or changes the selected target. The enriched `fix.source` shows `tool`, `osv`, or `nvd`. |
+
+| Source fields | Meaning |
+| --- | --- |
+| OSV `id`, `affected`, `ecosystem`, `package`, `versions` | Public OSV ID and matching package entries. Each `ranges` entry has a `type`, optional `repo`, and `events` with `introduced`, `fixed`, `last_affected`, or `limit`. |
+| NVD `cve`, `url`, `analysis_status`, `published`, `last_modified`, `fixed_release` | The matched CVE, its canonical detail link, status and dates. An explicit release can carry `version` and `source_field`. |
+| `mechanism`, `affected_symbols` | Source description `text` and `source_field`, and explicitly named functions with `name`, `source_field`, and optional NVD `provider`. |
+| `cvss`, `cwe`, `references` | Score entries have `version`, `base_score` when available, `severity`, `vector`, and `source`. Reference entries contain `url` and optional `type` or `tags`. |
+| KEV `listed`, `catalog_version`, `date_added`, `due_date`, `ransomware_use`, `required_action` | Membership and catalog version, plus what CISA reported for a listed `cve`. |
+| EPSS `cve`, `score`, `percentile`, `date` | Probability and percentile on a 0–1 scale with their score date. |
+
+The tool's original severity and project counts stay in the saved findings. Reports count the
+ordering bands and `--fail-on` uses the CVSS band when a score exists. See
+[Advisory enrichment](rules.md#advisory-enrichment) for precedence and the gate semantics.
+
 ## Run manifest schema
 
 `raw/run.json` uses `zazzles.audit.run/v1`. It shares the findings metadata fields and records

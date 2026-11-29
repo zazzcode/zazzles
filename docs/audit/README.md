@@ -34,6 +34,30 @@ For JSON captured independently, supply the project and its lockfile through `--
 the files with `--npm-all`, `--npm-prod`, `--pnpm-all` or `--pnpm-prod`. Prefix a file with
 `dir=` for a nested project. Supply known historical versions with `--tool-version npm=12.2.0`.
 
+## Advisory enrichment
+
+Normal runs and external-file ingest look up advisories from OSV, NVD, KEV, and EPSS. Reports group
+findings by CVSS severity, with critical and high expanded first. See the
+[advisory sources](advisory-sources.md) for what is sent and how the saved responses are reused.
+
+```bash
+./bin/audit enrich --out ./audit-results
+./bin/audit enrich --out ./audit-results --max-age 0
+```
+
+Use `--offline` on a run to skip advisory lookups. The package manager can still contact its
+registry. For a zero-network workflow, use saved evidence with `ingest --raw` or `report`.
+
+### Setup: NVD API key
+
+1. [Request a free NVD API key](https://nvd.nist.gov/developers/request-an-api-key).
+2. Set `NVD_API_KEY` in the Git-ignored `.env` at the Zazzles checkout.
+3. Load the environment into your shell or run the command from the checkout with
+   `direnv exec . ./bin/audit run --target "$TARGET" --out ./audit-results`.
+4. In CI, set `NVD_API_KEY` from the workflow's secret store.
+
+Audit sends the key in the NVD request header. An empty value enables the keyless rate limit.
+
 ## CI and exit codes
 
 Run with `--no-input` and a threshold such as `--fail-on high` if a job should fail on high or
@@ -56,5 +80,6 @@ explain how to tell a completed report with incomplete coverage from a failed op
 |---|---|
 | [How audit works](how-it-works.md) | Discovery, tool evidence, report generation and replay |
 | [Install the audit tools](install-tools.md) | Building, supported tools, pins, lockfiles and CI setup |
+| [Advisory sources](advisory-sources.md) | Source evidence, request limits, cache and offline use |
 | [Audit rules](rules.md) | How to interpret results, limits, paths and fixes |
 | [Findings schema](findings-schema.md) | Fields and provenance for CI and Agent consumers |

@@ -345,3 +345,161 @@ Read coverage and limits before treating an empty report as evidence about the p
 ### Why
 
 The advisory result covers the dependencies and tool data available to that run.
+
+## Advisory enrichment
+
+### Four public advisory sources
+
+#### What audit does
+
+OSV resolves public advisory IDs and supplies aliases. NVD, KEV, and EPSS use the CVEs. Only
+the identifiers leave audit, and KEV is matched locally. Internal registry IDs stay in the
+tool evidence. See [Advisory sources](advisory-sources.md) and the
+[findings schema](findings-schema.md#enrichment-and-ordering).
+
+#### What we recommend
+
+Leave enrichment enabled for normal runs.
+
+#### Why
+
+The tools often provide a GitHub advisory without a CVE. OSV can connect it to the other sources
+without sending target files, package names, or versions.
+
+### Source provenance
+
+#### What audit does
+
+Keeps advisory-source evidence beside the audit tool's fields. Each source's severity, vector,
+and references appear with their provenance. The ordering score comes from one source.
+
+#### What we recommend
+
+When labels disagree, use the ordering source to understand the row's position and open the
+source details to compare their evidence.
+
+#### Why
+
+Different sources may score the same issue differently. Keeping each answer visible preserves
+the evidence behind each point of view.
+
+### CVSS ordering and the CI gate
+
+#### What audit does
+
+Uses NVD CVSS 3.1, then NVD 4.0, then an available OSV or tool score, then the tool's severity
+label. The report opens the critical and high groups first. Within a band, higher scores come
+first. KEV membership, higher EPSS, and package name break ties. A library takes its highest
+advisory and receives a `rank`. With a score, `--fail-on` compares the CVSS band, mapping medium
+to the flag's `moderate` value. Without a score or with `--offline`, it uses the tool label.
+Unknown severity meets every threshold.
+
+#### What we recommend
+
+Work critical then high findings in report order. Use the saved `rank` when scheduling fixes
+through Zazzles Agent.
+
+#### Why
+
+The report and CI use the same severity evidence. The ordering makes ties predictable without
+combining different kinds of scores.
+
+### Known exploitation and EPSS
+
+#### What audit does
+
+Shows CISA's KEV date added, due date, known ransomware use, and required action for listed CVEs.
+EPSS provides the estimated 30-day exploitation probability, percentile, and score date.
+
+#### What we recommend
+
+Among equal scores, address KEV-listed vulnerabilities first. Meet CISA's due date where your
+policy follows it.
+
+#### Why
+
+Observed exploitation helps prioritize issues with similar severity. EPSS adds a separate
+probability estimate.
+
+### Missing advisory evidence
+
+#### What audit does
+
+Records fetched, inapplicable, skipped, missing, or failed answers by source. Failures appear
+in limits and the summary. The bulk KEV lookup can establish that a CVE is unlisted.
+
+#### What we recommend
+
+Treat failed or missing answers as unknown. Use `audit enrich` after recovering service access.
+
+#### Why
+
+An unsuccessful lookup leaves the tool's vulnerability evidence in place and cannot establish
+whether a detail would have been present at the source.
+
+### Mechanisms, functions, and NVD links
+
+#### What audit does
+
+Shows the source description, the names explicitly tied to an affected package and release
+where available, and one NVD page link per known CVE. Each mechanism and symbol includes where
+the source named it.
+
+#### What we recommend
+
+Read those descriptions and named functions before inspecting dependency use. Open the CVE's NVD
+record to check its details and references.
+
+#### Why
+
+The description explains the vulnerability in the source's terms. Named APIs give you specific
+calls to inspect in the application.
+
+### Exact fixed releases
+
+#### What audit does
+
+Fills an unresolved fix from a matching OSV range with an explicit fixed release. A matching NVD
+record can supply a single exact fixed release for the affected line if OSV has none. Audit then
+recomputes the library target from the highest minimum and saves its provenance.
+
+#### What we recommend
+
+Check `fix.source` and the advisory's version evidence before planning an upgrade.
+
+#### Why
+
+A patch or affected-version bound can help explain an issue, while an exact applicable release
+is required for an actionable upgrade target.
+
+### Offline and cached results
+
+#### What audit does
+
+Reuses responses younger than 24 hours by default. `--offline` skips advisory requests.
+`audit report` redraws findings, and `audit ingest --raw` replays tool evidence without a network.
+A fresh package-manager audit has its usual registry behavior.
+
+#### What we recommend
+
+Use `--offline` when advisory network access is unavailable. Run `audit enrich` when saved
+answers are older than a day or use `--max-age 0` to fetch immediately.
+
+#### Why
+
+Caching improves repeat runs and keeps the advisory evidence beside the results.
+
+### NVD access and retries
+
+#### What audit does
+
+Paces NVD to five requests per 30 seconds without a key and 50 with one. The advisory client
+retries only transient failures and respects the service's retry delay.
+
+#### What we recommend
+
+Follow the [NVD API key setup](README.md#setup-nvd-api-key) to use the higher quota for routine runs.
+
+#### Why
+
+Keyless runs take longer when many advisories need NVD lookups. Pacing protects both quotas.

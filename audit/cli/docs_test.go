@@ -9,9 +9,11 @@ import (
 
 func TestSchemaDocumented(t *testing.T) {
 	doc := string(get(t, "../../docs/audit/findings-schema.md"))
-	for _, file := range []string{"vuln-nextjs.findings.json", "monorepo.findings.json", "mixed.findings.json", "vuln-nextjs.run.json"} {
+	files := []string{"golden/vuln-nextjs.findings.json", "golden/monorepo.findings.json", "golden/mixed.findings.json",
+		"golden/vuln-nextjs.run.json", "enrich/vuln-nextjs.enriched.findings.json"}
+	for _, file := range files {
 		var data any
-		if err := json.Unmarshal(get(t, filepath.Join("../testdata/golden", file)), &data); err != nil {
+		if err := json.Unmarshal(get(t, filepath.Join("../testdata", file)), &data); err != nil {
 			t.Fatal(err)
 		}
 		var walk func(any)
@@ -61,6 +63,29 @@ func TestRulesDocumented(t *testing.T) {
 		if !strings.Contains(root, "(audit/"+file+")") || !strings.Contains(index, "("+file+")") {
 			t.Errorf("%s is not indexed in both places", file)
 		}
+	}
+	_, enrichment, found := strings.Cut(doc, "\n## Advisory enrichment\n")
+	if !found || !strings.Contains(enrichment, "findings-schema.md") || !strings.Contains(enrichment, "advisory-sources.md") {
+		t.Error("missing documented enrichment section or guide links")
+	}
+	for _, heading := range []string{"Four public advisory sources", "Source provenance", "CVSS ordering and the CI gate",
+		"Known exploitation and EPSS", "Missing advisory evidence", "Mechanisms, functions, and NVD links",
+		"Exact fixed releases", "Offline and cached results", "NVD access and retries"} {
+		_, section, found := strings.Cut(enrichment, "\n### "+heading+"\n")
+		section, _, _ = strings.Cut(section, "\n### ")
+		if !found {
+			t.Errorf("missing enrichment rule %s", heading)
+		}
+		for _, subheading := range []string{"What audit does", "What we recommend", "Why"} {
+			if !strings.Contains(section, "\n#### "+subheading+"\n") {
+				t.Errorf("%s lacks %s", heading, subheading)
+			}
+		}
+	}
+	sources := string(get(t, "../../docs/audit/advisory-sources.md"))
+	if !strings.Contains(index, "### Setup: NVD API key") || !strings.Contains(sources, "README.md#setup-nvd-api-key") ||
+		strings.Contains(enrichment+sources, "request-an-api-key") {
+		t.Error("NVD API key setup is not consolidated in the audit README")
 	}
 	for _, version := range []string{"12.2.0", "11.25.0", "12.23.0"} {
 		if !strings.Contains(string(get(t, "../../docs/audit/install-tools.md")), version) {

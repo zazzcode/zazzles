@@ -15,10 +15,10 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/enrich"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
-	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
@@ -31,6 +31,7 @@ type manifest struct {
 	Target              string       `json:"target"`
 	TargetRevision      string       `json:"target_revision,omitempty"`
 	Mode                string       `json:"mode"`
+	AdvisoryDetails     string       `json:"advisory_details,omitempty"`
 	Scope               string       `json:"scope"`
 	FailOn              string       `json:"fail_on,omitempty"`
 	DiscoveryIncomplete bool         `json:"discovery_incomplete,omitempty"`
@@ -126,7 +127,7 @@ func digest(data []byte) string {
 func (b *bundle) normalize() model.Findings {
 	m := &b.Manifest
 	f := model.Findings{Schema: model.Schema, AuditVersion: m.AuditVersion, GeneratedAt: m.GeneratedAt, Target: m.Target,
-		TargetRevision: m.TargetRevision, Scope: m.Scope, FailOn: m.FailOn, DiscoveryIncomplete: m.DiscoveryIncomplete,
+		TargetRevision: m.TargetRevision, AdvisoryDetails: m.AdvisoryDetails, Scope: m.Scope, FailOn: m.FailOn, DiscoveryIncomplete: m.DiscoveryIncomplete,
 		Layout: m.Layout, Ecosystems: m.Ecosystems, Projects: []model.Project{}, Limits: append([]string{}, m.Limits...)}
 	for i := range m.Projects {
 		p := &m.Projects[i]
@@ -208,7 +209,7 @@ func (b bundle) parsePass(p projectRun, pass passRun) ([]model.Library, []string
 	return libraries, limits, nil
 }
 
-func (b bundle) publish(out string, findings model.Findings, replace bool) error {
+func (b bundle) publish(out string, findings model.Findings, replace bool, cache *enrich.Cache) error {
 	return publish(out, managed, replace, func(stage string) error {
 		for p, data := range b.Raw {
 			dest := filepath.Join(stage, p)
@@ -229,12 +230,7 @@ func (b bundle) publish(out string, findings model.Findings, replace bool) error
 		}); err != nil {
 			return err
 		}
-		if err := writeArtifact(filepath.Join(stage, "findings.json"), func(w io.Writer) error {
-			return report.WriteFindings(w, findings)
-		}); err != nil {
-			return err
-		}
-		return renderAt(stage, findings)
+		return writeFindingsBundle(stage, findings, cache)
 	})
 }
 

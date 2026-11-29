@@ -45,7 +45,7 @@ details show the source's explanation of the vulnerability, including the affect
 impact when stated, the functions or methods explicitly identified for the package, and a direct NVD
 detail link for each known CVE. Advisory details also show, when available, a "Known exploited" flag from KEV and the EPSS likelihood;
 these also break ties between equal scores. Results are cached in the run directory, `--offline`
-makes no request at all, and `audit enrich` refreshes an existing run.
+skips advisory lookups, and `audit enrich` refreshes an existing run.
 
 ---
 
@@ -81,7 +81,8 @@ network in unit tests" applies: every client test uses a local HTTP stub.
 ### 1.f Project Orientation
 
 As [01 §1.f](01-node.md#1f-project-orientation). The live check in AC12 calls free public services
-only and has no cost. AC12 uses the owner's configured NVD key.
+only and has no cost. Phase 1 and AC12 make live NVD requests using the owner's configured key.
+Unit tests use local stubs for all four sources.
 
 ---
 
@@ -95,10 +96,11 @@ KEV catalog download carries none). It never sends a package name, a version, a 
 or anything else from the target. The User-Agent is `zazzles-audit/<audit_version>`
 ([01 D-21](01-node.md#d-21--the-audit-version)) with no user details.
 
-### INVARIANT 2 — `--offline` means no network
+### INVARIANT 2 — `--offline` skips advisory requests
 
-With `--offline`, `audit` makes no network request of any kind, and the report and summary say that
-advisory detail was not fetched.
+With `--offline`, `audit` makes no advisory requests, and the report and summary say that advisory
+detail was not fetched. Package-manager commands used by `audit run` retain their registry
+behavior from 01. Use `audit ingest --raw` or `audit report` for zero-network replay.
 
 ### INVARIANT 3 — Sources stay separate
 
@@ -146,12 +148,14 @@ Code changes live under `audit/`. Documentation changes are limited to the files
 | `audit/internal/enrich/` (`client.go`, `osv.go`, `nvd.go`, `kev.go`, `epss.go`, `cache.go`, `enrich.go`, tests) | New | The HTTP client with pacing and retries, one reader per source, the cache, and the step that fills each advisory |
 | `audit/internal/model/` | Modified | The `enrichment` object and per-source status (§8 skeleton) |
 | `audit/internal/report/` | Modified | Enriched advisory rows, the risk ordering, the summary's known-exploited and EPSS lines |
+| `audit/internal/run/config.go` | Modified | Remove the NVD key from package-manager child environments |
 | `audit/cli/` (`enrich.go`, `run.go`, `ingest.go`, tests) | New / Modified | `audit enrich`; `--offline`, `--sources`, `--max-age` on `run`, external-file `ingest` and `enrich` |
-| `audit/testdata/enrich/` | New | Captured responses from each source and golden files |
+| `audit/testdata/enrich/`, `audit/testdata/golden/` | New / Modified | Captured responses, enriched goldens, and offline output goldens |
 | `docs/audit/advisory-sources.md` | New | What each source adds, what is sent, rate limits, offline use; links to the NVD key setup in `docs/audit/README.md` |
 | `docs/audit/README.md`, `docs/audit/findings-schema.md` | Modified | The enrichment fields and the risk ordering |
 | `docs/audit/rules.md` | Modified | The advisory enrichment section (D-9) |
 | `.zazz/project/implementation-plan.md`, `.zazz/specifications/spec-index.md`, `.zazz/specifications/audit/README.md` | Modified | State |
+| `.zazz/specifications/audit/02-enrichment.md` | Modified | Record the owner's enrichment defaults and live NVD verification requirements |
 
 ### Out Of Scope
 
@@ -223,8 +227,8 @@ the reader sees.
 `--sources osv,nvd,kev,epss` (the default is all four) chooses sources on the enriching commands.
 `audit enrich --out <dir>` enriches or refreshes an existing run and rewrites `findings.json`,
 `report.html` and `summary.md`.
-**Why.** The richer report is the point of the command, so it should not need a flag; offline use and
-air-gapped CI still work.
+**Why.** A normal run produces the richer report automatically. Air-gapped CI can replay
+saved evidence.
 
 ### D-5 — Cache in the run directory
 
@@ -337,7 +341,7 @@ when an advisory names only a package. A direct CVE link gives the reader the NV
 | A missing answer is shown (INVARIANT 4) | Treat `failed` or `not found` as unknown, not as safe; re-run with `audit enrich` |
 | Mechanism, affected functions and NVD links (D-10) | Read the source explanation and named APIs before inspecting dependency use. Open the CVE's NVD record for details. |
 | Fix target from OSV or NVD (D-8) | Check `fix.source` and the advisory's exact release evidence before planning an upgrade |
-| Offline and cache (D-4, D-5) | Use `--offline` only where the network is not allowed; re-run `audit enrich` when the cache is older than a day |
+| Offline and cache (D-4, D-5) | Use `--offline` where advisory requests are unavailable; re-run `audit enrich` when the cache is older than a day |
 | NVD key (INVARIANT 5, D-6) | Get a free key and set `NVD_API_KEY` in the Git-ignored `.env`; without it NVD lookups are about ten times slower. Links to the setup in `docs/audit/README.md` |
 
 Add "Setup: NVD API key" to `docs/audit/README.md` as the single home for these steps: request the key, set
@@ -464,8 +468,9 @@ Reference data, captured in phase 1 and committed under `audit/testdata/enrich/`
 - `epss/`: responses for the fixture CVEs, including one batch request.
 - Each capture's date and URL in the run log. These downloads are free public requests.
 
-Every client test runs against `httptest.Server` with the base URLs injected; no unit test reaches
-the network. Tests: `TestOSVReader`, `TestNVDReader`, `TestKEVReader`, `TestEPSSReader`,
+Unit tests use in-process transport stubs or local `httptest.Server` instances. The request-boundary
+test records the production URLs before routing them to its local stub. Unit tests make no live
+external requests. Tests: `TestOSVReader`, `TestNVDReader`, `TestKEVReader`, `TestEPSSReader`,
 `TestRequestsCarryOnlyIdentifiers`, `TestOffline`, `TestNVDPacing`, `TestRetryRule`,
 `TestNVDKeyNeverWritten`, `TestEnrichCache`, `TestEnrichmentKeepsToolFacts`, `TestFixFromAdvisorySources`,
 `TestEnrichedGolden`, `TestAffectedSymbolEvidence`, `TestSeverityOrder`, and the enrichment rows of 01's `TestRulesDocumented`.
@@ -491,8 +496,9 @@ func TestRequestsCarryOnlyIdentifiers(t *testing.T) {
 
 ### Prescriptive Execution Sequence
 
-**Phase 1: Captures.** Fetch the §7 responses on the owner's machine, record dates and URLs, and
-write down each source's response shape. Halt on anything §4 did not expect.
+**Phase 1: Captures.** Fetch live §7 responses on the owner's machine, including keyed requests to
+NVD. Load the ignored `.env` into the capture process environment using the documented local
+setup. Record dates, URLs and each source's response shape. Keep the key out of all evidence. Halt on anything §4 did not expect.
 
 **Phase 2: Client and cache.** `client.go` (hosts allow-list, pacing, retries, timeouts, User-Agent,
 key header) and `cache.go`, with `TestNVDPacing`, `TestRetryRule`, `TestNVDKeyNeverWritten`,
@@ -557,7 +563,9 @@ check recorded.
 
 - **OQ-1** — Resolved 2026-11-28: include KEV and EPSS as advisory details when available; CVSS
   severity is the primary measure (D-2, D-3).
-- **OQ-2** — Enrichment on by default (D-4)? Recommended: yes, with `--offline` for air-gapped use.
+- **OQ-2** — Resolved 2026-11-29: enrichment is on by default for `audit run` and external-file
+  `audit ingest --target`. `--offline` skips advisory calls. Package-manager registry requests
+  retain their 01 behavior (D-4 and INVARIANT 2).
 - **OQ-3** — Resolved 2026-11-28: the owner requests a free key at
   `https://nvd.nist.gov/developers/request-an-api-key` and sets `NVD_API_KEY` in the Git-ignored
   `.env` (listed empty in `.env.sample`) and as a CI secret. The setup steps are in
@@ -689,3 +697,20 @@ target, with separate CVE provenance.
 
 **Verification Impact.** Cover both sources, precedence, provenance, and insufficient NVD
 version evidence in the fix-fill test.
+
+### 2026-11-29 — Default enrichment and live NVD verification
+
+**Source.** Deliverable Owner steering.
+
+**Changed Sections.** §0, §1.f, INVARIANT 2, §3, D-4 and §§7–10.
+
+**Rationale.** The owner wants advisory lookups in a normal run and live NVD evidence for testing.
+Package managers need their usual registry access to detect vulnerabilities in a fresh run.
+
+**Summary.** Enable enrichment by default. Use `--offline` to skip advisory calls, and use saved
+evidence for zero-network replay. Require keyed live NVD requests during capture and acceptance.
+The key is configured through the local environment and excluded from package-manager child
+processes. Unit tests use stubs.
+
+**Verification Impact.** AC6 covers disabled advisory transport and offline report messaging.
+Phase 1 and AC12 require real NVD requests with the configured key and record only request evidence.

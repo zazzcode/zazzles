@@ -25,6 +25,8 @@ func ingestCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	fs := flags("ingest", stderr)
 	var options commonFlags
 	options.bind(fs, "")
+	var detail enrichmentFlags
+	detail.bind(fs)
 	raw := fs.String("raw", "", "previous run's raw directory")
 	var inputs []suppliedPass
 	for _, tool := range []string{"npm", "pnpm"} {
@@ -53,7 +55,10 @@ func ingestCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if explicitlySet(fs, "raw") {
 		return ingestRaw(fs, *raw, options, env, stdout, stderr)
 	}
-	return ingestExternal(inputs, versions, options, env, stdout, stderr)
+	if !detail.validate(stderr) {
+		return exitUsage
+	}
+	return ingestExternal(inputs, versions, options, detail, env, stdout, stderr)
 }
 
 func ingestRaw(fs *flag.FlagSet, raw string, options commonFlags, env Env, stdout, stderr io.Writer) int {
@@ -84,13 +89,13 @@ func ingestRaw(fs *flag.FlagSet, raw string, options commonFlags, env Env, stdou
 	}
 	f.GeneratedAt = env.Now().UTC().Format(time.RFC3339Nano)
 	b.Manifest.GeneratedAt = f.GeneratedAt
-	if err := b.publish(out, f, options.replace); err != nil {
+	if err := b.publish(out, f, options.replace, nil); err != nil {
 		return operational(stderr, err)
 	}
 	return finish(f, out, stdout, stderr)
 }
 
-func ingestExternal(inputs []suppliedPass, versions map[string]string, options commonFlags, env Env, stdout, stderr io.Writer) int {
+func ingestExternal(inputs []suppliedPass, versions map[string]string, options commonFlags, detail enrichmentFlags, env Env, stdout, stderr io.Writer) int {
 	target, err := absDir(options.target)
 	if err != nil || len(inputs) == 0 {
 		return usage(stderr, "external ingest requires --target and at least one saved audit file")
@@ -114,7 +119,11 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	}
 	f := b.normalize()
 	b.recordOutcomes(f)
-	if err := b.publish(out, f, options.replace); err != nil {
+	cache := enrichFindings(&f, out, detail, env)
+	if detail.offline {
+		b.Manifest.AdvisoryDetails = f.AdvisoryDetails
+	}
+	if err := b.publish(out, f, options.replace, cache); err != nil {
 		return operational(stderr, err)
 	}
 	return finish(f, out, stdout, stderr)

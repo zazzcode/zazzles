@@ -20,7 +20,7 @@ func WriteSummary(w io.Writer, f model.Findings) error {
 	for _, p := range f.Projects {
 		counts, fixes := "—", "—"
 		if p.Status == "audited" {
-			counts = countText(p.Counts)
+			counts = countText(projectCounts(p))
 			fixes = fmt.Sprint(fixCount(p.Libraries))
 		}
 		fmt.Fprintf(&b, "| %s | %s | %s | %s | %s | %s | %s |\n", markdown(p.Dir),
@@ -28,25 +28,13 @@ func WriteSummary(w io.Writer, f model.Findings) error {
 	}
 	fmt.Fprintf(&b, "\n## Findings\n\n%s. Production records: %d. Development-only records: %d.\n",
 		countText(v.Counts), v.Prod, v.Dev)
-	b.WriteString("\n### Critical and high libraries\n")
-	for _, p := range f.Projects {
-		for _, l := range p.Libraries {
-			severity := ""
-			for _, advisory := range l.Advisories {
-				if advisory.Severity == "critical" || advisory.Severity == "high" && severity == "" {
-					severity = advisory.Severity
-				}
-			}
-			if severity != "high" && severity != "critical" {
-				continue
-			}
-			fix := "no exact target"
-			if l.Fix.Target != "" {
-				fix = markdown(l.Fix.Package + " " + l.Fix.Target + " (" + l.Fix.Change + ")")
-			}
-			fmt.Fprintf(&b, "\n- %s · %s %s · %s · %s\n", markdown(p.Dir), markdown(model.CleanText(l.Name)),
-				markdown(l.Version), markdown(severity), fix)
-		}
+	if f.AdvisoryDetails == "offline" {
+		b.WriteString("\nAdvisory detail was not fetched (offline).\n")
+	}
+	if f.AdvisoryDetails == "enabled" {
+		summarizeAdvisories(&b, f, v.Counts)
+	} else {
+		summarizeToolLibraries(&b, f)
 	}
 	b.WriteString("\n## Project status\n")
 	for _, p := range f.Projects {
@@ -80,6 +68,29 @@ func WriteSummary(w io.Writer, f model.Findings) error {
 	return err
 }
 
+func summarizeToolLibraries(b *strings.Builder, f model.Findings) {
+	b.WriteString("\n### Critical and high libraries\n")
+	for _, p := range f.Projects {
+		for _, l := range p.Libraries {
+			severity := ""
+			for _, advisory := range l.Advisories {
+				if advisory.Severity == "critical" || advisory.Severity == "high" && severity == "" {
+					severity = advisory.Severity
+				}
+			}
+			if severity != "high" && severity != "critical" {
+				continue
+			}
+			fix := "no exact target"
+			if l.Fix.Target != "" {
+				fix = markdown(l.Fix.Package + " " + l.Fix.Target + " (" + l.Fix.Change + ")")
+			}
+			fmt.Fprintf(b, "\n- %s · %s %s · %s · %s\n", markdown(p.Dir), markdown(model.CleanText(l.Name)),
+				markdown(l.Version), markdown(severity), fix)
+		}
+	}
+}
+
 func countText(c model.Counts) string {
 	return fmt.Sprintf("%d critical · %d high · %d moderate · %d low · %d info · %d unknown",
 		c.Critical, c.High, c.Moderate, c.Low, c.Info, c.Unknown)
@@ -98,4 +109,55 @@ func markdown(s string) string {
 		}
 	}
 	return b.String()
+}
+
+func summarizeAdvisories(b *strings.Builder, f model.Findings, counts model.Counts) {
+	fmt.Fprintf(b, "\nCVSS severity: %d critical · %d high · %d medium · %d low · %d info · %d unknown.\n",
+		counts.Critical, counts.High, counts.Moderate, counts.Low, counts.Info, counts.Unknown)
+	b.WriteString("\n### Critical and high advisories\n")
+	for _, p := range f.Projects {
+		for _, l := range p.Libraries {
+			for _, a := range l.Advisories {
+				band := model.AdvisoryBand(a)
+				if band != "critical" && band != "high" {
+					continue
+				}
+				fix := "no exact target"
+				if l.Fix.Target != "" {
+					fix = markdown(l.Fix.Package + " " + l.Fix.Target + " (" + l.Fix.Change + ", " + l.Fix.Source + ")")
+				}
+				score := ""
+				if a.Ordering != nil && a.Ordering.Score != nil {
+					score = fmt.Sprintf(" · CVSS %g (%s)", *a.Ordering.Score, markdown(statusLabel(a.Ordering.Source)))
+				}
+				fmt.Fprintf(b, "\n- %s · %s %s · %s · %s%s · %s\n", markdown(p.Dir),
+					markdown(l.Name), markdown(l.Version), markdown(a.IDs[0]), markdown(band), score, fix)
+			}
+		}
+	}
+	b.WriteString("\n### Known exploited and EPSS\n")
+	seen := map[string]bool{}
+	for _, p := range f.Projects {
+		for _, l := range p.Libraries {
+			for _, a := range l.Advisories {
+				if a.Enrichment == nil {
+					continue
+				}
+				for _, e := range a.Enrichment.KEV {
+					if e.Listed && !seen["kev:"+e.CVE] {
+						fmt.Fprintf(b, "\n- %s · Known exploited · Added %s · Due %s · Ransomware use %s\n",
+							markdown(e.CVE), markdown(e.DateAdded), markdown(e.DueDate), markdown(e.RansomwareUse))
+						seen["kev:"+e.CVE] = true
+					}
+				}
+				for _, e := range a.Enrichment.EPSS {
+					if !seen["epss:"+e.CVE] {
+						fmt.Fprintf(b, "\n- %s · EPSS %s probability · %s percentile · %s\n",
+							markdown(e.CVE), percent(e.Score), percent(e.Percentile), markdown(e.Date))
+						seen["epss:"+e.CVE] = true
+					}
+				}
+			}
+		}
+	}
 }

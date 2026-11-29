@@ -180,3 +180,42 @@ func TestReportDefaultsToSeverityOrder(t *testing.T) {
 		t.Fatal("each scope should identify severity as the active descending sort")
 	}
 }
+
+func TestEnrichedCVEDetails(t *testing.T) {
+	var output bytes.Buffer
+	const first = "CVE-2025-29927"
+	const second = "CVE-2026-39823"
+	f := model.Findings{Scope: "all", AdvisoryDetails: "enabled", Projects: []model.Project{
+		{Status: "audited", Ecosystem: "npm", Libraries: []model.Library{
+			{Name: "sample", Scope: "prod", Rank: 1, Advisories: []model.Advisory{
+				{IDs: []string{first}, Severity: "low", Source: "tool",
+					Ordering: &model.Ordering{Band: "high"},
+					Enrichment: &model.Enrichment{
+						CVEStatus: []model.CVESources{{CVE: first, NVD: "fetched"}, {CVE: second, NVD: "skipped"}},
+						OSV:       &model.OSVDetail{References: []model.Reference{{URL: model.NVDURL(first), Type: "ADVISORY"}}},
+						NVD: []model.NVDDetail{{CVE: first, Mechanism: &model.Mechanism{Text: "Explains the issue", SourceField: "descriptions[lang=en].value"},
+							AffectedSymbols: []model.AffectedSymbol{{Name: "Template.Execute", SourceField: "affected[].affectedData[].programRoutines[].name", Provider: "sample provider"}}}},
+						KEV: []model.KEVEntry{{CVE: first, Listed: true, DateAdded: "2026-10-01", DueDate: "2026-10-21", RansomwareUse: "Known"}},
+					},
+				},
+				{IDs: []string{"npm-advisory:123"}, Severity: "low", Source: "tool",
+					Enrichment: &model.Enrichment{OSV: &model.OSVDetail{Mechanism: &model.Mechanism{Text: "A mechanism without affected symbols", SourceField: "details"}}}},
+			}},
+		}},
+	}}
+	if err := WriteHTML(&output, f); err != nil {
+		t.Fatal(err)
+	}
+	html := output.String()
+	for _, needed := range []string{"Template.Execute", "sample provider", "Known exploited", "2026-10-21",
+		"NVD record " + second + "</a> · skipped", "No affected functions named by the available sources", "A mechanism without affected symbols"} {
+		if !strings.Contains(html, needed) {
+			t.Errorf("missing %q", needed)
+		}
+	}
+	for _, id := range []string{first, second} {
+		if strings.Count(html, `href="`+model.NVDURL(id)+`"`) != 1 {
+			t.Errorf("expected one direct link to %s", id)
+		}
+	}
+}

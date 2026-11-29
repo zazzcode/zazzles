@@ -4,6 +4,7 @@
   "generated_at": "2026-11-29T12:00:00Z",
   "target": "vuln-nextjs",
   "mode": "run",
+  "advisory_details": "offline",
   "scope": "all",
   "layout": "workspace",
   "ecosystems": [

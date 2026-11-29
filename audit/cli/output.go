@@ -16,7 +16,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
-var managed = []string{"raw", "report.html", "summary.md", "findings.json"}
+var managed = []string{"raw", "advisories", "report.html", "summary.md", "findings.json"}
 
 func safeRelative(p string) bool {
 	return p != "" && !path.IsAbs(p) && path.Clean(p) == p && p != ".." && !strings.HasPrefix(p, "../") &&
@@ -107,7 +107,7 @@ func checkManaged(out string, names []string) error {
 		if err != nil {
 			return err
 		}
-		if name == "raw" && stat.IsDir() {
+		if (name == "raw" || name == "advisories") && stat.IsDir() {
 			err = filepath.WalkDir(abs, func(_ string, entry fs.DirEntry, err error) error {
 				if err != nil {
 					return err
@@ -122,7 +122,7 @@ func checkManaged(out string, names []string) error {
 			}
 			continue
 		}
-		if name == "raw" || !stat.Mode().IsRegular() {
+		if name == "raw" || name == "advisories" || !stat.Mode().IsRegular() {
 			return errors.New("managed output contains a symlink or unexpected file type")
 		}
 	}
@@ -203,7 +203,11 @@ func publish(out string, names []string, replacing bool, prepare func(string) er
 		saved = append(saved, name)
 	}
 	for _, name := range names {
-		if err := os.Rename(filepath.Join(next, name), filepath.Join(out, name)); err != nil {
+		err := os.Rename(filepath.Join(next, name), filepath.Join(out, name))
+		if name == "advisories" && errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
 			return rollback(err)
 		}
 		installed = append(installed, name)

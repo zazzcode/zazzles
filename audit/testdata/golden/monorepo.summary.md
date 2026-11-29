@@ -15,6 +15,8 @@ Layout: monorepo · Scope: all · 2026-11-29T12&#58;00&#58;00Z
 
 1 critical · 2 high · 2 moderate · 0 low · 0 info · 0 unknown. Production records: 3. Development-only records: 1.
 
+Advisory detail was not fetched (offline).
+
 ### Critical and high libraries
 
 - clients&#47;web · semver 7.3.7 · high · semver 7.5.2 &#40;minor&#41;

@@ -151,3 +151,32 @@ func TestReportSeparatesDependencyScopes(t *testing.T) {
 		t.Fatal("development-only report showed a production section")
 	}
 }
+
+func TestReportDefaultsToSeverityOrder(t *testing.T) {
+	f := fixture()
+	for _, scope := range []string{"prod", "dev"} {
+		for _, level := range []string{"info", "unknown", "high", "critical", "low"} {
+			l := model.Library{Name: scope + "-" + level, Version: "1.0.0", Scope: scope, Advisories: []model.Advisory{
+				{IDs: []string{scope + "-" + level}, Severity: level},
+			}}
+			if level == "critical" {
+				l.Advisories = append(l.Advisories, model.Advisory{IDs: []string{scope + "-unrated"}, Severity: "unknown"})
+			}
+			f.Projects[0].Libraries = append(f.Projects[0].Libraries, l)
+		}
+	}
+	doc := htmlOutput(t, f)
+	for _, scope := range []string{"prod", "dev"} {
+		last := -1
+		for _, level := range []string{"critical", "high", "low", "info", "unknown"} {
+			position := strings.Index(doc, `data-name="`+scope+"-"+level+`"`)
+			if position <= last {
+				t.Fatalf("%s %s finding is missing or out of severity order", scope, level)
+			}
+			last = position
+		}
+	}
+	if strings.Count(doc, `scope="col" aria-sort="descending"`) != 2 {
+		t.Fatal("each scope should identify severity as the active descending sort")
+	}
+}

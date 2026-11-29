@@ -1,6 +1,7 @@
 package report
 
 import (
+	"cmp"
 	"crypto/sha256"
 	_ "embed"
 	"encoding/base64"
@@ -24,7 +25,7 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"join":     strings.Join,
 	"url":      model.AdvisoryURL,
 	"severity": librarySeverity,
-	"rank":     model.SeverityRank,
+	"rank":     displaySeverityRank,
 	"fixes":    fixCount,
 	"clean":    model.CleanText,
 	"groups":   scopeGroups,
@@ -97,6 +98,11 @@ func scopeGroups(libraries []model.Library, scope string) []scopeGroup {
 			development.Libraries = append(development.Libraries, library)
 		}
 	}
+	for _, group := range []scopeGroup{production, development} {
+		slices.SortStableFunc(group.Libraries, func(a, b model.Library) int {
+			return cmp.Compare(displaySeverityRank(librarySeverity(b)), displaySeverityRank(librarySeverity(a)))
+		})
+	}
 	switch scope {
 	case "prod":
 		return []scopeGroup{production}
@@ -131,15 +137,26 @@ func unfixedGroups(f model.Findings) []unfixedGroup {
 				}
 			}
 		}
+		slices.SortStableFunc(group.Libraries, func(a, b unfixedLibrary) int {
+			return cmp.Compare(displaySeverityRank(b.Severity), displaySeverityRank(a.Severity))
+		})
 		groups = append(groups, group)
 	}
 	return groups
 }
 
+func displaySeverityRank(severity string) int {
+	rank := model.SeverityRank(severity)
+	if rank > model.SeverityRank("critical") {
+		return 0
+	}
+	return rank
+}
+
 func librarySeverity(l model.Library) string {
-	result, rank := "", 0
+	result, rank := "unknown", 0
 	for _, ad := range l.Advisories {
-		n := model.SeverityRank(ad.Severity)
+		n := displaySeverityRank(ad.Severity)
 		if n > rank {
 			result, rank = ad.Severity, n
 		}

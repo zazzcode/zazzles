@@ -2,10 +2,20 @@
 (() => {
   for (const table of document.querySelectorAll('[data-sortable]')) {
     const body = table.tBodies[0];
+    table.classList.add('row-toggle');
+    body.addEventListener('click', (event) => {
+      const row = event.target.closest('tr');
+      if (event.defaultPrevented || row?.parentElement !== body ||
+          event.target.closest('summary, a, button, input, select, textarea, label')) return;
+      const selection = window.getSelection();
+      if (selection && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(row)) return;
+      const details = row.querySelector('details');
+      if (details) details.open = !details.open;
+    });
     const rows = Array.from(body.rows).map((element, index) => ({element, index}));
     const buttons = Array.from(table.querySelectorAll('[data-sort]'));
-    let column = '';
-    let descending = false;
+    let column = 'severity';
+    let descending = true;
     for (const button of buttons) {
       button.disabled = false;
       button.addEventListener('click', () => {

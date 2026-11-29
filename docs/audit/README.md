@@ -15,10 +15,11 @@ to see projects, dependency scopes, affected versions, advisory evidence, and av
 ./bin/audit run --target "$TARGET" --out ./audit-results
 ```
 
-Open `audit-results/report.html`. Start with the repository overview, then expand a package's
-advisories and paths in the project's production or development and test section. The default
-`--scope all` includes both sections. An advisory affecting both scopes counts once in each scope
-and once in the project total. Use `--scope prod` for production only or `--scope dev` for development
+Open `audit-results/report.html`. Start with the repository overview, then click a finding row
+or activate its advisory summary with the keyboard to expand its details. Each production or
+development and test table starts with its highest-severity findings. The default `--scope all`
+includes both sections. An advisory affecting both scopes counts once in each scope and once in
+the project total. Use `--scope prod` for production only or `--scope dev` for development
 only. In a mixed-language repository, `--ecosystems npm,pnpm` marks other projects as excluded.
 
 `--out` is required for runs and ingest. Use `--replace` to replace the managed files in a

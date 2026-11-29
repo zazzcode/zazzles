@@ -904,12 +904,15 @@ One fresh-context verifier for functionality and invariants (§9).
   the D-16 repository overview;
   summary counts by severity, by production and development-only, and fix availability; separate
   production and development/test sections per project, each with its own distinct severity counts,
-  a sortable table and expandable advisory rows when findings exist; a "No fix available" section grouped by the same scopes with each entry's severity; a project
-  status section listing every non-`audited` project; and a scope and limits section stating that
+  a sortable table starting with critical findings and ordering unknown severities last, and advisory
+  details expandable by clicking the row or activating its summary with the keyboard; a "No fix
+  available" section grouped by the same scopes with each entry's severity; a project status
+  section listing every non-`audited` project; and a scope and limits section stating that
   reachability was not assessed and an empty report is not a safety verdict. It loads no external
   resource. A title and a package name holding `<script>`, a bidirectional override and a 5,000
   character string are escaped, cleaned and cut. Verified by `TestReportSections`,
-  `TestReportNoExternalResources`, `TestReportHostileText` and `TestReportSeparatesDependencyScopes`.
+  `TestReportNoExternalResources`, `TestReportHostileText`, `TestReportSeparatesDependencyScopes`
+  and `TestReportDefaultsToSeverityOrder`.
 - **AC9 — Target unchanged.** After `run` against a temporary copy of the npm fixture project, a
   hash of every file in the copy is unchanged, with no terminal and with a terminal whose user
   answers `n`. Verified by `TestRunLeavesTargetUnchanged`.
@@ -1695,3 +1698,17 @@ counts within each project. Give the library column more space and keep version,
 scrolling on narrow screens. Group the "No fix available" entries by scope and show each library's severity.
 
 **Verification Impact.** Add a scope-separation regression test and refresh the HTML golden.
+
+
+### 2026-11-29 — Clickable findings and severity order
+
+**Source.** Deliverable Owner review of the HTML report.
+
+**Changed Sections.** AC8.
+
+**Summary.** A click on a finding row toggles advisory details. The native summary keeps keyboard
+activation, and links and text selection keep their usual behavior. Dependency tables and no-fix
+lists start with critical findings.
+
+**Verification Impact.** Check interactions in Chrome and verify the initial HTML order with
+`TestReportDefaultsToSeverityOrder`.

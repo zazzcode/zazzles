@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-ZZX2HJmhozIafBfy8R8j3FHr5ThSgd&#43;zJomvgz&#43;KCUQ='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-CNWgVK1UzJLsYVPJhct95vGh9igaFyl2bFCsMAzj57c='; base-uri 'none'; form-action 'none'">
 <title>audit · Dependency report</title>
 <style>
 :root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
@@ -21,6 +21,8 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .dependency-heading{margin:0;scroll-margin-top:16px;padding:10px 12px;border-left:4px solid var(--green);border-radius:4px;background:#eaf4f0}
 .dependency-group.dev .dependency-heading{border-left-color:#546798;background:#edf0f7}
 .dependency-table{min-width:56rem}
+.dependency-table.row-toggle tbody tr{cursor:pointer}
+@media(hover:hover){.dependency-table.row-toggle tbody tr:hover{background:#f3f8f6}}
 .dependency-table .library-column{width:24%;min-width:13rem}
 .dependency-table .version-column{width:8rem}
 .dependency-table .scope-column{width:5.5rem}
@@ -64,7 +66,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
 <th class="version-column" scope="col">Version</th>
 <th class="scope-column" scope="col">Scope</th>
-<th class="severity-column" scope="col"><button data-sort="severity" disabled>Severity<span> ↕</span></button></th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
 <th class="fix-column" scope="col">Fix</th><th scope="col">Advisories and paths</th>
 </tr></thead>
 <tbody>
@@ -139,7 +141,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
 <th class="version-column" scope="col">Version</th>
 <th class="scope-column" scope="col">Scope</th>
-<th class="severity-column" scope="col"><button data-sort="severity" disabled>Severity<span> ↕</span></button></th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
 <th class="fix-column" scope="col">Fix</th><th scope="col">Advisories and paths</th>
 </tr></thead>
 <tbody>
@@ -174,10 +176,20 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 (() => {
   for (const table of document.querySelectorAll('[data-sortable]')) {
     const body = table.tBodies[0];
+    table.classList.add('row-toggle');
+    body.addEventListener('click', (event) => {
+      const row = event.target.closest('tr');
+      if (event.defaultPrevented || row?.parentElement !== body ||
+          event.target.closest('summary, a, button, input, select, textarea, label')) return;
+      const selection = window.getSelection();
+      if (selection && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(row)) return;
+      const details = row.querySelector('details');
+      if (details) details.open = !details.open;
+    });
     const rows = Array.from(body.rows).map((element, index) => ({element, index}));
     const buttons = Array.from(table.querySelectorAll('[data-sort]'));
-    let column = '';
-    let descending = false;
+    let column = 'severity';
+    let descending = true;
     for (const button of buttons) {
       button.disabled = false;
       button.addEventListener('click', () => {

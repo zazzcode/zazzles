@@ -41,7 +41,8 @@ Read this specification end to end first.
 
 ### 1.b Feature / Milestone Context
 
-- [Series index](README.md) — the shared rules.
+- [Series index](README.md) — the shared rules, and [where OSV is used](README.md#where-osv-is-used)
+  for PHP.
 
 ### 1.c Prior Specifications In This Delivery Effort
 
@@ -76,7 +77,7 @@ under `--out`.
 
 The exact flag names MUST be confirmed against the installed `composer` in phase 1 (halt condition 7).
 
-### INVARIANTs 2 to 6
+### INVARIANTs 2 to 7
 
 As in [01 §2](01-node.md#2-invariants).
 
@@ -103,6 +104,8 @@ Code changes live under `audit/`. Documentation changes are limited to the files
 | `audit/cli/` (`ingest.go`, tests) | Modified | `--composer-all` and `--composer-prod` ingest flags |
 | `audit/testdata/composer/` | New | Captured outputs and lockfiles |
 | `docs/audit/README.md`, `docs/audit/findings-schema.md` | Modified | PHP inputs and the `abandoned` field |
+| `docs/audit/rules.md` | Modified | The PHP section (D-7) |
+| `docs/audit/install-tools.md` | Modified | The PHP and `composer` section (D-7) |
 | `.zazz/project/implementation-plan.md`, `.zazz/specifications/spec-index.md`, `.zazz/specifications/audit/README.md` | Modified | State |
 
 ### Out Of Scope
@@ -151,8 +154,10 @@ severity from NVD and OSV.
 ### D-5 — Fix target is not stated by Composer
 
 **Decision.** `composer audit` does not name a fixed version. Record `fix: {available: false,
-change: "unknown"}` unless `affectedVersions` is a single `<X` or `<=X` upper bound, in which case the
-fix target is left empty and `limits` notes that advisory enrichment supplies it from OSV's fixed versions.
+change: "unknown"}` with every advisory ID in `fix.unresolved`
+([01 D-7](01-node.md#d-7--fix-target-and-change-size-only-when-exact)). When `affectedVersions` is a
+single `<X` or `<=X` upper bound, `limits` also notes that advisory enrichment supplies the target
+from OSV's fixed versions.
 **Why.** Guessing the next release from a range would be wrong as often as right.
 
 ### D-6 — Install hint for `composer`
@@ -162,8 +167,30 @@ table: macOS `brew install composer`; Linux the distribution's `composer` packag
 `sudo apt install composer`); anywhere, the instructions at `https://getcomposer.org/download/`,
 linked rather than copied, because that page's installer checks a signature that changes. In CI, the
 common PHP setup actions install Composer. `audit` prints these and never runs them.
+Each hint ends with the install guide's path, as in 01 D-11.
 **Why.** Composer's own installer is a download-and-run script, which the hint must not ask the user
 to pipe into a shell.
+
+### D-7 — PHP rules and setup in the user guides
+
+**Decision.** Add a PHP section to `docs/audit/rules.md` in the
+[01 D-13](01-node.md#d-13--the-rules-are-documented-for-users-what-is-recommended-and-why) form,
+"What audit does", "What we recommend" and "Why" for each rule:
+
+| Rule | Recommendation it gives |
+| --- | --- |
+| Only `composer.lock` is audited, with plugins off (INVARIANT 1) | Commit `composer.lock`; plugin behavior is not part of the audit |
+| Development split from the lockfile (D-1) | Keep development tools in `require-dev` so they are labelled development-only |
+| Abandoned packages (D-3) | Plan a replacement, using the named one when given; an abandoned package gets no security fixes |
+| Severity from Composer (D-4) | Run with advisory enrichment (02) on, so NVD and OSV fill missing severity |
+| No fix version from Composer (D-5) | Run with advisory enrichment on, so OSV supplies the target; until then every advisory is `unresolved` |
+
+Add a PHP section to `docs/audit/install-tools.md` in the
+[01 D-14](01-node.md#d-14--an-install-guide-for-the-audit-tools) form: PHP and `composer` on
+macOS, on Linux and in GitHub Actions; the tested `composer` version; and checking with
+`audit tools`.
+**Why.** The series rule: every rule that shapes the findings is explained to users, and every
+ecosystem has its setup steps in one guide.
 
 ---
 
@@ -209,6 +236,10 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
   packages in its lockfile at `086f81f`), `run` writes a report the owner reviews, and the copy's
   files are unchanged. Verified by the run log's evidence entry.
 - **AC10 — Clean and in scope.** As 01 AC13 and AC14.
+- **AC11 — User documentation.** `docs/audit/rules.md` has the D-7 PHP section with the three headings
+  for each rule, and `docs/audit/install-tools.md` has the PHP section with the tested `composer`
+  version. Verified by the PHP rows of `TestRulesDocumented` and by the verifier reading both
+  sections against D-1 to D-7.
 
 ---
 
@@ -222,7 +253,8 @@ Reference data, created in phase 1 after OQ-1, committed under `audit/testdata/c
 - The installed `composer` version and `audit --help` output, recorded in the run log.
 
 Tests: `TestComposerReader`, `TestComposerLockfile`, `TestRunComposer`, `TestDetectComposer`,
-`TestToolsComposer`, `TestReportAbandoned`, `TestIngestComposer`, `TestComposerFindingsGolden`.
+`TestToolsComposer`, `TestReportAbandoned`, `TestIngestComposer`, `TestComposerFindingsGolden`, and
+the PHP rows of 01's `TestRulesDocumented`.
 
 ---
 
@@ -254,7 +286,7 @@ confirm every INVARIANT 1 flag, and capture the §7 outputs on a copy. Halt on a
 `TestRunComposer`).
 
 **Phase 4: Report, ingest, golden, docs** (`TestReportAbandoned`, `TestIngestComposer`,
-`TestComposerFindingsGolden`), then AC9.
+`TestComposerFindingsGolden`, the D-7 sections of `rules.md` and `install-tools.md`), then AC9.
 
 ### Skeleton: `audit/internal/parse/composer/lockfile.go`
 
@@ -267,7 +299,7 @@ func ReadLockfile(data []byte) (versions map[string]string, dev map[string]bool,
 
 ## 9. Definition Of Done
 
-As [01 §9](01-node.md#9-definition-of-done), with AC1–AC10 of this specification and the AC9 live
+As [01 §9](01-node.md#9-definition-of-done), with AC1–AC11 of this specification and the AC9 live
 check recorded.
 
 ---
@@ -301,7 +333,8 @@ installed or updated. Samples are read-only; use copies. Follow §5 halt conditi
 DoD and a verifier:
 
 "Verify Dependency Audit 04 in audit-mvp. Read 04-php.md, 01-node.md and the run log. Run each AC's
-test or command. Check every exec call against INVARIANT 1. Check git diff stage --stat against §3.
+test or command. Check every exec call against INVARIANT 1. Read the PHP sections of
+docs/audit/rules.md and install-tools.md against D-1 to D-7. Check git diff stage --stat against §3.
 Do not modify anything. Return PASS or FAIL per AC with evidence."
 
 Prepare a draft PR into stage. Do not merge.
@@ -311,4 +344,16 @@ Prepare a draft PR into stage. Do not merge.
 
 ## 13. Implementation And Review Change Log
 
-No changes recorded.
+### 2026-11-28 — Rules and setup in the user guides; unresolved advisories
+
+**Source.** Deliverable Owner review of 01.
+
+**Changed Sections.** §3 In Scope, D-5, D-6, D-7 (new), AC11 (new), §7, §8 phase 4, §9, §12.
+
+**Rationale.** 01 now explains every rule to users as what is recommended and why, adds an install
+guide, and adds `fix.unresolved` to the fix.
+
+**Summary.** PHP sections in `docs/audit/rules.md` and `docs/audit/install-tools.md`. With no fix
+version from Composer, every advisory is listed in `fix.unresolved` until enrichment fills it.
+
+**Verification Impact.** New AC11; the verifier reads both sections.

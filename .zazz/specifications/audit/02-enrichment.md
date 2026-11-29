@@ -3,13 +3,13 @@
 **Worktree / branch:** `audit-mvp`, branch `audit-02-enrichment`, cut from `stage` after 01 merges (or
 stacked on 01's branch with `gh-stack` if 01 is still in review)
 **Feature:** Dependency Audit (`audit/`)
-**Milestone:** [Dependency Audit series](README.md), specification 02 of 5
+**Milestone:** [Dependency Audit series](README.md), specification 02 of 6
 **Deliverable:** Advisory detail from OSV, NIST's NVD, CISA's KEV catalog and FIRST's EPSS, in the
 findings file, the HTML report and the summary
 **Project Owner:** zazzles owner
 **Deliverable Owner:** zazzles owner
 **Delivery topology:** single-deliverable branch
-**Review artifact:** one draft PR into `stage`
+**Review artifact:** one draft PR into `stage` or into `audit-01-node` while stacked
 **Approved review shape:** one PR
 **Decomposition rationale:** This is the module's main value over running the audit tools alone,
 so it comes straight after 01 and before more ecosystems. It is its own PR because it adds the only
@@ -34,14 +34,16 @@ the audit, `audit` now looks up every advisory in four public sources and adds w
 | Source | What it adds | Looked up by |
 | --- | --- | --- |
 | OSV (`api.osv.dev`) | CVE and other aliases, description, CWE, CVSS vector, affected and fixed versions for every package the advisory covers, and typed references including the fixing commit | Advisory ID (GHSA, PYSEC and others) |
-| NIST NVD (`services.nvd.nist.gov`) | NIST's CVSS scores (version 3.1 and 4.0 where present) with vectors, analysis status, CWE, description, publication dates, and references tagged as patch, exploit or advisory | CVE ID |
+| NIST NVD (`services.nvd.nist.gov`) | NIST's CVSS scores (version 3.1 and 4.0 where present) with vectors, analysis status, CWE, source description, named routines when provided, dates, a CVE detail link, and tagged references | CVE ID |
 | CISA KEV (`www.cisa.gov`) | Whether the flaw is in the Known Exploited Vulnerabilities catalog, with the date added, the remediation due date, known ransomware use and the required action | CVE ID, matched against one downloaded catalog |
 | FIRST EPSS (`api.first.org`) | The probability of exploitation in the next 30 days and its percentile | CVE ID |
 
 Each source's answer is stored beside the audit tool's facts, never merged into them. CVSS
 severity is the primary measure: the report orders findings by CVSS score, with NIST's score first,
-shows every source's severity side by side, and breaks the CVSS vector into plain terms. Each
-advisory's details add, when available, a "Known exploited" flag from KEV and the EPSS likelihood;
+shows every source's severity side by side, and breaks the CVSS vector into plain terms. Advisory
+details show the source's explanation of the vulnerability, including the affected operation and
+impact when stated, the functions or methods explicitly identified for the package, and a direct NVD
+detail link for each known CVE. Advisory details also show, when available, a "Known exploited" flag from KEV and the EPSS likelihood;
 these also break ties between equal scores. Results are cached in the run directory, `--offline`
 makes no request at all, and `audit enrich` refreshes an existing run.
 
@@ -55,14 +57,15 @@ Read this specification end to end first.
 
 ### 1.b Feature / Milestone Context
 
-- [Series index](README.md) — the shared rules and "Running locally and in CI".
+- [Series index](README.md) — the shared rules, and [where OSV is used](README.md#where-osv-is-used)
+  for every ecosystem and "Running locally and in CI".
 - [SCA design](../../architecture/sca-design.md) — §Findings and graph correlation: advisory data
   establishes the match; nothing is invented.
 
 ### 1.c Prior Specifications In This Delivery Effort
 
 - [01 npm and pnpm](01-node.md) — the findings model, report, summary, exit codes, `--out` rule and
-  invariants 2 to 6, all reused.
+  invariants 2 to 7, all reused.
 
 ### 1.d Standards
 
@@ -78,7 +81,7 @@ network in unit tests" applies: every client test uses a local HTTP stub.
 ### 1.f Project Orientation
 
 As [01 §1.f](01-node.md#1f-project-orientation). The live check in AC12 calls free public services
-only; it needs no key and has no cost.
+only and has no cost. AC12 uses the owner's configured NVD key.
 
 ---
 
@@ -89,7 +92,8 @@ only; it needs no key and has no cost.
 `audit` makes HTTPS `GET` requests only, to `api.osv.dev`, `services.nvd.nist.gov`, `www.cisa.gov`
 and `api.first.org`, and to no other host. A request carries only advisory or CVE identifiers (the
 KEV catalog download carries none). It never sends a package name, a version, a path, file contents
-or anything else from the target. The User-Agent is `zazzles-audit/<version>` with no user details.
+or anything else from the target. The User-Agent is `zazzles-audit/<audit_version>`
+([01 D-21](01-node.md#d-21--the-audit-version)) with no user details.
 
 ### INVARIANT 2 — `--offline` means no network
 
@@ -119,7 +123,9 @@ with an empty value, and an empty value means no key. In CI it comes from a secr
 ### INVARIANT 6 — Third-party text is data
 
 As [01 INVARIANT 6](01-node.md#invariant-6--third-party-text-is-data), with descriptions and KEV
-required actions cut to 1,000 characters.
+required actions and mechanism excerpts cut to 1,000 characters. Render links as user navigation.
+The client never requests reference or detail-page URLs, and redirects must not escape the allowed
+origin or forward the NVD key to another host.
 
 ---
 
@@ -140,10 +146,11 @@ Code changes live under `audit/`. Documentation changes are limited to the files
 | `audit/internal/enrich/` (`client.go`, `osv.go`, `nvd.go`, `kev.go`, `epss.go`, `cache.go`, `enrich.go`, tests) | New | The HTTP client with pacing and retries, one reader per source, the cache, and the step that fills each advisory |
 | `audit/internal/model/` | Modified | The `enrichment` object and per-source status (§8 skeleton) |
 | `audit/internal/report/` | Modified | Enriched advisory rows, the risk ordering, the summary's known-exploited and EPSS lines |
-| `audit/cli/` (`enrich.go`, `run.go`, `ingest.go`, tests) | New / Modified | `audit enrich`; `--offline`, `--sources`, `--max-age` on `run`, `ingest` and `enrich` |
+| `audit/cli/` (`enrich.go`, `run.go`, `ingest.go`, tests) | New / Modified | `audit enrich`; `--offline`, `--sources`, `--max-age` on `run`, external-file `ingest` and `enrich` |
 | `audit/testdata/enrich/` | New | Captured responses from each source and golden files |
 | `docs/audit/advisory-sources.md` | New | What each source adds, what is sent, rate limits, offline use; links to the NVD key setup in `docs/audit/README.md` |
 | `docs/audit/README.md`, `docs/audit/findings-schema.md` | Modified | The enrichment fields and the risk ordering |
+| `docs/audit/rules.md` | Modified | The advisory enrichment section (D-9) |
 | `.zazz/project/implementation-plan.md`, `.zazz/specifications/spec-index.md`, `.zazz/specifications/audit/README.md` | Modified | State |
 
 ### Out Of Scope
@@ -160,12 +167,14 @@ Code changes live under `audit/`. Documentation changes are limited to the files
 
 ### D-1 — OSV and NVD together, not NVD alone
 
-**Decision.** Look every advisory up in OSV by its own ID, then look every CVE (from the tool or
-from OSV's aliases) up in NVD.
+**Decision.** Look up advisories by a supported public identifier in OSV (for npm and pnpm, prefer
+the GHSA, then a known CVE). The internal `npm-advisory:` ID is retained as audit evidence. When it is
+the sole identifier, record OSV as `not applicable`. Deduplicate CVEs supplied by the tool or found
+in OSV aliases before looking them up in NVD.
 **Why.** NVD is keyed by CVE, and the audit tools often give none: pnpm gave no CVE for any of
 `vuln-nextjs`'s 71 advisories, and two of its six critical Next.js advisories have no CVE at all.
-OSV, keyed by the GHSA ID the tool does give, covers every advisory and supplies the CVE NVD needs.
-NVD then adds NIST's own scoring and exploit-tagged references.
+OSV can resolve GHSA aliases to the CVEs NVD needs. NVD then adds CVE-specific scoring, details,
+and references.
 
 ### D-2 — KEV and EPSS as advisory details, when available
 
@@ -197,11 +206,23 @@ it is the reference most policies cite, and 3.1 before 4.0 because more CVEs car
 rows compare like with like. A stated precedence is easy to check; a combined number would hide
 where it came from.
 
+### D-11 — `--fail-on` uses the CVSS band
+
+**Decision.** Once an advisory has a D-3 ordering score, [01 D-10](01-node.md#d-10--exit-codes)'s
+`--fail-on` compares its CVSS band (`critical`, `high`, `medium` as `moderate`, `low`) instead of
+the tool's label. An advisory with no score keeps the tool's label, and `unknown` still meets every
+threshold. With `--offline`, the tool's label is used.
+**Why.** The report orders and groups by the CVSS band, so the CI gate must use the same severity
+the reader sees.
+
 ### D-4 — On by default, with `--offline` and `--sources`
 
-**Decision.** `run` and `ingest` enrich unless `--offline` is given. `--sources osv,nvd,kev,epss`
-(the default is all four) chooses sources. `audit enrich --out <dir>` enriches or refreshes an
-existing run and rewrites `findings.json`, `report.html` and `summary.md`.
+**Decision.** `run` and external-file `ingest --target` enrich unless `--offline` is given.
+`ingest --raw` and `report` remain network-free under
+[01 D-17](01-node.md#d-17--ingest-and-report-work-from-saved-evidence-and-never-run-a-tool).
+`--sources osv,nvd,kev,epss` (the default is all four) chooses sources on the enriching commands.
+`audit enrich --out <dir>` enriches or refreshes an existing run and rewrites `findings.json`,
+`report.html` and `summary.md`.
 **Why.** The richer report is the point of the command, so it should not need a flag; offline use and
 air-gapped CI still work.
 
@@ -228,15 +249,101 @@ seconds; without one, about 7 minutes. `audit` still works without a key, more s
 
 **Decision.** Each source reader is written against responses captured in phase 1 and rejects a
 shape it does not recognize as `failed: unrecognized response` for that advisory.
-**Why.** A quick NVD lookup on 2026-11-28 returned `metrics` entries in a different shape from older
-documentation, so each reader must be built from real responses, not from memory.
+Use the [NVD CVE API 2.0](https://nvd.nist.gov/developers/vulnerabilities) with one validated CVE
+per `GET /rest/json/cves/2.0?cveIds=<CVE-ID>`. Read the matching object under
+`vulnerabilities[].cve`. A valid empty result or HTTP 404 is `not found`. A mismatched ID,
+duplicate match, or malformed required data is `failed`. Optional fields such as `affected` and
+non-CVSS metric entries such as `ssvcV203` can coexist with CVSS metrics and do not invalidate an
+otherwise valid response.
 
-### D-8 — Fill a missing fix target from OSV
+**Why.** Live responses establish the actual envelope, optional fields, and source metadata that
+the reader needs to preserve.
 
-**Decision.** When the audit tool gave no fix version (Composer never does), the lowest OSV `fixed`
-event above the installed version for that package becomes `fix.target`, with `fix.source: "osv"`;
-the change size follows [01 D-7](01-node.md#d-7--fix-target-and-change-size-only-when-exact).
-**Why.** Zazzles Agent needs a target to plan an upgrade, and OSV states it exactly.
+### D-8 — Fill missing fix targets from OSV or NVD
+
+**Decision.** For each advisory in a package record's `fix.unresolved`, prefer the lowest explicit
+OSV `fixed` release above the installed version that closes its applicable affected range. Use a
+versioned range for the matching ecosystem and package. A Git commit can remain a fix reference.
+
+When OSV supplies no applicable release, use an exact fixed release explicitly attributed to that
+package and affected release line in the matching CVE description returned by NVD. Require a
+single unambiguous release for the installed package, using explicit attribution such as
+`fixed in version X`. Retain the CVE ID, release, and source field such as
+`descriptions[lang=en].value` in the NVD detail. A patch link, an upper affected bound, and an
+`unaffected` range are supporting evidence only. Missing or conflicting exact NVD statements,
+unmatched products and unverified release lines leave the advisory unresolved. The
+[NVD affected-product schema](https://csrc.nist.gov/schema/nvd/api/2.0/cve_affected_1.0.json)
+defines version status. The [OSV schema](https://ossf.github.io/osv-schema/#affectedrangesevents-fields)
+defines the explicit `fixed` event.
+
+Recompute the record's `fix.target` using
+[01 D-7](01-node.md#d-7--fix-target-and-change-size-only-when-exact), with the highest applicable
+minimum and its change size. A resolved advisory leaves `fix.unresolved`. Indicate which source
+set or raised the record target with `fix.source: "tool"`, `"osv"` or `"nvd"`. When sources
+supply the same target, keep provenance in order of preference: tool, OSV, NVD. Keep the
+per-advisory evidence and the original audit evidence.
+
+**Why.** An explicitly identified release gives the Agent an actionable upgrade target. An NVD
+fallback can fill gaps in OSV coverage and lets a reviewer verify the release in the CVE record.
+
+### D-10 — Show the advisory's mechanism, affected functions and NVD link
+
+**Decision.** Keep source evidence distinct and render it in each advisory's expanded report.
+
+- **Vulnerability mechanism.** Keep the source explanation in `enrichment.osv.mechanism` and
+  `enrichment.nvd[].mechanism` when available. Use OSV `details` (fall back to `summary`) and the
+  matching CVE's English `descriptions[].value`. Store `text` and `source_field` inside each source
+  object so the reader can trace the stated affected operation, cause, and consequence to the
+  advisory or CVE. Treat the text as the source's description and retain only the detail it gives.
+  A missing description leaves the field absent. CWE, CVSS and advisory titles remain separate.
+- **Affected functions.** Copy structured symbols for the matching OSV package from
+  `affected[].ecosystem_specific` or `affected[].database_specific` into
+  `enrichment.osv.affected_symbols`. For NVD, read
+  `affected[].affectedData[].programRoutines[].name` into
+  `enrichment.nvd[].affected_symbols`. Match the NVD package by explicit package name and ecosystem
+  collection identity. Require the affected entry to cover the installed release when its version
+  range is known. Omit candidates when identity or applicability cannot be established. Retain
+  the exact symbol name and source field. For an NVD entry retain its affected-data provider too.
+  Use applicable structured evidence first. Otherwise accept a single literal identifier,
+  including a qualified name, with explicit attribution in the description such as
+  `the affected function NAME`. Require unambiguous wording and package applicability. Record
+  the description's field as provenance. Ambiguous names stay in the description only. The
+  HTML says “No affected functions named by the available sources” when both sources lack names.
+- **NVD details page.** For each fetched record, store `enrichment.nvd[].url` as
+  `https://nvd.nist.gov/vuln/detail/<CVE-ID>`, built from the validated matching ID. Render one
+  direct link per distinct known CVE with its lookup status, including skipped and failed lookups. An advisory without a CVE has no NVD link.
+
+The [NVD affected-product schema](https://csrc.nist.gov/schema/nvd/api/2.0/cve_affected_1.0.json)
+defines optional `programRoutines`. A name from a title, module, file, patch, or unrelated product
+alone is insufficient. Audit does no source-code inspection or reachability analysis.
+
+**Why.** A reviewer needs the stated faulty operation and affected API to understand which calls
+to inspect. Provenance lets the Agent use exact package-scoped names and preserves uncertainty
+when an advisory names only a package. A direct CVE link gives the reader the NVD record.
+
+### D-9 — Enrichment rules and setup in the user guides
+
+**Decision.** Add an advisory enrichment section to `docs/audit/rules.md` in the
+[01 D-13](01-node.md#d-13--the-rules-are-documented-for-users-what-is-recommended-and-why) form,
+"What audit does", "What we recommend" and "Why" for each rule, linking to
+`docs/audit/advisory-sources.md` for the source details:
+
+| Rule | Recommendation it gives |
+| --- | --- |
+| Four sources, identifiers only (INVARIANT 1) | Leave enrichment on; only advisory and CVE IDs leave the machine |
+| Sources stay separate (INVARIANT 3) | Read each source's severity; when they disagree, the ordering score says which one ordered the row |
+| Order by CVSS severity (D-3) | Work critical then high first, in report order; Zazzles Agent follows the same `rank` |
+| Known exploited and EPSS (D-2) | Among equal scores, fix KEV-listed flaws first and meet CISA's due date where your policy follows it |
+| A missing answer is shown (INVARIANT 4) | Treat `failed` or `not found` as unknown, not as safe; re-run with `audit enrich` |
+| Mechanism, affected functions and NVD links (D-10) | Read the source explanation and named APIs before inspecting dependency use. Open the CVE's NVD record for details. |
+| Fix target from OSV or NVD (D-8) | Check `fix.source` and the advisory's exact release evidence before planning an upgrade |
+| Offline and cache (D-4, D-5) | Use `--offline` only where the network is not allowed; re-run `audit enrich` when the cache is older than a day |
+| NVD key (INVARIANT 5, D-6) | Get a free key and set `NVD_API_KEY` in the Git-ignored `.env`; without it NVD lookups are about ten times slower. Links to the setup in `docs/audit/README.md` |
+
+Add "Setup: NVD API key" to `docs/audit/README.md` as the single home for these steps: request the key, set
+`NVD_API_KEY` in `.env`, load `.env` into the shell, and use a secret in CI. No other page repeats it.
+**Why.** The series rule: every rule that shapes the findings is explained to users with what we
+recommend and why. One home for the key setup keeps it from drifting.
 
 ---
 
@@ -245,7 +352,8 @@ the change size follows [01 D-7](01-node.md#d-7--fix-target-and-change-size-only
 As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
 
 - Branch `audit-02-enrichment` in the `audit-mvp` worktree. Scope verification:
-  `git diff stage --stat` lists exactly the files in §3.
+  compare the implementation with its recorded base. Review the complete PR diff against the
+  actual parent branch (`audit-01-node` while stacked, otherwise `stage`).
 - Contributor Agents: after phases 1 and 2, up to four Sonnet agents may each write one source
   reader with its tests (`osv.go`, `nvd.go`, `kev.go`, `epss.go`). The Lead Agent owns `client.go`,
   `cache.go`, `enrich.go`, the model, the report and the CLI.
@@ -255,7 +363,7 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
   7. A source's live response differs from its captured fixture in a way the reader rejects.
   8. Any code path could send something other than an identifier, or reach a host outside
      INVARIANT 1.
-  9. The NVD service answers 403, which means the key or the pacing is wrong.
+  9. The NVD service answers 403. Stop and diagnose the authorization or service response without exposing the key.
 
 ---
 
@@ -263,11 +371,20 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
 
 - **AC1 — OSV.** From captured responses, the reader records aliases, description, CWE, CVSS vector,
   affected and fixed ranges for the advisory's package, and references by type, including `FIX`
-  commits. A 404 is `not found`. Verified by `TestOSVReader`.
+  commits; a record that lists affected functions gives `affected_symbols` with its source field, and
+  one that lists none leaves it absent (D-10). The mechanism retains its source field. A 404 is
+  `not found`. An internal-only registry ID is never sent. Verified by `TestOSVReader` and
+  `TestRequestsCarryOnlyIdentifiers`.
 - **AC2 — NVD.** From captured responses, the reader records each CVSS version present with base
-  score, severity, vector and source, analysis status, CWE, English description, dates, and
-  references with their tags. A CVE NVD does not list is `not found`; an advisory with no CVE is
-  `not applicable`. Verified by `TestNVDReader`.
+  score, severity, vector and source, analysis status, CWE, dates, the English description as
+  `mechanism.text`, and
+  references with their tags. The reader selects the matching CVE 2.0 object even with optional
+  affected metadata and non-CVSS metrics. It saves the canonical detail URL and source-labelled
+  mechanism. It keeps applicable structured routine names, accepts explicit affected names in
+  prose when structured ones are absent, and excludes other package or version entries and
+  ambiguous names. Empty results and 404 are `not found`. A mismatched response is `failed`.
+  An advisory with no CVE is `not applicable`. Verified by `TestNVDReader` and
+  `TestAffectedSymbolEvidence`.
 - **AC3 — KEV.** From a captured catalog, a listed CVE records date added, due date, known ransomware
   use and required action; an unlisted CVE records `listed: false`; the catalog version is recorded.
   Verified by `TestKEVReader`.
@@ -291,7 +408,7 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
 - **AC10 — Separate sources and fix fill.** No audit-tool field changes after enrichment; a fixture
   where GitHub says `high` and NVD scores 9.8 shows both; a Composer-style library with no fix gets
   `fix.target` from OSV with `fix.source: "osv"`. Verified by `TestEnrichmentKeepsToolFacts` and
-  `TestFixFromOSV`.
+  `TestFixFromAdvisorySources`.
 - **AC11 — Report and summary.** Rows are ordered by D-3, and a table test covers its precedence:
   NVD 3.1 over 4.0 over OSV or tool CVSS over the tool's label, the band boundaries (8.9 is
   `high`, 9.0 is `critical`, 6.9 is `medium`, 7.0 is `high`), and the KEV, EPSS and name
@@ -299,18 +416,34 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
   matches the row order. Each enriched advisory shows its ordering score with its source, every source's
   severity, the CVSS vector in plain terms (attack vector, attack complexity, privileges, user
   interaction, scope, and confidentiality, integrity and availability impact), CWE links,
-  description, and fix, advisory and exploit references. When available, it also shows a "Known
+  source-labelled mechanism, affected function names with provenance or the missing-names
+  message, one canonical NVD link per known CVE with lookup status, and tagged references.
+  Include a multi-CVE case, a case without a CVE, and a case with descriptions but no affected
+  function names. When available, it also shows a "Known
   exploited" badge with KEV's date added, due date and ransomware use, and the EPSS score and
   percentile; when not, those fields are absent rather than shown as zero. `summary.md` lists counts
   by CVSS severity, the critical and high advisories with their scores and fix versions, and every
   KEV entry. Golden files for `vuln-nextjs` with captured responses:
   `vuln-nextjs.enriched.findings.json`, `.report.html`, `.summary.md`. Verified by
-  `TestEnrichedGolden` and `TestSeverityOrder`.
+  `TestEnrichedGolden` and `TestSeverityOrder`. `--fail-on high` exits 1 for an advisory the tool
+  labels `moderate` and NVD scores 7.5 (D-11), verified by `TestFailOnBand`.
 - **AC12 — Live check on a sample copy.** With `NVD_API_KEY` set in the owner's environment,
   `./bin/audit run` on a copy of `vuln-nextjs` with all four sources: every advisory has an OSV status, every advisory with a CVE has NVD, KEV and EPSS
   statuses, GHSA-f82v-jwr5-mffw shows CVE-2025-29927 with an NVD CVSS score, and the owner reviews
-  the report. The request counts per source are recorded. Verified by the run log's evidence entry.
+  the report, including source-described mechanisms, available affected symbols, and NVD links.
+  The request counts per source are recorded. Verified by the run log's evidence entry.
 - **AC13 — Clean and in scope.** As 01 AC13 and AC14.
+- **AC14 — Fix fill recomputes the target.** A tool minimum of 1.2.0 and an applicable OSV fix
+  of 1.4.0 yield target 1.4.0 with `fix.source: "osv"`. If a second unresolved advisory lacks an
+  OSV release and its matching NVD description explicitly fixes the same package's affected line
+  at 1.5.0, the target becomes 1.5.0 with `fix.source: "nvd"` and the saved CVE evidence. For the
+  same advisory, prefer an applicable OSV release over the NVD fallback. Check that version bounds,
+  patch links, ambiguous releases and mismatched products or release lines leave the advisory in
+  `unresolved`. Verified by `TestFixFromAdvisorySources`.
+- **AC15 — User documentation.** `docs/audit/rules.md` has the D-9 section with the three headings
+  for each rule, and the NVD key setup appears only in `docs/audit/README.md`. Verified by the
+  enrichment rows of 01's `TestRulesDocumented` and by the verifier reading both pages against D-1
+  to D-11.
 
 ---
 
@@ -318,10 +451,14 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
 
 Reference data, captured in phase 1 and committed under `audit/testdata/enrich/`:
 
-- `osv/`: responses for the `vuln-nextjs` advisories, plus `GHSA-35jh-r3h4-6jhm` (lodash, two fixed
+- `osv/`: responses for the `vuln-nextjs` advisories, one record that lists affected functions
+  (phase 1 picks one and notes it), plus `GHSA-35jh-r3h4-6jhm` (lodash, two fixed
   ranges across packages) and one 404.
 - `nvd/`: responses for the CVEs those advisories carry, one with CVSS 3.1 and 4.0, one awaiting
-  analysis, and one 404.
+  analysis, one empty result, and one 404. Include `CVE-2023-26136` for the description and
+  optional metric shape and `CVE-2026-39823` for structured routines. Phase 1 records which fields
+  each fixture contains. Include an explicit fixed-release statement and a range-only record for
+  D-8. Use synthetic records for cross-package, version mismatch, and ambiguous prose cases.
 - `kev/catalog.json`: the catalog as downloaded, trimmed to the entries the fixtures need plus a few
   others, with a note of the trim.
 - `epss/`: responses for the fixture CVEs, including one batch request.
@@ -330,8 +467,8 @@ Reference data, captured in phase 1 and committed under `audit/testdata/enrich/`
 Every client test runs against `httptest.Server` with the base URLs injected; no unit test reaches
 the network. Tests: `TestOSVReader`, `TestNVDReader`, `TestKEVReader`, `TestEPSSReader`,
 `TestRequestsCarryOnlyIdentifiers`, `TestOffline`, `TestNVDPacing`, `TestRetryRule`,
-`TestNVDKeyNeverWritten`, `TestEnrichCache`, `TestEnrichmentKeepsToolFacts`, `TestFixFromOSV`,
-`TestEnrichedGolden`, `TestSeverityOrder`.
+`TestNVDKeyNeverWritten`, `TestEnrichCache`, `TestEnrichmentKeepsToolFacts`, `TestFixFromAdvisorySources`,
+`TestEnrichedGolden`, `TestAffectedSymbolEvidence`, `TestSeverityOrder`, and the enrichment rows of 01's `TestRulesDocumented`.
 
 ---
 
@@ -364,12 +501,12 @@ key header) and `cache.go`, with `TestNVDPacing`, `TestRetryRule`, `TestNVDKeyNe
 **Phase 3: Readers**, in parallel: OSV, NVD, KEV, EPSS, each with its test.
 
 **Phase 4: Enrichment step and model.** `enrich.go` fills each advisory; `TestEnrichmentKeepsToolFacts`,
-`TestFixFromOSV`, `TestRequestsCarryOnlyIdentifiers`, `TestOffline`.
+`TestFixFromAdvisorySources`, `TestRequestsCarryOnlyIdentifiers`, `TestOffline`.
 
 **Phase 5: Report, summary and CLI.** Risk order, enriched rows, summary lines, `audit enrich` and
 the flags; golden files.
 
-**Phase 6: Docs**, then AC12.
+**Phase 6: Docs**, including the D-9 section of `rules.md`, then AC12.
 
 ### Skeleton: `audit/internal/model/enrichment.go`
 
@@ -399,7 +536,11 @@ type CVSSScore struct {
 }
 ```
 
-The other detail types follow the fields in §6; JSON tags use lower-case `snake_case`. The golden
+The source detail types also carry the optional `mechanism: {text, source_field}` and
+`affected_symbols: [{name, source_field, provider?}]` from D-10. `NVDDetail` carries `cve` and
+`url` per fetched record and optional `fixed_release: {version, source_field}` for its D-8 evidence.
+Sort distinct CVEs and symbol evidence deterministically. The remaining
+detail types follow §6. JSON tags use lower-case `snake_case`. The golden
 file and `docs/audit/findings-schema.md` are the contract once written. The fields are additive, so
 the schema stays `zazzles.audit/v1`.
 
@@ -407,7 +548,7 @@ the schema stays `zazzles.audit/v1`.
 
 ## 9. Definition Of Done
 
-As [01 §9](01-node.md#9-definition-of-done), with AC1–AC13 of this specification and the AC12 live
+As [01 §9](01-node.md#9-definition-of-done), with AC1–AC15 of this specification and the AC12 live
 check recorded.
 
 ---
@@ -448,10 +589,11 @@ carry only identifiers. Never print, log or write NVD_API_KEY. Unit tests never 
 Follow §5 halt conditions. Finish with the DoD and a verifier:
 
 "Verify Dependency Audit 02 in audit-mvp. Read 02-enrichment.md, 01-node.md and the run log. Run each
-AC's test or command. Read every HTTP call site and confirm INVARIANTs 1, 2 and 5. Check git diff
-stage --stat against §3. Do not modify anything. Return PASS or FAIL per AC with evidence."
+AC's test or command. Read every HTTP call site and confirm INVARIANTs 1, 2 and 5. Read the
+enrichment section of docs/audit/rules.md against D-1 to D-11. Check the implementation
+and parent-branch scope diffs against §3. Do not modify anything. Return PASS or FAIL per AC with evidence."
 
-Prepare a draft PR into stage. Do not merge.
+Prepare a draft PR into stage, or into audit-01-node while stacked. Do not merge.
 ```
 
 ---
@@ -475,3 +617,75 @@ answer. OQ-1 and OQ-3 are resolved.
 
 **Verification Impact.** `TestRiskOrder` becomes `TestSeverityOrder` with the D-3 precedence table;
 AC12 runs with `NVD_API_KEY` set.
+
+### 2026-11-28 — Rules in the user guide; fix fill uses 01's target rule
+
+**Source.** Deliverable Owner review of 01.
+
+**Changed Sections.** §3 In Scope, D-8, D-9 (new), AC14 and AC15 (new), §7, §8 phase 6, §9, §12.
+
+**Rationale.** 01 now explains every rule to users as what is recommended and why, and sets one fix
+target per record with `fix.unresolved`.
+
+**Summary.** An enrichment section in `docs/audit/rules.md`; the NVD key setup stays only in
+`docs/audit/README.md`, using `.env`. OSV fixes move advisories out of `unresolved`, and the target is
+recomputed by 01 D-7.
+
+**Verification Impact.** New AC14 and AC15; the verifier reads both pages.
+
+### 2026-11-28 — Affected functions from OSV
+
+**Source.** Deliverable Owner review.
+
+**Changed Sections.** D-10 (new), AC1, §7.
+
+**Rationale.** The owner wants to know, for a vulnerable library, which of its functions the app
+uses, so Zazzles Agent can choose between upgrading and replacing it. Usage analysis belongs to Code
+Scan and the Agent; the advisory's own list of vulnerable functions is data enrichment can keep now.
+
+**Summary.** `enrichment.osv.affected_symbols` records the functions an OSV record names, when it
+names any.
+
+### 2026-11-28 — `--fail-on` uses the CVSS band
+
+**Source.** Deliverable Owner review of 01.
+
+**Changed Sections.** D-11 (new).
+
+**Summary.** The CI gate compares the CVSS band where an advisory has an ordering score, else the
+tool's label; `unknown` still meets every threshold. AC11's severity-order test adds a `--fail-on`
+case where the tool says `moderate` and NVD scores 7.5, which meets `high`.
+
+
+### 2026-11-29 — Mechanism, affected functions, and direct NVD links
+
+**Source.** Deliverable Owner review and live NVD CVE API 2.0 shape check.
+
+**Changed Sections.** §0, §1.f, §2, D-1, D-4, D-7, D-9, D-10, §5, AC1, AC2, AC11, AC12,
+AC15, §§7–8 and §12.
+
+**Rationale.** The Agent and human reviewer need the source's account of the vulnerability, the
+affected functions it actually names, and a direct NVD record link. NVD descriptions and optional
+structured affected-product data provide different kinds of evidence.
+
+**Summary.** Specify source-attributed mechanism text, package-scoped named functions and canonical
+CVE links. Pin the reader to CVE API 2.0. Preserve 01's network-free replay and clarify stacked
+scope verification. These specification edits are reviewed with 01. Enrichment implementation
+remains in its own layer.
+
+**Verification Impact.** Capture positive and missing-symbol responses and cover the link,
+provenance, applicability, and missing-evidence behavior in reader tests and report goldens.
+
+
+### 2026-11-29 — Exact NVD fix releases as a fallback
+
+**Source.** Deliverable Owner steering.
+
+**Changed Sections.** D-8, D-9, AC10, AC14, §§7–8.
+
+**Summary.** Use an applicable exact OSV fix release first. An explicit and unambiguous NVD
+fixed-release statement for the matching affected package and release line can fill an unresolved
+target, with separate CVE provenance.
+
+**Verification Impact.** Cover both sources, precedence, provenance, and insufficient NVD
+version evidence in the fix-fill test.

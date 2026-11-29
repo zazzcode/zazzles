@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-{{.ScriptHash}}'; base-uri 'none'; form-action 'none'">
+<title>audit · Dependency report</title>
+<!-- Palette, layout and focus treatment adapted from scan/internal/report/report.html. --><style>
+:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,sans-serif}
+main{max-width:1440px;margin:auto;padding:38px 32px 80px}.brand{color:var(--green);font-size:18px;font-weight:800;letter-spacing:.08em}
+h1{font-size:38px;letter-spacing:-.04em;line-height:1.15;margin:12px 0}h2{font-size:22px}h3{font-size:18px}
+p{margin:8px 0}a{color:var(--green)}code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
+.sub,footer{color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:28px 0}
+.stat{border-top:3px solid var(--green);padding:15px 20px;background:var(--paper);border-radius:4px}.stat strong{display:block;font-size:28px}
+.scope{background:white;border:1px solid var(--line);border-radius:8px;padding:16px 22px;margin-top:24px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.dependency-nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0 20px;font-weight:600}
+.dependency-group{margin-top:24px}
+.dependency-heading{margin:0;scroll-margin-top:16px;padding:10px 12px;border-left:4px solid var(--green);border-radius:4px;background:#eaf4f0}
+.dependency-group.dev .dependency-heading{border-left-color:#546798;background:#edf0f7}
+.dependency-table{min-width:56rem}
+.dependency-table.row-toggle tbody tr{cursor:pointer}
+@media(hover:hover){.dependency-table.row-toggle tbody tr:hover{background:#f3f8f6}}
+.dependency-table .library-column{width:24%;min-width:13rem}
+.dependency-table .version-column{width:8rem}
+.dependency-table .scope-column{width:5.5rem}
+.dependency-table .severity-column{width:7rem}
+.dependency-table .fix-column{width:17%}
+.dependency-table :is(.version-column,.scope-column,.severity-column){white-space:nowrap;overflow-wrap:normal}
+.dependency-table .version-column{font-variant-numeric:tabular-nums}
+.dependency-kind{display:block;color:var(--muted);font-size:13px}
+summary,button{cursor:pointer}button{border:0;background:none;color:inherit;font:inherit;padding:0;text-align:left}
+button:disabled{cursor:default}summary:focus-visible,button:focus-visible{outline:3px solid #268476;outline-offset:3px}
+footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 16px}.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:30px}}
+</style>
+</head>
+<body><main>
+<header>
+<div class="brand">audit / report</div>
+<h1>Dependency audit</h1>
+<p class="sub"><strong>{{.Target}}</strong>{{if .TargetRevision}} · <code>{{.TargetRevision}}</code>{{end}} · <time>{{.GeneratedAt}}</time> · Scope: {{.Scope}}</p>
+<p class="sub">Audit {{.AuditVersion}}{{if .ToolVersions}} · {{join .ToolVersions ", "}}{{end}}{{if .FailOn}} · Fail on {{.FailOn}}{{end}}</p>
+</header>
+<section class="scope"><h2>Repository overview</h2><p>Layout: {{.Layout}}{{if .Ecosystems}} · Ecosystems: {{join .Ecosystems ", "}}{{end}}</p>
+<div class="scroll"><table><thead><tr><th>Directory</th><th>Project</th><th>Language</th><th>Tool</th><th>Status</th><th>Advisories by severity</th><th>Fixes</th></tr></thead>
+<tbody>{{range $i, $p := .Projects}}<tr><td><a href="#project-{{$i}}-{{$p.Ecosystem}}">{{$p.Dir}}</a></td><td>{{$p.Name}}</td><td>{{$p.Language}}</td><td>{{$p.Tool.Name}} {{$p.Tool.Version}}</td><td>{{$p.Status}}</td><td>{{if eq $p.Status "audited"}}{{template "counts" $p.Counts}}{{else}}—{{end}}</td><td>{{if eq $p.Status "audited"}}{{fixes $p.Libraries}}{{else}}—{{end}}</td></tr>{{end}}</tbody></table></div></section>
+<section aria-label="Summary">
+<div class="stats"><div class="stat"><strong>{{.Prod}}</strong>Production records · {{.ProdAdvisories}} advisories</div><div class="stat"><strong>{{.Dev}}</strong>Development-only records · {{.DevAdvisories}} advisories</div><div class="stat"><strong>{{.Fixable}}</strong>Records with a fix</div><div class="stat"><strong>{{.Unfixable}}</strong>Records without a fix</div></div>
+<p>Repository severity totals · {{template "counts" .Counts}}</p>
+</section>
+{{range $i, $p := .Projects}}<section class="scope" id="project-{{$i}}-{{$p.Ecosystem}}">
+<h2>{{$p.Name}} <small>{{$p.Dir}} · {{$p.Ecosystem}}</small></h2>
+<p>Members: {{join $p.Workspaces ", "}} · Status: {{$p.Status}}{{if $p.Reason}} · {{$p.Reason}}{{end}}</p>
+{{if eq $p.Status "audited"}}{{if $p.Tool.Pinned}}<p>Package manager pin: <code>{{$p.Tool.Pinned}}</code></p>{{end}}
+{{$groups := groups $p.Libraries $.Scope}}
+{{if gt (len $groups) 1}}<nav class="dependency-nav" aria-label="Dependency sections">{{range $groups}}<a href="#dependencies-{{$i}}-{{.Scope}}">{{.Title}}</a>{{end}}</nav>{{end}}
+{{range $groups}}
+<section class="dependency-group {{.Scope}}" aria-labelledby="dependencies-{{$i}}-{{.Scope}}">
+<h3 class="dependency-heading" id="dependencies-{{$i}}-{{.Scope}}">{{.Title}}</h3>
+{{if .Libraries}}
+<p class="sub">Advisories by severity · {{template "counts" .Counts}}</p>
+<div class="scroll"><table class="dependency-table" data-sortable aria-labelledby="dependencies-{{$i}}-{{.Scope}}">
+<thead><tr>
+<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
+<th class="version-column" scope="col">Version</th>
+<th class="scope-column" scope="col">Scope</th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
+<th class="fix-column" scope="col">Fix</th><th scope="col">Advisories and paths</th>
+</tr></thead>
+<tbody>{{range .Libraries}}
+<tr data-name="{{clean .Name}}" data-severity="{{rank (severity .)}}">
+<td class="library-column"><code>{{clean .Name}}</code><span class="dependency-kind">{{if .Direct}}Direct{{else}}Transitive{{end}}</span></td>
+<td class="version-column">{{if .Version}}{{.Version}}{{else}}Unknown{{end}}</td>
+<td class="scope-column">{{.Scope}}</td><td class="severity-column">{{severity .}}</td>
+<td>{{if .Fix.Target}}{{.Fix.Package}} {{.Fix.Target}} · {{.Fix.Change}}{{else if .Fix.Available}}Target unspecified{{else}}—{{end}}</td>
+<td><details><summary>{{len .Advisories}} advisories · {{.PathCount}} paths</summary>
+<ul>{{range .Advisories}}<li><strong>{{.Severity}}</strong> · {{clean .Title}} · {{if url .URL}}<a href="{{url .URL}}">{{join .IDs ", "}}</a>{{else}}{{join .IDs ", "}}{{end}}{{if .Affected}} · Affected: {{.Affected}}{{end}}{{if .Patched}} · Patched: {{.Patched}}{{end}}{{if .CWE}} · {{join .CWE ", "}}{{end}}{{if .CVSS}} · CVSS {{.CVSS.Score}} {{.CVSS.Vector}}{{end}}</li>{{end}}</ul>
+<ul>{{range .Paths}}<li><code>{{.Workspace}} · {{join .Chain " > "}}</code></li>{{end}}</ul>
+{{if .Fix.Unresolved}}<p>Unresolved: {{join .Fix.Unresolved ", "}}</p>{{end}}
+</details></td></tr>{{end}}</tbody></table></div>
+{{else}}<p class="sub">No vulnerable dependencies found in this scope.</p>{{end}}
+</section>{{end}}
+{{end}}</section>{{end}}
+<section class="scope"><h2>No fix available</h2>
+{{range .UnfixedGroups}}
+<section class="dependency-group {{.Scope}}" aria-labelledby="no-fix-{{.Scope}}">
+<h3 class="dependency-heading" id="no-fix-{{.Scope}}">{{.Title}}</h3>
+{{if .Libraries}}<ul>{{range .Libraries}}<li><strong>{{.Severity}}</strong> · {{.Project}} · <code>{{clean .Name}}</code>{{if .Version}} {{.Version}}{{end}}</li>{{end}}</ul>
+{{else}}<p class="sub">No entries without a fix in this scope.</p>{{end}}
+</section>{{end}}
+</section>
+<section class="scope"><h2>Project status</h2><ul>{{range .Projects}}{{if ne .Status "audited"}}<li>{{.Dir}} · {{.Ecosystem}} · {{.Status}} · {{.Reason}}</li>{{end}}{{end}}</ul></section>
+<section class="scope"><h2>Scope and limits</h2><p>Scope: {{.Scope}}. Reachability was not assessed. An empty report is not a safety verdict.</p><ul>{{range .Limits}}<li>{{.}}</li>{{end}}</ul><p><a href="{{.Rules}}">Dependency Audit rules</a></p></section>
+<footer>Generated by Zazzles Dependency Audit</footer>
+</main><script>{{.Script}}</script></body>
+</html>
+{{define "counts"}}{{.Critical}} critical · {{.High}} high · {{.Moderate}} moderate · {{.Low}} low · {{.Info}} info · {{.Unknown}} unknown{{end -}}

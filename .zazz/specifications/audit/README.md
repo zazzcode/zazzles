@@ -10,27 +10,66 @@ out remediation. The [implementation plan](../../project/implementation-plan.md#
 roadmap position (next up, order 2) and the [SCA design](../../architecture/sca-design.md) owns the
 architecture direction.
 
-The series is five specifications. Each is one draft PR into `stage`, built in the `audit-mvp`
-worktree. Advisory enrichment comes straight after 01 because it is the module's main value. 02, 03
-and 04 each need only 01, so they can also be built side by side.
+The series runs as one branch stack in the existing `audit-mvp` worktree, with a fresh
+implementation session and one draft PR per specification. `audit-01-node` is the bottom
+branch and targets `stage`. While its predecessor is open, each higher branch starts at
+the preceding branch's tip and its PR targets that branch. Once the preceding PR lands,
+use the [stack guide](../../docs/using-gh-stack.md) to update the remaining branches and PR
+bases. The table's dependencies describe implementation needs. The branch order follows
+the numbered series even where a specification needs only 01's code. This delivery rule
+supersedes the branch examples in the subsequent drafts.
 
 | Order | Specification | Delivers | Depends on | State |
 |---:|---|---|---|---|
-| 01 | [npm and pnpm](01-node.md) | `audit run`, `audit ingest`, `audit report`, `audit tools`; npm and pnpm readers; the `zazzles.audit/v1` findings file; the HTML report | none | Drafted 2026-11-28 |
+| 01 | [npm and pnpm](01-node.md) | `audit run`, `audit ingest`, `audit report`, `audit tools`; npm and pnpm readers; the `zazzles.audit/v1` findings file; the HTML report | none | Implemented on `audit-01-node`, pending integration |
 | 02 | [Advisory enrichment](02-enrichment.md) | OSV, NIST NVD, CISA KEV and FIRST EPSS for every advisory; severities by source, plain-language CVSS, known-exploited flags, exploitation likelihood, fix commits; report ordered by CVSS severity, critical and high first; `audit enrich`, `--offline`, a cache | 01 | Drafted 2026-11-28 |
-| 03 | [Python](03-python.md) | `pip-audit` on pinned requirements files only, with no resolving or building; development scope from file names and includes | 01 | Drafted 2026-11-28. Needs `pip-audit` installed |
+| 03 | [Python](03-python.md) | `pip-audit` on pinned requirements files, and OSV-Scanner on Poetry, uv, Pipenv, PDM and `pylock.toml` lockfiles, with no resolving or building; development scope from file names and includes, or from `Pipfile.lock` | 01 | Drafted 2026-11-28. Needs `pip-audit` and OSV-Scanner installed |
 | 04 | [PHP](04-php.md) | `composer audit` on `composer.lock` with plugins off; development split from the lockfile; abandoned packages | 01 | Drafted 2026-11-28. Needs `composer` installed |
 | 05 | Documentation and sample report | The rest of `docs/audit/`, including a CI guide with a tested GitHub Actions workflow, and a published sample report of `vuln-nextjs` | 02, 03, 04 | Not written |
+| 06 | Yarn and Bun | `yarn.lock` and `bun.lock` audited through OSV-Scanner, reusing 03's reader; scope, paths and the lockfile prompt for both; their sections in `rules.md` and `install-tools.md` | 01, 03 | Not written. Its first decision: how to read the lockfiles for scope and paths, chosen by measurement (below) |
+
+## Where OSV is used
+
+[OSV](https://osv.dev) is an open vulnerability database that gathers advisories from GitHub,
+PyPI, Packagist's sources and many other ecosystems. `audit` uses it in two ways:
+
+- **OSV-Scanner**, Google's command-line tool, reads a lockfile and matches every package against
+  OSV. `audit` runs it as the *detection* tool only where no native audit tool reads the project's
+  lockfile without resolving or building packages.
+- **The OSV API** (`api.osv.dev`), called by `audit` itself from specification 02, *enriches* every
+  advisory from every tool: CVE and other aliases, CVSS vector, affected and fixed versions, and the
+  fixing commit.
+
+| Ecosystem | Spec | Finds the vulnerabilities | Advisory data behind it | OSV-Scanner's role | OSV API's role (02) |
+| --- | ---: | --- | --- | --- | --- |
+| npm | 01 | `npm audit` | GitHub Advisory Database, through the npm registry | Not used | Enrichment; fix target for any advisory npm leaves unresolved |
+| pnpm | 01 | `pnpm audit` | GitHub Advisory Database, through the npm registry | Not used | Enrichment; fix target for unresolved advisories |
+| Python requirements files | 03 | `pip-audit` | PyPI's advisory data (the PyPA advisory database, published through OSV) | Not used | Enrichment; severity, which `pip-audit` does not give |
+| Python lockfiles (`uv.lock`, `poetry.lock`, `Pipfile.lock`, `pdm.lock`, `pylock.toml`) | 03 | OSV-Scanner | OSV | Detection, and fix minimums from the OSV records it returns | Enrichment |
+| PHP | 04 | `composer audit` | Packagist's advisories (GitHub Advisory Database and FriendsOfPHP) | Not used | Enrichment; fix target, which Composer never gives |
+| Yarn and Bun | 06 | OSV-Scanner | OSV | Detection | Enrichment |
+
+**Why native tools come first where they exist.** `npm audit` works out fixes across the whole
+dependency tree, npm, pnpm and Composer give an exact production and development split, and
+Composer reports abandoned packages; OSV-Scanner gives none of these. Where no native tool can read
+the lockfile safely, OSV-Scanner does the detection instead of `audit` reinventing a lockfile
+matcher. OSV-Scanner is a standard install for every user (01 D-14), checked only for projects that
+need it. Using OSV-Scanner as an optional cross-check of the native tools is not planned in this
+series.
+
+Every user-facing page that names a source links here through `docs/audit/rules.md`, which carries
+the same table in plain terms ([01 D-13](01-node.md#d-13--the-rules-are-documented-for-users-what-is-recommended-and-why)).
 
 ## Running locally and in CI
 
 `audit` is one binary that runs the same way on a laptop, for Zazzles Agent, and in a CI job. It
-never prompts and needs no credentials, and every run writes three files: `findings.json` for tools
+needs no terminal or credentials for public registries. Local runs offer the D-11 lockfile
+prompt only when eligible. Completed runs write three files: `findings.json` for tools
 and the Agent, `report.html` for people, and `summary.md` for a CI job summary or a pull-request
-comment. `--fail-on <severity>` makes the job fail on findings; exit code 3 means a project could not
-be audited, so a broken audit is never a green build.
+comment. `--fail-on <severity>` makes the job fail on findings. Exit code 3 signals incomplete
+coverage or an operational failure.
 
-The four audit tools all run in CI. `audit` never installs them; when one is missing, `audit tools`
+The supported audit tools run in CI. `audit` never installs them; when one is missing, `audit tools`
 and `audit run` print the install command for the user, as [01 D-11](01-node.md#d-11--install-hints-are-printed-never-run)
 and specifications 03 and 04 list. On GitHub Actions the usual setup is:
 
@@ -39,6 +78,7 @@ and specifications 03 and 04 list. On GitHub Actions the usual setup is:
 | `npm` | Included with Node.js from the Node setup action |
 | `pnpm` | `corepack enable pnpm` after the Node setup, or the pnpm setup action |
 | `pip-audit` | `python -m pip install pip-audit` after the Python setup action |
+| `osv-scanner` | `go install` of the tested version after the Go setup action, or its release binary |
 | `composer` | Included by the common PHP setup action |
 
 A job then runs `audit run --target . --out audit-results --fail-on high`, appends
@@ -68,8 +108,10 @@ version tag. The specification prepares both; no agent merges to `main` or tags 
 
 Shared rules for every specification in the series:
 
-- The command reads and reports. It never installs, upgrades or fixes a dependency, never edits
-  the target's files, and never lets an audit tool resolve or build packages.
+- The audit passes read and report. A distinct setup action can generate a missing lockfile
+  after the user explicitly approves the command and its disclosed effects at a terminal.
+  CI and Zazzles Agent runs leave source files unchanged. See
+  [01 D-11](01-node.md#d-11--install-hints-are-printed-never-run).
 - `audit tools`, and the same check at the start of `audit run`, confirm each audit tool is
   installed, report its version, and confirm it accepts the flags the command uses. A missing tool
   gets an install command printed for the user, never run.
@@ -81,3 +123,23 @@ Shared rules for every specification in the series:
 - `audit/` is pure Go with the standard library only, builds with `CGO_ENABLED=0`, and imports
   nothing from `scan/` or `agent/`.
 - The findings file is a versioned contract. A change to a field's meaning bumps the schema version.
+- `audit` is pointed at a whole repository. 01 owns the walk that finds projects of every ecosystem,
+  the repository layout, and the report's overview and per-project sections
+  ([01 D-16](01-node.md#d-16--any-repository-shape-reported-in-an-organized-way)). A specification
+  that adds an ecosystem changes its row from `unsupported` to audited, sets its projects' `name`
+  and `language`, and changes nothing else in the walk or the report.
+- Lockfile reading stays on the standard library (owner decision, 2026-11-28). Formats it cannot
+  read, the TOML lockfiles in 03, report every package as production with a stated limit. If the
+  Python development split turns out to matter, the change is one well-known TOML parser, pinned, as
+  the only exception. Specification 06 decides again for Yarn and Bun by measurement: in a test
+  `go.mod` in the scratchpad, compare the module count and build size of OSV-SCALIBR, OSV-Scanner's
+  lockfile library, with one or two small parsers, and choose OSV-SCALIBR only if it is clearly the
+  safer way to read all those formats.
+- [The Dependency Audit design](../../architecture/sca-design.md) and the user page
+  `docs/audit/how-it-works.md` change together with any specification that changes the design.
+- Every rule that decides what `audit` reports is explained to users in `docs/audit/rules.md`,
+  each as what `audit` does, what we recommend and why ([01 D-13](01-node.md#d-13--the-rules-are-documented-for-users-what-is-recommended-and-why)).
+  A specification that adds or changes a rule updates that page in the same PR, and one that adds an
+  ecosystem adds its section to `docs/audit/install-tools.md`. User pages live in the root
+  `docs/audit/` and are listed in both `docs/audit/README.md` and the root `docs/README.md`
+  ([01 D-15](01-node.md#d-15--user-documentation-layout)).

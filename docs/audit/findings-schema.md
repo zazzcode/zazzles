@@ -1,0 +1,82 @@
+# Dependency Audit data formats
+
+[Dependency Audit documentation](README.md)
+
+## Findings schema
+
+`findings.json` uses schema identifier `zazzles.audit/v1`. Consumers should inspect project
+status and discovery coverage before interpreting counts.
+
+| Key | Meaning |
+|---|---|
+| `schema` | Findings schema identifier |
+| `generated_at` | RFC 3339 time at which this findings file was generated |
+| `audit_version` | Original producer version, or `dev` for a local build |
+| `target` | Base name of the repository |
+| `target_revision` | Checkout commit SHA, when available |
+| `scope` | Requested scope, `all`, `prod` or `dev` |
+| `fail_on` | Saved severity threshold, when configured |
+| `discovery_incomplete` | True when part of the repository could not be walked |
+| `layout` | `empty`, `single`, `workspace` or `monorepo` |
+| `ecosystems` | Sorted ecosystems detected, including excluded projects |
+| `limits` | Run and project limitations |
+| `projects` | Sorted by target-relative directory, then ecosystem |
+
+### Projects
+
+- `dir` is target-relative. The root is `.`. `name` is the package name or directory, and
+  `language` is a display label. `ecosystem` controls tool selection.
+- `workspaces` lists project-relative member directories with `.` first.
+- `tool` identifies the manager by `name`. `version` records the observed or supplied version
+  when known. `pinned` holds the package manager pin when present.
+- `status` is `audited`, `failed`, `no_lockfile`, `unsupported` or `excluded`. `reason`
+  explains non-audited outcomes. An array of zero libraries in a non-audited project represents
+  missing coverage.
+- `lockfile` records its target-relative `path` and `sha256`. The hash is empty when discovery
+  found a lockfile but the audit did not capture it.
+- `inputs` lists audit passes with bundle-relative `path`, `sha256` and `scope`.
+- `counts` holds distinct advisories by `critical`, `high`, `moderate`, `low`, `info` and
+  `unknown` severity. The `libraries` count is the number of package-version records.
+- The `libraries` array holds those records in package name and semantic version order.
+
+### Libraries and paths
+
+Each entry has a `name`, installed `version`, `scope` (`prod` or `dev`), `direct` flag,
+`advisories` and `fix`. An empty installed version means the lockfile could not supply an exact
+version. `paths` holds up to five distinct paths ordered by length, chain and member. Each has a
+`workspace` and a package-name `chain`. `path_count` is the number of distinct candidates before
+the cap.
+
+### Advisories and fixes
+
+An advisory's `ids` lists its GHSA, CVE aliases and registry number when given. Registry numbers
+use the shared `npm-advisory:` prefix. The count uses the registry number first and the first ID
+when no registry number exists. Advisory rows sort by their ID lists.
+
+The tool provides `title`, `url`, `severity`, `affected`, `patched`, and `cwe` when available.
+`cvss` has an optional nonzero `score` and `vector` when supplied. `source` identifies the tool.
+The pnpm reader splits comma-separated CWE names and preserves their order. Advisory links allow
+HTTP and HTTPS URLs without credentials.
+
+A record's `fix` gives `available`, the affected `package` to update when named, and the exact
+version `target` when known. The proposed package may be a parent. `change` is `patch`, `minor`,
+`major`, `unknown` or `none`. Fix `source` is `tool`. `unresolved` lists the first identifiers
+of advisories without an exact tool target for the record.
+
+## Run manifest schema
+
+`raw/run.json` uses `zazzles.audit.run/v1`. It shares the findings metadata fields and records
+`mode` (`run` or `external`) and `ecosystem_filter`. Its `limits` records pre-normalization
+limits. Their parser-derived counterparts are reconstructed from evidence during replay.
+
+Each projects entry holds the discovered `project` and any coverage decision made before parsing,
+the computed `outcome` with optional `outcome_reason`, and the attempted `passes`. A pass has
+`scope`, tool `exit` (`-1` for an abnormal invocation or `-2` for an externally supplied file),
+an optional process `reason`, and an `input` describing stdout. A missing pass has no entry.
+`lock_evidence` identifies the captured lockfile and uses `scope` equal to `lockfile`.
+`lockfile_consent` and `lockfile_action` record the response and any approved action.
+
+Evidence lives under `raw/projects/<key>/`, with a numeric key assigned in project order.
+A digest covers the exact file bytes. Replay checks the manifest and every declared digest.
+Revision metadata from external ingest describes the checkout that was read. It cannot
+establish the origin of evidence supplied by the caller.

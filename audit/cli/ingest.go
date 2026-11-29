@@ -1,0 +1,312 @@
+package cli
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/run"
+)
+
+const externalExit = -2
+
+var provenanceVersion = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][a-zA-Z0-9.-]+)?$`)
+
+type suppliedPass struct{ tool, scope, value string }
+
+func ingestCommand(args []string, env Env, stdout, stderr io.Writer) int {
+	fs := flags("ingest", stderr)
+	var options commonFlags
+	options.bind(fs, "")
+	raw := fs.String("raw", "", "previous run's raw directory")
+	var inputs []suppliedPass
+	for _, tool := range []string{"npm", "pnpm"} {
+		for _, pass := range []string{"all", "prod"} {
+			fs.Func(tool+"-"+pass, "saved JSON as [dir=]file", func(value string) error {
+				inputs = append(inputs, suppliedPass{tool, pass, value})
+				return nil
+			})
+		}
+	}
+	versions := map[string]string{}
+	fs.Func("tool-version", "historical tool=version", func(value string) error {
+		tool, version, ok := strings.Cut(value, "=")
+		if !ok || run.LockName(tool) == "" || !provenanceVersion.MatchString(version) || versions[tool] != "" {
+			return errors.New("expected a unique npm or pnpm tool=version")
+		}
+		versions[tool] = version
+		return nil
+	})
+	if fs.Parse(args) != nil {
+		return exitUsage
+	}
+	if err := options.validate(fs); err != nil {
+		return usage(stderr, err.Error())
+	}
+	if explicitlySet(fs, "raw") {
+		return ingestRaw(fs, *raw, options, env, stdout, stderr)
+	}
+	return ingestExternal(inputs, versions, options, env, stdout, stderr)
+}
+
+func ingestRaw(fs *flag.FlagSet, raw string, options commonFlags, env Env, stdout, stderr io.Writer) int {
+	disallowed := false
+	fs.Visit(func(f *flag.Flag) {
+		disallowed = disallowed || f.Name != "out" && f.Name != "replace" && f.Name != "raw"
+	})
+	if disallowed || raw == "" {
+		return usage(stderr, "--raw only accepts --out and --replace")
+	}
+	source, err := canonicalOutput(raw)
+	if err != nil {
+		return operational(stderr, err)
+	}
+	out, err := destination(options.out, "", source, options.replace)
+	if err != nil {
+		return usage(stderr, err.Error())
+	}
+	b, err := readBundle(source)
+	if err != nil {
+		return operational(stderr, err)
+	}
+	f := b.normalize()
+	for i, p := range b.Manifest.Projects {
+		if p.Outcome != f.Projects[i].Status || p.OutcomeReason != f.Projects[i].Reason {
+			return operational(stderr, errors.New("run manifest project outcome does not match its evidence"))
+		}
+	}
+	f.GeneratedAt = env.Now().UTC().Format(time.RFC3339Nano)
+	b.Manifest.GeneratedAt = f.GeneratedAt
+	if err := b.publish(out, f, options.replace); err != nil {
+		return operational(stderr, err)
+	}
+	return finish(f, out, stdout, stderr)
+}
+
+func ingestExternal(inputs []suppliedPass, versions map[string]string, options commonFlags, env Env, stdout, stderr io.Writer) int {
+	target, err := absDir(options.target)
+	if err != nil || len(inputs) == 0 {
+		return usage(stderr, "external ingest requires --target and at least one saved audit file")
+	}
+	out, err := destination(options.out, target, "", options.replace)
+	if err != nil {
+		return usage(stderr, err.Error())
+	}
+	d := run.Detect(target, out)
+	b := newBundle(target, options, d, env.Now(), "external")
+	b.Manifest.Limits = append(b.Manifest.Limits, "external audit evidence provenance is supplied by the caller; target revision is checkout metadata")
+	paths, err := matchInputs(b, inputs, out)
+	if err != nil {
+		return usage(stderr, err.Error())
+	}
+
+	for i := range b.Manifest.Projects {
+		if err := b.ingestProject(i, target, paths[i], versions); err != nil {
+			return operational(stderr, err)
+		}
+	}
+	f := b.normalize()
+	b.recordOutcomes(f)
+	if err := b.publish(out, f, options.replace); err != nil {
+		return operational(stderr, err)
+	}
+	return finish(f, out, stdout, stderr)
+}
+
+func matchInputs(b bundle, inputs []suppliedPass, out string) (map[int]map[string]string, error) {
+	result := map[int]map[string]string{}
+	for _, input := range inputs {
+		dir, file, ok := strings.Cut(input.value, "=")
+		if !ok {
+			dir, file = ".", input.value
+		}
+		if !safeRelative(dir) || file == "" || !slices.Contains(scopes(b.Manifest.Scope), input.scope) {
+			return nil, errors.New("invalid project, file or pass in supplied evidence")
+		}
+		i := slices.IndexFunc(b.Manifest.Projects, func(p projectRun) bool {
+			return p.Project.Dir == dir && p.Project.Tool.Name == input.tool
+		})
+		if i < 0 || b.Manifest.Projects[i].Project.Status == "excluded" {
+			return nil, errors.New("evidence refers to an unknown, excluded or mismatched project")
+		}
+		if result[i] == nil {
+			result[i] = map[string]string{}
+		}
+		if result[i][input.scope] != "" {
+			return nil, errors.New("duplicate evidence for a project and scope")
+		}
+		abs, err := filepath.Abs(file)
+		if err != nil {
+			return nil, err
+		}
+		parent, err := canonicalOutput(filepath.Dir(abs))
+		if err != nil {
+			return nil, errors.New("invalid supplied evidence directory")
+		}
+		file = filepath.Join(parent, filepath.Base(abs))
+		if within(out, file) {
+			return nil, errors.New("output overlaps supplied evidence")
+		}
+		result[i][input.scope] = file
+	}
+	return result, nil
+}
+
+func (b *bundle) ingestProject(index int, target string, inputs, versions map[string]string) error {
+	p := &b.Manifest.Projects[index]
+	if p.Project.Status != "" {
+		if p.Project.Status == "excluded" || len(inputs) == 0 {
+			return nil
+		}
+	}
+	p.Project.Tool.Version = versions[p.Project.Tool.Name]
+	if p.Project.Tool.Version == "" {
+		p.Project.Tool.Version = "unknown"
+		b.projectLimit(*p, "historical audit tool version is unknown")
+	}
+	lock := run.LockName(p.Project.Tool.Name)
+	if p.Project.Lockfile != nil {
+		data, err := run.ReadRegular(filepath.Join(target, p.Project.Lockfile.Path))
+		if err != nil {
+			return err
+		}
+		b.addLock(index, lock, data)
+	}
+	for _, scope := range scopes(b.Manifest.Scope) {
+		if file := inputs[scope]; file != "" {
+			// Resolve platform aliases in ancestor paths while rejecting a symlink at the file.
+			data, err := run.ReadRegular(file)
+			if err != nil {
+				return fmt.Errorf("read %s evidence: %w", scope, err)
+			}
+			b.addPass(index, scope, run.Result{Stdout: data, Exit: externalExit})
+		}
+	}
+	return nil
+}
+
+func readBundle(source string) (bundle, error) {
+	data, err := run.ReadRegular(filepath.Join(source, "run.json"))
+	if err != nil {
+		return bundle{}, err
+	}
+	m, err := readManifest(data)
+	if err != nil {
+		return bundle{}, err
+	}
+	b := bundle{Manifest: m, Raw: map[string][]byte{}}
+	if err := b.validateManifest(); err != nil {
+		return bundle{}, err
+	}
+	read := func(input model.Input) error {
+		data, err := rawFile(source, strings.TrimPrefix(input.Path, "raw/"))
+		if err != nil {
+			return err
+		}
+		if digest(data) != input.SHA256 {
+			return errors.New("raw audit evidence digest mismatch")
+		}
+		b.Raw[input.Path] = data
+		return nil
+	}
+	for _, p := range b.Manifest.Projects {
+		if p.Lock != nil {
+			if err := read(*p.Lock); err != nil {
+				return bundle{}, err
+			}
+		}
+		for _, pass := range p.Passes {
+			if err := read(pass.Input); err != nil {
+				return bundle{}, err
+			}
+		}
+	}
+	return b, nil
+}
+
+var sha256Pattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+func (b bundle) validateManifest() error {
+	m := b.Manifest
+	invalid := errors.New("invalid run manifest metadata or evidence declaration")
+	if m.AuditVersion == "" || !safeRelative(m.Target) || m.Target == "." || filepath.Base(m.Target) != m.Target || m.Projects == nil ||
+		m.Ecosystems == nil || m.Limits == nil || m.EcosystemFilter == nil ||
+		m.Mode != "run" && m.Mode != "external" || m.Scope != "all" && m.Scope != "prod" && m.Scope != "dev" ||
+		m.FailOn != "" && model.SeverityRank(m.FailOn) == 6 || model.HasFilePath(m.AuditVersion) ||
+		slices.ContainsFunc(m.Limits, model.HasFilePath) || slices.ContainsFunc(m.Ecosystems, model.HasFilePath) ||
+		slices.ContainsFunc(m.EcosystemFilter, model.HasFilePath) ||
+		m.TargetRevision != "" && !gitSHA.MatchString(m.TargetRevision) ||
+		!slices.Contains([]string{"empty", "workspace", "monorepo", "single"}, m.Layout) {
+		return invalid
+	}
+	if _, err := time.Parse(time.RFC3339Nano, m.GeneratedAt); err != nil {
+		return invalid
+	}
+	for i, entry := range m.Projects {
+		if !validDeclaration(i, entry, m) {
+			return invalid
+		}
+	}
+	return nil
+}
+
+func validDeclaration(i int, entry projectRun, m manifest) bool {
+	p := entry.Project
+	if !safeRelative(p.Dir) || p.Name == "" || p.Language == "" ||
+		len(p.Workspaces) == 0 || p.Workspaces[0] != "." || p.Inputs == nil || p.Libraries == nil ||
+		len(p.Libraries) != 0 || p.Counts != (model.Counts{}) || len(p.Inputs) != len(entry.Passes) || entry.Passes == nil ||
+		!slices.Contains([]string{"audited", "failed", "unsupported", "no_lockfile", "excluded"}, entry.Outcome) ||
+		!slices.Contains([]string{"", "failed", "unsupported", "no_lockfile", "excluded"}, p.Status) ||
+		p.Status != "" && p.Reason == "" || entry.Outcome != "audited" && entry.OutcomeReason == "" {
+		return false
+	}
+	for _, value := range []string{p.Name, p.Language, p.Ecosystem, p.Tool.Name, p.Tool.Version, p.Tool.Pinned, p.Reason, entry.OutcomeReason, entry.Action, entry.Consent} {
+		if model.HasFilePath(value) {
+			return false
+		}
+	}
+	if p.Tool.Name != "" && (run.LockName(p.Tool.Name) == "" || p.Tool.Name != p.Ecosystem) ||
+		p.Tool.Version != "" && p.Tool.Version != "unknown" && !provenanceVersion.MatchString(p.Tool.Version) {
+		return false
+	}
+	if p.Lockfile != nil && (run.LockName(p.Tool.Name) == "" ||
+		p.Lockfile.Path != filepath.ToSlash(filepath.Join(p.Dir, run.LockName(p.Tool.Name)))) {
+		return false
+	}
+	for _, member := range p.Workspaces {
+		if !safeRelative(member) {
+			return false
+		}
+	}
+	if entry.Lock == nil && p.Lockfile != nil && p.Lockfile.SHA256 != "" {
+		return false
+	}
+	if entry.Lock != nil {
+		name := run.LockName(p.Tool.Name)
+		if name == "" || p.Lockfile == nil || p.Lockfile.Path != filepath.ToSlash(filepath.Join(p.Dir, name)) ||
+			p.Lockfile.SHA256 != entry.Lock.SHA256 || !validEvidence(i, *entry.Lock, name, "lockfile") {
+			return false
+		}
+	}
+	seen := map[string]bool{}
+	for n, pass := range entry.Passes {
+		if run.LockName(p.Tool.Name) == "" || model.HasFilePath(pass.Reason) || seen[pass.Scope] || !slices.Contains(scopes(m.Scope), pass.Scope) ||
+			pass.Exit == externalExit && m.Mode != "external" ||
+			p.Inputs[n] != pass.Input || !validEvidence(i, pass.Input, p.Tool.Name+"-"+pass.Scope+".json", pass.Scope) {
+			return false
+		}
+		seen[pass.Scope] = true
+	}
+	return true
+}
+
+func validEvidence(i int, input model.Input, name, role string) bool {
+	return input.Path == evidencePath(i, name) && input.Scope == role && sha256Pattern.MatchString(input.SHA256)
+}

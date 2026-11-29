@@ -115,9 +115,8 @@ The [project goals](../project.md#four-product-capabilities) and
 organize Zazzles into four top-level modules under one Go module: **Scan** (`scan/`), **Dependency
 Audit** (`audit/`), **Zazzles Agent** (`agent/`) and **Probe** (`probe/`). The architecture below
 describes the current bounded Scan engine. Scan analyzes source for vulnerabilities, evidence gaps,
-and code smells or poor coding practices that can impact security or performance. Audit, Agent and
-Probe are planned modules with landing directories and user docs under `docs/audit/`, `docs/agent/`
-and `docs/probe/`.
+and code smells or poor coding practices that can impact security or performance. Audit covers npm and pnpm dependencies. Agent and Probe have landing directories. User guides
+live under `docs/audit/`, `docs/agent/` and `docs/probe/`.
 
 Scan, Audit and Probe produce findings; Agent consumes them. Audit is a separate pure-Go program
 (`audit/cmd/audit`, built with `CGO_ENABLED=0`) that runs the target's own package-manager audit and
@@ -561,6 +560,19 @@ incremental invalidation. There is no automatic runtime cache implied by saved e
 <a id="11-proposed-package-boundaries"></a>
 
 ## 11. Implemented package boundaries
+
+### Dependency Audit
+
+| Package | Responsibility |
+|---|---|
+| `audit/cmd/audit` | Process entry point, terminal detection and interrupt handling |
+| `audit/cli` | Command flags, evidence bundle orchestration and exit codes |
+| `audit/internal/model` | Findings schema, scope reconciliation, counts and shared labels |
+| `audit/internal/run` | Project inventory, preflight and bounded package-manager processes |
+| `audit/internal/parse/npm` | npm report normalization and lockfile paths |
+| `audit/internal/parse/pnpm` | pnpm report normalization |
+| `audit/internal/report` | Findings I/O, HTML rendering and Markdown summary |
+
 
 Root retains one Go module (`go.mod` / `go.sum`). Scan packages live under `scan/`; Go's
 `internal` import rule establishes the Scan package boundary under `scan/internal/`.

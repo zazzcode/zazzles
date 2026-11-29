@@ -1,0 +1,205 @@
+{
+  "schema": "zazzles.audit/v1",
+  "generated_at": "2026-11-29T12:00:00Z",
+  "audit_version": "dev",
+  "target": "mixed",
+  "scope": "all",
+  "layout": "single",
+  "ecosystems": [
+    "npm"
+  ],
+  "projects": [
+    {
+      "dir": ".",
+      "name": "mixed",
+      "language": "JavaScript",
+      "ecosystem": "npm",
+      "workspaces": [
+        "."
+      ],
+      "tool": {
+        "name": "npm",
+        "version": "12.2.0"
+      },
+      "status": "audited",
+      "lockfile": {
+        "path": "package-lock.json",
+        "sha256": "3c370179d809b86c40c58c696121e7fa6cbec166101eb08bfdff96021cd20aca"
+      },
+      "inputs": [
+        {
+          "path": "raw/projects/1/npm-all.json",
+          "sha256": "27c02de46bc2394333cf5a8d61f9657c99ef9e25dd3c6bd4b9478802d4c049b2",
+          "scope": "all"
+        },
+        {
+          "path": "raw/projects/1/npm-prod.json",
+          "sha256": "cad17cbd58392518723fb0bd3de4e5befa7296e3520aa37a50fe8232b1fbba30",
+          "scope": "prod"
+        }
+      ],
+      "counts": {
+        "critical": 1,
+        "high": 1,
+        "moderate": 2,
+        "low": 0,
+        "info": 0,
+        "unknown": 0,
+        "libraries": 3
+      },
+      "libraries": [
+        {
+          "name": "minimist",
+          "version": "0.0.8",
+          "scope": "prod",
+          "direct": false,
+          "paths": [
+            {
+              "workspace": ".",
+              "chain": [
+                "mkdirp",
+                "minimist"
+              ]
+            }
+          ],
+          "path_count": 1,
+          "advisories": [
+            {
+              "ids": [
+                "GHSA-vh95-rmgr-6w4m",
+                "npm-advisory:1096466"
+              ],
+              "severity": "moderate",
+              "cvss": {
+                "score": 5.6,
+                "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:L"
+              },
+              "cwe": [
+                "CWE-1321"
+              ],
+              "title": "Prototype Pollution in minimist",
+              "url": "https://github.com/advisories/GHSA-vh95-rmgr-6w4m",
+              "affected": "\u003c0.2.1",
+              "source": "npm"
+            },
+            {
+              "ids": [
+                "GHSA-xvch-5gv4-984h",
+                "npm-advisory:1097677"
+              ],
+              "severity": "critical",
+              "cvss": {
+                "score": 9.8,
+                "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+              },
+              "cwe": [
+                "CWE-1321"
+              ],
+              "title": "Prototype Pollution in minimist",
+              "url": "https://github.com/advisories/GHSA-xvch-5gv4-984h",
+              "affected": "\u003c0.2.4",
+              "source": "npm"
+            }
+          ],
+          "fix": {
+            "available": true,
+            "package": "mkdirp",
+            "target": "0.5.6",
+            "change": "patch",
+            "source": "tool",
+            "unresolved": []
+          }
+        },
+        {
+          "name": "semver",
+          "version": "7.3.7",
+          "scope": "dev",
+          "direct": true,
+          "paths": [
+            {
+              "workspace": ".",
+              "chain": [
+                "semver"
+              ]
+            }
+          ],
+          "path_count": 1,
+          "advisories": [
+            {
+              "ids": [
+                "GHSA-c2qf-rxjj-qqgw",
+                "npm-advisory:1112921"
+              ],
+              "severity": "high",
+              "cvss": {
+                "score": 7.5,
+                "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+              },
+              "cwe": [
+                "CWE-1333"
+              ],
+              "title": "semver vulnerable to Regular Expression Denial of Service",
+              "url": "https://github.com/advisories/GHSA-c2qf-rxjj-qqgw",
+              "affected": "\u003e=7.0.0 \u003c7.5.2",
+              "source": "npm"
+            }
+          ],
+          "fix": {
+            "available": true,
+            "package": "semver",
+            "target": "7.8.6",
+            "change": "minor",
+            "source": "tool",
+            "unresolved": []
+          }
+        },
+        {
+          "name": "yargs-parser",
+          "version": "2.4.1",
+          "scope": "prod",
+          "direct": false,
+          "paths": [
+            {
+              "workspace": ".",
+              "chain": [
+                "yargs",
+                "yargs-parser"
+              ]
+            }
+          ],
+          "path_count": 1,
+          "advisories": [
+            {
+              "ids": [
+                "GHSA-p9pc-299p-vxgp",
+                "npm-advisory:1088783"
+              ],
+              "severity": "moderate",
+              "cvss": {
+                "score": 5.3,
+                "vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:L"
+              },
+              "cwe": [
+                "CWE-915",
+                "CWE-1321"
+              ],
+              "title": "yargs-parser Vulnerable to Prototype Pollution",
+              "url": "https://github.com/advisories/GHSA-p9pc-299p-vxgp",
+              "affected": "\u003c=5.0.0",
+              "source": "npm"
+            }
+          ],
+          "fix": {
+            "available": true,
+            "package": "yargs",
+            "target": "18.2.0",
+            "change": "major",
+            "source": "tool",
+            "unresolved": []
+          }
+        }
+      ]
+    }
+  ],
+  "limits": []
+}

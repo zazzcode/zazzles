@@ -1,52 +1,171 @@
-# Dependency auditing (SCA) after code-path analysis
+# Dependency Audit design
 
-**Planned direction, 2026-10-31; no SCA adapter is implemented or executed in this phase.** Add
-software composition analysis after the route/source-to-use foundation is working and evaluated.
-This expands the project from selected OWASP-related source risks to known vulnerable dependencies.
-It does not replace the source scanner or require all target languages to be implemented first.
+Dependency Audit is the software composition analysis (SCA) module: the `audit` command under
+`audit/`. It finds known-vulnerable dependencies in a repository and writes a findings file for
+Zazzles Agent, an HTML report for people, and a Markdown summary for CI. It is separate from Code
+Scan and does not replace it. This document owns the design. The
+[specification series](../specifications/audit/README.md) owns the delivery order and the exact
+acceptance criteria. The user guide `docs/audit/how-it-works.md`, written by specification 01,
+explains the same design for users.
+
+## Principles
+
+- `audit` MUST NOT find vulnerabilities itself. Established tools find them; `audit` orchestrates
+  them, normalizes their output, adds advisory detail, labels what it can compute exactly, and
+  reports.
+- Audit passes MUST be read-only and MUST NOT resolve or build packages. The only target-write
+  action in 01 is generating a missing npm or pnpm lockfile after the user explicitly approves
+  the exact command and disclosed project write scope at a terminal
+  ([01 D-11](../specifications/audit/01-node.md#d-11--install-hints-are-printed-never-run)).
+- A failure MUST NOT look like a clean result. A missing tool, missing lockfile, tool error,
+  unrecognized output or unsupported ecosystem gives the project a non-`audited` status, appears in
+  the report, and sets exit code 3. The only exception is a project the user excluded with
+  `--ecosystems`.
+- Every advisory fact MUST come from a tool or a named advisory source. `audit` adds only labels it
+  computes exactly: scope, direct or transitive, paths, fix target and change size, hashes, layout.
+- `audit/` MUST use the Go standard library only, build with `CGO_ENABLED=0`, and import nothing
+  from `scan/` or `agent/`. Lockfile formats the standard library cannot read are reported with a
+  stated limit; one pinned parser is the only allowed exception, and only with owner approval.
+- Output MUST be deterministic apart from timestamps.
+
+## Pipeline
+
+```text
+detect ─▶ check tools ─▶ audit each project ─▶ normalize ─▶ enrich (02) ─▶ report
+  │            │                 │                 │             │            │
+ walk the    found, version,   native tool or    one record    OSV, NVD,     findings.json
+ repository  flags; install    OSV-Scanner; raw  per name and  KEV, EPSS;    report.html
+ by marker   hints printed     output saved to   version;      ordering by   summary.md
+ files                         the run folder    labels        CVSS
+```
+
+`ingest` starts at "normalize" from saved output, and `report` re-renders from `findings.json`.
+Neither runs a tool.
+
+## Repository walk and project model
+
+`audit run --target <repo>` walks the repository once and finds projects of every ecosystem by
+their marker files ([01 D-16](../specifications/audit/01-node.md#d-16--any-repository-shape-reported-in-an-organized-way)).
+
+- **A project is one lockfile root**: the directory holding `package-lock.json`, `pnpm-lock.yaml`,
+  a Python lockfile or requirements files, or `composer.lock`. Workspace members belong to their
+  root's project (pnpm `importers:`, npm `workspaces`) and are listed as its `workspaces`.
+- **Not projects**: `package.json` files with no dependency fields (build markers) and build or
+  cache directories (`node_modules`, `.next`, `dist`, `build`, `coverage` and similar). Skips are
+  counted in `limits`.
+- **Ecosystems not yet supported** are recorded `unsupported` with the reason, never ignored.
+- **Layout**: `single` (one project), `workspace` (one project with members) or `monorepo` (more
+  than one project, in any mix of languages).
+- Each project carries a `name`, a display `language`, its `ecosystem`, `tool`, `status`, counts and
+  library records. The report and summary open with a repository overview, one row per project,
+  then one section per project.
 
 ## Adapter boundary
 
-Go owns orchestration, normalization, identity, reporting and correlation. Ecosystem-specific audit
-commands are external analysis tools, not additional zazzles-authored analysis runtimes. Prefer the
-package manager/lockfile already used by the target. Proposed initial adapters:
+Go owns orchestration, normalization, identity, reporting and correlation. Each ecosystem's audit
+tool is an external program behind an adapter. Native tools come first where one reads the lockfile
+safely; OSV-Scanner covers lockfiles no native tool reads. The
+[series' OSV table](../specifications/audit/README.md#where-osv-is-used) owns the per-language
+mapping:
 
-- JavaScript/TypeScript: [npm audit](https://docs.npmjs.com/cli/v11/commands/npm-audit/) or
-  [pnpm audit](https://pnpm.io/cli/audit), selected by the target's declared toolchain/lockfile.
-- Python: [pip-audit](https://github.com/pypa/pip-audit) over supported locked/resolved inputs.
-- Other ecosystems: separate adapter contracts after tool/output/coverage evaluation.
+| Ecosystem | Detection tool | Why that tool |
+| --- | --- | --- |
+| npm, pnpm | `npm audit`, `pnpm audit` | Tree-aware fixes, exact production and development split |
+| Python requirements files | `pip-audit` with `--no-deps --disable-pip` | The PyPA tool; audits pinned files without resolving |
+| Python lockfiles | OSV-Scanner | No native audit reads `uv.lock`, `poetry.lock`, `Pipfile.lock`, `pdm.lock` or `pylock.toml` |
+| PHP | `composer audit --locked --no-plugins` | Exact development split, abandoned packages |
+| Yarn, Bun | OSV-Scanner | No safe native audit in the series |
 
-An adapter contract pins supported tool/output versions, input formats, network behavior, exit-code
-meaning, timeouts, cancellation and parser tests. Preserve raw report hashes and normalized advisory
-provenance. No audit execution, package installation, auto-fix, target startup or lockfile mutation is
-automatically authorized by the design. Use isolated, bounded read-only audit modes where supported;
-resolution/build metadata may execute ecosystem tooling and needs explicit handling in that contract.
+Every adapter MUST:
+
+- run only an exact, listed argument list, with no shell, in the project directory, with a timeout;
+- check the tool is installed, report its version as tested or untested, and confirm it accepts
+  every flag the adapter uses, before running it;
+- print, never run, the install command when the tool is missing;
+- follow a project's pinned package-manager version and never let a version manager such as
+  corepack download one ([01 D-19](../specifications/audit/01-node.md#d-19--a-pinned-package-manager-is-followed-never-downloaded));
+- recognize its output strictly and reject an unknown shape as `failed`;
+- record the raw output and its hash.
+
+## Findings model
+
+The findings file, `zazzles.audit/v1`, is a versioned contract documented in
+`docs/audit/findings-schema.md`. A change to a field's meaning bumps the version; added fields do
+not.
+
+- **One library record per package name and installed version.** Each holds only its own
+  advisories, its dependency paths (each rooted at a workspace member), its scope (`prod` or
+  `dev`), whether it is direct, and one fix.
+- **Scope** comes from the difference between an all-dependencies and a production-only audit, from
+  the lockfile where it states the split, or is stated as unknown.
+- **Counts** are distinct advisory IDs by severity, checked against the tool's own totals where it
+  gives them.
+- **Fix**: the target is the highest exact patched minimum among the record's advisories, the
+  lowest version that clears them all. Advisories with no exact fix are listed in
+  `fix.unresolved`. The change is `patch`, `minor` or `major`; a minor change below 1.0 is `major`.
+- **Advisory enrichment** (specification 02) adds an `enrichment` object per advisory with each
+  source's answer and status, source-attributed mechanism text, named affected symbols when
+  supported by the advisory, direct NVD detail links for known CVEs, an ordering score by CVSS with
+  its source, and each library's `rank`, critical and high first.
+
+## Run folder
+
+A run folder MUST be self-contained, so findings can be rebuilt and checked without the target or
+any tool ([01 D-3](../specifications/audit/01-node.md#d-3--out-is-required-and-a-run-folder-is-self-contained)):
+
+```text
+<out>/findings.json, report.html, summary.md
+<out>/raw/run.json                          run manifest, project keys and evidence digests
+<out>/raw/projects/<key>/<tool>-<scope>.json raw output from each attempted audit pass
+<out>/raw/projects/<key>/<lockfile>          exact lockfile copy
+<out>/advisories/                  enrichment cache (specification 02)
+```
+
+`--out` is required and never defaults into the target. `--replace` validates input before replacing managed
+files. `ingest --raw` verifies and replays the saved evidence. `report` reads the findings
+alone. Raw evidence can contain paths and private registry URLs and should be reviewed before sharing.
+
+## Network
+
+The tools contact their own advisory services with package names and versions, as each tool does
+when run by hand. `audit` itself makes requests only for enrichment, only to the four hosts
+specification 02 lists, carrying only advisory and CVE identifiers. `--offline` stops every request
+`audit` makes.
+
+## Local, CI and Agent use
+
+The same binary runs everywhere. It prompts only for the lockfile question and only at a terminal;
+with `CI` set, no terminal or `--no-input`, it never waits for input. Exit codes: 0 report written,
+1 `--fail-on` threshold met, 2 usage error, 3 incomplete coverage or operational failure.
+An empty run exits 3, and exit 3 takes precedence over 1. Zazzles Agent
+reads `findings.json` and plans pull requests per project and in `rank` order.
 
 ## Findings and graph correlation
 
-Record ecosystem/package identity, installed/resolved version, advisory IDs/aliases, affected range,
-reported severity/source, fixes and dependency path. Distinguish manifests' declared ranges from
-actual resolved versions, direct/transitive dependencies, development/production scope, ignored
-advisories and audit failures. A tool failure or unsupported lockfile cannot become a clean result.
+Dependency findings are reported independently of route reachability. Later, imported package
+symbols and source call paths may be correlated with a vulnerable API when advisory and library
+facts support that mapping, using reachable, not proven reachable, and unknown states with their
+evidence. Unknown or apparently unused code MUST NOT dismiss a known vulnerable installed
+dependency. A model may help interpret or prioritize, but advisory data and resolved versions
+establish the match; a model's opinion MUST NOT override an advisory or claim a version is fixed.
 
-Report dependency exposure independently of route reachability. Later correlate imported package
-symbols and source call paths to a vulnerable API when advisory/library facts support that mapping.
-Use reachable, not proven reachable, and unknown states with their evidence/assumptions. Unknown or
-apparently unused code MUST NOT silently dismiss a known vulnerable installed dependency.
+`audit` retains functions explicitly named by OSV or NVD with package applicability and source
+provenance, as specified by [02 D-10](../specifications/audit/02-enrichment.md#d-10--show-the-advisorys-mechanism-affected-functions-and-nvd-link).
+Source-code inspection and call correlation belong to the downstream analysis. How
+the app's use of a package is found, and remediation that replaces a dependency with built-in
+features or in-app code, belong to the Zazzles Agent specifications.
 
-The judge may assist with contextual interpretation/remediation prioritization, but authoritative
-advisory data and resolved versions establish the dependency match. An LLM opinion does not override
-an advisory or invent that a package version is fixed. Source-code and SCA findings share the
-[report model and SARIF export](reporting-and-sarif.md), retaining their distinct evidence.
+## Documentation
 
-## Milestones and acceptance
+Every rule that decides what `audit` reports is explained to users in `docs/audit/rules.md` as what
+`audit` does, what we recommend and why. `docs/audit/how-it-works.md` explains this design's
+pipeline, tools, repository model and run folder for users. A change to this design updates both in
+the same pull request.
 
-- **SCA-1:** pick one ecosystem/tool, pin JSON schema and normalize representative vulnerable,
-  clean, ignored, missing-lockfile, unsupported-version, registry-failure and canceled outputs.
-- **SCA-2:** bounded audit runner and package/dependency finding report with exact provenance;
-  no automatic dependency upgrades.
-- **SCA-3:** optional route/call-graph correlation with API-level advisory mappings and unknown
-  reachability; retain uncorrelated dependency findings.
+## Milestones
 
-This is a named follow-on phase after the current code-path milestone, rather than a requirement to
-finish the long-term Python/Go/Java source-analysis roadmap before auditing JavaScript dependencies.
+| Milestone | Delivered by |
+| --- | --- |
+| SCA-1: one ecosystem, pinned output schema, normalized success and failure outputs | Specification 01 |
+| SCA-2: bounded runner and dependency report with exact provenance, no automatic upgrades | Specification 01, extended by 02 to 04 and 06 |
+| SCA-3: optional route and call-graph correlation with unknown reachability | Not yet specified; Zazzles Agent checks reachability first |

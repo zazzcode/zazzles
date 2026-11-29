@@ -1,0 +1,182 @@
+package report
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/base64"
+	"flag"
+	"html"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+// The CLI package owns the golden files. Accept its flag in the module-wide test command.
+var _ = flag.Bool("update", false, "regenerate audit golden outputs")
+
+func fixture() model.Findings {
+	advisory := model.Advisory{Title: "Example advisory", IDs: []string{"example-1"}, Source: "npm", Severity: "high", URL: "https://example.org/one"}
+	library := model.Library{Name: "library", Version: "1.0.0", Scope: "prod", Advisories: []model.Advisory{advisory}}
+	return model.Findings{Target: "sample", GeneratedAt: "2026-11-29T12:00:00Z", Scope: "all", Layout: "monorepo",
+		Projects: []model.Project{
+			{Dir: "client", Name: "client", Ecosystem: "npm", Status: "audited", Tool: model.Tool{Name: "npm", Version: "12.2.0"},
+				Workspaces: []string{"."}, Libraries: []model.Library{library}, Counts: model.Count([]model.Library{library})},
+			{Dir: "service", Name: "service", Ecosystem: "python", Status: "unsupported", Reason: "tool unavailable"},
+		}}
+}
+
+func htmlOutput(t *testing.T, f model.Findings) string {
+	t.Helper()
+	var b bytes.Buffer
+	if err := WriteHTML(&b, f); err != nil {
+		t.Fatal(err)
+	}
+	return b.String()
+}
+
+func TestReportSections(t *testing.T) {
+	doc := htmlOutput(t, fixture())
+	for _, s := range []string{"Repository overview", "Development-only records", "Production records", "No fix available",
+		"Project status", "Scope and limits", "Reachability was not assessed", "an empty report is not a safety verdict",
+		`<table class="dependency-table" data-sortable`, `<details><summary>`, `href="#project-0-npm"`, "npm 12.2.0", "tool unavailable"} {
+		if !strings.Contains(strings.ToLower(doc), strings.ToLower(s)) {
+			t.Errorf("missing %q", s)
+		}
+	}
+}
+
+func TestReportNoExternalResources(t *testing.T) {
+	doc := htmlOutput(t, fixture())
+	scripts := regexp.MustCompile(`(?s)<script>(.*?)</script>`).FindAllStringSubmatch(doc, -1)
+	if len(scripts) != 1 {
+		t.Fatalf("scripts = %d", len(scripts))
+	}
+	hash := sha256.Sum256([]byte(scripts[0][1]))
+	if !strings.Contains(html.UnescapeString(doc), "sha256-"+base64.StdEncoding.EncodeToString(hash[:])) ||
+		!strings.Contains(doc, "default-src 'none'") ||
+		regexp.MustCompile(`(?i)<(iframe|link|img)\b|\ssrc=`).MatchString(doc) {
+		t.Fatal("report loads an external resource or does not pin the bundled script")
+	}
+}
+
+func TestReportHostileText(t *testing.T) {
+	f := fixture()
+	attack := "<script>\u202e" + strings.Repeat("z", 5000)
+	l := &f.Projects[0].Libraries[0]
+	l.Name = attack
+	l.Advisories[0].Title = attack
+	l.Advisories[0].URL = "https://user:pass@example.org/one"
+	var summary bytes.Buffer
+	if err := WriteSummary(&summary, f); err != nil {
+		t.Fatal(err)
+	}
+	for _, text := range []string{htmlOutput(t, f), summary.String()} {
+		if strings.Contains(text, "<script>"+strings.Repeat("z", 10)) || strings.Contains(text, "\u202e") ||
+			strings.Contains(text, strings.Repeat("z", 193)) || strings.Contains(text, "user:pass") {
+			t.Fatal("rendered hostile input")
+		}
+	}
+}
+
+func TestReportOverview(t *testing.T) {
+	f := fixture()
+	doc := htmlOutput(t, f)
+	head := strings.Index(doc, "Repository overview")
+	first := strings.Index(doc, `href="#project-0-npm"`)
+	second := strings.Index(doc, `href="#project-1-python"`)
+	if head < 0 || head > first || first > second || second > strings.Index(doc, `id="project-0-npm"`) {
+		t.Fatal("overview rows are missing, out of order or detached from project sections")
+	}
+}
+
+func TestReportSeparatesDependencyScopes(t *testing.T) {
+	f := fixture()
+	prod := f.Projects[0].Libraries[0]
+	prod.Name = "production-library"
+	dev := prod
+	dev.Name, dev.Scope = "development-library", "dev"
+	dev.Advisories = []model.Advisory{{IDs: []string{"example-2"}, Severity: "moderate"}}
+	f.Projects[0].Libraries = []model.Library{dev, prod}
+	f.Projects[0].Counts = model.Count(f.Projects[0].Libraries)
+
+	doc := htmlOutput(t, f)
+	prodStart := strings.Index(doc, "Production dependencies</h3>")
+	devStart := strings.Index(doc, "Development and test dependencies</h3>")
+	if prodStart < 0 || devStart <= prodStart {
+		t.Fatal("expected production and development headings in that order")
+	}
+	if !strings.Contains(doc, `href="#dependencies-0-prod"`) || !strings.Contains(doc, `href="#dependencies-0-dev"`) {
+		t.Fatal("expected a direct link to each dependency section")
+	}
+	prodTable := doc[prodStart:devStart]
+	noFixStart := strings.Index(doc, "<h2>No fix available</h2>")
+	if noFixStart <= devStart {
+		t.Fatal("no-fix section should follow dependency tables")
+	}
+	devTable := doc[devStart:noFixStart]
+	if !strings.Contains(prodTable, `data-name="production-library"`) ||
+		strings.Contains(prodTable, `data-name="development-library"`) ||
+		!strings.Contains(devTable, `data-name="development-library"`) ||
+		strings.Contains(devTable, `data-name="production-library"`) ||
+		strings.Count(doc, `class="dependency-table" data-sortable`) != 2 {
+		t.Fatal("expected each scope to have its own independently sortable table")
+	}
+	if !strings.Contains(doc[:prodStart], "Repository severity totals · 0 critical · 1 high · 1 moderate") {
+		t.Fatal("repository-wide severity counts should remain visible above the scope tables")
+	}
+	if !strings.Contains(prodTable, "Advisories by severity · 0 critical · 1 high · 0 moderate") ||
+		!strings.Contains(devTable, "Advisories by severity · 0 critical · 0 high · 1 moderate") {
+		t.Fatal("each section should count only its own advisories")
+	}
+
+	noFix := doc[noFixStart:]
+	noFixDev := strings.Index(noFix, `id="no-fix-dev"`)
+	if noFixDev < 0 || !strings.Contains(noFix[:noFixDev], "<strong>high</strong> · client · <code>production-library</code>") ||
+		strings.Contains(noFix[:noFixDev], "<code>development-library</code>") ||
+		!strings.Contains(noFix[noFixDev:], "<strong>moderate</strong> · client · <code>development-library</code>") ||
+		strings.Contains(noFix[noFixDev:], "<code>production-library</code>") {
+		t.Fatal("expected separate production and development lists with severity in the no-fix section")
+	}
+
+	f.Scope = "prod"
+	f.Projects[0].Libraries = []model.Library{prod}
+	if strings.Contains(htmlOutput(t, f), "Development and test dependencies</h3>") {
+		t.Fatal("production-only report showed a development section")
+	}
+	f.Scope = "dev"
+	f.Projects[0].Libraries = []model.Library{dev}
+	if strings.Contains(htmlOutput(t, f), "Production dependencies</h3>") {
+		t.Fatal("development-only report showed a production section")
+	}
+}
+
+func TestReportDefaultsToSeverityOrder(t *testing.T) {
+	f := fixture()
+	for _, scope := range []string{"prod", "dev"} {
+		for _, level := range []string{"info", "unknown", "high", "critical", "low"} {
+			l := model.Library{Name: scope + "-" + level, Version: "1.0.0", Scope: scope, Advisories: []model.Advisory{
+				{IDs: []string{scope + "-" + level}, Severity: level},
+			}}
+			if level == "critical" {
+				l.Advisories = append(l.Advisories, model.Advisory{IDs: []string{scope + "-unrated"}, Severity: "unknown"})
+			}
+			f.Projects[0].Libraries = append(f.Projects[0].Libraries, l)
+		}
+	}
+	doc := htmlOutput(t, f)
+	for _, scope := range []string{"prod", "dev"} {
+		last := -1
+		for _, level := range []string{"critical", "high", "low", "info", "unknown"} {
+			position := strings.Index(doc, `data-name="`+scope+"-"+level+`"`)
+			if position <= last {
+				t.Fatalf("%s %s finding is missing or out of severity order", scope, level)
+			}
+			last = position
+		}
+	}
+	if strings.Count(doc, `scope="col" aria-sort="descending"`) != 2 {
+		t.Fatal("each scope should identify severity as the active descending sort")
+	}
+}

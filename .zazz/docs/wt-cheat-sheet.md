@@ -132,3 +132,110 @@ in `<repo-container>/.bare/info/exclude`; inspect a specific rule with `git chec
 Dependent PR stacks are a separate, explicitly scoped workflow: see
 [using gh-stack](using-gh-stack.md). A stack does not authorize extra checkouts for steps of one
 active deliverable, and any worktree it uses still follows the same sibling layout.
+
+## Cleaning up worktrees and stacked branches
+
+Run these from the repository container (the folder that holds `.bare/`).
+
+### Remove one worktree
+
+`wt remove` deletes the worktree and, if its branch is merged, the local branch too. Run it after
+fast-forwarding local `stage`, because `wt` judges "merged" against local branches.
+
+```bash
+wt -C .bare remove <worktree-or-branch> --foreground
+```
+
+| Flag | Effect |
+|---|---|
+| `--foreground` | Wait until removal finishes |
+| `--no-delete-branch` | Keep the branch |
+| `-D` | Delete the branch even if Git thinks it is unmerged |
+| `-f` | Remove a worktree with uncommitted or untracked changes (deletes them) |
+
+Before removing, copy anything Git-ignored that you need, such as `.env`:
+
+```bash
+cp <old-worktree>/.env <new-worktree>/.env
+```
+
+### Find the branches in a stack
+
+A worktree has only one branch checked out; the rest of a stack are plain local branches.
+
+List every local branch, including ones with no worktree:
+
+```bash
+wt -C .bare list --branches
+```
+
+Show the stack, bottom to top (if it was made with `gh stack`):
+
+```bash
+cd <worktree> && gh stack view
+```
+
+Show the branches a worktree has had checked out (works without `gh stack`):
+
+```bash
+git -C <worktree> reflog | grep "checkout: moving" | head -20
+```
+
+### Check what is safe to delete
+
+Branches whose work is already in `stage`:
+
+```bash
+git -C .bare branch --merged stage
+```
+
+Branches with commits `stage` does not have (look before deleting):
+
+```bash
+git -C .bare branch --no-merged stage
+```
+
+Commits on a branch that are not in `stage` (no output means it is fully merged):
+
+```bash
+git -C .bare log --oneline stage..<branch>
+```
+
+A squash or rebase merge on GitHub can leave a branch looking unmerged. Check its PR:
+
+```bash
+gh pr list --repo <owner>/<repo> --state merged --head <branch>
+```
+
+### Remove a stack
+
+Remove the worktree and its checked-out branch, then delete the other stack branches:
+
+```bash
+wt -C .bare remove <worktree> --foreground
+```
+
+```bash
+git -C .bare branch -d <branch-1> <branch-2> <branch-3>
+```
+
+`-d` refuses branches Git does not see as merged. Use `-D` only for branches you have confirmed
+are merged, for example by their PR.
+
+### Clean up stale worktree entries
+
+Preview, then prune entries whose folders no longer exist:
+
+```bash
+git -C .bare worktree prune --dry-run
+```
+
+```bash
+git -C .bare worktree prune
+```
+
+Confirm what is left:
+
+```bash
+git -C .bare worktree list
+```

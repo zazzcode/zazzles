@@ -1,0 +1,184 @@
+// Package cli owns the audit command's flags, orchestration and exit codes.
+package cli
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+	"unicode"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/run"
+)
+
+const (
+	exitOK       = 0
+	exitUsage    = 2
+	exitNotClean = 3
+)
+
+var version = "dev"
+
+const defaultTimeout = 5 * time.Minute
+
+// Env holds the input, clock, and cancellation hooks used by the command.
+type Env struct {
+	Stdin      io.Reader
+	IsTerminal func() bool
+	Now        func() time.Time
+	Context    context.Context
+}
+
+// Run handles one audit command and returns its process exit status.
+func Run(args []string, env Env, stdout, stderr io.Writer) int {
+	if env.Stdin == nil {
+		env.Stdin = strings.NewReader("")
+	}
+	if env.Now == nil {
+		env.Now = time.Now
+	}
+	if env.Context == nil {
+		env.Context = context.Background()
+	}
+	if len(args) == 0 {
+		return usage(stderr, "usage: audit <run|ingest|report|tools|version>")
+	}
+	switch args[0] {
+	case "run":
+		return runCommand(args[1:], env, stdout, stderr)
+	case "ingest":
+		return ingestCommand(args[1:], env, stdout, stderr)
+	case "report":
+		return reportCommand(args[1:], stdout, stderr)
+	case "tools":
+		return toolsCommand(args[1:], env, stdout, stderr)
+	case "version":
+		if len(args) != 1 {
+			return usage(stderr, "usage: audit version")
+		}
+		fmt.Fprintln(stdout, version)
+		return exitOK
+	default:
+		return usage(stderr, "unknown audit command")
+	}
+}
+
+func flags(name string, stderr io.Writer) *flag.FlagSet {
+	fs := flag.NewFlagSet(name, flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	return fs
+}
+
+func usage(stderr io.Writer, reason string) int {
+	fmt.Fprintln(stderr, "audit:", reason)
+	return exitUsage
+}
+
+func operational(stderr io.Writer, err error) int {
+	fmt.Fprintln(stderr, "audit: operation failed:", err)
+	return exitNotClean
+}
+
+type commonFlags struct {
+	out, target, scope, failOn, ecosystems string
+	replace                                bool
+	selected                               []string
+}
+
+func (o *commonFlags) bind(fs *flag.FlagSet, defaultTarget string) {
+	fs.StringVar(&o.out, "out", "", "audit output directory (required)")
+	fs.StringVar(&o.target, "target", defaultTarget, "repository to audit")
+	fs.StringVar(&o.scope, "scope", "all", "dependency scope: all, prod, dev")
+	fs.StringVar(&o.failOn, "fail-on", "", "fail when advisory severity reaches this threshold")
+	fs.StringVar(&o.ecosystems, "ecosystems", "", "comma-separated ecosystems to include")
+	fs.BoolVar(&o.replace, "replace", false, "replace an existing audit bundle")
+}
+
+func (o *commonFlags) validate(fs *flag.FlagSet) error {
+	if fs.NArg() != 0 || o.out == "" {
+		return errors.New("expected --out and no positional arguments")
+	}
+	if o.scope != "all" && o.scope != "prod" && o.scope != "dev" {
+		return errors.New("--scope must be all, prod or dev")
+	}
+	if explicitlySet(fs, "fail-on") && model.SeverityRank(o.failOn) == 6 {
+		return errors.New("--fail-on must be critical, high, moderate, low or info")
+	}
+	if explicitlySet(fs, "ecosystems") {
+		for _, ecosystem := range strings.Split(o.ecosystems, ",") {
+			if !run.EcosystemKnown(ecosystem) {
+				return errors.New("--ecosystems must contain known, nonempty ecosystem names")
+			}
+			o.selected = append(o.selected, ecosystem)
+		}
+		slices.Sort(o.selected)
+		o.selected = slices.Compact(o.selected)
+	}
+	return nil
+}
+
+func explicitlySet(fs *flag.FlagSet, name string) bool {
+	found := false
+	fs.Visit(func(f *flag.Flag) { found = found || f.Name == name })
+	return found
+}
+
+func absDir(raw string) (string, error) {
+	if raw == "" {
+		return "", errors.New("--target is required")
+	}
+	abs, err := filepath.Abs(raw)
+	if err != nil {
+		return "", err
+	}
+	real, err := filepath.EvalSymlinks(abs)
+	if err != nil {
+		return "", err
+	}
+	stat, err := os.Stat(real)
+	if err != nil || !stat.IsDir() {
+		return "", errors.New("expected a directory")
+	}
+	return real, nil
+}
+
+func finish(f model.Findings, out string, stdout, stderr io.Writer) int {
+	for _, p := range f.Projects {
+		if p.Status != "audited" && p.Status != "excluded" {
+			fmt.Fprintf(stderr, "%s (%s): %s\n", model.CleanText(p.Dir), p.Ecosystem, p.Reason)
+		}
+	}
+	for _, hit := range f.GateHits() {
+		reason := hit.Severity
+		if reason == "unknown" {
+			reason += " (unknown severity meets every threshold)"
+		}
+		fmt.Fprintf(stderr, "threshold met: %s (%s) · %s %s · %s · %s\n",
+			hit.Dir, hit.Ecosystem, hit.Package, hit.Version, hit.ID, reason)
+	}
+	if f.ExitCode() == exitNotClean {
+		fmt.Fprintln(stderr, "audit: completed with incomplete project coverage")
+	}
+	fmt.Fprintln(stdout, filepath.Join(out, "report.html"))
+	return f.ExitCode()
+}
+
+var terminalCodes = regexp.MustCompile(`\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\))`)
+
+func toolDiagnostic(stderr io.Writer, raw []byte) {
+	text := terminalCodes.ReplaceAllString(string(raw), "")
+	io.WriteString(stderr, strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) && r != '\n' && r != '\t' {
+			return -1
+		}
+		return r
+	}, text))
+}

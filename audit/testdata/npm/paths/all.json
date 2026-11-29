@@ -1,0 +1,42 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "example": {
+      "name": "example",
+      "severity": "high",
+      "isDirect": false,
+      "effects": [],
+      "range": "<=2.0.0",
+      "nodes": [
+        "node_modules/example",
+        "node_modules/parent-7/node_modules/example"
+      ],
+      "via": [
+        {
+          "source": 1,
+          "name": "example",
+          "title": "Affected version 1",
+          "severity": "high",
+          "range": "<2.0.0"
+        },
+        {
+          "source": 2,
+          "name": "example",
+          "title": "Affected version 2",
+          "severity": "high",
+          "range": ">=2.0.0 <2.1.0"
+        }
+      ],
+      "fixAvailable": {
+        "name": "example",
+        "version": "2.1.0",
+        "isSemVerMajor": true
+      }
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "high": 1
+    }
+  }
+}

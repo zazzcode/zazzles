@@ -18,6 +18,7 @@ From the feature checkout:
 ```bash
 cd <repo-container>/<feature-worktree>
 go build -o bin/scan ./scan/cmd/scan
+CGO_ENABLED=0 go build -o bin/audit ./audit/cmd/audit
 go test ./...
 ```
 
@@ -58,7 +59,8 @@ enforces the Scan package boundary under `scan/internal/`.
 | `scan/internal/report/` | Findings, HTML, JSON, SARIF, and output bundles |
 | `scan/internal/walk/`, `scan/internal/lang/` | Target file inventory and file-extension language registry |
 | `scan/internal/lang*/testdata/`, `scan/internal/pipeline/testdata/` | Small source fixtures and regression repositories (multi-language fixtures in `pipeline`) |
-| `audit/`, `agent/`, `probe/` | Landing directories for the planned Dependency Audit, Zazzles Agent and Endpoint Probe modules |
+| `audit/` | npm and pnpm Dependency Audit and its CLI |
+| `agent/`, `probe/` | Landing directories for Zazzles Agent and Endpoint Probe |
 | `docs/` | Shared user guides (`README.md`, `contributing.md`, `technical-approach.md`, `philosophy.md`), module docs (`docs/scan/`, `docs/audit/`, `docs/agent/`, `docs/probe/`), and curated sample reports (`docs/samples/`) |
 | `.zazz/` | Internal architecture, plans, implementation contracts, and evaluation evidence |
 
@@ -67,6 +69,14 @@ Read the [technical approach](technical-approach.md) for architecture. Load the 
 extraction, model assessment, and deterministic evidence validation distinct.
 
 ## Verification
+
+For Dependency Audit changes, run the module checks from the repository root.
+
+```bash
+gofmt -l audit
+go test ./audit/... -count=1
+CGO_ENABLED=0 go build ./audit/...
+```
 
 CI checks new and edited Markdown lines before the Go format, vet, build, and test steps.
 See the [Markdown lint guide](markdown-linting.md) for the local command and the checks it runs.

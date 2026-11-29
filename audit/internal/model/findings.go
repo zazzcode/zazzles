@@ -1,0 +1,223 @@
+// Package model defines normalized audit findings and shared evidence rules.
+package model
+
+import (
+	"cmp"
+	"slices"
+	"strings"
+)
+
+// Schema identifies the findings format.
+const Schema = "zazzles.audit/v1"
+
+// Findings describes a completed audit bundle, including gaps in coverage.
+type Findings struct {
+	Schema              string    `json:"schema"`
+	GeneratedAt         string    `json:"generated_at"`
+	AuditVersion        string    `json:"audit_version"`
+	Target              string    `json:"target"`
+	TargetRevision      string    `json:"target_revision,omitempty"`
+	Scope               string    `json:"scope"`
+	FailOn              string    `json:"fail_on,omitempty"`
+	DiscoveryIncomplete bool      `json:"discovery_incomplete,omitempty"`
+	Layout              string    `json:"layout"`
+	Ecosystems          []string  `json:"ecosystems"`
+	Projects            []Project `json:"projects"`
+	Limits              []string  `json:"limits"`
+}
+
+// Project describes coverage and findings for one ecosystem at a directory.
+type Project struct {
+	Dir        string    `json:"dir"`
+	Name       string    `json:"name"`
+	Language   string    `json:"language"`
+	Ecosystem  string    `json:"ecosystem"`
+	Workspaces []string  `json:"workspaces"`
+	Tool       Tool      `json:"tool"`
+	Status     string    `json:"status"`
+	Reason     string    `json:"reason,omitempty"`
+	Lockfile   *File     `json:"lockfile,omitempty"`
+	Inputs     []Input   `json:"inputs"`
+	Counts     Counts    `json:"counts"`
+	Libraries  []Library `json:"libraries"`
+}
+
+// Tool identifies the package manager that provided the evidence.
+type Tool struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
+	Pinned  string `json:"pinned,omitempty"`
+}
+
+// File identifies the target-relative lockfile.
+type File struct {
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
+}
+
+// Input identifies a pass's raw evidence, relative to the output folder.
+type Input struct {
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
+	Scope  string `json:"scope"`
+}
+
+// Counts holds distinct advisories by severity and the number of library records.
+type Counts struct {
+	Critical  int `json:"critical"`
+	High      int `json:"high"`
+	Moderate  int `json:"moderate"`
+	Low       int `json:"low"`
+	Info      int `json:"info"`
+	Unknown   int `json:"unknown"`
+	Libraries int `json:"libraries"`
+}
+
+// Advisories returns the total distinct advisory count across all severity bands.
+func (c Counts) Advisories() int {
+	return c.Critical + c.High + c.Moderate + c.Low + c.Info + c.Unknown
+}
+
+// Library represents one installed package version.
+type Library struct {
+	Name       string     `json:"name"`
+	Version    string     `json:"version"`
+	Scope      string     `json:"scope"`
+	Direct     bool       `json:"direct"`
+	Paths      []Path     `json:"paths"`
+	PathCount  int        `json:"path_count"`
+	Advisories []Advisory `json:"advisories"`
+	Fix        Fix        `json:"fix"`
+	// ObservedDev preserves tool evidence until the scope passes are reconciled.
+	ObservedDev  []bool `json:"-"`
+	EvidenceName string `json:"-"`
+}
+
+// Path traces an affected dependency from a workspace member.
+type Path struct {
+	Workspace string   `json:"workspace"`
+	Chain     []string `json:"chain"`
+}
+
+// Advisory contains fields supplied by a tool for a vulnerability.
+type Advisory struct {
+	IDs         []string `json:"ids"`
+	Severity    string   `json:"severity"`
+	CVSS        *CVSS    `json:"cvss,omitempty"`
+	CWE         []string `json:"cwe,omitempty"`
+	Title       string   `json:"title,omitempty"`
+	URL         string   `json:"url,omitempty"`
+	Affected    string   `json:"affected,omitempty"`
+	Patched     string   `json:"patched,omitempty"`
+	Source      string   `json:"source"`
+	ObservedDev []bool   `json:"-"`
+}
+
+// CVSS carries an advisory's score and vector when supplied.
+type CVSS struct {
+	Score  float64 `json:"score,omitempty"`
+	Vector string  `json:"vector,omitempty"`
+}
+
+// Fix describes the candidate target and advisories without an exact fix.
+type Fix struct {
+	Available  bool     `json:"available"`
+	Package    string   `json:"package,omitempty"`
+	Target     string   `json:"target,omitempty"`
+	Change     string   `json:"change"`
+	Source     string   `json:"source"`
+	Unresolved []string `json:"unresolved"`
+}
+
+// SeverityRank gives higher values to more severe advisories. Unknown always gates.
+func SeverityRank(severity string) int {
+	switch severity {
+	case "info":
+		return 1
+	case "low":
+		return 2
+	case "moderate":
+		return 3
+	case "high":
+		return 4
+	case "critical":
+		return 5
+	default:
+		return 6
+	}
+}
+
+// Count counts registry IDs once even if an advisory affects several versions.
+func Count(libraries []Library) Counts {
+	counts := Counts{Libraries: len(libraries)}
+	seen := make(map[string]bool)
+	for _, library := range libraries {
+		for _, advisory := range library.Advisories {
+			key := advisory.IDs[0]
+			for _, id := range advisory.IDs {
+				if strings.HasPrefix(id, "npm-advisory:") {
+					key = id
+					break
+				}
+			}
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			switch advisory.Severity {
+			case "critical":
+				counts.Critical++
+			case "high":
+				counts.High++
+			case "moderate":
+				counts.Moderate++
+			case "low":
+				counts.Low++
+			case "info":
+				counts.Info++
+			default:
+				counts.Unknown++
+			}
+		}
+	}
+	return counts
+}
+
+// SortLibraries orders records by package and version and advisories by first ID.
+func SortLibraries(libraries []Library) {
+	slices.SortFunc(libraries, func(a, b Library) int {
+		if n := cmp.Compare(a.Name, b.Name); n != 0 {
+			return n
+		}
+		if n := CompareVersions(a.Version, b.Version); n != 0 {
+			return n
+		}
+		return cmp.Compare(a.EvidenceName, b.EvidenceName)
+	})
+	for i := range libraries {
+		list := libraries[i].Advisories
+		slices.SortFunc(list, func(a, b Advisory) int {
+			return slices.Compare(a.IDs, b.IDs)
+		})
+	}
+}
+
+// SetPaths keeps the five shortest distinct displayed paths and retains their full count.
+func (l *Library) SetPaths(paths []Path) {
+	if paths == nil {
+		paths = []Path{}
+	}
+	compare := func(a, b Path) int {
+		if n := cmp.Compare(len(a.Chain), len(b.Chain)); n != 0 {
+			return n
+		}
+		if n := slices.Compare(a.Chain, b.Chain); n != 0 {
+			return n
+		}
+		return cmp.Compare(a.Workspace, b.Workspace)
+	}
+	slices.SortFunc(paths, compare)
+	paths = slices.CompactFunc(paths, func(a, b Path) bool { return compare(a, b) == 0 })
+	l.PathCount = len(paths)
+	l.Paths = paths[:min(5, len(paths))]
+}

@@ -1,7 +1,7 @@
 # Zazzles user documentation
 
 Zazzles is organized into four modules under one repository: **Code Scan** (`scan/`, available
-today), **Dependency Audit** (`audit/`, planned), **Zazzles Agent** (`agent/`, planned), and
+today), **Dependency Audit** (`audit/`, npm and pnpm), **Zazzles Agent** (`agent/`, planned), and
 **Endpoint Probe** (`probe/`, planned).
 
 <a id="table-of-contents"></a>
@@ -11,7 +11,7 @@ today), **Dependency Audit** (`audit/`, planned), **Zazzles Agent** (`agent/`, p
 | Module | Documentation | What it covers |
 |---|---|---|
 | **Code Scan** | [Code Scan user documentation](scan/README.md) | Setup, decision-model judgment, result interpretation, coverage, and analysis rules |
-| **Dependency Audit** | [Dependency Audit user documentation](audit/README.md) | Planned known-vulnerable dependency findings from npm, pnpm, pip-audit and Composer audits, with a findings file and an HTML report |
+| **Dependency Audit** | [Dependency Audit user documentation](audit/README.md) | Known vulnerable dependencies from npm and pnpm, with findings, HTML and CI summaries |
 | **Zazzles Agent** | [Zazzles Agent user documentation](agent/README.md) | Planned skills and playbooks for your coding agent to remediate findings from Zazzles reports and, later, other scanners' SARIF, through reviewed pull requests |
 | **Endpoint Probe** | [Endpoint Probe user documentation](probe/README.md) | Planned authorized endpoint checks starting with TLS and certificates (similar to TLS & certificate scanners such as Nuclei), with remediation guidance |
 
@@ -24,6 +24,16 @@ today), **Dependency Audit** (`audit/`, planned), **Zazzles Agent** (`agent/`, p
 | [Decision models](scan/decision-models.md) | Providers, credentials, bounded request evidence and spending controls |
 | [Interpreting results](scan/interpreting-results.md) | Finding, poor-practice, Review and Protected outcomes, evidence, counts and remediation |
 | [Sample reports](samples/README.md) | Saved HTML, JSON and SARIF, target revisions and a verification walkthrough |
+
+## Run and read an audit
+
+| Guide | What it covers |
+|---|---|
+| [Dependency Audit overview](audit/README.md) | Run commands, flags and exit codes |
+| [How audit works](audit/how-it-works.md) | Discovery, audit tools, artifacts and replay |
+| [Install the audit tools](audit/install-tools.md) | Build, tool checks, lockfiles and CI |
+| [Audit rules](audit/rules.md) | Scope, advisory counts, paths, fixes and limits |
+| [Findings schema](audit/findings-schema.md) | Findings and run manifest formats |
 
 ## Look up coverage
 

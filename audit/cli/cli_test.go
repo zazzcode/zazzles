@@ -1,0 +1,488 @@
+package cli
+
+import (
+	"bytes"
+	"errors"
+	"html"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+var fixedTime = time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+
+func testEnv() Env { return Env{Now: func() time.Time { return fixedTime }} }
+
+type cliResult struct {
+	code           int
+	stdout, stderr string
+}
+
+func invoke(env Env, args ...string) cliResult {
+	var stdout, stderr bytes.Buffer
+	code := Run(args, env, &stdout, &stderr)
+	return cliResult{code, stdout.String(), stderr.String()}
+}
+
+func expect(t *testing.T, want int, env Env, args ...string) cliResult {
+	t.Helper()
+	got := invoke(env, args...)
+	if got.code != want {
+		t.Fatalf("audit %v: exit %d want %d\nstdout: %s\nstderr: %s", args, got.code, want, got.stdout, got.stderr)
+	}
+	return got
+}
+
+func get(t *testing.T, name string) []byte {
+	t.Helper()
+	b, err := os.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func put(t *testing.T, name string, data []byte) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(name), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(name, data, 0644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func cloneFixture(t *testing.T, container, fixture string) string {
+	t.Helper()
+	src := filepath.Join("../testdata", fixture)
+	dest := filepath.Join(container, filepath.Base(fixture))
+	err := filepath.WalkDir(src, func(name string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			return nil
+		}
+		relative, err := filepath.Rel(src, name)
+		if err != nil {
+			return err
+		}
+		put(t, filepath.Join(dest, relative), get(t, name))
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dest
+}
+
+func fakeTools(t *testing.T, tools ...string) string {
+	t.Helper()
+	dir := t.TempDir()
+	script := get(t, "../testdata/fake-tools/tool.sh")
+	for _, tool := range tools {
+		if err := os.WriteFile(filepath.Join(dir, tool), script, 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", dir)
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	log := filepath.Join(t.TempDir(), "argv")
+	t.Setenv("FAKE_LOG", log)
+	return log
+}
+
+func findings(t *testing.T, out string) model.Findings {
+	t.Helper()
+	f, err := loadFindings(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
+func TestRunCommands(t *testing.T) {
+	log := fakeTools(t, "npm", "pnpm")
+	dir := t.TempDir()
+	target := cloneFixture(t, dir, "layouts/monorepo")
+	out := filepath.Join(dir, "out")
+	env := testEnv()
+	expect(t, 0, env, "run", "--target", target, "--ecosystems", "npm,pnpm", "--out", out)
+	real, err := filepath.EvalSymlinks(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Split(strings.TrimSpace(string(get(t, log))), "\n")
+	var want []string
+	for _, p := range []struct {
+		tool, dir string
+		args      []string
+	}{
+		{"pnpm", "clients/web", []string{"--version", "audit --help", "audit --json", "audit --json --prod"}},
+		{"npm", "services/api", []string{"--version", "audit --help", "audit --json --include=dev", "audit --json --omit=dev"}},
+	} {
+		for _, arg := range p.args {
+			want = append(want, strings.Join([]string{p.tool, filepath.Join(real, p.dir), arg, "0", "0"}, "\t"))
+		}
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("commands:\n%q\nwant:\n%q", got, want)
+	}
+}
+
+const cleanNPM = `{"auditReportVersion":2,"vulnerabilities":{},"metadata":{"vulnerabilities":{"total":0}}}`
+
+func TestRunFailures(t *testing.T) {
+	for _, tc := range []struct {
+		name, raw, exit string
+		signal, missing bool
+	}{
+		{name: "empty with finding exit", raw: cleanNPM, exit: "1"},
+		{name: "unexpected exit", exit: "2"},
+		{name: "signal", signal: true},
+		{name: "bad JSON", raw: "bad JSON", exit: "0"},
+		{name: "malformed fields", raw: `{"auditReportVersion":2,"vulnerabilities":{"p":null},"metadata":{"vulnerabilities":{"high":1}}}`, exit: "0"},
+		{name: "error envelope", raw: `{"error":{"code":"ENOLOCK"},"auditReportVersion":2,"vulnerabilities":{},"metadata":{"vulnerabilities":{"total":0}}}`},
+		{name: "missing tool", missing: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.missing {
+				fakeTools(t)
+			} else {
+				fakeTools(t, "npm")
+			}
+			dir := t.TempDir()
+			target := cloneFixture(t, dir, "npm/mixed")
+			if tc.raw != "" {
+				put(t, filepath.Join(target, "prod.json"), []byte(tc.raw))
+			}
+			if tc.exit != "" {
+				t.Setenv("FAKE_AUDIT_CODE", tc.exit)
+			}
+			if tc.signal {
+				t.Setenv("FAKE_SIGNAL", "1")
+			}
+			out := filepath.Join(dir, "out")
+			expect(t, 3, testEnv(), "run", "--target", target, "--scope", "prod", "--out", out)
+			f := findings(t, out)
+			if len(f.Projects) != 1 || f.Projects[0].Status != "failed" || f.Projects[0].Reason == "" {
+				t.Fatalf("outcome: %+v", f.Projects)
+			}
+		})
+	}
+}
+
+func TestRunScopeFlag(t *testing.T) {
+	for _, tc := range []struct {
+		scope string
+		names []string
+	}{
+		{"all", []string{"minimist:prod", "semver:dev", "yargs-parser:prod"}},
+		{"prod", []string{"minimist:prod", "yargs-parser:prod"}},
+		{"dev", []string{"semver:dev"}},
+	} {
+		t.Run(tc.scope, func(t *testing.T) {
+			log := fakeTools(t, "npm")
+			dir := t.TempDir()
+			target := cloneFixture(t, dir, "npm/mixed")
+			out := filepath.Join(dir, "out")
+			expect(t, 0, testEnv(), "run", "--target", target, "--scope", tc.scope, "--out", out)
+			var names []string
+			for _, library := range findings(t, out).Projects[0].Libraries {
+				names = append(names, library.Name+":"+library.Scope)
+			}
+			if !slices.Equal(names, tc.names) {
+				t.Errorf("findings: %v", names)
+			}
+			if tc.scope == "prod" && strings.Contains(string(get(t, log)), "include=dev") {
+				t.Fatal("production scope ran all pass")
+			}
+			if tc.scope == "dev" && strings.Contains(string(get(t, filepath.Join(out, "report.html"))), "<code>minimist</code>") {
+				t.Fatal("development report showed a production record")
+			}
+		})
+	}
+}
+
+func TestNoLockfileSteps(t *testing.T) {
+	log := fakeTools(t, "npm", "pnpm")
+	for _, tool := range []string{"npm", "pnpm"} {
+		dir := t.TempDir()
+		target := filepath.Join(dir, "app")
+		out := filepath.Join(dir, "out")
+		put(t, filepath.Join(target, "package.json"), []byte(`{"packageManager":"`+tool+`@12.2.0","dependencies":{"a":"1.0.0"}}`))
+		result := expect(t, 3, testEnv(), "run", "--target", target, "--out", out)
+		flag := "--package-lock-only"
+		if tool == "pnpm" {
+			flag = "--lockfile-only"
+		}
+		if !strings.Contains(result.stderr, flag) || !strings.Contains(string(get(t, filepath.Join(out, "report.html"))), flag) ||
+			findings(t, out).Projects[0].Status != "no_lockfile" {
+			t.Fatalf("missing lockfile hint: %s", result.stderr)
+		}
+	}
+	if _, err := os.Stat(log); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("tools ran for a noninteractive project without a lockfile")
+	}
+}
+
+type forbiddenInput struct{}
+
+func (forbiddenInput) Read([]byte) (int, error) { panic("read stdin in a noninteractive run") }
+
+func TestRunNonInteractive(t *testing.T) {
+	t.Setenv("CI", "true")
+	t.Setenv("FAKE_DIAG", "\x1b[31mtool diagnostic\x1b[0m")
+	fakeTools(t, "npm")
+	dir := t.TempDir()
+	target := cloneFixture(t, dir, "npm/mixed")
+	put(t, filepath.Join(target, "unlocked", "package.json"), []byte(`{"dependencies":{"abc":"1.0.0"}}`))
+	out := filepath.Join(dir, "out")
+	env := testEnv()
+	env.Stdin = forbiddenInput{}
+	env.IsTerminal = func() bool { return true }
+	result := expect(t, 3, env, "run", "--target", target, "--out", out, "--fail-on", "high")
+	summary := html.UnescapeString(string(get(t, filepath.Join(out, "summary.md"))))
+	if strings.ContainsAny(result.stdout+result.stderr, "\x1b") ||
+		!strings.Contains(result.stderr, "tool diagnostic") || !strings.Contains(summary, "Development-only records: 1") || !strings.Contains(summary, "no_lockfile") ||
+		!strings.Contains(summary, "7.8.6") || !strings.Contains(summary, "GHSA-c2qf-rxjj-qqgw") {
+		t.Fatal("noninteractive summary lacks results or output emitted color")
+	}
+}
+
+func nonInteractive(t *testing.T) {
+	t.Helper()
+	if prior, found := os.LookupEnv("CI"); found {
+		if err := os.Unsetenv("CI"); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.Setenv("CI", prior) })
+	}
+}
+
+func TestLockfilePrompt(t *testing.T) {
+	nonInteractive(t)
+	for _, tc := range []struct {
+		name, answer, genCode                        string
+		code                                         int
+		generates, disable, ci, unsupported, missing bool
+	}{
+		{name: "approve", answer: "y\n", generates: true},
+		{name: "approve yes", answer: "YeS\n", generates: true},
+		{name: "decline", answer: "n\n", code: 3},
+		{name: "blank", answer: "\n", code: 3},
+		{name: "EOF", code: 3},
+		{name: "disable", answer: "yes\n", code: 3, disable: true},
+		{name: "CI", answer: "yes\n", code: 3, ci: true},
+		{name: "unsupported settings", answer: "yes\n", code: 3, unsupported: true},
+		{name: "missing tool", answer: "yes\n", code: 3, missing: true},
+		{name: "generation failure", answer: "yes\n", genCode: "7", code: 3, generates: true},
+		{name: "missing generated lock", answer: "yes\n", genCode: "0", code: 3, generates: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.ci {
+				t.Setenv("CI", "true")
+			}
+			tools := []string{"npm"}
+			if tc.missing {
+				tools = nil
+			}
+			log := fakeTools(t, tools...)
+			dir := t.TempDir()
+			target := cloneFixture(t, dir, "npm/mixed")
+			lock := filepath.Join(target, "package-lock.json")
+			stash := filepath.Join(dir, "package-lock.json")
+			if err := os.Rename(lock, stash); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("FAKE_NPM_LOCK", stash)
+			t.Setenv("FAKE_GENERATE_CODE", tc.genCode)
+			if tc.unsupported {
+				put(t, filepath.Join(target, ".npmrc"), []byte("include=dev\n"))
+			}
+			out := filepath.Join(dir, "out")
+			env := testEnv()
+			env.Stdin = strings.NewReader(tc.answer)
+			env.IsTerminal = func() bool { return true }
+			args := []string{"run", "--target", target, "--out", out}
+			if tc.disable {
+				args = append(args, "--no-input")
+			}
+			res := expect(t, tc.code, env, args...)
+			data, _ := os.ReadFile(log)
+			if got := strings.Count(string(data), "install --package-lock-only --ignore-scripts"); (got == 1) != tc.generates {
+				t.Fatalf("unexpected generated commands: %q", data)
+			}
+			real, err := filepath.EvalSymlinks(target)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.generates && (!strings.Contains(res.stderr, "Project: "+strconv.Quote(real)) ||
+				!strings.Contains(res.stderr, "Generate the lockfile now? [y/N]") ||
+				!strings.Contains(string(get(t, filepath.Join(out, "raw", "run.json"))), `"lockfile_consent": "approved"`)) {
+				t.Fatal("missing consent prompt or raw evidence")
+			}
+		})
+	}
+}
+
+func TestRunLeavesTargetUnchanged(t *testing.T) {
+	nonInteractive(t)
+	fakeTools(t, "npm")
+	dir := t.TempDir()
+	target := cloneFixture(t, dir, "npm/mixed")
+	put(t, filepath.Join(target, "other", "package.json"), []byte(`{"dependencies":{"abc":"1.0.0"}}`))
+	hashes := func() string {
+		var entries strings.Builder
+		err := filepath.WalkDir(target, func(p string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if !d.IsDir() {
+				entries.WriteString(p + digest(get(t, p)))
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return entries.String()
+	}
+	original := hashes()
+	for _, terminal := range []bool{false, true} {
+		env := testEnv()
+		env.Stdin = strings.NewReader("n\n")
+		env.IsTerminal = func() bool { return terminal }
+		expect(t, 3, env, "run", "--target", target, "--out", filepath.Join(dir, "out"), "--replace")
+		if hashes() != original {
+			t.Fatal("audit changed target bytes")
+		}
+	}
+}
+
+func TestToolsCommand(t *testing.T) {
+	for _, tc := range []struct {
+		name                 string
+		tools                []string
+		version, flags, want string
+		code                 int
+	}{
+		{"tested", []string{"npm", "pnpm"}, "", "", "tested", 0},
+		{"untested", []string{"npm", "pnpm"}, "99.0.0", "", "untested", 0},
+		{"missing flag", []string{"npm", "pnpm"}, "99.0.0", "npm", "unverified", 3},
+		{"tested fallback", []string{"npm", "pnpm"}, "12.2.0", "npm", "supported", 0},
+		{"missing tool", []string{"pnpm"}, "", "", "missing", 3},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			log := fakeTools(t, tc.tools...)
+			t.Setenv("FAKE_NPM_VERSION", tc.version)
+			t.Setenv("FAKE_NO_FLAGS", tc.flags)
+			got := expect(t, tc.code, testEnv(), "tools")
+			if !strings.Contains(got.stdout, tc.want) || !strings.Contains(got.stdout, "may pin a different version") {
+				t.Fatal(got.stdout)
+			}
+			for _, row := range strings.Split(strings.TrimSpace(string(get(t, log))), "\n") {
+				if !strings.Contains(row, "\t/"+"\t") && !strings.Contains(row, "\t"+string(os.PathSeparator)+"\t") {
+					t.Fatalf("tools was not neutral: %q", row)
+				}
+			}
+		})
+	}
+}
+
+func TestRunToolPreflight(t *testing.T) {
+	for _, tc := range []struct {
+		name                     string
+		missing, noFlags, unsafe bool
+		version                  string
+		code                     int
+	}{
+		{name: "tested"}, {name: "untested", version: "99.0.0"},
+		{name: "missing", missing: true, code: 3}, {name: "flags", noFlags: true, code: 3}, {name: "unsafe scope", unsafe: true, code: 3},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tools := []string{"npm"}
+			if tc.missing {
+				tools = nil
+			}
+			log := fakeTools(t, tools...)
+			dir := t.TempDir()
+			target := cloneFixture(t, dir, "npm/mixed")
+			if tc.noFlags {
+				t.Setenv("FAKE_NO_FLAGS", "npm")
+				t.Setenv("FAKE_NPM_VERSION", "99.0.0")
+			}
+			if tc.version != "" {
+				t.Setenv("FAKE_NPM_VERSION", tc.version)
+			}
+			if tc.unsafe {
+				put(t, filepath.Join(target, ".npmrc"), []byte("include=dev\n"))
+			}
+			out := filepath.Join(dir, "out")
+			got := expect(t, tc.code, testEnv(), "run", "--target", target, "--out", out)
+			data, _ := os.ReadFile(log)
+			if tc.code == 3 && strings.Contains(string(data), "audit --json") {
+				t.Fatal("audit ran after preflight failure")
+			}
+			f := findings(t, out)
+			if tc.missing || tc.noFlags {
+				if !strings.Contains(f.Projects[0].Reason, "docs/audit/install-tools.md") || !strings.Contains(got.stderr, "docs/audit/install-tools.md") {
+					t.Fatal("missing install hint")
+				}
+			}
+			if tc.version != "" && !strings.Contains(strings.Join(f.Limits, " "), "untested") {
+				t.Fatal("missing untested limit")
+			}
+		})
+	}
+}
+
+func TestCLIExitCodes(t *testing.T) {
+	fakeTools(t, "npm")
+	dir := t.TempDir()
+	target := cloneFixture(t, dir, "npm/mixed")
+	for _, args := range [][]string{
+		{"run", "--target", target}, {"run", "--out", "a", "--scope", "bad"},
+		{"run", "--out", "a", "--fail-on", "bad"}, {"run", "--out", "a", "--unknown"},
+		{"run", "--out", "a", "--ecosystems", ""}, {"run", "--out", "a", "--ecosystems", "not-real"},
+		{"run", "--out", "a", "--timeout", "0s"}, {"run", "--out", "a", "--timeout", "never"},
+	} {
+		expect(t, 2, testEnv(), args...)
+	}
+	out := filepath.Join(dir, "out")
+	expect(t, 0, testEnv(), "run", "--target", target, "--out", out)
+	expect(t, 2, testEnv(), "run", "--target", target, "--out", out)
+	expect(t, 3, testEnv(), "run", "--target", t.TempDir(), "--out", filepath.Join(dir, "empty"))
+	expect(t, 3, testEnv(), "run", "--target", target, "--ecosystems", "python", "--out", filepath.Join(dir, "excluded"))
+}
+
+func TestIndependentNestedProjects(t *testing.T) {
+	fakeTools(t, "npm", "pnpm")
+	dir := t.TempDir()
+	target := filepath.Join(dir, "target")
+	npm := cloneFixture(t, target, "npm/mixed")
+	data := strings.Replace(string(get(t, filepath.Join(npm, "package.json"))), "{", `{"workspaces":["packages/**"],`, 1)
+	put(t, filepath.Join(npm, "package.json"), []byte(data))
+	cloneFixture(t, filepath.Join(npm, "independent"), "npm/mixed")
+	pnpm := cloneFixture(t, target, "pnpm/vuln-nextjs")
+	cloneFixture(t, filepath.Join(pnpm, "independent"), "layouts/monorepo/clients/web")
+	out := filepath.Join(dir, "out")
+	expect(t, 0, testEnv(), "run", "--target", target, "--out", out)
+	f := findings(t, out)
+	if len(f.Projects) != 4 || f.DiscoveryIncomplete {
+		t.Fatal("did not recognize independent nested projects")
+	}
+	for _, p := range f.Projects {
+		if p.Status != "audited" {
+			t.Fatalf("%s: %s", p.Dir, p.Reason)
+		}
+	}
+}

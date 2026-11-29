@@ -1,0 +1,50 @@
+package model
+
+import (
+	"net/url"
+	"regexp"
+	"strings"
+	"unicode"
+)
+
+// A URL's path belongs to its remote host. Local file paths appearing in prose
+// begin at a token boundary and need separate handling from structured links.
+var filePathToken = regexp.MustCompile(`(?i)(^|[[:space:]'"=([{>,;\x60])(?:/[^/[:space:]'"<>|][^[:space:]'"<>|]*|[a-z]:[\\/][^[:space:]'"<>|]*|\\[^[:space:]'"<>|]+)`)
+
+// HasFilePath reports whether text exposes a local absolute path.
+func HasFilePath(text string) bool {
+	return filePathToken.MatchString(text)
+}
+
+// CleanText strips nonprinting runes and bounds the length of a display label.
+func CleanText(s string) string {
+	var clean strings.Builder
+	for _, r := range s {
+		if !unicode.IsPrint(r) || unicode.In(r, unicode.Cf, unicode.Cs, unicode.Zl, unicode.Zp,
+			unicode.Other_Default_Ignorable_Code_Point, unicode.Variation_Selector) {
+			continue
+		}
+		clean.WriteRune(r)
+	}
+	s = filePathToken.ReplaceAllString(clean.String(), "${1}[local path]")
+	n := 0
+	for i := range s {
+		if n == 200 {
+			return s[:i]
+		}
+		n++
+	}
+	return s
+}
+
+// AdvisoryURL allows only absolute HTTP and HTTPS links without user info.
+func AdvisoryURL(s string) string {
+	u, err := url.Parse(s)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil {
+		return ""
+	}
+	if query, err := url.QueryUnescape(u.RawQuery); err != nil || HasFilePath(query) {
+		return ""
+	}
+	return s
+}

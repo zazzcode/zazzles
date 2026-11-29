@@ -32,7 +32,8 @@ status and discovery coverage before interpreting counts.
 - `status` is `audited`, `failed`, `no_lockfile`, `unsupported` or `excluded`. `reason`
   explains non-audited outcomes. An array of zero libraries in a non-audited project represents
   missing coverage.
-- `lockfile` records its target-relative `path` and `sha256` when captured.
+- `lockfile` records its target-relative `path` and `sha256`. The hash is empty when discovery
+  found a lockfile but the audit did not capture it.
 - `inputs` lists audit passes with bundle-relative `path`, `sha256` and `scope`.
 - `counts` holds distinct advisories by `critical`, `high`, `moderate`, `low`, `info` and
   `unknown` severity. The `libraries` count is the number of package-version records.

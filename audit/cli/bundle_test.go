@@ -82,6 +82,25 @@ func TestIngestMatchesRun(t *testing.T) {
 	}
 }
 
+func TestReplayPreservesUncapturedLockfile(t *testing.T) {
+	fakeTools(t)
+	dir := t.TempDir()
+	target := cloneFixture(t, dir, "npm/mixed")
+	first, second := filepath.Join(dir, "first"), filepath.Join(dir, "second")
+	env := testEnv()
+	expect(t, 3, env, "run", "--target", target, "--out", first)
+	original := findings(t, first)
+	lock := original.Projects[0].Lockfile
+	if lock == nil || lock.Path != "package-lock.json" || lock.SHA256 != "" {
+		t.Fatalf("uncaptured lockfile metadata: %+v", lock)
+	}
+	expect(t, 3, env, "ingest", "--raw", filepath.Join(first, "raw"), "--out", second)
+	if got := findings(t, second); !reflect.DeepEqual(got, original) {
+		t.Fatal("replaying a preflight failure changed findings")
+	}
+	expect(t, 3, env, "report", "--out", second)
+}
+
 func TestIngestExternal(t *testing.T) {
 	log := fakeTools(t, "npm")
 	dir := t.TempDir()

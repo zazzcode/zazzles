@@ -131,9 +131,6 @@ func (b *bundle) normalize() model.Findings {
 	for i := range m.Projects {
 		p := &m.Projects[i]
 		computed := p.Project
-		if p.Lock == nil {
-			computed.Lockfile = nil
-		}
 		if computed.Status == "" {
 			libraries, limits, err := b.libraries(*p)
 			for _, limit := range limits {

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -320,7 +321,12 @@ func TestLockfilePrompt(t *testing.T) {
 			if got := strings.Count(string(data), "install --package-lock-only --ignore-scripts"); (got == 1) != tc.generates {
 				t.Fatalf("unexpected generated commands: %q", data)
 			}
-			if tc.generates && (!strings.Contains(res.stderr, "Generate the lockfile now? [y/N]") ||
+			real, err := filepath.EvalSymlinks(target)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.generates && (!strings.Contains(res.stderr, "Project: "+strconv.Quote(real)) ||
+				!strings.Contains(res.stderr, "Generate the lockfile now? [y/N]") ||
 				!strings.Contains(string(get(t, filepath.Join(out, "raw", "run.json"))), `"lockfile_consent": "approved"`)) {
 				t.Fatal("missing consent prompt or raw evidence")
 			}

@@ -10,9 +10,14 @@ out remediation. The [implementation plan](../../project/implementation-plan.md#
 roadmap position (next up, order 2) and the [SCA design](../../architecture/sca-design.md) owns the
 architecture direction.
 
-The series is six specifications. Each is one draft PR into `stage`, built in the `audit-mvp`
-worktree. Advisory enrichment comes straight after 01 because it is the module's main value. 02, 03
-and 04 each need only 01, so they can also be built side by side.
+The series runs as one branch stack in the existing `audit-mvp` worktree, with a fresh
+implementation session and one draft PR per specification. `audit-01-node` is the bottom
+branch and targets `stage`. While its predecessor is open, each higher branch starts at
+the preceding branch's tip and its PR targets that branch. Once the preceding PR lands,
+use the [stack guide](../../docs/using-gh-stack.md) to update the remaining branches and PR
+bases. The table's dependencies describe implementation needs. The branch order follows
+the numbered series even where a specification needs only 01's code. This delivery rule
+supersedes the branch examples in the subsequent drafts.
 
 | Order | Specification | Delivers | Depends on | State |
 |---:|---|---|---|---|
@@ -58,12 +63,13 @@ the same table in plain terms ([01 D-13](01-node.md#d-13--the-rules-are-document
 ## Running locally and in CI
 
 `audit` is one binary that runs the same way on a laptop, for Zazzles Agent, and in a CI job. It
-never prompts and needs no credentials, and every run writes three files: `findings.json` for tools
+needs no terminal or credentials for public registries. Local runs offer the D-11 lockfile
+prompt only when eligible. Completed runs write three files: `findings.json` for tools
 and the Agent, `report.html` for people, and `summary.md` for a CI job summary or a pull-request
-comment. `--fail-on <severity>` makes the job fail on findings; exit code 3 means a project could not
-be audited, so a broken audit is never a green build.
+comment. `--fail-on <severity>` makes the job fail on findings. Exit code 3 signals incomplete
+coverage or an operational failure.
 
-The four audit tools all run in CI. `audit` never installs them; when one is missing, `audit tools`
+The supported audit tools run in CI. `audit` never installs them; when one is missing, `audit tools`
 and `audit run` print the install command for the user, as [01 D-11](01-node.md#d-11--install-hints-are-printed-never-run)
 and specifications 03 and 04 list. On GitHub Actions the usual setup is:
 
@@ -102,10 +108,10 @@ version tag. The specification prepares both; no agent merges to `main` or tags 
 
 Shared rules for every specification in the series:
 
-- The command reads and reports. It never installs, upgrades or fixes a dependency, and never lets
-  an audit tool resolve or build packages. It edits the target's files only to create a missing
-  lockfile, and only when the user accepts that at a terminal ([01 D-11](01-node.md#d-11--install-hints-are-printed-never-run));
-  in CI or for Zazzles Agent it never edits them.
+- The audit passes read and report. A distinct setup action can generate a missing lockfile
+  after the user explicitly approves the command and its disclosed effects at a terminal.
+  CI and Zazzles Agent runs leave source files unchanged. See
+  [01 D-11](01-node.md#d-11--install-hints-are-printed-never-run).
 - `audit tools`, and the same check at the start of `audit run`, confirm each audit tool is
   installed, report its version, and confirm it accepts the flags the command uses. A missing tool
   gets an install command printed for the user, never run.

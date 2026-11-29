@@ -13,9 +13,9 @@ explains the same design for users.
 - `audit` MUST NOT find vulnerabilities itself. Established tools find them; `audit` orchestrates
   them, normalizes their output, adds advisory detail, labels what it can compute exactly, and
   reports.
-- `audit` MUST NOT install, upgrade or fix a dependency, MUST NOT let a tool resolve or build
-  packages, and MUST NOT change the target, except for creating a missing npm or pnpm lockfile
-  after the user accepts a prompt at a terminal
+- Audit passes MUST be read-only and MUST NOT resolve or build packages. The only target-write
+  action in 01 is generating a missing npm or pnpm lockfile after the user explicitly approves
+  the exact command and disclosed project write scope at a terminal
   ([01 D-11](../specifications/audit/01-node.md#d-11--install-hints-are-printed-never-run)).
 - A failure MUST NOT look like a clean result. A missing tool, missing lockfile, tool error,
   unrecognized output or unsupported ecosystem gives the project a non-`audited` status, appears in
@@ -114,15 +114,15 @@ any tool ([01 D-3](../specifications/audit/01-node.md#d-3--out-is-required-and-a
 
 ```text
 <out>/findings.json, report.html, summary.md
-<out>/raw/run.json                 target, scope, tools and versions, detection results
-<out>/raw/<dir>/<tool>-<scope>.json raw output, mirroring each project's directory
-<out>/raw/<dir>/<lockfile>         a copy of each lockfile read
+<out>/raw/run.json                          run manifest, project keys and evidence digests
+<out>/raw/projects/<key>/<tool>-<scope>.json raw output from each attempted audit pass
+<out>/raw/projects/<key>/<lockfile>          exact lockfile copy
 <out>/advisories/                  enrichment cache (specification 02)
 ```
 
-`--out` is required and never defaults into the target. `--replace` clears the previous run's
-files first. `ingest --raw` rebuilds from this folder exactly; `report` and, from 02, `enrich`
-work from it too.
+`--out` is required and never defaults into the target. `--replace` validates input before replacing managed
+files. `ingest --raw` verifies and replays the saved evidence. `report` reads the findings
+alone. Raw evidence can contain paths and private registry URLs and should be reviewed before sharing.
 
 ## Network
 
@@ -135,7 +135,8 @@ specification 02 lists, carrying only advisory and CVE identifiers. `--offline` 
 
 The same binary runs everywhere. It prompts only for the lockfile question and only at a terminal;
 with `CI` set, no terminal or `--no-input`, it never waits for input. Exit codes: 0 report written,
-1 `--fail-on` threshold met, 2 usage error, 3 a project not audited (3 wins over 1). Zazzles Agent
+1 `--fail-on` threshold met, 2 usage error, 3 incomplete coverage or operational failure.
+An empty run exits 3, and exit 3 takes precedence over 1. Zazzles Agent
 reads `findings.json` and plans pull requests per project and in `rank` order.
 
 ## Findings and graph correlation

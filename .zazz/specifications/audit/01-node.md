@@ -1,12 +1,12 @@
 # Dependency Audit 01: npm and pnpm — Deliverable Specification
 
-**Worktree / branch:** `audit-mvp` (a sibling worktree cut from `stage` after the documentation PR that adds this specification merges)
+**Worktree / branch:** `audit-mvp` / `audit-01-node`, the bottom branch of the audit stack
 **Feature:** Dependency Audit (`audit/`)
-**Milestone:** [Dependency Audit series](README.md), specification 01 of 5
+**Milestone:** [Dependency Audit series](README.md), specification 01 of 6
 **Deliverable:** The `audit` command for npm and pnpm projects, its findings file and its HTML report
 **Project Owner:** zazzles owner
 **Deliverable Owner:** zazzles owner
-**Delivery topology:** single-deliverable branch
+**Delivery topology:** one stacked branch and one draft PR per specification in the existing worktree
 **Review artifact:** one draft PR into `stage`
 **Approved review shape:** one PR
 **Decomposition rationale:** npm and pnpm share the run, model and report code, so splitting them
@@ -29,7 +29,7 @@ Pointed at any repository, it works out the repository's shape: one project, or 
 several services and clients in several languages. It reports one organized section per project,
 under a repository overview (D-16). Projects in languages a later specification supports are found
 and listed as not yet audited, never ignored. `audit run` finds each project's lockfile, runs the user's installed `npm audit` or `pnpm audit`
-twice (all dependencies, then production only), and saves the raw JSON. `audit ingest` does the
+for the requested scope (both passes by default), and saves the raw JSON. `audit ingest` does the
 same from saved JSON files. Both normalize the output into one findings file, `findings.json`
 (schema `zazzles.audit/v1`), which Zazzles Agent consumes, and write `report.html`, a standalone
 report in the Code Scan visual style, and `summary.md`, a short Markdown summary for CI job
@@ -38,8 +38,8 @@ installed, its version, and whether it is a tested version, and `run` makes the 
 it audits anything. Each vulnerable library is recorded with its installed
 version, its advisories, whether it is direct or arrives through another package, the dependency
 paths to it, whether it is production or development-only, and the fix version the tool names
-with its patch, minor or major size. `audit report` re-renders the HTML from a run directory. The
-command never installs, upgrades or edits anything in the target.
+with its patch, minor or major size. `audit report` re-renders HTML and Markdown from a run directory. The
+command changes the target only after explicit approval of a D-11 lockfile action.
 
 ---
 
@@ -53,7 +53,7 @@ Read this specification end to end first.
 
 - [Series index](README.md) — the shared rules for every Dependency Audit specification.
 - [SCA design](../../architecture/sca-design.md) — §Adapter boundary and §Findings and graph
-  correlation. This specification is milestones SCA-1 and SCA-2 for npm and pnpm.
+  correlation. This specification covers the core runner and Node adapters.
 - [Implementation plan](../../project/implementation-plan.md#next-up) — order 2 and order 3 (the
   Agent is this findings file's consumer).
 
@@ -77,8 +77,7 @@ and testing to `audit/` as written for `scan/`, and record that reading in the r
 
 ### 1.e Existing Code References
 
-- `scan/cmd/scan/main.go` — the thin `main` that calls `cli.Run(args, stdout, stderr)`; mirror it, adding
-  standard input and a terminal check so tests can drive the D-11 prompt.
+- `scan/cmd/scan/main.go` — the thin `main` that calls `cli.Run(args, stdout, stderr)`; mirror it, adding stdin and a terminal check for the D-11 prompt.
 - `scan/cli/main.go` — `Run` with a `flag.FlagSet` and returned exit codes; mirror the shape, not
   the flags.
 - `scan/internal/report/report.html` and `report-sort.js` — the visual style and sort behavior to
@@ -100,23 +99,19 @@ and testing to `audit/` as written for `scan/`, and record that reading in the r
 
 ## 2. Invariants
 
-### INVARIANT 1 — The target is changed only with the user's yes at a terminal
+### INVARIANT 1 — Tool execution and target writes are bounded
 
-`audit` executes only `npm audit --json`, `npm audit --json --omit=dev`, `npm --version`,
-`npm audit --help`, `pnpm audit --json`, `pnpm audit --json --prod`, `pnpm --version` and
-`pnpm audit --help`, each with its working
-directory set to a project directory, with no shell, and with no other arguments. It never runs a
-fix, a script or any other program, and it never installs an audit tool: when one is missing it
-prints the command for the user to run. It writes only under the `--out` directory.
+`audit` executes only `npm audit --json --include=dev`, `npm audit --json --omit=dev`,
+`npm --version`, `npm audit --help`, `pnpm audit --json`, `pnpm audit --json --prod`,
+`pnpm --version` and `pnpm audit --help`, without a shell. Run checks use the project directory.
+`audit tools` runs version and help checks from a neutral directory. The D-2 configuration
+checks apply to the audit invocations.
 
-Every npm and pnpm command runs with the user's environment plus `COREPACK_ENABLE_NETWORK=0` and
-`COREPACK_ENABLE_DOWNLOAD_PROMPT=0`, so that when `pnpm` or `npm` is corepack's shim, corepack can
-never download a package-manager version (D-19).
-
-The one exception is the D-11 lockfile command (`npm install --package-lock-only --ignore-scripts`
-or `pnpm install --lockfile-only --ignore-scripts`), run in a project with no lockfile only after
-the user answers yes to a prompt shown on a terminal (D-11). It writes only that project's
-lockfile. Without a terminal, in CI, or with `--no-input`, it is never run.
+Every invocation sets `COREPACK_ENABLE_NETWORK=0` and `COREPACK_ENABLE_DOWNLOAD_PROMPT=0`.
+The runner uses trusted package-manager executables and supported package-manager configuration
+(D-2 and D-19). It writes audit artifacts only under the explicitly selected output directory.
+D-11 adds exactly two lockfile generation commands. They can change the target only after the
+user explicitly approves the displayed operation for that project at a terminal.
 
 ### INVARIANT 2 — A failure is never a clean result
 
@@ -125,7 +120,8 @@ A missing tool, a missing lockfile, a tool error object (such as npm's `ENOLOCK`
 not JSON, or a JSON shape the reader does not recognize gives that project a non-`audited` status
 with the reason, appears in the report, and makes the exit code 3. No project with that status is
 counted as having zero vulnerabilities. The one non-`audited` status that does not set exit code 3
-is `excluded`, which only the user's own `--ecosystems` choice produces (D-16).
+is `excluded`, which only the user's own `--ecosystems` choice produces (D-16). A run with zero
+audited projects exits 3 even if the project list is empty or every project was excluded.
 
 ### INVARIANT 3 — Facts come from the tool
 
@@ -149,16 +145,17 @@ byte, with no masking. Projects, libraries, advisories and paths are sorted by d
 
 ### INVARIANT 7 — No absolute paths in output
 
-No output file holds an absolute file path or the user's home directory. `target` is the target
-directory's base name (`"vuln-nextjs"`); project directories are relative to the target and input
-paths relative to the run folder. Tool paths appear only on standard error and in `audit tools`
-output, and in `raw/run.json` with the home directory written as `~`. URLs are not file paths.
+Generated JSON, HTML and Markdown use relative project and evidence paths and a base name for
+`target`. Tool executable paths appear only in local `audit tools` output. Use structured,
+sanitized reasons in generated output and local stderr for detailed tool diagnostics. Raw audit
+stdout and copied lockfiles retain original bytes for replay and hashing. They may contain
+private registry URLs, paths or other sensitive data, so review raw evidence before sharing it.
 
 ### INVARIANT 6 — Third-party text is data
 
-Advisory titles and package names are stripped of control, invisible and bidirectional characters
-and limited to 200 characters in `findings.json`. The report renders them through `html/template`
-escaping only, and links advisories rather than copying their text.
+Strip control, invisible and bidirectional characters from advisory titles and package names
+and cap each at 200 characters. Escape all third-party text rendered in HTML and Markdown.
+Allow only HTTP(S) advisory links without embedded credentials.
 
 ---
 
@@ -170,13 +167,15 @@ This specification is approved for one PR. If implementation surfaces a need to 
 combine it differently, stop for Deliverable Owner sign-off, update the affected sections in place,
 and record the change in §13 before continuing.
 
-**Rationale.** One reviewer can follow one command from runner to report in one PR. The roadmap,
-module pages and this specification land first in their own documentation PR.
+**Rationale.** One reviewer can follow one command from runner to report in one PR. `audit-01-node` contains the existing audit documentation commit from `audit-mvp`, the spec review
+and the Worktrunk cheat-sheet update, followed by the 01 implementation. Its draft PR targets
+`stage`. Review implementation scope against the last documentation-only commit, recorded in
+the run log before implementation. Follow the [stack guide](../../docs/using-gh-stack.md) for the
+full PR diff and the later layers.
 
 ### Strict Scope Constraint
 
-Every code change lives under `audit/`. Documentation changes are limited to the files listed
-below. If implementation surfaces a need to modify anything else, stop and surface it.
+Every code change lives under `audit/`. Implementation documentation changes are limited to the files listed below. If implementation surfaces a need to modify anything else, stop and surface it.
 
 ### In Scope
 
@@ -231,41 +230,59 @@ and judge code out of a pure-Go binary.
 **Rejected alternative.** An `audit` subcommand of `scan` — lost because `scan` links CGo grammars
 and its report model is built around source entries.
 
-### D-2 — Development-only by difference, pnpm's flag as a cross-check
+### D-2 — Scope comes from paired evidence
 
-**Decision.** `run` audits all dependencies and production dependencies. A library is `dev` when it
-appears in the first result and not the second. pnpm's per-finding `dev` field is compared with
-that label, and for npm so is the lockfile's `dev` flag on the record's node (`"dev": true` in
-`package-lock.json` `packages`); a disagreement is listed under `limits` and the difference result
-is kept.
-**Why.** npm's audit report has no development marker, so the difference is the one rule that works
-for both tools and for Python and PHP (specifications 03 and 04). pnpm's flag and npm's lockfile flag
-catch a wrong difference.
+**Decision.** `all` and `dev` require successful all-dependencies and production audits from the
+same lockfile bytes. `prod` requires only the production audit. Within a project, match records
+by package name and known installed version, then advisories by intersecting IDs. A record seen
+in production is `prod`. An all-only record is `dev` only when the difference is unambiguous. A
+production tuple missing from the all result, an unknown installed version that prevents a match,
+or a contradiction from npm's lockfile `dev` flag or pnpm's per-finding `dev` flag makes the
+requested split incomplete. Record the reason and fail the project for `all` or `dev`. In `prod`,
+the production result supplies the records and their scope. Apply the scope filter before computing
+counts, paths shown from the selected evidence and the CI threshold.
+
+npm's all audit explicitly includes dev dependencies because production settings can omit them.
+Validate that effective configuration cannot override the requested scope, for example an
+inherited npm `include=dev` on the production pass or a workspace filter on either pass. Reject
+unsupported scope-changing settings when they cannot be neutralized. Phase 1 records the
+configuration controls verified against the supported tool versions. If a supported invocation
+cannot guarantee its scope, address that gap in the contract before implementing it.
+
+**Why.** Missing or inconsistent production evidence can make a production issue look
+development-only and can make the CI gate falsely green.
 
 ### D-3 — `--out` is required, and a run folder is self-contained
 
-**Decision.** `run` and `ingest` refuse to start without `--out`, and refuse an `--out` that
-already holds a `findings.json` unless `--replace` is given. `--replace` first removes the folder's
-`raw/`, `findings.json`, `report.html` and `summary.md`, so no stale file from an earlier run is read
-as new evidence; it removes nothing else.
+**Decision.** `run` and `ingest` require `--out`. A new or empty directory is accepted. A
+nonempty directory is accepted with `--replace` only if it is a recognizable audit run folder.
+Validate inputs and destinations before replacing any evidence, then stage output and publish
+the finished bundle without mixing it with a prior run. A failed write leaves no partial bundle
+advertised as a completed run. `--replace` owns only `raw/`, `findings.json`, `report.html` and
+`summary.md`. Reject an output that is the target, an ancestor of it, a project root, or inside
+the source evidence. The walker excludes a validated output directory below the target. Reject
+symlinks in managed output paths and raw evidence paths. Later specifications own their own
+additional output, such as 02's cache.
 
 A run folder holds everything needed to rebuild its findings without the target or any tool:
 
 ```text
 <out>/findings.json, report.html, summary.md
-<out>/raw/run.json            target, scope, --ecosystems, each tool's name, version and path
-                              (home directory as `~`, INVARIANT 7),
-                              detection results (projects, members, skipped directories, statuses
-                              and reasons), and lockfiles created at the D-11 prompt
-<out>/raw/<dir>/<tool>-all.json, <tool>-prod.json     raw audit output for the project at <dir>
-<out>/raw/<dir>/<lockfile>    a byte copy of the lockfile audit read for that project
+<out>/raw/run.json                         run manifest
+<out>/raw/projects/<key>/<tool>-all.json   raw stdout from an attempted all audit
+<out>/raw/projects/<key>/<tool>-prod.json  raw stdout from an attempted production audit
+<out>/raw/projects/<key>/<lockfile>        exact lockfile bytes used for normalization
 ```
 
-`<dir>` mirrors the project's directory relative to the target, and the root project's files sit
-directly in `raw/`, so nested projects never overwrite each other (`raw/pnpm-all.json`,
-`raw/services/api/npm-all.json`). Each `Input.Path` in `findings.json` is one of these paths with its
-SHA-256, and `Project.Lockfile` records the target path and its SHA-256. `run.json` is documented in
-`docs/audit/findings-schema.md` beside `findings.json` and is versioned with it.
+Assign each project a deterministic numeric key in project order. Project paths live in the
+manifest, so a real directory named `run.json` or `npm-all.json` cannot collide with evidence.
+The manifest carries the schema, producer version, target name and revision, layout, ecosystem
+filter, scope, gate, detection results, tool names and versions, project outcomes, limits, and
+each evidence file's role, relative path and SHA-256. Include attempted pass outcomes and distinguish
+a missing pass from a valid empty report. `Input.Path` is relative to the output folder.
+`Project.Lockfile` records the target-relative path and SHA-256. Document both schemas in
+`docs/audit/findings-schema.md`. Treat lockfile changes during the audit as a project failure.
+
 **Why.** A default inside the target would write into pinned samples and into the user's tree
 without being asked. Zazzles Agent passes `.zazzles/runs/<id>` explicitly. A self-contained folder
 lets `ingest`, `report` and, from specification 02, `enrich` work from the evidence alone, in CI
@@ -275,16 +292,23 @@ artifacts or on another machine, and lets a reviewer check every fact against th
 
 **Decision.**
 
-- **`audit ingest --raw <run>/raw --out <dir>`** rebuilds `findings.json`, `report.html` and
-  `summary.md` from a folder laid out as D-3 describes: tool versions and detection from
-  `run.json`, lockfiles from their copies. It runs no tool and reads nothing outside `--raw`.
-- **`audit ingest --target <repo> --npm-all [dir=]file ... --out <dir>`** reads audit output saved
-  by someone else, such as an `npm audit --json` from another CI job. It walks `--target` for
-  projects, members and lockfiles (D-6, D-16), reads but never changes it, and runs no tool.
-  `--tool-version npm=12.2.0` records the version; without it the version is `unknown` and `limits`
-  says so. A `[dir=]file` whose `dir` is not a detected project is a usage error (exit 2).
-- **`audit report --out <dir>`** re-renders `report.html` and `summary.md` from that folder's
-  `findings.json` alone: no tool, no target, no network. It never changes `findings.json`.
+- **`audit ingest --raw <run>/raw --out <dir>`** rebuilds the report from the manifest and its
+  evidence, with the original producer metadata, statuses, scope, threshold and limits. Reject
+  scope, gate, ecosystem, target and per-file overrides in this mode. Verify the schema,
+  role, path containment and digest of every declared input before publishing. Copy the evidence
+  into the new run folder. Missing or corrupt evidence fails with exit 3, as does replay of an
+  intact failed run. A fresh `generated_at` is the only permitted change to replayed findings.
+- **`audit ingest --target <repo> --npm-all [dir=]file ... --out <dir>`** walks the target (D-6,
+  D-16) and reads the supplied audit files and corresponding lockfiles. A bare file applies to
+  the root project. Reject duplicates for the same project and pass, mismatched tool flags,
+  inputs for excluded projects, and unknown project directories with exit 2. An included project
+  lacking a required pass fails with exit 3. Scope requirements follow D-2. The caller supplies
+  historical tool provenance through `--tool-version tool=version`, or it is `unknown` with a
+  limit. Discovery sets the current target revision as checkout metadata; it does not establish
+  the provenance of supplied evidence. Record that distinction in the report.
+- **`audit report --out <dir>`** validates the current findings schema and re-renders both
+  reports from findings alone, using its stored time, gate and project statuses. Its exit codes
+  follow D-10. It leaves findings and raw evidence unchanged.
 
 **Why.** CI jobs and Zazzles Agent often have the audit output but not the tools, and a report
 should be rebuildable from its evidence. Not running a tool keeps INVARIANT 1 trivially true for
@@ -313,11 +337,14 @@ gap. `audit` therefore builds npm paths from the lockfile graph:
 2. Resolve each name as Node.js does: the nearest `node_modules/<name>` from the current entry's
    location upward, ending at the top-level `node_modules/<name>`. A name that resolves to no entry
    is skipped and counted in `limits`.
-3. Walk breadth-first, visiting names in sorted order and each entry once per start, so the chains
-   are the shortest ones, deterministic, and free of cycles.
+3. For each member and each of its direct dependency edges, walk breadth-first, visiting
+   names in sorted order and visiting each entry once per walk. Keep the shortest chain per
+   member, first hop and affected install location. Resolve workspace link entries to their
+   local lockfile targets. Missing or unsupported edges add a limit.
 
 Each record keeps its **5 shortest paths**, sorted by length then by chain, and `path_count` holds
-the total number found. The same cap and count apply to pnpm's `findings[].paths`. A record is
+the count of distinct displayed-chain candidates before the cap. It measures the routes found
+by this search. Apply the same deduplication and cap to pnpm's reported paths. A record is
 `direct` when its node is a direct dependency of any member root; npm's `isDirect` is compared with
 that, and a disagreement adds a `limits` entry.
 
@@ -333,7 +360,10 @@ and the count says how many there are.
 
 **Decision.** A library record is one package name at one installed version: `next` 13.4.19 and
 `next` 15.0.4 are two records, each with its own advisories, paths, scope and fix. A record holds
-only advisories the tool attaches to it directly. pnpm lists an advisory once with one `findings`
+only advisories the tool attaches to it directly. npm's `via` objects are package-wide. Evaluate
+each object's own range against each known version before attaching it. Support the npm range
+forms in the tested fixtures, including disjunctions and prereleases. Preserve indeterminate
+matches with a limit and withhold precise version-specific fix claims for them. pnpm lists an advisory once with one `findings`
 entry per affected version; the reader gives that advisory to each of those version records. npm entries
 whose `via` lists only names (a parent affected through a child) are not separate records: they
 appear in the dependency path (D-4) and, when `fixAvailable` names them, as the fix target. npm's
@@ -343,8 +373,9 @@ appear in the dependency path (D-4) and, when `fixAvailable` names them, as the 
 advisories, fix and scope, and a parent record would double-count. The parent the user may need to
 raise is still shown in the path and the fix.
 
-**Counts.** A project's `counts` hold distinct advisory IDs by severity, so each advisory counts
-once however many versions it affects, and `libraries` holds the number of records. For pnpm, the
+**Counts.** A project's `counts` hold distinct advisories by severity, keyed by the registry advisory number
+when present and by the first D-8 identifier otherwise. Each advisory counts once across installed
+versions, and `libraries` holds the number of records. For pnpm, the
 advisory counts must equal the tool's `metadata.vulnerabilities`; a mismatch adds a `limits` entry.
 For `vuln-nextjs` production that is 67 advisories (critical 6, high 24, moderate 30, low 7) across
 6 records; listed per record they are 95 rows, which is the per-library table, not a count.
@@ -352,16 +383,27 @@ Records are sorted by name, then by version in semantic-version order.
 
 ### D-6 — One project per lockfile; workspaces belong to it; markers and build output are not projects
 
-**Decision.** A project is a directory holding `package-lock.json` or `pnpm-lock.yaml`. Its
+**Decision.** A Node project is a directory with a recognized Node lockfile or a dependency-bearing package
+manifest. A directory with competing Node lockfiles is `failed` with the conflicting names.
+A supported lockfile and a conflicting `packageManager` value are also a failure (D-19). A
+different ecosystem may have its own project at the same directory. Ignore symlinked
+directories and report relevant symlinked inputs as unsupported, without following them. Its
 workspace members are covered by its lockfile, not separate projects:
 
 - **pnpm:** the keys under `importers:` in `pnpm-lock.yaml` (`.` and `targets/react2shell` in
   `vuln-nextjs`). pnpm writes that section in a fixed shape, so `audit` reads only those keys, line
-  by line in Go, as D-4 reads only the `packages` map of `package-lock.json`; it does not parse YAML.
-  If the section cannot be read, every `package.json` below the lockfile is treated as a member and
-  `limits` says so.
+  by line in Go, with fixtures for the supported pnpm formats and quoted importer keys.
+  If the section is missing or cannot be read for a workspace, mark discovery incomplete
+  and fail that project. Continue checking nested directories for independent projects.
 - **npm:** the `workspaces` field of the root `package.json`, an array or `{"packages": [...]}`,
-  matched as `path.Match` patterns against directories.
+  matched against directories, with fixture coverage for recursive `**` and exclusion patterns.
+  Reject unsupported patterns with an incomplete-discovery reason.
+
+An independently locked nested directory is a separate project unless explicitly claimed as a
+workspace member. A claimed member with its own competing lockfile makes ownership ambiguous
+and fails the owning workspace. Without a lockfile, an npm workspace root is recognized by
+`workspaces` and a pnpm root by `pnpm-workspace.yaml`. Record the missing lockfile for the root
+and suppress only members whose ownership can be established.
 
 The project records its members (`workspaces: [".", "targets/react2shell"]`), and each dependency
 path records the member it starts from (pnpm writes `targets__react2shell>next`; `__` becomes `/`,
@@ -386,9 +428,17 @@ and exit 3.
   or the parent named otherwise. npm computes it per package name across the tree, so every version
   record of that name takes the same fix.
 - **pnpm:** each advisory's `patched_versions` of the form `>=X` gives a minimum. The record's
-  target is the highest of those minimums, the lowest version that clears every such advisory. An
+  target is the highest of those minimums, a candidate minimum under the exact lower bounds the tool supplied. An
   advisory whose patched range has another form, or none, does not count toward the target, and its
   ID goes into `fix.unresolved`. When no advisory gives a minimum, the target is empty.
+
+For a parent fix, compare the target to the installed **parent** version on the affected
+paths. If that version is ambiguous or unavailable, the change is `unknown`. Use the
+advisory's first D-8 ID for `unresolved`. A boolean npm fix gives no exact target: retain
+`available: true` only for `fixAvailable: true`, and put the advisory IDs in `unresolved`.
+For pnpm, `available` means an exact candidate exists; `unresolved` can still be nonempty.
+A same-version, downgrade or prerelease target has `change: "unknown"`. Keep the tool target
+and describe the limit. Use `none` only where the tool explicitly reports no fix.
 
 The change compares the target with the installed version as semantic versions: `patch`, `minor` or
 `major`. Below 1.0 a change in the minor number is `major` (`sharp` 0.33.5 to 0.35.5), because
@@ -403,8 +453,12 @@ breaking upgrade in the Agent's safe batch.
 ### D-8 — Strict format recognition
 
 **Decision.** npm output is read only when `auditReportVersion` is `2`; pnpm output only when it
-has `advisories` and `metadata.vulnerabilities`. Anything else gives the project status `failed`
-with reason `unrecognized format`.
+has `advisories` and `metadata.vulnerabilities`. Require non-null objects of the expected
+types, valid required entry fields and one complete JSON document. A tool error envelope takes
+precedence over report fields. Accept normal exit 0 with a valid report, or normal exit 1 with
+a valid report containing findings. Other exits and signals fail even with parseable stdout.
+A positive severity count and empty finding collection fail closed. A pnpm count mismatch with
+materialized findings follows D-5. A supported report shape may contain additional fields.
 
 Both tools' advisories map to the same model fields, so the same advisory gets the same IDs
 whichever tool reported it (checked during review against the `vuln-nextjs` pnpm snapshot and an
@@ -435,7 +489,10 @@ report-outputs standard. The copy is small and the two reports look like one pro
 ### D-10 — Exit codes
 
 **Decision.** `0` report written; `1` `--fail-on` threshold met; `2` usage error; `3` at least one
-project not `audited` (other than `excluded`, D-16). When `1` and `3` both apply, `3` wins.
+project not `audited` (other than `excluded`, D-16), no audited projects, or an operational
+error such as unreadable evidence or a failed output write. When `1` and `3` both apply, `3`
+wins. Distinguish an operational failure from a completed run with incomplete project coverage
+in the diagnostic. Missing or invalid arguments use exit 2.
 
 `--fail-on <severity>` takes `critical`, `high`, `moderate`, `low` or `info`, each meaning that
 severity or worse; any other value is a usage error. Without the flag, findings never set exit 1.
@@ -470,53 +527,46 @@ Specifications 03 and 04 add rows for `pip-audit` and `composer`. No hint pipes 
 shell. Every hint ends with the path of the install guide (D-14), `docs/audit/install-tools.md`,
 for the full steps.
 
-Both tools refuse to audit without a lockfile (npm `ENOLOCK`, pnpm `ERR_PNPM_AUDIT_NO_LOCKFILE`,
-each a JSON error object with exit code 1). For a project with no lockfile, `audit run` walks the
-user through creating one, as a setup script does, using the command for the project's package
-manager from a second fixed table:
+A supported Node project without its lockfile gets the following instructions for generating
+one in a trusted checkout:
 
-| Tool | Lockfile command |
+| Tool | Lockfile generation command |
 | --- | --- |
 | `npm` | `npm install --package-lock-only --ignore-scripts` |
-| `pnpm` | `pnpm install --lockfile-only --ignore-scripts` |
+| `pnpm` | `pnpm install --lockfile-only --ignore-scripts --ignore-pnpmfile` |
 
-Each writes only the lockfile; neither downloads packages into `node_modules` nor runs scripts. The
-package manager is pnpm when `package.json` names `pnpm` in `packageManager` or a
-`pnpm-workspace.yaml` is present, otherwise npm.
+Use the supported manager named by `packageManager`, otherwise pnpm when a
+`pnpm-workspace.yaml` exists and npm otherwise. A Yarn or Bun pin without a lockfile identifies
+an unsupported project.
 
-**At a terminal** (standard input and standard error are terminals, `CI` is unset, and
-`--no-input` is not given), `run` stops before auditing that project and prints to standard error:
+When stdin and stderr are terminals, `CI` is unset and `--no-input` is absent, offer generation
+after confirming the tool is available and the project supports the approved operation. Show
+the exact command, project directory and expected lockfile. Explain that generation resolves
+versions available today, may use configured registries and local caches, and for pnpm may
+update `package.json` as well. Ask `Generate the lockfile now? [y/N]`. Only `y` or `yes`,
+case-insensitive, authorizes the displayed command. Ask separately for each project.
+Blank input, other answers and EOF leave the target unchanged and keep `no_lockfile`.
 
-```text
-targets/api has a package.json but no lockfile, so it cannot be audited.
+Use the verified script and hook suppression, the D-19 download controls, and no shell.
+Where these controls or the documented project write scope cannot be enforced, give manual
+instructions without offering execution. Successful generation requires the expected lockfile.
+Record the consent and action in the run manifest, then audit the new evidence. If generation
+fails or the lockfile is missing, mark the project `failed` and tell the user to inspect the
+checkout for changes. The setup guide tells users to review and commit any generated lockfile
+and manifest changes. See [pnpm install](https://pnpm.io/cli/install) and
+[pnpm configuration hooks](https://pnpm.io/pnpmfile).
 
-audit can create one by running, in targets/api:
-  npm install --package-lock-only --ignore-scripts
+A missing or incompatible tool gets manual setup instructions. In 01 the only tool-driven
+target change is the approved lockfile action above.
 
-This writes only package-lock.json. It pins the newest versions package.json allows today,
-which may differ from what is deployed. Review and commit it afterwards.
-
-Create the lockfile now? [Y/n]
-```
-
-Enter or `y` runs that one command with no shell, then audits the project as usual and adds a
-`limits` entry that `audit` created the lockfile at the user's request. `n` skips the project. Each
-project is asked separately. If the command fails, the project is `failed` with the tool's message.
-
-**Otherwise** (CI, no terminal, `--no-input`, or the user said no), the project is `no_lockfile`,
-and the same text without the question is printed to standard error and shown in the report, ending
-"Run that command, commit the lockfile, then run `audit run` again."
-**Why.** Installing software on someone's machine is their decision, and an agent running `audit`
-must not do it silently. A fixed table keeps the hints reviewable. The owner wants a missing
-lockfile handled the way a setup script handles a missing step: show exactly what will run and let
-the user accept or decline. Asking only at a terminal keeps CI and Zazzles Agent runs from ever
-changing the target, and in CI the right fix is still to commit the lockfile.
+**Why.** The user can see what will run and what files may change before authorizing generation.
 
 ### D-12 — Built for CI as well as local use
 
-**Decision.** `audit` prompts only for the D-11 lockfile question and only at a terminal; with
-`CI` set, no terminal, or `--no-input`, it never prompts or waits for input. It needs no terminal,
-prints no color or progress when standard output is not a terminal, and needs no credentials. Every run writes `summary.md` beside
+**Decision.** `audit` prompts only for D-11. It runs without prompting or reading standard input in CI,
+with `--no-input`, or when stdin or stderr is not a terminal.
+Public registries require no credentials. Output to a nonterminal includes no color or progress
+codes. A completed run writes `summary.md` beside
 `findings.json` and `report.html`: the counts by severity and scope, project statuses, the
 critical and high libraries with their fix versions, and the note that `report.html` holds the
 detail. A CI job can append it to the job summary or post it as a pull-request comment, and upload
@@ -536,7 +586,7 @@ reports. Each section has the same three parts: **what `audit` does**, **what we
 | Where findings come from | [Series: where OSV is used](README.md#where-osv-is-used) | Each ecosystem's tool and advisory data, and what OSV-Scanner and the OSV API add, in one table; read it before comparing `audit` with another scanner |
 | Repository layout | D-16 | Point `audit` at the repository root; read the overview first, then each project; use `--ecosystems` only when you mean to leave an ecosystem out |
 | Projects and workspaces | D-6 | Keep one lockfile per service or workspace root; members are audited through it; build output is skipped |
-| Projects and lockfiles | D-6, D-11 | Commit the lockfile; let `audit` create one only at a terminal, then review it |
+| Projects and lockfiles | D-6, D-11 | Generate manually or approve the D-11 prompt, then review and commit the changes |
 | Production and development | D-2, `--scope` | Fix production first; development-only flaws still matter on build and developer machines |
 | One record per version | D-5 | Read each version as its own upgrade; a parent in the path may be the package to raise |
 | Dependency paths | D-4 | Read the first path as the main route; raise the top-level package the fix names; `path_count` shows how widely the package is used |
@@ -576,8 +626,9 @@ and the hint points there.
 
 ### D-16 — Any repository shape, reported in an organized way
 
-**Decision.** `audit run --target <repo>` walks the whole repository once and finds every project
-of every ecosystem by its marker files:
+**Decision.** `audit run --target <repo>` walks the repository once and detects projects for the
+ecosystems below using their lockfiles and manifest markers. Record ecosystem and language
+separately. A repository can contain multiple ecosystems, even in the same directory.
 
 | Ecosystem | Markers | In 01 |
 | --- | --- | --- |
@@ -594,13 +645,19 @@ Each project records:
 
 - `name`: the `name` in its `package.json` (or the ecosystem's equivalent in later specifications),
   else its directory;
-- `language`: a display label from markers, `TypeScript` when a `tsconfig.json` is in the project
-  root or a member, else `JavaScript` (later: `Python`, `PHP`); it changes nothing else;
+- `language`: a display label inferred from markers. For Node projects, use `TypeScript` when
+  a root or member has `tsconfig.json`, otherwise `JavaScript`. Use `Python`, `PHP`, `Go`,
+  `Rust`, `Ruby`, `JVM` or `.NET` for the corresponding ecosystem markers. The label does not
+  control which audit tool is selected;
 - `ecosystem`, `tool`, `status`, `workspaces` and its counts as before.
 
 `findings.json` records `layout`: `single` for one project with no members other than `.`,
 `workspace` for one project with members, `monorepo` for more than one project; and `ecosystems`,
-the sorted list found.
+the sorted list found. Use `layout: empty` when discovery finds no projects. Sort projects by
+directory and then ecosystem, and use both fields for report links. Record a directory-walk
+failure as `discovery_incomplete: true` with a reason in run limits. It returns exit 3 even if
+projects discovered before the failure were audited.
+Unknown or empty `--ecosystems` values are usage errors.
 
 `report.html` and `summary.md` open with a **repository overview**: the layout, then one row per
 project, sorted by directory, with its directory, name, language, tool, status, counts by severity
@@ -639,6 +696,9 @@ specification language, and `rules.md` stays the single home of recommendations.
 11.25.0, and for a pinned version not installed it tried to download it). `audit` follows the pin
 and never lets it download:
 
+- Use executables from trusted absolute PATH entries. Disable corepack project environment-file
+  loading and any automatic package-manager download by pnpm itself. If the adapter cannot enforce
+  these controls for an installed version, fail preflight. Record verified controls in phase 1.
 - Commands run with corepack's network off (INVARIANT 1). A pinned version that is not installed
   makes the project `failed` with the reason "`packageManager` pins pnpm@X, which is not installed",
   and the hint "run `corepack install` in `<dir>`", printed, never run, like D-11's install hints.
@@ -664,7 +724,8 @@ default `5m`). On timeout `audit` stops the tool, records that project `failed` 
 timed out after <duration>", and continues with the next project. On an interrupt (Ctrl-C, or
 `SIGTERM` in CI) it stops the running tool, records that project and every project not yet audited
 `failed` with reason `canceled`, still writes `findings.json`, `report.html`, `summary.md` and
-`raw/run.json`, and exits 3.
+`raw/run.json`, and exits 3. Require a positive duration. Stop the tool and its descendants on supported
+platforms and bound the wait on inherited stdout and stderr.
 **Why.** A hung registry call must not hang CI, and an interrupted run must say it is incomplete
 rather than leave no files or look finished (INVARIANT 2).
 
@@ -695,7 +756,7 @@ follow it so users find them where they find Code Scan's.
 
 ### Team Integration
 
-Commit and push only to `audit-mvp`. Do not merge to `stage`; integration happens through human PR
+Commit and push only to `audit-01-node`. Do not merge to `stage`; integration happens through human PR
 review. Verify `git config user.name` is `zazzcode` before committing.
 
 ### Command Working Directory
@@ -706,7 +767,8 @@ Run every command from the worktree root:
 go test ./audit/... -count=1
 CGO_ENABLED=0 go build ./audit/...
 gofmt -l audit
-go vet ./audit/...
+go vet ./...
+go test -race ./... -count=1
 go run ./tools/mdlint -base "$(git merge-base stage HEAD)"
 ```
 
@@ -717,7 +779,9 @@ complete or at an explicit handoff.
 
 ### Scope Verification
 
-`git diff stage --stat` lists exactly the files in §3.
+`git diff <01-implementation-base>...HEAD --stat` contains only the implementation paths
+allowed by §3. Also inspect `git diff stage...HEAD --stat` for the complete PR, including the
+documentation already on the branch.
 
 ### Autonomy Boundaries
 
@@ -754,15 +818,14 @@ One fresh-context verifier for functionality and invariants (§9).
 
 ### Halt Conditions
 
-1. An Open Question in §10 is unresolved.
+1. An implementation discovery requires changing an owner decision.
 2. The same test fails 3 iterations in a row.
 3. `gofmt`, `go vet` or the Markdown lint fails for a reason not fixed in 2 iterations.
 4. Scope verification shows a file outside §3.
 5. A needed change outside `audit/` and the listed documents.
 6. A standard not in §1.d matches the file list.
 7. The installed npm or pnpm writes a JSON shape the captured fixtures do not cover.
-8. Any step would run a command other than those in INVARIANT 1 against a target, or the D-11
-   lockfile command without the user's yes at a terminal.
+8. The runner would execute outside INVARIANT 1 or D-11.
 
 ---
 
@@ -780,9 +843,9 @@ One fresh-context verifier for functionality and invariants (§9).
   not direct; `yargs-parser` 2.4.1 has `yargs > yargs-parser`; a package reached through a safe
   intermediate has the full chain including it; a package with more than 5 routes keeps the 5
   shortest in order with the true `path_count`; a lockfile-version-1 variant gets the `effects`
-  chain with its `limits` entry; a forced disagreement between the difference label and the
-  lockfile `dev` flag, and between the computed direct label and `isDirect`, each add a `limits`
-  entry. Verified by `TestNPMReader` and `TestNPMPaths` in `audit/internal/parse/npm`.
+  chain with its `limits` entry; a disagreement with `isDirect` adds a limit. Two installed versions with disjoint advisory
+  ranges get only their respective advisories. Classify parent fixes from the installed parent
+  version and use `unknown` if it cannot be established. Verified by `TestNPMReader` and `TestNPMPaths` in `audit/internal/parse/npm`.
 - **AC2 — pnpm reader.** From the `vuln-nextjs` fixtures, the reader produces exactly seven records,
   one per name and version: `next` 13.4.19 and 15.0.4, `postcss` 8.4.14 and 8.4.31, `sharp` 0.33.5,
   `zod` 3.21.4 and `minimatch` 9.0.3 (six in the production file, without `minimatch`). Distinct
@@ -797,14 +860,14 @@ One fresh-context verifier for functionality and invariants (§9).
   advisory has `cvss`, and `ids` are the GHSA then `npm-advisory:<id>`. Verified by
   `TestPNPMReader`.
 - **AC3 — Scope labels.** With paired all and production results, a library in both is `prod`, one
-  only in all is `dev` (`minimatch` 9.0.3; `semver` 7.3.7 in the npm fixture), and a pnpm `dev` flag
-  that disagrees adds a `limits` entry. `--scope prod` and `--scope dev` filter `findings.json` and
+  only unambiguously in all is `dev` (`minimatch` 9.0.3; `semver` 7.3.7 in the npm fixture), and a pnpm `dev` flag
+  or npm lockfile flag that disagrees fails the project for `all` or `dev`, as does a missing
+  pass or production evidence missing from all. `--scope prod` and `--scope dev` filter `findings.json` and
   the report; `--scope prod` runs only the production audit. Verified by `TestScopeLabels` and
   `TestRunScopeFlag`.
 - **AC4 — Runner.** With fake `npm` and `pnpm` executables on `PATH` that record their arguments and
-  working directory: only the INVARIANT 1 commands run, each in its project directory; a non-zero
-  exit with valid JSON is read normally; `ENOLOCK`, output that is not JSON, an unrecognized shape and
-  a missing executable each give the project a non-`audited` status with the reason and exit code 3.
+  working directory: only the INVARIANT 1 commands run, each in its project directory; exit 1 with valid findings is accepted. Exit 1 with an empty report, an unexpected exit
+  or signal, malformed fields, an error envelope or a missing executable gives exit 3.
   Verified by `TestRunCommands` and `TestRunFailures` in `audit/cli`.
 - **AC5 — Detection.** Nested projects are found; `node_modules`, `.git` and the D-6 build
   directories are skipped and counted; a pnpm workspace is one project whose members come from
@@ -814,14 +877,17 @@ One fresh-context verifier for functionality and invariants (§9).
   only `yarn.lock` or `bun.lock` is recorded `unsupported`; a
   `package.json` with no lockfile is recorded `no_lockfile` when nobody is asked, with the D-11
   text and the npm or pnpm command chosen by the D-11 rule on standard error and in the report.
+  Competing Node lockfiles and unreadable workspace membership fail closed. An independently locked
+  nested project stays separate, and two ecosystems may share a directory.
   Verified by `TestDetectProjects` and `TestNoLockfileSteps`.
-- **AC6 — Ingest matches run.** For the `vuln-nextjs` and `layouts/monorepo` fixtures,
-  `ingest --raw <run>/raw` writes a `findings.json` equal to `run`'s apart from `generated_at`, with
-  the fake tools recording no call and the target absent. `ingest --target` with the per-file flags
-  and `--tool-version` gives the same file; without `--tool-version` it differs only in
-  `tool.version: "unknown"` and the `limits` entry; a `dir=` naming no detected project exits 2. Two
-  nested projects' raw files sit at their own paths. `--replace` removes an earlier `raw/` file that
-  the new run does not write. Verified by `TestIngestMatchesRun`, `TestIngestExternal`,
+- **AC6 — Replay and external ingest.** Replay works with the target absent and no tools. It
+  reproduces findings apart from `generated_at`, including the original gate and failure
+  statuses. Missing evidence, a hash mismatch and an escaping evidence path exit 3 before
+  publishing. Duplicate per-file arguments and unsafe destinations exit 2. External ingest
+  records the supplied tool version or an unknown-version limit, and fails included projects
+  with missing required evidence. Evidence-like project directory names do not collide.
+  Replacement clears stale managed files and preserves unrelated files and the previous run
+  on input validation failure. Verified by `TestIngestMatchesRun`, `TestIngestExternal`,
   `TestRunFolderLayout` and `TestReplaceClearsRaw`.
 - **AC7 — Findings file contract.** With a fixed clock, every golden file in §7 equals its output
   byte for byte, and two runs give identical files; every field in the file is documented in
@@ -849,7 +915,8 @@ One fresh-context verifier for functionality and invariants (§9).
   `unknown` advisories (each value met by its own severity and worse, and `unknown` meeting both
   `low` and `high`); no `--fail-on` exits 0 with findings; a development-only high advisory exits 1
   under `--scope all --fail-on high` and 0 under `--scope prod --fail-on high`; a high advisory only
-  in an `excluded` project exits 0; a met threshold with a non-`audited` project exits 3. Verified by
+  in an `excluded` project exits 0 when another project was audited. An empty repo, an all-excluded
+  repo and a met threshold with a failed project each exit 3. Verified by
   `TestCLIExitCodes` and `TestFailOn`.
 - **AC12 — Live check on sample copies.** `./bin/audit run` on a copy of `vuln-nextjs` reports 67
   production advisories, matching the lab's `tests/expected-audit.json`, and the 4 `minimatch`
@@ -860,19 +927,20 @@ One fresh-context verifier for functionality and invariants (§9).
   difference not caused by a newly published or withdrawn advisory fails the check. If the lab's
   all-dependencies snapshot exists by then, the all-dependencies run is checked the same way.
   Verified by the run log's manual evidence entry with the report paths.
-- **AC13 — Clean.** `gofmt -l audit` prints nothing; `go vet ./audit/...`, `go test -race ./...`
+- **AC13 — Clean.** `gofmt -l audit` prints nothing; `go vet ./...`, `go test -race ./... -count=1`
   and the Markdown lint pass. Verified by those commands.
-- **AC14 — Scope clean.** `git diff stage --stat` matches §5 Scope Verification.
+- **AC14 — Scope clean.** Both scope diffs match §5 Scope Verification.
 - **AC15 — Tool check.** `audit tools` prints one row per supported tool (`npm`, `pnpm`) with: found
   or not, its path, its version, `tested` when the version is one the fixtures were captured with
   (npm 12.2.0; pnpm 12.23.0 and 11.25.0, the version `vuln-nextjs` pins; phase 1 records the version
-  each fixture actually ran with), `untested` otherwise, and whether `audit --help` lists every flag
-  INVARIANT 1 uses. It exits 0 when every tool is found and accepts the flags, otherwise 3. `run`
+  each fixture actually ran with), `untested` otherwise, and whether the required audit flags are supported. Test help output in phase 1. If help
+  omits a flag, use the versioned capability evidence from an actual invocation captured in
+  phase 1. If neither confirms support, report it as unverified. It exits 0 when every tool is
+  found and supports the flags, otherwise 3. `run`
   performs the same check for each project's tool before auditing: a missing tool or a missing flag
   gives the project status `failed` with the reason and the D-11 install commands for the current
   operating system, printed to standard error and recorded in `findings.json` and the report, and
-  runs nothing else for it; an `untested` version adds a `limits` entry and continues. No install
-  command is ever executed. Verified by `TestToolsCommand` and `TestRunToolPreflight` with fake
+  runs nothing else for it; an `untested` version adds a `limits` entry and continues. The preflight never invokes a tool installer. Verified by `TestToolsCommand` and `TestRunToolPreflight` with fake
   executables that report tested, untested, missing-flag and absent, and by `TestInstallHints`,
   which checks each D-11 row for macOS and Linux and that no hint contains a pipe into a shell.
 - **AC16 — CI use.** With standard input closed, no terminal and `CI=true`, `run` completes without
@@ -882,19 +950,23 @@ One fresh-context verifier for functionality and invariants (§9).
   `unknown` severity was the reason. The summary for the `vuln-nextjs` fixture equals
   `audit/testdata/golden/vuln-nextjs.summary.md`. Verified by `TestRunNonInteractive` and
   `TestSummaryGolden`.
-- **AC17 — Lockfile prompt.** With a simulated terminal: Enter and `y` run exactly the D-11 command
-  for that tool in that project directory, then audit it, with a `limits` entry; `n` records
-  `no_lockfile` and runs nothing; a failing command gives `failed` with its message; two projects
-  without lockfiles are asked separately. With `CI=true`, `--no-input`, or standard input not a
-  terminal, no prompt is shown, no input is read and the fake tools record no lockfile command.
-  Verified by `TestLockfilePrompt`.
+- **AC17 — Lockfile consent.** On a simulated terminal, `y` and `yes` each authorize exactly the
+  displayed command for that project. Blank input, `n`, EOF, unsupported configuration, a
+  missing tool, CI or `--no-input` never authorizes it. Check separate questions for two projects,
+  generation failure, and success without the expected lockfile. Successful generation is
+  recorded in raw evidence. Phase 1 verifies with real tools that lifecycle scripts and pnpm
+  hooks are suppressed and writes stay within the disclosed project footprint. Verified by
+  `TestLockfilePrompt` and the phase 1 run log.
 - **AC18 — User documentation.** Every `docs/audit/` page is linked from `docs/audit/README.md`
   and from the root `docs/README.md` "Run and read an audit" table (D-15). `docs/audit/how-it-works.md`
   covers every D-18 topic in order and agrees with `.zazz/architecture/sca-design.md`.
   `docs/audit/rules.md` has every section in the D-13 table, each
   with "What audit does", "What we recommend" and "Why" headings, and the `vuln-nextjs` fix and
   count examples match the golden file. `docs/audit/install-tools.md` covers npm and pnpm on macOS,
-  Linux and GitHub Actions and names the tested versions; each D-11 hint names its path. The report
+  Linux and GitHub Actions and names the tested versions. Each D-11 hint points to the guide.
+  On a clean checkout, follow the guide to build `audit` and verify
+  tool versions with `audit tools`. Generate any missing lockfile, run the audit locally with
+  and without prompts, then open the report and interpret the exit code. The report
   and `summary.md` link to `rules.md`. Verified by `TestRulesDocumented` (headings per section) and
   `TestInstallHints`, and by the verifier reading both pages against D-2 to D-19.
 - **AC19 — Repository layout and organization.** A synthetic monorepo fixture holding an npm Node.js
@@ -908,8 +980,7 @@ One fresh-context verifier for functionality and invariants (§9).
   report row linking to its section. Verified by `TestRepositoryLayout`, `TestEcosystemsFlag` and
   `TestReportOverview`.
 - **AC20 — Report from findings.** `audit report --out <dir>` on a run folder with the target and
-  every tool removed rewrites `report.html` and `summary.md` equal to the originals apart from the
-  rendered time, and leaves `findings.json` byte-identical. Verified by `TestReportCommand`.
+  every tool removed rewrites `report.html` and `summary.md` byte-identical to the originals, and leaves findings and raw evidence byte-identical. It returns the stored run outcome. Verified by `TestReportCommand`.
 - **AC21 — Pinned package manager.** With a fake corepack-style `pnpm` that reports the version a
   project pins: every npm and pnpm command receives `COREPACK_ENABLE_NETWORK=0` and
   `COREPACK_ENABLE_DOWNLOAD_PROMPT=0`; a project pinning an installed version records it as
@@ -917,18 +988,17 @@ One fresh-context verifier for functionality and invariants (§9).
   with the D-19 reason and `corepack install` hint, and nothing is downloaded; a `packageManager`
   naming the other manager from the lockfile is `failed` with that reason; an npm pin that differs
   from the npm that ran adds a `limits` entry. Verified by `TestPinnedPackageManager`.
-- **AC22 — No absolute paths; target revision.** For a target in a temporary directory, no output
-  file (`findings.json`, `report.html`, `summary.md`, `raw/run.json`) contains the temporary
-  directory's path, the home directory, or any other absolute file path; `run.json` writes tool paths
-  with `~`; `target` is the base name. A target that is a Git checkout records `target_revision`, the
-  commit SHA read from `.git/HEAD` and its loose or packed ref without running `git`; a detached
+- **AC22 — No absolute paths; target revision.** For a target in a temporary directory, generated JSON, HTML and Markdown omit absolute paths to the tool, target and evidence,
+  including details from failure diagnostics. Raw stdout and copied lockfiles retain their bytes; `target` is the base name. A target that is a Git checkout records `target_revision`, the
+  commit SHA read from `.git/HEAD` and its loose or packed ref without running `git`; a linked worktree
+  resolves the `.git` pointer and common ref directory; a detached
   `HEAD` gives its SHA; a target that is not a checkout, or whose ref cannot be read, has no
   `target_revision`. Verified by `TestNoAbsolutePaths` and `TestTargetRevision`.
 - **AC23 — Timeouts and cancellation.** With a fake tool that sleeps past `--timeout 1s`, the tool
   is stopped, its project is `failed` with "`<tool> audit` timed out after 1s", the other projects
-  are audited, and the run exits 3. An unparseable `--timeout` exits 2. With the run's context
+  are audited, and the run exits 3. An unparseable or non-positive `--timeout` exits 2. With the run's context
   canceled while a fake tool sleeps (as on Ctrl-C), the tool is stopped, that project and every
-  project not yet audited are `failed` with reason `canceled`, all three output files are written,
+  project not yet audited are `failed` with reason `canceled`, all three output files and the run manifest are written,
   and the run exits 3. Verified by `TestTimeout` and `TestCancel`.
 
 ---
@@ -984,7 +1054,7 @@ Automated tests:
 - `TestNoLockfileSteps` — AC5. An npm project and a pnpm project without lockfiles, with no
   terminal: the text names the right command, and the fake tools record no call.
 - `TestLockfilePrompt` — AC17. The terminal check and standard input are injected into `cli.Run`,
-  so the test feeds Enter, `y` and `n` without a real terminal.
+  so the test feeds explicit approval, denial, blank input and EOF without a real terminal.
 - `TestRunCommands`, `TestRunFailures`, `TestRunScopeFlag` — AC3, AC4 through the CLI with fake tools.
 - `TestIngestMatchesRun`, `TestIngestExternal`, `TestRunFolderLayout`, `TestReplaceClearsRaw` — AC6.
 - `TestReportCommand` — AC20.
@@ -1036,8 +1106,10 @@ func TestPNPMReader(t *testing.T) {
 step the Lead Agent performs on copies in the scratchpad, running the package-manager commands §7
 names (such as `npm install --package-lock-only --ignore-scripts` for a synthetic project, and the
 audits through each copy's pinned tool). It is not `audit` running them: halt condition 8 and
-INVARIANT 1 govern the commands `audit` executes. Record each command, its directory and the tool
-version that ran in the run log. Run `go test ./audit/...` (no packages yet is fine).
+INVARIANT 1 govern the commands `audit` executes. Record each command, its directory, observed exit and help behavior, D-2 and D-11 controls,
+and tool version. Verify pinned snapshot IDs against captured output. If the registry has
+drifted, use the committed snapshot for exact historical counts and record the independent
+live evidence. Freeze the verified fixtures and their ACs together before writing the readers.
 
 **Phase 2: Model.** Write `audit/internal/model` from the skeleton below: types, sorting, scope
 labelling, version change, text cleaning, with `TestScopeLabels`, `TestVersionChange`,
@@ -1059,7 +1131,9 @@ files, hostile-text tests.
 ingest with per-file flags), `--raw` (ingest), `--npm-all`, `--npm-prod`, `--pnpm-all`, `--pnpm-prod`
 each as `[dir=]file` and repeatable (ingest), `--tool-version tool=version` (ingest), `--out`,
 `--replace`, `--scope all|prod|dev` (default `all`), `--fail-on <severity>`, `--no-input` (run),
-`--ecosystems <list>` (run and ingest; default every ecosystem).
+`--ecosystems <list>` (run and external ingest; default every ecosystem).
+Raw ingest and report use the saved audit settings (D-17).
+`run --target` defaults to the working directory. External ingest requires an explicit target.
 Exit codes per D-10.
 
 **Phase 8: Documentation and CI.** `docs/audit/findings-schema.md` from the golden file,
@@ -1083,7 +1157,9 @@ type Findings struct {
 	Target         string `json:"target"`                    // base name only (INVARIANT 7)
 	TargetRevision string `json:"target_revision,omitempty"` // commit SHA from .git files, no git run
 	Scope       string    `json:"scope"` // all | prod | dev
-	Layout      string    `json:"layout"`     // single | workspace | monorepo (D-16)
+	FailOn      string    `json:"fail_on,omitempty"` // D-10
+	DiscoveryIncomplete bool `json:"discovery_incomplete,omitempty"` // D-16
+	Layout      string    `json:"layout"` // empty | single | workspace | monorepo (D-16)
 	Ecosystems  []string  `json:"ecosystems"` // every ecosystem found, sorted
 	Projects    []Project `json:"projects"`
 	Limits      []string  `json:"limits"`
@@ -1109,10 +1185,9 @@ type Tool struct {
 	Name    string `json:"name"`             // pnpm
 	Version string `json:"version"`          // 11.25.0, as run in the project (D-19)
 	Pinned  string `json:"pinned,omitempty"` // "pnpm@11.25.0" from packageManager
-	Path    string `json:"-"`                // never in findings.json (INVARIANT 7)
 }
 type File struct{ Path, SHA256 string }
-type Input struct{ Path, SHA256, Scope string }        // raw/services/api/npm-all.json, all (D-3)
+type Input struct{ Path, SHA256, Scope string }        // raw/projects/2/npm-all.json, all (D-3)
 // Counts are distinct advisory IDs by severity, plus the number of library records (D-5).
 type Counts struct{ Critical, High, Moderate, Low, Info, Unknown, Libraries int }
 
@@ -1211,11 +1286,11 @@ func Run(args []string, env Env, stdout, stderr io.Writer) int {
 ## 9. Definition Of Done
 
 - [ ] §1 required reading consumed; standards-index verification recorded.
-- [ ] §10 Open Questions resolved and logged.
+- [ ] §10 defaults recorded in the run log.
 - [ ] `go test -race ./... -count=1` green.
 - [ ] AC12 live check on sample copies recorded with report paths.
 - [ ] `gofmt -l audit` prints nothing; `go vet ./...` and the Markdown lint pass.
-- [ ] `git diff stage --stat` matches §5 Scope Verification.
+- [ ] Both scope diffs match §5 Scope Verification.
 - [ ] One PR, as approved in §3.
 - [ ] AC1–AC23 verified, with evidence cited.
 - [ ] Run log section `01 npm and pnpm` up to date, including Contributor Agent outcomes.
@@ -1226,12 +1301,13 @@ func Run(args []string, env Env, stdout, stderr io.Writer) int {
 
 ## 10. Open Questions
 
-Each has a recommended answer; confirm or change before code is written.
+These are the implementation defaults reflected in D-1, D-3 and D-2. Raise a question only if
+implementation requires changing one.
 
-- **OQ-1** — Binary name in the repository: `./bin/audit`, as `scan` is `./bin/scan`? The installed
-  release name (`zazzles-audit`) is decided in the first-release specification. Recommended: yes.
-- **OQ-2** — `--out` required (D-3), rather than a default under the target? Recommended: required.
-- **OQ-3** — Default `--scope all`, with each library labelled? Recommended: yes.
+- **OQ-1** — Build the repository binary as `./bin/audit`. The first-release spec owns the
+  installed binary name.
+- **OQ-2** — Require `--out` for run and ingest (D-3).
+- **OQ-3** — Default to `--scope all` and label each library (D-2).
 
 ---
 
@@ -1243,24 +1319,25 @@ Resolutions, Phase Completions, Deviations, Manual Evidence Locations, QA Findin
 Recoveries, Verifier Sub-Agent Report.
 
 Session start: read this specification, read the run log, confirm the next phase from the latest
-Phase Completion entry, resolve open questions, then begin.
+Phase Completion entry, check the recorded defaults, then begin.
 
 ---
 
 ## 12. Agent Implementation Prompt
 
 ```text
-You are starting fresh in the zazzles worktree `audit-mvp` (branch audit-mvp). Verify pwd,
-branch, status and `git worktree list` per AGENTS.md before editing.
+You are starting fresh in the zazzles worktree `audit-mvp` on `audit-01-node`. Verify pwd, branch, status and
+`git worktree list` per AGENTS.md before editing. Record the last documentation-only
+commit as the 01 implementation base and keep all stack branches in this checkout.
 Your task is to implement Dependency Audit 01: the audit command for npm and pnpm.
 
 Specification: .zazz/specifications/audit/01-node.md
 Shared run log: .zazz/ephemeral/dependency-audit-run-log.md (section "01 npm and pnpm")
 Execution tracking: local run log only
 Implementation coordination: Lead Agent; Sonnet Contributor Agents allowed for phases 3, 4 and 5
-Companion skills to load: spec-driven, doc-check
+Companion skills to load: spec-driven, doc-check, gh-stack
 
-Read the specification end to end, then the run log. Resolve §10 open questions with the owner.
+Read the specification end to end, then the run log. Use the §10 defaults.
 Verify standards via .zazz/standards/index.yaml against §3 and record the result.
 
 LEAD AGENT / CONTRIBUTOR AGENTS
@@ -1275,7 +1352,7 @@ NON-NEGOTIABLE RULES
 4. Every AC needs evidence.
 
 ORDER OF WORK
-1. Read; resolve OQs; verify standards.
+1. Read the spec and run log, then verify standards.
 2. Phase 1 fixtures; then the TDD entry point in §8.
 3. Phases 2 to 8.
 4. DoD in §9; dispatch the verifier; prepare the draft PR into stage. Do not merge.
@@ -1285,7 +1362,7 @@ VERIFIER SUB-AGENT
 .zazz/specifications/audit/01-node.md and .zazz/ephemeral/dependency-audit-run-log.md.
 For each AC, run the cited test or command and check the result yourself. Read docs/audit/rules.md
 and install-tools.md against D-2 to D-19 and report any rule they omit or misstate. Check INVARIANTs 1 to 7
-against the code, including every exec call. Check `git diff stage --stat` against §5. Do not modify
+against the code, including every exec call. Check both scope diffs in §5. Do not modify
 code or the run log. Return PASS or FAIL per AC with evidence."
 
 Only declare done after the verifier reports all-pass.
@@ -1562,3 +1639,16 @@ clears stale raw files. The design is recorded in `.zazz/architecture/sca-design
 
 *End of specification. Implementation proceeds from this specification and the run log; no
 separate execution document is created.*
+
+
+### 2026-11-29 — Spec 01 contract review and stack setup
+
+The stack starts with `audit-01-node` in the existing worktree. The branch includes the
+audit documentation and the Worktrunk reference update before implementation.
+
+The contract and ACs cover scope completeness, per-version advisory matching, parent fix
+size, bounded path candidates, replay integrity, workspace conflicts and process failures.
+Generated output omits machine paths, and raw evidence retains its original bytes.
+D-11 retains interactive lockfile generation with explicit approval and an explained write
+footprint. The setup guide covers supported tool installation, version checks, lockfile
+creation and running the audit.

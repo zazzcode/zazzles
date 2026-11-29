@@ -67,8 +67,9 @@ Audit sends the key in the NVD request header. An empty value enables the keyles
 ## Runtime and dependency maintenance
 
 Pass `--package-freshness` to `audit run` or external-file `audit ingest --target` to check the
-full selected npm or pnpm lockfile inventory. The report adds Node.js lifecycle findings and
-a sortable table with release dates, deprecation and update evidence. The same data appears
+locked versions of dependencies declared in the selected npm or pnpm workspace manifests.
+The report adds Node.js lifecycle findings and a sortable table with locked and latest publication
+dates, deprecation and stable update evidence. The same data appears
 in [the findings JSON](findings-schema.md#runtime-and-package-maintenance).
 
 ```bash

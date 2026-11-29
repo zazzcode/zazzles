@@ -99,7 +99,8 @@ ordering bands and `--fail-on` uses the CVSS band when a score exists. See
 With `--package-freshness`, the project's optional `maintenance` records the reference date
 (`as_of`), `packages`, `runtime` and any inventory `notice`.
 
-Package rows record `name`, `version`, `scope`, `direct` and `metadata` lookup status.
+New runs include direct dependencies in package rows. These rows record `name`, `version`,
+`scope`, `direct` and `metadata` lookup status. Raw replay preserves the recorded inventory.
 Optional `published` and `release_age_days` use `publication_source` (`npm_registry` or
 `pnpm_lockfile`). `stale_locked_version` flags a locked release that is at least 365 days old.
 `last_published` and `last_published_version` identify the most recent dated release in the

@@ -3,6 +3,7 @@ package cli
 import (
 	"flag"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
@@ -12,7 +13,7 @@ import (
 )
 
 func bindFreshness(fs *flag.FlagSet) *bool {
-	return fs.Bool("package-freshness", false, "check Node.js lifecycle and public npm metadata for locked package names")
+	return fs.Bool("package-freshness", false, "check Node.js lifecycle and public npm metadata for direct dependencies")
 }
 
 func (b *bundle) checkMaintenance(f *model.Findings, target, out string, detail enrichmentFlags, env Env) error {
@@ -43,6 +44,7 @@ func (b *bundle) checkMaintenance(f *model.Findings, target, out string, detail 
 			m.Notice = err.Error()
 			continue
 		}
+		inventories[i] = slices.DeleteFunc(inventories[i], func(p model.LockedPackage) bool { return !p.Direct })
 		if !freshness.PublicRegistryDefaults(dir) {
 			m.Notice = "Public npm registry provenance could not be established."
 			for j := range inventories[i] {

@@ -363,11 +363,12 @@ recommend and why. One home for the key setup keeps it from drifting.
 ### D-12 — Opt-in npm package freshness and Node.js support
 
 **Decision.** `run` and external-file `ingest` accept `--package-freshness`. It checks the
-distinct package/version pairs from the selected npm or pnpm lockfile scope, including packages
-without advisories. Results show installed release age, publisher deprecation, the latest
-non-deprecated stable update, the date a newer release first became available, and whether a
-direct dependency can update within its declared range. Show transitive upgrades as needing
-parent review. A stable update is overdue when it was first available at least 365 days before
+distinct locked npm or pnpm package/version pairs for direct dependencies declared by selected
+workspace manifests, including packages without advisories. Use the lockfile's recorded
+declarations and resolutions. Vulnerability auditing continues to include transitive dependencies.
+Results show installed release age, publisher deprecation, the latest non-deprecated stable update,
+the date a newer release first became available, and whether it fits the declared range.
+A stable update is overdue when it was first available at least 365 days before
 the recorded evaluation date. Flag a locked release at least 365 days old, including when it
 has no stable update. Separately record the latest dated npm release and its version, including
 prereleases, and flag a known absence of releases within the same 365-day window. This flag
@@ -379,7 +380,8 @@ indeterminate. Use one full metadata request per distinct eligible package name,
 requests and a bounded response and timeout. Persist compact metadata under
 `package-metadata.json` and reuse it for `--max-age` on replacement runs. Preserve the evaluated
 findings in the digested raw replay snapshot. HTML shows a project-level summary and a sortable
-release-age table. Show why rows with unverified registry provenance skipped npm metadata.
+release-age table. Show the locked version's publication date and the most recent package
+publication date, and explain why rows with unverified registry provenance skipped npm metadata.
 Advisory enrichment, remediation ranking and `--fail-on` remain independent.
 
 Evaluate the project's `engines.node` minimum and literal Node runtime settings in version files,
@@ -503,7 +505,7 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
 
 ---
 
-- **AC16 — Package freshness.** Stubbed npm and pnpm cases check inventory coverage, date and
+- **AC16 — Package freshness.** Stubbed npm and pnpm cases check inventory coverage and direct-only registry requests, date and
   deprecation evidence, stable updates, direct ranges, the 365-day boundaries for old locked
   versions, overdue updates and last package publication, prerelease activity, and unknown values. The public registry receives at most one request per eligible name across projects.
   Offline, raw replay, cached and unverified-registry cases make no registry calls.
@@ -854,3 +856,16 @@ the latest stable upgrade. Explain skipped public registry metadata in HTML.
 
 **Verification Impact.** Cover prerelease activity, the age boundary, and unknown provenance
 with stubbed metadata. Inspect the pnpm sample against public npm release dates.
+
+### 2026-11-29 — Focus maintenance on direct dependencies
+
+**Source.** Deliverable Owner requested a report focused on dependencies the project can update.
+
+**Changed Sections.** D-12 and AC16.
+
+**Summary.** Limit new package maintenance rows and npm metadata requests to direct dependencies
+in the selected lockfile scope. Keep the selected table layout, with the locked publication date
+and release age in their own columns and the latest publication in maintenance evidence.
+
+**Verification Impact.** Verify direct-only requests with stubbed metadata and inspect both
+publication dates in the regenerated sample reports. Replay retains previously saved inventories.

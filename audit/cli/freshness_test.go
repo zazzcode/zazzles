@@ -27,6 +27,11 @@ func TestFreshnessRunReplay(t *testing.T) {
 			t.Error("unexpected package registry")
 		}
 		name := strings.TrimPrefix(req.URL.Path, "/")
+		switch name {
+		case "mkdirp", "yargs", "semver":
+		default:
+			t.Errorf("transitive package was sent to the registry: %q", name)
+		}
 		body := fmt.Sprintf(`{"name":%q,"versions":{"1.0.0":{},"2.0.0":{}},"time":{"1.0.0":"2020-01-01T00:00:00Z","2.0.0":"2022-01-01T00:00:00Z"}}`, name)
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})
@@ -39,7 +44,7 @@ func TestFreshnessRunReplay(t *testing.T) {
 	old := findings(t, out)
 	maint := old.Projects[0].Maintenance
 	count := requests.Load()
-	if maint == nil || len(maint.Packages) == 0 || len(maint.Runtime) == 0 || count == 0 ||
+	if maint == nil || len(maint.Packages) != 3 || len(maint.Runtime) == 0 || count != 3 ||
 		!bytes.Contains(get(t, filepath.Join(out, "report.html")), []byte("Runtime and dependency maintenance")) ||
 		len(get(t, filepath.Join(out, freshness.CacheFile))) == 0 {
 		t.Fatal("package freshness output was not published")

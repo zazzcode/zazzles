@@ -352,13 +352,15 @@ The advisory result covers the dependencies and tool data available to that run.
 
 ### What audit does
 
-With `--package-freshness`, Audit reads the exact locked npm and pnpm package versions and shows
+With `--package-freshness`, Audit reads locked versions for direct dependencies in the selected
+npm or pnpm workspaces. Vulnerability auditing includes transitive dependencies. Maintenance shows
 publisher deprecation, release age and stable updates. Audit flags a locked version at least
 365 days old even when no newer stable version is available. It separately flags a package with
 no known npm release in 365 days, counting prereleases as activity. This measures publishing
 cadence. Maintainers may still support a package between releases. An update is overdue when a newer stable,
 non-deprecated release has been available for at least 365 days. Audit evaluates declared
-ranges for direct dependencies and marks transitive updates for parent-constraint review.
+ranges for direct dependencies. The table shows the locked publication date and lists the
+latest package publication under maintenance evidence.
 It checks Node.js minima and local runtime declarations against a pinned official release
 schedule. It records missing minima, unknown evidence and EOL release lines.
 

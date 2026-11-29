@@ -18,6 +18,10 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	fs := flags("run", stderr)
 	var options commonFlags
 	options.bind(fs, ".")
+	var detail enrichmentFlags
+	detail.bind(fs)
+	var packageFreshness freshnessFlags
+	packageFreshness.bind(fs)
 	noInput := fs.Bool("no-input", false, "never prompt to generate a lockfile")
 	timeout := fs.Duration("timeout", defaultTimeout, "timeout per package-manager command")
 	if fs.Parse(args) != nil {
@@ -25,6 +29,12 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	}
 	if err := options.validate(fs); err != nil {
 		return usage(stderr, err.Error())
+	}
+	if err := packageFreshness.validate(); err != nil {
+		return usage(stderr, err.Error())
+	}
+	if !detail.validate(stderr) {
+		return exitUsage
 	}
 	if *timeout <= 0 {
 		return usage(stderr, "--timeout must be positive")
@@ -50,7 +60,13 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	}
 	f := b.normalize()
 	b.recordOutcomes(f)
-	if err := b.publish(out, f, options.replace); err != nil {
+	cache := enrichFindings(&f, out, detail, env)
+	if packageFreshness.enabled {
+		if err := b.checkMaintenance(&f, target, out, detail, packageFreshness, env); err != nil {
+			return operational(stderr, err)
+		}
+	}
+	if err := b.publish(out, f, options.replace, cache); err != nil {
 		return operational(stderr, err)
 	}
 	return finish(f, out, stdout, stderr)

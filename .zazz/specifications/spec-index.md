@@ -105,7 +105,7 @@ Specifications live in [`audit/`](audit/README.md).
 
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
-| 60 | [Dependency Audit: series index](audit/README.md): [01 npm and pnpm](audit/01-node.md), [02 advisory enrichment](audit/02-enrichment.md), [03 Python](audit/03-python.md), [04 PHP](audit/04-php.md); 05 documentation and 06 Yarn and Bun not written | The `audit` command for npm, pnpm, Python (with OSV-Scanner for lockfiles), PHP, and later Yarn and Bun, advisory detail from OSV, NIST NVD, CISA KEV and EPSS, the `zazzles.audit/v1` findings file and an HTML report ordered by CVSS severity, critical and high first | 2026-11-28 | Plan order 2. 01 implemented on its feature branch, pending integration. 02 to 04 drafted |
+| 60 | [Dependency Audit: series index](audit/README.md): [01 npm and pnpm](audit/01-node.md), [02 advisory enrichment](audit/02-enrichment.md), [03 Python](audit/03-python.md), [04 PHP](audit/04-php.md); 05 documentation and 06 Yarn and Bun not written | The `audit` command for npm, pnpm, Python (with OSV-Scanner for lockfiles), PHP, and later Yarn and Bun, advisory detail from OSV, NIST NVD, CISA KEV and EPSS, the `zazzles.audit/v1` findings file and an HTML report ordered by CVSS severity, critical and high first | 2026-11-28 | Plan order 2. 01 merged into `stage`. 02 is in draft review. 03 and 04 drafted |
 
 ## 3. Zazzles Agent (`agent/`)
 
@@ -113,7 +113,7 @@ Specifications will live in `agent/`.
 
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
-| 62 | Zazzles Agent (`agent/`) | Installed skills that remediate from Audit findings through reviewed PRs | Not written | Plan order 3, after Dependency Audit 01 merges |
+| 62 | Zazzles Agent (`agent/`) | Installed skills that remediate from Audit findings through reviewed PRs. [Transitive remediation workflow](../project/user-agent-skills.md#transitive-dependency-remediation) | Not written | Plan order 3, after Dependency Audit 01 merges |
 
 ## 4. Endpoint Probe (`probe/`)
 

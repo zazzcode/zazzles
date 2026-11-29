@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -31,10 +32,14 @@ const defaultTimeout = 5 * time.Minute
 
 // Env holds the input, clock, and cancellation hooks used by the command.
 type Env struct {
-	Stdin      io.Reader
-	IsTerminal func() bool
-	Now        func() time.Time
-	Context    context.Context
+	Stdin             io.Reader
+	IsTerminal        func() bool
+	Now               func() time.Time
+	Context           context.Context
+	advisoryTransport http.RoundTripper
+	packageTransport  http.RoundTripper
+	advisoryClock     func() time.Time
+	advisoryWait      func(context.Context, time.Duration) error
 }
 
 // Run handles one audit command and returns its process exit status.
@@ -49,13 +54,15 @@ func Run(args []string, env Env, stdout, stderr io.Writer) int {
 		env.Context = context.Background()
 	}
 	if len(args) == 0 {
-		return usage(stderr, "usage: audit <run|ingest|report|tools|version>")
+		return usage(stderr, "usage: audit <run|ingest|enrich|report|tools|version>")
 	}
 	switch args[0] {
 	case "run":
 		return runCommand(args[1:], env, stdout, stderr)
 	case "ingest":
 		return ingestCommand(args[1:], env, stdout, stderr)
+	case "enrich":
+		return enrichCommand(args[1:], env, stdout, stderr)
 	case "report":
 		return reportCommand(args[1:], stdout, stderr)
 	case "tools":

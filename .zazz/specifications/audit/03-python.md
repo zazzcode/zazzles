@@ -262,8 +262,8 @@ lockfile at a time with resolution off. `audit tools` lists it for every user.
 Add a Python section to the **By ecosystem** part. Python users meet two tools and several project
 layouts, so this section is a full walk-through, not a list of commands:
 
-1. **Which tool you need.** A decision table from what the project holds (requirements files, one
-   of the four lockfiles, only `pyproject.toml`) to `pip-audit`, OSV-Scanner or "make a lockfile
+1. **Which tool you need.** A decision table from what the project holds (requirements files, a supported
+   lockfile, only `pyproject.toml`) to `pip-audit`, OSV-Scanner or "make a lockfile
    first", matching D-9.
 2. **Python 3 and `pipx`** on macOS and Linux, and checking them.
 3. **`pip-audit`** on macOS, on Linux and in GitHub Actions; the tested version.
@@ -276,6 +276,14 @@ layouts, so this section is a full walk-through, not a list of commands:
    unsupported lockfile version, and a requirements file skipped because a lockfile is present.
 8. **What each tool sends** over the network, and the OSV-Scanner config file a project may hold
    (D-10).
+9. **Vulnerability scope and upgrade guidance.** Explain that lockfiles cover transitive
+   packages and pinned requirements cover all listed packages. A compiled requirements file
+   can include transitive pins. Use explicit declarations, such as dependency groups in
+   `pyproject.toml` or a maintained requirements input, as the starting point for upgrade
+   guidance. Directness is unknown when only flattened pins are available. A transitive fix
+   may require updating a direct parent or refreshing the lock within declared constraints.
+   Publication checks in [02 D-12](02-enrichment.md#d-12--opt-in-npm-package-freshness-and-nodejs-support)
+   apply to npm and pnpm. Python release-age checks are outside this specification.
 **Why.** The series rule: every rule that shapes the findings is explained to users, and every
 ecosystem has its setup steps in one guide. The owner asked for extensive setup steps for Python,
 because it needs two tools and the right one depends on the project.
@@ -295,7 +303,7 @@ A lockfile format or version the installed OSV-Scanner rejects gives the input `
 message.
 **Why.** A lockfile lists every package, transitive ones included, at exact versions, so it is the
 better input; requirements files beside one are usually its export, and auditing both would count
-each advisory twice. OSV-Scanner reads all four formats without running a resolver, which is what
+each advisory twice. OSV-Scanner reads the supported formats without running a resolver, which is what
 the series requires.
 **Rejected alternative.** Exporting lockfiles to requirements files for `pip-audit` — lost because
 the export runs the project's tool, and the export of a top-level-only group drops packages.
@@ -612,3 +620,14 @@ links to it.
 production with a stated limit, and `rules.md` tells users to review development tools themselves.
 OSV-SCALIBR is rejected for now; one pinned TOML parser is the fallback if the split matters. The
 choice for Yarn and Bun is made in specification 06 with measurements.
+
+### 2026-11-29 — Distinguish pinned coverage from upgrade guidance
+
+**Source.** Dependency Audit 02 review with the Deliverable Owner.
+
+**Changed Sections.** D-8 and D-9.
+
+**Summary.** Explain direct-dependency guidance and the limits of inferring directness
+from pinned requirements. Keep the full locked or pinned input in vulnerability scope.
+
+**Verification Impact.** AC11 covers the distinction in the Python user guidance.

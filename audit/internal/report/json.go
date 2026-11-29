@@ -59,7 +59,7 @@ func validFindings(f model.Findings) bool {
 	}
 	for _, p := range f.Projects {
 		if !relative(p.Dir) || p.Name == "" || p.Language == "" || p.Ecosystem == "" || len(p.Workspaces) == 0 ||
-			p.Inputs == nil || p.Libraries == nil || !safeProject(p) {
+			p.Inputs == nil || p.Libraries == nil || !safeProject(p) || !validMaintenance(p.Maintenance) {
 			return false
 		}
 		switch p.Status {

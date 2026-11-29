@@ -40,7 +40,7 @@ func TestReportSections(t *testing.T) {
 	doc := htmlOutput(t, fixture())
 	for _, s := range []string{"Repository overview", "Development-only records", "Production records", "No fix available",
 		"Project status", "Scope and limits", "Reachability was not assessed", "an empty report is not a safety verdict",
-		`<table class="dependency-table" data-sortable`, `<details><summary>`, `href="#project-0-npm"`, "npm 12.2.0", "tool unavailable"} {
+		`<table class="dependency-table" data-sortable`, `<td colspan="6"><details class="library-details"`, `href="#project-0-npm"`, "npm 12.2.0", "tool unavailable"} {
 		if !strings.Contains(strings.ToLower(doc), strings.ToLower(s)) {
 			t.Errorf("missing %q", s)
 		}
@@ -178,5 +178,128 @@ func TestReportDefaultsToSeverityOrder(t *testing.T) {
 	}
 	if strings.Count(doc, `scope="col" aria-sort="descending"`) != 2 {
 		t.Fatal("each scope should identify severity as the active descending sort")
+	}
+}
+
+func TestEnrichedCVEDetails(t *testing.T) {
+	var output bytes.Buffer
+	const first = "CVE-2025-29927"
+	const second = "CVE-2026-39823"
+	f := model.Findings{Scope: "all", AdvisoryDetails: "enabled", Projects: []model.Project{
+		{Status: "audited", Ecosystem: "npm", Libraries: []model.Library{
+			{Name: "sample", Scope: "prod", Rank: 1, Advisories: []model.Advisory{
+				{IDs: []string{first}, Severity: "low", Source: "tool", URL: model.NVDURL(first),
+					Ordering: &model.Ordering{Band: "high"},
+					Enrichment: &model.Enrichment{
+						CVEStatus: []model.CVESources{{CVE: first, NVD: "fetched"}, {CVE: second, NVD: "skipped"}},
+						OSV:       &model.OSVDetail{References: []model.Reference{{URL: model.NVDURL(first), Type: "ADVISORY"}}},
+						NVD: []model.NVDDetail{{CVE: first, AnalysisStatus: "Deferred", CWE: []string{"CWE-22"}, Mechanism: &model.Mechanism{Text: "Explains the issue", SourceField: "descriptions[lang=en].value"},
+							AffectedSymbols: []model.AffectedSymbol{{Name: "Template.Execute", SourceField: "affected[].affectedData[].programRoutines[].name", Provider: "sample provider"}}}},
+						KEV: []model.KEVEntry{{CVE: first, Listed: true, DateAdded: "2026-10-01", DueDate: "2026-10-21", RansomwareUse: "Known"}},
+					},
+				},
+				{IDs: []string{"npm-advisory:123"}, Severity: "low", Source: "tool",
+					Enrichment: &model.Enrichment{OSV: &model.OSVDetail{Mechanism: &model.Mechanism{Text: "A mechanism without affected symbols", SourceField: "details"}}}},
+			}},
+		}},
+	}}
+	if err := WriteHTML(&output, f); err != nil {
+		t.Fatal(err)
+	}
+	html := output.String()
+	for _, needed := range []string{
+		`<p><strong>Affected functions</strong> <code>Template.Execute</code></p>`,
+		`<details class="source-evidence"><summary><strong>NVD ` + first + `</strong> · Deferred · <a href="https://cwe.mitre.org/data/definitions/22.html">CWE-22</a>`,
+		"sample provider", "Known exploited", "2026-10-21",
+		"NVD record " + second + "</a> · skipped", "A mechanism without affected symbols"} {
+		if !strings.Contains(html, needed) {
+			t.Errorf("missing %q", needed)
+		}
+	}
+	if strings.Count(html, "<strong>Affected functions</strong>") != 1 ||
+		strings.Contains(html, "No affected functions named") {
+		t.Fatal("affected functions should appear only for the advisory with named evidence")
+	}
+	for _, id := range []string{first, second} {
+		if strings.Count(html, `href="`+model.NVDURL(id)+`"`) != 1 {
+			t.Errorf("expected one direct link to %s", id)
+		}
+	}
+}
+
+func TestOfflineKnownCVE(t *testing.T) {
+	f := fixture()
+	f.AdvisoryDetails = "offline"
+	f.Projects[0].Libraries[0].Advisories[0].IDs = []string{"CVE-2025-29927", "CVE-2025-29927"}
+	var b bytes.Buffer
+	if err := WriteHTML(&b, f); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(b.String(), "NVD record CVE-2025-29927</a> · skipped") != 1 {
+		t.Fatal("offline report did not show one skipped NVD link for the known CVE")
+	}
+}
+
+func TestExpandedDetailsSpanTable(t *testing.T) {
+	f := fixture()
+	f.Projects[0].Libraries[0].Paths = []model.Path{{Workspace: "client", Chain: []string{"client", "library"}}}
+	doc := htmlOutput(t, f)
+	panel := regexp.MustCompile(`(?s)<tbody>\s*<tr class="library-row"[^>]*>.*?aria-controls="([^"]+)".*?</tr>\s*<tr class="detail-row"><td colspan="6"><details class="library-details" id="([^"]+)">(.*?)</details></td></tr></tbody>`).FindStringSubmatch(doc)
+	if len(panel) != 4 || panel[1] != panel[2] || !strings.Contains(panel[3], "Example advisory") ||
+		!strings.Contains(panel[3], "Dependency paths") || !strings.Contains(panel[3], "client &gt; library") {
+		t.Fatal("expected a full-width, linked detail panel in the same sortable group as its library row")
+	}
+}
+
+func TestCompactAdvisoriesAndUpgradeTarget(t *testing.T) {
+	f := fixture()
+	library := &f.Projects[0].Libraries[0]
+	score := 9.1
+	library.Advisories[0] = model.Advisory{
+		IDs: []string{"GHSA-example"}, Title: "Advisory title", Source: "pnpm", Severity: "critical",
+		Affected: "<1.2.0", Patched: ">=1.2.0",
+		Ordering:   &model.Ordering{Score: &score, Band: "critical", Source: "nvd_cvss_3.1"},
+		Enrichment: &model.Enrichment{OSV: &model.OSVDetail{ID: "GHSA-example", Mechanism: &model.Mechanism{Text: "OSV description"}}},
+	}
+	library.Fix = model.Fix{Available: true, Package: "library", Target: "1.2.0", Change: "minor"}
+	doc := htmlOutput(t, f)
+	for _, expected := range []string{
+		"Recommended upgrade</th>", `<span class="fix-target"><code>library 1.2.0</code></span>`,
+		`<strong class="advisory-severity">critical</strong> <small class="sub">(pnpm)</small>`,
+		"<strong>Affected</strong> <code>&lt;1.2.0</code></p>",
+		`<details class="source-evidence"><summary>OSV evidence · GHSA-example</summary>`,
+		"Ordering score 9.1 · nvd cvss 3.1</p>",
+	} {
+		if !strings.Contains(doc, expected) {
+			t.Errorf("missing %q", expected)
+		}
+	}
+	if strings.Contains(doc, "pnpm severity:") || strings.Contains(doc, "Upgrade to") {
+		t.Fatal("the advisory or upgrade cell contains redundant labels")
+	}
+	library.Fix.Package, library.Fix.Target = "parent", "2.0.0"
+	library.Fix.Unresolved = []string{"GHSA-other"}
+	doc = htmlOutput(t, f)
+	if !strings.Contains(doc, `Candidate <code>parent 2.0.0</code>`) ||
+		!strings.Contains(doc, `<span class="fix-note">1 unresolved</span>`) {
+		t.Fatal("partial upgrade does not show its parent target and unresolved count")
+	}
+}
+
+func TestMaintenanceShowsRecentUpdates(t *testing.T) {
+	f := fixture()
+	f.Projects[0].Maintenance = &model.Maintenance{
+		AsOf: "2026-11-29",
+		Packages: []model.PackageHealth{{
+			Name: "example", Version: "1.0.0", Scope: "prod", Metadata: "fetched",
+			LastPublished: "2026-11-26T00:00:00Z", LastPublishedVersion: "3.0.0-beta.1",
+			Latest: "2.0.0", UpdateSince: "2026-11-01T00:00:00Z", UpdateStatus: "requires_range_change",
+		}},
+	}
+	doc := htmlOutput(t, f)
+	if !strings.Contains(doc, `Available since <time datetime="2026-11-01T00:00:00Z" title="2026-11-01T00:00:00Z">2026-11-01</time>`) ||
+		!strings.Contains(doc, `Last published <time datetime="2026-11-26T00:00:00Z" title="2026-11-26T00:00:00Z">2026-11-26</time> · <code>3.0.0-beta.1</code>`) ||
+		strings.Contains(doc, `<strong class="maintenance-flag">Update overdue</strong>`) {
+		t.Fatal("expected recent update evidence without the overdue indicator")
 	}
 }

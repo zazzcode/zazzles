@@ -24,22 +24,24 @@ type Findings struct {
 	Ecosystems          []string  `json:"ecosystems"`
 	Projects            []Project `json:"projects"`
 	Limits              []string  `json:"limits"`
+	AdvisoryDetails     string    `json:"advisory_details,omitempty"`
 }
 
 // Project describes coverage and findings for one ecosystem at a directory.
 type Project struct {
-	Dir        string    `json:"dir"`
-	Name       string    `json:"name"`
-	Language   string    `json:"language"`
-	Ecosystem  string    `json:"ecosystem"`
-	Workspaces []string  `json:"workspaces"`
-	Tool       Tool      `json:"tool"`
-	Status     string    `json:"status"`
-	Reason     string    `json:"reason,omitempty"`
-	Lockfile   *File     `json:"lockfile,omitempty"`
-	Inputs     []Input   `json:"inputs"`
-	Counts     Counts    `json:"counts"`
-	Libraries  []Library `json:"libraries"`
+	Dir         string       `json:"dir"`
+	Name        string       `json:"name"`
+	Language    string       `json:"language"`
+	Ecosystem   string       `json:"ecosystem"`
+	Workspaces  []string     `json:"workspaces"`
+	Tool        Tool         `json:"tool"`
+	Status      string       `json:"status"`
+	Reason      string       `json:"reason,omitempty"`
+	Lockfile    *File        `json:"lockfile,omitempty"`
+	Inputs      []Input      `json:"inputs"`
+	Counts      Counts       `json:"counts"`
+	Libraries   []Library    `json:"libraries"`
+	Maintenance *Maintenance `json:"maintenance,omitempty"`
 }
 
 // Tool identifies the package manager that provided the evidence.
@@ -88,6 +90,8 @@ type Library struct {
 	PathCount  int        `json:"path_count"`
 	Advisories []Advisory `json:"advisories"`
 	Fix        Fix        `json:"fix"`
+	Rank       int        `json:"rank,omitempty"`
+	ToolFix    *Fix       `json:"tool_fix,omitempty"`
 	// ObservedDev preserves tool evidence until the scope passes are reconciled.
 	ObservedDev  []bool `json:"-"`
 	EvidenceName string `json:"-"`
@@ -101,16 +105,18 @@ type Path struct {
 
 // Advisory contains fields supplied by a tool for a vulnerability.
 type Advisory struct {
-	IDs         []string `json:"ids"`
-	Severity    string   `json:"severity"`
-	CVSS        *CVSS    `json:"cvss,omitempty"`
-	CWE         []string `json:"cwe,omitempty"`
-	Title       string   `json:"title,omitempty"`
-	URL         string   `json:"url,omitempty"`
-	Affected    string   `json:"affected,omitempty"`
-	Patched     string   `json:"patched,omitempty"`
-	Source      string   `json:"source"`
-	ObservedDev []bool   `json:"-"`
+	IDs         []string    `json:"ids"`
+	Severity    string      `json:"severity"`
+	CVSS        *CVSS       `json:"cvss,omitempty"`
+	CWE         []string    `json:"cwe,omitempty"`
+	Title       string      `json:"title,omitempty"`
+	URL         string      `json:"url,omitempty"`
+	Affected    string      `json:"affected,omitempty"`
+	Patched     string      `json:"patched,omitempty"`
+	Source      string      `json:"source"`
+	ObservedDev []bool      `json:"-"`
+	Enrichment  *Enrichment `json:"enrichment,omitempty"`
+	Ordering    *Ordering   `json:"ordering,omitempty"`
 }
 
 // CVSS carries an advisory's score and vector when supplied.
@@ -149,8 +155,17 @@ func SeverityRank(severity string) int {
 
 // Count counts registry IDs once even if an advisory affects several versions.
 func Count(libraries []Library) Counts {
+	return countBy(libraries, func(a Advisory) string { return a.Severity }, false)
+}
+
+// CountByBand counts distinct advisory IDs by their display severity.
+func CountByBand(libraries []Library) Counts {
+	return countBy(libraries, AdvisoryBand, true)
+}
+
+func countBy(libraries []Library, severity func(Advisory) string, strongest bool) Counts {
 	counts := Counts{Libraries: len(libraries)}
-	seen := make(map[string]bool)
+	seen := make(map[string]string)
 	for _, library := range libraries {
 		for _, advisory := range library.Advisories {
 			key := advisory.IDs[0]
@@ -160,24 +175,27 @@ func Count(libraries []Library) Counts {
 					break
 				}
 			}
-			if seen[key] {
-				continue
+			band := severity(advisory)
+			prior, ok := seen[key]
+			if !ok || strongest && displayRank(band) > displayRank(prior) {
+				seen[key] = band
 			}
-			seen[key] = true
-			switch advisory.Severity {
-			case "critical":
-				counts.Critical++
-			case "high":
-				counts.High++
-			case "moderate":
-				counts.Moderate++
-			case "low":
-				counts.Low++
-			case "info":
-				counts.Info++
-			default:
-				counts.Unknown++
-			}
+		}
+	}
+	for _, band := range seen {
+		switch band {
+		case "critical":
+			counts.Critical++
+		case "high":
+			counts.High++
+		case "medium", "moderate":
+			counts.Moderate++
+		case "low":
+			counts.Low++
+		case "info":
+			counts.Info++
+		default:
+			counts.Unknown++
 		}
 	}
 	return counts

@@ -34,7 +34,7 @@ func validatedConfig(name, dir, target, searchPath string) ([]string, bool, stri
 		}
 		if strings.HasPrefix(upper, "COREPACK_") || strings.HasPrefix(upper, "DYLD_") ||
 			strings.HasPrefix(upper, "LD_") || slices.Contains([]string{"PATH", "NODE_PATH", "NODE_OPTIONS",
-			"NODE_ENV", "FORCE_COLOR", "CLICOLOR_FORCE", "PNPM_WORKSPACE_DIR", "PNPM_PACKAGE_MANAGEMENT_CMD", "PNPM_SCRIPT_SRC_DIR", "BASH_ENV", "ENV"}, upper) {
+			"NODE_ENV", "NVD_API_KEY", "FORCE_COLOR", "CLICOLOR_FORCE", "PNPM_WORKSPACE_DIR", "PNPM_PACKAGE_MANAGEMENT_CMD", "PNPM_SCRIPT_SRC_DIR", "BASH_ENV", "ENV"}, upper) {
 			continue
 		}
 		env = append(env, item)
@@ -194,18 +194,9 @@ func safePNPMConfig() bool {
 	if err != nil {
 		return false
 	}
-	config := filepath.Join(home, ".config", "pnpm")
-	if runtime.GOOS == "darwin" {
-		config = filepath.Join(home, "Library", "Preferences", "pnpm")
-	}
-	if runtime.GOOS == "windows" && os.Getenv("LOCALAPPDATA") != "" {
-		config = filepath.Join(os.Getenv("LOCALAPPDATA"), "pnpm", "config")
-	}
-	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
-		if !filepath.IsAbs(xdg) {
-			return false
-		}
-		config = filepath.Join(xdg, "pnpm")
+	config, ok := PNPMConfigDir(home)
+	if !ok {
+		return false
 	}
 	for _, file := range []string{filepath.Join(home, ".npmrc"), filepath.Join(config, "rc"), filepath.Join(config, ".npmrc")} {
 		data, ok := optionalConfig(file)
@@ -215,6 +206,24 @@ func safePNPMConfig() bool {
 	}
 	data, ok := optionalConfig(filepath.Join(config, "config.yaml"))
 	return ok && safeWorkspaceSettings(data)
+}
+
+// PNPMConfigDir resolves the user-level pnpm configuration directory.
+func PNPMConfigDir(home string) (string, bool) {
+	config := filepath.Join(home, ".config", "pnpm")
+	if runtime.GOOS == "darwin" {
+		config = filepath.Join(home, "Library", "Preferences", "pnpm")
+	}
+	if runtime.GOOS == "windows" && os.Getenv("LOCALAPPDATA") != "" {
+		config = filepath.Join(os.Getenv("LOCALAPPDATA"), "pnpm", "config")
+	}
+	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
+		if !filepath.IsAbs(xdg) {
+			return "", false
+		}
+		config = filepath.Join(xdg, "pnpm")
+	}
+	return config, true
 }
 
 func safeWorkspaceSettings(data []byte) bool {

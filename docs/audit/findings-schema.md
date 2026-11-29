@@ -63,6 +63,58 @@ version `target` when known. The proposed package may be a parent. `change` is `
 `major`, `unknown` or `none`. Fix `source` is `tool`. `unresolved` lists the first identifiers
 of advisories without an exact tool target for the record.
 
+### Enrichment and ordering
+
+These fields are additive in `zazzles.audit/v1`. `advisory_details` at the top level is `enabled`
+after enrichment or `offline` when lookups were disabled. Older findings can omit it. The run
+manifest retains `advisory_details` and, for enriched output, an `advisory_evidence` declaration
+with the `path` and `sha256` of `raw/enrichment.json`. Replay verifies that digest and compares
+the snapshot’s unaugmented tool facts against the raw audit evidence before restoring the
+enriched findings, including failed or skipped lookups.
+
+| Field | Meaning |
+| --- | --- |
+| `rank` | One-based run-wide library order. In HTML, each project and dependency scope displays its applicable rows in rank order. |
+| `ordering` | The advisory's optional CVSS `score`, `source`, and display `band`. A tool label remains available when a score is missing. |
+| `enrichment` | `aliases`, optional `osv`, `nvd`, `kev`, and `epss` records, plus `status` and optional `cve_status`. |
+| `status` | One field for each source. Values are `fetched`, `not_found`, `not_applicable`, `failed`, or `skipped`. The optional `reasons` map names a failed source or source and public identifier. |
+| `cve_status` | Per-`cve` status for `nvd`, `kev`, and `epss`. |
+| `tool_fix` | Original tool fix object when enrichment removes an unresolved advisory or changes the selected target. The enriched `fix.source` shows `tool`, `osv`, or `nvd`. |
+
+| Source fields | Meaning |
+| --- | --- |
+| OSV `id`, `affected`, `ecosystem`, `package`, `versions` | Public OSV ID and matching package entries. Each `ranges` entry has a `type`, optional `repo`, and `events` with `introduced`, `fixed`, `last_affected`, or `limit`. |
+| NVD `cve`, `url`, `analysis_status`, `published`, `last_modified`, `fixed_release` | The matched CVE, its canonical detail link, status and dates. An explicit release can carry `version` and `source_field`. |
+| `mechanism`, `affected_symbols` | Source description `text` and `source_field`, and explicitly named functions with `name`, `source_field`, and optional NVD `provider`. |
+| `cvss`, `cwe`, `references` | Score entries have `version`, `base_score` when available, `severity`, `vector`, and `source`. Reference entries contain `url` and optional `type` or `tags`. |
+| KEV `listed`, `catalog_version`, `date_added`, `due_date`, `ransomware_use`, `required_action` | Membership and catalog version, plus what CISA reported for a listed `cve`. |
+| EPSS `cve`, `score`, `percentile`, `date` | Probability and percentile on a 0–1 scale with their score date. |
+
+The tool's original severity and project counts stay in the saved findings. Reports count the
+ordering bands and `--fail-on` uses the CVSS band when a score exists. See
+[Advisory enrichment](rules.md#advisory-enrichment) for precedence and the gate semantics.
+
+### Runtime and package maintenance
+
+With `--package-freshness`, the project's optional `maintenance` records the reference date
+(`as_of`), `packages`, `runtime` and any inventory `notice`.
+
+Package rows include direct dependencies and any explicitly selected transitive dependencies.
+Each row records `name`, `version`,
+`scope`, `direct` and `metadata` lookup status. Raw replay preserves the recorded inventory.
+Optional `published` and `release_age_days` use `publication_source` (`npm_registry` or
+`pnpm_lockfile`). `stale_locked_version` flags a locked release that is at least 365 days old.
+`last_published` and `last_published_version` identify the most recent dated release in the
+public registry response, including prereleases. `no_recent_release` flags a last known release
+at least 365 days old. Stable updates record `latest`, `update_since`, `within_range`, `update_status`
+and `overdue` when applicable. Publisher-provided `deprecated` is attached to the exact
+installed version. Runtime rows cite `file`, `declaration`, and `source`, with the `version`,
+`status` and `eol` date when known. Absence of a date or age represents unknown evidence.
+
+The manifest's optional `package_freshness` flag indicates that the digested enrichment snapshot
+contains maintenance results. Replacement reports can reuse a compact `package-metadata.json`
+cache. The replay snapshot supplies the evaluated findings even without that cache.
+
 ## Run manifest schema
 
 `raw/run.json` uses `zazzles.audit.run/v1`. It shares the findings metadata fields and records

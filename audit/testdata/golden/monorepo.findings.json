@@ -339,5 +339,6 @@
   ],
   "limits": [
     "repository discovery skipped 2 build, cache, metadata or output directories"
-  ]
+  ],
+  "advisory_details": "offline"
 }

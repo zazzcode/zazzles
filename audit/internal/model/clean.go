@@ -18,6 +18,15 @@ func HasFilePath(text string) bool {
 
 // CleanText strips nonprinting runes and bounds the length of a display label.
 func CleanText(s string) string {
+	return cleanText(s, 200)
+}
+
+// CleanDescription normalizes public advisory text and bounds it to 1,000 characters.
+func CleanDescription(s string) string {
+	return cleanText(strings.Join(strings.Fields(s), " "), 1000)
+}
+
+func cleanText(s string, limit int) string {
 	var clean strings.Builder
 	for _, r := range s {
 		if !unicode.IsPrint(r) || unicode.In(r, unicode.Cf, unicode.Cs, unicode.Zl, unicode.Zp,
@@ -29,7 +38,7 @@ func CleanText(s string) string {
 	s = filePathToken.ReplaceAllString(clean.String(), "${1}[local path]")
 	n := 0
 	for i := range s {
-		if n == 200 {
+		if n == limit {
 			return s[:i]
 		}
 		n++

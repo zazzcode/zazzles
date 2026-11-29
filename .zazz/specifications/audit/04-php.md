@@ -181,9 +181,15 @@ to pipe into a shell.
 | --- | --- |
 | Only `composer.lock` is audited, with plugins off (INVARIANT 1) | Commit `composer.lock`; plugin behavior is not part of the audit |
 | Development split from the lockfile (D-1) | Keep development tools in `require-dev` so they are labelled development-only |
+| Vulnerability scope and upgrade guidance (D-2) | Review constraints under `require` and `require-dev` in `composer.json`. For a transitive advisory, review the direct dependency that brings in the affected package and verify the resulting resolution in `composer.lock`. |
 | Abandoned packages (D-3) | Plan a replacement, using the named one when given; an abandoned package gets no security fixes |
 | Severity from Composer (D-4) | Run with advisory enrichment (02) on, so NVD and OSV fill missing severity |
 | No fix version from Composer (D-5) | Run with advisory enrichment on, so OSV supplies the target; until then every advisory is `unresolved` |
+
+`composer.lock` covers resolved direct and transitive packages. Preserve Composer's abandoned
+package evidence alongside vulnerability coverage. Use the manifest for human upgrade guidance.
+Publication checks in [02 D-12](02-enrichment.md#d-12--opt-in-npm-package-freshness-and-nodejs-support)
+apply to npm and pnpm. PHP release-age checks are outside this specification.
 
 Add a PHP section to `docs/audit/install-tools.md` in the
 [01 D-14](01-node.md#d-14--an-install-guide-for-the-audit-tools) form: PHP and `composer` on
@@ -357,3 +363,14 @@ guide, and adds `fix.unresolved` to the fix.
 version from Composer, every advisory is listed in `fix.unresolved` until enrichment fills it.
 
 **Verification Impact.** New AC11; the verifier reads both sections.
+
+### 2026-11-29 — Explain Composer upgrade guidance
+
+**Source.** Dependency Audit 02 review with the Deliverable Owner.
+
+**Changed Sections.** D-7.
+
+**Summary.** Explain where users can edit direct constraints and keep the full Composer lockfile
+in scope for vulnerabilities and abandonment records reported by Composer.
+
+**Verification Impact.** AC11 covers the distinction in the PHP user guidance.

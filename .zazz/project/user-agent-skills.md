@@ -25,6 +25,27 @@ unassessed uses, and execution failures. Missing modeled validation is not autom
 business-policy defect. SQL/NoSQL protection and field validation can require complementary fixes.
 A generated remediation example is a starting point for inspection, not an already verified patch.
 
+## Transitive dependency remediation
+
+For an npm or pnpm finding, read the affected package, installed version, advisory IDs, and
+dependency paths from Audit's [findings JSON](../../docs/audit/findings-schema.md#libraries-and-paths).
+
+1. Use the project directory, path workspace, and first package in each chain to locate the
+   direct declaration in the corresponding `package.json`. Confirm the chain against the current
+   lockfile and collect the distinct direct dependencies that bring in the vulnerable version.
+   Audit paths are capped.
+   Check `path_count` and coverage limits, and inspect the lockfile for additional parents
+   when the paths are capped, missing or ambiguous.
+2. Plan the smallest compatible set of direct-parent upgrades that resolves the advisory across
+   the affected paths. Check the declared ranges and explain any range changes or remaining
+   vulnerable paths. Include the expected fixed resolution and the tests that will verify the
+   affected behavior.
+3. After the approved updates and lockfile refresh, run the targeted tests and rerun Audit
+   against the updated checkout with the same project and dependency scope. Compare the
+   original advisory IDs and aliases against the new findings. Confirm the vulnerable
+   resolution is gone across the affected paths and that coverage completed. Record the new
+   resolved versions, test and Audit results, and any remaining exposures in the draft PR.
+
 ## Acceptance direction
 
 - Exercise the workflow on fresh and existing target checkouts, preserving unrelated user changes.
@@ -32,6 +53,9 @@ A generated remediation example is a starting point for inspection, not an alrea
 - Use actual library APIs and preserve valid application behavior, supported guards, and redaction.
 - Include positive, protected, inconclusive, unassessed, failed-run and partial-scope examples.
 - Verify targeted regression tests and rescan results; do not equate an empty result with application safety.
+- Exercise a transitive advisory brought in by two direct parents, including a case with
+  incomplete path evidence. Verify the plan identifies both declarations and that a remaining
+  exposure through either parent keeps the finding open after the rerun.
 - Produce a reviewable change summary naming the issue, fix, tests and remaining limits.
 - Keep human HTML and agent JSON views consistent; skills consume actual results rather than
   manufacturing verdicts or treating benchmark labels as runtime rules.

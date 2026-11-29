@@ -45,7 +45,7 @@ details show the source's explanation of the vulnerability, including the affect
 impact when stated, the functions or methods explicitly identified for the package, and a direct NVD
 detail link for each known CVE. Advisory details also show, when available, a "Known exploited" flag from KEV and the EPSS likelihood;
 these also break ties between equal scores. Results are cached in the run directory, `--offline`
-makes no request at all, and `audit enrich` refreshes an existing run.
+skips advisory lookups, and `audit enrich` refreshes an existing run.
 
 ---
 
@@ -81,24 +81,31 @@ network in unit tests" applies: every client test uses a local HTTP stub.
 ### 1.f Project Orientation
 
 As [01 §1.f](01-node.md#1f-project-orientation). The live check in AC12 calls free public services
-only and has no cost. AC12 uses the owner's configured NVD key.
+only and has no cost. Phase 1 and AC12 make live NVD requests using the owner's configured key.
+Unit tests use local stubs for all four sources.
 
 ---
 
 ## 2. Invariants
 
-### INVARIANT 1 — Four hosts, identifiers only
+### INVARIANT 1 — Four advisory hosts, identifiers only
 
-`audit` makes HTTPS `GET` requests only, to `api.osv.dev`, `services.nvd.nist.gov`, `www.cisa.gov`
+For advisory enrichment, `audit` makes HTTPS `GET` requests only, to `api.osv.dev`, `services.nvd.nist.gov`, `www.cisa.gov`
 and `api.first.org`, and to no other host. A request carries only advisory or CVE identifiers (the
 KEV catalog download carries none). It never sends a package name, a version, a path, file contents
 or anything else from the target. The User-Agent is `zazzles-audit/<audit_version>`
 ([01 D-21](01-node.md#d-21--the-audit-version)) with no user details.
 
-### INVARIANT 2 — `--offline` means no network
+The separately opted-in package freshness check (D-12) may issue HTTPS GET requests to
+`registry.npmjs.org` for eligible npm package names. It sends only the encoded package name
+and standard request metadata. It uses no credentials, follows no redirects, and skips local
+sources and packages with private, nondefault, or indeterminate registry provenance.
 
-With `--offline`, `audit` makes no network request of any kind, and the report and summary say that
-advisory detail was not fetched.
+### INVARIANT 2 — `--offline` skips advisory requests
+
+With `--offline`, `audit` makes no advisory or package metadata requests, and the report and summary say that advisory
+detail was not fetched. Package-manager commands used by `audit run` retain their registry
+behavior from 01. Use `audit ingest --raw` or `audit report` for zero-network replay.
 
 ### INVARIANT 3 — Sources stay separate
 
@@ -144,14 +151,21 @@ Code changes live under `audit/`. Documentation changes are limited to the files
 | Path | New / Modified | Reason |
 | --- | --- | --- |
 | `audit/internal/enrich/` (`client.go`, `osv.go`, `nvd.go`, `kev.go`, `epss.go`, `cache.go`, `enrich.go`, tests) | New | The HTTP client with pacing and retries, one reader per source, the cache, and the step that fills each advisory |
+| `audit/internal/freshness/`, `audit/internal/parse/npm/`, `audit/internal/parse/pnpm/` | New / Modified | Optional package inventory, registry metadata, and Node.js lifecycle rules |
 | `audit/internal/model/` | Modified | The `enrichment` object and per-source status (§8 skeleton) |
 | `audit/internal/report/` | Modified | Enriched advisory rows, the risk ordering, the summary's known-exploited and EPSS lines |
+| `audit/internal/run/config.go` | Modified | Remove the NVD key from child environments and share the pnpm configuration location |
 | `audit/cli/` (`enrich.go`, `run.go`, `ingest.go`, tests) | New / Modified | `audit enrich`; `--offline`, `--sources`, `--max-age` on `run`, external-file `ingest` and `enrich` |
-| `audit/testdata/enrich/` | New | Captured responses from each source and golden files |
+| `audit/testdata/enrich/`, `audit/testdata/golden/` | New / Modified | Captured responses, enriched goldens, and offline output goldens |
 | `docs/audit/advisory-sources.md` | New | What each source adds, what is sent, rate limits, offline use; links to the NVD key setup in `docs/audit/README.md` |
-| `docs/audit/README.md`, `docs/audit/findings-schema.md` | Modified | The enrichment fields and the risk ordering |
-| `docs/audit/rules.md` | Modified | The advisory enrichment section (D-9) |
+| `README.md`, `audit/README.md` | Modified | npm and pnpm capability and usage |
+| `docs/audit/README.md`, `docs/audit/findings-schema.md`, `docs/audit/how-it-works.md` | Modified | Enrichment, risk ordering, and dependency coverage and maintenance |
+| `docs/audit/rules.md` | Modified | Advisory enrichment and package maintenance (D-9 and D-12) |
+| `.zazz/specifications/audit/03-python.md`, `.zazz/specifications/audit/04-php.md` | Modified | Guidance on dependency coverage and upgrades in planned ecosystems |
 | `.zazz/project/implementation-plan.md`, `.zazz/specifications/spec-index.md`, `.zazz/specifications/audit/README.md` | Modified | State |
+| `.zazz/architecture/sca-design.md` | Modified | Record the opt-in npm registry request boundary |
+| `.zazz/project/user-agent-skills.md` | Modified | Record the planned consumer workflow for using Audit paths to plan and verify transitive fixes |
+| `.zazz/specifications/audit/02-enrichment.md` | Modified | Record the owner's enrichment defaults and live NVD verification requirements |
 
 ### Out Of Scope
 
@@ -195,9 +209,9 @@ none, using the tool's severity label (`critical` to `low`) in its place. Rows a
 score, highest first; equal scores are then ordered KEV-listed first, then by EPSS score, highest
 first, then by name. A library row takes its highest advisory. The score gives a band by the standard CVSS ranges:
 `critical` 9.0 to 10.0, `high` 7.0 to 8.9, `medium` 4.0 to 6.9, `low` 0.1 to 3.9; with no score, the
-tool's label sets the band (`moderate` is `medium`). The report groups rows by band, critical and
-high first and open, and states the rule, showing which source each ordering score came from; every
-source's own score is still shown beside it. `findings.json` records each advisory's
+tool's label sets the band (`moderate` is `medium`). Each dependency scope uses one sortable
+table, with critical and high first. The report explains the ordering, identifies the score that
+placed each row, and shows every source's own score. `findings.json` records each advisory's
 `ordering: {score, source, band}` and each library's `rank` (1 for the first row), so Zazzles Agent
 orders its pull requests the same way, critical and high first.
 **Why.** The owner set CVSS severity as the most important measure, with critical and high first in
@@ -222,9 +236,11 @@ the reader sees.
 [01 D-17](01-node.md#d-17--ingest-and-report-work-from-saved-evidence-and-never-run-a-tool).
 `--sources osv,nvd,kev,epss` (the default is all four) chooses sources on the enriching commands.
 `audit enrich --out <dir>` enriches or refreshes an existing run and rewrites `findings.json`,
-`report.html` and `summary.md`.
-**Why.** The richer report is the point of the command, so it should not need a flag; offline use and
-air-gapped CI still work.
+`report.html` and `summary.md`. Keep a digested snapshot in `raw/enrichment.json` for exact
+network-free replay, including failed and skipped source lookups. Refresh the replay snapshot
+with the report while preserving the original tool evidence.
+**Why.** A normal run produces the richer report automatically. Air-gapped CI can replay
+saved evidence.
 
 ### D-5 — Cache in the run directory
 
@@ -307,8 +323,8 @@ fallback can fill gaps in OSV coverage and lets a reviewer verify the release in
   Use applicable structured evidence first. Otherwise accept a single literal identifier,
   including a qualified name, with explicit attribution in the description such as
   `the affected function NAME`. Require unambiguous wording and package applicability. Record
-  the description's field as provenance. Ambiguous names stay in the description only. The
-  HTML says “No affected functions named by the available sources” when both sources lack names.
+  the description's field as provenance. Ambiguous names stay in the description only. Show an
+  affected-functions line only when a source identifies at least one applicable name.
 - **NVD details page.** For each fetched record, store `enrichment.nvd[].url` as
   `https://nvd.nist.gov/vuln/detail/<CVE-ID>`, built from the validated matching ID. Render one
   direct link per distinct known CVE with its lookup status, including skipped and failed lookups. An advisory without a CVE has no NVD link.
@@ -337,7 +353,7 @@ when an advisory names only a package. A direct CVE link gives the reader the NV
 | A missing answer is shown (INVARIANT 4) | Treat `failed` or `not found` as unknown, not as safe; re-run with `audit enrich` |
 | Mechanism, affected functions and NVD links (D-10) | Read the source explanation and named APIs before inspecting dependency use. Open the CVE's NVD record for details. |
 | Fix target from OSV or NVD (D-8) | Check `fix.source` and the advisory's exact release evidence before planning an upgrade |
-| Offline and cache (D-4, D-5) | Use `--offline` only where the network is not allowed; re-run `audit enrich` when the cache is older than a day |
+| Offline and cache (D-4, D-5) | Use `--offline` where advisory requests are unavailable; re-run `audit enrich` when the cache is older than a day |
 | NVD key (INVARIANT 5, D-6) | Get a free key and set `NVD_API_KEY` in the Git-ignored `.env`; without it NVD lookups are about ten times slower. Links to the setup in `docs/audit/README.md` |
 
 Add "Setup: NVD API key" to `docs/audit/README.md` as the single home for these steps: request the key, set
@@ -346,6 +362,47 @@ Add "Setup: NVD API key" to `docs/audit/README.md` as the single home for these 
 recommend and why. One home for the key setup keeps it from drifting.
 
 ---
+
+### D-12 — Opt-in npm package freshness and Node.js support
+
+**Decision.** `run` and external-file `ingest` accept `--package-freshness`. It checks the
+distinct locked npm or pnpm package/version pairs for direct dependencies declared by selected
+workspace manifests, including packages without advisories. Use the lockfile's recorded
+declarations and resolutions. Repeat `--package-freshness-include NAME` to add specifically
+named transitive packages present in the selected lockfile scope. The option requires
+`--package-freshness` and uses the same registry eligibility checks. Vulnerability auditing continues to include transitive dependencies.
+Results show installed release age, publisher deprecation, the latest non-deprecated stable update,
+the date a newer release first became available, and whether it fits the declared range.
+A stable update is overdue when it was first available at least 365 days before
+the recorded evaluation date. Flag a locked release at least 365 days old, including when it
+has no stable update. Separately record the latest dated npm release and its version, including
+prereleases, and flag a known absence of releases within the same 365-day window. This flag
+measures publishing cadence. Report missing publication data as unknown. Deprecation comes from the exact installed version's registry metadata.
+
+Prefer pnpm's saved publication timestamp when present. Use canonical public tarball provenance from the lockfile and verified current registry
+configuration for network eligibility. An integrity hash alone leaves the registry
+indeterminate. Use one full metadata request per distinct eligible package name, across workspaces and versions, with at most four active
+requests and a bounded response and timeout. Persist compact metadata under
+`package-metadata.json` and reuse it for `--max-age` on replacement runs. Preserve the evaluated
+findings in the digested raw replay snapshot. HTML shows a project-level summary and a sortable
+release-age table. Show the locked version's publication date and the most recent package
+publication date, and explain why rows with unverified registry provenance skipped npm metadata.
+Advisory enrichment, remediation ranking and `--fail-on` remain independent.
+
+Evaluate the project's `engines.node` minimum and literal Node runtime settings in version files,
+Dockerfiles, and GitHub Actions using a pinned official Node.js release schedule. Flag a missing
+minimum and a known EOL minimum or runtime line with file-level evidence. Build and CI declarations
+are identified by their source. Indeterminate versions and missing vendor lifecycle evidence
+remain unknown. The package registry has no general end-of-life field. Report EOL for Node.js
+from its lifecycle source, and deprecation or overdue updates for npm packages using the
+generic registry rule.
+
+`--offline` retains local inventory and runtime checks without contacting npm. Raw ingest and
+report stay network-free. A registry lookup failure remains an unknown metadata result and does
+not change the advisory gate or project scan status.
+
+**Why.** Release age, explicit deprecation, overdue updates and runtime lifecycle convey
+different maintenance facts. Provenance makes the findings actionable without a per-library list.
 
 ## 5. Agent Implementation Rules
 
@@ -412,12 +469,18 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
 - **AC11 — Report and summary.** Rows are ordered by D-3, and a table test covers its precedence:
   NVD 3.1 over 4.0 over OSV or tool CVSS over the tool's label, the band boundaries (8.9 is
   `high`, 9.0 is `critical`, 6.9 is `medium`, 7.0 is `high`), and the KEV, EPSS and name
-  tie-breaks; the report's first groups are critical then high, and `rank` in `findings.json`
-  matches the row order. Each enriched advisory shows its ordering score with its source, every source's
-  severity, the CVSS vector in plain terms (attack vector, attack complexity, privileges, user
+  tie-breaks. Each dependency scope has one table with critical and high findings first. The
+  `rank` in `findings.json` matches the row order. Expanded advisories and paths span all columns
+  beneath their library row and stay with it when sorted. The summary row displays the record's
+  recommended upgrade from D-8, or a candidate with the unresolved advisory count. The advisory
+  prints its affected range on a separate line and keeps OSV and NVD detail in collapsed panels.
+  Each NVD panel identifies the CVE, analysis status, and CWE in its summary. Named affected
+  functions appear above the source panels with provenance inside the panels. Each enriched
+  advisory shows its
+  ordering score with its source, every source's severity, the CVSS vector in plain terms (attack vector, attack complexity, privileges, user
   interaction, scope, and confidentiality, integrity and availability impact), CWE links,
-  source-labelled mechanism, affected function names with provenance or the missing-names
-  message, one canonical NVD link per known CVE with lookup status, and tagged references.
+  source-labelled mechanism, named affected functions with provenance when available, one
+  canonical NVD link per known CVE with lookup status, and tagged references.
   Include a multi-CVE case, a case without a CVE, and a case with descriptions but no affected
   function names. When available, it also shows a "Known
   exploited" badge with KEV's date added, due date and ransomware use, and the EPSS score and
@@ -447,6 +510,16 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
 
 ---
 
+- **AC16 — Package freshness.** Stubbed npm and pnpm cases check inventory coverage, default direct-only registry requests,
+  explicit transitive selection and publication and deprecation evidence, stable updates, direct ranges, the 365-day boundaries for old locked
+  versions, overdue updates and last package publication, prerelease activity, and unknown values. The public registry receives at most one request per eligible name across projects.
+  Offline, raw replay, cached and unverified-registry cases make no registry calls.
+- **AC17 — Runtime lifecycle and display.** A pinned Node.js schedule detects missing engines,
+  EOL minima, and literal EOL runtime settings. Report shows maintenance findings beside
+  advisory results, with JSON and replay preserving the evidence.
+- **AC18 — Live smoke checks.** Run the opt-in check on disposable copies of vuln-nextjs,
+  vulnerable-node and NodeGoat. Verify both the HTML and JSON and record the results.
+
 ## 7. Test Strategy
 
 Reference data, captured in phase 1 and committed under `audit/testdata/enrich/`:
@@ -464,8 +537,9 @@ Reference data, captured in phase 1 and committed under `audit/testdata/enrich/`
 - `epss/`: responses for the fixture CVEs, including one batch request.
 - Each capture's date and URL in the run log. These downloads are free public requests.
 
-Every client test runs against `httptest.Server` with the base URLs injected; no unit test reaches
-the network. Tests: `TestOSVReader`, `TestNVDReader`, `TestKEVReader`, `TestEPSSReader`,
+Unit tests use in-process transport stubs or local `httptest.Server` instances. The request-boundary
+test records the production URLs before routing them to its local stub. Unit tests make no live
+external requests. Tests: `TestOSVReader`, `TestNVDReader`, `TestKEVReader`, `TestEPSSReader`,
 `TestRequestsCarryOnlyIdentifiers`, `TestOffline`, `TestNVDPacing`, `TestRetryRule`,
 `TestNVDKeyNeverWritten`, `TestEnrichCache`, `TestEnrichmentKeepsToolFacts`, `TestFixFromAdvisorySources`,
 `TestEnrichedGolden`, `TestAffectedSymbolEvidence`, `TestSeverityOrder`, and the enrichment rows of 01's `TestRulesDocumented`.
@@ -491,8 +565,9 @@ func TestRequestsCarryOnlyIdentifiers(t *testing.T) {
 
 ### Prescriptive Execution Sequence
 
-**Phase 1: Captures.** Fetch the §7 responses on the owner's machine, record dates and URLs, and
-write down each source's response shape. Halt on anything §4 did not expect.
+**Phase 1: Captures.** Fetch live §7 responses on the owner's machine, including keyed requests to
+NVD. Load the ignored `.env` into the capture process environment using the documented local
+setup. Record dates, URLs and each source's response shape. Keep the key out of all evidence. Halt on anything §4 did not expect.
 
 **Phase 2: Client and cache.** `client.go` (hosts allow-list, pacing, retries, timeouts, User-Agent,
 key header) and `cache.go`, with `TestNVDPacing`, `TestRetryRule`, `TestNVDKeyNeverWritten`,
@@ -548,7 +623,7 @@ the schema stays `zazzles.audit/v1`.
 
 ## 9. Definition Of Done
 
-As [01 §9](01-node.md#9-definition-of-done), with AC1–AC15 of this specification and the AC12 live
+As [01 §9](01-node.md#9-definition-of-done), with AC1–AC18 of this specification and the AC12 and AC18 live
 check recorded.
 
 ---
@@ -557,7 +632,9 @@ check recorded.
 
 - **OQ-1** — Resolved 2026-11-28: include KEV and EPSS as advisory details when available; CVSS
   severity is the primary measure (D-2, D-3).
-- **OQ-2** — Enrichment on by default (D-4)? Recommended: yes, with `--offline` for air-gapped use.
+- **OQ-2** — Resolved 2026-11-29: enrichment is on by default for `audit run` and external-file
+  `audit ingest --target`. `--offline` skips advisory calls. Package-manager registry requests
+  retain their 01 behavior (D-4 and INVARIANT 2).
 - **OQ-3** — Resolved 2026-11-28: the owner requests a free key at
   `https://nvd.nist.gov/developers/request-an-api-key` and sets `NVD_API_KEY` in the Git-ignored
   `.env` (listed empty in `.env.sample`) and as a CI secret. The setup steps are in
@@ -584,8 +661,10 @@ Run log: .zazz/ephemeral/dependency-audit-run-log.md, section "02 Advisory enric
 Coordination: Lead Agent; up to four Sonnet Contributor Agents may each write one source reader
 after phases 1 and 2. Companion skills: spec-driven, doc-check.
 
-Resolve OQ-2 with the owner first (OQ-1 and OQ-3 are resolved). Requests go only to the four hosts in INVARIANT 1 and
-carry only identifiers. Never print, log or write NVD_API_KEY. Unit tests never reach the network.
+Apply the recorded OQ resolutions. Advisory requests go only to the four advisory hosts in
+INVARIANT 1 and carry only identifiers. The opt-in D-12 check may request eligible package
+names from the public npm registry. Never print, log or write NVD_API_KEY. Unit tests never
+reach the external network.
 Follow §5 halt conditions. Finish with the DoD and a verifier:
 
 "Verify Dependency Audit 02 in audit-mvp. Read 02-enrichment.md, 01-node.md and the run log. Run each
@@ -689,3 +768,147 @@ target, with separate CVE provenance.
 
 **Verification Impact.** Cover both sources, precedence, provenance, and insufficient NVD
 version evidence in the fix-fill test.
+
+### 2026-11-29 — Default enrichment and live NVD verification
+
+**Source.** Deliverable Owner steering.
+
+**Changed Sections.** §0, §1.f, INVARIANT 2, §3, D-4 and §§7–10.
+
+**Rationale.** The owner wants advisory lookups in a normal run and live NVD evidence for testing.
+Package managers need their usual registry access to detect vulnerabilities in a fresh run.
+
+**Summary.** Enable enrichment by default. Use `--offline` to skip advisory calls, and use saved
+evidence for zero-network replay. Require keyed live NVD requests during capture and acceptance.
+The key is configured through the local environment and excluded from package-manager child
+processes. Unit tests use stubs.
+
+**Verification Impact.** AC6 covers disabled advisory transport and offline report messaging.
+Phase 1 and AC12 require real NVD requests with the configured key and record only request evidence.
+
+### 2026-11-29 — Sortable scope tables and full-width advisory details
+
+**Source.** Deliverable Owner review of the live HTML report.
+
+**Changed Sections.** D-3 and AC11.
+
+**Summary.** Use a single severity-ordered table per scope. Expand each library's advisories and
+paths beneath its summary row across the full table width. Keep the expanded content attached to
+its library during sorting and support opening it with the keyboard.
+
+**Verification Impact.** Check full-width HTML structure, desktop and narrow browser layout, and
+keyboard and sorting behavior. Redraw the saved sample reports.
+
+### 2026-11-29 — Compact advisory details and visible upgrade targets
+
+**Source.** Deliverable Owner review of the live HTML report.
+
+**Changed Sections.** AC11.
+
+**Summary.** Put affected ranges on their own line, show the tool's severity once per advisory,
+and collapse OSV evidence by default. Use the existing per-record fix target in the library
+row and show unresolved findings beside any partial target.
+
+**Verification Impact.** Exercise the report markup and Chrome interactions, regenerate HTML
+goldens, and redraw the saved reports from their findings.
+
+### 2026-11-29 — Collapsible NVD evidence and visible affected functions
+
+**Source.** Deliverable Owner review of the live HTML report.
+
+**Changed Sections.** AC11.
+
+**Summary.** Collapse NVD evidence under a summary with its CVE, analysis status, and CWE.
+Show explicitly named affected functions above the source disclosures. Capitalize advisory
+severity and omit the repeated upgrade wording from a complete target.
+
+**Verification Impact.** Verify the collapsed source controls and visible metadata in HTML,
+including an advisory with structured function evidence. Redraw the saved reports.
+
+### 2026-11-29 — Omit empty affected-function lines
+
+**Source.** Deliverable Owner review of the HTML report.
+
+**Changed Sections.** D-10 and AC11.
+
+**Summary.** Show affected functions only when an advisory source supplies an applicable name.
+
+**Verification Impact.** Verify that the named-symbol example still shows its functions and
+that advisories without named symbols omit the line. Regenerate and redraw HTML reports.
+
+### 2026-11-29 — Opt-in package freshness and Node.js lifecycle
+
+**Source.** Deliverable Owner approved extending this slice.
+
+**Changed Sections.** INVARIANTs 1–2, §3, D-12, AC16–AC18 and §9.
+
+**Summary.** Audit the full locked dependency inventory with opt-in npm metadata and offline
+Node.js lifecycle evidence. Record stable update age, deprecation, applicable version ranges,
+and runtime EOL. The explicit npm lookup has its own host and data boundary.
+
+**Verification Impact.** Add offline and stubbed registry tests, then verify three live sample
+reports and the saved JSON before updating the draft.
+
+### 2026-11-29 — Highlight old versions and slow release cadence
+
+**Source.** Deliverable Owner requested a one-year maintenance threshold.
+
+**Changed Sections.** D-12 and AC16.
+
+**Summary.** Flag locked versions and packages with no recent npm release at 365 days.
+Report the most recent package publication separately from the locked version's date and
+the latest stable upgrade. Explain skipped public registry metadata in HTML.
+
+**Verification Impact.** Cover prerelease activity, the age boundary, and unknown provenance
+with stubbed metadata. Inspect the pnpm sample against public npm release dates.
+
+### 2026-11-29 — Focus maintenance on direct dependencies
+
+**Source.** Deliverable Owner requested a report focused on dependencies the project can update.
+
+**Changed Sections.** D-12 and AC16.
+
+**Summary.** Limit new package maintenance rows and npm metadata requests to direct dependencies
+in the selected lockfile scope. Keep the selected table layout, with the locked publication date
+and release age in their own columns and the latest publication in maintenance evidence.
+
+**Verification Impact.** Verify direct-only requests with stubbed metadata and inspect both
+publication dates in the regenerated sample reports. Replay retains previously saved inventories.
+
+### 2026-11-29 — Include selected transitive packages in maintenance results
+
+**Source.** Deliverable Owner requested publication evidence for specific transitive packages.
+
+**Changed Sections.** D-12 and AC16.
+
+**Summary.** Add repeatable `--package-freshness-include NAME` to include a named locked
+transitive package in HTML and JSON. Direct dependencies remain the default.
+
+**Verification Impact.** Check scoped selection, exact locked and last-published dates, and
+that a name absent from the lockfile makes no request. Inspect the scoped package in the pnpm sample.
+
+### 2026-11-29 — Document dependency coverage and upgrade guidance
+
+**Source.** Deliverable Owner requested user-facing guidance and a review of the Python and PHP
+specifications.
+
+**Changed Sections.** §3.
+
+**Summary.** Document direct declarations as the basis for maintenance guidance and resolved
+versions as the basis for vulnerability coverage. Publish the current Node.js capability in the
+READMEs and carry the distinction into the planned ecosystem guides.
+
+**Verification Impact.** Run documentation and schema checks and verify current and planned
+ecosystems are accurately described.
+
+### 2026-11-29 — Hand off transitive remediation to Zazzles Agent
+
+**Source.** Deliverable Owner asked for the transitive upgrade workflow in the Agent plan.
+
+**Changed Sections.** §3 and the Agent planning reference.
+
+**Summary.** Plan transitive fixes from Audit's paths and the matching workspace manifests.
+Verify parent upgrades with a new Audit run on the updated lockfile.
+
+**Verification Impact.** Review the Agent plan against the path schema, including capped paths
+and multiple direct parents. Implementation and fixtures belong to the Agent deliverable.

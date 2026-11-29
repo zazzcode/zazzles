@@ -201,5 +201,6 @@
       ]
     }
   ],
-  "limits": []
+  "limits": [],
+  "advisory_details": "offline"
 }

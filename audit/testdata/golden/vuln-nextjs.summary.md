@@ -12,6 +12,8 @@ Layout: workspace · Scope: all · 2026-11-29T12&#58;00&#58;00Z
 
 6 critical · 27 high · 31 moderate · 7 low · 0 info · 0 unknown. Production records: 6. Development-only records: 1.
 
+Advisory detail was not fetched (offline).
+
 ### Critical and high libraries
 
 - . · minimatch 9.0.3 · high · minimatch 11.0.1 &#40;major&#41;

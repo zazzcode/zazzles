@@ -9,7 +9,7 @@
 The report uses the installed package manager's advisory evidence for npm and pnpm. The other
 ecosystem rows describe upcoming parts of the Dependency Audit series.
 
-| Ecosystem | Detection tool | Advisory source | Role of OSV-Scanner | Future OSV API role |
+| Ecosystem | Detection tool | Advisory source | Role of OSV-Scanner | OSV API role |
 |---|---|---|---|---|
 | npm | `npm audit` | GitHub Advisory Database through the npm registry | None | Enrich advisories and unresolved fixes |
 | pnpm | `pnpm audit` | GitHub Advisory Database through the npm registry | None | Enrich advisories and unresolved fixes |
@@ -19,8 +19,9 @@ ecosystem rows describe upcoming parts of the Dependency Audit series.
 | Yarn and Bun | OSV-Scanner | OSV | Detect vulnerabilities | Enrich advisories |
 
 Each advisory has a [source and identifiers](findings-schema.md#advisories-and-fixes).
-OSV-Scanner reads supported lockfiles. The future OSV API integration adds aliases, affected
-and fixed versions, CVSS and fixing commits to advisories from every tool.
+For npm and pnpm, enrichment can add aliases, affected and fixed versions, CVSS and fixing
+commits when OSV provides applicable evidence. Planned OSV-Scanner adapters read supported
+lockfiles for vulnerability detection.
 
 ### What we recommend
 
@@ -175,7 +176,8 @@ unresolved IDs. An explicit false reports change size `none`.
 
 pnpm takes the highest exact `>=X` lower bound and lists advisories without one as
 [unresolved](findings-schema.md#advisories-and-fixes). A record can have both a candidate and
-unresolved entries. Downgrades, same-version targets, prerelease targets and unavailable
+unresolved entries. The report labels such a version as a candidate and shows the number of
+unresolved advisories. Downgrades, same-version targets, prerelease targets and unavailable
 versions have unknown change size. A minor change below 1.0 is reported as major.
 
 In the pnpm example, Next.js 13.4.19 and 15.0.4 have candidate 15.5.29 (major and minor).
@@ -197,7 +199,7 @@ help teams plan and test the upgrade.
 ### What audit does
 
 The [severity](findings-schema.md#advisories-and-fixes) is the tool's label. npm can supply CVSS
-and CWE. pnpm supplies CWE when present. Future enrichment adds CVSS ordering and more sources.
+and CWE. pnpm supplies CWE when present. When enrichment is enabled, the report applies the [CVSS ordering below](#cvss-ordering-and-the-ci-gate).
 
 ### What we recommend
 
@@ -293,10 +295,11 @@ The pin can affect how the lockfile is read and which report fields the tool emi
 
 ### What audit does
 
-Audit issues only version, help and the two allowed audit forms per tool. The sole
+Audit invokes package-manager version, help and the two allowed audit forms per tool. The sole
 target-writing operation is the explicitly approved lockfile command recorded in the
 [run manifest](findings-schema.md#run-manifest-schema). Tool output is treated as data.
-Audit itself makes no network requests, and the package managers contact their registries.
+Audit contacts the [four advisory sources and the explicitly enabled package registry](advisory-sources.md). The package managers
+contact their registries.
 
 ### What we recommend
 
@@ -312,11 +315,11 @@ A report should preserve evidence and leave upgrade decisions under your control
 
 Audit stores findings, HTML, Markdown, and a [manifest and raw evidence](findings-schema.md#run-manifest-schema).
 A run or ingest requires an explicit output directory. Replacement validates the destination
-and owns only `raw/`, `findings.json`, `report.html` and `summary.md`. A lockfile must retain the
+and manages `raw/`, `advisories/`, `findings.json`, `report.html` and `summary.md`. A lockfile must retain the
 same bytes for both audit passes. A change during the run fails that project.
 
 Replay validates evidence roles, paths and digests before publishing, retaining the producer,
-scope, gate, limits and coverage outcome. For separately captured JSON, historical tool versions
+scope, gate, limits, advisory enrichment and coverage outcome. For separately captured JSON, historical tool versions
 come from the caller, and the target revision describes the current checkout. Report redraws
 HTML and Markdown from findings alone and reproduces the saved exit outcome. Raw files retain
 exact bytes and can contain private paths or registry data.
@@ -345,3 +348,192 @@ Read coverage and limits before treating an empty report as evidence about the p
 ### Why
 
 The advisory result covers the dependencies and tool data available to that run.
+
+## Dependency maintenance
+
+### What audit does
+
+Vulnerability auditing checks resolved direct and transitive versions in the selected lockfile
+scope. With `--package-freshness`, Audit uses the direct declarations recorded in the npm or pnpm
+lockfile to select maintenance rows. The exact locked version is the baseline for release age,
+publisher deprecation and stable updates. An explicit `--package-freshness-include NAME` adds
+a locked transitive package when present in scope. Audit flags a locked version at least
+365 days old even when no newer stable version is available. It separately flags a package with
+no known npm release in 365 days, counting prereleases as activity. This measures publishing
+cadence. Maintainers may still support a package between releases. An update is overdue when a newer stable,
+non-deprecated release has been available for at least 365 days. Audit evaluates declared
+ranges for direct dependencies. The table shows the locked publication date and lists the
+latest package publication under maintenance evidence.
+It checks Node.js minima and local runtime declarations against a pinned official release
+schedule. It records missing minima, unknown evidence and EOL release lines.
+
+### What we recommend
+
+Review deprecation and EOL findings first. For an overdue update, check the range and the
+package's other compatibility requirements before selecting a target. For a transitive advisory,
+follow the dependency path to the direct package you can upgrade and verify the new resolution.
+
+### Why
+
+A release date captures age, and deprecation and EOL have separately sourced meanings. A
+version can remain useful for years. Keeping the date, status and version evidence visible
+lets you make a maintenance decision without treating it as a CVE or changing `--fail-on`.
+See the [findings schema](findings-schema.md#runtime-and-package-maintenance).
+
+## Advisory enrichment
+
+### Four public advisory sources
+
+#### What audit does
+
+OSV resolves public advisory IDs and supplies aliases. NVD, KEV, and EPSS use the CVEs. Only
+the identifiers leave audit, and KEV is matched locally. Internal registry IDs stay in the
+tool evidence. See [Advisory sources](advisory-sources.md) and the
+[findings schema](findings-schema.md#enrichment-and-ordering).
+
+#### What we recommend
+
+Leave enrichment enabled for normal runs.
+
+#### Why
+
+The tools often provide a GitHub advisory without a CVE. OSV can connect it to the other sources
+without sending target files, package names, or versions.
+
+### Source provenance
+
+#### What audit does
+
+Keeps advisory-source evidence beside the audit tool's fields. Each source's severity, vector,
+and references appear with their provenance. The ordering score comes from one source.
+
+#### What we recommend
+
+When labels disagree, use the ordering source to understand the row's position and open the
+source details to compare their evidence.
+
+#### Why
+
+Different sources may score the same issue differently. Keeping each answer visible preserves
+the evidence behind each point of view.
+
+### CVSS ordering and the CI gate
+
+#### What audit does
+
+Uses NVD CVSS 3.1, then NVD 4.0, then an available OSV or tool score, then the tool's severity
+label. Each scope table lists critical and high findings first. Within a band, higher scores
+come first. KEV membership, higher EPSS, and package name break ties. A library takes its highest
+advisory and receives a `rank`. With a score, `--fail-on` compares the CVSS band, mapping medium
+to the flag's `moderate` value. Without a score or with `--offline`, it uses the tool label.
+Unknown severity meets every threshold.
+
+#### What we recommend
+
+Work critical then high findings in report order. Use the saved `rank` when scheduling fixes
+through Zazzles Agent.
+
+#### Why
+
+The report and CI use the same severity evidence. The ordering makes ties predictable without
+combining different kinds of scores.
+
+### Known exploitation and EPSS
+
+#### What audit does
+
+Shows CISA's KEV date added, due date, known ransomware use, and required action for listed CVEs.
+EPSS provides the estimated 30-day exploitation probability, percentile, and score date.
+
+#### What we recommend
+
+Among equal scores, address KEV-listed vulnerabilities first. Meet CISA's due date where your
+policy follows it.
+
+#### Why
+
+Observed exploitation helps prioritize issues with similar severity. EPSS adds a separate
+probability estimate.
+
+### Missing advisory evidence
+
+#### What audit does
+
+Records fetched, inapplicable, skipped, missing, or failed answers by source. Failures appear
+in limits and the summary. The bulk KEV lookup can establish that a CVE is unlisted.
+
+#### What we recommend
+
+Treat failed or missing answers as unknown. Use `audit enrich` after recovering service access.
+
+#### Why
+
+An unsuccessful lookup leaves the tool's vulnerability evidence in place and cannot establish
+whether a detail would have been present at the source.
+
+### Mechanisms, functions, and NVD links
+
+#### What audit does
+
+Shows the source description, the names explicitly tied to an affected package and release
+where available, and one NVD page link per known CVE. Each mechanism and symbol includes where
+the source named it.
+
+#### What we recommend
+
+Read those descriptions and named functions before inspecting dependency use. Open the CVE's NVD
+record to check its details and references.
+
+#### Why
+
+The description explains the vulnerability in the source's terms. Named APIs give you specific
+calls to inspect in the application.
+
+### Exact fixed releases
+
+#### What audit does
+
+Fills an unresolved fix from a matching OSV range with an explicit fixed release. A matching NVD
+record can supply a single exact fixed release for the affected line if OSV has none. Audit then
+recomputes the library target from the highest minimum and saves its provenance.
+
+#### What we recommend
+
+Check `fix.source` and the advisory's version evidence before planning an upgrade.
+
+#### Why
+
+A patch or affected-version bound can help explain an issue, while an exact applicable release
+is required for an actionable upgrade target.
+
+### Offline and cached results
+
+#### What audit does
+
+Reuses responses younger than 24 hours by default. `--offline` skips advisory requests.
+`audit report` redraws findings, and `audit ingest --raw` replays tool evidence without a network.
+A fresh package-manager audit has its usual registry behavior.
+
+#### What we recommend
+
+Use `--offline` when advisory network access is unavailable. Run `audit enrich` when saved
+answers are older than a day or use `--max-age 0` to fetch immediately.
+
+#### Why
+
+Caching improves repeat runs and keeps the advisory evidence beside the results.
+
+### NVD access and retries
+
+#### What audit does
+
+Paces NVD to five requests per 30 seconds without a key and 50 with one. The advisory client
+retries only transient failures and respects the service's retry delay.
+
+#### What we recommend
+
+Follow the [NVD API key setup](README.md#setup-nvd-api-key) to use the higher quota for routine runs.
+
+#### Why
+
+Keyless runs take longer when many advisories need NVD lookups. Pacing protects both quotas.

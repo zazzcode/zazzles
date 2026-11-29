@@ -11,6 +11,11 @@ production or development scope, and available fix target. A repository can cont
 projects. The report shows which were audited and which need a different tool, configuration,
 or lockfile.
 
+Advisory coverage includes direct and transitive packages in the lockfile. Enrichment adds
+evidence from OSV, NVD, KEV and EPSS. Opt-in maintenance focuses on direct dependencies and
+reports publication dates, stable upgrades, deprecation and Node.js lifecycle.
+Python and PHP support are planned.
+
 Start with [installation and tool checks](../docs/audit/install-tools.md) and the
 [user guide](../docs/audit/README.md). The [findings schema](../docs/audit/findings-schema.md)
 defines the interface for Zazzles Agent and other consumers.

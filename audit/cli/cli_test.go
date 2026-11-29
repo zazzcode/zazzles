@@ -26,6 +26,9 @@ type cliResult struct {
 }
 
 func invoke(env Env, args ...string) cliResult {
+	if env.advisoryTransport == nil && len(args) > 0 && (args[0] == "run" || args[0] == "ingest" && !slices.Contains(args, "--raw")) {
+		args = append(slices.Clone(args), "--offline")
+	}
 	var stdout, stderr bytes.Buffer
 	code := Run(args, env, &stdout, &stderr)
 	return cliResult{code, stdout.String(), stderr.String()}

@@ -17,8 +17,14 @@ func (f Findings) GateHits() []GateHit {
 		}
 		for _, library := range project.Libraries {
 			for _, a := range library.Advisories {
-				if SeverityRank(a.Severity) >= SeverityRank(f.FailOn) {
-					severity := a.Severity
+				severity := a.Severity
+				if f.AdvisoryDetails != "offline" && a.Ordering != nil && a.Ordering.Score != nil {
+					severity = a.Ordering.Band
+					if severity == "medium" {
+						severity = "moderate"
+					}
+				}
+				if SeverityRank(severity) >= SeverityRank(f.FailOn) {
 					if SeverityRank(severity) == 6 {
 						severity = "unknown"
 					}

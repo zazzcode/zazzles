@@ -4,9 +4,10 @@
 
 ## Capability
 
-Audit reports known vulnerabilities in dependency versions recorded by npm or pnpm. It reads
-tool evidence, labels scope and records possible fix targets. Source-code reachability and
-dependency upgrades belong to other workflows. [Audit limits](rules.md#limits)
+Audit uses the npm or pnpm lockfile and package-manager audit to check exact versions, including
+transitive dependencies. It labels scope and records possible fix targets. Optional maintenance
+uses the direct declarations recorded in the lockfile and reports publication dates and upgrade
+evidence for the resolved versions. [Audit limits](rules.md#limits)
 
 ## Pipeline
 
@@ -34,15 +35,17 @@ The first two rows describe the current release. The remaining rows describe lat
 | PHP | Composer audit | Packagist advisories from GitHub and FriendsOfPHP |
 | Yarn and Bun | OSV-Scanner | OSV detection |
 
-A later advisory enrichment step uses OSV and NVD to add source-described mechanisms, named
-affected functions when the evidence supplies them, and a link to the NVD page for each known CVE.
-[Advisory sources and OSV](rules.md#where-findings-come-from)
+Advisory enrichment uses OSV and NVD for descriptions, scoring and fix evidence where available.
+KEV adds known-exploited status and EPSS adds exploitation probability. The report shows affected
+functions when an applicable source supplies them and links known CVEs to NVD.
+[Advisory sources](advisory-sources.md)
 
 ## What leaves the machine
 
-During a live audit the invoked manager sends dependency information to its configured registry.
-Audit itself makes no network requests. A manually approved lockfile operation can also resolve
-dependencies using the configured registries. Saved evidence can contain private registry names,
+During a live audit the invoked manager can send dependency information to its configured
+registry. Advisory enrichment sends validated identifiers to public advisory sources. When
+package freshness is enabled, Audit looks up eligible public package names at the npm registry.
+A manually approved lockfile operation can also resolve dependencies using the configured registries. Saved evidence can contain private registry names,
 paths or other sensitive data. Review it before sharing. [Tool boundaries](rules.md#what-audit-never-does)
 
 ## Files in a run
@@ -56,6 +59,7 @@ the original tool stdout and lockfile bytes with the replay manifest. [Run folde
 - `audit tools` checks the default local package managers.
 - `audit run` discovers a target and runs the package managers.
 - `audit ingest` uses a saved run or supplied audit JSON and lockfiles.
+- `audit enrich` refreshes advisory evidence for a saved run.
 - `audit report` regenerates HTML and Markdown from saved findings.
 
 [Usage and flags](README.md#first-steps)

@@ -22,13 +22,27 @@ var script string
 const rulesURL = "https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md"
 
 var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
-	"join":     strings.Join,
-	"url":      model.AdvisoryURL,
-	"severity": librarySeverity,
-	"rank":     displaySeverityRank,
-	"fixes":    fixCount,
-	"clean":    model.CleanText,
-	"groups":   scopeGroups,
+	"join":              strings.Join,
+	"namedFunctions":    namedFunctions,
+	"table":             tableView,
+	"scoreTerms":        scoreTerms,
+	"cweURL":            cweURL,
+	"toolURL":           toolAdvisoryURL,
+	"knownCVE":          knownCVE,
+	"nvdURL":            model.NVDURL,
+	"percent":           percent,
+	"statusLabel":       statusLabel,
+	"url":               model.AdvisoryURL,
+	"severity":          librarySeverity,
+	"rank":              displaySeverityRank,
+	"fixes":             fixCount,
+	"clean":             model.CleanText,
+	"groups":            scopeGroups,
+	"referenceView":     referenceView,
+	"maintenanceTotals": countMaintenance,
+	"maintenanceDate":   maintenanceDate,
+	"maintenanceLabel":  maintenanceLabel,
+	"projectCounts":     projectCounts,
 }).Parse(htmlSource))
 
 type overview struct {
@@ -46,13 +60,14 @@ func summarize(f model.Findings) overview {
 		if p.Tool.Version != "" {
 			versions[p.Tool.Name+" "+p.Tool.Version] = true
 		}
-		v.Counts.Critical += p.Counts.Critical
-		v.Counts.High += p.Counts.High
-		v.Counts.Moderate += p.Counts.Moderate
-		v.Counts.Low += p.Counts.Low
-		v.Counts.Info += p.Counts.Info
-		v.Counts.Unknown += p.Counts.Unknown
-		v.Counts.Libraries += p.Counts.Libraries
+		counts := projectCounts(p)
+		v.Counts.Critical += counts.Critical
+		v.Counts.High += counts.High
+		v.Counts.Moderate += counts.Moderate
+		v.Counts.Low += counts.Low
+		v.Counts.Info += counts.Info
+		v.Counts.Unknown += counts.Unknown
+		v.Counts.Libraries += counts.Libraries
 		var production, development []model.Library
 		for _, library := range p.Libraries {
 			if library.Scope == "prod" {
@@ -84,7 +99,7 @@ type scopeGroup struct {
 }
 
 func (g scopeGroup) Counts() model.Counts {
-	return model.Count(g.Libraries)
+	return model.CountByBand(g.Libraries)
 }
 
 func scopeGroups(libraries []model.Library, scope string) []scopeGroup {
@@ -100,6 +115,9 @@ func scopeGroups(libraries []model.Library, scope string) []scopeGroup {
 	}
 	for _, group := range []scopeGroup{production, development} {
 		slices.SortStableFunc(group.Libraries, func(a, b model.Library) int {
+			if a.Rank > 0 && b.Rank > 0 {
+				return cmp.Compare(a.Rank, b.Rank)
+			}
 			return cmp.Compare(displaySeverityRank(librarySeverity(b)), displaySeverityRank(librarySeverity(a)))
 		})
 	}
@@ -145,7 +163,17 @@ func unfixedGroups(f model.Findings) []unfixedGroup {
 	return groups
 }
 
+func projectCounts(p model.Project) model.Counts {
+	if len(p.Libraries) > 0 && p.Libraries[0].Rank > 0 {
+		return model.CountByBand(p.Libraries)
+	}
+	return p.Counts
+}
+
 func displaySeverityRank(severity string) int {
+	if severity == "medium" {
+		severity = "moderate"
+	}
 	rank := model.SeverityRank(severity)
 	if rank > model.SeverityRank("critical") {
 		return 0
@@ -156,9 +184,10 @@ func displaySeverityRank(severity string) int {
 func librarySeverity(l model.Library) string {
 	result, rank := "unknown", 0
 	for _, ad := range l.Advisories {
-		n := displaySeverityRank(ad.Severity)
+		severity := model.AdvisoryBand(ad)
+		n := displaySeverityRank(severity)
 		if n > rank {
-			result, rank = ad.Severity, n
+			result, rank = severity, n
 		}
 	}
 	return result

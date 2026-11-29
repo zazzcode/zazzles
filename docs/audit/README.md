@@ -15,15 +15,20 @@ to see projects, dependency scopes, affected versions, advisory evidence, and av
 ./bin/audit run --target "$TARGET" --out ./audit-results
 ```
 
-Open `audit-results/report.html`. Start with the repository overview, then click a finding row
-or activate its advisory summary with the keyboard to expand its details. Each production or
-development and test table starts with its highest-severity findings. The default `--scope all`
-includes both sections. An advisory affecting both scopes counts once in each scope and once in
-the project total. Use `--scope prod` for production only or `--scope dev` for development
-only. In a mixed-language repository, `--ecosystems npm,pnpm` marks other projects as excluded.
+Open `audit-results/report.html`. Click a finding row or activate its advisory control with the
+keyboard to open advisories and paths across the full table width. OSV and NVD evidence opens
+within the advisory. Any named affected functions appear above the source panels.
+
+The Recommended upgrade column shows the target for each installed library version and flags
+unresolved advisories. Each scope starts with its highest-severity findings. The default
+`--scope all` includes both scopes. An advisory affecting both counts once in each scope and
+once in the project total. Use `--scope prod` for production only or `--scope dev` for
+development and test only. In a mixed-language repository, `--ecosystems npm,pnpm` marks
+other projects as excluded.
 
 `--out` is required for runs and ingest. Use `--replace` to replace the managed files in a
 previous run folder. Keep the full run folder to replay an audit without the original target.
+When a run includes enrichment, the raw evidence records it for the network-free replay.
 
 ```bash
 ./bin/audit ingest --raw ./audit-results/raw --out ./audit-replay
@@ -33,6 +38,68 @@ previous run folder. Keep the full run folder to replay an audit without the ori
 For JSON captured independently, supply the project and its lockfile through `--target` and pass
 the files with `--npm-all`, `--npm-prod`, `--pnpm-all` or `--pnpm-prod`. Prefix a file with
 `dir=` for a nested project. Supply known historical versions with `--tool-version npm=12.2.0`.
+
+## Vulnerability coverage and upgrade guidance
+
+| What you want to know | What Audit uses |
+|---|---|
+| Which versions have known vulnerabilities? | The npm or pnpm lockfile and package-manager audit, covering direct and transitive packages in the selected scope. |
+| Which dependencies can I upgrade directly? | The `package.json` declarations recorded in the lockfile identify direct dependencies and their allowed ranges. The exact locked versions are the baseline for comparing available releases. |
+| How do I fix a vulnerable transitive dependency? | Follow the dependency path to the direct package that brings it in. Review a candidate parent upgrade and verify that it resolves to a fixed version. |
+
+npm and pnpm are supported today. Planned Python support checks recognized lockfiles or
+fully pinned requirements. A pinned requirements file covers the packages it lists. Planned
+PHP support uses `composer.lock`, including resolved transitive packages. The declaration files
+and available upgrade evidence vary by ecosystem.
+[How audit works](how-it-works.md)
+
+## Advisory enrichment
+
+Normal runs and external-file ingest look up advisories from OSV, NVD, KEV, and EPSS. Each
+dependency scope has one sortable table, ordered by CVSS severity with critical and high findings
+first. See [Advisory sources](advisory-sources.md) for what is sent and how saved responses are
+reused.
+
+```bash
+./bin/audit enrich --out ./audit-results
+./bin/audit enrich --out ./audit-results --max-age 0
+```
+
+Use `--offline` on a run to skip advisory lookups. The package manager can still contact its
+registry. For a zero-network workflow, use saved evidence with `ingest --raw` or `report`.
+
+### Setup: NVD API key
+
+1. [Request a free NVD API key](https://nvd.nist.gov/developers/request-an-api-key).
+2. Set `NVD_API_KEY` in the Git-ignored `.env` at the Zazzles checkout.
+3. Load the environment into your shell or run the command from the checkout with
+   `direnv exec . ./bin/audit run --target "$TARGET" --out ./audit-results`.
+4. In CI, set `NVD_API_KEY` from the workflow's secret store.
+
+Audit sends the key in the NVD request header. An empty value enables the keyless rate limit.
+
+## Runtime and dependency maintenance
+
+Pass `--package-freshness` to `audit run` or external-file `audit ingest --target` to check the
+locked versions of dependencies declared in the selected npm or pnpm workspace manifests.
+The report adds Node.js lifecycle findings and a sortable table with locked and latest publication
+dates, deprecation and stable update evidence. The report separately flags a locked version
+at least 365 days old and a package whose last known release was at least 365 days ago.
+Prereleases count toward publishing activity. Upgrade candidates use stable releases.
+The same data appears in [the findings JSON](findings-schema.md#runtime-and-package-maintenance).
+
+```bash
+./bin/audit run --target "$TARGET" --out ./audit-freshness --package-freshness
+```
+
+Repeat `--package-freshness-include NAME` to include specific transitive dependencies from the
+selected lockfile scope in the same table. For example, add
+`--package-freshness-include @mongodb-js/saslprep` to the command above.
+
+Package freshness sends eligible dependency names to the public npm registry. It never sends
+private-registry names or credentials. `--offline` keeps the local lifecycle and inventory
+checks and skips the registry requests. Use a saved run with `ingest --raw` to replay the
+result, including package freshness, with no network access.
 
 ## CI and exit codes
 
@@ -56,5 +123,6 @@ explain how to tell a completed report with incomplete coverage from a failed op
 |---|---|
 | [How audit works](how-it-works.md) | Discovery, tool evidence, report generation and replay |
 | [Install the audit tools](install-tools.md) | Building, supported tools, pins, lockfiles and CI setup |
+| [Advisory sources](advisory-sources.md) | Source evidence, request limits, cache and offline use |
 | [Audit rules](rules.md) | How to interpret results, limits, paths and fixes |
 | [Findings schema](findings-schema.md) | Fields and provenance for CI and Agent consumers |

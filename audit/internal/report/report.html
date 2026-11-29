@@ -18,11 +18,49 @@ p{margin:8px 0}a{color:var(--green)}code{font:13px ui-monospace,monospace;overfl
 th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
 .dependency-nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0 20px;font-weight:600}
 .dependency-group{margin-top:24px}
+.maintenance-scroll{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.maintenance-table{min-width:61rem;table-layout:fixed;font-size:14px;line-height:1.45}
+.runtime-table{min-width:48rem}
+.maintenance-table th{background:#edf4f1;color:var(--ink);white-space:nowrap}
+.maintenance-table td{padding:10px 12px}
+.maintenance-table :is(th,td){overflow-wrap:normal}
+.maintenance-table tbody tr:nth-child(even){background:#f7faf9}
+.maintenance-table tbody tr:last-child td{border-bottom:0}
+.maintenance-table :is(.package-name,.maintenance-evidence){overflow-wrap:anywhere}
+.maintenance-table .compact-data{white-space:nowrap;font-variant-numeric:tabular-nums}
+.maintenance-table .package-name{font-weight:600}
+.maintenance-note{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.maintenance-disclosure{margin-top:14px}
+.maintenance-disclosure>summary{width:fit-content;color:var(--green);font-weight:650;padding:6px 0}
+.maintenance-flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:650;white-space:normal}
+.maintenance-evidence p{margin:4px 0 0}
+.maintenance-evidence p:first-child{margin-top:0}
+
 .dependency-heading{margin:0;scroll-margin-top:16px;padding:10px 12px;border-left:4px solid var(--green);border-radius:4px;background:#eaf4f0}
 .dependency-group.dev .dependency-heading{border-left-color:#546798;background:#edf0f7}
 .dependency-table{min-width:56rem}
-.dependency-table.row-toggle tbody tr{cursor:pointer}
-@media(hover:hover){.dependency-table.row-toggle tbody tr:hover{background:#f3f8f6}}
+.dependency-scroll{container-type:inline-size}
+.dependency-table.row-toggle .library-row{cursor:pointer}
+@media(hover:hover){.dependency-table.row-toggle .library-row:hover{background:#f3f8f6}}
+.row-toggle .detail-row:has(>td>.library-details:not([open])){display:none}
+.row-toggle .library-details>summary{display:none}
+.detail-row>td{padding:0;background:#f5f9f8}
+.library-details{position:sticky;left:0;max-width:100cqw;padding:14px 22px 20px}
+.library-details h4{margin:0 0 8px;font-size:16px}
+.library-details ul{padding-inline-start:22px}
+.library-details .advisory-list{margin:0;padding:0;list-style:none}
+.advisory-list>li+li{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.library-details .dependency-paths{margin-top:20px}
+.advisory-title{margin:0 0 6px}
+.advisory-severity{text-transform:capitalize}
+.advisory-range{margin:2px 0}
+.source-evidence{margin:8px 0;padding:5px 10px;border-left:2px solid var(--line)}
+.source-evidence>summary{color:var(--green);font-weight:600}
+.fix-target{display:block;font-weight:600}
+.fix-note{display:block;color:var(--muted);font-size:13px}
+.details-toggle{color:var(--green);font-weight:600}
+.details-toggle::before{content:"▸";display:inline-block;margin-inline-end:.4em}
+.details-toggle[aria-expanded=true]::before{content:"▾"}
 .dependency-table .library-column{width:24%;min-width:13rem}
 .dependency-table .version-column{width:8rem}
 .dependency-table .scope-column{width:5.5rem}
@@ -41,18 +79,21 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <div class="brand">audit / report</div>
 <h1>Dependency audit</h1>
 <p class="sub"><strong>{{.Target}}</strong>{{if .TargetRevision}} · <code>{{.TargetRevision}}</code>{{end}} · <time>{{.GeneratedAt}}</time> · Scope: {{.Scope}}</p>
-<p class="sub">Audit {{.AuditVersion}}{{if .ToolVersions}} · {{join .ToolVersions ", "}}{{end}}{{if .FailOn}} · Fail on {{.FailOn}}{{end}}</p>
+<p class="sub">Audit {{.AuditVersion}}{{if .ToolVersions}} · {{join .ToolVersions ", "}}{{end}}{{if .FailOn}} · Fail on {{.FailOn}}{{end}}</p>{{if eq .AdvisoryDetails "offline"}}
+<p>Advisory detail was not fetched (offline).</p>{{else if eq .AdvisoryDetails "enabled"}}
+<p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>{{end}}
 </header>
 <section class="scope"><h2>Repository overview</h2><p>Layout: {{.Layout}}{{if .Ecosystems}} · Ecosystems: {{join .Ecosystems ", "}}{{end}}</p>
 <div class="scroll"><table><thead><tr><th>Directory</th><th>Project</th><th>Language</th><th>Tool</th><th>Status</th><th>Advisories by severity</th><th>Fixes</th></tr></thead>
-<tbody>{{range $i, $p := .Projects}}<tr><td><a href="#project-{{$i}}-{{$p.Ecosystem}}">{{$p.Dir}}</a></td><td>{{$p.Name}}</td><td>{{$p.Language}}</td><td>{{$p.Tool.Name}} {{$p.Tool.Version}}</td><td>{{$p.Status}}</td><td>{{if eq $p.Status "audited"}}{{template "counts" $p.Counts}}{{else}}—{{end}}</td><td>{{if eq $p.Status "audited"}}{{fixes $p.Libraries}}{{else}}—{{end}}</td></tr>{{end}}</tbody></table></div></section>
+<tbody>{{range $i, $p := .Projects}}<tr><td><a href="#project-{{$i}}-{{$p.Ecosystem}}">{{$p.Dir}}</a></td><td>{{$p.Name}}</td><td>{{$p.Language}}</td><td>{{$p.Tool.Name}} {{$p.Tool.Version}}</td><td>{{$p.Status}}</td><td>{{if eq $p.Status "audited"}}{{template "counts" (projectCounts $p)}}{{else}}—{{end}}</td><td>{{if eq $p.Status "audited"}}{{fixes $p.Libraries}}{{else}}—{{end}}</td></tr>{{end}}</tbody></table></div></section>
 <section aria-label="Summary">
 <div class="stats"><div class="stat"><strong>{{.Prod}}</strong>Production records · {{.ProdAdvisories}} advisories</div><div class="stat"><strong>{{.Dev}}</strong>Development-only records · {{.DevAdvisories}} advisories</div><div class="stat"><strong>{{.Fixable}}</strong>Records with a fix</div><div class="stat"><strong>{{.Unfixable}}</strong>Records without a fix</div></div>
 <p>Repository severity totals · {{template "counts" .Counts}}</p>
 </section>
 {{range $i, $p := .Projects}}<section class="scope" id="project-{{$i}}-{{$p.Ecosystem}}">
 <h2>{{$p.Name}} <small>{{$p.Dir}} · {{$p.Ecosystem}}</small></h2>
-<p>Members: {{join $p.Workspaces ", "}} · Status: {{$p.Status}}{{if $p.Reason}} · {{$p.Reason}}{{end}}</p>
+<p>Members: {{join $p.Workspaces ", "}} · Status: {{$p.Status}}{{if $p.Reason}} · {{$p.Reason}}{{end}}</p>{{with $p.Maintenance}}
+{{template "maintenance" .}}{{end}}
 {{if eq $p.Status "audited"}}{{if $p.Tool.Pinned}}<p>Package manager pin: <code>{{$p.Tool.Pinned}}</code></p>{{end}}
 {{$groups := groups $p.Libraries $.Scope}}
 {{if gt (len $groups) 1}}<nav class="dependency-nav" aria-label="Dependency sections">{{range $groups}}<a href="#dependencies-{{$i}}-{{.Scope}}">{{.Title}}</a>{{end}}</nav>{{end}}
@@ -61,25 +102,8 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <h3 class="dependency-heading" id="dependencies-{{$i}}-{{.Scope}}">{{.Title}}</h3>
 {{if .Libraries}}
 <p class="sub">Advisories by severity · {{template "counts" .Counts}}</p>
-<div class="scroll"><table class="dependency-table" data-sortable aria-labelledby="dependencies-{{$i}}-{{.Scope}}">
-<thead><tr>
-<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
-<th class="version-column" scope="col">Version</th>
-<th class="scope-column" scope="col">Scope</th>
-<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
-<th class="fix-column" scope="col">Fix</th><th scope="col">Advisories and paths</th>
-</tr></thead>
-<tbody>{{range .Libraries}}
-<tr data-name="{{clean .Name}}" data-severity="{{rank (severity .)}}">
-<td class="library-column"><code>{{clean .Name}}</code><span class="dependency-kind">{{if .Direct}}Direct{{else}}Transitive{{end}}</span></td>
-<td class="version-column">{{if .Version}}{{.Version}}{{else}}Unknown{{end}}</td>
-<td class="scope-column">{{.Scope}}</td><td class="severity-column">{{severity .}}</td>
-<td>{{if .Fix.Target}}{{.Fix.Package}} {{.Fix.Target}} · {{.Fix.Change}}{{else if .Fix.Available}}Target unspecified{{else}}—{{end}}</td>
-<td><details><summary>{{len .Advisories}} advisories · {{.PathCount}} paths</summary>
-<ul>{{range .Advisories}}<li><strong>{{.Severity}}</strong> · {{clean .Title}} · {{if url .URL}}<a href="{{url .URL}}">{{join .IDs ", "}}</a>{{else}}{{join .IDs ", "}}{{end}}{{if .Affected}} · Affected: {{.Affected}}{{end}}{{if .Patched}} · Patched: {{.Patched}}{{end}}{{if .CWE}} · {{join .CWE ", "}}{{end}}{{if .CVSS}} · CVSS {{.CVSS.Score}} {{.CVSS.Vector}}{{end}}</li>{{end}}</ul>
-<ul>{{range .Paths}}<li><code>{{.Workspace}} · {{join .Chain " > "}}</code></li>{{end}}</ul>
-{{if .Fix.Unresolved}}<p>Unresolved: {{join .Fix.Unresolved ", "}}</p>{{end}}
-</details></td></tr>{{end}}</tbody></table></div>
+{{$id := printf "dependencies-%d-%s" $i .Scope}}
+{{template "dependencyTable" (table $id .Libraries)}}
 {{else}}<p class="sub">No vulnerable dependencies found in this scope.</p>{{end}}
 </section>{{end}}
 {{end}}</section>{{end}}
@@ -97,3 +121,110 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </main><script>{{.Script}}</script></body>
 </html>
 {{define "counts"}}{{.Critical}} critical · {{.High}} high · {{.Moderate}} moderate · {{.Low}} low · {{.Info}} info · {{.Unknown}} unknown{{end -}}
+{{define "dependencyTable"}}
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable aria-labelledby="{{.ID}}">
+<thead><tr>
+<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
+<th class="version-column" scope="col">Version</th>
+<th class="scope-column" scope="col">Scope</th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
+<th class="fix-column" scope="col">Recommended upgrade</th><th scope="col">Advisories and paths</th>
+</tr></thead>
+{{range $index, $_ := .Libraries}}{{ $detailsID := printf "%s-detail-%d" $.ID $index }}<tbody>
+<tr class="library-row" data-name="{{clean .Name}}" data-severity="{{if .Rank}}-{{.Rank}}{{else}}{{rank (severity .)}}{{end}}"{{if .Rank}} data-rank="{{.Rank}}"{{end}}>
+<td class="library-column"><code>{{clean .Name}}</code><span class="dependency-kind">{{if .Direct}}Direct{{else}}Transitive{{end}}</span></td>
+<td class="version-column">{{if .Version}}{{.Version}}{{else}}Unknown{{end}}</td>
+<td class="scope-column">{{.Scope}}</td><td class="severity-column">{{severity .}}</td>
+<td class="fix-column">{{template "fixTarget" .}}</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="{{$detailsID}}" hidden>{{len .Advisories}} advisories · {{.PathCount}} paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="{{$detailsID}}"><summary>{{len .Advisories}} advisories · {{.PathCount}} paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list">{{range .Advisories}}<li>{{template "advisory" .}}</li>{{end}}</ul>
+{{if .Paths}}<section class="dependency-paths"><h4>Dependency paths</h4>
+<ul>{{range .Paths}}<li><code>{{.Workspace}} · {{join .Chain " > "}}</code></li>{{end}}</ul></section>{{end}}
+{{if .Fix.Unresolved}}<p>Unresolved: {{join .Fix.Unresolved ", "}}</p>{{end}}
+</details></td></tr></tbody>{{end}}</table></div>
+{{end -}}
+{{define "fixTarget"}}
+{{with .Fix}}
+{{if .Target}}<span class="fix-target">{{if or .Unresolved (eq .Change "unknown")}}Candidate {{end}}<code>{{if .Package}}{{.Package}} {{end}}{{.Target}}</code></span>
+{{if ne .Change "unknown"}}<span class="fix-note">{{.Change}}{{if $.ToolFix}} · {{.Source}}{{end}}</span>{{else if $.ToolFix}}<span class="fix-note">{{.Source}}</span>{{end}}
+{{else if .Available}}<span class="fix-note">Fix version unspecified</span>
+{{else}}<span class="fix-note">No exact upgrade target</span>{{end}}
+{{if .Unresolved}}<span class="fix-note">{{len .Unresolved}} unresolved</span>{{end}}
+{{end}}
+{{end -}}
+{{define "advisory"}}
+<p class="advisory-title"><strong class="advisory-severity">{{.Severity}}</strong>{{if .Source}} <small class="sub">({{.Source}})</small>{{end}}{{if .Title}} · {{clean .Title}}{{end}} · {{if toolURL .}}<a href="{{toolURL .}}">{{join .IDs ", "}}</a>{{else}}{{join .IDs ", "}}{{end}}</p>
+{{if .Affected}}<p class="advisory-range"><strong>Affected</strong> <code>{{.Affected}}</code></p>{{end}}
+{{if .Patched}}<p class="advisory-range"><strong>Patched</strong> <code>{{.Patched}}</code></p>{{end}}
+{{if .Enrichment}}{{template "advisoryDetail" .}}{{else}}
+{{if .CWE}}<p>Tool CWE: {{template "cwes" .CWE}}</p>{{end}}
+{{with .CVSS}}<p>Tool CVSS {{.Score}} <code>{{.Vector}}</code></p>{{end}}
+{{range knownCVE .IDs}}<a href="{{nvdURL .}}">NVD record {{.}}</a> · skipped<br>{{end}}
+{{end}}
+{{end -}}
+{{define "advisoryDetail"}}
+<div class="advisory-detail">
+{{if .Ordering}}{{with .Ordering.Score}}<p>Ordering score {{.}} · {{statusLabel $.Ordering.Source}}{{if ne $.Ordering.Band $.Severity}} · {{$.Ordering.Band}}{{end}}</p>{{end}}{{end}}
+{{with .CVSS}}<p>Tool CVSS {{.Score}} <code>{{.Vector}}</code></p>{{template "terms" .Vector}}{{end}}
+{{if .CWE}}<p>Tool CWE: {{template "cwes" .CWE}}</p>{{end}}
+{{with .Enrichment}}{{$cves := .CVEStatus}}
+{{with namedFunctions .}}<p><strong>Affected functions</strong> {{range $i, $name := .}}{{if $i}}, {{end}}<code>{{$name}}</code>{{end}}</p>
+{{end}}
+<p>OSV {{statusLabel .Status.OSV}} · NVD {{statusLabel .Status.NVD}} · KEV {{statusLabel .Status.KEV}} · EPSS {{statusLabel .Status.EPSS}}</p>
+{{if .Aliases}}<p>Aliases: {{join .Aliases ", "}}</p>{{end}}
+{{range .CVEStatus}}<a href="{{nvdURL .CVE}}">NVD record {{.CVE}}</a> · {{statusLabel .NVD}}<br>{{end}}
+{{with .OSV}}<details class="source-evidence"><summary>OSV evidence{{if .ID}} · {{.ID}}{{end}}</summary>
+{{if or .Severity .CWE}}<p>{{.Severity}}{{if .CWE}}{{if .Severity}} · {{end}}{{template "cwes" .CWE}}{{end}}</p>{{end}}
+{{template "mechanism" .Mechanism}}{{template "symbols" .AffectedSymbols}}{{template "cvss" .CVSS}}{{template "references" (referenceView .References $cves)}}
+</details>{{end}}
+{{range .NVD}}<details class="source-evidence"><summary><strong>NVD {{.CVE}}</strong>{{if .AnalysisStatus}} · {{.AnalysisStatus}}{{end}}{{if .CWE}} · {{template "cwes" .CWE}}{{end}}</summary>
+{{template "mechanism" .Mechanism}}{{template "symbols" .AffectedSymbols}}{{template "cvss" .CVSS}}{{template "references" (referenceView .References $cves)}}
+{{with .FixedRelease}}<p>Fixed release: {{.Version}} · {{.SourceField}}</p>{{end}}
+</details>{{end}}
+{{range .KEV}}{{if .Listed}}<p><strong>Known exploited</strong> · {{.CVE}} · Added {{.DateAdded}} · Due {{.DueDate}} · Ransomware use: {{.RansomwareUse}}</p><p>{{.RequiredAction}}</p>{{end}}{{end}}
+{{range .EPSS}}<p>EPSS {{.CVE}} · {{percent .Score}} probability · {{percent .Percentile}} percentile · {{.Date}}</p>{{end}}
+{{range $source, $reason := .Status.Reasons}}<p>{{$source}}: {{$reason}}</p>{{end}}
+{{end}}</div>{{end -}}
+{{define "mechanism"}}{{with .}}<p>{{.Text}} <small>({{.SourceField}})</small></p>{{end}}{{end -}}
+{{define "symbols"}}{{if .}}<ul>{{range .}}<li><code>{{.Name}}</code> · {{.SourceField}}{{if .Provider}} · {{.Provider}}{{end}}</li>{{end}}</ul>{{end}}{{end -}}
+{{define "terms"}}{{range scoreTerms .}}<span>{{.Label}}: {{.Value}}. </span>{{end}}{{end -}}
+{{define "cvss"}}{{range .}}<p>CVSS {{.Version}} · {{.Source}}{{with .BaseScore}} · {{.}}{{end}}{{if .Severity}} · {{.Severity}}{{end}} · <code>{{.Vector}}</code><br>{{template "terms" .Vector}}</p>{{end}}{{end -}}
+{{define "cwes"}}{{range .}}{{if cweURL .}}<a href="{{cweURL .}}">{{.}}</a> {{else}}{{.}} {{end}}{{end}}{{end -}}
+{{define "references"}}{{if .}}<ul>{{range .}}<li>{{if .InCVELinks}}{{.URL}}{{else}}<a href="{{url .URL}}">{{.URL}}</a>{{end}}{{if .Type}} · {{.Type}}{{end}}{{if .Tags}} · {{join .Tags ", "}}{{end}}</li>{{end}}</ul>{{end}}{{end -}}
+
+{{define "maintenance"}}
+<section class="dependency-group">
+<h3 class="dependency-heading">Runtime and dependency maintenance</h3>
+{{$totals := maintenanceTotals .}}
+<p>As of {{.AsOf}} · {{len .Packages}} locked package versions · {{$totals.Stale}} locked releases at least 365 days old · {{$totals.Inactive}} with no npm release in 365 days · {{$totals.Overdue}} updates overdue · {{$totals.Deprecated}} deprecated · {{$totals.Unknown}} unknown release ages</p>
+{{if .Notice}}<p>{{.Notice}}</p>{{end}}
+{{if $totals.Unverified}}<p>Public npm metadata skipped for {{$totals.Unverified}} locked versions because the registry could not be verified. This is common with pnpm lockfiles that record integrity hashes without tarball URLs.</p>{{end}}
+{{if .Runtime}}<div class="scroll maintenance-scroll"><table class="maintenance-table runtime-table">
+<colgroup><col style="width:33%"><col style="width:20%"><col style="width:19%"><col></colgroup>
+<thead><tr><th scope="col">Node.js evidence</th><th scope="col">Declaration</th><th scope="col">Version checked</th><th scope="col">Lifecycle</th></tr></thead>
+<tbody>{{range .Runtime}}<tr><td class="maintenance-evidence"><code>{{.File}}</code></td><td class="maintenance-evidence">{{if .Declaration}}<code>{{.Declaration}}</code>{{else}}—{{end}}</td>
+<td class="compact-data">{{if .Version}}{{.Version}}{{else}}—{{end}}</td>
+<td class="maintenance-evidence">{{maintenanceLabel .Status}}{{if .EOL}}<span class="maintenance-note">EOL {{.EOL}}</span>{{end}} <a class="maintenance-note" href="{{.Source}}">Release schedule</a></td></tr>{{end}}</tbody>
+</table></div>{{end}}
+{{if .Packages}}<details class="maintenance-disclosure"><summary>Locked package versions and updates</summary>
+<div class="scroll maintenance-scroll"><table class="maintenance-table" data-maintenance>
+<colgroup><col style="width:23%"><col style="width:8%"><col style="width:16%"><col style="width:13%"><col style="width:16%"><col></colgroup>
+<thead><tr><th scope="col">Package</th><th scope="col">Scope</th><th scope="col">Locked publish date</th><th scope="col"><button data-release-age disabled>Release age <span>↕</span></button></th><th scope="col">Available update</th><th scope="col">Maintenance evidence</th></tr></thead>
+<tbody>{{range .Packages}}<tr data-age="{{with .ReleaseAgeDays}}{{.}}{{end}}">
+<td><code class="package-name">{{.Name}}</code><span class="maintenance-note"><code>{{.Version}}</code>{{if .Direct}} · Direct{{end}}</span></td>
+<td class="compact-data">{{.Scope}}</td>
+<td class="compact-data">{{if .Published}}<time datetime="{{.Published}}" title="{{.Published}}">{{maintenanceDate .Published}}</time>{{else}}Unknown{{end}}</td>
+<td class="compact-data">{{with .ReleaseAgeDays}}{{.}} days{{else}}Unknown{{end}}{{if .StaleLockedVersion}}<div><strong class="maintenance-flag">Old locked release</strong></div>{{end}}</td>
+<td>{{if .Latest}}<code>{{.Latest}}</code><span class="maintenance-note">{{maintenanceLabel .UpdateStatus}}{{if .WithinRange}} · <code>{{.WithinRange}}</code>{{end}}</span>{{else}}—{{end}}</td>
+<td class="maintenance-evidence">{{if .Overdue}}<strong class="maintenance-flag">Update overdue</strong>{{end}}
+{{if .NoRecentRelease}}<strong class="maintenance-flag">No release in 365 days</strong>{{end}}
+{{if .LastPublished}}<span class="maintenance-note">Last published <time datetime="{{.LastPublished}}" title="{{.LastPublished}}">{{maintenanceDate .LastPublished}}</time> · <code>{{.LastPublishedVersion}}</code></span>{{end}}
+{{if .UpdateSince}}<span class="maintenance-note">Available since <time datetime="{{.UpdateSince}}" title="{{.UpdateSince}}">{{maintenanceDate .UpdateSince}}</time></span>{{end}}
+{{if .Deprecated}}<p><strong class="maintenance-flag">Deprecated</strong> {{.Deprecated}}</p>{{end}}
+{{if ne .Metadata "fetched"}}<span class="maintenance-note">{{maintenanceLabel .Metadata}}</span>{{end}}</td></tr>{{end}}</tbody>
+</table></div></details>{{end}}
+</section>
+{{end -}}

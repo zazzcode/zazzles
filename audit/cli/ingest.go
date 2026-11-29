@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/enrich"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
@@ -25,6 +26,10 @@ func ingestCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	fs := flags("ingest", stderr)
 	var options commonFlags
 	options.bind(fs, "")
+	var detail enrichmentFlags
+	detail.bind(fs)
+	var packageFreshness freshnessFlags
+	packageFreshness.bind(fs)
 	raw := fs.String("raw", "", "previous run's raw directory")
 	var inputs []suppliedPass
 	for _, tool := range []string{"npm", "pnpm"} {
@@ -53,7 +58,13 @@ func ingestCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if explicitlySet(fs, "raw") {
 		return ingestRaw(fs, *raw, options, env, stdout, stderr)
 	}
-	return ingestExternal(inputs, versions, options, env, stdout, stderr)
+	if err := packageFreshness.validate(); err != nil {
+		return usage(stderr, err.Error())
+	}
+	if !detail.validate(stderr) {
+		return exitUsage
+	}
+	return ingestExternal(inputs, versions, options, detail, packageFreshness, env, stdout, stderr)
 }
 
 func ingestRaw(fs *flag.FlagSet, raw string, options commonFlags, env Env, stdout, stderr io.Writer) int {
@@ -76,21 +87,19 @@ func ingestRaw(fs *flag.FlagSet, raw string, options commonFlags, env Env, stdou
 	if err != nil {
 		return operational(stderr, err)
 	}
-	f := b.normalize()
-	for i, p := range b.Manifest.Projects {
-		if p.Outcome != f.Projects[i].Status || p.OutcomeReason != f.Projects[i].Reason {
-			return operational(stderr, errors.New("run manifest project outcome does not match its evidence"))
-		}
+	f, err := b.replay()
+	if err != nil {
+		return operational(stderr, err)
 	}
 	f.GeneratedAt = env.Now().UTC().Format(time.RFC3339Nano)
 	b.Manifest.GeneratedAt = f.GeneratedAt
-	if err := b.publish(out, f, options.replace); err != nil {
+	if err := b.publish(out, f, options.replace, nil); err != nil {
 		return operational(stderr, err)
 	}
 	return finish(f, out, stdout, stderr)
 }
 
-func ingestExternal(inputs []suppliedPass, versions map[string]string, options commonFlags, env Env, stdout, stderr io.Writer) int {
+func ingestExternal(inputs []suppliedPass, versions map[string]string, options commonFlags, detail enrichmentFlags, packageFreshness freshnessFlags, env Env, stdout, stderr io.Writer) int {
 	target, err := absDir(options.target)
 	if err != nil || len(inputs) == 0 {
 		return usage(stderr, "external ingest requires --target and at least one saved audit file")
@@ -114,7 +123,13 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	}
 	f := b.normalize()
 	b.recordOutcomes(f)
-	if err := b.publish(out, f, options.replace); err != nil {
+	cache := enrichFindings(&f, out, detail, env)
+	if packageFreshness.enabled {
+		if err := b.checkMaintenance(&f, target, out, detail, packageFreshness, env); err != nil {
+			return operational(stderr, err)
+		}
+	}
+	if err := b.publish(out, f, options.replace, cache); err != nil {
 		return operational(stderr, err)
 	}
 	return finish(f, out, stdout, stderr)
@@ -205,29 +220,35 @@ func readBundle(source string) (bundle, error) {
 	if err := b.validateManifest(); err != nil {
 		return bundle{}, err
 	}
-	read := func(input model.Input) error {
-		data, err := rawFile(source, strings.TrimPrefix(input.Path, "raw/"))
+	read := func(path, sha256 string) error {
+		data, err := rawFile(source, strings.TrimPrefix(path, "raw/"))
 		if err != nil {
 			return err
 		}
-		if digest(data) != input.SHA256 {
+		if digest(data) != sha256 {
 			return errors.New("raw audit evidence digest mismatch")
 		}
-		b.Raw[input.Path] = data
+		b.Raw[path] = data
 		return nil
 	}
 	for _, p := range b.Manifest.Projects {
 		if p.Lock != nil {
-			if err := read(*p.Lock); err != nil {
+			if err := read(p.Lock.Path, p.Lock.SHA256); err != nil {
 				return bundle{}, err
 			}
 		}
 		for _, pass := range p.Passes {
-			if err := read(pass.Input); err != nil {
+			if err := read(pass.Input.Path, pass.Input.SHA256); err != nil {
 				return bundle{}, err
 			}
 		}
 	}
+	if e := b.Manifest.AdvisoryEvidence; e != nil {
+		if err := read(e.Path, e.SHA256); err != nil {
+			return bundle{}, err
+		}
+	}
+
 	return b, nil
 }
 
@@ -246,6 +267,18 @@ func (b bundle) validateManifest() error {
 		!slices.Contains([]string{"empty", "workspace", "monorepo", "single"}, m.Layout) {
 		return invalid
 	}
+	if m.AdvisoryDetails != "" && m.AdvisoryDetails != enrich.DetailsOffline && m.AdvisoryDetails != enrich.DetailsFetched {
+		return invalid
+	}
+	if m.AdvisoryDetails == enrich.DetailsFetched || m.PackageFreshness {
+		if m.AdvisoryEvidence == nil || m.AdvisoryEvidence.Path != enrichmentEvidencePath ||
+			!sha256Pattern.MatchString(m.AdvisoryEvidence.SHA256) {
+			return invalid
+		}
+	} else if m.AdvisoryEvidence != nil {
+		return invalid
+	}
+
 	if _, err := time.Parse(time.RFC3339Nano, m.GeneratedAt); err != nil {
 		return invalid
 	}

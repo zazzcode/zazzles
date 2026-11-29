@@ -1,0 +1,3 @@
+Source https://github.com/pandatix/go-cvss
+Version v0.6.4 (8a5e9e69a6558184a4ce38d66281bbf54b81edd7)
+The 40 package is included under the upstream MIT license for local CVSS 4.0 scoring.

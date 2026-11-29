@@ -221,7 +221,7 @@ func TestEnrichedGolden(t *testing.T) {
 		t.Fatal("severity groups should not split the scope tables")
 	}
 	for _, needed := range []string{"Findings are ordered by CVSS, with critical and high findings first", "NVD record CVE-2025-29927",
-		"No affected functions named", "Attack vector:", "descriptions[lang=en].value", "EPSS CVE-2025-29927"} {
+		"Attack vector:", "descriptions[lang=en].value", "EPSS CVE-2025-29927"} {
 		if !bytes.Contains(html, []byte(needed)) {
 			t.Errorf("missing %q", needed)
 		}

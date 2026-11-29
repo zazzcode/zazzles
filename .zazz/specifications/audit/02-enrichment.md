@@ -313,8 +313,8 @@ fallback can fill gaps in OSV coverage and lets a reviewer verify the release in
   Use applicable structured evidence first. Otherwise accept a single literal identifier,
   including a qualified name, with explicit attribution in the description such as
   `the affected function NAME`. Require unambiguous wording and package applicability. Record
-  the description's field as provenance. Ambiguous names stay in the description only. The
-  HTML says “No affected functions named by the available sources” when both sources lack names.
+  the description's field as provenance. Ambiguous names stay in the description only. Show an
+  affected-functions line only when a source identifies at least one applicable name.
 - **NVD details page.** For each fetched record, store `enrichment.nvd[].url` as
   `https://nvd.nist.gov/vuln/detail/<CVE-ID>`, built from the validated matching ID. Render one
   direct link per distinct known CVE with its lookup status, including skipped and failed lookups. An advisory without a CVE has no NVD link.
@@ -428,8 +428,8 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
   advisory shows its
   ordering score with its source, every source's severity, the CVSS vector in plain terms (attack vector, attack complexity, privileges, user
   interaction, scope, and confidentiality, integrity and availability impact), CWE links,
-  source-labelled mechanism, affected function names with provenance or the missing-names
-  message, one canonical NVD link per known CVE with lookup status, and tagged references.
+  source-labelled mechanism, named affected functions with provenance when available, one
+  canonical NVD link per known CVE with lookup status, and tagged references.
   Include a multi-CVE case, a case without a CVE, and a case with descriptions but no affected
   function names. When available, it also shows a "Known
   exploited" badge with KEV's date added, due date and ransomware use, and the EPSS score and
@@ -761,3 +761,14 @@ severity and omit the repeated upgrade wording from a complete target.
 
 **Verification Impact.** Verify the collapsed source controls and visible metadata in HTML,
 including an advisory with structured function evidence. Redraw the saved reports.
+
+### 2026-11-29 — Omit empty affected-function lines
+
+**Source.** Deliverable Owner review of the HTML report.
+
+**Changed Sections.** D-10 and AC11.
+
+**Summary.** Show affected functions only when an advisory source supplies an applicable name.
+
+**Verification Impact.** Verify that the named-symbol example still shows its functions and
+that advisories without named symbols omit the line. Regenerate and redraw HTML reports.

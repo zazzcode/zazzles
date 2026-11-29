@@ -211,10 +211,14 @@ func TestEnrichedCVEDetails(t *testing.T) {
 		`<p><strong>Affected functions</strong> <code>Template.Execute</code></p>`,
 		`<details class="source-evidence"><summary><strong>NVD ` + first + `</strong> · Deferred · <a href="https://cwe.mitre.org/data/definitions/22.html">CWE-22</a>`,
 		"sample provider", "Known exploited", "2026-10-21",
-		"NVD record " + second + "</a> · skipped", "No affected functions named by the available sources", "A mechanism without affected symbols"} {
+		"NVD record " + second + "</a> · skipped", "A mechanism without affected symbols"} {
 		if !strings.Contains(html, needed) {
 			t.Errorf("missing %q", needed)
 		}
+	}
+	if strings.Count(html, "<strong>Affected functions</strong>") != 1 ||
+		strings.Contains(html, "No affected functions named") {
+		t.Fatal("affected functions should appear only for the advisory with named evidence")
 	}
 	for _, id := range []string{first, second} {
 		if strings.Count(html, `href="`+model.NVDURL(id)+`"`) != 1 {

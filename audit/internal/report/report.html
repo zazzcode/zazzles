@@ -153,7 +153,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{if .CWE}}<p>Tool CWE: {{template "cwes" .CWE}}</p>{{end}}
 {{with .Enrichment}}{{$cves := .CVEStatus}}
 {{with namedFunctions .}}<p><strong>Affected functions</strong> {{range $i, $name := .}}{{if $i}}, {{end}}<code>{{$name}}</code>{{end}}</p>
-{{else}}<p>No affected functions named by the available sources</p>{{end}}
+{{end}}
 <p>OSV {{statusLabel .Status.OSV}} · NVD {{statusLabel .Status.NVD}} · KEV {{statusLabel .Status.KEV}} · EPSS {{statusLabel .Status.EPSS}}</p>
 {{if .Aliases}}<p>Aliases: {{join .Aliases ", "}}</p>{{end}}
 {{range .CVEStatus}}<a href="{{nvdURL .CVE}}">NVD record {{.CVE}}</a> · {{statusLabel .NVD}}<br>{{end}}

@@ -1,0 +1,328 @@
+# Audit rules
+
+[Dependency Audit documentation](README.md) · [Data formats](findings-schema.md)
+
+## Where findings come from
+
+### What audit does
+
+The report uses the installed package manager's advisory evidence for npm and pnpm. The other
+ecosystem rows describe upcoming parts of the Dependency Audit series.
+
+| Ecosystem | Detection tool | Advisory source | Role of OSV-Scanner | Future OSV API role |
+|---|---|---|---|---|
+| npm | `npm audit` | GitHub Advisory Database through the npm registry | None | Enrich advisories and unresolved fixes |
+| pnpm | `pnpm audit` | GitHub Advisory Database through the npm registry | None | Enrich advisories and unresolved fixes |
+| Python requirements | `pip-audit` | PyPA advisory data published through OSV | None | Enrich advisories and supply severity |
+| Python lockfiles | OSV-Scanner | OSV | Detect vulnerabilities and report fix minimums | Enrich advisories |
+| PHP | `composer audit` | Packagist advisories from GitHub and FriendsOfPHP | None | Enrich advisories and supply fix targets |
+| Yarn and Bun | OSV-Scanner | OSV | Detect vulnerabilities | Enrich advisories |
+
+Each advisory has a [source and identifiers](findings-schema.md#advisories-and-fixes).
+OSV-Scanner reads supported lockfiles. The future OSV API integration adds aliases, affected
+and fixed versions, CVSS and fixing commits to advisories from every tool.
+
+### What we recommend
+
+Check which system supplied the advisories before comparing results with another scanner.
+
+### Why
+
+Tools can use different advisory sources and have different rules for grouping packages and fixes.
+
+## Repository layout
+
+### What audit does
+
+Discovery lists projects by directory and ecosystem, including unsupported and excluded projects.
+It classifies the [layout and ecosystems](findings-schema.md#findings-schema) as empty, single,
+workspace or monorepo. The overview links each project to its details.
+
+### What we recommend
+
+Point audit at the repository root and start with the overview. Set `--ecosystems` for deliberate
+scope exclusions.
+
+### Why
+
+The overview makes mixed-language coverage visible. Discovery errors keep the result incomplete.
+
+## Projects and workspaces
+
+### What audit does
+
+Each lockfile owns one project and its workspace members. Workspace claims come from npm's
+`workspaces` or pnpm's lockfile importers. Nested independently locked projects can be separate.
+A competing Node lockfile or ambiguous membership fails the project. Discovery skips symlinked
+directories, marks relevant symlinked inputs unsupported, and ignores package markers without
+dependency fields and generated directories such as `.next` and `node_modules`.
+[Project fields](findings-schema.md#projects)
+
+### What we recommend
+
+Commit one lockfile per service or workspace root and keep tracked workspace boundaries explicit.
+
+### Why
+
+A shared lockfile lets the package manager audit the workspace together and preserves the member
+associated with each path.
+
+## Projects and lockfiles
+
+### What audit does
+
+A supported project missing its lockfile appears as `no_lockfile`. In an interactive terminal,
+audit can offer generation with verified settings. It shows the command and expected writes and
+requires `y` or `yes` for each project. CI, `--no-input` and nonterminals skip prompts. Failed
+generation advises checking the checkout. [Project status and lockfile](findings-schema.md#projects)
+
+### What we recommend
+
+Use the [lockfile commands](install-tools.md#create-a-lockfile) in a trusted checkout, or approve
+the displayed operation, then review and commit the changes.
+
+### Why
+
+Generation resolves versions available today. A committed lockfile preserves the versions that
+the next audit will examine.
+
+## Production and development
+
+### What audit does
+
+The default `all` and the `dev` scope compare an all-dependencies pass with a production pass
+against the same lockfile. Audit matches the package name, known version and advisory IDs.
+A version installed at both production and development locations is labeled production.
+A production result missing from all, a scope flag contradiction, or a match prevented by
+missing evidence fails coverage. `prod` uses only the production pass. Effective settings that
+could change scope are rejected when audit cannot neutralize them. Counts and the gate follow
+the selected [scope](findings-schema.md#libraries-and-paths).
+
+### What we recommend
+
+Fix production exposures first. Track development-only flaws alongside build and developer tooling.
+
+### Why
+
+Build tools still execute on developer machines and in CI. A missing production pass could
+otherwise mislabel a production issue as development-only.
+
+## One record per version
+
+### What audit does
+
+Audit displays a [record per installed version](findings-schema.md#libraries-and-paths). npm
+reads the versions from the lockfile and attaches advisories by their affected ranges, preserving
+uncertain matches with a limit. pnpm supplies versions per advisory finding. npm's indirect-only
+parent entries contribute paths and can supply a fix target.
+
+### What we recommend
+
+Review each installed version and check the package named in its fix.
+
+### Why
+
+Two installed versions can carry different advisories, and a transitive upgrade may require a
+change to a direct parent.
+
+## Dependency paths
+
+### What audit does
+
+npm paths come from a breadth-first walk through lockfile dependencies with nearest package
+resolution. The walk tracks one shortest candidate per member, first hop and affected install
+location. Lockfile version 1 and missing entries use a fallback path with a limit. pnpm supplies its
+own paths. The report retains the five shortest distinct candidates and the full
+[path candidate count](findings-schema.md#libraries-and-paths).
+
+### What we recommend
+
+Read the first path as a starting point and check whether the fix names a top-level package.
+Use the candidate count to see whether the version occurs through several routes.
+
+### Why
+
+An install path can hide a hoisted package's parent. The displayed chains show how dependency
+edges reach that package.
+
+## Counting advisories
+
+### What audit does
+
+[Counts](findings-schema.md#projects) deduplicate an advisory across installed versions using
+its registry number, or its first ID when no registry number is supplied. Package-version
+records are counted separately. The pinned Next.js example has 67 production advisories
+across six records, with 6 critical, 24 high, 30 moderate and 7 low. The all-dependencies report
+adds four development-only advisories to reach 71 across seven records.
+
+### What we recommend
+
+Compare the distinct totals with the tool metadata and review any count limit.
+
+### Why
+
+An advisory affecting several versions appears in each record. pnpm count discrepancies can
+reflect differences between exposed advisory records and the tool's metadata.
+
+## Fix target and change size
+
+### What audit does
+
+npm supplies a candidate package and version when its fix is exact. A parent fix is compared
+against the installed parent version where it can be established. pnpm takes the highest exact
+`>=X` lower bound and lists advisories without one as [unresolved](findings-schema.md#advisories-and-fixes).
+Downgrades, same-version targets, prerelease targets and unavailable versions have unknown
+change size. A minor change below 1.0 is reported as major.
+
+In the pnpm example, Next.js 13.4.19 and 15.0.4 have candidate 15.5.29 (major and minor).
+PostCSS 8.4.14 and 8.4.31 have candidate 8.5.23 (minor). sharp 0.33.5 has candidate 0.35.5
+(major), and zod 3.21.4 has candidate 4.6.6 (major).
+
+### What we recommend
+
+Batch compatible patch and minor changes after review. Check major and pre-1.0 breaking
+changes individually, and inspect every unresolved advisory.
+
+### Why
+
+A candidate reflects the exact fix evidence the tool gave. Change size and unresolved items
+help teams plan and test the upgrade.
+
+## Severity
+
+### What audit does
+
+The [severity](findings-schema.md#advisories-and-fixes) is the tool's label. npm can supply CVSS
+and CWE. pnpm supplies CWE when present. Future enrichment adds CVSS ordering and more sources.
+
+### What we recommend
+
+Use severity to prioritize review and inspect the advisory details before acting.
+
+### Why
+
+Severity helps order work. Each tool supplies a different amount of advisory context.
+
+## Timeouts and cancellation
+
+### What audit does
+
+Each command has a positive `--timeout`, defaulting to five minutes. A timed-out project is
+[failed](findings-schema.md#projects) and the audit continues. An interrupted run stops the tool,
+marks remaining included projects canceled and writes the result with incomplete coverage.
+
+### What we recommend
+
+Increase the timeout for a slow registry and resolve failures before relying on the coverage.
+
+### Why
+
+A canceled or timed-out run has incomplete evidence even when it could write a report.
+
+## Failures and exit codes
+
+### What audit does
+
+Exit 3 means incomplete coverage or an operational error. Exit 2 signals invalid arguments.
+Exit 1 means an advisory met the configured [threshold](findings-schema.md#findings-schema).
+Exit 0 indicates that coverage is complete for the eligible projects and no gate was met.
+The gate accepts `critical`, `high`, `moderate`, `low` or `info` and includes equal or higher
+severity. An unknown severity meets every threshold. Excluded projects do not participate, and
+at least one included project must be audited.
+
+### What we recommend
+
+Use `--fail-on high` in CI and add `--scope prod` for a production-only gate. Investigate exit 3
+first. Check the summary and stderr to see which advisories met the threshold.
+
+### Why
+
+Incomplete coverage takes priority over a threshold hit, and unrated advisories still receive
+review when a gate is configured.
+
+## Tool versions
+
+### What audit does
+
+Preflight checks the installed [tool version](findings-schema.md#projects) and required audit
+flags. A version outside the captured set can proceed with an untested limit if its required
+flags and configuration are supported. Invalid JSON, error envelopes and abnormal exits fail
+coverage.
+
+### What we recommend
+
+Use a [tested version](install-tools.md#nodejs-npm-and-pnpm) and address installation or
+configuration hints before treating an audit result as complete.
+
+### Why
+
+Package managers can change report formats and scope flags between versions.
+
+## Pinned package manager
+
+### What audit does
+
+Audit uses the locally available Corepack pin and records the effective version and
+[pin](findings-schema.md#projects). It disables Corepack downloads and project environment-file
+loading, and prevents pnpm from downloading a different manager. If the pin conflicts with
+the lockfile or a pinned pnpm version is unavailable, the project fails. npm may report a
+different installed version with a limit.
+
+### What we recommend
+
+Keep `packageManager` aligned with the lockfile. Provision the requested pnpm using
+`corepack install` in a trusted project. [Pin setup](install-tools.md#package-manager-pins)
+
+### Why
+
+The pin can affect how the lockfile is read and which report fields the tool emits.
+
+## What audit never does
+
+### What audit does
+
+Audit issues only version, help and the two allowed audit forms per tool. The sole
+target-writing operation is the explicitly approved lockfile command recorded in the
+[run manifest](findings-schema.md#run-manifest-schema). Tool output is treated as data.
+Audit itself makes no network requests, and the package managers contact their registries.
+
+### What we recommend
+
+Install or update tools yourself. Apply dependency changes through your reviewed workflow.
+
+### Why
+
+A report should preserve evidence and leave upgrade decisions under your control.
+
+## Run folders
+
+### What audit does
+
+Audit stores findings, HTML, Markdown, and a [manifest and raw evidence](findings-schema.md#run-manifest-schema).
+Replay validates paths and content digests before rebuilding. A report can be redrawn from
+findings alone. Raw files retain exact bytes and can contain private paths or registry data.
+
+### What we recommend
+
+Keep the run folder as the CI artifact and use `audit report` to redraw reports. Review raw
+files before sharing them.
+
+### Why
+
+The complete folder supports independent verification after the target and tools are gone.
+
+## Limits
+
+### What audit does
+
+The report shows [run limits](findings-schema.md#findings-schema), including unsupported
+ecosystems, incomplete discovery, unknown historical versions and missing evidence. The
+dependency audit does not assess source-code reachability.
+
+### What we recommend
+
+Read coverage and limits before treating an empty report as evidence about the project.
+
+### Why
+
+The advisory result covers the dependencies and tool data available to that run.

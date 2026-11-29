@@ -1,0 +1,108 @@
+package report
+
+import (
+	"crypto/sha256"
+	_ "embed"
+	"encoding/base64"
+	"html/template"
+	"io"
+	"slices"
+	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+//go:embed report.html
+var htmlSource string
+
+//go:embed report-sort.js
+var script string
+
+const rulesURL = "https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md"
+
+var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
+	"join":     strings.Join,
+	"url":      model.AdvisoryURL,
+	"severity": librarySeverity,
+	"rank":     model.SeverityRank,
+	"fixes":    fixCount,
+	"clean":    model.CleanText,
+}).Parse(htmlSource))
+
+type overview struct {
+	model.Findings
+	ProdAdvisories, DevAdvisories int
+	Counts                        model.Counts
+	Prod, Dev, Fixable, Unfixable int
+	ToolVersions                  []string
+}
+
+func summarize(f model.Findings) overview {
+	v := overview{Findings: f}
+	versions := map[string]bool{}
+	for _, p := range f.Projects {
+		if p.Tool.Version != "" {
+			versions[p.Tool.Name+" "+p.Tool.Version] = true
+		}
+		v.Counts.Critical += p.Counts.Critical
+		v.Counts.High += p.Counts.High
+		v.Counts.Moderate += p.Counts.Moderate
+		v.Counts.Low += p.Counts.Low
+		v.Counts.Info += p.Counts.Info
+		v.Counts.Unknown += p.Counts.Unknown
+		v.Counts.Libraries += p.Counts.Libraries
+		var production, development []model.Library
+		for _, library := range p.Libraries {
+			if library.Scope == "prod" {
+				v.Prod++
+				production = append(production, library)
+			} else {
+				v.Dev++
+				development = append(development, library)
+			}
+			if library.Fix.Available {
+				v.Fixable++
+			} else {
+				v.Unfixable++
+			}
+		}
+		v.ProdAdvisories += model.Count(production).Advisories()
+		v.DevAdvisories += model.Count(development).Advisories()
+	}
+	for version := range versions {
+		v.ToolVersions = append(v.ToolVersions, version)
+	}
+	slices.Sort(v.ToolVersions)
+	return v
+}
+
+func librarySeverity(l model.Library) string {
+	result, rank := "", 0
+	for _, ad := range l.Advisories {
+		n := model.SeverityRank(ad.Severity)
+		if n > rank {
+			result, rank = ad.Severity, n
+		}
+	}
+	return result
+}
+
+func fixCount(libraries []model.Library) int {
+	count := 0
+	for _, l := range libraries {
+		if l.Fix.Available {
+			count++
+		}
+	}
+	return count
+}
+
+// WriteHTML renders the standalone report with a hash-pinned local script.
+func WriteHTML(w io.Writer, f model.Findings) error {
+	hash := sha256.Sum256([]byte(script))
+	return htmlReport.Execute(w, struct {
+		overview
+		Rules, ScriptHash string
+		Script            template.JS
+	}{summarize(f), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), template.JS(script)})
+}

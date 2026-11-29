@@ -1,0 +1,58 @@
+# How audit works
+
+[Dependency Audit documentation](README.md) · [Architecture](../../.zazz/architecture/sca-design.md)
+
+## Capability
+
+Audit reports known vulnerabilities in dependency versions recorded by npm or pnpm. It reads
+tool evidence, labels scope and records possible fix targets. Source-code reachability and
+dependency upgrades belong to other workflows. [Audit limits](rules.md#limits)
+
+## Pipeline
+
+The command discovers projects, checks their package managers, captures the requested audit
+passes and lockfiles, normalizes the advisory evidence, and renders a report and CI summary.
+Once a run has been saved, normalization and rendering can be repeated independently.
+[Run folder rules](rules.md#run-folders)
+
+## Repository discovery
+
+A single application, a workspace and a monorepo use the same inventory. A workspace shares
+one lockfile, and its members appear in paths and in the project section. A monorepo can
+contain both audited and unsupported projects. [Repository layout](rules.md#repository-layout)
+
+## Tools and advisory data
+
+npm and pnpm query npm registry advisory data. The series uses native tools where available and
+plans OSV-Scanner for ecosystems whose lockfiles need it. The source table lists how detection and
+future OSV enrichment differ by ecosystem. [Advisory sources and OSV](rules.md#where-findings-come-from)
+
+## What leaves the machine
+
+During a live audit the invoked manager sends dependency information to its configured registry.
+Audit itself makes no network requests. A manually approved lockfile operation can also resolve
+dependencies using the configured registries. Saved evidence can contain private registry names,
+paths or other sensitive data. Review it before sharing. [Tool boundaries](rules.md#what-audit-never-does)
+
+## Files in a run
+
+`findings.json` holds project status, normalized advisories, scope and fixes. `report.html` is a
+standalone report and `summary.md` is a compact overview for CI. The `raw/` directory holds
+the original tool stdout and lockfile bytes with the replay manifest. [Run folder rules](rules.md#run-folders)
+
+## Commands
+
+- `audit tools` checks the default local package managers.
+- `audit run` discovers a target and runs the package managers.
+- `audit ingest` uses a saved run or supplied audit JSON and lockfiles.
+- `audit report` regenerates HTML and Markdown from saved findings.
+
+[Usage and flags](README.md#first-steps)
+
+## Local use, CI and Zazzles Agent
+
+Locally, open the HTML report and start with coverage and scope. In CI, record the Markdown
+summary and configure a gate on the selected scope. Exit 0 indicates an eligible completed audit
+without a threshold hit. Exit 1 means a threshold was met, exit 2 indicates invalid arguments,
+and exit 3 means incomplete coverage or an operational failure. Zazzles Agent can consume the
+versioned findings to plan remediation. [Exit-code rules](rules.md#failures-and-exit-codes)

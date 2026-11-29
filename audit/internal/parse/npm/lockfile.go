@@ -1,0 +1,168 @@
+package npm
+
+import (
+	"encoding/json"
+	"errors"
+	"maps"
+	"path"
+	"slices"
+	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+type lockfile struct {
+	Version  int                      `json:"lockfileVersion"`
+	Packages map[string]*packageEntry `json:"packages"`
+}
+
+type packageEntry struct {
+	Name         string            `json:"name"`
+	Version      string            `json:"version"`
+	Dev          bool              `json:"dev"`
+	Link         bool              `json:"link"`
+	Resolved     string            `json:"resolved"`
+	Dependencies map[string]string `json:"dependencies"`
+	Development  map[string]string `json:"devDependencies"`
+	Optional     map[string]string `json:"optionalDependencies"`
+	Peer         map[string]string `json:"peerDependencies"`
+}
+
+func readLockfile(data []byte) (lockfile, error) {
+	var lock lockfile
+	if json.Unmarshal(data, &lock) != nil || lock.Version < 1 || lock.Version > 3 ||
+		lock.Version > 1 && (lock.Packages == nil || lock.Packages[""] == nil) {
+		return lock, errors.New("unrecognized npm lockfile")
+	}
+	if lock.Version == 1 {
+		lock.Packages = nil
+	}
+	return lock, nil
+}
+
+type route struct {
+	workspace string
+	locations []string
+	names     []string
+}
+
+func findPaths(lock lockfile, members []string, affected map[string]bool, production bool) (map[string][]route, int) {
+	paths := make(map[string][]route)
+	missing := 0
+	for _, member := range members {
+		root := member
+		if root == "." {
+			root = ""
+		}
+		entry := lock.Packages[root]
+		if entry == nil {
+			missing++
+			continue
+		}
+		for _, name := range dependencyNames(entry, !production) {
+			loc := resolve(lock, root, name)
+			if loc == "" {
+				missing++
+				continue
+			}
+			if production && lock.Packages[loc].Dev {
+				continue
+			}
+			queue := []route{{member, []string{loc}, []string{name}}}
+			seen := map[string]bool{root: true, loc: true}
+			for i := 0; i < len(queue); i++ {
+				current := queue[i]
+				last := current.locations[len(current.locations)-1]
+				if affected[last] {
+					paths[last] = append(paths[last], current)
+				}
+				for _, dep := range dependencyNames(lock.Packages[last], false) {
+					next := resolve(lock, last, dep)
+					if next == "" {
+						missing++
+						continue
+					}
+					if production && lock.Packages[next].Dev {
+						continue
+					}
+					if !seen[next] {
+						seen[next] = true
+						queue = append(queue, route{member, append(slices.Clone(current.locations), next),
+							append(slices.Clone(current.names), dep)})
+					}
+				}
+			}
+		}
+	}
+	return paths, missing
+}
+
+func dependencyNames(entry *packageEntry, includeDev bool) []string {
+	names := make(map[string]string)
+	maps.Copy(names, entry.Dependencies)
+	maps.Copy(names, entry.Optional)
+	maps.Copy(names, entry.Peer)
+	if includeDev {
+		maps.Copy(names, entry.Development)
+	}
+	return slices.Sorted(maps.Keys(names))
+}
+
+func resolve(lock lockfile, from, name string) string {
+	if name == "" || strings.HasPrefix(name, ".") || path.IsAbs(name) || path.Clean(name) != name {
+		return ""
+	}
+	for {
+		location := path.Join(from, "node_modules", name)
+		if path.Base(from) != "node_modules" {
+			if entry := lock.Packages[location]; entry != nil {
+				if !entry.Link {
+					return location
+				}
+				if linked := lock.Packages[entry.Resolved]; linked != nil && !linked.Link &&
+					!path.IsAbs(entry.Resolved) && path.Clean(entry.Resolved) == entry.Resolved &&
+					entry.Resolved != ".." && !strings.HasPrefix(entry.Resolved, "../") {
+					return entry.Resolved
+				}
+				return ""
+			}
+		}
+		if from == "" || from == "." {
+			return ""
+		}
+		from = path.Dir(from)
+	}
+}
+
+func (r route) display() model.Path {
+	chain := make([]string, len(r.names))
+	for i, name := range r.names {
+		chain[i] = model.CleanText(name)
+	}
+	return model.Path{Workspace: r.workspace, Chain: chain}
+}
+
+func parentVersion(lock lockfile, routes []route, parent string) string {
+	if len(routes) == 0 {
+		return ""
+	}
+	version := ""
+	for _, r := range routes {
+		candidate := ""
+		for i, name := range r.names {
+			if name != parent {
+				continue
+			}
+			entry := lock.Packages[r.locations[i]]
+			if entry == nil || entry.Version == "" || candidate != "" && candidate != entry.Version {
+				return ""
+			}
+			candidate = entry.Version
+		}
+		if candidate == "" || version != "" && candidate != version {
+			return ""
+		}
+		version = candidate
+	}
+	return version
+}

@@ -15,6 +15,7 @@ tools not installed here; advisory enrichment is separate because it adds the ne
 **Integration branch:** `stage`
 **Merge policy:** PR review required — agents commit/push feature branches only
 **Drafted:** 2026-11-28
+**Implementation:** Available on `audit-01-node`; integration requires draft PR review.
 **Shared run log:** `.zazz/ephemeral/dependency-audit-run-log.md` (section `01 npm and pnpm`)
 **Execution tracking:** local run log only
 **Implementation coordination:** Lead Agent, with Sonnet Contributor Agents allowed for the phases in §5
@@ -94,6 +95,10 @@ and testing to `audit/` as written for `scan/`, and record that reading in the r
 - [Contributor guide](../../../docs/contributing.md) — build, test, vet and format commands.
 - [Sample reference policy](../../../docs/samples/reference-policy.md) — samples are read-only; run
   audits on copies.
+- For this specification, resolve `nodejs-goof` under `<DEV_ROOT>/vulnerable/` and
+  `vuln-nextjs` under `<DEV_ROOT>/zazzcode/`. Use the pinned revisions and audit copies.
+  `<DEV_ROOT>/vulnerable/NodeGoat` and `<DEV_ROOT>/vulnerable/vulnerable-node` are
+  available for optional smoke checks on copies.
 
 ---
 
@@ -1652,3 +1657,16 @@ Generated output omits machine paths, and raw evidence retains its original byte
 D-11 retains interactive lockfile generation with explicit approval and an explained write
 footprint. The setup guide covers supported tool installation, version checks, lockfile
 creation and running the audit.
+
+### 2026-11-29 — Local sample locations
+
+**Source.** Deliverable Owner steering.
+
+**Changed Sections.** §1.f.
+
+**Rationale.** The owner moved Node.js samples into the vulnerable samples directory.
+
+**Summary.** Use the updated sample locations relative to the development root. NodeGoat and vulnerable-node are
+available for optional smoke checks.
+
+**Verification Impact.** AC12 retains the pinned Goof and Next.js revisions and runs on copies.

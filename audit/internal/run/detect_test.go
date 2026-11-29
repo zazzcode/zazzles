@@ -1,0 +1,93 @@
+package run
+
+import (
+	"flag"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// The CLI package owns the golden files. Accept its flag in the module-wide test command.
+var _ = flag.Bool("update", false, "regenerate audit golden outputs")
+
+func TestDetectProjects(t *testing.T) {
+	root := t.TempDir()
+	files := map[string]string{
+		"web/pnpm-lock.yaml":               "lockfileVersion: 9\nimporters:\n  .: {}\n  'targets/client': {}\npackages:\n",
+		"web/pnpm-workspace.yaml":          "packages:\n  - targets/*\n",
+		"web/package.json":                 `{"name":"web"}`,
+		"web/targets/client/package.json":  `{"dependencies":{"web-only":"1.0.0"}}`,
+		"web/targets/client/tsconfig.json": "{}",
+		"web/.next/package.json":           `{"type":"commonjs"}`,
+		"svc/package.json":                 `{"name":"svc","workspaces":{"packages":["apps/**","!apps/excluded"]}}`,
+		"svc/package-lock.json":            "{}",
+		"svc/apps/a/package.json":          `{"dependencies":{"abc":"1.0.0"}}`,
+		"svc/apps/excluded/package.json":   `{"dependencies":{"abc":"1.0.0"}}`,
+		"svc/standalone/package-lock.json": "{}",
+		"svc/composer.json":                "{}",
+		"npm-array/package.json":           `{"workspaces":["p/*"]}`,
+		"npm-array/package-lock.json":      "{}",
+		"npm-array/p/lib/package.json":     `{"dependencies":{"abc":"1.0.0"}}`,
+		"marker/package.json":              `{"type":"commonjs"}`,
+		"yarn/yarn.lock":                   "",
+		"bun/bun.lock":                     "",
+		"ambiguous/package-lock.json":      "{}",
+		"ambiguous/pnpm-lock.yaml":         "",
+		"bad/pnpm-lock.yaml":               "importers: bad\n",
+		"bad/pnpm-workspace.yaml":          "packages:\n  - p/*\n",
+	}
+	for _, name := range skippedDirs {
+		files[filepath.ToSlash(filepath.Join("ignored", name, "package-lock.json"))] = "{}"
+	}
+	for name, data := range files {
+		file := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(data), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(filepath.Join(root, "svc"), filepath.Join(root, "link")); err != nil {
+		t.Fatal(err)
+	}
+	d := Detect(root, "")
+	keys := []string{}
+	for _, p := range d.Projects {
+		keys = append(keys, p.Dir+":"+p.Ecosystem+":"+p.Status)
+		switch {
+		case p.Dir == "web":
+			if p.Language != "TypeScript" || !slices.Equal(p.Workspaces, []string{".", "targets/client"}) {
+				t.Errorf("workspace: %+v", p)
+			}
+		case p.Dir == "svc" && p.Ecosystem == "npm":
+			if !slices.Equal(p.Workspaces, []string{".", "apps", "apps/a"}) {
+				t.Errorf("workspaces: %v", p.Workspaces)
+			}
+		case p.Dir == "ambiguous":
+			if !strings.Contains(p.Reason, "competing Node lockfiles") {
+				t.Error(p.Reason)
+			}
+		}
+	}
+	want := []string{"ambiguous:npm:failed", "bad:pnpm:failed", "bun:bun:unsupported", "npm-array:npm:",
+		"svc:npm:", "svc:php:unsupported", "svc/apps/excluded:npm:no_lockfile", "svc/standalone:npm:", "web:pnpm:", "yarn:yarn:unsupported"}
+	if !slices.Equal(keys, want) || d.Partial || len(d.Limits) != 1 || !strings.Contains(d.Limits[0], "skipped 12") {
+		t.Fatalf("projects=%v partial=%v limits=%v", keys, d.Partial, d.Limits)
+	}
+}
+
+func TestInstallHints(t *testing.T) {
+	for _, tc := range []struct{ tool, goos, want string }{
+		{"npm", "darwin", "brew install node"}, {"npm", "linux", "distribution's nodejs package"},
+		{"npm", "windows", "nodejs.org"}, {"pnpm", "darwin", "corepack enable pnpm"},
+		{"pnpm", "linux", "corepack enable pnpm"}, {"pnpm", "windows", "npm install -g pnpm"},
+	} {
+		hint := InstallHint(tc.tool, tc.goos)
+		if !strings.Contains(hint, tc.want) || !strings.HasSuffix(hint, installGuide) || strings.Contains(hint, "|") {
+			t.Errorf("%s/%s: %s", tc.tool, tc.goos, hint)
+		}
+	}
+}

@@ -1,0 +1,168 @@
+package run
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"slices"
+	"strings"
+	"time"
+)
+
+const installGuide = "docs/audit/install-tools.md"
+
+var versionLine = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][a-zA-Z0-9.-]+)?$`)
+var exactPin = regexp.MustCompile(`^(npm|pnpm)@([0-9]+\.[0-9]+\.[0-9]+(?:-[a-zA-Z0-9.-]+)?)(?:\+sha(?:224|256|384|512)\.[a-fA-F0-9]+)?$`)
+
+// CheckedTool is the result of tool preflight and carries invocation settings internally.
+type CheckedTool struct {
+	Path       string
+	Version    string
+	Tested     bool
+	HasFlags   bool
+	Reason     string
+	Diagnostic []byte
+
+	name, dir string
+	env       []string
+	timeout   time.Duration
+	generate  bool
+}
+
+// CanGenerate reports whether manual consent can be offered for this configuration.
+func (t CheckedTool) CanGenerate() bool { return t.Reason == "" && t.generate }
+
+// Supports reports whether the tool may run an audit.
+func (t CheckedTool) Supports() bool { return t.Reason == "" && t.HasFlags }
+
+// CheckTool validates configuration and checks version and help in dir.
+func CheckTool(ctx context.Context, name, target, dir, pin string, timeout time.Duration) CheckedTool {
+	tool := CheckedTool{name: name, dir: dir, timeout: timeout}
+	if name != "npm" && name != "pnpm" {
+		tool.Reason = "unsupported audit tool"
+		return tool
+	}
+	toolPath, searchPath := trustedTool(name, target)
+	if toolPath == "" {
+		tool.Reason = name + " was not found on a trusted absolute PATH; " + InstallHint(name, runtime.GOOS)
+		return tool
+	}
+	tool.Path = toolPath
+	expected := ""
+	if pin != "" {
+		match := exactPin.FindStringSubmatch(pin)
+		if match == nil || match[1] != name {
+			tool.Reason = "unsupported packageManager pin"
+			return tool
+		}
+		expected = match[2]
+	}
+	env, gen, reason := validatedConfig(name, dir, target, searchPath)
+	if reason != "" {
+		tool.Reason = reason
+		return tool
+	}
+	tool.env = env
+	tool.generate = gen
+	result := tool.invoke(ctx, []string{"--version"})
+	version := strings.TrimSpace(string(result.Stdout))
+	if result.Exit != 0 || !versionLine.MatchString(version) || name == "pnpm" && expected != "" && version != expected {
+		tool.Diagnostic = result.Stderr
+		switch {
+		case result.Reason != "":
+			tool.Reason = result.Reason
+		case name == "pnpm" && expected != "":
+			tool.Reason = "packageManager pins pnpm@" + expected + ", which is not installed; run corepack install in the project; see " + installGuide
+		default:
+			tool.Reason = name + " version check failed; " + InstallHint(name, runtime.GOOS)
+		}
+		return tool
+	}
+	tool.Version = version
+	tool.Tested = name == "npm" && version == "12.2.0" || name == "pnpm" && (version == "11.25.0" || version == "12.23.0")
+	result = tool.invoke(ctx, []string{"audit", "--help"})
+	tool.Diagnostic = result.Stderr
+	if result.Reason != "" {
+		tool.Reason = result.Reason
+		return tool
+	}
+	help := string(result.Stdout)
+	tool.HasFlags = result.Exit == 0 && hasFlag(help, "--json") &&
+		(name == "npm" && hasFlag(help, "--include") && hasFlag(help, "--omit") || name == "pnpm" && hasFlag(help, "--prod"))
+	if !tool.HasFlags {
+		tool.Reason = name + " audit flag support is unverified; " + InstallHint(name, runtime.GOOS)
+	}
+	tool.generate = tool.generate && tool.Tested
+	return tool
+}
+
+func hasFlag(help, flag string) bool {
+	return slices.Contains(strings.FieldsFunc(help, func(r rune) bool {
+		return !strings.ContainsRune("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-", r)
+	}), flag)
+}
+
+func trustedTool(name, target string) (string, string) {
+	var entries []string
+	var executable string
+	for _, entry := range filepath.SplitList(os.Getenv("PATH")) {
+		if !filepath.IsAbs(entry) {
+			continue
+		}
+		dir, err := filepath.EvalSymlinks(entry)
+		if err != nil || target != "" && within(target, dir) {
+			continue
+		}
+		stat, err := os.Stat(dir)
+		if err != nil || !stat.IsDir() || stat.Mode().Perm()&0022 != 0 {
+			continue
+		}
+		entries = append(entries, dir)
+		if executable != "" {
+			continue
+		}
+		candidate := filepath.Join(dir, name)
+		resolved, err := filepath.EvalSymlinks(candidate)
+		if err != nil || target != "" && within(target, resolved) {
+			continue
+		}
+		stat, err = os.Stat(resolved)
+		if err == nil && stat.Mode().IsRegular() && stat.Mode().Perm()&0111 != 0 && stat.Mode().Perm()&0022 == 0 {
+			// Keep the invocation name for Corepack shims.
+			executable = candidate
+		}
+	}
+	return executable, strings.Join(entries, string(os.PathListSeparator))
+}
+
+func within(parent, child string) bool {
+	relative, err := filepath.Rel(parent, child)
+	return err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(os.PathSeparator))
+}
+
+// InstallHint names a manual installation step for this platform.
+func InstallHint(tool, goos string) string {
+	hint := "install Node.js from nodejs.org"
+	if tool == "npm" {
+		switch goos {
+		case "darwin":
+			hint = "brew install node"
+		case "linux":
+			hint = "install your distribution's nodejs package"
+		}
+	}
+	if tool == "pnpm" {
+		hint = "npm install -g pnpm"
+		if goos == "linux" || goos == "darwin" {
+			hint = "corepack enable pnpm"
+		}
+	}
+	return hint + "; see " + installGuide
+}
+
+// LockfileHint gives the manual generation command for a trusted checkout.
+func LockfileHint(tool string) string {
+	return "in a trusted checkout run " + tool + " " + strings.Join(generationArgs(tool), " ") + "; see " + installGuide
+}

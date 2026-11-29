@@ -1,0 +1,302 @@
+// Package run discovers targets and invokes the supported package managers.
+package run
+
+import (
+	"encoding/json"
+	"io/fs"
+	"os"
+	"path"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+var skippedDirs = []string{"node_modules", ".git", ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache", "dist", "build", "out", "coverage"}
+
+var knownEcosystems = []string{"npm", "pnpm", "yarn", "bun", "python", "php", "go", "rust", "ruby", "jvm", "dotnet"}
+
+// EcosystemKnown reports whether the repository walker recognizes the ecosystem.
+func EcosystemKnown(s string) bool { return slices.Contains(knownEcosystems, s) }
+
+// LockName returns the lockfile name for a supported audit tool.
+func LockName(tool string) string {
+	switch tool {
+	case "npm":
+		return "package-lock.json"
+	case "pnpm":
+		return "pnpm-lock.yaml"
+	default:
+		return ""
+	}
+}
+
+// Discovery contains the project inventory and any incomplete coverage from the walk.
+type Discovery struct {
+	Projects []model.Project
+	Limits   []string
+	Partial  bool
+}
+
+type directory struct {
+	relative string
+	files    map[string]fs.DirEntry
+	manifest manifest
+	badJSON  bool
+}
+
+type manifest struct {
+	Name       string          `json:"name"`
+	Pin        string          `json:"packageManager"`
+	Workspaces json.RawMessage `json:"workspaces"`
+	Deps       json.RawMessage `json:"dependencies"`
+	Dev        json.RawMessage `json:"devDependencies"`
+	Optional   json.RawMessage `json:"optionalDependencies"`
+	Peer       json.RawMessage `json:"peerDependencies"`
+}
+
+func (m manifest) hasDeps() bool {
+	return m.Deps != nil || m.Dev != nil || m.Optional != nil || m.Peer != nil
+}
+
+// Detect walks the target once, excluding the validated destination when it is nested.
+func Detect(root, output string) Discovery {
+	result := Discovery{Projects: []model.Project{}, Limits: []string{}}
+	dirs := map[string]*directory{}
+	var order []string
+	skips := 0
+	err := filepath.WalkDir(root, func(abs string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			result.Partial = true
+			return nil
+		}
+		relative, err := filepath.Rel(root, abs)
+		if err != nil {
+			return err
+		}
+		relative = filepath.ToSlash(relative)
+		if entry.IsDir() {
+			if relative != "." && (abs == output || slices.Contains(skippedDirs, entry.Name())) {
+				skips++
+				return filepath.SkipDir
+			}
+			dirs[relative] = &directory{relative: relative, files: map[string]fs.DirEntry{}}
+			order = append(order, relative)
+			return nil
+		}
+		dir := dirs[path.Dir(relative)]
+		if dir != nil {
+			dir.files[entry.Name()] = entry
+		}
+		return nil
+	})
+	result.Partial = result.Partial || err != nil
+	if result.Partial {
+		result.Limits = append(result.Limits, "repository discovery incomplete: could not read all directories")
+	}
+	if skips > 0 {
+		result.Limits = append(result.Limits, "repository discovery skipped "+strconv.Itoa(skips)+" build, cache, metadata or output directories")
+	}
+	slices.Sort(order)
+	for _, rel := range order {
+		d := dirs[rel]
+		if d.regular("package.json") {
+			data, err := os.ReadFile(filepath.Join(root, rel, "package.json"))
+			d.badJSON = err != nil || json.Unmarshal(data, &d.manifest) != nil || string(data) == "null"
+		}
+	}
+	result.Projects = collect(root, dirs, order)
+	return result
+}
+
+// IsProjectRoot checks a proposed output directory before excluding it from discovery.
+func IsProjectRoot(dir string) bool {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return false
+	}
+	d := directory{relative: ".", files: map[string]fs.DirEntry{}}
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			d.files[entry.Name()] = entry
+		}
+	}
+	if data, err := ReadRegular(filepath.Join(dir, "package.json")); err == nil {
+		d.badJSON = json.Unmarshal(data, &d.manifest) != nil
+	}
+	_, node := detectNode(&d)
+	return node || len(otherProjects(&d)) > 0
+}
+
+func collect(root string, dirs map[string]*directory, order []string) []model.Project {
+	projectList := []model.Project{}
+	owners := make(map[string]int)
+	for _, rel := range order {
+		d := dirs[rel]
+		node, hasNode := detectNode(d)
+		if hasNode {
+			if owner, member := owners[rel]; member {
+				if d.hasNodeLock() {
+					fail(&projectList[owner], "workspace member has its own Node lockfile")
+				}
+			} else {
+				members, valid := workspaceMembers(root, d, order, node.Tool.Name)
+				if !valid && node.Status != "unsupported" {
+					fail(&node, "workspace membership could not be established")
+				}
+				for _, member := range members {
+					if member == "." {
+						continue
+					}
+					full := path.Join(rel, member)
+					if _, claimed := owners[full]; claimed {
+						fail(&node, "workspace member has multiple owners")
+					}
+					owners[full] = len(projectList)
+					if dirs[full] != nil && dirs[full].regular("tsconfig.json") {
+						node.Language = "TypeScript"
+					}
+				}
+				node.Workspaces = members
+				projectList = append(projectList, node)
+			}
+		}
+		projectList = append(projectList, otherProjects(d)...)
+	}
+	slices.SortFunc(projectList, func(a, b model.Project) int {
+		if n := strings.Compare(a.Dir, b.Dir); n != 0 {
+			return n
+		}
+		return strings.Compare(a.Ecosystem, b.Ecosystem)
+	})
+	return projectList
+}
+
+func (d *directory) regular(name string) bool {
+	file := d.files[name]
+	return file != nil && file.Type().IsRegular()
+}
+
+func (d *directory) hasNodeLock() bool {
+	for _, name := range nodeLockNames {
+		if d.files[name] != nil {
+			return true
+		}
+	}
+	return false
+}
+
+var nodeLockNames = []string{"package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock"}
+
+func detectNode(d *directory) (model.Project, bool) {
+	pinsManager, _, _ := strings.Cut(d.manifest.Pin, "@")
+	var locks []string
+	for _, name := range nodeLockNames {
+		if d.files[name] != nil {
+			locks = append(locks, name)
+		}
+	}
+
+	if len(locks) == 0 && !d.manifest.hasDeps() && d.manifest.Workspaces == nil &&
+		d.files["pnpm-workspace.yaml"] == nil && !d.badJSON &&
+		(d.files["package.json"] == nil || d.regular("package.json")) {
+		return model.Project{}, false
+	}
+	manager := pinsManager
+	if manager == "" && d.files["pnpm-workspace.yaml"] != nil {
+		manager = "pnpm"
+	}
+	if manager == "" {
+		manager = "npm"
+	}
+	if len(locks) > 0 {
+		manager = []string{"npm", "pnpm", "yarn", "bun"}[slices.Index(nodeLockNames, locks[0])]
+	}
+	language := "JavaScript"
+	if d.regular("tsconfig.json") {
+		language = "TypeScript"
+	}
+	p := project(d.relative, manager, language)
+	if name := model.CleanText(d.manifest.Name); name != "" {
+		p.Name = name
+	}
+	p.Tool.Pinned = model.CleanText(d.manifest.Pin)
+	switch {
+	case len(locks) > 1:
+		fail(&p, "competing Node lockfiles: "+strings.Join(locks, ", "))
+	case len(locks) == 1 && pinsManager != "" && pinsManager != manager:
+		fail(&p, "packageManager conflicts with "+locks[0])
+	case len(locks) == 1 && !d.regular(locks[0]),
+		d.files["package.json"] != nil && !d.regular("package.json"),
+		d.files["pnpm-workspace.yaml"] != nil && !d.regular("pnpm-workspace.yaml"):
+		p.Status, p.Reason = "unsupported", "symlinked or nonregular project input"
+	case d.badJSON:
+		fail(&p, "package.json is unreadable or malformed")
+	case manager == "yarn" || manager == "bun":
+		p.Status, p.Reason = "unsupported", "Yarn and Bun are supported from specification 06"
+	case LockName(manager) == "":
+		p.Status, p.Reason = "unsupported", "unsupported pinned package manager"
+	case len(locks) == 0:
+		p.Status, p.Reason = "no_lockfile", "missing "+LockName(manager)+"; "+LockfileHint(manager)
+	default:
+		p.Lockfile = &model.File{Path: path.Join(d.relative, locks[0])}
+	}
+	return p, true
+}
+
+func fail(p *model.Project, reason string) {
+	if p.Status != "failed" {
+		p.Status, p.Reason = "failed", reason
+	}
+}
+
+func project(dir, ecosystem, language string) model.Project {
+	var tool model.Tool
+	if LockName(ecosystem) != "" {
+		tool.Name = ecosystem
+	}
+	return model.Project{Dir: dir, Name: dir, Language: language, Ecosystem: ecosystem,
+		Workspaces: []string{"."}, Tool: tool, Inputs: []model.Input{}, Libraries: []model.Library{}}
+}
+
+func otherProjects(d *directory) []model.Project {
+	found := map[string]bool{}
+	for f := range d.files {
+		switch {
+		case f == "pyproject.toml", f == "setup.py", f == "Pipfile", f == "poetry.lock", f == "uv.lock",
+			f == "Pipfile.lock", f == "pdm.lock", f == "pylock.toml", strings.HasPrefix(f, "pylock.") && strings.HasSuffix(f, ".toml"),
+			strings.HasPrefix(f, "requirements") && strings.HasSuffix(f, ".txt"):
+			found["python"] = true
+		case f == "composer.json", f == "composer.lock":
+			found["php"] = true
+		case f == "go.mod":
+			found["go"] = true
+		case f == "Cargo.toml":
+			found["rust"] = true
+		case f == "Gemfile":
+			found["ruby"] = true
+		case f == "pom.xml", f == "build.gradle", f == "build.gradle.kts":
+			found["jvm"] = true
+		case strings.HasSuffix(f, ".csproj"):
+			found["dotnet"] = true
+		}
+	}
+	languages := map[string]string{"python": "Python", "php": "PHP", "go": "Go", "rust": "Rust", "ruby": "Ruby", "jvm": "JVM", "dotnet": ".NET"}
+	var projects []model.Project
+	for ecosystem := range found {
+		p := project(d.relative, ecosystem, languages[ecosystem])
+		p.Status = "unsupported"
+		switch ecosystem {
+		case "python":
+			p.Reason = "Python is supported from specification 03"
+		case "php":
+			p.Reason = "PHP is supported from specification 04"
+		default:
+			p.Reason = "unsupported ecosystem: " + ecosystem
+		}
+		projects = append(projects, p)
+	}
+	return projects
+}

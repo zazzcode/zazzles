@@ -1,0 +1,254 @@
+package cli
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"time"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
+	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
+	"github.com/zazzcode/zazzles/audit/internal/report"
+	"github.com/zazzcode/zazzles/audit/internal/run"
+)
+
+const manifestSchema = "zazzles.audit.run/v1"
+
+type manifest struct {
+	Schema              string       `json:"schema"`
+	AuditVersion        string       `json:"audit_version"`
+	GeneratedAt         string       `json:"generated_at"`
+	Target              string       `json:"target"`
+	TargetRevision      string       `json:"target_revision,omitempty"`
+	Mode                string       `json:"mode"`
+	Scope               string       `json:"scope"`
+	FailOn              string       `json:"fail_on,omitempty"`
+	DiscoveryIncomplete bool         `json:"discovery_incomplete,omitempty"`
+	Layout              string       `json:"layout"`
+	Ecosystems          []string     `json:"ecosystems"`
+	EcosystemFilter     []string     `json:"ecosystem_filter"`
+	Limits              []string     `json:"limits"`
+	Projects            []projectRun `json:"projects"`
+}
+
+type projectRun struct {
+	Project       model.Project `json:"project"`
+	Outcome       string        `json:"outcome"`
+	OutcomeReason string        `json:"outcome_reason,omitempty"`
+	Lock          *model.Input  `json:"lock_evidence,omitempty"`
+	Passes        []passRun     `json:"passes"`
+	Consent       string        `json:"lockfile_consent,omitempty"`
+	Action        string        `json:"lockfile_action,omitempty"`
+}
+
+type passRun struct {
+	Scope  string      `json:"scope"`
+	Exit   int         `json:"exit"`
+	Reason string      `json:"reason,omitempty"`
+	Input  model.Input `json:"input"`
+}
+
+type bundle struct {
+	Manifest manifest
+	Raw      map[string][]byte
+}
+
+func newBundle(target string, options commonFlags, d run.Discovery, now time.Time, mode string) bundle {
+	m := manifest{Schema: manifestSchema, AuditVersion: version, GeneratedAt: now.UTC().Format(time.RFC3339Nano),
+		Target: filepath.Base(target), TargetRevision: targetRevision(target), Mode: mode, Scope: options.scope,
+		FailOn: options.failOn, DiscoveryIncomplete: d.Partial, Ecosystems: []string{}, EcosystemFilter: append([]string{}, options.selected...),
+		Projects: []projectRun{}, Limits: d.Limits}
+	m.Layout = layout(d.Projects)
+	for _, p := range d.Projects {
+		m.Ecosystems = append(m.Ecosystems, p.Ecosystem)
+		if len(options.selected) > 0 && !slices.Contains(options.selected, p.Ecosystem) {
+			p.Status, p.Reason = "excluded", "excluded by --ecosystems"
+		}
+		m.Projects = append(m.Projects, projectRun{Project: p, Passes: []passRun{}})
+	}
+	slices.Sort(m.Ecosystems)
+	m.Ecosystems = slices.Compact(m.Ecosystems)
+	return bundle{Manifest: m, Raw: map[string][]byte{}}
+}
+
+func layout(projects []model.Project) string {
+	switch len(projects) {
+	case 0:
+		return "empty"
+	case 1:
+		if len(projects[0].Workspaces) > 1 {
+			return "workspace"
+		}
+		return "single"
+	default:
+		return "monorepo"
+	}
+}
+
+func (b *bundle) addLock(index int, name string, data []byte) {
+	p := &b.Manifest.Projects[index]
+	p.Lock = b.addRaw(index, name, "lockfile", data)
+	p.Project.Lockfile = &model.File{Path: path.Join(p.Project.Dir, name), SHA256: p.Lock.SHA256}
+}
+
+func (b *bundle) addPass(index int, scope string, result run.Result) {
+	p := &b.Manifest.Projects[index]
+	input := b.addRaw(index, p.Project.Tool.Name+"-"+scope+".json", scope, result.Stdout)
+	p.Passes = append(p.Passes, passRun{Scope: scope, Exit: result.Exit, Reason: result.Reason, Input: *input})
+	p.Project.Inputs = append(p.Project.Inputs, *input)
+}
+
+func (b *bundle) addRaw(index int, name, role string, data []byte) *model.Input {
+	path := evidencePath(index, name)
+	b.Raw[path] = data
+	return &model.Input{Path: path, SHA256: digest(data), Scope: role}
+}
+
+func evidencePath(index int, name string) string {
+	return path.Join("raw", "projects", strconv.Itoa(index+1), name)
+}
+
+func digest(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
+
+func (b *bundle) normalize() model.Findings {
+	m := &b.Manifest
+	f := model.Findings{Schema: model.Schema, AuditVersion: m.AuditVersion, GeneratedAt: m.GeneratedAt, Target: m.Target,
+		TargetRevision: m.TargetRevision, Scope: m.Scope, FailOn: m.FailOn, DiscoveryIncomplete: m.DiscoveryIncomplete,
+		Layout: m.Layout, Ecosystems: m.Ecosystems, Projects: []model.Project{}, Limits: append([]string{}, m.Limits...)}
+	for i := range m.Projects {
+		p := &m.Projects[i]
+		computed := p.Project
+		if computed.Status == "" {
+			libraries, limits, err := b.libraries(*p)
+			for _, limit := range limits {
+				f.Limits = append(f.Limits, computed.Dir+" ("+computed.Ecosystem+"): "+limit)
+			}
+			if err != nil {
+				computed.Status, computed.Reason = "failed", err.Error()
+			} else {
+				computed.Status, computed.Reason = "audited", ""
+				computed.Libraries = libraries
+				computed.Counts = model.Count(libraries)
+			}
+		}
+		f.Projects = append(f.Projects, computed)
+	}
+	return f
+}
+
+func (b *bundle) recordOutcomes(f model.Findings) {
+	for i, p := range f.Projects {
+		b.Manifest.Projects[i].Outcome = p.Status
+		b.Manifest.Projects[i].OutcomeReason = p.Reason
+	}
+}
+
+func (b bundle) libraries(p projectRun) ([]model.Library, []string, error) {
+	var all, prod []model.Library
+	var limits []string
+	for _, pass := range p.Passes {
+		libraries, warnings, err := b.parsePass(p, pass)
+		limits = append(limits, warnings...)
+		if err != nil {
+			return nil, limits, err
+		}
+		if pass.Scope == "all" {
+			all = libraries
+		} else {
+			prod = libraries
+		}
+	}
+	slices.Sort(limits)
+	limits = slices.Compact(limits)
+	libraries, err := model.ScopeLibraries(all, prod, b.Manifest.Scope)
+	return libraries, limits, err
+}
+
+func (b bundle) parsePass(p projectRun, pass passRun) ([]model.Library, []string, error) {
+	if pass.Reason != "" {
+		return nil, nil, errors.New(pass.Reason)
+	}
+	if pass.Exit != 0 && pass.Exit != 1 && pass.Exit != externalExit {
+		return nil, nil, fmt.Errorf("%s %s audit exited with code %d", p.Project.Tool.Name, pass.Scope, pass.Exit)
+	}
+	if p.Lock == nil {
+		return nil, nil, errors.New("lockfile evidence missing")
+	}
+	var libraries []model.Library
+	var limits []string
+	var err error
+	raw := b.Raw[pass.Input.Path]
+	switch p.Project.Tool.Name {
+	case "npm":
+		libraries, limits, err = npm.Read(raw, b.Raw[p.Lock.Path], p.Project.Workspaces, pass.Scope == "prod")
+	case "pnpm":
+		libraries, limits, err = pnpm.Read(raw)
+	default:
+		err = errors.New("unsupported tool evidence")
+	}
+	if err != nil {
+		return nil, limits, err
+	}
+	if pass.Exit == 1 && len(libraries) == 0 {
+		return nil, limits, errors.New("tool exited 1 without valid findings")
+	}
+	return libraries, limits, nil
+}
+
+func (b bundle) publish(out string, findings model.Findings, replace bool) error {
+	return publish(out, managed, replace, func(stage string) error {
+		for p, data := range b.Raw {
+			dest := filepath.Join(stage, p)
+			if err := os.MkdirAll(filepath.Dir(dest), 0755); err != nil {
+				return err
+			}
+			if err := os.WriteFile(dest, data, 0644); err != nil {
+				return err
+			}
+		}
+		if err := os.MkdirAll(filepath.Join(stage, "raw"), 0755); err != nil {
+			return err
+		}
+		if err := writeArtifact(filepath.Join(stage, "raw", "run.json"), func(w io.Writer) error {
+			e := json.NewEncoder(w)
+			e.SetIndent("", "  ")
+			return e.Encode(b.Manifest)
+		}); err != nil {
+			return err
+		}
+		if err := writeArtifact(filepath.Join(stage, "findings.json"), func(w io.Writer) error {
+			return report.WriteFindings(w, findings)
+		}); err != nil {
+			return err
+		}
+		return renderAt(stage, findings)
+	})
+}
+
+func isManifest(data []byte) bool {
+	_, err := readManifest(data)
+	return err == nil
+}
+
+func readManifest(data []byte) (manifest, error) {
+	var m manifest
+	r := json.NewDecoder(bytes.NewReader(data))
+	r.DisallowUnknownFields()
+	if r.Decode(&m) != nil || r.Decode(new(any)) != io.EOF || m.Schema != manifestSchema {
+		return m, errors.New("invalid or unsupported run manifest")
+	}
+	return m, nil
+}

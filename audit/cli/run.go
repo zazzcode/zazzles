@@ -1,0 +1,184 @@
+package cli
+
+import (
+	"bufio"
+	"bytes"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/run"
+)
+
+func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
+	fs := flags("run", stderr)
+	var options commonFlags
+	options.bind(fs, ".")
+	noInput := fs.Bool("no-input", false, "never prompt to generate a lockfile")
+	timeout := fs.Duration("timeout", defaultTimeout, "timeout per package-manager command")
+	if fs.Parse(args) != nil {
+		return exitUsage
+	}
+	if err := options.validate(fs); err != nil {
+		return usage(stderr, err.Error())
+	}
+	if *timeout <= 0 {
+		return usage(stderr, "--timeout must be positive")
+	}
+	target, err := absDir(options.target)
+	if err != nil {
+		return usage(stderr, err.Error())
+	}
+	out, err := destination(options.out, target, "", options.replace)
+	if err != nil {
+		return usage(stderr, err.Error())
+	}
+	d := run.Detect(target, out)
+	b := newBundle(target, options, d, env.Now(), "run")
+	_, ci := os.LookupEnv("CI")
+	canPrompt := !ci && !*noInput && env.IsTerminal != nil && env.IsTerminal()
+	var stdin *bufio.Reader
+	if canPrompt {
+		stdin = bufio.NewReader(env.Stdin)
+	}
+	for i := range b.Manifest.Projects {
+		b.runProject(i, target, env, stdin, stderr, *timeout)
+	}
+	f := b.normalize()
+	b.recordOutcomes(f)
+	if err := b.publish(out, f, options.replace); err != nil {
+		return operational(stderr, err)
+	}
+	return finish(f, out, stdout, stderr)
+}
+
+func scopes(scope string) []string {
+	if scope == "prod" {
+		return []string{"prod"}
+	}
+	return []string{"all", "prod"}
+}
+
+func (b *bundle) runProject(i int, target string, env Env, stdin *bufio.Reader, stderr io.Writer, timeout time.Duration) {
+	p := &b.Manifest.Projects[i]
+	if p.Project.Status == "excluded" {
+		return
+	}
+	if env.Context.Err() != nil {
+		p.Project.Status, p.Project.Reason = "failed", "canceled"
+		return
+	}
+	missing := p.Project.Status == "no_lockfile"
+	if p.Project.Status != "" && (!missing || stdin == nil) {
+		return
+	}
+	name := p.Project.Tool.Name
+	dir := filepath.Join(target, p.Project.Dir)
+	tool := run.CheckTool(env.Context, name, target, dir, p.Project.Tool.Pinned, timeout)
+	if !tool.Supports() {
+		stderr.Write(tool.Diagnostic)
+		if missing && tool.Reason != "canceled" {
+			p.Project.Reason += "; " + tool.Reason
+		} else {
+			p.Project.Status, p.Project.Reason = "failed", tool.Reason
+		}
+		return
+	}
+	p.Project.Tool.Version = tool.Version
+	if !tool.Tested {
+		b.projectLimit(*p, name+" "+tool.Version+" is untested")
+	}
+	if expected, ok := strings.CutPrefix(p.Project.Tool.Pinned, "npm@"); ok &&
+		strings.Split(expected, "+")[0] != tool.Version {
+		b.projectLimit(*p, "npm ran a different version from packageManager")
+	}
+	lock := filepath.Join(dir, run.LockName(name))
+	if missing && !generateLock(p, tool, dir, lock, env, stdin, stderr) {
+		return
+	}
+	lockData, err := run.ReadRegular(lock)
+	if err != nil {
+		p.Project.Status, p.Project.Reason = "failed", "expected lockfile could not be read"
+		return
+	}
+	b.addLock(i, run.LockName(name), lockData)
+	for _, pass := range scopes(b.Manifest.Scope) {
+		if env.Context.Err() != nil {
+			p.Project.Status, p.Project.Reason = "failed", "canceled"
+			return
+		}
+		result := run.Audit(env.Context, tool, pass)
+		stderr.Write(result.Stderr)
+		b.addPass(i, pass, result)
+		current, err := run.ReadRegular(lock)
+		if err != nil || !bytes.Equal(lockData, current) {
+			p.Project.Status, p.Project.Reason = "failed", "lockfile changed during audit"
+			return
+		}
+		if result.Reason == "canceled" {
+			p.Project.Status, p.Project.Reason = "failed", "canceled"
+			return
+		}
+		if result.Reason != "" || !slices.Contains([]int{0, 1}, result.Exit) {
+			return
+		}
+	}
+}
+
+func generateLock(p *projectRun, tool run.CheckedTool, dir, lock string, env Env, stdin *bufio.Reader, stderr io.Writer) bool {
+	if !tool.CanGenerate() {
+		p.Project.Reason += "; automatic generation is unavailable for this project configuration"
+		return false
+	}
+	command := strings.TrimPrefix(strings.SplitN(run.LockfileHint(p.Project.Tool.Name), ";", 2)[0], "in a trusted checkout run ")
+	fmt.Fprintf(stderr, "Project: %s\nExpected lockfile: %s\nCommand: %s\n", model.CleanText(dir), filepath.Base(lock), command)
+	fmt.Fprintln(stderr, "Generation resolves versions available today and may use configured registries and local caches.")
+	if p.Project.Tool.Name == "pnpm" {
+		fmt.Fprintln(stderr, "pnpm may also update package.json.")
+	}
+	fmt.Fprint(stderr, "Generate the lockfile now? [y/N] ")
+	answers := make(chan string, 1)
+	go func() {
+		line, err := stdin.ReadString('\n')
+		if err != nil {
+			answers <- ""
+			return
+		}
+		answers <- strings.ToLower(strings.TrimSpace(line))
+	}()
+	select {
+	case <-env.Context.Done():
+		p.Project.Status, p.Project.Reason = "failed", "canceled"
+		return false
+	case answer := <-answers:
+		if answer != "y" && answer != "yes" {
+			p.Consent = "declined"
+			return false
+		}
+	}
+	p.Consent, p.Action = "approved", command
+	result := run.Generate(env.Context, tool)
+	stderr.Write(result.Stderr)
+	stat, err := os.Lstat(lock)
+	if result.Exit != 0 || err != nil || !stat.Mode().IsRegular() {
+		p.Project.Status, p.Project.Reason = "failed", "lockfile generation failed; inspect the checkout for changes"
+		if result.Reason == "canceled" {
+			p.Project.Reason = "canceled"
+		} else if result.Reason != "" {
+			p.Project.Reason = result.Reason + "; inspect the checkout for changes"
+		}
+		fmt.Fprintln(stderr, "Inspect the checkout for changes after the incomplete lockfile operation.")
+		return false
+	}
+	p.Project.Status, p.Project.Reason = "", ""
+	return true
+}
+
+func (b *bundle) projectLimit(p projectRun, limit string) {
+	b.Manifest.Limits = append(b.Manifest.Limits, p.Project.Dir+" ("+p.Project.Ecosystem+"): "+limit)
+}

@@ -1,0 +1,86 @@
+{
+  "schema": "zazzles.audit.run/v1",
+  "audit_version": "dev",
+  "generated_at": "2026-11-29T12:00:00Z",
+  "target": "vuln-nextjs",
+  "mode": "run",
+  "scope": "all",
+  "layout": "workspace",
+  "ecosystems": [
+    "pnpm"
+  ],
+  "ecosystem_filter": [],
+  "limits": [],
+  "projects": [
+    {
+      "project": {
+        "dir": ".",
+        "name": "zazzles-vuln-lab",
+        "language": "JavaScript",
+        "ecosystem": "pnpm",
+        "workspaces": [
+          ".",
+          "targets/react2shell"
+        ],
+        "tool": {
+          "name": "pnpm",
+          "version": "11.25.0",
+          "pinned": "pnpm@11.25.0"
+        },
+        "status": "",
+        "lockfile": {
+          "path": "pnpm-lock.yaml",
+          "sha256": "bbff30fb2a71fe212de29054924809c4e88908f2040ffa6a7142218626c95a97"
+        },
+        "inputs": [
+          {
+            "path": "raw/projects/1/pnpm-all.json",
+            "sha256": "98713735f463eb570967f39b00d40b1b99ceebdc8b7a8c02c606f306d3046081",
+            "scope": "all"
+          },
+          {
+            "path": "raw/projects/1/pnpm-prod.json",
+            "sha256": "069abaa065e1daca8947012e6f2bba56884b53d5552a49bd547d3594643062a8",
+            "scope": "prod"
+          }
+        ],
+        "counts": {
+          "critical": 0,
+          "high": 0,
+          "moderate": 0,
+          "low": 0,
+          "info": 0,
+          "unknown": 0,
+          "libraries": 0
+        },
+        "libraries": []
+      },
+      "outcome": "audited",
+      "lock_evidence": {
+        "path": "raw/projects/1/pnpm-lock.yaml",
+        "sha256": "bbff30fb2a71fe212de29054924809c4e88908f2040ffa6a7142218626c95a97",
+        "scope": "lockfile"
+      },
+      "passes": [
+        {
+          "scope": "all",
+          "exit": 1,
+          "input": {
+            "path": "raw/projects/1/pnpm-all.json",
+            "sha256": "98713735f463eb570967f39b00d40b1b99ceebdc8b7a8c02c606f306d3046081",
+            "scope": "all"
+          }
+        },
+        {
+          "scope": "prod",
+          "exit": 1,
+          "input": {
+            "path": "raw/projects/1/pnpm-prod.json",
+            "sha256": "069abaa065e1daca8947012e6f2bba56884b53d5552a49bd547d3594643062a8",
+            "scope": "prod"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -65,16 +65,20 @@ func scoreTerms(vector string) []metricLabel {
 	return terms
 }
 
-func hasNamedFunctions(e *model.Enrichment) bool {
-	if e.OSV != nil && len(e.OSV.AffectedSymbols) > 0 {
-		return true
-	}
-	for _, n := range e.NVD {
-		if len(n.AffectedSymbols) > 0 {
-			return true
+func namedFunctions(e *model.Enrichment) []string {
+	var names []string
+	if e.OSV != nil {
+		for _, symbol := range e.OSV.AffectedSymbols {
+			names = append(names, symbol.Name)
 		}
 	}
-	return false
+	for _, record := range e.NVD {
+		for _, symbol := range record.AffectedSymbols {
+			names = append(names, symbol.Name)
+		}
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
 }
 
 type referenceLink struct {

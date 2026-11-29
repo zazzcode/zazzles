@@ -193,7 +193,7 @@ func TestEnrichedCVEDetails(t *testing.T) {
 					Enrichment: &model.Enrichment{
 						CVEStatus: []model.CVESources{{CVE: first, NVD: "fetched"}, {CVE: second, NVD: "skipped"}},
 						OSV:       &model.OSVDetail{References: []model.Reference{{URL: model.NVDURL(first), Type: "ADVISORY"}}},
-						NVD: []model.NVDDetail{{CVE: first, Mechanism: &model.Mechanism{Text: "Explains the issue", SourceField: "descriptions[lang=en].value"},
+						NVD: []model.NVDDetail{{CVE: first, AnalysisStatus: "Deferred", CWE: []string{"CWE-22"}, Mechanism: &model.Mechanism{Text: "Explains the issue", SourceField: "descriptions[lang=en].value"},
 							AffectedSymbols: []model.AffectedSymbol{{Name: "Template.Execute", SourceField: "affected[].affectedData[].programRoutines[].name", Provider: "sample provider"}}}},
 						KEV: []model.KEVEntry{{CVE: first, Listed: true, DateAdded: "2026-10-01", DueDate: "2026-10-21", RansomwareUse: "Known"}},
 					},
@@ -207,7 +207,10 @@ func TestEnrichedCVEDetails(t *testing.T) {
 		t.Fatal(err)
 	}
 	html := output.String()
-	for _, needed := range []string{"Template.Execute", "sample provider", "Known exploited", "2026-10-21",
+	for _, needed := range []string{
+		`<p><strong>Affected functions</strong> <code>Template.Execute</code></p>`,
+		`<details class="source-evidence"><summary><strong>NVD ` + first + `</strong> · Deferred · <a href="https://cwe.mitre.org/data/definitions/22.html">CWE-22</a>`,
+		"sample provider", "Known exploited", "2026-10-21",
 		"NVD record " + second + "</a> · skipped", "No affected functions named by the available sources", "A mechanism without affected symbols"} {
 		if !strings.Contains(html, needed) {
 			t.Errorf("missing %q", needed)
@@ -257,8 +260,8 @@ func TestCompactAdvisoriesAndUpgradeTarget(t *testing.T) {
 	library.Fix = model.Fix{Available: true, Package: "library", Target: "1.2.0", Change: "minor"}
 	doc := htmlOutput(t, f)
 	for _, expected := range []string{
-		"Recommended upgrade</th>", `Upgrade to <code>library 1.2.0</code>`,
-		`<strong>critical</strong> <small class="sub">(pnpm)</small>`,
+		"Recommended upgrade</th>", `<span class="fix-target"><code>library 1.2.0</code></span>`,
+		`<strong class="advisory-severity">critical</strong> <small class="sub">(pnpm)</small>`,
 		"<strong>Affected</strong> <code>&lt;1.2.0</code></p>",
 		`<details class="source-evidence"><summary>OSV evidence · GHSA-example</summary>`,
 		"Ordering score 9.1 · nvd cvss 3.1</p>",
@@ -267,8 +270,8 @@ func TestCompactAdvisoriesAndUpgradeTarget(t *testing.T) {
 			t.Errorf("missing %q", expected)
 		}
 	}
-	if strings.Contains(doc, "pnpm severity:") {
-		t.Fatal("the advisory repeats its tool severity")
+	if strings.Contains(doc, "pnpm severity:") || strings.Contains(doc, "Upgrade to") {
+		t.Fatal("the advisory or upgrade cell contains redundant labels")
 	}
 	library.Fix.Package, library.Fix.Target = "parent", "2.0.0"
 	library.Fix.Unresolved = []string{"GHSA-other"}

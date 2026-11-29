@@ -34,6 +34,7 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .advisory-list>li+li{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
 .library-details .dependency-paths{margin-top:20px}
 .advisory-title{margin:0 0 6px}
+.advisory-severity{text-transform:capitalize}
 .advisory-range{margin:2px 0}
 .source-evidence{margin:8px 0;padding:5px 10px;border-left:2px solid var(--line)}
 .source-evidence>summary{color:var(--green);font-weight:600}
@@ -128,7 +129,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{end -}}
 {{define "fixTarget"}}
 {{with .Fix}}
-{{if .Target}}<span class="fix-target">{{if or .Unresolved (eq .Change "unknown")}}Candidate{{else}}Upgrade to{{end}} <code>{{if .Package}}{{.Package}} {{end}}{{.Target}}</code></span>
+{{if .Target}}<span class="fix-target">{{if or .Unresolved (eq .Change "unknown")}}Candidate {{end}}<code>{{if .Package}}{{.Package}} {{end}}{{.Target}}</code></span>
 {{if ne .Change "unknown"}}<span class="fix-note">{{.Change}}{{if $.ToolFix}} · {{.Source}}{{end}}</span>{{else if $.ToolFix}}<span class="fix-note">{{.Source}}</span>{{end}}
 {{else if .Available}}<span class="fix-note">Fix version unspecified</span>
 {{else}}<span class="fix-note">No exact upgrade target</span>{{end}}
@@ -136,7 +137,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{end}}
 {{end -}}
 {{define "advisory"}}
-<p class="advisory-title"><strong>{{.Severity}}</strong>{{if .Source}} <small class="sub">({{.Source}})</small>{{end}}{{if .Title}} · {{clean .Title}}{{end}} · {{if toolURL .}}<a href="{{toolURL .}}">{{join .IDs ", "}}</a>{{else}}{{join .IDs ", "}}{{end}}</p>
+<p class="advisory-title"><strong class="advisory-severity">{{.Severity}}</strong>{{if .Source}} <small class="sub">({{.Source}})</small>{{end}}{{if .Title}} · {{clean .Title}}{{end}} · {{if toolURL .}}<a href="{{toolURL .}}">{{join .IDs ", "}}</a>{{else}}{{join .IDs ", "}}{{end}}</p>
 {{if .Affected}}<p class="advisory-range"><strong>Affected</strong> <code>{{.Affected}}</code></p>{{end}}
 {{if .Patched}}<p class="advisory-range"><strong>Patched</strong> <code>{{.Patched}}</code></p>{{end}}
 {{if .Enrichment}}{{template "advisoryDetail" .}}{{else}}
@@ -151,6 +152,8 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{with .CVSS}}<p>Tool CVSS {{.Score}} <code>{{.Vector}}</code></p>{{template "terms" .Vector}}{{end}}
 {{if .CWE}}<p>Tool CWE: {{template "cwes" .CWE}}</p>{{end}}
 {{with .Enrichment}}{{$cves := .CVEStatus}}
+{{with namedFunctions .}}<p><strong>Affected functions</strong> {{range $i, $name := .}}{{if $i}}, {{end}}<code>{{$name}}</code>{{end}}</p>
+{{else}}<p>No affected functions named by the available sources</p>{{end}}
 <p>OSV {{statusLabel .Status.OSV}} · NVD {{statusLabel .Status.NVD}} · KEV {{statusLabel .Status.KEV}} · EPSS {{statusLabel .Status.EPSS}}</p>
 {{if .Aliases}}<p>Aliases: {{join .Aliases ", "}}</p>{{end}}
 {{range .CVEStatus}}<a href="{{nvdURL .CVE}}">NVD record {{.CVE}}</a> · {{statusLabel .NVD}}<br>{{end}}
@@ -158,10 +161,10 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{if or .Severity .CWE}}<p>{{.Severity}}{{if .CWE}}{{if .Severity}} · {{end}}{{template "cwes" .CWE}}{{end}}</p>{{end}}
 {{template "mechanism" .Mechanism}}{{template "symbols" .AffectedSymbols}}{{template "cvss" .CVSS}}{{template "references" (referenceView .References $cves)}}
 </details>{{end}}
-{{range .NVD}}<p><strong>NVD {{.CVE}}</strong> · {{.AnalysisStatus}}{{if .CWE}} · {{template "cwes" .CWE}}{{end}}</p>
+{{range .NVD}}<details class="source-evidence"><summary><strong>NVD {{.CVE}}</strong>{{if .AnalysisStatus}} · {{.AnalysisStatus}}{{end}}{{if .CWE}} · {{template "cwes" .CWE}}{{end}}</summary>
 {{template "mechanism" .Mechanism}}{{template "symbols" .AffectedSymbols}}{{template "cvss" .CVSS}}{{template "references" (referenceView .References $cves)}}
-{{with .FixedRelease}}<p>Fixed release: {{.Version}} · {{.SourceField}}</p>{{end}}{{end}}
-{{if not (hasNamedFunctions .)}}<p>No affected functions named by the available sources</p>{{end}}
+{{with .FixedRelease}}<p>Fixed release: {{.Version}} · {{.SourceField}}</p>{{end}}
+</details>{{end}}
 {{range .KEV}}{{if .Listed}}<p><strong>Known exploited</strong> · {{.CVE}} · Added {{.DateAdded}} · Due {{.DueDate}} · Ransomware use: {{.RansomwareUse}}</p><p>{{.RequiredAction}}</p>{{end}}{{end}}
 {{range .EPSS}}<p>EPSS {{.CVE}} · {{percent .Score}} probability · {{percent .Percentile}} percentile · {{.Date}}</p>{{end}}
 {{range $source, $reason := .Status.Reasons}}<p>{{$source}}: {{$reason}}</p>{{end}}

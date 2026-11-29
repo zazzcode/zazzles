@@ -15,15 +15,16 @@ to see projects, dependency scopes, affected versions, advisory evidence, and av
 ./bin/audit run --target "$TARGET" --out ./audit-results
 ```
 
-Open `audit-results/report.html`. Start with the repository overview, then click a finding row
-or activate its advisory control with the keyboard to open advisories and dependency paths
-across the full table width. Open an advisory’s OSV evidence to read its source description and
-references. The Recommended upgrade column summarizes the fix evidence for each installed
-library version and flags unresolved advisories. Each production or development and test table starts with its
-highest-severity findings. The default `--scope all`
-includes both sections. An advisory affecting both scopes counts once in each scope and once in
-the project total. Use `--scope prod` for production only or `--scope dev` for development
-only. In a mixed-language repository, `--ecosystems npm,pnpm` marks other projects as excluded.
+Open `audit-results/report.html`. Click a finding row or activate its advisory control with the
+keyboard to open advisories and paths across the full table width. OSV and NVD evidence opens
+within the advisory. Any named affected functions appear above the source panels.
+
+The Recommended upgrade column shows the target for each installed library version and flags
+unresolved advisories. Each scope starts with its highest-severity findings. The default
+`--scope all` includes both scopes. An advisory affecting both counts once in each scope and
+once in the project total. Use `--scope prod` for production only or `--scope dev` for
+development and test only. In a mixed-language repository, `--ecosystems npm,pnpm` marks
+other projects as excluded.
 
 `--out` is required for runs and ingest. Use `--replace` to replace the managed files in a
 previous run folder. Keep the full run folder to replay an audit without the original target.

@@ -422,8 +422,10 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
   `rank` in `findings.json` matches the row order. Expanded advisories and paths span all columns
   beneath their library row and stay with it when sorted. The summary row displays the record's
   recommended upgrade from D-8, or a candidate with the unresolved advisory count. The advisory
-  prints its affected range on a separate line and keeps OSV detail in a collapsed panel. Each
-  enriched advisory shows its
+  prints its affected range on a separate line and keeps OSV and NVD detail in collapsed panels.
+  Each NVD panel identifies the CVE, analysis status, and CWE in its summary. Named affected
+  functions appear above the source panels with provenance inside the panels. Each enriched
+  advisory shows its
   ordering score with its source, every source's severity, the CVSS vector in plain terms (attack vector, attack complexity, privileges, user
   interaction, scope, and confidentiality, integrity and availability impact), CWE links,
   source-labelled mechanism, affected function names with provenance or the missing-names
@@ -746,3 +748,16 @@ row and show unresolved findings beside any partial target.
 
 **Verification Impact.** Exercise the report markup and Chrome interactions, regenerate HTML
 goldens, and redraw the saved reports from their findings.
+
+### 2026-11-29 — Collapsible NVD evidence and visible affected functions
+
+**Source.** Deliverable Owner review of the live HTML report.
+
+**Changed Sections.** AC11.
+
+**Summary.** Collapse NVD evidence under a summary with its CVE, analysis status, and CWE.
+Show explicitly named affected functions above the source disclosures. Capitalize advisory
+severity and omit the repeated upgrade wording from a complete target.
+
+**Verification Impact.** Verify the collapsed source controls and visible metadata in HTML,
+including an advisory with structured function evidence. Redraw the saved reports.

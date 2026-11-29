@@ -76,7 +76,11 @@ in [the findings JSON](findings-schema.md#runtime-and-package-maintenance).
 ./bin/audit run --target "$TARGET" --out ./audit-freshness --package-freshness
 ```
 
-This option sends eligible dependency names to the public npm registry. It never sends
+Repeat `--package-freshness-include NAME` to include specific transitive dependencies from the
+selected lockfile scope in the same table. For example, add
+`--package-freshness-include @mongodb-js/saslprep` to the command above.
+
+Package freshness sends eligible dependency names to the public npm registry. It never sends
 private-registry names or credentials. `--offline` keeps the local lifecycle and inventory
 checks and skips the registry requests. Use a saved run with `ingest --raw` to replay the
 result, including package freshness, with no network access.

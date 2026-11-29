@@ -353,7 +353,9 @@ The advisory result covers the dependencies and tool data available to that run.
 ### What audit does
 
 With `--package-freshness`, Audit reads locked versions for direct dependencies in the selected
-npm or pnpm workspaces. Vulnerability auditing includes transitive dependencies. Maintenance shows
+npm or pnpm workspaces. An explicit `--package-freshness-include NAME` adds that locked
+transitive package when present in scope. Vulnerability auditing includes transitive dependencies.
+Maintenance shows
 publisher deprecation, release age and stable updates. Audit flags a locked version at least
 365 days old even when no newer stable version is available. It separately flags a package with
 no known npm release in 365 days, counting prereleases as activity. This measures publishing

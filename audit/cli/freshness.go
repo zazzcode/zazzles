@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"flag"
 	"path/filepath"
 	"slices"
@@ -12,11 +13,31 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 )
 
-func bindFreshness(fs *flag.FlagSet) *bool {
-	return fs.Bool("package-freshness", false, "check Node.js lifecycle and public npm metadata for direct dependencies")
+type freshnessFlags struct {
+	enabled bool
+	include map[string]bool
 }
 
-func (b *bundle) checkMaintenance(f *model.Findings, target, out string, detail enrichmentFlags, env Env) error {
+func (o *freshnessFlags) bind(fs *flag.FlagSet) {
+	fs.BoolVar(&o.enabled, "package-freshness", false, "check Node.js lifecycle and public npm metadata for direct dependencies")
+	o.include = make(map[string]bool)
+	fs.Func("package-freshness-include", "also check a named transitive dependency (repeatable)", func(name string) error {
+		if !model.IsNPMPackageName(name) {
+			return errors.New("expected an npm package name")
+		}
+		o.include[name] = true
+		return nil
+	})
+}
+
+func (o freshnessFlags) validate() error {
+	if !o.enabled && len(o.include) > 0 {
+		return errors.New("--package-freshness-include requires --package-freshness")
+	}
+	return nil
+}
+
+func (b *bundle) checkMaintenance(f *model.Findings, target, out string, detail enrichmentFlags, packages freshnessFlags, env Env) error {
 	now := env.Now().UTC()
 	inventories := make([][]model.LockedPackage, len(f.Projects))
 	reports := make([]*model.Maintenance, len(f.Projects))
@@ -44,7 +65,9 @@ func (b *bundle) checkMaintenance(f *model.Findings, target, out string, detail 
 			m.Notice = err.Error()
 			continue
 		}
-		inventories[i] = slices.DeleteFunc(inventories[i], func(p model.LockedPackage) bool { return !p.Direct })
+		inventories[i] = slices.DeleteFunc(inventories[i], func(p model.LockedPackage) bool {
+			return !p.Direct && !packages.include[p.Name]
+		})
 		if !freshness.PublicRegistryDefaults(dir) {
 			m.Notice = "Public npm registry provenance could not be established."
 			for j := range inventories[i] {

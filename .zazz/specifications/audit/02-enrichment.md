@@ -365,7 +365,9 @@ recommend and why. One home for the key setup keeps it from drifting.
 **Decision.** `run` and external-file `ingest` accept `--package-freshness`. It checks the
 distinct locked npm or pnpm package/version pairs for direct dependencies declared by selected
 workspace manifests, including packages without advisories. Use the lockfile's recorded
-declarations and resolutions. Vulnerability auditing continues to include transitive dependencies.
+declarations and resolutions. Repeat `--package-freshness-include NAME` to add specifically
+named transitive packages present in the selected lockfile scope. The option requires
+`--package-freshness` and uses the same registry eligibility checks. Vulnerability auditing continues to include transitive dependencies.
 Results show installed release age, publisher deprecation, the latest non-deprecated stable update,
 the date a newer release first became available, and whether it fits the declared range.
 A stable update is overdue when it was first available at least 365 days before
@@ -505,8 +507,8 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
 
 ---
 
-- **AC16 — Package freshness.** Stubbed npm and pnpm cases check inventory coverage and direct-only registry requests, date and
-  deprecation evidence, stable updates, direct ranges, the 365-day boundaries for old locked
+- **AC16 — Package freshness.** Stubbed npm and pnpm cases check inventory coverage, default direct-only registry requests,
+  explicit transitive selection and publication and deprecation evidence, stable updates, direct ranges, the 365-day boundaries for old locked
   versions, overdue updates and last package publication, prerelease activity, and unknown values. The public registry receives at most one request per eligible name across projects.
   Offline, raw replay, cached and unverified-registry cases make no registry calls.
 - **AC17 — Runtime lifecycle and display.** A pinned Node.js schedule detects missing engines,
@@ -869,3 +871,15 @@ and release age in their own columns and the latest publication in maintenance e
 
 **Verification Impact.** Verify direct-only requests with stubbed metadata and inspect both
 publication dates in the regenerated sample reports. Replay retains previously saved inventories.
+
+### 2026-11-29 — Include selected transitive packages in maintenance results
+
+**Source.** Deliverable Owner requested publication evidence for specific transitive packages.
+
+**Changed Sections.** D-12 and AC16.
+
+**Summary.** Add repeatable `--package-freshness-include NAME` to include a named locked
+transitive package in HTML and JSON. Direct dependencies remain the default.
+
+**Verification Impact.** Check scoped selection, exact locked and last-published dates, and
+that a name absent from the lockfile makes no request. Inspect the scoped package in the pnpm sample.

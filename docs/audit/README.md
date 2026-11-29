@@ -5,6 +5,9 @@
 Dependency Audit finds known vulnerabilities in npm, pnpm, and Python projects. Point it at a repository
 to see projects, dependency scopes, affected versions, advisory evidence, and available fix targets.
 
+See [Dependency Audit sample reports](../samples/dependency-audit/README.md) for rendered HTML and
+saved findings from vuln-nextjs, ThreatByte, Capital, and the Python lockfile fixtures.
+
 ## First steps
 
 [Build audit and install the project tools](install-tools.md). From the Zazzles checkout, set

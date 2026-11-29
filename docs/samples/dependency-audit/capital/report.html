@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-7ObeUQewbJwO7K7GkgNF22&#43;xLHrMOtNIbSZgVOhIC70='; base-uri 'none'; form-action 'none'">
+<title>audit · Dependency report</title>
+<style>
+:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,sans-serif}
+main{max-width:1440px;margin:auto;padding:38px 32px 80px}.brand{color:var(--green);font-size:18px;font-weight:800;letter-spacing:.08em}
+h1{font-size:38px;letter-spacing:-.04em;line-height:1.15;margin:12px 0}h2{font-size:22px}h3{font-size:18px}
+p{margin:8px 0}a{color:var(--green)}code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
+.sub,footer{color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:28px 0}
+.stat{border-top:3px solid var(--green);padding:15px 20px;background:var(--paper);border-radius:4px}.stat strong{display:block;font-size:28px}
+.scope{background:white;border:1px solid var(--line);border-radius:8px;padding:16px 22px;margin-top:24px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.dependency-nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0 20px;font-weight:600}
+.dependency-group{margin-top:24px}
+.maintenance-scroll{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.maintenance-table{min-width:61rem;table-layout:fixed;font-size:14px;line-height:1.45}
+.runtime-table{min-width:48rem}
+.maintenance-table th{background:#edf4f1;color:var(--ink);white-space:nowrap}
+.maintenance-table td{padding:10px 12px}
+.maintenance-table :is(th,td){overflow-wrap:normal}
+.maintenance-table tbody tr:nth-child(even){background:#f7faf9}
+.maintenance-table tbody tr:last-child td{border-bottom:0}
+.maintenance-table :is(.package-name,.maintenance-evidence){overflow-wrap:anywhere}
+.maintenance-table .compact-data{white-space:nowrap;font-variant-numeric:tabular-nums}
+.maintenance-table .package-name{font-weight:600}
+.maintenance-note{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.maintenance-disclosure{margin-top:14px}
+.maintenance-disclosure>summary{width:fit-content;color:var(--green);font-weight:650;padding:6px 0}
+.maintenance-flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:650;white-space:normal}
+.maintenance-evidence p{margin:4px 0 0}
+.maintenance-evidence p:first-child{margin-top:0}
+
+.dependency-heading{margin:0;scroll-margin-top:16px;padding:10px 12px;border-left:4px solid var(--green);border-radius:4px;background:#eaf4f0}
+.dependency-group.dev .dependency-heading{border-left-color:#546798;background:#edf0f7}
+.dependency-table{min-width:56rem}
+.dependency-scroll{container-type:inline-size}
+.dependency-table.row-toggle .library-row{cursor:pointer}
+@media(hover:hover){.dependency-table.row-toggle .library-row:hover{background:#f3f8f6}}
+.row-toggle .detail-row:has(>td>.library-details:not([open])){display:none}
+.row-toggle .library-details>summary{display:none}
+.detail-row>td{padding:0;background:#f5f9f8}
+.library-details{position:sticky;left:0;max-width:100cqw;padding:14px 22px 20px}
+.library-details h4{margin:0 0 8px;font-size:16px}
+.library-details ul{padding-inline-start:22px}
+.library-details .advisory-list{margin:0;padding:0;list-style:none}
+.advisory-list>li+li{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.library-details .dependency-paths{margin-top:20px}
+.advisory-title{margin:0 0 6px}
+.advisory-severity{text-transform:capitalize}
+.advisory-range{margin:2px 0}
+.source-evidence{margin:8px 0;padding:5px 10px;border-left:2px solid var(--line)}
+.source-evidence>summary{color:var(--green);font-weight:600}
+.fix-target{display:block;font-weight:600}
+.fix-note{display:block;color:var(--muted);font-size:13px}
+.details-toggle{color:var(--green);font-weight:600}
+.details-toggle::before{content:"▸";display:inline-block;margin-inline-end:.4em}
+.details-toggle[aria-expanded=true]::before{content:"▾"}
+.dependency-table .library-column{width:24%;min-width:13rem}
+.dependency-table .version-column{width:8rem}
+.dependency-table .scope-column{width:5.5rem}
+.dependency-table .severity-column{width:7rem}
+.dependency-table .fix-column{width:17%}
+.dependency-table :is(.version-column,.scope-column,.severity-column){white-space:nowrap;overflow-wrap:normal}
+.dependency-table .version-column{font-variant-numeric:tabular-nums}
+.dependency-kind{display:block;color:var(--muted);font-size:13px}
+summary,button{cursor:pointer}button{border:0;background:none;color:inherit;font:inherit;padding:0;text-align:left}
+button:disabled{cursor:default}summary:focus-visible,button:focus-visible{outline:3px solid #268476;outline-offset:3px}
+footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 16px}.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:30px}}
+</style>
+</head>
+<body><main>
+<header>
+<div class="brand">audit / report</div>
+<h1>Dependency audit</h1>
+<p class="sub"><strong>capital</strong> · <code>70c0bfd93d83b266f8e85fb7b21509718b657ac0</code> · <time>2026-11-29T22:40:35.011093Z</time> · Scope: all</p>
+<p class="sub">Audit dev · pip-audit 2.10.1</p>
+<p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>
+</header>
+<section class="scope"><h2>Repository overview</h2><p>Layout: monorepo · Ecosystems: python, yarn</p>
+<div class="scroll"><table><thead><tr><th>Directory</th><th>Project</th><th>Language</th><th>Tool</th><th>Status</th><th>Advisories by severity</th><th>Fixes</th></tr></thead>
+<tbody><tr><td><a href="#project-0-python">.</a></td><td>.</td><td>Python</td><td>pip-audit 2.10.1</td><td>audited</td><td>1 critical · 7 high · 7 moderate · 1 low · 0 info · 0 unknown</td><td>3</td></tr><tr><td><a href="#project-1-yarn">frontend</a></td><td>react-redux-realworld-example-app</td><td>JavaScript</td><td> </td><td>excluded</td><td>—</td><td>—</td></tr></tbody></table></div></section>
+<section aria-label="Summary">
+<div class="stats"><div class="stat"><strong>3</strong>Production records · 16 advisories</div><div class="stat"><strong>0</strong>Development-only records · 0 advisories</div><div class="stat"><strong>3</strong>Records with a fix</div><div class="stat"><strong>0</strong>Records without a fix</div></div>
+<p>Repository severity totals · 1 critical · 7 high · 7 moderate · 1 low · 0 info · 0 unknown</p>
+</section>
+<section class="scope" id="project-0-python">
+<h2>. <small>. · python</small></h2>
+<p>Members: . · Status: audited</p>
+<p>Scope rule: single file, all production · Python 3.12.16 · darwin/arm64</p>
+<ul><li><code>requirements.txt</code> · prod · audited</li></ul>
+
+
+<nav class="dependency-nav" aria-label="Dependency sections"><a href="#dependencies-0-prod">Production dependencies</a><a href="#dependencies-0-dev">Development and test dependencies</a></nav>
+
+<section class="dependency-group prod" aria-labelledby="dependencies-0-prod">
+<h3 class="dependency-heading" id="dependencies-0-prod">Production dependencies</h3>
+
+<p class="sub">Advisories by severity · 1 critical · 7 high · 7 moderate · 1 low · 0 info · 0 unknown</p>
+
+
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable aria-labelledby="dependencies-0-prod">
+<thead><tr>
+<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
+<th class="version-column" scope="col">Version</th>
+<th class="scope-column" scope="col">Scope</th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
+<th class="fix-column" scope="col">Recommended upgrade</th><th scope="col">Advisories and paths</th>
+</tr></thead>
+<tbody>
+<tr class="library-row" data-name="pyjwt" data-severity="-1" data-rank="1">
+<td class="library-column"><code>pyjwt</code><span class="dependency-kind">Directness unknown</span></td>
+<td class="version-column">2.4.0</td>
+<td class="scope-column">prod</td><td class="severity-column">critical</td>
+<td class="fix-column">
+
+<span class="fix-target">Candidate <code>pyjwt 2.15.0</code></span>
+<span class="fix-note">minor</span>
+
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-0" hidden>14 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-0"><summary>14 advisories · 0 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">unknown</strong> <small class="sub">(pip-audit)</small> · CVE-2026-102268, GHSA-ffc3-869f-jxw9, PYSEC-2026-4145</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 9.1 · osv cvss 3.1 · critical</p>
+
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-102268, PYSEC-2026-4145</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102268">NVD record CVE-2026-102268</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-ffc3-869f-jxw9</summary>
+<p>CRITICAL · <a href="https://cwe.mitre.org/data/definitions/347.html">CWE-347</a> </p>
+<p>**Prerequisites** (both conditions must hold; both are deployment properties, not attacker-controlled at request time): - The `jwt.decode` allow-list mixes an HMAC algorithm with an asymmetric one, e.g. `algorithms=[&#34;ES256&#34;, &#34;HS256&#34;]` (the RFC 8725 footgun the guard exists to backstop). - The verification key is passed as raw PEM text/bytes on the non-`PyJWK` path, in a byte-form that `cryptography`&#39;s loader accepts but PyJWT&#39;s `is_pem_format` regex does not recognize (marker-adjacent whitespace/indentation, CR-only line terminators, or the PEM folded to a single line). Such forms arise naturally from an indented YAML/JSON block, a single-line environment variable or JSON string, or a CR/LF round-trip through config tooling. The attacker additionally needs the public verification key, which is public by definition, and `cryptography` must be installed. The fix for CVE-2022-29217 rejects an asymmetric key handed to an HMAC algorithm, but only when `is_pem_format()` recognizes the key as <small>(details)</small></p><p>CVSS 3.1 · osv · 9.1 · critical · <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: High. </span><span>Integrity impact: High. </span><span>Availability impact: None. </span></p><ul><li><a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-ffc3-869f-jxw9">https://github.com/jpadilla/pyjwt/security/advisories/GHSA-ffc3-869f-jxw9</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-102268 · ADVISORY</li><li><a href="https://github.com/jpadilla/pyjwt/commit/8b4e233a22206b34ec1186e912e75c0b2396ac07">https://github.com/jpadilla/pyjwt/commit/8b4e233a22206b34ec1186e912e75c0b2396ac07</a> · WEB</li><li><a href="https://github.com/jpadilla/pyjwt">https://github.com/jpadilla/pyjwt</a> · PACKAGE</li><li><a href="https://github.com/jpadilla/pyjwt/releases/tag/2.14.0">https://github.com/jpadilla/pyjwt/releases/tag/2.14.0</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-102268 · 0.33% probability · 18.00% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">unknown</strong> <small class="sub">(pip-audit)</small> · CVE-2026-32597, GHSA-752w-5fwx-jx9f, PYSEC-2026-120</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 7.5 · osv cvss 3.1 · high</p>
+
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-32597, PYSEC-2026-120</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-32597">NVD record CVE-2026-32597</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-752w-5fwx-jx9f</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/345.html">CWE-345</a> <a href="https://cwe.mitre.org/data/definitions/863.html">CWE-863</a> </p>
+<p>## Summary PyJWT does not validate the `crit` (Critical) Header Parameter defined in RFC 7515 §4.1.11. When a JWS token contains a `crit` array listing extensions that PyJWT does not understand, the library accepts the token instead of rejecting it. This violates the **MUST** requirement in the RFC. This is the same class of vulnerability as CVE-2025-59420 (Authlib), which received CVSS 7.5 (HIGH). --- ## RFC Requirement RFC 7515 §4.1.11: &gt; The &#34;crit&#34; (Critical) Header Parameter indicates that extensions to this &gt; specification and/or [JWA] are being used that **MUST** be understood and &gt; processed. [...] If any of the listed extension Header Parameters are &gt; **not understood and supported** by the recipient, then the **JWS is invalid**. --- ## Proof of Concept ```python import jwt # PyJWT 2.8.0 import hmac, hashlib, base64, json # Construct token with unknown critical extension header = {&#34;alg&#34;: &#34;HS256&#34;, &#34;crit&#34;: [&#34;x-custom-policy&#34;], &#34;x-custom-policy&#34;: &#34;require-mfa&#34;} payload = {&#34;sub&#34;: &#34; <small>(details)</small></p><p>CVSS 3.1 · osv · 7.5 · high · <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: None. </span><span>Integrity impact: High. </span><span>Availability impact: None. </span></p><ul><li><a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-752w-5fwx-jx9f">https://github.com/jpadilla/pyjwt/security/advisories/GHSA-752w-5fwx-jx9f</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-32597 · ADVISORY</li><li><a href="https://github.com/jpadilla/pyjwt">https://github.com/jpadilla/pyjwt</a> · PACKAGE</li><li><a href="https://github.com/pypa/advisory-database/tree/main/vulns/pyjwt/PYSEC-2026-120.yaml">https://github.com/pypa/advisory-database/tree/main/vulns/pyjwt/PYSEC-2026-120.yaml</a> · WEB</li><li><a href="https://lists.debian.org/debian-lts-announce/2026/05/msg00008.html">https://lists.debian.org/debian-lts-announce/2026/05/msg00008.html</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-32597 · 0.33% probability · 18.30% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">unknown</strong> <small class="sub">(pip-audit)</small> · CVE-2026-48526, GHSA-xgmm-8j9v-c9wx, PYSEC-2026-179</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 7.4 · osv cvss 3.1 · high</p>
+
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-48526, PYSEC-2026-179</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48526">NVD record CVE-2026-48526</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-xgmm-8j9v-c9wx</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/287.html">CWE-287</a> <a href="https://cwe.mitre.org/data/definitions/347.html">CWE-347</a> </p>
+<p>&gt; [!NOTE] &gt; Exploitation requires a verifier configured with both symmetric and asymmetric algorithms in `algorithms=[…]` and a raw-JSON JWK as the `key=` argument, both contrary to documented usage, hence the High attack-complexity rating. ### Summary When the verifier is decoding JSON Web Tokens, while supporting both asymmetric and HMAC algorithms, the library does not validate use of JSON Web Keys in HMAC algorithm, allowing attacker to use the issuer public key as the secret key for HMAC algorithm. ### Details In JWT algorithm confusion attack, the verifier is mistakenly use of public key to be used as the shared secret in symmetric algorithms. In pyjwt case, when the verifier is supporting both HMAC with other asymmetric algorithm and mistakenly using the public key of the issuer to verify the token as demonstrated in the following example: `jws.decode(token, key=rsa_jwk_json, algorithms=[&#34;HS256&#34;,&#34;RS256&#34;])) ` An attacker who specifies in the token header to use HMAC, will cause t <small>(details)</small></p><p>CVSS 3.1 · osv · 7.4 · high · <code>CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: High. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: High. </span><span>Integrity impact: High. </span><span>Availability impact: None. </span></p><ul><li><a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-xgmm-8j9v-c9wx">https://github.com/jpadilla/pyjwt/security/advisories/GHSA-xgmm-8j9v-c9wx</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-48526 · ADVISORY</li><li><a href="https://github.com/jpadilla/pyjwt">https://github.com/jpadilla/pyjwt</a> · PACKAGE</li><li><a href="https://github.com/pypa/advisory-database/tree/main/vulns/pyjwt/PYSEC-2026-179.yaml">https://github.com/pypa/advisory-database/tree/main/vulns/pyjwt/PYSEC-2026-179.yaml</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-48526 · 0.43% probability · 28.65% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">unknown</strong> <small class="sub">(pip-audit)</small> · CVE-2026-102271, GHSA-p4g4-x82p-q773, PYSEC-2026-4149</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 7.4 · osv cvss 3.1 · high</p>
+
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-102271, PYSEC-2026-4149</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102271">NVD record CVE-2026-102271</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-p4g4-x82p-q773</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/347.html">CWE-347</a> </p>
+<p>### Summary `HMACAlgorithm.prepare_key` blocks asymmetric keys from being used as HMAC secrets by searching for text markers only. It looks for `-----BEGIN` and for an `ssh-` prefix. The same key in DER form is binary ASN.1 and has neither marker, so it passes the check and is used as an HMAC secret. An application that verifies tokens with an RSA or EC public key, and also allows HS256 with that same key, can be given a forged token. The attacker signs it with the public key, which is public. This is the key confusion problem CVE-2022-29217 was filed for, reachable again through a different encoding. The reach is smaller than the original CVE. The application must already be in that misconfiguration, and it must hold its public key as DER bytes rather than PEM. ### Details The guard is at `jwt/algorithms.py:331`: ```python if is_pem_format(key_bytes) or is_ssh_key(key_bytes): raise InvalidKeyError( &#34;The specified key is an asymmetric key or x509 certificate and&#34; &#34; should not be used a <small>(details)</small></p><p>CVSS 3.1 · osv · 7.4 · high · <code>CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: High. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: High. </span><span>Integrity impact: High. </span><span>Availability impact: None. </span></p><ul><li><a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-p4g4-x82p-q773">https://github.com/jpadilla/pyjwt/security/advisories/GHSA-p4g4-x82p-q773</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-102271 · ADVISORY</li><li><a href="https://github.com/jpadilla/pyjwt/commit/2798504fa2663364573cf2d1043d8d7fef389499">https://github.com/jpadilla/pyjwt/commit/2798504fa2663364573cf2d1043d8d7fef389499</a> · WEB</li><li><a href="https://github.com/jpadilla/pyjwt">https://github.com/jpadilla/pyjwt</a> · PACKAGE</li><li><a href="https://github.com/jpadilla/pyjwt/releases/tag/2.14.0">https://github.com/jpadilla/pyjwt/releases/tag/2.14.0</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-102271 · 0.29% probability · 13.87% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">unknown</strong> <small class="sub">(pip-audit)</small> · CVE-2026-102267, GHSA-9v7f-9g4p-ffgj, PYSEC-2026-4144</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 7.4 · osv cvss 3.1 · high</p>
+
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-102267, PYSEC-2026-4144</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102267">NVD record CVE-2026-102267</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-9v7f-9g4p-ffgj</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> <a href="https://cwe.mitre.org/data/definitions/345.html">CWE-345</a> <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
+<p>### Summary PyJWT 2.13.0 `PyJWKClient` followed HTTP redirects while fetching a JWKS, without validating the redirect destination. A configured trusted endpoint could therefore redirect the client to a different host. ### Impact When an application uses `PyJWKClient` with caller-supplied request headers and an attacker can influence the configured endpoint&#39;s response, the redirected request could expose those headers and the redirected response could be used as authoritative key material. This could cause JWKS trust poisoning and, in affected mixed-configuration applications, forged JWT acceptance. The issue requires an attacker-influenced redirect from the configured JWKS endpoint; it is not triggered by a token `kid` alone. ### Affected versions PyJWT `&lt;= 2.13.0`. ### Fix The issue is fixed on `master` in commit [`0a795b8e1f6ef08f634aa7086fc41cc6d5ce3e56`](https://github.com/jpadilla/pyjwt/commit/0a795b8e1f6ef08f634aa7086fc41cc6d5ce3e56). `PyJWKClient` now disables automatic redirect <small>(details)</small></p><p>CVSS 3.1 · osv · 7.4 · high · <code>CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: High. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: High. </span><span>Integrity impact: High. </span><span>Availability impact: None. </span></p><ul><li><a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-9v7f-9g4p-ffgj">https://github.com/jpadilla/pyjwt/security/advisories/GHSA-9v7f-9g4p-ffgj</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-102267 · ADVISORY</li><li><a href="https://github.com/jpadilla/pyjwt/commit/0a795b8e1f6ef08f634aa7086fc41cc6d5ce3e56">https://github.com/jpadilla/pyjwt/commit/0a795b8e1f6ef08f634aa7086fc41cc6d5ce3e56</a> · WEB</li><li><a href="https://github.com/jpadilla/pyjwt">https://github.com/jpadilla/pyjwt</a> · PACKAGE</li><li><a href="https://github.com/jpadilla/pyjwt/releases/tag/2.14.0">https://github.com/jpadilla/pyjwt/releases/tag/2.14.0</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-102267 · 0.24% probability · 8.96% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">unknown</strong> <small class="sub">(pip-audit)</small> · GHSA-pxh4-856f-4h89</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 7.4 · osv cvss 3.1 · high</p>
+
+
+
+
+<p>OSV fetched · NVD not applicable · KEV not applicable · EPSS not applicable</p>
+
+
+<details class="source-evidence"><summary>OSV evidence · GHSA-pxh4-856f-4h89</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/347.html">CWE-347</a> </p>
+<p>### Summary `HMACAlgorithm.from_jwk` accepts a symmetric (`kty=oct`) JWK whose `k` value is the empty string and returns a zero-length key without raising. When a token is then verified with that key object (a `PyJWK`, or a `PyJWK` resolved by `PyJWKSet` / `PyJWKClient`), the HMAC verifier computes `HMAC(key=b&#34;&#34;, signing_input)` and accepts any token an attacker forged with the same empty key. The attacker needs no secret knowledge: they reproduce the digest locally with an empty key and set the token&#39;s `kid` to the empty-`k` JWK. The empty-key rejection that `HMACAlgorithm.prepare_key` performs for string/bytes secrets (added in 2.13.0) was never propagated to the sibling `from_jwk` code path, so the JWK/JWKS verification route stays exploitable. Under default decode options this path only emits an `InsecureKeyLengthWarning`, not an error, so verification still succeeds. This is the same &#34;empty/nil HMAC key is accepted by verify&#34; defect the JWT ecosystem is currently closing library-s <small>(details)</small></p><p>CVSS 3.1 · osv · 7.4 · high · <code>CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: High. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: High. </span><span>Integrity impact: High. </span><span>Availability impact: None. </span></p><ul><li><a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-pxh4-856f-4h89">https://github.com/jpadilla/pyjwt/security/advisories/GHSA-pxh4-856f-4h89</a> · WEB</li><li><a href="https://github.com/jpadilla/pyjwt/commit/af8181ca0bec5e6b372fbba9afbe23702b787ceb">https://github.com/jpadilla/pyjwt/commit/af8181ca0bec5e6b372fbba9afbe23702b787ceb</a> · WEB</li><li><a href="https://github.com/jpadilla/pyjwt">https://github.com/jpadilla/pyjwt</a> · PACKAGE</li><li><a href="https://github.com/jpadilla/pyjwt/releases/tag/2.14.0">https://github.com/jpadilla/pyjwt/releases/tag/2.14.0</a> · WEB</li></ul>
+</details>
+
+
+
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">unknown</strong> <small class="sub">(pip-audit)</small> · CVE-2025-45768, PYSEC-2025-183</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 7 · osv cvss 3.1 · high</p>
+
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: PYSEC-2025-183</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2025-45768">NVD record CVE-2025-45768</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · CVE-2025-45768</summary>
+
+<p>pyjwt v2.10.1 was discovered to contain weak encryption. NOTE: this is disputed by the Supplier because the key length is chosen by the application that uses the library (admittedly, library users may benefit from a minimum value and a mechanism for opting in to strict enforcement). <small>(details)</small></p><p>CVSS 3.1 · osv · 7 · high · <code>CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:H</code><br><span>Attack vector: Network. </span><span>Attack complexity: High. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: Low. </span><span>Integrity impact: Low. </span><span>Availability impact: High. </span></p><ul><li><a href="https://gist.github.com/ZupeiNie/6f65e564f2067b876321d3dfdbb76569">https://gist.github.com/ZupeiNie/6f65e564f2067b876321d3dfdbb76569</a> · WEB</li><li><a href="https://github.com/jpadilla">https://github.com/jpadilla</a> · WEB</li><li><a href="https://github.com/CVEProject/cvelistV5/tree/main/cves/2025/45xxx/CVE-2025-45768.json">https://github.com/CVEProject/cvelistV5/tree/main/cves/2025/45xxx/CVE-2025-45768.json</a> · ADVISORY</li><li>https://nvd.nist.gov/vuln/detail/CVE-2025-45768 · ADVISORY</li><li><a href="https://github.com/jpadilla/pyjwt">https://github.com/jpadilla/pyjwt</a> · PACKAGE</li></ul>
+</details>
+
+
+<p>EPSS CVE-2025-45768 · 0.32% probability · 17.72% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">unknown</strong> <small class="sub">(pip-audit)</small> · CVE-2026-102275, GHSA-x33g-cr3x-6449, PYSEC-2026-4183</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 6.5 · osv cvss 3.1 · medium</p>
+
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-102275, PYSEC-2026-4183</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102275">NVD record CVE-2026-102275</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-x33g-cr3x-6449</summary>
+<p>MODERATE · <a href="https://cwe.mitre.org/data/definitions/345.html">CWE-345</a> <a href="https://cwe.mitre.org/data/definitions/348.html">CWE-348</a> </p>
+<p>### Summary PyJWT accepts internally inconsistent OKP private JWKs where the declared public key `x` does not correspond to the supplied private key `d`. When `d` is present, `OKPAlgorithm.from_jwk()` constructs the Ed25519/Ed448 private key from `d` without verifying that the public key derived from `d` matches `x`. As a result, the original JWK can contain one public key identity while PyJWT performs cryptographic operations using a different key. In affected DPoP integrations, this can allow a stolen sender-constrained access token to be used without possession of the legitimate holder&#39;s private key. ### Details The vulnerable logic is in `jwt/algorithms.py`: ```python if &#34;x&#34; not in obj: raise InvalidKeyError(&#39;OKP should have &#34;x&#34; parameter&#39;) x = base64url_decode(obj.get(&#34;x&#34;)) if &#34;d&#34; not in obj: if curve == &#34;Ed25519&#34;: return Ed25519PublicKey.from_public_bytes(x) return Ed448PublicKey.from_public_bytes(x) d = base64url_decode(obj.get(&#34;d&#34;)) if curve == &#34;Ed25519&#34;: return Ed25519PrivateK <small>(details)</small></p><p>CVSS 3.1 · osv · 6.5 · medium · <code>CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:H/A:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: High. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: Low. </span><span>Integrity impact: High. </span><span>Availability impact: None. </span></p><ul><li><a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-x33g-cr3x-6449">https://github.com/jpadilla/pyjwt/security/advisories/GHSA-x33g-cr3x-6449</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-102275 · ADVISORY</li><li><a href="https://github.com/jpadilla/pyjwt/commit/3cd9ceec33ced359decbad75b413ad668ae6332c">https://github.com/jpadilla/pyjwt/commit/3cd9ceec33ced359decbad75b413ad668ae6332c</a> · WEB</li><li><a href="https://github.com/jpadilla/pyjwt">https://github.com/jpadilla/pyjwt</a> · PACKAGE</li><li><a href="https://github.com/jpadilla/pyjwt/releases/tag/2.15.0">https://github.com/jpadilla/pyjwt/releases/tag/2.15.0</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-102275 · 0.21% probability · 6.73% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">unknown</strong> <small class="sub">(pip-audit)</small> · CVE-2026-101917, GHSA-2gx3-rcp4-g85q, PYSEC-2026-4140</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 5.3 · osv cvss 3.1 · medium</p>
+
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-101917, PYSEC-2026-4140</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-101917">NVD record CVE-2026-101917</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-2gx3-rcp4-g85q</summary>
+<p>MODERATE · <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+<p>Summary CVE-2026-48524 (GHSA-fhv5-28vv-h8m8, &#34;PyJWKClient unbounded JWKS endpoint requests via attacker-controlled kid values (DoS)&#34;) was fixed in 2.13.0 by stopping fetch_data() from clearing the cache on a fetch error. That closed one amplification path but did not add the mitigation the advisory&#39;s title implies: there is still no rate-limit, negative-cache, or minimum-refresh-interval for unknown kids. At HEAD, get_signing_key(kid) (jwt/jwks_client.py:185-211), on any unknown kid, calls get_signing_keys(refresh=True), and refresh=True bypasses jwk_set_cache unconditionally and forces a fresh fetch_data(). The kid is read from the unverified token header (get_signing_key_from_jwt decodes with verify_signature=False), so no valid token and no authentication is required. lru_cache does not cache the raised exception, so even the same unknown kid repeated re-fetches on every call. Affected pyjwt &lt;= 2.13.0 (the latest release; the patched release for CVE-2026-48524). No fixed version yet <small>(details)</small></p><p>CVSS 3.1 · osv · 5.3 · medium · <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: None. </span><span>Integrity impact: None. </span><span>Availability impact: Low. </span></p><ul><li><a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-2gx3-rcp4-g85q">https://github.com/jpadilla/pyjwt/security/advisories/GHSA-2gx3-rcp4-g85q</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-101917 · ADVISORY</li><li><a href="https://github.com/jpadilla/pyjwt/commit/ba4853a75fb9676362da17f67d0f64bd18afd4e1">https://github.com/jpadilla/pyjwt/commit/ba4853a75fb9676362da17f67d0f64bd18afd4e1</a> · WEB</li><li><a href="https://github.com/jpadilla/pyjwt">https://github.com/jpadilla/pyjwt</a> · PACKAGE</li><li><a href="https://github.com/jpadilla/pyjwt/releases/tag/2.14.0">https://github.com/jpadilla/pyjwt/releases/tag/2.14.0</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-101917 · 0.64% probability · 45.50% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">unknown</strong> <small class="sub">(pip-audit)</small> · CVE-2026-101918, GHSA-42vr-xj54-vc7v, PYSEC-2026-4141</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 5.3 · osv cvss 3.1 · medium</p>
+
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-101918, PYSEC-2026-4141</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-101918">NVD record CVE-2026-101918</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-42vr-xj54-vc7v</summary>
+<p>MODERATE · <a href="https://cwe.mitre.org/data/definitions/248.html">CWE-248</a> </p>
+<p>## Summary `PyJWKClient.get_signing_key_from_jwt(token)` — the first step of the JWKS verification flow documented in `docs/usage.rst` — must decode a token&#39;s payload before its signature can be checked, via `jwt.api_jwt.decode_complete(token, options={&#34;verify_signature&#34;: False})`. That call parses the payload with `json.loads` in `PyJWT._decode_payload` (`jwt/api_jwt.py:297-300`), whose `except` clause catches only `ValueError`. A payload that is valid JSON but nested ~20,000 levels deep makes `json.loads` raise `RecursionError`, which is **not** a `ValueError` and escapes as a raw, undocumented exception type — not `DecodeError`, `InvalidTokenError`, or `PyJWTError`, so every documented error-handling pattern in `docs/usage.rst` misses it. The token needs no valid signature and no network access — the crash happens during payload parsing, before the `kid` is even looked up. A single unauthenticated ~50KB request crashes the caller&#39;s auth handler (HTTP 500 / dead worker), repeatably.  <small>(details)</small></p><p>CVSS 3.1 · osv · 5.3 · medium · <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: None. </span><span>Integrity impact: None. </span><span>Availability impact: Low. </span></p><ul><li><a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-42vr-xj54-vc7v">https://github.com/jpadilla/pyjwt/security/advisories/GHSA-42vr-xj54-vc7v</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-101918 · ADVISORY</li><li><a href="https://github.com/jpadilla/pyjwt/commit/5fde08a6cf906aa7698de2d6391d88b73006b17b">https://github.com/jpadilla/pyjwt/commit/5fde08a6cf906aa7698de2d6391d88b73006b17b</a> · WEB</li><li><a href="https://github.com/jpadilla/pyjwt">https://github.com/jpadilla/pyjwt</a> · PACKAGE</li><li><a href="https://github.com/jpadilla/pyjwt/releases/tag/2.15.0">https://github.com/jpadilla/pyjwt/releases/tag/2.15.0</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-101918 · 0.64% probability · 45.49% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">unknown</strong> <small class="sub">(pip-audit)</small> · CVE-2026-102269, GHSA-hxm8-2xgr-2p9m, PYSEC-2026-4147</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 4.8 · osv cvss 3.1 · medium</p>
+
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-102269, PYSEC-2026-4147</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102269">NVD record CVE-2026-102269</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-hxm8-2xgr-2p9m</summary>
+<p>MODERATE · <a href="https://cwe.mitre.org/data/definitions/180.html">CWE-180</a> </p>
+<p>## Summary PyJWT 2.13.0 accepts compact JWS signature segments containing characters that are not in the Base64URL alphabet. Appending `!!!!` to a valid signature does not change the decoded signature bytes or authenticated claims, but it changes the serialized token and its SHA-256 hash. An application that indexes logout or revocation state by the raw token therefore rejects the logged-out token and accepts its no-key alternate serialization. This report separates two issues: permissive compact-JWS decoding is the library behavior, while using raw serialized JWT text as a security identity is a dangerous application composition. A `jti`-indexed control blocks both representations. ## Affected Version Confirmed with PyJWT 2.13.0 on CPython 3.13. The mutation changes only the signature segment and requires no signing key. ## End-to-End Reproduction ```bash .venv-research/bin/python 06-practical-testing/revocation-bypass-lab.py ``` The loopback-only lab performs: 1. Issue a valid HS256  <small>(details)</small></p><p>CVSS 3.1 · osv · 4.8 · medium · <code>CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: High. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: Low. </span><span>Integrity impact: Low. </span><span>Availability impact: None. </span></p><ul><li><a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-hxm8-2xgr-2p9m">https://github.com/jpadilla/pyjwt/security/advisories/GHSA-hxm8-2xgr-2p9m</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-102269 · ADVISORY</li><li><a href="https://github.com/jpadilla/pyjwt/commit/e6f48401001609a8f99e71fcaf355fb895d508a8">https://github.com/jpadilla/pyjwt/commit/e6f48401001609a8f99e71fcaf355fb895d508a8</a> · WEB</li><li><a href="https://github.com/jpadilla/pyjwt">https://github.com/jpadilla/pyjwt</a> · PACKAGE</li><li><a href="https://github.com/jpadilla/pyjwt/releases/tag/2.14.0">https://github.com/jpadilla/pyjwt/releases/tag/2.14.0</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-102269 · 0.33% probability · 18.30% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">unknown</strong> <small class="sub">(pip-audit)</small> · CVE-2026-102270, GHSA-jwrc-g2q2-pq5p, PYSEC-2026-4148</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 4.4 · osv cvss 3.1 · medium</p>
+
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-102270, PYSEC-2026-4148</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102270">NVD record CVE-2026-102270</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-jwrc-g2q2-pq5p</summary>
+<p>MODERATE · <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> </p>
+<p>### Summary There is a Re-DoS vulnerability in the `is_pem_format` function which results in a intesive CPU usage if an attacker is been able to provide a custom certificate. ### Details The problem is that the lazy quantifier `.&#43;?` will always first try to match as little as possible until it finds a `---- END`. Normally this means the complexity of this should be O(N). However, by providing an input which consists only of `----BEGIN CERTIFICATE-----` lines and no `---- END` line, the regex algorithm will first try to match the first line and then, with the lazy quantifier, all the lines until the end O(N), which then fails since it is unable to find a `---- END` line. It will then jump to the next line, resulting in N re-scans of the whole string, which means the complexity basically results in O(N²). ### PoC ```python import time import re BEGIN_LINE = b&#34;-----BEGIN CERTIFICATE-----\n&#34; _PEMS = { b&#34;CERTIFICATE&#34;, b&#34;TRUSTED CERTIFICATE&#34;, b&#34;PRIVATE KEY&#34;, b&#34;PUBLIC KEY&#34;, b&#34;ENCRYPTED PRIVAT <small>(details)</small></p><p>CVSS 3.1 · osv · 4.4 · medium · <code>CVSS:3.1/AV:N/AC:H/PR:H/UI:N/S:U/C:N/I:N/A:H</code><br><span>Attack vector: Network. </span><span>Attack complexity: High. </span><span>Privileges required: High. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: None. </span><span>Integrity impact: None. </span><span>Availability impact: High. </span></p><ul><li><a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-jwrc-g2q2-pq5p">https://github.com/jpadilla/pyjwt/security/advisories/GHSA-jwrc-g2q2-pq5p</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-102270 · ADVISORY</li><li><a href="https://github.com/jpadilla/pyjwt/commit/8b4e233a22206b34ec1186e912e75c0b2396ac07">https://github.com/jpadilla/pyjwt/commit/8b4e233a22206b34ec1186e912e75c0b2396ac07</a> · WEB</li><li><a href="https://github.com/jpadilla/pyjwt">https://github.com/jpadilla/pyjwt</a> · PACKAGE</li><li><a href="https://github.com/jpadilla/pyjwt/releases/tag/2.14.0">https://github.com/jpadilla/pyjwt/releases/tag/2.14.0</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-102270 · 0.37% probability · 22.65% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">unknown</strong> <small class="sub">(pip-audit)</small> · CVE-2026-48522, GHSA-993g-76c3-p5m4, PYSEC-2026-175</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 4.2 · osv cvss 3.1 · medium</p>
+
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-48522, PYSEC-2026-175</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48522">NVD record CVE-2026-48522</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-993g-76c3-p5m4</summary>
+<p>MODERATE · <a href="https://cwe.mitre.org/data/definitions/441.html">CWE-441</a> <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
+<p>&gt; [!NOTE] &gt; The library does not directly return non-HTTP(S) URI contents to the attacker; the chained &#34;plant a JWKS to forge tokens&#34; scenario described in the original report requires additional application-layer flaws (attacker write access to a filesystem path, untrusted jku derivation) that this fix does not address. Severity is scored for the scheme-acceptance bug in isolation. ## Summary PyJWKClient passes its `uri` argument directly to `urllib.request.urlopen()` which uses Python stdlib&#39;s default `OpenerDirector` registering `HTTPHandler`, `HTTPSHandler`, `FTPHandler`, **`FileHandler`**, and `DataHandler`. There is currently no documented option to restrict which schemes PyJWKClient will fetch. If an application&#39;s `jku` URL ingestion path accepts attacker-influenced URLs (e.g., from JWT header, configuration file, OAuth flow parameter), the attacker can: 1. Cause PyJWKClient to read arbitrary local files via `file://` (SSRF on local filesystem) — the file&#39;s contents are passed t <small>(details)</small></p><p>CVSS 3.1 · osv · 4.2 · medium · <code>CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:L/A:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: High. </span><span>Privileges required: None. </span><span>User interaction: Required. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: Low. </span><span>Integrity impact: Low. </span><span>Availability impact: None. </span></p><ul><li><a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-993g-76c3-p5m4">https://github.com/jpadilla/pyjwt/security/advisories/GHSA-993g-76c3-p5m4</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-48522 · ADVISORY</li><li><a href="https://github.com/github/advisory-database/pull/8521">https://github.com/github/advisory-database/pull/8521</a> · WEB</li><li><a href="https://github.com/jpadilla/pyjwt">https://github.com/jpadilla/pyjwt</a> · PACKAGE</li><li><a href="https://github.com/pypa/advisory-database/tree/main/vulns/pyjwt/PYSEC-2026-175.yaml">https://github.com/pypa/advisory-database/tree/main/vulns/pyjwt/PYSEC-2026-175.yaml</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-48522 · 0.22% probability · 7.41% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">unknown</strong> <small class="sub">(pip-audit)</small> · CVE-2026-48524, GHSA-fhv5-28vv-h8m8, PYSEC-2026-177</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 3.7 · osv cvss 3.1 · low</p>
+
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-48524, PYSEC-2026-177</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48524">NVD record CVE-2026-48524</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-fhv5-28vv-h8m8</summary>
+<p>LOW · <a href="https://cwe.mitre.org/data/definitions/460.html">CWE-460</a> <a href="https://cwe.mitre.org/data/definitions/755.html">CWE-755</a> </p>
+<p>&gt; [!NOTE] &gt; The vulnerability surfaces only when a JWKS fetch fails; an attacker can attempt to provoke that with sustained unknown-kid traffic, but the outcome depends on upstream JWKS-endpoint behavior (rate limiting, transient errors) which is beyond the attacker&#39;s control. Impact is reduced auth availability until the next successful fetch, not complete denial of service. ## Summary PyJWKClient.get_signing_key() forces a fresh HTTP request to the JWKS endpoint for every JWT with an unknown kid value, with no rate limiting. Since kid comes from the unverified token header, an attacker can trigger unlimited outbound requests. Additionally, fetch_data() finally block clears the JWKS cache on network error. ## Root Cause jwt/jwks_client.py:172-198 - get_signing_key(kid) calls get_signing_keys(refresh=True) for unknown kids, bypassing TTL cache with no cooldown. jwt/jwks_client.py:120-122 - finally block writes None to cache on error, clearing valid data. ## Impact - DoS against JWKS en <small>(details)</small></p><p>CVSS 3.1 · osv · 3.7 · low · <code>CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L</code><br><span>Attack vector: Network. </span><span>Attack complexity: High. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: None. </span><span>Integrity impact: None. </span><span>Availability impact: Low. </span></p><ul><li><a href="https://github.com/jpadilla/pyjwt/security/advisories/GHSA-fhv5-28vv-h8m8">https://github.com/jpadilla/pyjwt/security/advisories/GHSA-fhv5-28vv-h8m8</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-48524 · ADVISORY</li><li><a href="https://github.com/github/advisory-database/pull/8522">https://github.com/github/advisory-database/pull/8522</a> · WEB</li><li><a href="https://github.com/jpadilla/pyjwt">https://github.com/jpadilla/pyjwt</a> · PACKAGE</li><li><a href="https://github.com/pypa/advisory-database/tree/main/vulns/pyjwt/PYSEC-2026-177.yaml">https://github.com/pypa/advisory-database/tree/main/vulns/pyjwt/PYSEC-2026-177.yaml</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-48524 · 0.32% probability · 17.54% percentile · 2026-11-29</p>
+
+</div>
+</li></ul>
+
+<p>Unresolved: CVE-2025-45768</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-name="fastapi" data-severity="-2" data-rank="2">
+<td class="library-column"><code>fastapi</code><span class="dependency-kind">Directness unknown</span></td>
+<td class="version-column">0.79.0</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>fastapi 0.109.1</code></span>
+<span class="fix-note">minor</span>
+
+
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-1" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-1"><summary>1 advisories · 0 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">unknown</strong> <small class="sub">(pip-audit)</small> · CVE-2024-24762, GHSA-qf9m-vfgh-m389, PYSEC-2024-38</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 7.5 · osv cvss 3.1 · high</p>
+
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2024-24762, GHSA-2jv5-9r88-3w3p, PYSEC-2024-38, PYSEC-2026-1850</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2024-24762">NVD record CVE-2024-24762</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-qf9m-vfgh-m389</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> </p>
+<p>## Duplicate Advisory This advisory has been withdrawn because it is a duplicate of GHSA-2jv5-9r88-3w3p. This link is maintained to preserve external references. ## Original Description ### Summary When using form data, `python-multipart` uses a Regular Expression to parse the HTTP `Content-Type` header, including options. An attacker could send a custom-made `Content-Type` option that is very difficult for the RegEx to process, consuming CPU resources and stalling indefinitely (minutes or more) while holding the main event loop. This means that process can&#39;t handle any more requests. This can create a ReDoS (Regular expression Denial of Service): https://owasp.org/www-community/attacks/Regular_expression_Denial_of_Service_-_ReDoS This only applies when the app uses form data, parsed with `python-multipart`. ### Details A regular HTTP `Content-Type` header could look like: ``` Content-Type: text/html; charset=utf-8 ``` `python-multipart` parses the option with this RegEx: https://githu <small>(details)</small></p><p>CVSS 3.1 · osv · 7.5 · high · <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: None. </span><span>Integrity impact: None. </span><span>Availability impact: High. </span></p><ul><li><a href="https://github.com/Kludex/python-multipart/security/advisories/GHSA-2jv5-9r88-3w3p">https://github.com/Kludex/python-multipart/security/advisories/GHSA-2jv5-9r88-3w3p</a> · WEB</li><li><a href="https://github.com/encode/starlette/security/advisories/GHSA-93gm-qmq6-w238">https://github.com/encode/starlette/security/advisories/GHSA-93gm-qmq6-w238</a> · WEB</li><li><a href="https://github.com/tiangolo/fastapi/security/advisories/GHSA-qf9m-vfgh-m389">https://github.com/tiangolo/fastapi/security/advisories/GHSA-qf9m-vfgh-m389</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2024-24762 · ADVISORY</li><li><a href="https://github.com/Kludex/python-multipart/commit/20f0ef6b4e4caf7d69a667c54dff57fe467109a4">https://github.com/Kludex/python-multipart/commit/20f0ef6b4e4caf7d69a667c54dff57fe467109a4</a> · WEB</li><li><a href="https://github.com/encode/starlette/commit/13e5c26a27f4903924624736abd6131b2da80cc5">https://github.com/encode/starlette/commit/13e5c26a27f4903924624736abd6131b2da80cc5</a> · WEB</li><li><a href="https://github.com/tiangolo/fastapi/commit/9d34ad0ee8a0dfbbcce06f76c2d5d851085024fc">https://github.com/tiangolo/fastapi/commit/9d34ad0ee8a0dfbbcce06f76c2d5d851085024fc</a> · WEB</li><li><a href="https://github.com/andrew-d/python-multipart/blob/d3d16dae4b061c34fe9d3c9081d9800c49fc1f7a/multipart/multipart.py#L72-L74">https://github.com/andrew-d/python-multipart/blob/d3d16dae4b061c34fe9d3c9081d9800c49fc1f7a/multipart/multipart.py#L72-L74</a> · WEB</li><li><a href="https://github.com/pypa/advisory-database/tree/main/vulns/fastapi/PYSEC-2024-38.yaml">https://github.com/pypa/advisory-database/tree/main/vulns/fastapi/PYSEC-2024-38.yaml</a> · WEB</li><li><a href="https://github.com/tiangolo/fastapi">https://github.com/tiangolo/fastapi</a> · PACKAGE</li><li><a href="https://github.com/tiangolo/fastapi/releases/tag/0.109.1">https://github.com/tiangolo/fastapi/releases/tag/0.109.1</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2024-24762 · 1.52% probability · 74.90% percentile · 2026-11-29</p>
+
+</div>
+</li></ul>
+
+
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-name="pydantic" data-severity="-3" data-rank="3">
+<td class="library-column"><code>pydantic</code><span class="dependency-kind">Directness unknown</span></td>
+<td class="version-column">1.9.1</td>
+<td class="scope-column">prod</td><td class="severity-column">medium</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>pydantic 1.10.13</code></span>
+<span class="fix-note">minor</span>
+
+
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-2" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-2"><summary>1 advisories · 0 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">unknown</strong> <small class="sub">(pip-audit)</small> · CVE-2024-3772, GHSA-mr82-8j83-vxmv, PYSEC-2026-1812</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 5.9 · osv cvss 3.1 · medium</p>
+
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2024-3772, PYSEC-2026-1812</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2024-3772">NVD record CVE-2024-3772</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-mr82-8j83-vxmv</summary>
+<p>MODERATE · <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> </p>
+<p>Regular expression denial of service in Pydantic &lt; 2.4.0, &lt; 1.10.13 allows remote attackers to cause denial of service via a crafted email string. <small>(details)</small></p><p>CVSS 3.1 · osv · 5.9 · medium · <code>CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H</code><br><span>Attack vector: Network. </span><span>Attack complexity: High. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: None. </span><span>Integrity impact: None. </span><span>Availability impact: High. </span></p><ul><li>https://nvd.nist.gov/vuln/detail/CVE-2024-3772 · ADVISORY</li><li><a href="https://github.com/pydantic/pydantic/pull/7360">https://github.com/pydantic/pydantic/pull/7360</a> · WEB</li><li><a href="https://github.com/pydantic/pydantic/commit/59d8f38fd6220e3917c53785dbc70317d6f8e631">https://github.com/pydantic/pydantic/commit/59d8f38fd6220e3917c53785dbc70317d6f8e631</a> · WEB</li><li><a href="https://github.com/pydantic/pydantic/commit/e4393ae6145c4dadff739990bb0116c6dec3441b">https://github.com/pydantic/pydantic/commit/e4393ae6145c4dadff739990bb0116c6dec3441b</a> · WEB</li><li><a href="https://github.com/pydantic/pydantic">https://github.com/pydantic/pydantic</a> · PACKAGE</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/6JBZLMSH4GAZOVBMT2JUO2LXHY7M2ALI">https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/6JBZLMSH4GAZOVBMT2JUO2LXHY7M2ALI</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2024-3772 · 1.26% probability · 69.66% percentile · 2026-11-29</p>
+
+</div>
+</li></ul>
+
+
+</details></td></tr></tbody></table></div>
+
+
+</section>
+<section class="dependency-group dev" aria-labelledby="dependencies-0-dev">
+<h3 class="dependency-heading" id="dependencies-0-dev">Development and test dependencies</h3>
+<p class="sub">No vulnerable dependencies found in this scope.</p>
+</section>
+</section><section class="scope" id="project-1-yarn">
+<h2>react-redux-realworld-example-app <small>frontend · yarn</small></h2>
+<p>Members: . · Status: excluded · excluded by --ecosystems</p>
+</section>
+<section class="scope"><h2>No fix available</h2>
+
+<section class="dependency-group prod" aria-labelledby="no-fix-prod">
+<h3 class="dependency-heading" id="no-fix-prod">Production dependencies</h3>
+<p class="sub">No entries without a fix in this scope.</p>
+</section>
+<section class="dependency-group dev" aria-labelledby="no-fix-dev">
+<h3 class="dependency-heading" id="no-fix-dev">Development and test dependencies</h3>
+<p class="sub">No entries without a fix in this scope.</p>
+</section>
+</section>
+<section class="scope"><h2>Project status</h2><ul><li>frontend · yarn · excluded · excluded by --ecosystems</li></ul></section>
+<section class="scope"><h2>Scope and limits</h2><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul><li>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</li><li>. (python): directness is unknown from flattened requirements pins</li></ul><p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p></section>
+<footer>Generated by Zazzles Dependency Audit</footer>
+</main><script>// Stable in-place sorting and accessible sort state adapted from scan/internal/report/report-sort.js.
+(() => {
+  for (const table of document.querySelectorAll('[data-sortable]')) {
+    const rows = Array.from(table.tBodies, (group, index) => {
+      const row = group.querySelector('.library-row');
+      const detail = group.querySelector('.library-details');
+      const toggle = row.querySelector('.details-toggle');
+      const flip = () => {
+        detail.open = !detail.open;
+        toggle.setAttribute('aria-expanded', String(detail.open));
+      };
+      toggle.addEventListener('click', flip);
+      toggle.hidden = false;
+      row.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.target.closest('a, button, input, select, textarea, label')) return;
+        const selection = window.getSelection();
+        if (selection && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(row)) return;
+        flip();
+      });
+      return {group, element: row, index};
+    });
+    table.classList.add('row-toggle');
+    const buttons = Array.from(table.querySelectorAll('[data-sort]'));
+    let column = 'severity';
+    let descending = true;
+    for (const button of buttons) {
+      button.disabled = false;
+      button.addEventListener('click', () => {
+        const next = button.dataset.sort;
+        descending = next === column ? !descending : next === 'severity';
+        column = next;
+        rows.sort((a, b) => {
+          const x = a.element.dataset[column];
+          const y = b.element.dataset[column];
+          const diff = column === 'severity' ? Number(x) - Number(y) : (x < y ? -1 : x > y ? 1 : 0);
+          return diff * (descending ? -1 : 1) || a.index - b.index;
+        });
+        for (const row of rows) table.append(row.group);
+        for (const control of buttons) {
+          const active = control === button;
+          control.closest('th').setAttribute('aria-sort', active ? (descending ? 'descending' : 'ascending') : 'none');
+          control.querySelector('span').textContent = active ? (descending ? ' ↓' : ' ↑') : ' ↕';
+        }
+      });
+    }
+  }
+  for (const table of document.querySelectorAll('[data-maintenance]')) {
+    const button = table.querySelector('[data-release-age]');
+    const body = table.tBodies[0];
+    let descending = false;
+    button.disabled = false;
+    button.addEventListener('click', () => {
+      descending = !descending;
+      const rows = Array.from(body.rows);
+      rows.sort((a, b) => {
+        const x = a.dataset.age;
+        const y = b.dataset.age;
+        if (x === '' || y === '') return Number(x === '') - Number(y === '');
+        return (Number(x) - Number(y)) * (descending ? -1 : 1);
+      });
+      body.append(...rows);
+      button.closest('th').setAttribute('aria-sort', descending ? 'descending' : 'ascending');
+      button.querySelector('span').textContent = descending ? '↓' : '↑';
+    });
+  }
+})();
+</script></body>
+</html>

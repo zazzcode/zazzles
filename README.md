@@ -1,7 +1,7 @@
 # Zazzles
 
 Zazzles is a modular security project for analyzing application code, checking deployed
-endpoints, and remediating findings. **Code Scan** and **Dependency Audit** for npm and pnpm
+endpoints, and remediating findings. **Code Scan** and **Dependency Audit** for npm, pnpm, and Python
 are available from source. **Zazzles Agent** and **Endpoint Probe** are planned modules.
 
 **Decision-model judgment is central to Code Scan.** Code Scan is not another rule-based SAST
@@ -88,7 +88,7 @@ this is not a general accuracy claim.
 | Module | Purpose | User docs | Status |
 |---|---|---|---|
 | [**Code Scan**](scan/README.md) (`scan/`) | Source-code security analysis with a decision-model judge. | [Scan docs](docs/scan/README.md) | Available and in active development |
-| [**Dependency Audit**](audit/README.md) (`audit/`) | Checks direct and transitive versions in npm and pnpm lockfiles for known vulnerabilities, enriches advisories from OSV, NVD, KEV and EPSS, and produces HTML, JSON and a CI summary. Optional maintenance checks focus on direct dependencies, stable upgrades, release age and Node.js lifecycle. | [Audit docs](docs/audit/README.md) | npm and pnpm available from source. Python and PHP planned |
+| [**Dependency Audit**](audit/README.md) (`audit/`) | Checks lockfiles and pinned requirements for known vulnerabilities, enriches advisories from OSV, NVD, KEV and EPSS, and produces HTML, JSON and a CI summary. Optional maintenance checks focus on direct dependencies, stable upgrades, release age and Node.js lifecycle. | [Audit docs](docs/audit/README.md) · [Sample reports](docs/samples/dependency-audit/README.md) | npm, pnpm, and Python available from source. PHP planned |
 | [**Zazzles Agent**](agent/README.md) (`agent/`) | Companion to the Zazzles commands: skills, playbooks and guides installed into a repository, so the user's coding agent can read Zazzles reports, check reachability, write tests first, and open remediation pull requests for review. Reads Dependency Audit findings first, then Code Scan, then other scanners' SARIF. Previously planned as Fix. | [Agent docs](docs/agent/README.md) | Planned, after Dependency Audit |
 | [**Endpoint Probe**](probe/README.md) (`probe/`) | Checks externally observable security settings on authorized endpoints (similar to TLS and certificate scanners such as Nuclei). Initial coverage will include TLS versions and configuration, expired certificates and related issues, with evidence and remediation recommendations. | [Probe docs](docs/probe/README.md) | Planned |
 
@@ -113,7 +113,8 @@ go build -o bin/audit ./audit/cmd/audit
 
 Open `audit-results/report.html`. Vulnerability coverage includes direct and transitive versions.
 The maintenance table focuses on direct dependencies and uses their locked versions to show
-publication dates and upgrade evidence. [Installation and usage](docs/audit/README.md)
+publication dates and upgrade evidence. [Installation and usage](docs/audit/README.md) ·
+[Dependency Audit sample reports](docs/samples/dependency-audit/README.md)
 
 <a id="setup"></a>
 

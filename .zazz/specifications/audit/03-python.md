@@ -137,6 +137,8 @@ Code changes live under `audit/`. Documentation changes are limited to the files
 | `docs/audit/rules.md` | Modified | The Python section (D-8) |
 | `docs/audit/install-tools.md` | Modified | The Python and `pip-audit` section (D-8) |
 | `.zazz/project/implementation-plan.md`, `.zazz/specifications/spec-index.md`, `.zazz/specifications/audit/README.md` | Modified | State |
+| `README.md`, `audit/README.md`, `docs/README.md` | Modified | Current Audit summary and sample links |
+| `docs/samples/README.md`, `docs/samples/index.html`, `docs/samples/dependency-audit/` | New / Modified | Saved Audit samples and links for the existing GitHub Pages workflow |
 
 ### Out Of Scope
 
@@ -731,3 +733,18 @@ OSV-Scanner results. Record PyPI publication dates as follow-on maintenance work
 
 **Verification Impact.** Expand the fixture cases for failed or ambiguous coverage, multi-input
 replay and Python fix targets. Verify the prompt against the merged 02 base.
+
+### 2026-11-29 — Link saved Audit reports from the sample gallery
+
+**Source.** Deliverable Owner requested report links in the Audit README and the GitHub sample
+gallery after reviewing the Python output.
+
+**Changed Sections.** §3.
+
+**Summary.** Include the saved pnpm, Python requirements and Python lockfile examples in the
+existing GitHub Pages sample directory. Record input provenance and distinguish vulnerability
+findings from package maintenance evidence.
+
+**Verification Impact.** Re-render the four HTML reports offline from their saved findings and
+verify the README and gallery links. The Pages workflow publishes the gallery when it lands in
+`stage`.

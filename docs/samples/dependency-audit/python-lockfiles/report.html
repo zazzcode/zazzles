@@ -1,0 +1,1228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-7ObeUQewbJwO7K7GkgNF22&#43;xLHrMOtNIbSZgVOhIC70='; base-uri 'none'; form-action 'none'">
+<title>audit · Dependency report</title>
+<style>
+:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,sans-serif}
+main{max-width:1440px;margin:auto;padding:38px 32px 80px}.brand{color:var(--green);font-size:18px;font-weight:800;letter-spacing:.08em}
+h1{font-size:38px;letter-spacing:-.04em;line-height:1.15;margin:12px 0}h2{font-size:22px}h3{font-size:18px}
+p{margin:8px 0}a{color:var(--green)}code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
+.sub,footer{color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:28px 0}
+.stat{border-top:3px solid var(--green);padding:15px 20px;background:var(--paper);border-radius:4px}.stat strong{display:block;font-size:28px}
+.scope{background:white;border:1px solid var(--line);border-radius:8px;padding:16px 22px;margin-top:24px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.dependency-nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0 20px;font-weight:600}
+.dependency-group{margin-top:24px}
+.maintenance-scroll{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.maintenance-table{min-width:61rem;table-layout:fixed;font-size:14px;line-height:1.45}
+.runtime-table{min-width:48rem}
+.maintenance-table th{background:#edf4f1;color:var(--ink);white-space:nowrap}
+.maintenance-table td{padding:10px 12px}
+.maintenance-table :is(th,td){overflow-wrap:normal}
+.maintenance-table tbody tr:nth-child(even){background:#f7faf9}
+.maintenance-table tbody tr:last-child td{border-bottom:0}
+.maintenance-table :is(.package-name,.maintenance-evidence){overflow-wrap:anywhere}
+.maintenance-table .compact-data{white-space:nowrap;font-variant-numeric:tabular-nums}
+.maintenance-table .package-name{font-weight:600}
+.maintenance-note{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.maintenance-disclosure{margin-top:14px}
+.maintenance-disclosure>summary{width:fit-content;color:var(--green);font-weight:650;padding:6px 0}
+.maintenance-flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:650;white-space:normal}
+.maintenance-evidence p{margin:4px 0 0}
+.maintenance-evidence p:first-child{margin-top:0}
+
+.dependency-heading{margin:0;scroll-margin-top:16px;padding:10px 12px;border-left:4px solid var(--green);border-radius:4px;background:#eaf4f0}
+.dependency-group.dev .dependency-heading{border-left-color:#546798;background:#edf0f7}
+.dependency-table{min-width:56rem}
+.dependency-scroll{container-type:inline-size}
+.dependency-table.row-toggle .library-row{cursor:pointer}
+@media(hover:hover){.dependency-table.row-toggle .library-row:hover{background:#f3f8f6}}
+.row-toggle .detail-row:has(>td>.library-details:not([open])){display:none}
+.row-toggle .library-details>summary{display:none}
+.detail-row>td{padding:0;background:#f5f9f8}
+.library-details{position:sticky;left:0;max-width:100cqw;padding:14px 22px 20px}
+.library-details h4{margin:0 0 8px;font-size:16px}
+.library-details ul{padding-inline-start:22px}
+.library-details .advisory-list{margin:0;padding:0;list-style:none}
+.advisory-list>li+li{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.library-details .dependency-paths{margin-top:20px}
+.advisory-title{margin:0 0 6px}
+.advisory-severity{text-transform:capitalize}
+.advisory-range{margin:2px 0}
+.source-evidence{margin:8px 0;padding:5px 10px;border-left:2px solid var(--line)}
+.source-evidence>summary{color:var(--green);font-weight:600}
+.fix-target{display:block;font-weight:600}
+.fix-note{display:block;color:var(--muted);font-size:13px}
+.details-toggle{color:var(--green);font-weight:600}
+.details-toggle::before{content:"▸";display:inline-block;margin-inline-end:.4em}
+.details-toggle[aria-expanded=true]::before{content:"▾"}
+.dependency-table .library-column{width:24%;min-width:13rem}
+.dependency-table .version-column{width:8rem}
+.dependency-table .scope-column{width:5.5rem}
+.dependency-table .severity-column{width:7rem}
+.dependency-table .fix-column{width:17%}
+.dependency-table :is(.version-column,.scope-column,.severity-column){white-space:nowrap;overflow-wrap:normal}
+.dependency-table .version-column{font-variant-numeric:tabular-nums}
+.dependency-kind{display:block;color:var(--muted);font-size:13px}
+summary,button{cursor:pointer}button{border:0;background:none;color:inherit;font:inherit;padding:0;text-align:left}
+button:disabled{cursor:default}summary:focus-visible,button:focus-visible{outline:3px solid #268476;outline-offset:3px}
+footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 16px}.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:30px}}
+</style>
+</head>
+<body><main>
+<header>
+<div class="brand">audit / report</div>
+<h1>Dependency audit</h1>
+<p class="sub"><strong>Python lockfile fixtures</strong> · <time>2026-11-29T22:40:42.24461Z</time> · Scope: all</p>
+<p class="sub">Audit dev · osv-scanner 2.7.1</p>
+<p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>
+</header>
+<section class="scope"><h2>Repository overview</h2><p>Layout: monorepo · Ecosystems: python</p>
+<div class="scroll"><table><thead><tr><th>Directory</th><th>Project</th><th>Language</th><th>Tool</th><th>Status</th><th>Advisories by severity</th><th>Fixes</th></tr></thead>
+<tbody><tr><td><a href="#project-0-python">pdm</a></td><td>pdm</td><td>Python</td><td>osv-scanner 2.7.1</td><td>audited</td><td>0 critical · 0 high · 0 moderate · 0 low · 0 info · 0 unknown</td><td>0</td></tr><tr><td><a href="#project-1-python">pipenv-findings</a></td><td>pipenv-findings</td><td>Python</td><td>osv-scanner 2.7.1</td><td>audited</td><td>0 critical · 1 high · 4 moderate · 0 low · 0 info · 0 unknown</td><td>1</td></tr><tr><td><a href="#project-2-python">poetry</a></td><td>poetry</td><td>Python</td><td>osv-scanner 2.7.1</td><td>audited</td><td>0 critical · 3 high · 0 moderate · 0 low · 0 info · 0 unknown</td><td>1</td></tr><tr><td><a href="#project-3-python">pylock</a></td><td>pylock</td><td>Python</td><td>osv-scanner 2.7.1</td><td>audited</td><td>1 critical · 9 high · 10 moderate · 1 low · 0 info · 0 unknown</td><td>7</td></tr><tr><td><a href="#project-4-python">uv</a></td><td>uv</td><td>Python</td><td>osv-scanner 2.7.1</td><td>audited</td><td>0 critical · 2 high · 0 moderate · 0 low · 0 info · 0 unknown</td><td>1</td></tr></tbody></table></div></section>
+<section aria-label="Summary">
+<div class="stats"><div class="stat"><strong>9</strong>Production records · 26 advisories</div><div class="stat"><strong>1</strong>Development-only records · 5 advisories</div><div class="stat"><strong>10</strong>Records with a fix</div><div class="stat"><strong>0</strong>Records without a fix</div></div>
+<p>Repository severity totals · 1 critical · 15 high · 14 moderate · 1 low · 0 info · 0 unknown</p>
+</section>
+<section class="scope" id="project-0-python">
+<h2>pdm <small>pdm · python</small></h2>
+<p>Members: . · Status: audited</p>
+<p>Scope rule: lockfile has no split</p>
+<ul><li><code>pdm.lock</code> · all · audited</li></ul>
+
+
+<nav class="dependency-nav" aria-label="Dependency sections"><a href="#dependencies-0-prod">Production dependencies</a><a href="#dependencies-0-dev">Development and test dependencies</a></nav>
+
+<section class="dependency-group prod" aria-labelledby="dependencies-0-prod">
+<h3 class="dependency-heading" id="dependencies-0-prod">Production dependencies</h3>
+<p class="sub">No vulnerable dependencies found in this scope.</p>
+</section>
+<section class="dependency-group dev" aria-labelledby="dependencies-0-dev">
+<h3 class="dependency-heading" id="dependencies-0-dev">Development and test dependencies</h3>
+<p class="sub">No vulnerable dependencies found in this scope.</p>
+</section>
+</section><section class="scope" id="project-1-python">
+<h2>pipenv-findings <small>pipenv-findings · python</small></h2>
+<p>Members: . · Status: audited</p>
+<p>Scope rule: Pipfile.lock default and develop</p>
+<ul><li><code>Pipfile.lock</code> · all · audited</li></ul>
+
+
+<nav class="dependency-nav" aria-label="Dependency sections"><a href="#dependencies-1-prod">Production dependencies</a><a href="#dependencies-1-dev">Development and test dependencies</a></nav>
+
+<section class="dependency-group prod" aria-labelledby="dependencies-1-prod">
+<h3 class="dependency-heading" id="dependencies-1-prod">Production dependencies</h3>
+<p class="sub">No vulnerable dependencies found in this scope.</p>
+</section>
+<section class="dependency-group dev" aria-labelledby="dependencies-1-dev">
+<h3 class="dependency-heading" id="dependencies-1-dev">Development and test dependencies</h3>
+
+<p class="sub">Advisories by severity · 0 critical · 1 high · 4 moderate · 0 low · 0 info · 0 unknown</p>
+
+
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable aria-labelledby="dependencies-1-dev">
+<thead><tr>
+<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
+<th class="version-column" scope="col">Version</th>
+<th class="scope-column" scope="col">Scope</th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
+<th class="fix-column" scope="col">Recommended upgrade</th><th scope="col">Advisories and paths</th>
+</tr></thead>
+<tbody>
+<tr class="library-row" data-name="requests" data-severity="-6" data-rank="6">
+<td class="library-column"><code>requests</code><span class="dependency-kind">Directness unknown</span></td>
+<td class="version-column">2.19.1</td>
+<td class="scope-column">dev</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-target">Candidate <code>requests 2.33.0</code></span>
+<span class="fix-note">minor</span>
+
+<span class="fix-note">2 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-1-dev-detail-0" hidden>5 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-1-dev-detail-0"><summary>5 advisories · 0 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(osv-scanner)</small> · CVE-2018-18074, GHSA-x84v-xcm2-53pg, PYSEC-2018-28</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 7.5 · osv cvss 3.1</p>
+<p>Tool CVSS 7.5 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2018-18074, PYSEC-2018-28</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2018-18074">NVD record CVE-2018-18074</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-x84v-xcm2-53pg</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/522.html">CWE-522</a> </p>
+<p>The Requests package through 2.19.1 before 2018-09-14 for Python sends an HTTP Authorization header to an http URI upon receiving a same-hostname https-to-http redirect, which makes it easier for remote attackers to discover credentials by sniffing the network. <small>(details)</small></p><p>CVSS 3.1 · osv · 7.5 · high · <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: High. </span><span>Integrity impact: None. </span><span>Availability impact: None. </span></p><ul><li>https://nvd.nist.gov/vuln/detail/CVE-2018-18074 · ADVISORY</li><li><a href="https://github.com/requests/requests/issues/4716">https://github.com/requests/requests/issues/4716</a> · WEB</li><li><a href="https://github.com/requests/requests/pull/4718">https://github.com/requests/requests/pull/4718</a> · WEB</li><li><a href="https://github.com/requests/requests/commit/c45d7c49ea75133e52ab22a8e9e13173938e36ff">https://github.com/requests/requests/commit/c45d7c49ea75133e52ab22a8e9e13173938e36ff</a> · WEB</li><li><a href="https://access.redhat.com/errata/RHSA-2019:2035">https://access.redhat.com/errata/RHSA-2019:2035</a> · WEB</li><li><a href="https://bugs.debian.org/910766">https://bugs.debian.org/910766</a> · WEB</li><li><a href="https://github.com/pypa/advisory-database/tree/main/vulns/requests/PYSEC-2018-28.yaml">https://github.com/pypa/advisory-database/tree/main/vulns/requests/PYSEC-2018-28.yaml</a> · WEB</li><li><a href="https://github.com/requests/requests">https://github.com/requests/requests</a> · PACKAGE</li><li><a href="https://usn.ubuntu.com/3790-1">https://usn.ubuntu.com/3790-1</a> · WEB</li><li><a href="https://usn.ubuntu.com/3790-2">https://usn.ubuntu.com/3790-2</a> · WEB</li><li><a href="https://www.oracle.com/security-alerts/cpujul2022.html">https://www.oracle.com/security-alerts/cpujul2022.html</a> · WEB</li><li><a href="http://docs.python-requests.org/en/master/community/updates/#release-and-version-history">http://docs.python-requests.org/en/master/community/updates/#release-and-version-history</a> · WEB</li><li><a href="http://lists.opensuse.org/opensuse-security-announce/2019-07/msg00024.html">http://lists.opensuse.org/opensuse-security-announce/2019-07/msg00024.html</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2018-18074 · 6.93% probability · 94.87% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">moderate</strong> <small class="sub">(osv-scanner)</small> · CVE-2023-32681, GHSA-j8r2-6x86-q33q, PYSEC-2023-74</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 6.1 · osv cvss 3.1 · medium</p>
+<p>Tool CVSS 6.1 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2023-32681, PYSEC-2023-74</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2023-32681">NVD record CVE-2023-32681</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-j8r2-6x86-q33q</summary>
+<p>MODERATE · <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> </p>
+<p>### Impact Since Requests v2.3.0, Requests has been vulnerable to potentially leaking `Proxy-Authorization` headers to destination servers, specifically during redirects to an HTTPS origin. This is a product of how `rebuild_proxies` is used to recompute and [reattach the `Proxy-Authorization` header](https://github.com/psf/requests/blob/f2629e9e3c7ce3c3c8c025bcd8db551101cbc773/requests/sessions.py#L319-L328) to requests when redirected. Note this behavior has _only_ been observed to affect proxied requests when credentials are supplied in the URL user information component (e.g. `https://username:password@proxy:8080`). **Current vulnerable behavior(s):** 1. HTTP → HTTPS: **leak** 2. HTTPS → HTTP: **no leak** 3. HTTPS → HTTPS: **leak** 4. HTTP → HTTP: **no leak** For HTTP connections sent through the proxy, the proxy will identify the header in the request itself and remove it prior to forwarding to the destination server. However when sent over HTTPS, the `Proxy-Authorization` header m <small>(details)</small></p><p>CVSS 3.1 · osv · 6.1 · medium · <code>CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:H/I:N/A:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: High. </span><span>Privileges required: None. </span><span>User interaction: Required. </span><span>Scope: Changed. </span><span>Confidentiality impact: High. </span><span>Integrity impact: None. </span><span>Availability impact: None. </span></p><ul><li><a href="https://github.com/psf/requests/security/advisories/GHSA-j8r2-6x86-q33q">https://github.com/psf/requests/security/advisories/GHSA-j8r2-6x86-q33q</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2023-32681 · ADVISORY</li><li><a href="https://github.com/psf/requests/commit/74ea7cf7a6a27a4eeb2ae24e162bcc942a6706d5">https://github.com/psf/requests/commit/74ea7cf7a6a27a4eeb2ae24e162bcc942a6706d5</a> · WEB</li><li><a href="https://github.com/psf/requests">https://github.com/psf/requests</a> · PACKAGE</li><li><a href="https://github.com/psf/requests/releases/tag/v2.31.0">https://github.com/psf/requests/releases/tag/v2.31.0</a> · WEB</li><li><a href="https://github.com/pypa/advisory-database/tree/main/vulns/requests/PYSEC-2023-74.yaml">https://github.com/pypa/advisory-database/tree/main/vulns/requests/PYSEC-2023-74.yaml</a> · WEB</li><li><a href="https://lists.debian.org/debian-lts-announce/2023/06/msg00018.html">https://lists.debian.org/debian-lts-announce/2023/06/msg00018.html</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/AW7HNFGYP44RT3DUDQXG2QT3OEV2PJ7Y">https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/AW7HNFGYP44RT3DUDQXG2QT3OEV2PJ7Y</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/KOYASTZDGQG2BWLSNBPL3TQRL2G7QYNZ">https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/KOYASTZDGQG2BWLSNBPL3TQRL2G7QYNZ</a> · WEB</li><li><a href="https://security.gentoo.org/glsa/202309-08">https://security.gentoo.org/glsa/202309-08</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2023-32681 · 2.57% probability · 85.91% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">moderate</strong> <small class="sub">(osv-scanner)</small> · CVE-2024-35195, GHSA-9wx4-h78v-vm56, PYSEC-2026-1873</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 5.6 · osv cvss 3.1 · medium</p>
+<p>Tool CVSS 5.6 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2024-35195, PYSEC-2026-1873</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2024-35195">NVD record CVE-2024-35195</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-9wx4-h78v-vm56</summary>
+<p>MODERATE · <a href="https://cwe.mitre.org/data/definitions/670.html">CWE-670</a> </p>
+<p>When using a `requests.Session`, if the first request to a given origin is made with `verify=False`, TLS certificate verification may remain disabled for all subsequent requests to that origin, even if `verify=True` is explicitly specified later. This occurs because the underlying connection is reused from the session&#39;s connection pool, causing the initial TLS verification setting to persist for the lifetime of the pooled connection. As a result, applications may unintentionally send requests without certificate verification, leading to potential man-in-the-middle attacks and compromised confidentiality or integrity. This behavior affects versions of `requests` prior to 2.32.0. <small>(details)</small></p><p>CVSS 3.1 · osv · 5.6 · medium · <code>CVSS:3.1/AV:L/AC:H/PR:H/UI:R/S:U/C:H/I:H/A:N</code><br><span>Attack vector: Local. </span><span>Attack complexity: High. </span><span>Privileges required: High. </span><span>User interaction: Required. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: High. </span><span>Integrity impact: High. </span><span>Availability impact: None. </span></p><ul><li><a href="https://github.com/psf/requests/security/advisories/GHSA-9wx4-h78v-vm56">https://github.com/psf/requests/security/advisories/GHSA-9wx4-h78v-vm56</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2024-35195 · ADVISORY</li><li><a href="https://github.com/psf/requests/pull/6655">https://github.com/psf/requests/pull/6655</a> · WEB</li><li><a href="https://github.com/psf/requests/commit/a58d7f2ffb4d00b46dca2d70a3932a0b37e22fac">https://github.com/psf/requests/commit/a58d7f2ffb4d00b46dca2d70a3932a0b37e22fac</a> · WEB</li><li><a href="https://github.com/psf/requests">https://github.com/psf/requests</a> · PACKAGE</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/IYLSNK5TL46Q6XPRVMHVWS63MVJQOK4Q">https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/IYLSNK5TL46Q6XPRVMHVWS63MVJQOK4Q</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/N7WP6EYDSUOCOJYHDK5NX43PYZ4SNHGZ">https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/N7WP6EYDSUOCOJYHDK5NX43PYZ4SNHGZ</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2024-35195 · 0.38% probability · 23.82% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">moderate</strong> <small class="sub">(osv-scanner)</small> · CVE-2024-47081, GHSA-9hjg-9r4m-mvj7, PYSEC-2026-1872</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 5.3 · osv cvss 3.1 · medium</p>
+<p>Tool CVSS 5.3 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2024-47081, PYSEC-2026-1872</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2024-47081">NVD record CVE-2024-47081</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-9hjg-9r4m-mvj7</summary>
+<p>MODERATE · <a href="https://cwe.mitre.org/data/definitions/522.html">CWE-522</a> </p>
+<p>### Impact Due to a URL parsing issue, Requests releases prior to 2.32.4 may leak .netrc credentials to third parties for specific maliciously-crafted URLs. ### Workarounds For older versions of Requests, use of the .netrc file can be disabled with `trust_env=False` on your Requests Session ([docs](https://requests.readthedocs.io/en/latest/api/#requests.Session.trust_env)). ### References https://github.com/psf/requests/pull/6965 https://seclists.org/fulldisclosure/2025/Jun/2 <small>(details)</small></p><p>CVSS 3.1 · osv · 5.3 · medium · <code>CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:N/A:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: High. </span><span>Privileges required: None. </span><span>User interaction: Required. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: High. </span><span>Integrity impact: None. </span><span>Availability impact: None. </span></p><ul><li><a href="https://github.com/psf/requests/security/advisories/GHSA-9hjg-9r4m-mvj7">https://github.com/psf/requests/security/advisories/GHSA-9hjg-9r4m-mvj7</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2024-47081 · ADVISORY</li><li><a href="https://github.com/psf/requests/pull/6965">https://github.com/psf/requests/pull/6965</a> · WEB</li><li><a href="https://github.com/psf/requests/commit/96ba401c1296ab1dda74a2365ef36d88f7d144ef">https://github.com/psf/requests/commit/96ba401c1296ab1dda74a2365ef36d88f7d144ef</a> · WEB</li><li><a href="https://github.com/advisories/GHSA-9hjg-9r4m-mvj7">https://github.com/advisories/GHSA-9hjg-9r4m-mvj7</a> · ADVISORY</li><li><a href="https://github.com/psf/requests">https://github.com/psf/requests</a> · PACKAGE</li><li><a href="https://github.com/psf/requests/releases/tag/v2.32.4">https://github.com/psf/requests/releases/tag/v2.32.4</a> · WEB</li><li><a href="https://github.com/pypa/advisory-database/tree/main/vulns/requests/PYSEC-2026-1872.yaml">https://github.com/pypa/advisory-database/tree/main/vulns/requests/PYSEC-2026-1872.yaml</a> · WEB</li><li><a href="https://pypi.org/project/requests">https://pypi.org/project/requests</a> · WEB</li><li><a href="https://requests.readthedocs.io/en/latest/api/#requests.Session.trust_env">https://requests.readthedocs.io/en/latest/api/#requests.Session.trust_env</a> · WEB</li><li><a href="https://seclists.org/fulldisclosure/2025/Jun/2">https://seclists.org/fulldisclosure/2025/Jun/2</a> · WEB</li><li><a href="http://www.openwall.com/lists/oss-security/2025/06/03/11">http://www.openwall.com/lists/oss-security/2025/06/03/11</a> · WEB</li><li><a href="http://www.openwall.com/lists/oss-security/2025/06/03/9">http://www.openwall.com/lists/oss-security/2025/06/03/9</a> · WEB</li><li><a href="http://www.openwall.com/lists/oss-security/2025/06/04/1">http://www.openwall.com/lists/oss-security/2025/06/04/1</a> · WEB</li><li><a href="http://www.openwall.com/lists/oss-security/2025/06/04/6">http://www.openwall.com/lists/oss-security/2025/06/04/6</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2024-47081 · 1.31% probability · 70.79% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">moderate</strong> <small class="sub">(osv-scanner)</small> · CVE-2026-25645, GHSA-gc5v-m9x4-r6x2, PYSEC-2026-2275</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 4.4 · osv cvss 3.1 · medium</p>
+<p>Tool CVSS 5.5 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-25645, PYSEC-2026-2275</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-25645">NVD record CVE-2026-25645</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-gc5v-m9x4-r6x2</summary>
+<p>MODERATE · <a href="https://cwe.mitre.org/data/definitions/377.html">CWE-377</a> </p>
+<p>### Impact The `requests.utils.extract_zipped_paths()` utility function uses a predictable filename when extracting files from zip archives into the system temporary directory. If the target file already exists, it is reused without validation. A local attacker with write access to the temp directory could pre-create a malicious file that would be loaded in place of the legitimate one. ### Affected usages **Standard usage of the Requests library is not affected by this vulnerability.** Only applications that call `extract_zipped_paths()` directly are impacted. ### Remediation Upgrade to at least Requests 2.33.0, where the library now extracts files to a non-deterministic location. If developers are unable to upgrade, they can set `TMPDIR` in their environment to a directory with restricted write access. <small>(details)</small></p><p>CVSS 3.1 · osv · 4.4 · medium · <code>CVSS:3.1/AV:L/AC:H/PR:L/UI:R/S:U/C:N/I:H/A:N</code><br><span>Attack vector: Local. </span><span>Attack complexity: High. </span><span>Privileges required: Low. </span><span>User interaction: Required. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: None. </span><span>Integrity impact: High. </span><span>Availability impact: None. </span></p><ul><li><a href="https://github.com/psf/requests/security/advisories/GHSA-gc5v-m9x4-r6x2">https://github.com/psf/requests/security/advisories/GHSA-gc5v-m9x4-r6x2</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-25645 · ADVISORY</li><li><a href="https://github.com/psf/requests/commit/66d21cb07bd6255b1280291c4fafb71803cdb3b7">https://github.com/psf/requests/commit/66d21cb07bd6255b1280291c4fafb71803cdb3b7</a> · WEB</li><li><a href="https://github.com/psf/requests">https://github.com/psf/requests</a> · PACKAGE</li><li><a href="https://github.com/psf/requests/releases/tag/v2.33.0">https://github.com/psf/requests/releases/tag/v2.33.0</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-25645 · 0.22% probability · 7.58% percentile · 2026-11-29</p>
+
+</div>
+</li></ul>
+
+<p>Unresolved: CVE-2018-18074, CVE-2023-32681</p>
+</details></td></tr></tbody></table></div>
+
+
+</section>
+</section><section class="scope" id="project-2-python">
+<h2>poetry <small>poetry · python</small></h2>
+<p>Members: . · Status: audited</p>
+<p>Scope rule: lockfile has no split</p>
+<ul><li><code>poetry.lock</code> · all · audited</li></ul>
+
+
+<nav class="dependency-nav" aria-label="Dependency sections"><a href="#dependencies-2-prod">Production dependencies</a><a href="#dependencies-2-dev">Development and test dependencies</a></nav>
+
+<section class="dependency-group prod" aria-labelledby="dependencies-2-prod">
+<h3 class="dependency-heading" id="dependencies-2-prod">Production dependencies</h3>
+
+<p class="sub">Advisories by severity · 0 critical · 3 high · 0 moderate · 0 low · 0 info · 0 unknown</p>
+
+
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable aria-labelledby="dependencies-2-prod">
+<thead><tr>
+<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
+<th class="version-column" scope="col">Version</th>
+<th class="scope-column" scope="col">Scope</th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
+<th class="fix-column" scope="col">Recommended upgrade</th><th scope="col">Advisories and paths</th>
+</tr></thead>
+<tbody>
+<tr class="library-row" data-name="protobuf" data-severity="-4" data-rank="4">
+<td class="library-column"><code>protobuf</code><span class="dependency-kind">Directness unknown</span></td>
+<td class="version-column">4.21.5</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>protobuf 5.29.6</code></span>
+<span class="fix-note">major</span>
+
+
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-2-prod-detail-0" hidden>3 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-2-prod-detail-0"><summary>3 advisories · 0 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(osv-scanner)</small> · CVE-2026-0994, GHSA-7gcm-g887-7qv7, PYSEC-2026-1805</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 8.2 · osv cvss 4.0</p>
+<p>Tool CVSS 8.2 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-0994, PYSEC-2026-1805</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-0994">NVD record CVE-2026-0994</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-7gcm-g887-7qv7</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/674.html">CWE-674</a> </p>
+<p>A denial-of-service (DoS) vulnerability exists in google.protobuf.json_format.ParseDict() in Python, where the max_recursion_depth limit can be bypassed when parsing nested google.protobuf.Any messages. Due to missing recursion depth accounting inside the internal Any-handling logic, an attacker can supply deeply nested Any structures that bypass the intended recursion limit, eventually exhausting Python’s recursion stack and causing a RecursionError. <small>(details)</small></p><p>CVSS 4.0 · osv · 8.2 · high · <code>CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:L</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Attack requirements: Present. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Vulnerable-system confidentiality impact: None. </span><span>Vulnerable-system integrity impact: None. </span><span>Vulnerable-system availability impact: High. </span><span>Subsequent-system confidentiality impact: None. </span><span>Subsequent-system integrity impact: None. </span><span>Subsequent-system availability impact: Low. </span></p><ul><li>https://nvd.nist.gov/vuln/detail/CVE-2026-0994 · ADVISORY</li><li><a href="https://github.com/protocolbuffers/protobuf/issues/25070">https://github.com/protocolbuffers/protobuf/issues/25070</a> · WEB</li><li><a href="https://github.com/protocolbuffers/protobuf/pull/25239">https://github.com/protocolbuffers/protobuf/pull/25239</a> · WEB</li><li><a href="https://github.com/protocolbuffers/protobuf/commit/5ebddcb1bcbe51d1fe323baa145e85f4f23128cf">https://github.com/protocolbuffers/protobuf/commit/5ebddcb1bcbe51d1fe323baa145e85f4f23128cf</a> · WEB</li><li><a href="https://github.com/protocolbuffers/protobuf/commit/d2b001626d137c62dfee6c88c87324102531868b">https://github.com/protocolbuffers/protobuf/commit/d2b001626d137c62dfee6c88c87324102531868b</a> · WEB</li><li><a href="https://github.com/protocolbuffers/protobuf">https://github.com/protocolbuffers/protobuf</a> · PACKAGE</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-0994 · 0.76% probability · 51.72% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(osv-scanner)</small> · CVE-2025-4565, GHSA-8qvm-5x2c-j2w7, PYSEC-2026-1806</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 8.2 · osv cvss 4.0</p>
+<p>Tool CVSS 8.2 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2025-4565, PYSEC-2026-1806</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2025-4565">NVD record CVE-2025-4565</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-8qvm-5x2c-j2w7</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/674.html">CWE-674</a> </p>
+<p>### Summary Any project that uses Protobuf pure-Python backend to parse untrusted Protocol Buffers data containing an arbitrary number of **recursive groups**, **recursive messages** or **a series of [`SGROUP`](https://protobuf.dev/programming-guides/encoding/#groups) tags** can be corrupted by exceeding the Python recursion limit. Reporter: Alexis Challande, Trail of Bits Ecosystem Security Team [ecosystem@trailofbits.com](mailto:ecosystem@trailofbits.com) Affected versions: This issue only affects the [pure-Python implementation](https://github.com/protocolbuffers/protobuf/tree/main/python#implementation-backends) of protobuf-python backend. This is the implementation when `PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python` environment variable is set or the default when protobuf is used from Bazel or pure-Python PyPi wheels. CPython PyPi wheels do not use pure-Python by default. This is a Python variant of a [previous issue affecting protobuf-java](https://github.com/protocolbuffers/pro <small>(details)</small></p><p>CVSS 4.0 · osv · 8.2 · high · <code>CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Attack requirements: Present. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Vulnerable-system confidentiality impact: None. </span><span>Vulnerable-system integrity impact: None. </span><span>Vulnerable-system availability impact: High. </span><span>Subsequent-system confidentiality impact: None. </span><span>Subsequent-system integrity impact: None. </span><span>Subsequent-system availability impact: None. </span></p><ul><li><a href="https://github.com/protocolbuffers/protobuf/security/advisories/GHSA-735f-pc8j-v9w8">https://github.com/protocolbuffers/protobuf/security/advisories/GHSA-735f-pc8j-v9w8</a> · WEB</li><li><a href="https://github.com/protocolbuffers/protobuf/security/advisories/GHSA-8qvm-5x2c-j2w7">https://github.com/protocolbuffers/protobuf/security/advisories/GHSA-8qvm-5x2c-j2w7</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2025-4565 · ADVISORY</li><li><a href="https://github.com/protocolbuffers/protobuf/commit/17838beda2943d08b8a9d4df5b68f5f04f26d901">https://github.com/protocolbuffers/protobuf/commit/17838beda2943d08b8a9d4df5b68f5f04f26d901</a> · WEB</li><li><a href="https://github.com/protocolbuffers/protobuf">https://github.com/protocolbuffers/protobuf</a> · PACKAGE</li><li><a href="https://github.com/protocolbuffers/protobuf/blob/main/python/google/protobuf/internal/decoder_test.py#L87-L98">https://github.com/protocolbuffers/protobuf/blob/main/python/google/protobuf/internal/decoder_test.py#L87-L98</a> · WEB</li><li><a href="https://github.com/protocolbuffers/protobuf/blob/main/python/google/protobuf/internal/message_test.py#L1436-L1478">https://github.com/protocolbuffers/protobuf/blob/main/python/google/protobuf/internal/message_test.py#L1436-L1478</a> · WEB</li><li><a href="https://github.com/protocolbuffers/protobuf/tree/main/python#implementation-backends">https://github.com/protocolbuffers/protobuf/tree/main/python#implementation-backends</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2025-4565 · 0.28% probability · 13.40% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(osv-scanner)</small> · CVE-2022-1941, GHSA-8gq9-2x98-w8hf, PYSEC-2026-899</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 7.5 · osv cvss 3.1</p>
+<p>Tool CVSS 7.5 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2022-1941, PYSEC-2026-899</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2022-1941">NVD record CVE-2022-1941</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-8gq9-2x98-w8hf</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/119.html">CWE-119</a> <a href="https://cwe.mitre.org/data/definitions/1286.html">CWE-1286</a> </p>
+<p>### Summary A message parsing and memory management vulnerability in ProtocolBuffer’s C&#43;&#43; and Python implementations can trigger an out of memory (OOM) failure when processing a specially crafted message, which could lead to a denial of service (DoS) on services using the libraries. Reporter: [ClusterFuzz](https://google.github.io/clusterfuzz/) Affected versions: All versions of C&#43;&#43; Protobufs (including Python) prior to the versions listed below. ### Severity &amp; Impact As scored by google **Medium 5.7** - [CVSS:3.1/AV:A/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H](https://www.first.org/cvss/calculator/3.1#CVSS:3.1/AV:A/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H) Asscored byt NIST **High 7.5** - [CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H](https://www.first.org/cvss/calculator/3.1#CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H) A small (~500 KB) malicious payload can be constructed which causes the running service to allocate more than 3GB of RAM. ### Proof of Concept For reproduction details, please refer to th <small>(details)</small></p><p>CVSS 3.1 · osv · 7.5 · high · <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: None. </span><span>Integrity impact: None. </span><span>Availability impact: High. </span></p><ul><li><a href="https://github.com/protocolbuffers/protobuf/security/advisories/GHSA-8gq9-2x98-w8hf">https://github.com/protocolbuffers/protobuf/security/advisories/GHSA-8gq9-2x98-w8hf</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2022-1941 · ADVISORY</li><li><a href="https://cloud.google.com/support/bulletins#GCP-2022-019">https://cloud.google.com/support/bulletins#GCP-2022-019</a> · WEB</li><li><a href="https://github.com/protocolbuffers/protobuf">https://github.com/protocolbuffers/protobuf</a> · PACKAGE</li><li><a href="https://lists.debian.org/debian-lts-announce/2023/04/msg00019.html">https://lists.debian.org/debian-lts-announce/2023/04/msg00019.html</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce%40lists.fedoraproject.org/message/CBAUKJQL6O4TIWYBENORSY5P43TVB4M3">https://lists.fedoraproject.org/archives/list/package-announce%40lists.fedoraproject.org/message/CBAUKJQL6O4TIWYBENORSY5P43TVB4M3</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce%40lists.fedoraproject.org/message/MPCGUT3T5L6C3IDWUPSUO22QDCGQKTOP">https://lists.fedoraproject.org/archives/list/package-announce%40lists.fedoraproject.org/message/MPCGUT3T5L6C3IDWUPSUO22QDCGQKTOP</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/CBAUKJQL6O4TIWYBENORSY5P43TVB4M3">https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/CBAUKJQL6O4TIWYBENORSY5P43TVB4M3</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/MPCGUT3T5L6C3IDWUPSUO22QDCGQKTOP">https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/MPCGUT3T5L6C3IDWUPSUO22QDCGQKTOP</a> · WEB</li><li><a href="https://security.netapp.com/advisory/ntap-20240705-0001">https://security.netapp.com/advisory/ntap-20240705-0001</a> · WEB</li><li><a href="http://www.openwall.com/lists/oss-security/2022/09/27/1">http://www.openwall.com/lists/oss-security/2022/09/27/1</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2022-1941 · 1.39% probability · 72.50% percentile · 2026-11-29</p>
+
+</div>
+</li></ul>
+
+
+</details></td></tr></tbody></table></div>
+
+
+</section>
+<section class="dependency-group dev" aria-labelledby="dependencies-2-dev">
+<h3 class="dependency-heading" id="dependencies-2-dev">Development and test dependencies</h3>
+<p class="sub">No vulnerable dependencies found in this scope.</p>
+</section>
+</section><section class="scope" id="project-3-python">
+<h2>pylock <small>pylock · python</small></h2>
+<p>Members: . · Status: audited</p>
+<p>Scope rule: lockfile has no split</p>
+<ul><li><code>pylock.toml</code> · all · audited</li></ul>
+
+
+<nav class="dependency-nav" aria-label="Dependency sections"><a href="#dependencies-3-prod">Production dependencies</a><a href="#dependencies-3-dev">Development and test dependencies</a></nav>
+
+<section class="dependency-group prod" aria-labelledby="dependencies-3-prod">
+<h3 class="dependency-heading" id="dependencies-3-prod">Production dependencies</h3>
+
+<p class="sub">Advisories by severity · 1 critical · 9 high · 10 moderate · 1 low · 0 info · 0 unknown</p>
+
+
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable aria-labelledby="dependencies-3-prod">
+<thead><tr>
+<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
+<th class="version-column" scope="col">Version</th>
+<th class="scope-column" scope="col">Scope</th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
+<th class="fix-column" scope="col">Recommended upgrade</th><th scope="col">Advisories and paths</th>
+</tr></thead>
+<tbody>
+<tr class="library-row" data-name="certifi" data-severity="-1" data-rank="1">
+<td class="library-column"><code>certifi</code><span class="dependency-kind">Directness unknown</span></td>
+<td class="version-column">2025.1.31</td>
+<td class="scope-column">prod</td><td class="severity-column">critical</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>certifi 2026.10.18</code></span>
+<span class="fix-note">major</span>
+
+
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-3-prod-detail-0" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-3-prod-detail-0"><summary>1 advisories · 0 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">critical</strong> <small class="sub">(osv-scanner)</small> · GHSA-6q48-6c7w-9gw2, PYSEC-2026-4320</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 9.1 · osv cvss 4.0</p>
+<p>Tool CVSS 9.1 <code></code></p>
+
+
+
+<p>OSV fetched · NVD not applicable · KEV not applicable · EPSS not applicable</p>
+<p>Aliases: PYSEC-2026-4320</p>
+
+<details class="source-evidence"><summary>OSV evidence · GHSA-6q48-6c7w-9gw2</summary>
+<p>CRITICAL · <a href="https://cwe.mitre.org/data/definitions/295.html">CWE-295</a> </p>
+<p>Certifi versions before 2026.10.18 include the `emSign ECC Root CA - G3` root certificate in their bundled CA store. Eight eMudhra intermediate CA certificates that chain to this root have compromised private keys and the CA has revoked them. An attacker with one of the compromised keys can issue valid-looking certificates for any hostname. If the attacker is also on-path, they can intercept or modify TLS traffic from clients that trust the certifi bundle. Examples include `requests`, `urllib3` and `pip`, and the Python.org macOS installer. Certifi 2026.10.18 removed all emSign roots from the bundle. Certifi 2026.10.19 restored the emSign roots that are not affected. Upgrade to 2026.10.19 or later, and rebuild container images that vendor certifi. <small>(details)</small></p><p>CVSS 4.0 · osv · 9.1 · critical · <code>CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: High. </span><span>Attack requirements: Present. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Vulnerable-system confidentiality impact: High. </span><span>Vulnerable-system integrity impact: High. </span><span>Vulnerable-system availability impact: None. </span><span>Subsequent-system confidentiality impact: None. </span><span>Subsequent-system integrity impact: None. </span><span>Subsequent-system availability impact: None. </span></p><ul><li><a href="https://github.com/certifi/python-certifi/security/advisories/GHSA-6q48-6c7w-9gw2">https://github.com/certifi/python-certifi/security/advisories/GHSA-6q48-6c7w-9gw2</a> · WEB</li><li><a href="https://discuss.python.org/t/information-for-python-users-regarding-emudhra-emsign-ca-certificate-security-incident/109576">https://discuss.python.org/t/information-for-python-users-regarding-emudhra-emsign-ca-certificate-security-incident/109576</a> · WEB</li><li><a href="https://emudhra.we-have-a-problem.com">https://emudhra.we-have-a-problem.com</a> · WEB</li><li><a href="https://github.com/certifi/python-certifi">https://github.com/certifi/python-certifi</a> · PACKAGE</li></ul>
+</details>
+
+
+
+
+</div>
+</li></ul>
+
+
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-name="urllib3" data-severity="-2" data-rank="2">
+<td class="library-column"><code>urllib3</code><span class="dependency-kind">Directness unknown</span></td>
+<td class="version-column">1.26.20</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>urllib3 2.8.0</code></span>
+<span class="fix-note">major</span>
+
+
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-3-prod-detail-1" hidden>7 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-3-prod-detail-1"><summary>7 advisories · 0 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(osv-scanner)</small> · CVE-2025-66418, GHSA-gm62-xv2j-4w53, PYSEC-2026-1998</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 8.9 · osv cvss 4.0</p>
+<p>Tool CVSS 8.9 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2025-66418, PYSEC-2026-1998</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2025-66418">NVD record CVE-2025-66418</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-gm62-xv2j-4w53</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+<p>## Impact urllib3 supports chained HTTP encoding algorithms for response content according to RFC 9110 (e.g., `Content-Encoding: gzip, zstd`). However, the number of links in the decompression chain was unbounded allowing a malicious server to insert a virtually unlimited number of compression steps leading to high CPU usage and massive memory allocation for the decompressed data. ## Affected usages Applications and libraries using urllib3 version 2.5.0 and earlier for HTTP requests to untrusted sources unless they disable content decoding explicitly. ## Remediation Upgrade to at least urllib3 v2.6.0 in which the library limits the number of links to 5. If upgrading is not immediately possible, use [`preload_content=False`](https://urllib3.readthedocs.io/en/2.5.0/advanced-usage.html#streaming-and-i-o) and ensure that `resp.headers[&#34;content-encoding&#34;]` contains a safe number of encodings before reading the response content. <small>(details)</small></p><p>CVSS 4.0 · osv · 8.9 · high · <code>CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:H</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Attack requirements: Present. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Vulnerable-system confidentiality impact: None. </span><span>Vulnerable-system integrity impact: None. </span><span>Vulnerable-system availability impact: High. </span><span>Subsequent-system confidentiality impact: None. </span><span>Subsequent-system integrity impact: None. </span><span>Subsequent-system availability impact: High. </span></p><ul><li><a href="https://github.com/urllib3/urllib3/security/advisories/GHSA-gm62-xv2j-4w53">https://github.com/urllib3/urllib3/security/advisories/GHSA-gm62-xv2j-4w53</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2025-66418 · ADVISORY</li><li><a href="https://github.com/urllib3/urllib3/commit/24d7b67eac89f94e11003424bcf0d8f7b72222a8">https://github.com/urllib3/urllib3/commit/24d7b67eac89f94e11003424bcf0d8f7b72222a8</a> · WEB</li><li><a href="https://github.com/urllib3/urllib3">https://github.com/urllib3/urllib3</a> · PACKAGE</li></ul>
+</details>
+
+
+<p>EPSS CVE-2025-66418 · 0.76% probability · 51.69% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(osv-scanner)</small> · CVE-2025-66471, GHSA-2xpw-w6gg-jr37, PYSEC-2026-1994</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 8.9 · osv cvss 4.0</p>
+<p>Tool CVSS 8.9 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2025-66471, PYSEC-2026-1994</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2025-66471">NVD record CVE-2025-66471</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-2xpw-w6gg-jr37</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/409.html">CWE-409</a> </p>
+<p>### Impact urllib3&#39;s [streaming API](https://urllib3.readthedocs.io/en/2.5.0/advanced-usage.html#streaming-and-i-o) is designed for the efficient handling of large HTTP responses by reading the content in chunks, rather than loading the entire response body into memory at once. When streaming a compressed response, urllib3 can perform decoding or decompression based on the HTTP `Content-Encoding` header (e.g., `gzip`, `deflate`, `br`, or `zstd`). The library must read compressed data from the network and decompress it until the requested chunk size is met. Any resulting decompressed data that exceeds the requested amount is held in an internal buffer for the next read operation. The decompression logic could cause urllib3 to fully decode a small amount of highly compressed data in a single operation. This can result in excessive resource consumption (high CPU usage and massive memory allocation for the decompressed data; CWE-409) on the client side, even if the application only request <small>(details)</small></p><p>CVSS 4.0 · osv · 8.9 · high · <code>CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:H</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Attack requirements: Present. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Vulnerable-system confidentiality impact: None. </span><span>Vulnerable-system integrity impact: None. </span><span>Vulnerable-system availability impact: High. </span><span>Subsequent-system confidentiality impact: None. </span><span>Subsequent-system integrity impact: None. </span><span>Subsequent-system availability impact: High. </span></p><ul><li><a href="https://github.com/urllib3/urllib3/security/advisories/GHSA-2xpw-w6gg-jr37">https://github.com/urllib3/urllib3/security/advisories/GHSA-2xpw-w6gg-jr37</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2025-66471 · ADVISORY</li><li><a href="https://github.com/urllib3/urllib3/commit/c19571de34c47de3a766541b041637ba5f716ed7">https://github.com/urllib3/urllib3/commit/c19571de34c47de3a766541b041637ba5f716ed7</a> · WEB</li><li><a href="https://github.com/urllib3/urllib3/commit/d0fde3672e4a4093f7587858dccfc298eb66e46c">https://github.com/urllib3/urllib3/commit/d0fde3672e4a4093f7587858dccfc298eb66e46c</a> · WEB</li><li><a href="https://github.com/advisories/GHSA-2xpw-w6gg-jr37">https://github.com/advisories/GHSA-2xpw-w6gg-jr37</a> · ADVISORY</li><li><a href="https://github.com/pypa/advisory-database/tree/main/vulns/urllib3/PYSEC-2026-1994.yaml">https://github.com/pypa/advisory-database/tree/main/vulns/urllib3/PYSEC-2026-1994.yaml</a> · WEB</li><li><a href="https://github.com/urllib3/urllib3">https://github.com/urllib3/urllib3</a> · PACKAGE</li><li><a href="https://pypi.org/project/urllib3">https://pypi.org/project/urllib3</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2025-66471 · 0.76% probability · 51.69% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(osv-scanner)</small> · CVE-2026-97689, GHSA-vxq7-64xx-v4gw, PYSEC-2026-4177</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 8.9 · osv cvss 4.0</p>
+<p>Tool CVSS 8.9 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-97689, PYSEC-2026-4177</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-97689">NVD record CVE-2026-97689</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-vxq7-64xx-v4gw</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+<p>## Impact urllib3&#39;s [streaming API](https://urllib3.readthedocs.io/en/2.7.0/advanced-usage.html#streaming-and-i-o) is designed for efficiently handling large HTTP responses by reading the content in chunks, rather than loading the entire response body into memory at once. When decoding a [chunked-transfer-encoded response](https://httpwg.org/specs/rfc9112.html#chunked.encoding), this API reads each chunk&#39;s size field by buffering until it sees `[local path] or EOF. A malicious HTTP server can return `Transfer-Encoding: chunked` and then send a very long run of bytes without any newline, causing the streaming client to buffer that entire run before urllib3 can reject the chunk size as invalid and allocate more memory than intended. To fix the issue, we&#39;ll reject chunk-size fields larger than 65536 bytes, as already done in the non-streaming case, which is currently handled by the Python standard library. Note that this only applies to reading the chunk-size field, not the chunk data, wh <small>(details)</small></p><p>CVSS 4.0 · osv · 8.9 · high · <code>CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:H</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Attack requirements: Present. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Vulnerable-system confidentiality impact: None. </span><span>Vulnerable-system integrity impact: None. </span><span>Vulnerable-system availability impact: High. </span><span>Subsequent-system confidentiality impact: None. </span><span>Subsequent-system integrity impact: None. </span><span>Subsequent-system availability impact: High. </span></p><ul><li><a href="https://github.com/urllib3/urllib3/security/advisories/GHSA-vxq7-64xx-v4gw">https://github.com/urllib3/urllib3/security/advisories/GHSA-vxq7-64xx-v4gw</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-97689 · ADVISORY</li><li><a href="https://github.com/urllib3/urllib3/commit/cd770b059b543be29298ea5c52afb0b1b090f5ed">https://github.com/urllib3/urllib3/commit/cd770b059b543be29298ea5c52afb0b1b090f5ed</a> · WEB</li><li><a href="https://github.com/urllib3/urllib3">https://github.com/urllib3/urllib3</a> · PACKAGE</li><li><a href="https://github.com/urllib3/urllib3/releases/tag/2.8.0">https://github.com/urllib3/urllib3/releases/tag/2.8.0</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-97689 · 0.44% probability · 30.16% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(osv-scanner)</small> · CVE-2026-97687, GHSA-8988-9cw3-xx77, PYSEC-2026-4175</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 7.6 · osv cvss 4.0</p>
+<p>Tool CVSS 7.6 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-97687, PYSEC-2026-4175</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-97687">NVD record CVE-2026-97687</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-8988-9cw3-xx77</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/295.html">CWE-295</a> <a href="https://cwe.mitre.org/data/definitions/440.html">CWE-440</a> </p>
+<p>## Impact urllib3 supports configuring TLS independently for an HTTPS proxy and the target server. `proxy_ssl_context`, `proxy_assert_hostname`, and `proxy_assert_fingerprint` configure the TLS connection to the proxy. `ssl_context` and the other target-specific TLS parameters configure the connection to the target server. In urllib3 versions 1.26.0 through 2.7.0, these configurations were not consistently separated. Depending on the proxy mode, urllib3 could: 1. Ignore `proxy_ssl_context` and use the target server&#39;s SSL context for the TLS connection to an HTTPS forwarding proxy. 2. Override the HTTPS proxy&#39;s certificate-verification policy with the target server&#39;s certificate-verification policy. 3. Apply target-specific SNI, hostname assertions, certificate fingerprint assertions, or TLS client credentials to the TLS connection to an HTTPS forwarding proxy. In particular, configuring `cert_reqs=&#34;CERT_NONE&#34;` for a target server could overwrite the `verify_mode` of the SSL context con <small>(details)</small></p><p>CVSS 4.0 · osv · 7.6 · high · <code>CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:P/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Attack requirements: Present. </span><span>Privileges required: None. </span><span>User interaction: Passive. </span><span>Vulnerable-system confidentiality impact: High. </span><span>Vulnerable-system integrity impact: High. </span><span>Vulnerable-system availability impact: None. </span><span>Subsequent-system confidentiality impact: None. </span><span>Subsequent-system integrity impact: None. </span><span>Subsequent-system availability impact: None. </span></p><ul><li><a href="https://github.com/urllib3/urllib3/security/advisories/GHSA-8988-9cw3-xx77">https://github.com/urllib3/urllib3/security/advisories/GHSA-8988-9cw3-xx77</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-97687 · ADVISORY</li><li><a href="https://github.com/urllib3/urllib3/pull/5093">https://github.com/urllib3/urllib3/pull/5093</a> · WEB</li><li><a href="https://github.com/urllib3/urllib3/commit/07408cec79d1856d81bb42c74a904a24fdb9e465">https://github.com/urllib3/urllib3/commit/07408cec79d1856d81bb42c74a904a24fdb9e465</a> · WEB</li><li><a href="https://github.com/urllib3/urllib3/commit/b6447295fff7b38fdffc67e0df9712d60cef3cc3">https://github.com/urllib3/urllib3/commit/b6447295fff7b38fdffc67e0df9712d60cef3cc3</a> · WEB</li><li><a href="https://github.com/urllib3/urllib3">https://github.com/urllib3/urllib3</a> · PACKAGE</li><li><a href="https://github.com/urllib3/urllib3/releases/tag/2.8.0">https://github.com/urllib3/urllib3/releases/tag/2.8.0</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-97687 · 0.29% probability · 13.85% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(osv-scanner)</small> · CVE-2026-21441, GHSA-38jv-5279-wg99, PYSEC-2026-1996</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 7.5 · osv cvss 3.1</p>
+<p>Tool CVSS 8.9 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-21441, PYSEC-2026-1996</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-21441">NVD record CVE-2026-21441</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-38jv-5279-wg99</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/409.html">CWE-409</a> </p>
+<p>### Impact urllib3&#39;s [streaming API](https://urllib3.readthedocs.io/en/2.6.2/advanced-usage.html#streaming-and-i-o) is designed for the efficient handling of large HTTP responses by reading the content in chunks, rather than loading the entire response body into memory at once. urllib3 can perform decoding or decompression based on the HTTP `Content-Encoding` header (e.g., `gzip`, `deflate`, `br`, or `zstd`). When using the streaming API, the library decompresses only the necessary bytes, enabling partial content consumption. However, for HTTP redirect responses, the library would read the entire response body to drain the connection and decompress the content unnecessarily. This decompression occurred even before any read methods were called, and configured read limits did not restrict the amount of decompressed data. As a result, there was no safeguard against decompression bombs. A malicious server could exploit this to trigger excessive resource consumption on the client (high CPU  <small>(details)</small></p><p>CVSS 3.1 · osv · 7.5 · high · <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: None. </span><span>Integrity impact: None. </span><span>Availability impact: High. </span></p><p>CVSS 4.0 · osv · 8.9 · high · <code>CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:H</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Attack requirements: Present. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Vulnerable-system confidentiality impact: None. </span><span>Vulnerable-system integrity impact: None. </span><span>Vulnerable-system availability impact: High. </span><span>Subsequent-system confidentiality impact: None. </span><span>Subsequent-system integrity impact: None. </span><span>Subsequent-system availability impact: High. </span></p><ul><li><a href="https://github.com/urllib3/urllib3/security/advisories/GHSA-38jv-5279-wg99">https://github.com/urllib3/urllib3/security/advisories/GHSA-38jv-5279-wg99</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-21441 · ADVISORY</li><li><a href="https://github.com/urllib3/urllib3/commit/8864ac407bba8607950025e0979c4c69bc7abc7b">https://github.com/urllib3/urllib3/commit/8864ac407bba8607950025e0979c4c69bc7abc7b</a> · WEB</li><li><a href="https://github.com/urllib3/urllib3">https://github.com/urllib3/urllib3</a> · PACKAGE</li><li><a href="https://lists.debian.org/debian-lts-announce/2026/01/msg00017.html">https://lists.debian.org/debian-lts-announce/2026/01/msg00017.html</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-21441 · 3.90% probability · 91.06% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">moderate</strong> <small class="sub">(osv-scanner)</small> · CVE-2025-50181, GHSA-pq67-6m6q-mj2v, PYSEC-2026-1999</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 5.3 · osv cvss 3.1 · medium</p>
+<p>Tool CVSS 5.3 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2025-50181, PYSEC-2026-1999</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2025-50181">NVD record CVE-2025-50181</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-pq67-6m6q-mj2v</summary>
+<p>MODERATE · <a href="https://cwe.mitre.org/data/definitions/601.html">CWE-601</a> </p>
+<p>urllib3 handles redirects and retries using the same mechanism, which is controlled by the `Retry` object. The most common way to disable redirects is at the request level, as follows: ```python resp = urllib3.request(&#34;GET&#34;, &#34;https://httpbin.org/redirect/1&#34;, redirect=False) print(resp.status) # 302 ``` However, it is also possible to disable redirects, for all requests, by instantiating a `PoolManager` and specifying `retries` in a way that disable redirects: ```python import urllib3 http = urllib3.PoolManager(retries=0) # should raise MaxRetryError on redirect http = urllib3.PoolManager(retries=urllib3.Retry(redirect=0)) # equivalent to the above http = urllib3.PoolManager(retries=False) # should return the first response resp = http.request(&#34;GET&#34;, &#34;https://httpbin.org/redirect/1&#34;) ``` However, the `retries` parameter is currently ignored, which means all the above examples don&#39;t disable redirects. ## Affected usages Passing `retries` on `PoolManager` instantiation to disable redirect <small>(details)</small></p><p>CVSS 3.1 · osv · 5.3 · medium · <code>CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:N/A:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: High. </span><span>Privileges required: Low. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: High. </span><span>Integrity impact: None. </span><span>Availability impact: None. </span></p><ul><li><a href="https://github.com/urllib3/urllib3/security/advisories/GHSA-pq67-6m6q-mj2v">https://github.com/urllib3/urllib3/security/advisories/GHSA-pq67-6m6q-mj2v</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2025-50181 · ADVISORY</li><li><a href="https://github.com/urllib3/urllib3/commit/f05b1329126d5be6de501f9d1e3e36738bc08857">https://github.com/urllib3/urllib3/commit/f05b1329126d5be6de501f9d1e3e36738bc08857</a> · WEB</li><li><a href="https://github.com/urllib3/urllib3">https://github.com/urllib3/urllib3</a> · PACKAGE</li><li><a href="https://github.com/urllib3/urllib3/releases/tag/2.5.0">https://github.com/urllib3/urllib3/releases/tag/2.5.0</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2025-50181 · 0.58% probability · 41.90% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(osv-scanner)</small> · CVE-2026-44431, GHSA-qccp-gfcp-xxvc, PYSEC-2026-141</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 5.3 · osv cvss 3.1 · medium</p>
+<p>Tool CVSS 8.2 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-44431, PYSEC-2026-141</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-44431">NVD record CVE-2026-44431</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-qccp-gfcp-xxvc</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> </p>
+<p>### Impact When following cross-origin redirects for requests made using urllib3’s high-level APIs, such as `urllib3.request()`, `PoolManager.request()`, and `ProxyManager.request()`, sensitive headers — `Authorization`, `Cookie`, and `Proxy-Authorization` (defined in `Retry.DEFAULT_REMOVE_HEADERS_ON_REDIRECT`) — are stripped by default, as expected. However, cross-origin redirects followed from the low-level API via `ProxyManager.connection_from_url().urlopen(..., assert_same_host=False)` still forward these sensitive headers. ### Affected usage Applications and libraries using urllib3 versions earlier than 2.7.0 may be affected if they allow cross-origin redirects while making requests through `HTTPConnection.urlopen()` instances created via `ProxyManager.connection_from_url()`. ### Remediation Upgrade to urllib3 version 2.7.0 or later, in which sensitive headers are stripped from redirects followed by `HTTPConnection`. If upgrading is not immediately possible, avoid using this low-l <small>(details)</small></p><p>CVSS 3.1 · osv · 5.3 · medium · <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: Low. </span><span>Integrity impact: None. </span><span>Availability impact: None. </span></p><p>CVSS 4.0 · osv · 8.2 · high · <code>CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: High. </span><span>Attack requirements: Present. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Vulnerable-system confidentiality impact: High. </span><span>Vulnerable-system integrity impact: None. </span><span>Vulnerable-system availability impact: None. </span><span>Subsequent-system confidentiality impact: None. </span><span>Subsequent-system integrity impact: None. </span><span>Subsequent-system availability impact: None. </span></p><ul><li><a href="https://github.com/urllib3/urllib3/security/advisories/GHSA-qccp-gfcp-xxvc">https://github.com/urllib3/urllib3/security/advisories/GHSA-qccp-gfcp-xxvc</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-44431 · ADVISORY</li><li><a href="https://github.com/urllib3/urllib3">https://github.com/urllib3/urllib3</a> · PACKAGE</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-44431 · 0.34% probability · 19.81% percentile · 2026-11-29</p>
+
+</div>
+</li></ul>
+
+
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-name="setuptools" data-severity="-3" data-rank="3">
+<td class="library-column"><code>setuptools</code><span class="dependency-kind">Directness unknown</span></td>
+<td class="version-column">39.2.0</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-target">Candidate <code>setuptools 84.1.0</code></span>
+<span class="fix-note">major</span>
+
+<span class="fix-note">2 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-3-prod-detail-2" hidden>5 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-3-prod-detail-2"><summary>5 advisories · 0 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(osv-scanner)</small> · BIT-setuptools-2024-6345, CVE-2024-6345, GHSA-cx63-2mw6-8hw5, PYSEC-2026-1918</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 8.8 · osv cvss 3.1</p>
+<p>Tool CVSS 8.8 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: BIT-setuptools-2024-6345, CVE-2024-6345, PYSEC-2026-1918</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2024-6345">NVD record CVE-2024-6345</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-cx63-2mw6-8hw5</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/94.html">CWE-94</a> </p>
+<p>A vulnerability in the `package_index` module of pypa/setuptools versions up to 69.1.1 allows for remote code execution via its download functions. These functions, which are used to download packages from URLs provided by users or retrieved from package index servers, are susceptible to code injection. If these functions are exposed to user-controlled inputs, such as package URLs, they can execute arbitrary commands on the system. The issue is fixed in version 70.0. <small>(details)</small></p><p>CVSS 3.1 · osv · 8.8 · high · <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Privileges required: None. </span><span>User interaction: Required. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: High. </span><span>Integrity impact: High. </span><span>Availability impact: High. </span></p><p>CVSS 4.0 · osv · 7.5 · high · <code>CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:A/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Attack requirements: Present. </span><span>Privileges required: None. </span><span>User interaction: Active. </span><span>Vulnerable-system confidentiality impact: High. </span><span>Vulnerable-system integrity impact: High. </span><span>Vulnerable-system availability impact: High. </span><span>Subsequent-system confidentiality impact: None. </span><span>Subsequent-system integrity impact: None. </span><span>Subsequent-system availability impact: None. </span></p><ul><li>https://nvd.nist.gov/vuln/detail/CVE-2024-6345 · ADVISORY</li><li><a href="https://github.com/pypa/setuptools/pull/4332">https://github.com/pypa/setuptools/pull/4332</a> · WEB</li><li><a href="https://github.com/pypa/setuptools/commit/88807c7062788254f654ea8c03427adc859321f0">https://github.com/pypa/setuptools/commit/88807c7062788254f654ea8c03427adc859321f0</a> · WEB</li><li><a href="https://github.com/pypa/setuptools">https://github.com/pypa/setuptools</a> · PACKAGE</li><li><a href="https://huntr.com/bounties/d6362117-ad57-4e83-951f-b8141c6e7ca5">https://huntr.com/bounties/d6362117-ad57-4e83-951f-b8141c6e7ca5</a> · WEB</li><li><a href="https://lists.debian.org/debian-lts-announce/2024/09/msg00018.html">https://lists.debian.org/debian-lts-announce/2024/09/msg00018.html</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2024-6345 · 2.54% probability · 85.75% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(osv-scanner)</small> · BIT-setuptools-2025-47273, CVE-2025-47273, GHSA-5rjg-fvgr-3xxf, PYSEC-2025-49</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 8.7 · osv cvss 4.0</p>
+<p>Tool CVSS 8.8 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: BIT-setuptools-2025-47273, CVE-2025-47273, PYSEC-2025-49</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2025-47273">NVD record CVE-2025-47273</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-5rjg-fvgr-3xxf</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/22.html">CWE-22</a> </p>
+<p>### Summary A path traversal vulnerability in `PackageIndex` was fixed in setuptools version 78.1.1 ### Details ``` def _download_url(self, url, tmpdir): # Determine download filename # name, _fragment = egg_info_for_url(url) if name: while &#39;..&#39; in name: name = name.replace(&#39;..&#39;, &#39;.&#39;).replace(&#39;[local path]&#39;, &#39;_&#39;) else: name = &#34;__downloaded__&#34; # default if URL has no path contents if name.endswith(&#39;.[egg.zip](http://egg.zip/)&#39;): name = name[:-4] # strip the extra .zip before download --&gt; filename = os.path.join(tmpdir, name) ``` Here: https://github.com/pypa/setuptools/blob/6ead555c5fb29bc57fe6105b1bffc163f56fd558/setuptools/package_index.py#L810C1-L825C88 `os.path.join()` discards the first argument `tmpdir` if the second begins with a slash or drive letter. `name` is derived from a URL without sufficient sanitization. While there is some attempt to sanitize by replacing instances of &#39;..&#39; with &#39;.&#39;, it is insufficient. ### Risk Assessment As easy_install and package_index are deprecated <small>(details)</small></p><p>CVSS 4.0 · osv · 8.7 · high · <code>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N/E:P</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Attack requirements: None. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Vulnerable-system confidentiality impact: None. </span><span>Vulnerable-system integrity impact: High. </span><span>Vulnerable-system availability impact: None. </span><span>Subsequent-system confidentiality impact: None. </span><span>Subsequent-system integrity impact: None. </span><span>Subsequent-system availability impact: None. </span></p><ul><li><a href="https://github.com/pypa/setuptools/security/advisories/GHSA-5rjg-fvgr-3xxf">https://github.com/pypa/setuptools/security/advisories/GHSA-5rjg-fvgr-3xxf</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2025-47273 · ADVISORY</li><li><a href="https://github.com/pypa/setuptools/issues/4946">https://github.com/pypa/setuptools/issues/4946</a> · WEB</li><li><a href="https://github.com/pypa/setuptools/commit/250a6d17978f9f6ac3ac887091f2d32886fbbb0b">https://github.com/pypa/setuptools/commit/250a6d17978f9f6ac3ac887091f2d32886fbbb0b</a> · WEB</li><li><a href="https://github.com/pypa/advisory-database/tree/main/vulns/setuptools/PYSEC-2025-49.yaml">https://github.com/pypa/advisory-database/tree/main/vulns/setuptools/PYSEC-2025-49.yaml</a> · WEB</li><li><a href="https://github.com/pypa/setuptools">https://github.com/pypa/setuptools</a> · PACKAGE</li><li><a href="https://github.com/pypa/setuptools/blob/6ead555c5fb29bc57fe6105b1bffc163f56fd558/setuptools/package_index.py#L810C1-L825C88">https://github.com/pypa/setuptools/blob/6ead555c5fb29bc57fe6105b1bffc163f56fd558/setuptools/package_index.py#L810C1-L825C88</a> · WEB</li><li><a href="https://lists.debian.org/debian-lts-announce/2025/05/msg00035.html">https://lists.debian.org/debian-lts-announce/2025/05/msg00035.html</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2025-47273 · 1.90% probability · 80.25% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(osv-scanner)</small> · BIT-setuptools-2022-40897, CVE-2022-40897, GHSA-r9hx-vwmv-q579, PYSEC-2022-43012</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 7.5 · osv cvss 3.1</p>
+<p>Tool CVSS 8.7 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: BIT-setuptools-2022-40897, CVE-2022-40897, PYSEC-2022-43012</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2022-40897">NVD record CVE-2022-40897</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-r9hx-vwmv-q579</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> </p>
+<p>Python Packaging Authority (PyPA)&#39;s setuptools is a library designed to facilitate packaging Python projects. Setuptools version 65.5.0 and earlier could allow remote attackers to cause a denial of service by fetching malicious HTML from a PyPI package or custom PackageIndex page due to a vulnerable Regular Expression in `package_index`. This has been patched in version 65.5.1. <small>(details)</small></p><p>CVSS 3.1 · osv · 7.5 · high · <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: None. </span><span>Integrity impact: None. </span><span>Availability impact: High. </span></p><p>CVSS 4.0 · osv · 8.7 · high · <code>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:L/SI:L/SA:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Attack requirements: None. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Vulnerable-system confidentiality impact: None. </span><span>Vulnerable-system integrity impact: None. </span><span>Vulnerable-system availability impact: High. </span><span>Subsequent-system confidentiality impact: Low. </span><span>Subsequent-system integrity impact: Low. </span><span>Subsequent-system availability impact: None. </span></p><ul><li>https://nvd.nist.gov/vuln/detail/CVE-2022-40897 · ADVISORY</li><li><a href="https://github.com/pypa/setuptools/issues/3659">https://github.com/pypa/setuptools/issues/3659</a> · WEB</li><li><a href="https://github.com/pypa/setuptools/commit/43a9c9bfa6aa626ec2a22540bea28d2ca77964be">https://github.com/pypa/setuptools/commit/43a9c9bfa6aa626ec2a22540bea28d2ca77964be</a> · WEB</li><li><a href="https://setuptools.pypa.io/en/latest">https://setuptools.pypa.io/en/latest</a> · WEB</li><li><a href="https://security.netapp.com/advisory/ntap-20240621-0006">https://security.netapp.com/advisory/ntap-20240621-0006</a> · WEB</li><li><a href="https://security.netapp.com/advisory/ntap-20230214-0001">https://security.netapp.com/advisory/ntap-20230214-0001</a> · WEB</li><li><a href="https://pyup.io/vulnerabilities/CVE-2022-40897/52495">https://pyup.io/vulnerabilities/CVE-2022-40897/52495</a> · WEB</li><li><a href="https://pyup.io/posts/pyup-discovers-redos-vulnerabilities-in-top-python-packages">https://pyup.io/posts/pyup-discovers-redos-vulnerabilities-in-top-python-packages</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/YNA2BAH2ACBZ4TVJZKFLCR7L23BG5C3H">https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/YNA2BAH2ACBZ4TVJZKFLCR7L23BG5C3H</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/ADES3NLOE5QJKBLGNZNI2RGVOSQXA37R">https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/ADES3NLOE5QJKBLGNZNI2RGVOSQXA37R</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce%40lists.fedoraproject.org/message/YNA2BAH2ACBZ4TVJZKFLCR7L23BG5C3H">https://lists.fedoraproject.org/archives/list/package-announce%40lists.fedoraproject.org/message/YNA2BAH2ACBZ4TVJZKFLCR7L23BG5C3H</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce%40lists.fedoraproject.org/message/ADES3NLOE5QJKBLGNZNI2RGVOSQXA37R">https://lists.fedoraproject.org/archives/list/package-announce%40lists.fedoraproject.org/message/ADES3NLOE5QJKBLGNZNI2RGVOSQXA37R</a> · WEB</li><li><a href="https://lists.debian.org/debian-lts-announce/2024/09/msg00018.html">https://lists.debian.org/debian-lts-announce/2024/09/msg00018.html</a> · WEB</li><li><a href="https://github.com/pypa/setuptools/compare/v65.5.0...v65.5.1">https://github.com/pypa/setuptools/compare/v65.5.0...v65.5.1</a> · WEB</li><li><a href="https://github.com/pypa/setuptools/blob/fe8a98e696241487ba6ac9f91faa38ade939ec5d/setuptools/package_index.py#L200">https://github.com/pypa/setuptools/blob/fe8a98e696241487ba6ac9f91faa38ade939ec5d/setuptools/package_index.py#L200</a> · WEB</li><li><a href="https://github.com/pypa/setuptools">https://github.com/pypa/setuptools</a> · PACKAGE</li><li><a href="https://github.com/pypa/advisory-database/tree/main/vulns/setuptools/PYSEC-2022-43012.yaml">https://github.com/pypa/advisory-database/tree/main/vulns/setuptools/PYSEC-2022-43012.yaml</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2022-40897 · 2.35% probability · 84.40% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">moderate</strong> <small class="sub">(osv-scanner)</small> · BIT-setuptools-2026-59890, CVE-2026-59890, GHSA-h35f-9h28-mq5c, PYSEC-2026-3447</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 6.1 · osv cvss 3.1 · medium</p>
+<p>Tool CVSS 6.1 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: BIT-setuptools-2026-59890, CVE-2026-59890, PYSEC-2026-3447</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-59890">NVD record CVE-2026-59890</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-h35f-9h28-mq5c</summary>
+<p>MODERATE · <a href="https://cwe.mitre.org/data/definitions/176.html">CWE-176</a> <a href="https://cwe.mitre.org/data/definitions/697.html">CWE-697</a> </p>
+<p>## Summary When building a source distribution (`python -m build --sdist` / `setup.py sdist`), setuptools&#39; `FileList` applies `MANIFEST.in` directives (`exclude`, `global-exclude`, `recursive-exclude`, `prune`) by matching a compiled glob against on-disk file names **byte-for-byte, with no Unicode normalization**. On normalization-preserving filesystems (notably macOS APFS and HFS&#43;), a file written in NFD and a `MANIFEST.in` rule written in NFC refer to the same file but are byte-distinct, so the exclusion silently fails to match. A file the maintainer intended to exclude is then packed into the `.tar.gz` and, if published, uploaded to the public, immutable PyPI index. ## Details File names in `FileList.files` come from `os.walk` (`setuptools/_distutils/filelist.py`, `_find_all_simple`), so on APFS a file written NFD is offered to the matcher in NFD, while the `MANIFEST.in` pattern carries the author&#39;s editor form (typically NFC). The matching path performs no canonicalization: ```pyth <small>(details)</small></p><p>CVSS 3.1 · osv · 6.1 · medium · <code>CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:L/A:N</code><br><span>Attack vector: Local. </span><span>Attack complexity: Low. </span><span>Privileges required: None. </span><span>User interaction: Required. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: High. </span><span>Integrity impact: Low. </span><span>Availability impact: None. </span></p><ul><li><a href="https://github.com/pypa/setuptools/security/advisories/GHSA-h35f-9h28-mq5c">https://github.com/pypa/setuptools/security/advisories/GHSA-h35f-9h28-mq5c</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-59890 · ADVISORY</li><li><a href="https://github.com/pypa/setuptools/commit/dd9f436a36486b4cb8a4c70a2321548b0be09b8f">https://github.com/pypa/setuptools/commit/dd9f436a36486b4cb8a4c70a2321548b0be09b8f</a> · WEB</li><li><a href="https://github.com/pypa/advisory-database/tree/main/vulns/setuptools/PYSEC-2026-3447.yaml">https://github.com/pypa/advisory-database/tree/main/vulns/setuptools/PYSEC-2026-3447.yaml</a> · WEB</li><li><a href="https://github.com/pypa/setuptools">https://github.com/pypa/setuptools</a> · PACKAGE</li><li><a href="https://github.com/pypa/setuptools/releases/tag/v83.0.0">https://github.com/pypa/setuptools/releases/tag/v83.0.0</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-59890 · 0.40% probability · 26.40% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">low</strong> <small class="sub">(osv-scanner)</small> · GHSA-xmj3-9gf7-h52w</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 1 · osv cvss 4.0</p>
+<p>Tool CVSS 1 <code></code></p>
+
+
+
+<p>OSV fetched · NVD not applicable · KEV not applicable · EPSS not applicable</p>
+
+
+<details class="source-evidence"><summary>OSV evidence · GHSA-xmj3-9gf7-h52w</summary>
+<p>LOW · <a href="https://cwe.mitre.org/data/definitions/22.html">CWE-22</a> </p>
+<p>### Summary On Windows, attacker-controlled content in a wheel&#39;s `.dist-info/namespace_packages.txt` can cause setuptools&#39; legacy wheel installation path to create an `__init__.py` outside the requested `destination_eggdir`. The attacker can influence the destination path, but not the contents of the created file. ### Details Tested setuptools commit: `6ead555c5fb29bc57fe6105b1bffc163f56fd558` Relevant source: `setuptools/wheel.py` SHA-256: `359b7e0d5dd8c3135653abe08a8ed5dc0352eadfd7df22cb5e2b5303b7c3cafd` The relevant call path is: `Wheel(wheel_path).install_as_egg(destination)` → `_install_as_egg` → `_convert_metadata` → `_fix_namespace_packages` A wheel can provide attacker-controlled content in: `&lt;distribution&gt;.dist-info/namespace_packages.txt` The namespace value is eventually used approximately as: ```python mod_dir = os.path.join(destination_eggdir, *mod.split(&#39;.&#39;)) mod_init = os.path.join(mod_dir, &#39;__init__.py&#39;) If mod is a Windows drive-qualified absolute path containing no do <small>(details)</small></p><p>CVSS 4.0 · osv · 1 · low · <code>CVSS:4.0/AV:L/AC:H/AT:P/PR:L/UI:A/VC:N/VI:L/VA:L/SC:N/SI:N/SA:N</code><br><span>Attack vector: Local. </span><span>Attack complexity: High. </span><span>Attack requirements: Present. </span><span>Privileges required: Low. </span><span>User interaction: Active. </span><span>Vulnerable-system confidentiality impact: None. </span><span>Vulnerable-system integrity impact: Low. </span><span>Vulnerable-system availability impact: Low. </span><span>Subsequent-system confidentiality impact: None. </span><span>Subsequent-system integrity impact: None. </span><span>Subsequent-system availability impact: None. </span></p><ul><li><a href="https://github.com/pypa/setuptools/security/advisories/GHSA-xmj3-9gf7-h52w">https://github.com/pypa/setuptools/security/advisories/GHSA-xmj3-9gf7-h52w</a> · WEB</li><li><a href="https://github.com/pypa/setuptools/pull/5329">https://github.com/pypa/setuptools/pull/5329</a> · WEB</li><li><a href="https://github.com/pypa/setuptools/commit/6d07b8d17890dda58d944ac51e58f54af92d52af">https://github.com/pypa/setuptools/commit/6d07b8d17890dda58d944ac51e58f54af92d52af</a> · WEB</li><li><a href="https://github.com/pypa/setuptools">https://github.com/pypa/setuptools</a> · PACKAGE</li><li><a href="https://github.com/pypa/setuptools/releases/tag/v84.1.0">https://github.com/pypa/setuptools/releases/tag/v84.1.0</a> · WEB</li></ul>
+</details>
+
+
+
+
+</div>
+</li></ul>
+
+<p>Unresolved: BIT-setuptools-2022-40897, BIT-setuptools-2025-47273</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-name="py" data-severity="-7" data-rank="7">
+<td class="library-column"><code>py</code><span class="dependency-kind">Directness unknown</span></td>
+<td class="version-column">1.4.34</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>py 1.10.0</code></span>
+<span class="fix-note">minor</span>
+
+
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-3-prod-detail-3" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-3-prod-detail-3"><summary>1 advisories · 0 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(osv-scanner)</small> · CVE-2020-29651, GHSA-hj5v-574p-mj7c, PYSEC-2020-92</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 7.5 · osv cvss 3.1</p>
+<p>Tool CVSS 8.7 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2020-29651, PYSEC-2020-92</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2020-29651">NVD record CVE-2020-29651</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-hj5v-574p-mj7c</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> </p>
+<p>A denial of service via regular expression in the py.path.svnwc component of py (aka python-py) through 1.9.0 could be used by attackers to cause a compute-time denial of service attack by supplying malicious input to the blame functionality. <small>(details)</small></p><p>CVSS 3.1 · osv · 7.5 · high · <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: None. </span><span>Integrity impact: None. </span><span>Availability impact: High. </span></p><p>CVSS 4.0 · osv · 8.7 · high · <code>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Attack requirements: None. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Vulnerable-system confidentiality impact: None. </span><span>Vulnerable-system integrity impact: None. </span><span>Vulnerable-system availability impact: High. </span><span>Subsequent-system confidentiality impact: None. </span><span>Subsequent-system integrity impact: None. </span><span>Subsequent-system availability impact: None. </span></p><ul><li>https://nvd.nist.gov/vuln/detail/CVE-2020-29651 · ADVISORY</li><li><a href="https://github.com/pytest-dev/py/issues/256">https://github.com/pytest-dev/py/issues/256</a> · WEB</li><li><a href="https://github.com/pytest-dev/py/pull/257">https://github.com/pytest-dev/py/pull/257</a> · WEB</li><li><a href="https://github.com/pytest-dev/py/pull/257/commits/4a9017dc6199d2a564b6e4b0aa39d6d8870e4144">https://github.com/pytest-dev/py/pull/257/commits/4a9017dc6199d2a564b6e4b0aa39d6d8870e4144</a> · WEB</li><li><a href="https://github.com/advisories/GHSA-hj5v-574p-mj7c">https://github.com/advisories/GHSA-hj5v-574p-mj7c</a> · ADVISORY</li><li><a href="https://github.com/pypa/advisory-database/tree/main/vulns/py/PYSEC-2020-92.yaml">https://github.com/pypa/advisory-database/tree/main/vulns/py/PYSEC-2020-92.yaml</a> · WEB</li><li><a href="https://github.com/pytest-dev/py">https://github.com/pytest-dev/py</a> · PACKAGE</li><li><a href="https://lists.debian.org/debian-lts-announce/2024/11/msg00024.html">https://lists.debian.org/debian-lts-announce/2024/11/msg00024.html</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce%40lists.fedoraproject.org/message/AYWNYEV3FGDHPIHX4DDUDMFZ6NLCQRC4">https://lists.fedoraproject.org/archives/list/package-announce%40lists.fedoraproject.org/message/AYWNYEV3FGDHPIHX4DDUDMFZ6NLCQRC4</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce%40lists.fedoraproject.org/message/CHDTINIBJZ67T3W74QTBIY5LPKAXEOGR">https://lists.fedoraproject.org/archives/list/package-announce%40lists.fedoraproject.org/message/CHDTINIBJZ67T3W74QTBIY5LPKAXEOGR</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/AYWNYEV3FGDHPIHX4DDUDMFZ6NLCQRC4">https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/AYWNYEV3FGDHPIHX4DDUDMFZ6NLCQRC4</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/CHDTINIBJZ67T3W74QTBIY5LPKAXEOGR">https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/CHDTINIBJZ67T3W74QTBIY5LPKAXEOGR</a> · WEB</li><li><a href="https://www.oracle.com/security-alerts/cpujul2022.html">https://www.oracle.com/security-alerts/cpujul2022.html</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2020-29651 · 4.14% probability · 91.62% percentile · 2026-11-29</p>
+
+</div>
+</li></ul>
+
+
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-name="pytest" data-severity="-8" data-rank="8">
+<td class="library-column"><code>pytest</code><span class="dependency-kind">Directness unknown</span></td>
+<td class="version-column">3.2.5</td>
+<td class="scope-column">prod</td><td class="severity-column">medium</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>pytest 9.0.3</code></span>
+<span class="fix-note">major</span>
+
+
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-3-prod-detail-4" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-3-prod-detail-4"><summary>1 advisories · 0 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">moderate</strong> <small class="sub">(osv-scanner)</small> · CVE-2025-71176, GHSA-6w46-j5rx-g56g, PYSEC-2026-1845</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 6.8 · osv cvss 3.1 · medium</p>
+<p>Tool CVSS 6.8 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2025-71176, PYSEC-2026-1845</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2025-71176">NVD record CVE-2025-71176</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-6w46-j5rx-g56g</summary>
+<p>MODERATE · <a href="https://cwe.mitre.org/data/definitions/379.html">CWE-379</a> </p>
+<p>pytest through 9.0.2 on UNIX relies on directories with the `[local path] name pattern, which allows local users to cause a denial of service or possibly gain privileges. <small>(details)</small></p><p>CVSS 3.1 · osv · 6.8 · medium · <code>CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L</code><br><span>Attack vector: Local. </span><span>Attack complexity: Low. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Changed. </span><span>Confidentiality impact: Low. </span><span>Integrity impact: Low. </span><span>Availability impact: Low. </span></p><ul><li>https://nvd.nist.gov/vuln/detail/CVE-2025-71176 · ADVISORY</li><li><a href="https://github.com/pytest-dev/pytest/issues/13669">https://github.com/pytest-dev/pytest/issues/13669</a> · WEB</li><li><a href="https://github.com/pytest-dev/pytest/pull/14343">https://github.com/pytest-dev/pytest/pull/14343</a> · WEB</li><li><a href="https://github.com/pytest-dev/pytest/commit/95d8423bd24992deea5b9df32555fa1741679e2c">https://github.com/pytest-dev/pytest/commit/95d8423bd24992deea5b9df32555fa1741679e2c</a> · WEB</li><li><a href="https://github.com/pytest-dev/pytes">https://github.com/pytest-dev/pytes</a> · PACKAGE</li><li><a href="https://github.com/pytest-dev/pytest/releases/tag/9.0.3">https://github.com/pytest-dev/pytest/releases/tag/9.0.3</a> · WEB</li><li><a href="https://www.openwall.com/lists/oss-security/2026/01/21/5">https://www.openwall.com/lists/oss-security/2026/01/21/5</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2025-71176 · 0.19% probability · 4.81% percentile · 2026-11-29</p>
+
+</div>
+</li></ul>
+
+
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-name="idna" data-severity="-9" data-rank="9">
+<td class="library-column"><code>idna</code><span class="dependency-kind">Directness unknown</span></td>
+<td class="version-column">2.7</td>
+<td class="scope-column">prod</td><td class="severity-column">medium</td>
+<td class="fix-column">
+
+<span class="fix-target">Candidate <code>idna 3.15</code></span>
+<span class="fix-note">major</span>
+
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-3-prod-detail-5" hidden>2 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-3-prod-detail-5"><summary>2 advisories · 0 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(osv-scanner)</small> · CVE-2024-3651, GHSA-jjg7-2v4v-x38h, PYSEC-2024-60</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 6.2 · osv cvss 3.1 · medium</p>
+<p>Tool CVSS 7.5 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2024-3651, PYSEC-2024-60</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2024-3651">NVD record CVE-2024-3651</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-jjg7-2v4v-x38h</summary>
+<p>MODERATE · <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> </p>
+<p>### Impact A specially crafted argument to the `idna.encode()` function could consume significant resources. This may lead to a denial-of-service. ### Patches The function has been refined to reject such strings without the associated resource consumption in version 3.7. ### Workarounds Domain names cannot exceed 253 characters in length, if this length limit is enforced prior to passing the domain to the `idna.encode()` function it should no longer consume significant resources. This is triggered by arbitrarily large inputs that would not occur in normal usage, but may be passed to the library assuming there is no preliminary input validation by the higher-level application. ### References * https://huntr.com/bounties/93d78d07-d791-4b39-a845-cbfabc44aadb <small>(details)</small></p><p>CVSS 3.1 · osv · 6.2 · medium · <code>CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H</code><br><span>Attack vector: Local. </span><span>Attack complexity: Low. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: None. </span><span>Integrity impact: None. </span><span>Availability impact: High. </span></p><p>CVSS 4.0 · osv · 6.9 · medium · <code>CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N</code><br><span>Attack vector: Local. </span><span>Attack complexity: Low. </span><span>Attack requirements: None. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Vulnerable-system confidentiality impact: None. </span><span>Vulnerable-system integrity impact: None. </span><span>Vulnerable-system availability impact: High. </span><span>Subsequent-system confidentiality impact: None. </span><span>Subsequent-system integrity impact: None. </span><span>Subsequent-system availability impact: None. </span></p><ul><li><a href="https://github.com/kjd/idna/security/advisories/GHSA-jjg7-2v4v-x38h">https://github.com/kjd/idna/security/advisories/GHSA-jjg7-2v4v-x38h</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2024-3651 · ADVISORY</li><li><a href="https://github.com/kjd/idna/commit/1d365e17e10d72d0b7876316fc7b9ca0eebdd38d">https://github.com/kjd/idna/commit/1d365e17e10d72d0b7876316fc7b9ca0eebdd38d</a> · WEB</li><li><a href="https://github.com/kjd/idna">https://github.com/kjd/idna</a> · PACKAGE</li><li><a href="https://github.com/pypa/advisory-database/tree/main/vulns/idna/PYSEC-2024-60.yaml">https://github.com/pypa/advisory-database/tree/main/vulns/idna/PYSEC-2024-60.yaml</a> · WEB</li><li><a href="https://huntr.com/bounties/93d78d07-d791-4b39-a845-cbfabc44aadb">https://huntr.com/bounties/93d78d07-d791-4b39-a845-cbfabc44aadb</a> · WEB</li><li><a href="https://lists.debian.org/debian-lts-announce/2024/05/msg00006.html">https://lists.debian.org/debian-lts-announce/2024/05/msg00006.html</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/4YQUPYH3SVZ5GFF2CDQ55FCM575AZTF2">https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/4YQUPYH3SVZ5GFF2CDQ55FCM575AZTF2</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/F2S5E23N6E52S46KGNYTDFB75LOC4N4D">https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/F2S5E23N6E52S46KGNYTDFB75LOC4N4D</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/S5IDLLD2IKSIVRBSLB34WTSYGLMWUFWF">https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/S5IDLLD2IKSIVRBSLB34WTSYGLMWUFWF</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/ULSC7HBJKXB3BZV367WM5BR6DFEC4Z43">https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/ULSC7HBJKXB3BZV367WM5BR6DFEC4Z43</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2024-3651 · 1.44% probability · 73.47% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">moderate</strong> <small class="sub">(osv-scanner)</small> · CVE-2026-45409, GHSA-65pc-fj4g-8rjx, PYSEC-2026-215</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 5.3 · osv cvss 3.1 · medium</p>
+<p>Tool CVSS 6.9 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-45409, PYSEC-2026-215</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45409">NVD record CVE-2026-45409</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-65pc-fj4g-8rjx</summary>
+<p>MODERATE · <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> </p>
+<p>This is the same issue as CVE-2024-3651, however the original remediation in 2024 was not a complete fix. Payloads such as `&#34;[local path]&#34; * N` or `&#34;[local path]&#34; * N &#43; &#34;[local path]&#34;` utilize the `valid_contexto` function prior to length rejection, and for high values of `N` will take a long time to process. ### Impact A specially crafted argument to the `idna.encode()` function could consume significant resources. This may lead to a denial-of-service. ### Patches Starting in version 3.14, the function rejects long inputs as soon as practicable prior to any further processing to minimize resource consumption. In version 3.15, this approach was extended to lesser used alternate functions (i.e. per-label conversions and codec support). ### Workarounds Domain names cannot exceed 253 characters in length, if this length limit is enforced prior to passing the domain to the `idna.encode()` function it should no longer consume significant resources. This is triggered by arbitrarily large inp <small>(details)</small></p><p>CVSS 3.1 · osv · 5.3 · medium · <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: None. </span><span>Integrity impact: None. </span><span>Availability impact: Low. </span></p><p>CVSS 4.0 · osv · 6.9 · medium · <code>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Attack requirements: None. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Vulnerable-system confidentiality impact: None. </span><span>Vulnerable-system integrity impact: None. </span><span>Vulnerable-system availability impact: Low. </span><span>Subsequent-system confidentiality impact: None. </span><span>Subsequent-system integrity impact: None. </span><span>Subsequent-system availability impact: None. </span></p><ul><li><a href="https://github.com/kjd/idna/security/advisories/GHSA-65pc-fj4g-8rjx">https://github.com/kjd/idna/security/advisories/GHSA-65pc-fj4g-8rjx</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-45409 · ADVISORY</li><li><a href="https://github.com/kjd/idna">https://github.com/kjd/idna</a> · PACKAGE</li><li><a href="https://github.com/pypa/advisory-database/tree/main/vulns/idna/PYSEC-2026-215.yaml">https://github.com/pypa/advisory-database/tree/main/vulns/idna/PYSEC-2026-215.yaml</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-45409 · 0.46% probability · 31.59% percentile · 2026-11-29</p>
+
+</div>
+</li></ul>
+
+<p>Unresolved: CVE-2024-3651</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-name="requests" data-severity="-10" data-rank="10">
+<td class="library-column"><code>requests</code><span class="dependency-kind">Directness unknown</span></td>
+<td class="version-column">2.27.1</td>
+<td class="scope-column">prod</td><td class="severity-column">medium</td>
+<td class="fix-column">
+
+<span class="fix-target">Candidate <code>requests 2.33.0</code></span>
+<span class="fix-note">minor</span>
+
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-3-prod-detail-6" hidden>4 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-3-prod-detail-6"><summary>4 advisories · 0 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">moderate</strong> <small class="sub">(osv-scanner)</small> · CVE-2023-32681, GHSA-j8r2-6x86-q33q, PYSEC-2023-74</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 6.1 · osv cvss 3.1 · medium</p>
+<p>Tool CVSS 6.1 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2023-32681, PYSEC-2023-74</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2023-32681">NVD record CVE-2023-32681</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-j8r2-6x86-q33q</summary>
+<p>MODERATE · <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> </p>
+<p>### Impact Since Requests v2.3.0, Requests has been vulnerable to potentially leaking `Proxy-Authorization` headers to destination servers, specifically during redirects to an HTTPS origin. This is a product of how `rebuild_proxies` is used to recompute and [reattach the `Proxy-Authorization` header](https://github.com/psf/requests/blob/f2629e9e3c7ce3c3c8c025bcd8db551101cbc773/requests/sessions.py#L319-L328) to requests when redirected. Note this behavior has _only_ been observed to affect proxied requests when credentials are supplied in the URL user information component (e.g. `https://username:password@proxy:8080`). **Current vulnerable behavior(s):** 1. HTTP → HTTPS: **leak** 2. HTTPS → HTTP: **no leak** 3. HTTPS → HTTPS: **leak** 4. HTTP → HTTP: **no leak** For HTTP connections sent through the proxy, the proxy will identify the header in the request itself and remove it prior to forwarding to the destination server. However when sent over HTTPS, the `Proxy-Authorization` header m <small>(details)</small></p><p>CVSS 3.1 · osv · 6.1 · medium · <code>CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:H/I:N/A:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: High. </span><span>Privileges required: None. </span><span>User interaction: Required. </span><span>Scope: Changed. </span><span>Confidentiality impact: High. </span><span>Integrity impact: None. </span><span>Availability impact: None. </span></p><ul><li><a href="https://github.com/psf/requests/security/advisories/GHSA-j8r2-6x86-q33q">https://github.com/psf/requests/security/advisories/GHSA-j8r2-6x86-q33q</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2023-32681 · ADVISORY</li><li><a href="https://github.com/psf/requests/commit/74ea7cf7a6a27a4eeb2ae24e162bcc942a6706d5">https://github.com/psf/requests/commit/74ea7cf7a6a27a4eeb2ae24e162bcc942a6706d5</a> · WEB</li><li><a href="https://github.com/psf/requests">https://github.com/psf/requests</a> · PACKAGE</li><li><a href="https://github.com/psf/requests/releases/tag/v2.31.0">https://github.com/psf/requests/releases/tag/v2.31.0</a> · WEB</li><li><a href="https://github.com/pypa/advisory-database/tree/main/vulns/requests/PYSEC-2023-74.yaml">https://github.com/pypa/advisory-database/tree/main/vulns/requests/PYSEC-2023-74.yaml</a> · WEB</li><li><a href="https://lists.debian.org/debian-lts-announce/2023/06/msg00018.html">https://lists.debian.org/debian-lts-announce/2023/06/msg00018.html</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/AW7HNFGYP44RT3DUDQXG2QT3OEV2PJ7Y">https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/AW7HNFGYP44RT3DUDQXG2QT3OEV2PJ7Y</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/KOYASTZDGQG2BWLSNBPL3TQRL2G7QYNZ">https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/KOYASTZDGQG2BWLSNBPL3TQRL2G7QYNZ</a> · WEB</li><li><a href="https://security.gentoo.org/glsa/202309-08">https://security.gentoo.org/glsa/202309-08</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2023-32681 · 2.57% probability · 85.91% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">moderate</strong> <small class="sub">(osv-scanner)</small> · CVE-2024-35195, GHSA-9wx4-h78v-vm56, PYSEC-2026-1873</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 5.6 · osv cvss 3.1 · medium</p>
+<p>Tool CVSS 5.6 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2024-35195, PYSEC-2026-1873</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2024-35195">NVD record CVE-2024-35195</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-9wx4-h78v-vm56</summary>
+<p>MODERATE · <a href="https://cwe.mitre.org/data/definitions/670.html">CWE-670</a> </p>
+<p>When using a `requests.Session`, if the first request to a given origin is made with `verify=False`, TLS certificate verification may remain disabled for all subsequent requests to that origin, even if `verify=True` is explicitly specified later. This occurs because the underlying connection is reused from the session&#39;s connection pool, causing the initial TLS verification setting to persist for the lifetime of the pooled connection. As a result, applications may unintentionally send requests without certificate verification, leading to potential man-in-the-middle attacks and compromised confidentiality or integrity. This behavior affects versions of `requests` prior to 2.32.0. <small>(details)</small></p><p>CVSS 3.1 · osv · 5.6 · medium · <code>CVSS:3.1/AV:L/AC:H/PR:H/UI:R/S:U/C:H/I:H/A:N</code><br><span>Attack vector: Local. </span><span>Attack complexity: High. </span><span>Privileges required: High. </span><span>User interaction: Required. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: High. </span><span>Integrity impact: High. </span><span>Availability impact: None. </span></p><ul><li><a href="https://github.com/psf/requests/security/advisories/GHSA-9wx4-h78v-vm56">https://github.com/psf/requests/security/advisories/GHSA-9wx4-h78v-vm56</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2024-35195 · ADVISORY</li><li><a href="https://github.com/psf/requests/pull/6655">https://github.com/psf/requests/pull/6655</a> · WEB</li><li><a href="https://github.com/psf/requests/commit/a58d7f2ffb4d00b46dca2d70a3932a0b37e22fac">https://github.com/psf/requests/commit/a58d7f2ffb4d00b46dca2d70a3932a0b37e22fac</a> · WEB</li><li><a href="https://github.com/psf/requests">https://github.com/psf/requests</a> · PACKAGE</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/IYLSNK5TL46Q6XPRVMHVWS63MVJQOK4Q">https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/IYLSNK5TL46Q6XPRVMHVWS63MVJQOK4Q</a> · WEB</li><li><a href="https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/N7WP6EYDSUOCOJYHDK5NX43PYZ4SNHGZ">https://lists.fedoraproject.org/archives/list/package-announce@lists.fedoraproject.org/message/N7WP6EYDSUOCOJYHDK5NX43PYZ4SNHGZ</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2024-35195 · 0.38% probability · 23.82% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">moderate</strong> <small class="sub">(osv-scanner)</small> · CVE-2024-47081, GHSA-9hjg-9r4m-mvj7, PYSEC-2026-1872</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 5.3 · osv cvss 3.1 · medium</p>
+<p>Tool CVSS 5.3 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2024-47081, PYSEC-2026-1872</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2024-47081">NVD record CVE-2024-47081</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-9hjg-9r4m-mvj7</summary>
+<p>MODERATE · <a href="https://cwe.mitre.org/data/definitions/522.html">CWE-522</a> </p>
+<p>### Impact Due to a URL parsing issue, Requests releases prior to 2.32.4 may leak .netrc credentials to third parties for specific maliciously-crafted URLs. ### Workarounds For older versions of Requests, use of the .netrc file can be disabled with `trust_env=False` on your Requests Session ([docs](https://requests.readthedocs.io/en/latest/api/#requests.Session.trust_env)). ### References https://github.com/psf/requests/pull/6965 https://seclists.org/fulldisclosure/2025/Jun/2 <small>(details)</small></p><p>CVSS 3.1 · osv · 5.3 · medium · <code>CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:N/A:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: High. </span><span>Privileges required: None. </span><span>User interaction: Required. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: High. </span><span>Integrity impact: None. </span><span>Availability impact: None. </span></p><ul><li><a href="https://github.com/psf/requests/security/advisories/GHSA-9hjg-9r4m-mvj7">https://github.com/psf/requests/security/advisories/GHSA-9hjg-9r4m-mvj7</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2024-47081 · ADVISORY</li><li><a href="https://github.com/psf/requests/pull/6965">https://github.com/psf/requests/pull/6965</a> · WEB</li><li><a href="https://github.com/psf/requests/commit/96ba401c1296ab1dda74a2365ef36d88f7d144ef">https://github.com/psf/requests/commit/96ba401c1296ab1dda74a2365ef36d88f7d144ef</a> · WEB</li><li><a href="https://github.com/advisories/GHSA-9hjg-9r4m-mvj7">https://github.com/advisories/GHSA-9hjg-9r4m-mvj7</a> · ADVISORY</li><li><a href="https://github.com/psf/requests">https://github.com/psf/requests</a> · PACKAGE</li><li><a href="https://github.com/psf/requests/releases/tag/v2.32.4">https://github.com/psf/requests/releases/tag/v2.32.4</a> · WEB</li><li><a href="https://github.com/pypa/advisory-database/tree/main/vulns/requests/PYSEC-2026-1872.yaml">https://github.com/pypa/advisory-database/tree/main/vulns/requests/PYSEC-2026-1872.yaml</a> · WEB</li><li><a href="https://pypi.org/project/requests">https://pypi.org/project/requests</a> · WEB</li><li><a href="https://requests.readthedocs.io/en/latest/api/#requests.Session.trust_env">https://requests.readthedocs.io/en/latest/api/#requests.Session.trust_env</a> · WEB</li><li><a href="https://seclists.org/fulldisclosure/2025/Jun/2">https://seclists.org/fulldisclosure/2025/Jun/2</a> · WEB</li><li><a href="http://www.openwall.com/lists/oss-security/2025/06/03/11">http://www.openwall.com/lists/oss-security/2025/06/03/11</a> · WEB</li><li><a href="http://www.openwall.com/lists/oss-security/2025/06/03/9">http://www.openwall.com/lists/oss-security/2025/06/03/9</a> · WEB</li><li><a href="http://www.openwall.com/lists/oss-security/2025/06/04/1">http://www.openwall.com/lists/oss-security/2025/06/04/1</a> · WEB</li><li><a href="http://www.openwall.com/lists/oss-security/2025/06/04/6">http://www.openwall.com/lists/oss-security/2025/06/04/6</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2024-47081 · 1.31% probability · 70.79% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">moderate</strong> <small class="sub">(osv-scanner)</small> · CVE-2026-25645, GHSA-gc5v-m9x4-r6x2, PYSEC-2026-2275</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 4.4 · osv cvss 3.1 · medium</p>
+<p>Tool CVSS 5.5 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-25645, PYSEC-2026-2275</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-25645">NVD record CVE-2026-25645</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-gc5v-m9x4-r6x2</summary>
+<p>MODERATE · <a href="https://cwe.mitre.org/data/definitions/377.html">CWE-377</a> </p>
+<p>### Impact The `requests.utils.extract_zipped_paths()` utility function uses a predictable filename when extracting files from zip archives into the system temporary directory. If the target file already exists, it is reused without validation. A local attacker with write access to the temp directory could pre-create a malicious file that would be loaded in place of the legitimate one. ### Affected usages **Standard usage of the Requests library is not affected by this vulnerability.** Only applications that call `extract_zipped_paths()` directly are impacted. ### Remediation Upgrade to at least Requests 2.33.0, where the library now extracts files to a non-deterministic location. If developers are unable to upgrade, they can set `TMPDIR` in their environment to a directory with restricted write access. <small>(details)</small></p><p>CVSS 3.1 · osv · 4.4 · medium · <code>CVSS:3.1/AV:L/AC:H/PR:L/UI:R/S:U/C:N/I:H/A:N</code><br><span>Attack vector: Local. </span><span>Attack complexity: High. </span><span>Privileges required: Low. </span><span>User interaction: Required. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: None. </span><span>Integrity impact: High. </span><span>Availability impact: None. </span></p><ul><li><a href="https://github.com/psf/requests/security/advisories/GHSA-gc5v-m9x4-r6x2">https://github.com/psf/requests/security/advisories/GHSA-gc5v-m9x4-r6x2</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-25645 · ADVISORY</li><li><a href="https://github.com/psf/requests/commit/66d21cb07bd6255b1280291c4fafb71803cdb3b7">https://github.com/psf/requests/commit/66d21cb07bd6255b1280291c4fafb71803cdb3b7</a> · WEB</li><li><a href="https://github.com/psf/requests">https://github.com/psf/requests</a> · PACKAGE</li><li><a href="https://github.com/psf/requests/releases/tag/v2.33.0">https://github.com/psf/requests/releases/tag/v2.33.0</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-25645 · 0.22% probability · 7.58% percentile · 2026-11-29</p>
+
+</div>
+</li></ul>
+
+<p>Unresolved: CVE-2023-32681</p>
+</details></td></tr></tbody></table></div>
+
+
+</section>
+<section class="dependency-group dev" aria-labelledby="dependencies-3-dev">
+<h3 class="dependency-heading" id="dependencies-3-dev">Development and test dependencies</h3>
+<p class="sub">No vulnerable dependencies found in this scope.</p>
+</section>
+</section><section class="scope" id="project-4-python">
+<h2>uv <small>uv · python</small></h2>
+<p>Members: . · Status: audited</p>
+<p>Scope rule: lockfile has no split</p>
+<ul><li><code>uv.lock</code> · all · audited</li></ul>
+
+
+<nav class="dependency-nav" aria-label="Dependency sections"><a href="#dependencies-4-prod">Production dependencies</a><a href="#dependencies-4-dev">Development and test dependencies</a></nav>
+
+<section class="dependency-group prod" aria-labelledby="dependencies-4-prod">
+<h3 class="dependency-heading" id="dependencies-4-prod">Production dependencies</h3>
+
+<p class="sub">Advisories by severity · 0 critical · 2 high · 0 moderate · 0 low · 0 info · 0 unknown</p>
+
+
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable aria-labelledby="dependencies-4-prod">
+<thead><tr>
+<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
+<th class="version-column" scope="col">Version</th>
+<th class="scope-column" scope="col">Scope</th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
+<th class="fix-column" scope="col">Recommended upgrade</th><th scope="col">Advisories and paths</th>
+</tr></thead>
+<tbody>
+<tr class="library-row" data-name="protobuf" data-severity="-5" data-rank="5">
+<td class="library-column"><code>protobuf</code><span class="dependency-kind">Directness unknown</span></td>
+<td class="version-column">4.25.5</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>protobuf 5.29.6</code></span>
+<span class="fix-note">major</span>
+
+
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-4-prod-detail-0" hidden>2 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-4-prod-detail-0"><summary>2 advisories · 0 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(osv-scanner)</small> · CVE-2026-0994, GHSA-7gcm-g887-7qv7, PYSEC-2026-1805</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 8.2 · osv cvss 4.0</p>
+<p>Tool CVSS 8.2 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-0994, PYSEC-2026-1805</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-0994">NVD record CVE-2026-0994</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-7gcm-g887-7qv7</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/674.html">CWE-674</a> </p>
+<p>A denial-of-service (DoS) vulnerability exists in google.protobuf.json_format.ParseDict() in Python, where the max_recursion_depth limit can be bypassed when parsing nested google.protobuf.Any messages. Due to missing recursion depth accounting inside the internal Any-handling logic, an attacker can supply deeply nested Any structures that bypass the intended recursion limit, eventually exhausting Python’s recursion stack and causing a RecursionError. <small>(details)</small></p><p>CVSS 4.0 · osv · 8.2 · high · <code>CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:L</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Attack requirements: Present. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Vulnerable-system confidentiality impact: None. </span><span>Vulnerable-system integrity impact: None. </span><span>Vulnerable-system availability impact: High. </span><span>Subsequent-system confidentiality impact: None. </span><span>Subsequent-system integrity impact: None. </span><span>Subsequent-system availability impact: Low. </span></p><ul><li>https://nvd.nist.gov/vuln/detail/CVE-2026-0994 · ADVISORY</li><li><a href="https://github.com/protocolbuffers/protobuf/issues/25070">https://github.com/protocolbuffers/protobuf/issues/25070</a> · WEB</li><li><a href="https://github.com/protocolbuffers/protobuf/pull/25239">https://github.com/protocolbuffers/protobuf/pull/25239</a> · WEB</li><li><a href="https://github.com/protocolbuffers/protobuf/commit/5ebddcb1bcbe51d1fe323baa145e85f4f23128cf">https://github.com/protocolbuffers/protobuf/commit/5ebddcb1bcbe51d1fe323baa145e85f4f23128cf</a> · WEB</li><li><a href="https://github.com/protocolbuffers/protobuf/commit/d2b001626d137c62dfee6c88c87324102531868b">https://github.com/protocolbuffers/protobuf/commit/d2b001626d137c62dfee6c88c87324102531868b</a> · WEB</li><li><a href="https://github.com/protocolbuffers/protobuf">https://github.com/protocolbuffers/protobuf</a> · PACKAGE</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-0994 · 0.76% probability · 51.72% percentile · 2026-11-29</p>
+
+</div>
+</li><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(osv-scanner)</small> · CVE-2025-4565, GHSA-8qvm-5x2c-j2w7, PYSEC-2026-1806</p>
+
+
+
+<div class="advisory-detail">
+<p>Ordering score 8.2 · osv cvss 4.0</p>
+<p>Tool CVSS 8.2 <code></code></p>
+
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2025-4565, PYSEC-2026-1806</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2025-4565">NVD record CVE-2025-4565</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-8qvm-5x2c-j2w7</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/674.html">CWE-674</a> </p>
+<p>### Summary Any project that uses Protobuf pure-Python backend to parse untrusted Protocol Buffers data containing an arbitrary number of **recursive groups**, **recursive messages** or **a series of [`SGROUP`](https://protobuf.dev/programming-guides/encoding/#groups) tags** can be corrupted by exceeding the Python recursion limit. Reporter: Alexis Challande, Trail of Bits Ecosystem Security Team [ecosystem@trailofbits.com](mailto:ecosystem@trailofbits.com) Affected versions: This issue only affects the [pure-Python implementation](https://github.com/protocolbuffers/protobuf/tree/main/python#implementation-backends) of protobuf-python backend. This is the implementation when `PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python` environment variable is set or the default when protobuf is used from Bazel or pure-Python PyPi wheels. CPython PyPi wheels do not use pure-Python by default. This is a Python variant of a [previous issue affecting protobuf-java](https://github.com/protocolbuffers/pro <small>(details)</small></p><p>CVSS 4.0 · osv · 8.2 · high · <code>CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Attack requirements: Present. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Vulnerable-system confidentiality impact: None. </span><span>Vulnerable-system integrity impact: None. </span><span>Vulnerable-system availability impact: High. </span><span>Subsequent-system confidentiality impact: None. </span><span>Subsequent-system integrity impact: None. </span><span>Subsequent-system availability impact: None. </span></p><ul><li><a href="https://github.com/protocolbuffers/protobuf/security/advisories/GHSA-735f-pc8j-v9w8">https://github.com/protocolbuffers/protobuf/security/advisories/GHSA-735f-pc8j-v9w8</a> · WEB</li><li><a href="https://github.com/protocolbuffers/protobuf/security/advisories/GHSA-8qvm-5x2c-j2w7">https://github.com/protocolbuffers/protobuf/security/advisories/GHSA-8qvm-5x2c-j2w7</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2025-4565 · ADVISORY</li><li><a href="https://github.com/protocolbuffers/protobuf/commit/17838beda2943d08b8a9d4df5b68f5f04f26d901">https://github.com/protocolbuffers/protobuf/commit/17838beda2943d08b8a9d4df5b68f5f04f26d901</a> · WEB</li><li><a href="https://github.com/protocolbuffers/protobuf">https://github.com/protocolbuffers/protobuf</a> · PACKAGE</li><li><a href="https://github.com/protocolbuffers/protobuf/blob/main/python/google/protobuf/internal/decoder_test.py#L87-L98">https://github.com/protocolbuffers/protobuf/blob/main/python/google/protobuf/internal/decoder_test.py#L87-L98</a> · WEB</li><li><a href="https://github.com/protocolbuffers/protobuf/blob/main/python/google/protobuf/internal/message_test.py#L1436-L1478">https://github.com/protocolbuffers/protobuf/blob/main/python/google/protobuf/internal/message_test.py#L1436-L1478</a> · WEB</li><li><a href="https://github.com/protocolbuffers/protobuf/tree/main/python#implementation-backends">https://github.com/protocolbuffers/protobuf/tree/main/python#implementation-backends</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2025-4565 · 0.28% probability · 13.40% percentile · 2026-11-29</p>
+
+</div>
+</li></ul>
+
+
+</details></td></tr></tbody></table></div>
+
+
+</section>
+<section class="dependency-group dev" aria-labelledby="dependencies-4-dev">
+<h3 class="dependency-heading" id="dependencies-4-dev">Development and test dependencies</h3>
+<p class="sub">No vulnerable dependencies found in this scope.</p>
+</section>
+</section>
+<section class="scope"><h2>No fix available</h2>
+
+<section class="dependency-group prod" aria-labelledby="no-fix-prod">
+<h3 class="dependency-heading" id="no-fix-prod">Production dependencies</h3>
+<p class="sub">No entries without a fix in this scope.</p>
+</section>
+<section class="dependency-group dev" aria-labelledby="no-fix-dev">
+<h3 class="dependency-heading" id="no-fix-dev">Development and test dependencies</h3>
+<p class="sub">No entries without a fix in this scope.</p>
+</section>
+</section>
+<section class="scope"><h2>Project status</h2><ul></ul></section>
+<section class="scope"><h2>Scope and limits</h2><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul><li>pdm (python): TOML lockfiles report all packages as production; development dependencies were not told apart</li><li>poetry (python): TOML lockfiles report all packages as production; development dependencies were not told apart</li><li>pylock (python): TOML lockfiles report all packages as production; development dependencies were not told apart</li><li>uv (python): TOML lockfiles report all packages as production; development dependencies were not told apart</li></ul><p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p></section>
+<footer>Generated by Zazzles Dependency Audit</footer>
+</main><script>// Stable in-place sorting and accessible sort state adapted from scan/internal/report/report-sort.js.
+(() => {
+  for (const table of document.querySelectorAll('[data-sortable]')) {
+    const rows = Array.from(table.tBodies, (group, index) => {
+      const row = group.querySelector('.library-row');
+      const detail = group.querySelector('.library-details');
+      const toggle = row.querySelector('.details-toggle');
+      const flip = () => {
+        detail.open = !detail.open;
+        toggle.setAttribute('aria-expanded', String(detail.open));
+      };
+      toggle.addEventListener('click', flip);
+      toggle.hidden = false;
+      row.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.target.closest('a, button, input, select, textarea, label')) return;
+        const selection = window.getSelection();
+        if (selection && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(row)) return;
+        flip();
+      });
+      return {group, element: row, index};
+    });
+    table.classList.add('row-toggle');
+    const buttons = Array.from(table.querySelectorAll('[data-sort]'));
+    let column = 'severity';
+    let descending = true;
+    for (const button of buttons) {
+      button.disabled = false;
+      button.addEventListener('click', () => {
+        const next = button.dataset.sort;
+        descending = next === column ? !descending : next === 'severity';
+        column = next;
+        rows.sort((a, b) => {
+          const x = a.element.dataset[column];
+          const y = b.element.dataset[column];
+          const diff = column === 'severity' ? Number(x) - Number(y) : (x < y ? -1 : x > y ? 1 : 0);
+          return diff * (descending ? -1 : 1) || a.index - b.index;
+        });
+        for (const row of rows) table.append(row.group);
+        for (const control of buttons) {
+          const active = control === button;
+          control.closest('th').setAttribute('aria-sort', active ? (descending ? 'descending' : 'ascending') : 'none');
+          control.querySelector('span').textContent = active ? (descending ? ' ↓' : ' ↑') : ' ↕';
+        }
+      });
+    }
+  }
+  for (const table of document.querySelectorAll('[data-maintenance]')) {
+    const button = table.querySelector('[data-release-age]');
+    const body = table.tBodies[0];
+    let descending = false;
+    button.disabled = false;
+    button.addEventListener('click', () => {
+      descending = !descending;
+      const rows = Array.from(body.rows);
+      rows.sort((a, b) => {
+        const x = a.dataset.age;
+        const y = b.dataset.age;
+        if (x === '' || y === '') return Number(x === '') - Number(y === '');
+        return (Number(x) - Number(y)) * (descending ? -1 : 1);
+      });
+      body.append(...rows);
+      button.closest('th').setAttribute('aria-sort', descending ? 'descending' : 'ascending');
+      button.querySelector('span').textContent = descending ? '↓' : '↑';
+    });
+  }
+})();
+</script></body>
+</html>

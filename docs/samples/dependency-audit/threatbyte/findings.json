@@ -1,0 +1,3980 @@
+{
+  "schema": "zazzles.audit/v1",
+  "generated_at": "2026-11-29T22:40:39.48396Z",
+  "audit_version": "dev",
+  "target": "ThreatByte",
+  "target_revision": "ede28f27e7e5061866a67b19b6088df4dd11c569",
+  "scope": "all",
+  "layout": "single",
+  "ecosystems": [
+    "python"
+  ],
+  "projects": [
+    {
+      "dir": ".",
+      "name": ".",
+      "language": "Python",
+      "ecosystem": "python",
+      "workspaces": [
+        "."
+      ],
+      "tool": {
+        "name": "pip-audit",
+        "version": "2.10.1"
+      },
+      "status": "audited",
+      "inputs": [
+        {
+          "path": "raw/projects/1/python/1/stdout.json",
+          "sha256": "efdcd556f11bf9ceda0bda0b4171544988fa743c2f99a0e70d0ad021afedc8ff",
+          "scope": "prod"
+        }
+      ],
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "unknown": 22,
+        "libraries": 4
+      },
+      "libraries": [
+        {
+          "name": "pyjwt",
+          "version": "2.8.0",
+          "scope": "prod",
+          "direct": false,
+          "paths": [],
+          "path_count": 0,
+          "advisories": [
+            {
+              "ids": [
+                "CVE-2026-102268",
+                "GHSA-ffc3-869f-jxw9",
+                "PYSEC-2026-4145"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-102268",
+                  "PYSEC-2026-4145"
+                ],
+                "osv": {
+                  "id": "GHSA-ffc3-869f-jxw9",
+                  "mechanism": {
+                    "text": "**Prerequisites** (both conditions must hold; both are deployment properties, not attacker-controlled at request time): - The `jwt.decode` allow-list mixes an HMAC algorithm with an asymmetric one, e.g. `algorithms=[\"ES256\", \"HS256\"]` (the RFC 8725 footgun the guard exists to backstop). - The verification key is passed as raw PEM text/bytes on the non-`PyJWK` path, in a byte-form that `cryptography`'s loader accepts but PyJWT's `is_pem_format` regex does not recognize (marker-adjacent whitespace/indentation, CR-only line terminators, or the PEM folded to a single line). Such forms arise naturally from an indented YAML/JSON block, a single-line environment variable or JSON string, or a CR/LF round-trip through config tooling. The attacker additionally needs the public verification key, which is public by definition, and `cryptography` must be installed. The fix for CVE-2022-29217 rejects an asymmetric key handed to an HMAC algorithm, but only when `is_pem_format()` recognizes the key as",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-347"
+                  ],
+                  "severity": "CRITICAL",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 9.1,
+                      "severity": "critical",
+                      "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "pyjwt",
+                      "versions": [
+                        "0.1.1",
+                        "0.1.2",
+                        "0.1.3",
+                        "0.1.4",
+                        "0.1.5",
+                        "0.1.6",
+                        "0.1.7",
+                        "0.1.8",
+                        "0.1.9",
+                        "0.2.0",
+                        "0.2.1",
+                        "0.2.3",
+                        "0.3.0",
+                        "0.3.1",
+                        "0.3.2",
+                        "0.4.0",
+                        "0.4.1",
+                        "0.4.2",
+                        "0.4.3",
+                        "1.0.0",
+                        "1.0.1",
+                        "1.1.0",
+                        "1.3.0",
+                        "1.4.0",
+                        "1.4.1",
+                        "1.4.2",
+                        "1.5.0",
+                        "1.5.1",
+                        "1.5.2",
+                        "1.5.3",
+                        "1.6.0",
+                        "1.6.1",
+                        "1.6.3",
+                        "1.6.4",
+                        "1.7.0",
+                        "1.7.1",
+                        "2.0.0",
+                        "2.0.0a1",
+                        "2.0.0a2",
+                        "2.0.1",
+                        "2.1.0",
+                        "2.10.0",
+                        "2.10.1",
+                        "2.11.0",
+                        "2.12.0",
+                        "2.12.1",
+                        "2.13.0",
+                        "2.2.0",
+                        "2.3.0",
+                        "2.4.0",
+                        "2.5.0",
+                        "2.6.0",
+                        "2.7.0",
+                        "2.8.0",
+                        "2.9.0"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "2.14.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/security/advisories/GHSA-ffc3-869f-jxw9",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-102268",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/commit/8b4e233a22206b34ec1186e912e75c0b2396ac07",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/releases/tag/2.14.0",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-102268",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-102268",
+                    "score": 0.00325,
+                    "percentile": 0.18,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-102268",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 9.1,
+                "source": "osv_cvss_3.1",
+                "band": "critical"
+              },
+              "fix_versions": [
+                "2.14.0"
+              ]
+            },
+            {
+              "ids": [
+                "CVE-2026-32597",
+                "GHSA-752w-5fwx-jx9f",
+                "PYSEC-2026-120"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-32597",
+                  "PYSEC-2026-120"
+                ],
+                "osv": {
+                  "id": "GHSA-752w-5fwx-jx9f",
+                  "mechanism": {
+                    "text": "## Summary PyJWT does not validate the `crit` (Critical) Header Parameter defined in RFC 7515 §4.1.11. When a JWS token contains a `crit` array listing extensions that PyJWT does not understand, the library accepts the token instead of rejecting it. This violates the **MUST** requirement in the RFC. This is the same class of vulnerability as CVE-2025-59420 (Authlib), which received CVSS 7.5 (HIGH). --- ## RFC Requirement RFC 7515 §4.1.11: \u003e The \"crit\" (Critical) Header Parameter indicates that extensions to this \u003e specification and/or [JWA] are being used that **MUST** be understood and \u003e processed. [...] If any of the listed extension Header Parameters are \u003e **not understood and supported** by the recipient, then the **JWS is invalid**. --- ## Proof of Concept ```python import jwt # PyJWT 2.8.0 import hmac, hashlib, base64, json # Construct token with unknown critical extension header = {\"alg\": \"HS256\", \"crit\": [\"x-custom-policy\"], \"x-custom-policy\": \"require-mfa\"} payload = {\"sub\": \"",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-345",
+                    "CWE-863"
+                  ],
+                  "severity": "HIGH",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 7.5,
+                      "severity": "high",
+                      "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "pyjwt",
+                      "versions": [
+                        "0.1.1",
+                        "0.1.2",
+                        "0.1.3",
+                        "0.1.4",
+                        "0.1.5",
+                        "0.1.6",
+                        "0.1.7",
+                        "0.1.8",
+                        "0.1.9",
+                        "0.2.0",
+                        "0.2.1",
+                        "0.2.3",
+                        "0.3.0",
+                        "0.3.1",
+                        "0.3.2",
+                        "0.4.0",
+                        "0.4.1",
+                        "0.4.2",
+                        "0.4.3",
+                        "1.0.0",
+                        "1.0.1",
+                        "1.1.0",
+                        "1.3.0",
+                        "1.4.0",
+                        "1.4.1",
+                        "1.4.2",
+                        "1.5.0",
+                        "1.5.1",
+                        "1.5.2",
+                        "1.5.3",
+                        "1.6.0",
+                        "1.6.1",
+                        "1.6.3",
+                        "1.6.4",
+                        "1.7.0",
+                        "1.7.1",
+                        "2.0.0",
+                        "2.0.0a1",
+                        "2.0.0a2",
+                        "2.0.1",
+                        "2.1.0",
+                        "2.10.0",
+                        "2.10.1",
+                        "2.11.0",
+                        "2.2.0",
+                        "2.3.0",
+                        "2.4.0",
+                        "2.5.0",
+                        "2.6.0",
+                        "2.7.0",
+                        "2.8.0",
+                        "2.9.0"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "2.12.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/security/advisories/GHSA-752w-5fwx-jx9f",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-32597",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/pypa/advisory-database/tree/main/vulns/pyjwt/PYSEC-2026-120.yaml",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://lists.debian.org/debian-lts-announce/2026/05/msg00008.html",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-32597",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-32597",
+                    "score": 0.00327,
+                    "percentile": 0.183,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-32597",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 7.5,
+                "source": "osv_cvss_3.1",
+                "band": "high"
+              },
+              "fix_versions": [
+                "2.12.0"
+              ]
+            },
+            {
+              "ids": [
+                "CVE-2026-48526",
+                "GHSA-xgmm-8j9v-c9wx",
+                "PYSEC-2026-179"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-48526",
+                  "PYSEC-2026-179"
+                ],
+                "osv": {
+                  "id": "GHSA-xgmm-8j9v-c9wx",
+                  "mechanism": {
+                    "text": "\u003e [!NOTE] \u003e Exploitation requires a verifier configured with both symmetric and asymmetric algorithms in `algorithms=[…]` and a raw-JSON JWK as the `key=` argument, both contrary to documented usage, hence the High attack-complexity rating. ### Summary When the verifier is decoding JSON Web Tokens, while supporting both asymmetric and HMAC algorithms, the library does not validate use of JSON Web Keys in HMAC algorithm, allowing attacker to use the issuer public key as the secret key for HMAC algorithm. ### Details In JWT algorithm confusion attack, the verifier is mistakenly use of public key to be used as the shared secret in symmetric algorithms. In pyjwt case, when the verifier is supporting both HMAC with other asymmetric algorithm and mistakenly using the public key of the issuer to verify the token as demonstrated in the following example: `jws.decode(token, key=rsa_jwk_json, algorithms=[\"HS256\",\"RS256\"])) ` An attacker who specifies in the token header to use HMAC, will cause t",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-287",
+                    "CWE-347"
+                  ],
+                  "severity": "HIGH",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 7.4,
+                      "severity": "high",
+                      "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "pyjwt",
+                      "versions": [
+                        "0.1.1",
+                        "0.1.2",
+                        "0.1.3",
+                        "0.1.4",
+                        "0.1.5",
+                        "0.1.6",
+                        "0.1.7",
+                        "0.1.8",
+                        "0.1.9",
+                        "0.2.0",
+                        "0.2.1",
+                        "0.2.3",
+                        "0.3.0",
+                        "0.3.1",
+                        "0.3.2",
+                        "0.4.0",
+                        "0.4.1",
+                        "0.4.2",
+                        "0.4.3",
+                        "1.0.0",
+                        "1.0.1",
+                        "1.1.0",
+                        "1.3.0",
+                        "1.4.0",
+                        "1.4.1",
+                        "1.4.2",
+                        "1.5.0",
+                        "1.5.1",
+                        "1.5.2",
+                        "1.5.3",
+                        "1.6.0",
+                        "1.6.1",
+                        "1.6.3",
+                        "1.6.4",
+                        "1.7.0",
+                        "1.7.1",
+                        "2.0.0",
+                        "2.0.0a1",
+                        "2.0.0a2",
+                        "2.0.1",
+                        "2.1.0",
+                        "2.10.0",
+                        "2.10.1",
+                        "2.11.0",
+                        "2.12.0",
+                        "2.12.1",
+                        "2.2.0",
+                        "2.3.0",
+                        "2.4.0",
+                        "2.5.0",
+                        "2.6.0",
+                        "2.7.0",
+                        "2.8.0",
+                        "2.9.0"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "2.13.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/security/advisories/GHSA-xgmm-8j9v-c9wx",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-48526",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/pypa/advisory-database/tree/main/vulns/pyjwt/PYSEC-2026-179.yaml",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-48526",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-48526",
+                    "score": 0.00427,
+                    "percentile": 0.28647,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-48526",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 7.4,
+                "source": "osv_cvss_3.1",
+                "band": "high"
+              },
+              "fix_versions": [
+                "2.13.0"
+              ]
+            },
+            {
+              "ids": [
+                "CVE-2026-102271",
+                "GHSA-p4g4-x82p-q773",
+                "PYSEC-2026-4149"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-102271",
+                  "PYSEC-2026-4149"
+                ],
+                "osv": {
+                  "id": "GHSA-p4g4-x82p-q773",
+                  "mechanism": {
+                    "text": "### Summary `HMACAlgorithm.prepare_key` blocks asymmetric keys from being used as HMAC secrets by searching for text markers only. It looks for `-----BEGIN` and for an `ssh-` prefix. The same key in DER form is binary ASN.1 and has neither marker, so it passes the check and is used as an HMAC secret. An application that verifies tokens with an RSA or EC public key, and also allows HS256 with that same key, can be given a forged token. The attacker signs it with the public key, which is public. This is the key confusion problem CVE-2022-29217 was filed for, reachable again through a different encoding. The reach is smaller than the original CVE. The application must already be in that misconfiguration, and it must hold its public key as DER bytes rather than PEM. ### Details The guard is at `jwt/algorithms.py:331`: ```python if is_pem_format(key_bytes) or is_ssh_key(key_bytes): raise InvalidKeyError( \"The specified key is an asymmetric key or x509 certificate and\" \" should not be used a",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-347"
+                  ],
+                  "severity": "HIGH",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 7.4,
+                      "severity": "high",
+                      "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "pyjwt",
+                      "versions": [
+                        "2.10.0",
+                        "2.10.1",
+                        "2.11.0",
+                        "2.12.0",
+                        "2.12.1",
+                        "2.13.0",
+                        "2.4.0",
+                        "2.5.0",
+                        "2.6.0",
+                        "2.7.0",
+                        "2.8.0",
+                        "2.9.0"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "2.4.0"
+                            },
+                            {
+                              "fixed": "2.14.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/security/advisories/GHSA-p4g4-x82p-q773",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-102271",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/commit/2798504fa2663364573cf2d1043d8d7fef389499",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/releases/tag/2.14.0",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-102271",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-102271",
+                    "score": 0.00287,
+                    "percentile": 0.13867,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-102271",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 7.4,
+                "source": "osv_cvss_3.1",
+                "band": "high"
+              },
+              "fix_versions": [
+                "2.14.0"
+              ]
+            },
+            {
+              "ids": [
+                "CVE-2026-102267",
+                "GHSA-9v7f-9g4p-ffgj",
+                "PYSEC-2026-4144"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-102267",
+                  "PYSEC-2026-4144"
+                ],
+                "osv": {
+                  "id": "GHSA-9v7f-9g4p-ffgj",
+                  "mechanism": {
+                    "text": "### Summary PyJWT 2.13.0 `PyJWKClient` followed HTTP redirects while fetching a JWKS, without validating the redirect destination. A configured trusted endpoint could therefore redirect the client to a different host. ### Impact When an application uses `PyJWKClient` with caller-supplied request headers and an attacker can influence the configured endpoint's response, the redirected request could expose those headers and the redirected response could be used as authoritative key material. This could cause JWKS trust poisoning and, in affected mixed-configuration applications, forged JWT acceptance. The issue requires an attacker-influenced redirect from the configured JWKS endpoint; it is not triggered by a token `kid` alone. ### Affected versions PyJWT `\u003c= 2.13.0`. ### Fix The issue is fixed on `master` in commit [`0a795b8e1f6ef08f634aa7086fc41cc6d5ce3e56`](https://github.com/jpadilla/pyjwt/commit/0a795b8e1f6ef08f634aa7086fc41cc6d5ce3e56). `PyJWKClient` now disables automatic redirect",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-200",
+                    "CWE-345",
+                    "CWE-918"
+                  ],
+                  "severity": "HIGH",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 7.4,
+                      "severity": "high",
+                      "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "pyjwt",
+                      "versions": [
+                        "0.1.1",
+                        "0.1.2",
+                        "0.1.3",
+                        "0.1.4",
+                        "0.1.5",
+                        "0.1.6",
+                        "0.1.7",
+                        "0.1.8",
+                        "0.1.9",
+                        "0.2.0",
+                        "0.2.1",
+                        "0.2.3",
+                        "0.3.0",
+                        "0.3.1",
+                        "0.3.2",
+                        "0.4.0",
+                        "0.4.1",
+                        "0.4.2",
+                        "0.4.3",
+                        "1.0.0",
+                        "1.0.1",
+                        "1.1.0",
+                        "1.3.0",
+                        "1.4.0",
+                        "1.4.1",
+                        "1.4.2",
+                        "1.5.0",
+                        "1.5.1",
+                        "1.5.2",
+                        "1.5.3",
+                        "1.6.0",
+                        "1.6.1",
+                        "1.6.3",
+                        "1.6.4",
+                        "1.7.0",
+                        "1.7.1",
+                        "2.0.0",
+                        "2.0.0a1",
+                        "2.0.0a2",
+                        "2.0.1",
+                        "2.1.0",
+                        "2.10.0",
+                        "2.10.1",
+                        "2.11.0",
+                        "2.12.0",
+                        "2.12.1",
+                        "2.13.0",
+                        "2.2.0",
+                        "2.3.0",
+                        "2.4.0",
+                        "2.5.0",
+                        "2.6.0",
+                        "2.7.0",
+                        "2.8.0",
+                        "2.9.0"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "2.14.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/security/advisories/GHSA-9v7f-9g4p-ffgj",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-102267",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/commit/0a795b8e1f6ef08f634aa7086fc41cc6d5ce3e56",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/releases/tag/2.14.0",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-102267",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-102267",
+                    "score": 0.00238,
+                    "percentile": 0.08964,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-102267",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 7.4,
+                "source": "osv_cvss_3.1",
+                "band": "high"
+              },
+              "fix_versions": [
+                "2.14.0"
+              ]
+            },
+            {
+              "ids": [
+                "GHSA-pxh4-856f-4h89"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": null,
+                "osv": {
+                  "id": "GHSA-pxh4-856f-4h89",
+                  "mechanism": {
+                    "text": "### Summary `HMACAlgorithm.from_jwk` accepts a symmetric (`kty=oct`) JWK whose `k` value is the empty string and returns a zero-length key without raising. When a token is then verified with that key object (a `PyJWK`, or a `PyJWK` resolved by `PyJWKSet` / `PyJWKClient`), the HMAC verifier computes `HMAC(key=b\"\", signing_input)` and accepts any token an attacker forged with the same empty key. The attacker needs no secret knowledge: they reproduce the digest locally with an empty key and set the token's `kid` to the empty-`k` JWK. The empty-key rejection that `HMACAlgorithm.prepare_key` performs for string/bytes secrets (added in 2.13.0) was never propagated to the sibling `from_jwk` code path, so the JWK/JWKS verification route stays exploitable. Under default decode options this path only emits an `InsecureKeyLengthWarning`, not an error, so verification still succeeds. This is the same \"empty/nil HMAC key is accepted by verify\" defect the JWT ecosystem is currently closing library-s",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-347"
+                  ],
+                  "severity": "HIGH",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 7.4,
+                      "severity": "high",
+                      "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "pyjwt",
+                      "versions": [
+                        "0.1.1",
+                        "0.1.2",
+                        "0.1.3",
+                        "0.1.4",
+                        "0.1.5",
+                        "0.1.6",
+                        "0.1.7",
+                        "0.1.8",
+                        "0.1.9",
+                        "0.2.0",
+                        "0.2.1",
+                        "0.2.3",
+                        "0.3.0",
+                        "0.3.1",
+                        "0.3.2",
+                        "0.4.0",
+                        "0.4.1",
+                        "0.4.2",
+                        "0.4.3",
+                        "1.0.0",
+                        "1.0.1",
+                        "1.1.0",
+                        "1.3.0",
+                        "1.4.0",
+                        "1.4.1",
+                        "1.4.2",
+                        "1.5.0",
+                        "1.5.1",
+                        "1.5.2",
+                        "1.5.3",
+                        "1.6.0",
+                        "1.6.1",
+                        "1.6.3",
+                        "1.6.4",
+                        "1.7.0",
+                        "1.7.1",
+                        "2.0.0",
+                        "2.0.0a1",
+                        "2.0.0a2",
+                        "2.0.1",
+                        "2.1.0",
+                        "2.10.0",
+                        "2.10.1",
+                        "2.11.0",
+                        "2.12.0",
+                        "2.12.1",
+                        "2.13.0",
+                        "2.2.0",
+                        "2.3.0",
+                        "2.4.0",
+                        "2.5.0",
+                        "2.6.0",
+                        "2.7.0",
+                        "2.8.0",
+                        "2.9.0"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "2.14.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/security/advisories/GHSA-pxh4-856f-4h89",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/commit/af8181ca0bec5e6b372fbba9afbe23702b787ceb",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/releases/tag/2.14.0",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "not_applicable",
+                  "kev": "not_applicable",
+                  "epss": "not_applicable"
+                }
+              },
+              "ordering": {
+                "score": 7.4,
+                "source": "osv_cvss_3.1",
+                "band": "high"
+              },
+              "fix_versions": [
+                "2.14.0"
+              ]
+            },
+            {
+              "ids": [
+                "CVE-2025-45768",
+                "PYSEC-2025-183"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "PYSEC-2025-183"
+                ],
+                "osv": {
+                  "id": "CVE-2025-45768",
+                  "mechanism": {
+                    "text": "pyjwt v2.10.1 was discovered to contain weak encryption. NOTE: this is disputed by the Supplier because the key length is chosen by the application that uses the library (admittedly, library users may benefit from a minimum value and a mechanism for opting in to strict enforcement).",
+                    "source_field": "details"
+                  },
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 7,
+                      "severity": "high",
+                      "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:H",
+                      "source": "osv"
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://gist.github.com/ZupeiNie/6f65e564f2067b876321d3dfdbb76569",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/CVEProject/cvelistV5/tree/main/cves/2025/45xxx/CVE-2025-45768.json",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-45768",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt",
+                      "type": "PACKAGE"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2025-45768",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2025-45768",
+                    "score": 0.00322,
+                    "percentile": 0.17722,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2025-45768",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 7,
+                "source": "osv_cvss_3.1",
+                "band": "high"
+              }
+            },
+            {
+              "ids": [
+                "CVE-2026-102275",
+                "GHSA-x33g-cr3x-6449",
+                "PYSEC-2026-4183"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-102275",
+                  "PYSEC-2026-4183"
+                ],
+                "osv": {
+                  "id": "GHSA-x33g-cr3x-6449",
+                  "mechanism": {
+                    "text": "### Summary PyJWT accepts internally inconsistent OKP private JWKs where the declared public key `x` does not correspond to the supplied private key `d`. When `d` is present, `OKPAlgorithm.from_jwk()` constructs the Ed25519/Ed448 private key from `d` without verifying that the public key derived from `d` matches `x`. As a result, the original JWK can contain one public key identity while PyJWT performs cryptographic operations using a different key. In affected DPoP integrations, this can allow a stolen sender-constrained access token to be used without possession of the legitimate holder's private key. ### Details The vulnerable logic is in `jwt/algorithms.py`: ```python if \"x\" not in obj: raise InvalidKeyError('OKP should have \"x\" parameter') x = base64url_decode(obj.get(\"x\")) if \"d\" not in obj: if curve == \"Ed25519\": return Ed25519PublicKey.from_public_bytes(x) return Ed448PublicKey.from_public_bytes(x) d = base64url_decode(obj.get(\"d\")) if curve == \"Ed25519\": return Ed25519PrivateK",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-345",
+                    "CWE-348"
+                  ],
+                  "severity": "MODERATE",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 6.5,
+                      "severity": "medium",
+                      "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:H/A:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "pyjwt",
+                      "versions": [
+                        "2.1.0",
+                        "2.10.0",
+                        "2.10.1",
+                        "2.11.0",
+                        "2.12.0",
+                        "2.12.1",
+                        "2.13.0",
+                        "2.14.0",
+                        "2.2.0",
+                        "2.3.0",
+                        "2.4.0",
+                        "2.5.0",
+                        "2.6.0",
+                        "2.7.0",
+                        "2.8.0",
+                        "2.9.0"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "2.1.0"
+                            },
+                            {
+                              "fixed": "2.15.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/security/advisories/GHSA-x33g-cr3x-6449",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-102275",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/commit/3cd9ceec33ced359decbad75b413ad668ae6332c",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/releases/tag/2.15.0",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-102275",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-102275",
+                    "score": 0.00215,
+                    "percentile": 0.06734,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-102275",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 6.5,
+                "source": "osv_cvss_3.1",
+                "band": "medium"
+              },
+              "fix_versions": [
+                "2.15.0"
+              ]
+            },
+            {
+              "ids": [
+                "CVE-2026-101917",
+                "GHSA-2gx3-rcp4-g85q",
+                "PYSEC-2026-4140"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-101917",
+                  "PYSEC-2026-4140"
+                ],
+                "osv": {
+                  "id": "GHSA-2gx3-rcp4-g85q",
+                  "mechanism": {
+                    "text": "Summary CVE-2026-48524 (GHSA-fhv5-28vv-h8m8, \"PyJWKClient unbounded JWKS endpoint requests via attacker-controlled kid values (DoS)\") was fixed in 2.13.0 by stopping fetch_data() from clearing the cache on a fetch error. That closed one amplification path but did not add the mitigation the advisory's title implies: there is still no rate-limit, negative-cache, or minimum-refresh-interval for unknown kids. At HEAD, get_signing_key(kid) (jwt/jwks_client.py:185-211), on any unknown kid, calls get_signing_keys(refresh=True), and refresh=True bypasses jwk_set_cache unconditionally and forces a fresh fetch_data(). The kid is read from the unverified token header (get_signing_key_from_jwt decodes with verify_signature=False), so no valid token and no authentication is required. lru_cache does not cache the raised exception, so even the same unknown kid repeated re-fetches on every call. Affected pyjwt \u003c= 2.13.0 (the latest release; the patched release for CVE-2026-48524). No fixed version yet",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-770"
+                  ],
+                  "severity": "MODERATE",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 5.3,
+                      "severity": "medium",
+                      "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "pyjwt",
+                      "versions": [
+                        "0.1.1",
+                        "0.1.2",
+                        "0.1.3",
+                        "0.1.4",
+                        "0.1.5",
+                        "0.1.6",
+                        "0.1.7",
+                        "0.1.8",
+                        "0.1.9",
+                        "0.2.0",
+                        "0.2.1",
+                        "0.2.3",
+                        "0.3.0",
+                        "0.3.1",
+                        "0.3.2",
+                        "0.4.0",
+                        "0.4.1",
+                        "0.4.2",
+                        "0.4.3",
+                        "1.0.0",
+                        "1.0.1",
+                        "1.1.0",
+                        "1.3.0",
+                        "1.4.0",
+                        "1.4.1",
+                        "1.4.2",
+                        "1.5.0",
+                        "1.5.1",
+                        "1.5.2",
+                        "1.5.3",
+                        "1.6.0",
+                        "1.6.1",
+                        "1.6.3",
+                        "1.6.4",
+                        "1.7.0",
+                        "1.7.1",
+                        "2.0.0",
+                        "2.0.0a1",
+                        "2.0.0a2",
+                        "2.0.1",
+                        "2.1.0",
+                        "2.10.0",
+                        "2.10.1",
+                        "2.11.0",
+                        "2.12.0",
+                        "2.12.1",
+                        "2.13.0",
+                        "2.2.0",
+                        "2.3.0",
+                        "2.4.0",
+                        "2.5.0",
+                        "2.6.0",
+                        "2.7.0",
+                        "2.8.0",
+                        "2.9.0"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "2.14.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/security/advisories/GHSA-2gx3-rcp4-g85q",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-101917",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/commit/ba4853a75fb9676362da17f67d0f64bd18afd4e1",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/releases/tag/2.14.0",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-101917",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-101917",
+                    "score": 0.00644,
+                    "percentile": 0.45499,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-101917",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 5.3,
+                "source": "osv_cvss_3.1",
+                "band": "medium"
+              },
+              "fix_versions": [
+                "2.14.0"
+              ]
+            },
+            {
+              "ids": [
+                "CVE-2026-101918",
+                "GHSA-42vr-xj54-vc7v",
+                "PYSEC-2026-4141"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-101918",
+                  "PYSEC-2026-4141"
+                ],
+                "osv": {
+                  "id": "GHSA-42vr-xj54-vc7v",
+                  "mechanism": {
+                    "text": "## Summary `PyJWKClient.get_signing_key_from_jwt(token)` — the first step of the JWKS verification flow documented in `docs/usage.rst` — must decode a token's payload before its signature can be checked, via `jwt.api_jwt.decode_complete(token, options={\"verify_signature\": False})`. That call parses the payload with `json.loads` in `PyJWT._decode_payload` (`jwt/api_jwt.py:297-300`), whose `except` clause catches only `ValueError`. A payload that is valid JSON but nested ~20,000 levels deep makes `json.loads` raise `RecursionError`, which is **not** a `ValueError` and escapes as a raw, undocumented exception type — not `DecodeError`, `InvalidTokenError`, or `PyJWTError`, so every documented error-handling pattern in `docs/usage.rst` misses it. The token needs no valid signature and no network access — the crash happens during payload parsing, before the `kid` is even looked up. A single unauthenticated ~50KB request crashes the caller's auth handler (HTTP 500 / dead worker), repeatably. ",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-248"
+                  ],
+                  "severity": "MODERATE",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 5.3,
+                      "severity": "medium",
+                      "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "pyjwt",
+                      "versions": [
+                        "2.0.0",
+                        "2.0.0a1",
+                        "2.0.0a2",
+                        "2.0.1",
+                        "2.1.0",
+                        "2.10.0",
+                        "2.10.1",
+                        "2.11.0",
+                        "2.12.0",
+                        "2.12.1",
+                        "2.13.0",
+                        "2.14.0",
+                        "2.2.0",
+                        "2.3.0",
+                        "2.4.0",
+                        "2.5.0",
+                        "2.6.0",
+                        "2.7.0",
+                        "2.8.0",
+                        "2.9.0"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "2.0.0a1"
+                            },
+                            {
+                              "fixed": "2.15.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/security/advisories/GHSA-42vr-xj54-vc7v",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-101918",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/commit/5fde08a6cf906aa7698de2d6391d88b73006b17b",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/releases/tag/2.15.0",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-101918",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-101918",
+                    "score": 0.00644,
+                    "percentile": 0.45494,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-101918",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 5.3,
+                "source": "osv_cvss_3.1",
+                "band": "medium"
+              },
+              "fix_versions": [
+                "2.15.0"
+              ]
+            },
+            {
+              "ids": [
+                "CVE-2026-48525",
+                "GHSA-w7vc-732c-9m39",
+                "PYSEC-2026-178"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-48525",
+                  "PYSEC-2026-178"
+                ],
+                "osv": {
+                  "id": "GHSA-w7vc-732c-9m39",
+                  "mechanism": {
+                    "text": "\u003e [!NOTE] \u003e Practical impact depends on whether request body-size limits are enforced upstream (proxy/web-server/framework). Deployments with typical body-size caps (≤2 MB) bound the amplifier significantly; deployments accepting larger token inputs are more exposed. When verifying detached JWS tokens using the unencoded-payload option (`\"b64\": false`, RFC 7797), PyJWT performs **Base64URL decoding of the compact-serialization payload segment** *before* enforcing the detached-payload rules. For `b64=false`, PyJWT later **discards** that decoded payload and replaces it with the caller-provided `detached_payload`. In practice, this turns the middle segment into an attacker-controlled “work amplifier”: a remote client can supply an arbitrarily large Base64URL payload segment that forces **CPU work + memory allocations** even if the signature is invalid. This creates an **unauthenticated DoS** vector against any endpoint that verifies detached JWS using PyJWT. --- ## Affected Component(s) ",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-400"
+                  ],
+                  "severity": "MODERATE",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 5.3,
+                      "severity": "medium",
+                      "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "pyjwt",
+                      "versions": [
+                        "2.10.0",
+                        "2.10.1",
+                        "2.11.0",
+                        "2.12.0",
+                        "2.12.1",
+                        "2.8.0",
+                        "2.9.0"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "2.8.0"
+                            },
+                            {
+                              "fixed": "2.13.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/security/advisories/GHSA-w7vc-732c-9m39",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-48525",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/pypa/advisory-database/tree/main/vulns/pyjwt/PYSEC-2026-178.yaml",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-48525",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-48525",
+                    "score": 0.00415,
+                    "percentile": 0.27529,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-48525",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 5.3,
+                "source": "osv_cvss_3.1",
+                "band": "medium"
+              },
+              "fix_versions": [
+                "2.13.0"
+              ]
+            },
+            {
+              "ids": [
+                "CVE-2026-102269",
+                "GHSA-hxm8-2xgr-2p9m",
+                "PYSEC-2026-4147"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-102269",
+                  "PYSEC-2026-4147"
+                ],
+                "osv": {
+                  "id": "GHSA-hxm8-2xgr-2p9m",
+                  "mechanism": {
+                    "text": "## Summary PyJWT 2.13.0 accepts compact JWS signature segments containing characters that are not in the Base64URL alphabet. Appending `!!!!` to a valid signature does not change the decoded signature bytes or authenticated claims, but it changes the serialized token and its SHA-256 hash. An application that indexes logout or revocation state by the raw token therefore rejects the logged-out token and accepts its no-key alternate serialization. This report separates two issues: permissive compact-JWS decoding is the library behavior, while using raw serialized JWT text as a security identity is a dangerous application composition. A `jti`-indexed control blocks both representations. ## Affected Version Confirmed with PyJWT 2.13.0 on CPython 3.13. The mutation changes only the signature segment and requires no signing key. ## End-to-End Reproduction ```bash .venv-research/bin/python 06-practical-testing/revocation-bypass-lab.py ``` The loopback-only lab performs: 1. Issue a valid HS256 ",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-180"
+                  ],
+                  "severity": "MODERATE",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 4.8,
+                      "severity": "medium",
+                      "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "pyjwt",
+                      "versions": [
+                        "0.1.1",
+                        "0.1.2",
+                        "0.1.3",
+                        "0.1.4",
+                        "0.1.5",
+                        "0.1.6",
+                        "0.1.7",
+                        "0.1.8",
+                        "0.1.9",
+                        "0.2.0",
+                        "0.2.1",
+                        "0.2.3",
+                        "0.3.0",
+                        "0.3.1",
+                        "0.3.2",
+                        "0.4.0",
+                        "0.4.1",
+                        "0.4.2",
+                        "0.4.3",
+                        "1.0.0",
+                        "1.0.1",
+                        "1.1.0",
+                        "1.3.0",
+                        "1.4.0",
+                        "1.4.1",
+                        "1.4.2",
+                        "1.5.0",
+                        "1.5.1",
+                        "1.5.2",
+                        "1.5.3",
+                        "1.6.0",
+                        "1.6.1",
+                        "1.6.3",
+                        "1.6.4",
+                        "1.7.0",
+                        "1.7.1",
+                        "2.0.0",
+                        "2.0.0a1",
+                        "2.0.0a2",
+                        "2.0.1",
+                        "2.1.0",
+                        "2.10.0",
+                        "2.10.1",
+                        "2.11.0",
+                        "2.12.0",
+                        "2.12.1",
+                        "2.13.0",
+                        "2.2.0",
+                        "2.3.0",
+                        "2.4.0",
+                        "2.5.0",
+                        "2.6.0",
+                        "2.7.0",
+                        "2.8.0",
+                        "2.9.0"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "2.14.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/security/advisories/GHSA-hxm8-2xgr-2p9m",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-102269",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/commit/e6f48401001609a8f99e71fcaf355fb895d508a8",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/releases/tag/2.14.0",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-102269",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-102269",
+                    "score": 0.00327,
+                    "percentile": 0.183,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-102269",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 4.8,
+                "source": "osv_cvss_3.1",
+                "band": "medium"
+              },
+              "fix_versions": [
+                "2.14.0"
+              ]
+            },
+            {
+              "ids": [
+                "CVE-2026-102270",
+                "GHSA-jwrc-g2q2-pq5p",
+                "PYSEC-2026-4148"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-102270",
+                  "PYSEC-2026-4148"
+                ],
+                "osv": {
+                  "id": "GHSA-jwrc-g2q2-pq5p",
+                  "mechanism": {
+                    "text": "### Summary There is a Re-DoS vulnerability in the `is_pem_format` function which results in a intesive CPU usage if an attacker is been able to provide a custom certificate. ### Details The problem is that the lazy quantifier `.+?` will always first try to match as little as possible until it finds a `---- END`. Normally this means the complexity of this should be O(N). However, by providing an input which consists only of `----BEGIN CERTIFICATE-----` lines and no `---- END` line, the regex algorithm will first try to match the first line and then, with the lazy quantifier, all the lines until the end O(N), which then fails since it is unable to find a `---- END` line. It will then jump to the next line, resulting in N re-scans of the whole string, which means the complexity basically results in O(N²). ### PoC ```python import time import re BEGIN_LINE = b\"-----BEGIN CERTIFICATE-----\\n\" _PEMS = { b\"CERTIFICATE\", b\"TRUSTED CERTIFICATE\", b\"PRIVATE KEY\", b\"PUBLIC KEY\", b\"ENCRYPTED PRIVAT",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-1333"
+                  ],
+                  "severity": "MODERATE",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 4.4,
+                      "severity": "medium",
+                      "vector": "CVSS:3.1/AV:N/AC:H/PR:H/UI:N/S:U/C:N/I:N/A:H",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "pyjwt",
+                      "versions": [
+                        "0.1.1",
+                        "0.1.2",
+                        "0.1.3",
+                        "0.1.4",
+                        "0.1.5",
+                        "0.1.6",
+                        "0.1.7",
+                        "0.1.8",
+                        "0.1.9",
+                        "0.2.0",
+                        "0.2.1",
+                        "0.2.3",
+                        "0.3.0",
+                        "0.3.1",
+                        "0.3.2",
+                        "0.4.0",
+                        "0.4.1",
+                        "0.4.2",
+                        "0.4.3",
+                        "1.0.0",
+                        "1.0.1",
+                        "1.1.0",
+                        "1.3.0",
+                        "1.4.0",
+                        "1.4.1",
+                        "1.4.2",
+                        "1.5.0",
+                        "1.5.1",
+                        "1.5.2",
+                        "1.5.3",
+                        "1.6.0",
+                        "1.6.1",
+                        "1.6.3",
+                        "1.6.4",
+                        "1.7.0",
+                        "1.7.1",
+                        "2.0.0",
+                        "2.0.0a1",
+                        "2.0.0a2",
+                        "2.0.1",
+                        "2.1.0",
+                        "2.10.0",
+                        "2.10.1",
+                        "2.11.0",
+                        "2.12.0",
+                        "2.12.1",
+                        "2.13.0",
+                        "2.2.0",
+                        "2.3.0",
+                        "2.4.0",
+                        "2.5.0",
+                        "2.6.0",
+                        "2.7.0",
+                        "2.8.0",
+                        "2.9.0"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "2.14.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/security/advisories/GHSA-jwrc-g2q2-pq5p",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-102270",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/commit/8b4e233a22206b34ec1186e912e75c0b2396ac07",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/releases/tag/2.14.0",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-102270",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-102270",
+                    "score": 0.00366,
+                    "percentile": 0.22647,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-102270",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 4.4,
+                "source": "osv_cvss_3.1",
+                "band": "medium"
+              },
+              "fix_versions": [
+                "2.14.0"
+              ]
+            },
+            {
+              "ids": [
+                "CVE-2026-48522",
+                "GHSA-993g-76c3-p5m4",
+                "PYSEC-2026-175"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-48522",
+                  "PYSEC-2026-175"
+                ],
+                "osv": {
+                  "id": "GHSA-993g-76c3-p5m4",
+                  "mechanism": {
+                    "text": "\u003e [!NOTE] \u003e The library does not directly return non-HTTP(S) URI contents to the attacker; the chained \"plant a JWKS to forge tokens\" scenario described in the original report requires additional application-layer flaws (attacker write access to a filesystem path, untrusted jku derivation) that this fix does not address. Severity is scored for the scheme-acceptance bug in isolation. ## Summary PyJWKClient passes its `uri` argument directly to `urllib.request.urlopen()` which uses Python stdlib's default `OpenerDirector` registering `HTTPHandler`, `HTTPSHandler`, `FTPHandler`, **`FileHandler`**, and `DataHandler`. There is currently no documented option to restrict which schemes PyJWKClient will fetch. If an application's `jku` URL ingestion path accepts attacker-influenced URLs (e.g., from JWT header, configuration file, OAuth flow parameter), the attacker can: 1. Cause PyJWKClient to read arbitrary local files via `file://` (SSRF on local filesystem) — the file's contents are passed t",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-441",
+                    "CWE-918"
+                  ],
+                  "severity": "MODERATE",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 4.2,
+                      "severity": "medium",
+                      "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:L/A:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "pyjwt",
+                      "versions": [
+                        "2.0.0",
+                        "2.0.1",
+                        "2.1.0",
+                        "2.10.0",
+                        "2.10.1",
+                        "2.11.0",
+                        "2.12.0",
+                        "2.12.1",
+                        "2.2.0",
+                        "2.3.0",
+                        "2.4.0",
+                        "2.5.0",
+                        "2.6.0",
+                        "2.7.0",
+                        "2.8.0",
+                        "2.9.0"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "2.0.0"
+                            },
+                            {
+                              "fixed": "2.13.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/security/advisories/GHSA-993g-76c3-p5m4",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-48522",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/github/advisory-database/pull/8521",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/pypa/advisory-database/tree/main/vulns/pyjwt/PYSEC-2026-175.yaml",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-48522",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-48522",
+                    "score": 0.0022,
+                    "percentile": 0.07407,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-48522",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 4.2,
+                "source": "osv_cvss_3.1",
+                "band": "medium"
+              },
+              "fix_versions": [
+                "2.13.0"
+              ]
+            },
+            {
+              "ids": [
+                "CVE-2026-48524",
+                "GHSA-fhv5-28vv-h8m8",
+                "PYSEC-2026-177"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-48524",
+                  "PYSEC-2026-177"
+                ],
+                "osv": {
+                  "id": "GHSA-fhv5-28vv-h8m8",
+                  "mechanism": {
+                    "text": "\u003e [!NOTE] \u003e The vulnerability surfaces only when a JWKS fetch fails; an attacker can attempt to provoke that with sustained unknown-kid traffic, but the outcome depends on upstream JWKS-endpoint behavior (rate limiting, transient errors) which is beyond the attacker's control. Impact is reduced auth availability until the next successful fetch, not complete denial of service. ## Summary PyJWKClient.get_signing_key() forces a fresh HTTP request to the JWKS endpoint for every JWT with an unknown kid value, with no rate limiting. Since kid comes from the unverified token header, an attacker can trigger unlimited outbound requests. Additionally, fetch_data() finally block clears the JWKS cache on network error. ## Root Cause jwt/jwks_client.py:172-198 - get_signing_key(kid) calls get_signing_keys(refresh=True) for unknown kids, bypassing TTL cache with no cooldown. jwt/jwks_client.py:120-122 - finally block writes None to cache on error, clearing valid data. ## Impact - DoS against JWKS en",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-460",
+                    "CWE-755"
+                  ],
+                  "severity": "LOW",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 3.7,
+                      "severity": "low",
+                      "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "pyjwt",
+                      "versions": [
+                        "2.0.0",
+                        "2.0.1",
+                        "2.1.0",
+                        "2.10.0",
+                        "2.10.1",
+                        "2.11.0",
+                        "2.12.0",
+                        "2.12.1",
+                        "2.2.0",
+                        "2.3.0",
+                        "2.4.0",
+                        "2.5.0",
+                        "2.6.0",
+                        "2.7.0",
+                        "2.8.0",
+                        "2.9.0"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "2.0.0"
+                            },
+                            {
+                              "fixed": "2.13.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt/security/advisories/GHSA-fhv5-28vv-h8m8",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-48524",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/github/advisory-database/pull/8522",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/jpadilla/pyjwt",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/pypa/advisory-database/tree/main/vulns/pyjwt/PYSEC-2026-177.yaml",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-48524",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-48524",
+                    "score": 0.00321,
+                    "percentile": 0.17535,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-48524",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 3.7,
+                "source": "osv_cvss_3.1",
+                "band": "low"
+              },
+              "fix_versions": [
+                "2.13.0"
+              ]
+            }
+          ],
+          "fix": {
+            "available": true,
+            "package": "pyjwt",
+            "target": "2.15.0",
+            "change": "minor",
+            "source": "tool",
+            "unresolved": [
+              "CVE-2025-45768"
+            ]
+          },
+          "rank": 1,
+          "directness_unknown": true
+        },
+        {
+          "name": "werkzeug",
+          "version": "3.0.6",
+          "scope": "prod",
+          "direct": false,
+          "paths": [],
+          "path_count": 0,
+          "advisories": [
+            {
+              "ids": [
+                "CVE-2025-66221",
+                "GHSA-hgf8-39gv-g3f2",
+                "PYSEC-2026-2046"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2025-66221",
+                  "PYSEC-2026-2046"
+                ],
+                "osv": {
+                  "id": "GHSA-hgf8-39gv-g3f2",
+                  "mechanism": {
+                    "text": "Werkzeug's `safe_join` function allows path segments with Windows device names. On Windows, there are special device names such as `CON`, `AUX`, etc that are implicitly present and readable in every directory. `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Windows, and the requested path ends with a special device name, the file will be opened successfully, but reading will hang indefinitely.",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-67"
+                  ],
+                  "severity": "MODERATE",
+                  "cvss": [
+                    {
+                      "version": "4.0",
+                      "base_score": 6.3,
+                      "severity": "medium",
+                      "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "werkzeug",
+                      "versions": [
+                        "0.1",
+                        "0.10",
+                        "0.10.1",
+                        "0.10.2",
+                        "0.10.3",
+                        "0.10.4",
+                        "0.11",
+                        "0.11.1",
+                        "0.11.10",
+                        "0.11.11",
+                        "0.11.12",
+                        "0.11.13",
+                        "0.11.14",
+                        "0.11.15",
+                        "0.11.2",
+                        "0.11.3",
+                        "0.11.4",
+                        "0.11.5",
+                        "0.11.6",
+                        "0.11.7",
+                        "0.11.8",
+                        "0.11.9",
+                        "0.12",
+                        "0.12.1",
+                        "0.12.2",
+                        "0.13",
+                        "0.14",
+                        "0.14.1",
+                        "0.15.0",
+                        "0.15.1",
+                        "0.15.2",
+                        "0.15.3",
+                        "0.15.4",
+                        "0.15.5",
+                        "0.15.6",
+                        "0.16.0",
+                        "0.16.1",
+                        "0.2",
+                        "0.3",
+                        "0.3.1",
+                        "0.4",
+                        "0.4.1",
+                        "0.5",
+                        "0.5.1",
+                        "0.6",
+                        "0.6.1",
+                        "0.6.2",
+                        "0.7",
+                        "0.7.1",
+                        "0.7.2",
+                        "0.8",
+                        "0.8.1",
+                        "0.8.2",
+                        "0.8.3",
+                        "0.9",
+                        "0.9.1",
+                        "0.9.2",
+                        "0.9.3",
+                        "0.9.4",
+                        "0.9.5",
+                        "0.9.6",
+                        "1.0.0",
+                        "1.0.0rc1",
+                        "1.0.1",
+                        "2.0.0",
+                        "2.0.0rc1",
+                        "2.0.0rc2",
+                        "2.0.0rc3",
+                        "2.0.0rc4",
+                        "2.0.0rc5",
+                        "2.0.1",
+                        "2.0.2",
+                        "2.0.3",
+                        "2.1.0",
+                        "2.1.1",
+                        "2.1.2",
+                        "2.2.0",
+                        "2.2.0a1",
+                        "2.2.1",
+                        "2.2.2",
+                        "2.2.3",
+                        "2.3.0",
+                        "2.3.1",
+                        "2.3.2",
+                        "2.3.3",
+                        "2.3.4",
+                        "2.3.5",
+                        "2.3.6",
+                        "2.3.7",
+                        "2.3.8",
+                        "3.0.0",
+                        "3.0.1",
+                        "3.0.2",
+                        "3.0.3",
+                        "3.0.4",
+                        "3.0.5",
+                        "3.0.6",
+                        "3.1.0",
+                        "3.1.1",
+                        "3.1.2",
+                        "3.1.3"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "3.1.4"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-66221",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/pallets/werkzeug/commit/4b833376a45c323a189cd11d2362bcffdb1c0c13",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/pallets/werkzeug",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/pallets/werkzeug/releases/tag/3.1.4",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2025-66221",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2025-66221",
+                    "score": 0.00693,
+                    "percentile": 0.4829,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2025-66221",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 6.3,
+                "source": "osv_cvss_4.0",
+                "band": "medium"
+              },
+              "fix_versions": [
+                "3.1.4"
+              ]
+            },
+            {
+              "ids": [
+                "CVE-2026-27199",
+                "GHSA-29vq-49wr-vm6x",
+                "PYSEC-2026-2320"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-27199",
+                  "PYSEC-2026-2320"
+                ],
+                "osv": {
+                  "id": "GHSA-29vq-49wr-vm6x",
+                  "mechanism": {
+                    "text": "Werkzeug's `safe_join` function allows Windows device names as filenames if when preceded by other path segments. This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the added filtering failed to account for the fact that `safe_join` accepts paths with multiple segments, such as `example/NUL`. `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Windows, and the requested path ends with a special device name, the file will be opened successfully, but reading will hang indefinitely.",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-67"
+                  ],
+                  "severity": "MODERATE",
+                  "cvss": [
+                    {
+                      "version": "4.0",
+                      "base_score": 6.3,
+                      "severity": "medium",
+                      "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "werkzeug",
+                      "versions": [
+                        "0.1",
+                        "0.10",
+                        "0.10.1",
+                        "0.10.2",
+                        "0.10.3",
+                        "0.10.4",
+                        "0.11",
+                        "0.11.1",
+                        "0.11.10",
+                        "0.11.11",
+                        "0.11.12",
+                        "0.11.13",
+                        "0.11.14",
+                        "0.11.15",
+                        "0.11.2",
+                        "0.11.3",
+                        "0.11.4",
+                        "0.11.5",
+                        "0.11.6",
+                        "0.11.7",
+                        "0.11.8",
+                        "0.11.9",
+                        "0.12",
+                        "0.12.1",
+                        "0.12.2",
+                        "0.13",
+                        "0.14",
+                        "0.14.1",
+                        "0.15.0",
+                        "0.15.1",
+                        "0.15.2",
+                        "0.15.3",
+                        "0.15.4",
+                        "0.15.5",
+                        "0.15.6",
+                        "0.16.0",
+                        "0.16.1",
+                        "0.2",
+                        "0.3",
+                        "0.3.1",
+                        "0.4",
+                        "0.4.1",
+                        "0.5",
+                        "0.5.1",
+                        "0.6",
+                        "0.6.1",
+                        "0.6.2",
+                        "0.7",
+                        "0.7.1",
+                        "0.7.2",
+                        "0.8",
+                        "0.8.1",
+                        "0.8.2",
+                        "0.8.3",
+                        "0.9",
+                        "0.9.1",
+                        "0.9.2",
+                        "0.9.3",
+                        "0.9.4",
+                        "0.9.5",
+                        "0.9.6",
+                        "1.0.0",
+                        "1.0.0rc1",
+                        "1.0.1",
+                        "2.0.0",
+                        "2.0.0rc1",
+                        "2.0.0rc2",
+                        "2.0.0rc3",
+                        "2.0.0rc4",
+                        "2.0.0rc5",
+                        "2.0.1",
+                        "2.0.2",
+                        "2.0.3",
+                        "2.1.0",
+                        "2.1.1",
+                        "2.1.2",
+                        "2.2.0",
+                        "2.2.0a1",
+                        "2.2.1",
+                        "2.2.2",
+                        "2.2.3",
+                        "2.3.0",
+                        "2.3.1",
+                        "2.3.2",
+                        "2.3.3",
+                        "2.3.4",
+                        "2.3.5",
+                        "2.3.6",
+                        "2.3.7",
+                        "2.3.8",
+                        "3.0.0",
+                        "3.0.1",
+                        "3.0.2",
+                        "3.0.3",
+                        "3.0.4",
+                        "3.0.5",
+                        "3.0.6",
+                        "3.1.0",
+                        "3.1.1",
+                        "3.1.2",
+                        "3.1.3",
+                        "3.1.4",
+                        "3.1.5"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "3.1.6"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/pallets/werkzeug/security/advisories/GHSA-29vq-49wr-vm6x",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-27199",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/pallets/werkzeug/commit/f407712fdc60a09c2b3f4fe7db557703e5d9338d",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/pallets/werkzeug",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/pallets/werkzeug/releases/tag/3.1.6",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-27199",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-27199",
+                    "score": 0.00647,
+                    "percentile": 0.45668,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-27199",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 6.3,
+                "source": "osv_cvss_4.0",
+                "band": "medium"
+              },
+              "fix_versions": [
+                "3.1.6"
+              ]
+            },
+            {
+              "ids": [
+                "CVE-2026-102598",
+                "GHSA-g6x2-hccm-hh4m",
+                "PYSEC-2026-4312"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-102598",
+                  "PYSEC-2026-4312"
+                ],
+                "osv": {
+                  "id": "GHSA-g6x2-hccm-hh4m",
+                  "mechanism": {
+                    "text": "Werkzeug's `safe_join` function allows Windows device names as filenames when they have an empty ADS marker on NTFS. This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the added filtering failed to account for the fact Windows allows special device names with an empty ADS marker, such as `NUL:`. `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Windows and NTFS, and the requested path ends with a special device name, the file will be opened successfully, but reading will hang indefinitely.",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-67"
+                  ],
+                  "severity": "MODERATE",
+                  "cvss": [
+                    {
+                      "version": "4.0",
+                      "base_score": 6.3,
+                      "severity": "medium",
+                      "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "werkzeug",
+                      "versions": [
+                        "0.1",
+                        "0.10",
+                        "0.10.1",
+                        "0.10.2",
+                        "0.10.3",
+                        "0.10.4",
+                        "0.11",
+                        "0.11.1",
+                        "0.11.10",
+                        "0.11.11",
+                        "0.11.12",
+                        "0.11.13",
+                        "0.11.14",
+                        "0.11.15",
+                        "0.11.2",
+                        "0.11.3",
+                        "0.11.4",
+                        "0.11.5",
+                        "0.11.6",
+                        "0.11.7",
+                        "0.11.8",
+                        "0.11.9",
+                        "0.12",
+                        "0.12.1",
+                        "0.12.2",
+                        "0.13",
+                        "0.14",
+                        "0.14.1",
+                        "0.15.0",
+                        "0.15.1",
+                        "0.15.2",
+                        "0.15.3",
+                        "0.15.4",
+                        "0.15.5",
+                        "0.15.6",
+                        "0.16.0",
+                        "0.16.1",
+                        "0.2",
+                        "0.3",
+                        "0.3.1",
+                        "0.4",
+                        "0.4.1",
+                        "0.5",
+                        "0.5.1",
+                        "0.6",
+                        "0.6.1",
+                        "0.6.2",
+                        "0.7",
+                        "0.7.1",
+                        "0.7.2",
+                        "0.8",
+                        "0.8.1",
+                        "0.8.2",
+                        "0.8.3",
+                        "0.9",
+                        "0.9.1",
+                        "0.9.2",
+                        "0.9.3",
+                        "0.9.4",
+                        "0.9.5",
+                        "0.9.6",
+                        "1.0.0",
+                        "1.0.0rc1",
+                        "1.0.1",
+                        "2.0.0",
+                        "2.0.0rc1",
+                        "2.0.0rc2",
+                        "2.0.0rc3",
+                        "2.0.0rc4",
+                        "2.0.0rc5",
+                        "2.0.1",
+                        "2.0.2",
+                        "2.0.3",
+                        "2.1.0",
+                        "2.1.1",
+                        "2.1.2",
+                        "2.2.0",
+                        "2.2.0a1",
+                        "2.2.1",
+                        "2.2.2",
+                        "2.2.3",
+                        "2.3.0",
+                        "2.3.1",
+                        "2.3.2",
+                        "2.3.3",
+                        "2.3.4",
+                        "2.3.5",
+                        "2.3.6",
+                        "2.3.7",
+                        "2.3.8",
+                        "3.0.0",
+                        "3.0.1",
+                        "3.0.2",
+                        "3.0.3",
+                        "3.0.4",
+                        "3.0.5",
+                        "3.0.6",
+                        "3.1.0",
+                        "3.1.1",
+                        "3.1.2",
+                        "3.1.3",
+                        "3.1.4",
+                        "3.1.5",
+                        "3.1.6",
+                        "3.1.7",
+                        "3.1.8"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "3.1.9"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/pallets/werkzeug/security/advisories/GHSA-g6x2-hccm-hh4m",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-102598",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/pallets/werkzeug/pull/3309",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/pallets/werkzeug/commit/8d77320bcdf3a34941ec06dcf16b03c065cd21b6",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/pallets/werkzeug",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/pallets/werkzeug/releases/tag/3.1.9",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-102598",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-102598",
+                    "score": 0.0054,
+                    "percentile": 0.39004,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-102598",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 6.3,
+                "source": "osv_cvss_4.0",
+                "band": "medium"
+              },
+              "fix_versions": [
+                "3.1.9"
+              ]
+            },
+            {
+              "ids": [
+                "CVE-2026-21860",
+                "GHSA-87hc-h4r5-73f7",
+                "PYSEC-2026-2044"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-21860",
+                  "PYSEC-2026-2044"
+                ],
+                "osv": {
+                  "id": "GHSA-87hc-h4r5-73f7",
+                  "mechanism": {
+                    "text": "Werkzeug's `safe_join` function allows path segments with Windows device names that have file extensions or trailing spaces. On Windows, there are special device names such as `CON`, `AUX`, etc that are implicitly present and readable in every directory. Windows still accepts them with any file extension, such as `CON.txt`, or trailing spaces such as `CON `. This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the fix failed to account for compound extensions such as `CON.txt.html` or trailing spaces. It also missed some additional special names. `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Windows, and the requested path ends with a special device name, the file will be opened successfully, but reading will hang indefinitely.",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-67"
+                  ],
+                  "severity": "MODERATE",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 5.3,
+                      "severity": "medium",
+                      "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+                      "source": "osv"
+                    },
+                    {
+                      "version": "4.0",
+                      "base_score": 6.3,
+                      "severity": "medium",
+                      "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "werkzeug",
+                      "versions": [
+                        "0.1",
+                        "0.10",
+                        "0.10.1",
+                        "0.10.2",
+                        "0.10.3",
+                        "0.10.4",
+                        "0.11",
+                        "0.11.1",
+                        "0.11.10",
+                        "0.11.11",
+                        "0.11.12",
+                        "0.11.13",
+                        "0.11.14",
+                        "0.11.15",
+                        "0.11.2",
+                        "0.11.3",
+                        "0.11.4",
+                        "0.11.5",
+                        "0.11.6",
+                        "0.11.7",
+                        "0.11.8",
+                        "0.11.9",
+                        "0.12",
+                        "0.12.1",
+                        "0.12.2",
+                        "0.13",
+                        "0.14",
+                        "0.14.1",
+                        "0.15.0",
+                        "0.15.1",
+                        "0.15.2",
+                        "0.15.3",
+                        "0.15.4",
+                        "0.15.5",
+                        "0.15.6",
+                        "0.16.0",
+                        "0.16.1",
+                        "0.2",
+                        "0.3",
+                        "0.3.1",
+                        "0.4",
+                        "0.4.1",
+                        "0.5",
+                        "0.5.1",
+                        "0.6",
+                        "0.6.1",
+                        "0.6.2",
+                        "0.7",
+                        "0.7.1",
+                        "0.7.2",
+                        "0.8",
+                        "0.8.1",
+                        "0.8.2",
+                        "0.8.3",
+                        "0.9",
+                        "0.9.1",
+                        "0.9.2",
+                        "0.9.3",
+                        "0.9.4",
+                        "0.9.5",
+                        "0.9.6",
+                        "1.0.0",
+                        "1.0.0rc1",
+                        "1.0.1",
+                        "2.0.0",
+                        "2.0.0rc1",
+                        "2.0.0rc2",
+                        "2.0.0rc3",
+                        "2.0.0rc4",
+                        "2.0.0rc5",
+                        "2.0.1",
+                        "2.0.2",
+                        "2.0.3",
+                        "2.1.0",
+                        "2.1.1",
+                        "2.1.2",
+                        "2.2.0",
+                        "2.2.0a1",
+                        "2.2.1",
+                        "2.2.2",
+                        "2.2.3",
+                        "2.3.0",
+                        "2.3.1",
+                        "2.3.2",
+                        "2.3.3",
+                        "2.3.4",
+                        "2.3.5",
+                        "2.3.6",
+                        "2.3.7",
+                        "2.3.8",
+                        "3.0.0",
+                        "3.0.1",
+                        "3.0.2",
+                        "3.0.3",
+                        "3.0.4",
+                        "3.0.5",
+                        "3.0.6",
+                        "3.1.0",
+                        "3.1.1",
+                        "3.1.2",
+                        "3.1.3",
+                        "3.1.4"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "3.1.5"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/pallets/werkzeug/security/advisories/GHSA-87hc-h4r5-73f7",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-21860",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/pallets/werkzeug/commit/7ae1d254e04a0c33e241ac1cca4783ce6c875ca3",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/pallets/werkzeug",
+                      "type": "PACKAGE"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-21860",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-21860",
+                    "score": 0.006,
+                    "percentile": 0.42815,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-21860",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 5.3,
+                "source": "osv_cvss_3.1",
+                "band": "medium"
+              },
+              "fix_versions": [
+                "3.1.5"
+              ]
+            }
+          ],
+          "fix": {
+            "available": true,
+            "package": "werkzeug",
+            "target": "3.1.9",
+            "change": "minor",
+            "source": "tool",
+            "unresolved": []
+          },
+          "rank": 2,
+          "directness_unknown": true
+        },
+        {
+          "name": "requests",
+          "version": "2.32.3",
+          "scope": "prod",
+          "direct": false,
+          "paths": [],
+          "path_count": 0,
+          "advisories": [
+            {
+              "ids": [
+                "CVE-2024-47081",
+                "GHSA-9hjg-9r4m-mvj7",
+                "PYSEC-2026-1872"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2024-47081",
+                  "PYSEC-2026-1872"
+                ],
+                "osv": {
+                  "id": "GHSA-9hjg-9r4m-mvj7",
+                  "mechanism": {
+                    "text": "### Impact Due to a URL parsing issue, Requests releases prior to 2.32.4 may leak .netrc credentials to third parties for specific maliciously-crafted URLs. ### Workarounds For older versions of Requests, use of the .netrc file can be disabled with `trust_env=False` on your Requests Session ([docs](https://requests.readthedocs.io/en/latest/api/#requests.Session.trust_env)). ### References https://github.com/psf/requests/pull/6965 https://seclists.org/fulldisclosure/2025/Jun/2",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-522"
+                  ],
+                  "severity": "MODERATE",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 5.3,
+                      "severity": "medium",
+                      "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:N/A:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "requests",
+                      "versions": [
+                        "0.0.1",
+                        "0.10.0",
+                        "0.10.1",
+                        "0.10.2",
+                        "0.10.3",
+                        "0.10.4",
+                        "0.10.6",
+                        "0.10.7",
+                        "0.10.8",
+                        "0.11.1",
+                        "0.11.2",
+                        "0.12.0",
+                        "0.12.01",
+                        "0.12.1",
+                        "0.13.0",
+                        "0.13.1",
+                        "0.13.2",
+                        "0.13.3",
+                        "0.13.4",
+                        "0.13.5",
+                        "0.13.6",
+                        "0.13.7",
+                        "0.13.8",
+                        "0.13.9",
+                        "0.14.0",
+                        "0.14.1",
+                        "0.14.2",
+                        "0.2.0",
+                        "0.2.1",
+                        "0.2.2",
+                        "0.2.3",
+                        "0.2.4",
+                        "0.3.0",
+                        "0.3.1",
+                        "0.3.2",
+                        "0.3.3",
+                        "0.3.4",
+                        "0.4.0",
+                        "0.4.1",
+                        "0.5.0",
+                        "0.5.1",
+                        "0.6.0",
+                        "0.6.1",
+                        "0.6.2",
+                        "0.6.3",
+                        "0.6.4",
+                        "0.6.5",
+                        "0.6.6",
+                        "0.7.0",
+                        "0.7.1",
+                        "0.7.2",
+                        "0.7.3",
+                        "0.7.4",
+                        "0.7.5",
+                        "0.7.6",
+                        "0.8.0",
+                        "0.8.1",
+                        "0.8.2",
+                        "0.8.3",
+                        "0.8.4",
+                        "0.8.5",
+                        "0.8.6",
+                        "0.8.7",
+                        "0.8.8",
+                        "0.8.9",
+                        "0.9.0",
+                        "0.9.1",
+                        "0.9.2",
+                        "0.9.3",
+                        "1.0.0",
+                        "1.0.1",
+                        "1.0.2",
+                        "1.0.3",
+                        "1.0.4",
+                        "1.1.0",
+                        "1.2.0",
+                        "1.2.1",
+                        "1.2.2",
+                        "1.2.3",
+                        "2.0.0",
+                        "2.0.1",
+                        "2.1.0",
+                        "2.10.0",
+                        "2.11.0",
+                        "2.11.1",
+                        "2.12.0",
+                        "2.12.1",
+                        "2.12.2",
+                        "2.12.3",
+                        "2.12.4",
+                        "2.12.5",
+                        "2.13.0",
+                        "2.14.0",
+                        "2.14.1",
+                        "2.14.2",
+                        "2.15.0",
+                        "2.15.1",
+                        "2.16.0",
+                        "2.16.1",
+                        "2.16.2",
+                        "2.16.3",
+                        "2.16.4",
+                        "2.16.5",
+                        "2.17.0",
+                        "2.17.1",
+                        "2.17.2",
+                        "2.17.3",
+                        "2.18.0",
+                        "2.18.1",
+                        "2.18.2",
+                        "2.18.3",
+                        "2.18.4",
+                        "2.19.0",
+                        "2.19.1",
+                        "2.2.0",
+                        "2.2.1",
+                        "2.20.0",
+                        "2.20.1",
+                        "2.21.0",
+                        "2.22.0",
+                        "2.23.0",
+                        "2.24.0",
+                        "2.25.0",
+                        "2.25.1",
+                        "2.26.0",
+                        "2.27.0",
+                        "2.27.1",
+                        "2.28.0",
+                        "2.28.1",
+                        "2.28.2",
+                        "2.29.0",
+                        "2.3.0",
+                        "2.30.0",
+                        "2.31.0",
+                        "2.32.0",
+                        "2.32.1",
+                        "2.32.2",
+                        "2.32.3",
+                        "2.4.0",
+                        "2.4.1",
+                        "2.4.2",
+                        "2.4.3",
+                        "2.5.0",
+                        "2.5.1",
+                        "2.5.2",
+                        "2.5.3",
+                        "2.6.0",
+                        "2.6.1",
+                        "2.6.2",
+                        "2.7.0",
+                        "2.8.0",
+                        "2.8.1",
+                        "2.9.0",
+                        "2.9.1",
+                        "2.9.2"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "2.32.4"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/psf/requests/security/advisories/GHSA-9hjg-9r4m-mvj7",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-47081",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/psf/requests/pull/6965",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/psf/requests/commit/96ba401c1296ab1dda74a2365ef36d88f7d144ef",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/advisories/GHSA-9hjg-9r4m-mvj7",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/psf/requests",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/psf/requests/releases/tag/v2.32.4",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/pypa/advisory-database/tree/main/vulns/requests/PYSEC-2026-1872.yaml",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://pypi.org/project/requests",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://requests.readthedocs.io/en/latest/api/#requests.Session.trust_env",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://seclists.org/fulldisclosure/2025/Jun/2",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "http://www.openwall.com/lists/oss-security/2025/06/03/11",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "http://www.openwall.com/lists/oss-security/2025/06/03/9",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "http://www.openwall.com/lists/oss-security/2025/06/04/1",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "http://www.openwall.com/lists/oss-security/2025/06/04/6",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2024-47081",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2024-47081",
+                    "score": 0.01311,
+                    "percentile": 0.70787,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2024-47081",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 5.3,
+                "source": "osv_cvss_3.1",
+                "band": "medium"
+              },
+              "fix_versions": [
+                "2.32.4"
+              ]
+            },
+            {
+              "ids": [
+                "CVE-2026-25645",
+                "GHSA-gc5v-m9x4-r6x2",
+                "PYSEC-2026-2275"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-25645",
+                  "PYSEC-2026-2275"
+                ],
+                "osv": {
+                  "id": "GHSA-gc5v-m9x4-r6x2",
+                  "mechanism": {
+                    "text": "### Impact The `requests.utils.extract_zipped_paths()` utility function uses a predictable filename when extracting files from zip archives into the system temporary directory. If the target file already exists, it is reused without validation. A local attacker with write access to the temp directory could pre-create a malicious file that would be loaded in place of the legitimate one. ### Affected usages **Standard usage of the Requests library is not affected by this vulnerability.** Only applications that call `extract_zipped_paths()` directly are impacted. ### Remediation Upgrade to at least Requests 2.33.0, where the library now extracts files to a non-deterministic location. If developers are unable to upgrade, they can set `TMPDIR` in their environment to a directory with restricted write access.",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-377"
+                  ],
+                  "severity": "MODERATE",
+                  "cvss": [
+                    {
+                      "version": "3.1",
+                      "base_score": 4.4,
+                      "severity": "medium",
+                      "vector": "CVSS:3.1/AV:L/AC:H/PR:L/UI:R/S:U/C:N/I:H/A:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "requests",
+                      "versions": [
+                        "0.0.1",
+                        "0.10.0",
+                        "0.10.1",
+                        "0.10.2",
+                        "0.10.3",
+                        "0.10.4",
+                        "0.10.6",
+                        "0.10.7",
+                        "0.10.8",
+                        "0.11.1",
+                        "0.11.2",
+                        "0.12.0",
+                        "0.12.01",
+                        "0.12.1",
+                        "0.13.0",
+                        "0.13.1",
+                        "0.13.2",
+                        "0.13.3",
+                        "0.13.4",
+                        "0.13.5",
+                        "0.13.6",
+                        "0.13.7",
+                        "0.13.8",
+                        "0.13.9",
+                        "0.14.0",
+                        "0.14.1",
+                        "0.14.2",
+                        "0.2.0",
+                        "0.2.1",
+                        "0.2.2",
+                        "0.2.3",
+                        "0.2.4",
+                        "0.3.0",
+                        "0.3.1",
+                        "0.3.2",
+                        "0.3.3",
+                        "0.3.4",
+                        "0.4.0",
+                        "0.4.1",
+                        "0.5.0",
+                        "0.5.1",
+                        "0.6.0",
+                        "0.6.1",
+                        "0.6.2",
+                        "0.6.3",
+                        "0.6.4",
+                        "0.6.5",
+                        "0.6.6",
+                        "0.7.0",
+                        "0.7.1",
+                        "0.7.2",
+                        "0.7.3",
+                        "0.7.4",
+                        "0.7.5",
+                        "0.7.6",
+                        "0.8.0",
+                        "0.8.1",
+                        "0.8.2",
+                        "0.8.3",
+                        "0.8.4",
+                        "0.8.5",
+                        "0.8.6",
+                        "0.8.7",
+                        "0.8.8",
+                        "0.8.9",
+                        "0.9.0",
+                        "0.9.1",
+                        "0.9.2",
+                        "0.9.3",
+                        "1.0.0",
+                        "1.0.1",
+                        "1.0.2",
+                        "1.0.3",
+                        "1.0.4",
+                        "1.1.0",
+                        "1.2.0",
+                        "1.2.1",
+                        "1.2.2",
+                        "1.2.3",
+                        "2.0.0",
+                        "2.0.1",
+                        "2.1.0",
+                        "2.10.0",
+                        "2.11.0",
+                        "2.11.1",
+                        "2.12.0",
+                        "2.12.1",
+                        "2.12.2",
+                        "2.12.3",
+                        "2.12.4",
+                        "2.12.5",
+                        "2.13.0",
+                        "2.14.0",
+                        "2.14.1",
+                        "2.14.2",
+                        "2.15.0",
+                        "2.15.1",
+                        "2.16.0",
+                        "2.16.1",
+                        "2.16.2",
+                        "2.16.3",
+                        "2.16.4",
+                        "2.16.5",
+                        "2.17.0",
+                        "2.17.1",
+                        "2.17.2",
+                        "2.17.3",
+                        "2.18.0",
+                        "2.18.1",
+                        "2.18.2",
+                        "2.18.3",
+                        "2.18.4",
+                        "2.19.0",
+                        "2.19.1",
+                        "2.2.0",
+                        "2.2.1",
+                        "2.20.0",
+                        "2.20.1",
+                        "2.21.0",
+                        "2.22.0",
+                        "2.23.0",
+                        "2.24.0",
+                        "2.25.0",
+                        "2.25.1",
+                        "2.26.0",
+                        "2.27.0",
+                        "2.27.1",
+                        "2.28.0",
+                        "2.28.1",
+                        "2.28.2",
+                        "2.29.0",
+                        "2.3.0",
+                        "2.30.0",
+                        "2.31.0",
+                        "2.32.0",
+                        "2.32.1",
+                        "2.32.2",
+                        "2.32.3",
+                        "2.32.4",
+                        "2.32.5",
+                        "2.4.0",
+                        "2.4.1",
+                        "2.4.2",
+                        "2.4.3",
+                        "2.5.0",
+                        "2.5.1",
+                        "2.5.2",
+                        "2.5.3",
+                        "2.6.0",
+                        "2.6.1",
+                        "2.6.2",
+                        "2.7.0",
+                        "2.8.0",
+                        "2.8.1",
+                        "2.9.0",
+                        "2.9.1",
+                        "2.9.2"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "2.33.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/psf/requests/security/advisories/GHSA-gc5v-m9x4-r6x2",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-25645",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/psf/requests/commit/66d21cb07bd6255b1280291c4fafb71803cdb3b7",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/psf/requests",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/psf/requests/releases/tag/v2.33.0",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-25645",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-25645",
+                    "score": 0.00223,
+                    "percentile": 0.07577,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-25645",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 4.4,
+                "source": "osv_cvss_3.1",
+                "band": "medium"
+              },
+              "fix_versions": [
+                "2.33.0"
+              ]
+            }
+          ],
+          "fix": {
+            "available": true,
+            "package": "requests",
+            "target": "2.33.0",
+            "change": "minor",
+            "source": "tool",
+            "unresolved": []
+          },
+          "rank": 3,
+          "directness_unknown": true
+        },
+        {
+          "name": "flask",
+          "version": "2.2.5",
+          "scope": "prod",
+          "direct": false,
+          "paths": [],
+          "path_count": 0,
+          "advisories": [
+            {
+              "ids": [
+                "CVE-2026-27205",
+                "GHSA-68rp-wp8r-4726",
+                "PYSEC-2026-2151"
+              ],
+              "severity": "unknown",
+              "source": "pip-audit",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-27205",
+                  "PYSEC-2026-2151"
+                ],
+                "osv": {
+                  "id": "GHSA-68rp-wp8r-4726",
+                  "mechanism": {
+                    "text": "When the `session` object is accessed, Flask should set the `Vary: Cookie` header. This instructs caches not to cache the response, as it may contain information specific to a logged in user. This is handled in most cases, but some forms of access such as the Python `in` operator were overlooked. The severity depends on the application's use of the session, and the cache's behavior regarding cookies. The risk depends on all these conditions being met. 1. The application must be hosted behind a caching proxy that does not ignore responses with cookies. 2. The application does not set a `Cache-Control` header to indicate that a page is private or should not be cached. 3. The application accesses the session in a way that does not access the values, only the keys, and does not mutate the session.",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-524"
+                  ],
+                  "severity": "LOW",
+                  "cvss": [
+                    {
+                      "version": "4.0",
+                      "base_score": 2.3,
+                      "severity": "low",
+                      "vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:P/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "PyPI",
+                      "package": "flask",
+                      "versions": [
+                        "0.1",
+                        "0.10",
+                        "0.10.1",
+                        "0.11",
+                        "0.11.1",
+                        "0.12",
+                        "0.12.1",
+                        "0.12.2",
+                        "0.12.3",
+                        "0.12.4",
+                        "0.12.5",
+                        "0.2",
+                        "0.3",
+                        "0.3.1",
+                        "0.4",
+                        "0.5",
+                        "0.5.1",
+                        "0.5.2",
+                        "0.6",
+                        "0.6.1",
+                        "0.7",
+                        "0.7.1",
+                        "0.7.2",
+                        "0.8",
+                        "0.8.1",
+                        "0.9",
+                        "1.0",
+                        "1.0.1",
+                        "1.0.2",
+                        "1.0.3",
+                        "1.0.4",
+                        "1.1.0",
+                        "1.1.1",
+                        "1.1.2",
+                        "1.1.3",
+                        "1.1.4",
+                        "2.0.0",
+                        "2.0.0rc1",
+                        "2.0.0rc2",
+                        "2.0.1",
+                        "2.0.2",
+                        "2.0.3",
+                        "2.1.0",
+                        "2.1.1",
+                        "2.1.2",
+                        "2.1.3",
+                        "2.2.0",
+                        "2.2.1",
+                        "2.2.2",
+                        "2.2.3",
+                        "2.2.4",
+                        "2.2.5",
+                        "2.3.0",
+                        "2.3.1",
+                        "2.3.2",
+                        "2.3.3",
+                        "3.0.0",
+                        "3.0.1",
+                        "3.0.2",
+                        "3.0.3",
+                        "3.1.0",
+                        "3.1.1",
+                        "3.1.2"
+                      ],
+                      "ranges": [
+                        {
+                          "type": "ECOSYSTEM",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "3.1.3"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/pallets/flask/security/advisories/GHSA-68rp-wp8r-4726",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-27205",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/pallets/flask/commit/089cb86dd22bff589a4eafb7ab8e42dc357623b4",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/pallets/flask",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/pallets/flask/releases/tag/3.1.3",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-27205",
+                    "listed": false,
+                    "catalog_version": "2026.11.27"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-27205",
+                    "score": 0.00517,
+                    "percentile": 0.37258,
+                    "date": "2026-11-29"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-27205",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 2.3,
+                "source": "osv_cvss_4.0",
+                "band": "low"
+              },
+              "fix_versions": [
+                "3.1.3"
+              ]
+            }
+          ],
+          "fix": {
+            "available": true,
+            "package": "flask",
+            "target": "3.1.3",
+            "change": "major",
+            "source": "tool",
+            "unresolved": []
+          },
+          "rank": 4,
+          "directness_unknown": true
+        }
+      ],
+      "scope_rule": "single file, all production",
+      "python_markers": {
+        "version": "3.12.16",
+        "platform": "darwin",
+        "machine": "arm64"
+      },
+      "python_inputs": [
+        {
+          "source": "requirements.txt",
+          "scope": "prod",
+          "status": "audited",
+          "snapshot": {
+            "path": "raw/projects/1/python/1/input",
+            "sha256": "e6204f109dad2e4c0c202323005274eeae52e317263a55cb1d6a6c412d001b2b",
+            "scope": "source"
+          },
+          "output": {
+            "path": "raw/projects/1/python/1/stdout.json",
+            "sha256": "efdcd556f11bf9ceda0bda0b4171544988fa743c2f99a0e70d0ad021afedc8ff",
+            "scope": "prod"
+          }
+        }
+      ]
+    }
+  ],
+  "limits": [
+    ". (python): only listed packages were audited; transitive dependencies not listed are outside coverage",
+    ". (python): directness is unknown from flattened requirements pins"
+  ],
+  "advisory_details": "enabled"
+}

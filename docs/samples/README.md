@@ -46,6 +46,12 @@ unassessed records remain visible. The target root is replaced with its public p
 source locations, hashes, use IDs, and provider judgments are preserved. Source excerpts belong to
 the upstream projects; vulnerable fixture values are training data, not scan provider credentials.
 
+## Dependency Audit samples
+
+The [Dependency Audit sample reports](dependency-audit/README.md) show an enriched pnpm run
+for vuln-nextjs, Python requirements audits for ThreatByte and Capital, and five Python lockfile
+formats. The sample notes link to the rendered reports, normalized JSON, and input revisions.
+
 ## Verify a sample finding
 
 Use the target revision and scan scope in a sample’s notes. For the TypeScript command finding,

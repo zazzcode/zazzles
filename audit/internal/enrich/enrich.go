@@ -34,11 +34,15 @@ func targets(f *model.Findings) []*advisoryTarget {
 	var targets []*advisoryTarget
 	for i := range f.Projects {
 		p := &f.Projects[i]
+		ecosystem := p.Ecosystem
+		if ecosystem == "pnpm" {
+			ecosystem = "npm"
+		}
 		for j := range p.Libraries {
 			l := &p.Libraries[j]
 			for k := range l.Advisories {
 				a := &l.Advisories[k]
-				targets = append(targets, &advisoryTarget{ecosystem: p.Ecosystem, library: l, advisory: a, osvID: preferredOSVID(a.IDs)})
+				targets = append(targets, &advisoryTarget{ecosystem: ecosystem, library: l, advisory: a, osvID: preferredOSVID(a.IDs)})
 			}
 		}
 	}

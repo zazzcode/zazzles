@@ -181,9 +181,15 @@ func (r *nvdRecord) detail(ecosystem, pkg, version string) model.NVDDetail {
 	}
 	d.Mechanism = mechanism(english, descriptionField)
 	var applicable []nvdVersion
+	products := map[string]bool{}
 	confirmed := false
 	for _, provider := range r.Affected {
 		for _, product := range provider.Data {
+			identity := strings.ToLower(product.Collection + "|" + product.Package)
+			if product.Collection == "" || product.Package == "" {
+				identity += "|" + strings.ToLower(product.Product)
+			}
+			products[identity] = true
 			if !matchesCollection(ecosystem, product.Collection) || product.Package != pkg {
 				applicable = append(applicable, namedNPMVersions(ecosystem, pkg, version, english, product)...)
 				continue
@@ -206,13 +212,13 @@ func (r *nvdRecord) detail(ecosystem, pkg, version string) model.NVDDetail {
 			}
 		}
 	}
-	if confirmed && len(d.AffectedSymbols) == 0 {
+	if confirmed && len(products) == 1 && len(d.AffectedSymbols) == 0 {
 		if name := namedFunction(english); name != "" {
 			d.AffectedSymbols = appendSymbol(d.AffectedSymbols, name, descriptionField, "")
 		}
 	}
 	d.AffectedSymbols = sortedSymbols(d.AffectedSymbols)
-	if fixed := exactFixedRelease(english, version, applicable); fixed != "" {
+	if fixed := exactFixedRelease(english, pkg, version, applicable, len(products) == 1); fixed != "" {
 		d.FixedRelease = &model.FixedRelease{Version: fixed, SourceField: descriptionField}
 	}
 	return d
@@ -340,13 +346,22 @@ func namedFunction(text string) string {
 }
 
 var fixedStatement = regexp.MustCompile(`(?i)\b(?:vulnerability|issue|flaw|bug) (?:is|was) fixed in (?:version |release )?(v?[0-9]+\.[0-9]+\.[0-9]+(?:-[a-z0-9.-]+)?)(?:\b|$)`)
-var ambiguousRelease = regexp.MustCompile(`(?i)^\s*(?:,\s*v?[0-9]|;\s*v?[0-9]|\(|/|\+|\band\b|\bor\b|\bthrough\b|\bto\b|\bprior\b|\bbefore\b)`)
+var ambiguousRelease = regexp.MustCompile(`(?i)^\s*(?:[.,;]\s*v?[0-9]|\(|/|\+|\band\b|\bor\b|\bthrough\b|\bto\b|\bprior\b|\bbefore\b)`)
 
-func exactFixedRelease(text, installed string, applicable []nvdVersion) string {
+func exactFixedRelease(text, pkg, installed string, applicable []nvdVersion, singleProduct bool) string {
 	if len(applicable) == 0 {
 		return ""
 	}
-	matches := fixedStatement.FindAllStringSubmatchIndex(text, -1)
+	if len(fixedStatement.FindAllStringSubmatchIndex(text, -1)) > 1 {
+		return ""
+	}
+	statement := fixedStatement
+	if !singleProduct {
+		explicit := strings.Replace(fixedStatement.String(), "(?:vulnerability|issue|flaw|bug)",
+			regexp.QuoteMeta(pkg), 1)
+		statement = regexp.MustCompile(explicit)
+	}
+	matches := statement.FindAllStringSubmatchIndex(text, -1)
 	if len(matches) != 1 {
 		return ""
 	}

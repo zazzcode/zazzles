@@ -29,4 +29,4 @@ Response evidence is cached under `advisories/` in the output folder. Use
 The default maximum age is 24 hours. Set `--max-age 0` to fetch fresh answers immediately.
 Use `--sources osv,nvd` to select sources or `--offline` to skip advisory requests. For a report
 without any network or package-manager calls, redraw saved findings with `audit report` or
-replay saved tool evidence with `audit ingest --raw`.
+replay saved run evidence with `audit ingest --raw`.

@@ -226,7 +226,9 @@ the reader sees.
 [01 D-17](01-node.md#d-17--ingest-and-report-work-from-saved-evidence-and-never-run-a-tool).
 `--sources osv,nvd,kev,epss` (the default is all four) chooses sources on the enriching commands.
 `audit enrich --out <dir>` enriches or refreshes an existing run and rewrites `findings.json`,
-`report.html` and `summary.md`.
+`report.html` and `summary.md`. Keep a digested snapshot in `raw/enrichment.json` for exact
+network-free replay, including failed and skipped source lookups. Refresh the replay snapshot
+with the report while preserving the original tool evidence.
 **Why.** A normal run produces the richer report automatically. Air-gapped CI can replay
 saved evidence.
 

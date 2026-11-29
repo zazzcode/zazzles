@@ -219,3 +219,16 @@ func TestEnrichedCVEDetails(t *testing.T) {
 		}
 	}
 }
+
+func TestOfflineKnownCVE(t *testing.T) {
+	f := fixture()
+	f.AdvisoryDetails = "offline"
+	f.Projects[0].Libraries[0].Advisories[0].IDs = []string{"CVE-2025-29927", "CVE-2025-29927"}
+	var b bytes.Buffer
+	if err := WriteHTML(&b, f); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(b.String(), "NVD record CVE-2025-29927</a> · skipped") != 1 {
+		t.Fatal("offline report did not show one skipped NVD link for the known CVE")
+	}
+}

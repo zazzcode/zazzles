@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	gocvss40 "github.com/zazzcode/zazzles/audit/internal/enrich/internal/cvss40"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -64,6 +65,24 @@ func sortedSymbols(list []model.AffectedSymbol) []model.AffectedSymbol {
 	}
 	slices.SortFunc(list, compare)
 	return slices.CompactFunc(list, func(a, b model.AffectedSymbol) bool { return compare(a, b) == 0 })
+}
+
+// baseScore scores the base metrics of the advisory's vector.
+func baseScore(vector string) (float64, bool) {
+	if !strings.HasPrefix(vector, "CVSS:4.0/") {
+		return cvss3(vector)
+	}
+	if _, err := gocvss40.ParseVector(vector); err != nil {
+		return 0, false
+	}
+	// The first eleven metrics are the required base metrics. Optional
+	// threat and environmental metrics do not contribute to the base score.
+	fields := strings.SplitN(vector, "/", 13)
+	base, err := gocvss40.ParseVector(strings.Join(fields[:12], "/"))
+	if err != nil {
+		return 0, false
+	}
+	return base.Score(), true
 }
 
 // cvss3 calculates the base score for OSV's version 3.0 and 3.1 vectors.

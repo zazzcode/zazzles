@@ -1,8 +1,10 @@
 package cli
 
 import (
+	"errors"
 	"flag"
 	"io"
+	"os"
 	"path/filepath"
 	"time"
 
@@ -44,7 +46,7 @@ func enrichFindings(f *model.Findings, out string, o enrichmentFlags, env Env) *
 		f.AdvisoryDetails = enrich.DetailsOffline
 		return nil
 	}
-	client := enrich.NewClient(f.AuditVersion, env.advisoryTransport, env.advisoryClock, env.advisoryWait)
+	client := enrich.NewClient(version, env.advisoryTransport, env.advisoryClock, env.advisoryWait)
 	cache := enrich.NewCache(filepath.Join(out, "advisories"), env.Now, o.maxAge, client)
 	enrich.Apply(env.Context, f, cache, o.selected)
 	return cache
@@ -72,14 +74,42 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if err != nil {
 		return operational(stderr, err)
 	}
-	cache := enrichFindings(&f, out, options, env)
-	names := []string{"report.html", "summary.md", "findings.json"}
-	if cache != nil {
-		names = append([]string{"advisories"}, names...)
-	}
-	if err := publish(out, names, true, func(stage string) error {
-		return writeFindingsBundle(stage, f, cache)
-	}); err != nil {
+	raw := filepath.Join(out, "raw")
+	_, err = os.Lstat(raw)
+	switch {
+	case err == nil:
+		if _, err := canonicalOutput(raw); err != nil {
+			return operational(stderr, err)
+		}
+		b, err := readBundle(raw)
+		if err != nil {
+			return operational(stderr, err)
+		}
+		f, err = b.replay()
+		if err != nil {
+			return operational(stderr, err)
+		}
+		cache := enrichFindings(&f, out, options, env)
+		names := managed
+		if cache == nil {
+			names = []string{"raw", "report.html", "summary.md", "findings.json"}
+		}
+		if err := b.publishWith(out, f, true, cache, names); err != nil {
+			return operational(stderr, err)
+		}
+	case errors.Is(err, os.ErrNotExist):
+		// A findings-only bundle can be refreshed on its own, like report.
+		cache := enrichFindings(&f, out, options, env)
+		names := []string{"report.html", "summary.md", "findings.json"}
+		if cache != nil {
+			names = append([]string{"advisories"}, names...)
+		}
+		if err := publish(out, names, true, func(stage string) error {
+			return writeFindingsBundle(stage, f, cache)
+		}); err != nil {
+			return operational(stderr, err)
+		}
+	default:
 		return operational(stderr, err)
 	}
 	return finish(f, out, stdout, stderr)

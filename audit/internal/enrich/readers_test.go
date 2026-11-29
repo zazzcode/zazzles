@@ -179,3 +179,57 @@ func TestEPSSReader(t *testing.T) {
 		t.Fatal("EPSS did not request each CVE exactly once")
 	}
 }
+
+func TestOSVCVSS4Ordering(t *testing.T) {
+	const id = "GHSA-2464-fhr4-w9xw"
+	record, status := readOSV(captured(t, "osv", id), id)
+	if status.state != fetched {
+		t.Fatal(status)
+	}
+	detail, _ := record.detail("npm", "next", "15.0.0")
+	var score *float64
+	for _, item := range detail.CVSS {
+		if item.Version == "4.0" {
+			score = item.BaseScore
+		}
+	}
+	if score == nil || *score <= 0 || *score > 10 {
+		t.Fatalf("valid OSV 4.0 vector was not scored: %+v", detail.CVSS)
+	}
+	f := model.Findings{Projects: []model.Project{{Libraries: []model.Library{
+		{Advisories: []model.Advisory{{IDs: []string{id}, Severity: "high", Enrichment: &model.Enrichment{OSV: detail}}}},
+	}}}}
+	model.RankFindings(&f)
+	a := f.Projects[0].Libraries[0].Advisories[0]
+	if a.Ordering == nil || a.Ordering.Source != "osv_cvss_4.0" || *a.Ordering.Score != *score {
+		t.Fatalf("OSV CVSS 4.0 score did not reach ordering: %+v", a.Ordering)
+	}
+	// FIRST's base vector with the most severe metric values is 10.0.
+	vector := "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H"
+	if base, ok := baseScore(vector + "/E:U"); !ok || base != 10 {
+		t.Fatalf("threat metric affected the base score: %v, %v", base, ok)
+	}
+}
+
+func TestOSVExplicitFunction(t *testing.T) {
+	const id = "GHSA-f82v-jwr5-mffw"
+	r := response{status: 200, body: []byte(`{
+		"id":"GHSA-f82v-jwr5-mffw",
+		"details":"The affected function Example.method() is used by the package.",
+		"affected":[{"package":{"name":"sample","ecosystem":"npm"},
+			"ranges":[{"type":"SEMVER","events":[{"introduced":"0"},{"fixed":"1.2.0"}]}]}]
+	}`)}
+	data, status := readOSV(r, id)
+	if status.state != fetched {
+		t.Fatal(status)
+	}
+	got, _ := data.detail("npm", "sample", "1.1.0")
+	want := []model.AffectedSymbol{{Name: "Example.method", SourceField: "details"}}
+	if !slices.Equal(got.AffectedSymbols, want) {
+		t.Fatalf("lost explicit source evidence: %+v", got.AffectedSymbols)
+	}
+	got, _ = data.detail("npm", "sample", "1.2.0")
+	if len(got.AffectedSymbols) != 0 {
+		t.Fatal("accepted a name outside the affected version line")
+	}
+}

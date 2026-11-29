@@ -63,6 +63,7 @@ func TestFixFromAdvisorySources(t *testing.T) {
 		{"exact", "The vulnerability is fixed in version 1.5.0.", "test/package", "1.2.0", "1.5.0"},
 		{"patch link", "See the patch at https://example.com/version/1.5.0.", "test/package", "1.2.0", ""},
 		{"range only", "Versions prior to 1.5.0 are affected.", "test/package", "1.2.0", ""},
+		{"longer version", "The vulnerability is fixed in version 1.5.0.1.", "test/package", "1.2.0", ""},
 		{"ambiguity", "The vulnerability is fixed in version 1.5.0 and 1.6.0.", "test/package", "1.2.0", ""},
 		{"other package", "The vulnerability is fixed in version 1.5.0.", "other/package", "1.2.0", ""},
 		{"other release line", "The vulnerability is fixed in version 1.5.0.", "test/package", "2.2.0", ""},
@@ -90,6 +91,15 @@ func TestFixFromAdvisorySources(t *testing.T) {
 		Source string       `json:"source"`
 		Data   []nvdProduct `json:"affectedData"`
 	}{Source: "test-provider", Data: []nvdProduct{syntheticProduct()}})
+	other := syntheticProduct()
+	other.Package = "other/package"
+	r.Affected[0].Data = append(r.Affected[0].Data, other)
+	r.Descriptions[0].Value = "Package other/package is affected. The issue is fixed in version 1.5.0."
+	if d := r.detail("Packagist", l.Name, l.Version); d.FixedRelease != nil {
+		t.Fatal("accepted prose attributed to a different affected product")
+	}
+	r.Affected[0].Data = r.Affected[0].Data[:1]
+	r.Descriptions[0].Value = "The vulnerability is fixed in version 1.5.0."
 	row.applyCVE(&model.Findings{}, []Source{NVD}, map[string]result[*nvdRecord]{"CVE-2025-29927": {r, success}},
 		"", nil, lookupStatus{state: skipped}, nil)
 	fillFixes([]*advisoryTarget{row})

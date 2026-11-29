@@ -56,9 +56,6 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	f := b.normalize()
 	b.recordOutcomes(f)
 	cache := enrichFindings(&f, out, detail, env)
-	if detail.offline {
-		b.Manifest.AdvisoryDetails = f.AdvisoryDetails
-	}
 	if err := b.publish(out, f, options.replace, cache); err != nil {
 		return operational(stderr, err)
 	}

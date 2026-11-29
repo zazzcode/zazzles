@@ -32,6 +32,7 @@ type manifest struct {
 	TargetRevision      string       `json:"target_revision,omitempty"`
 	Mode                string       `json:"mode"`
 	AdvisoryDetails     string       `json:"advisory_details,omitempty"`
+	AdvisoryEvidence    *model.File  `json:"advisory_evidence,omitempty"`
 	Scope               string       `json:"scope"`
 	FailOn              string       `json:"fail_on,omitempty"`
 	DiscoveryIncomplete bool         `json:"discovery_incomplete,omitempty"`
@@ -210,7 +211,14 @@ func (b bundle) parsePass(p projectRun, pass passRun) ([]model.Library, []string
 }
 
 func (b bundle) publish(out string, findings model.Findings, replace bool, cache *enrich.Cache) error {
-	return publish(out, managed, replace, func(stage string) error {
+	return b.publishWith(out, findings, replace, cache, managed)
+}
+
+func (b bundle) publishWith(out string, findings model.Findings, replace bool, cache *enrich.Cache, names []string) error {
+	if err := b.recordAdvisories(findings); err != nil {
+		return err
+	}
+	return publish(out, names, replace, func(stage string) error {
 		for p, data := range b.Raw {
 			dest := filepath.Join(stage, p)
 			if err := os.MkdirAll(filepath.Dir(dest), 0755); err != nil {

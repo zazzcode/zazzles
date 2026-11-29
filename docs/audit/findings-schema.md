@@ -67,7 +67,10 @@ of advisories without an exact tool target for the record.
 
 These fields are additive in `zazzles.audit/v1`. `advisory_details` at the top level is `enabled`
 after enrichment or `offline` when lookups were disabled. Older findings can omit it. The run
-manifest can retain `advisory_details` for an explicitly offline run.
+manifest retains `advisory_details` and, for enriched output, an `advisory_evidence` declaration
+with the `path` and `sha256` of `raw/enrichment.json`. Replay verifies that digest and compares
+the snapshot’s unaugmented tool facts against the raw audit evidence before restoring the
+enriched findings, including failed or skipped lookups.
 
 | Field | Meaning |
 | --- | --- |

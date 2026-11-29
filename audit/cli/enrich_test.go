@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -180,7 +181,7 @@ func TestEnrichedGolden(t *testing.T) {
 	if len(f.Limits) != 0 {
 		t.Fatalf("unexpected limits in captured run: %v", f.Limits)
 	}
-	multi, absent := false, false
+	multi, absent, pnpmEvidence := false, false, false
 	for _, p := range f.Projects {
 		for _, l := range p.Libraries {
 			for _, a := range l.Advisories {
@@ -188,10 +189,16 @@ func TestEnrichedGolden(t *testing.T) {
 				if e == nil || e.Status.OSV == "" || a.Ordering == nil {
 					t.Fatal("missing advisory evidence")
 				}
+				if p.Ecosystem == "pnpm" && slices.Contains(a.IDs, "GHSA-f82v-jwr5-mffw") {
+					pnpmEvidence = e.OSV != nil && len(e.OSV.Affected) > 0
+				}
 				multi = multi || len(e.CVEStatus) > 1
 				absent = absent || len(e.CVEStatus) == 0
 			}
 		}
+	}
+	if !pnpmEvidence {
+		t.Fatal("pnpm advisory did not get matching npm ecosystem ranges")
 	}
 	if !absent {
 		t.Fatal("no advisory without a CVE in fixture")
@@ -232,4 +239,70 @@ func TestFailOnBand(t *testing.T) {
 	if got := f.ExitCode(); got != 0 {
 		t.Fatalf("offline tool severity gate exit %d", got)
 	}
+}
+
+func TestReplayEnrichedFindings(t *testing.T) {
+	services := fixtureServices(t)
+	env := testEnv()
+	useServices(&env, services)
+	fakeTools(t, "pnpm")
+	t.Setenv("NVD_API_KEY", "test-capture-key")
+	dir := t.TempDir()
+	target := cloneFixture(t, dir, "pnpm/vuln-nextjs")
+	out := filepath.Join(dir, "out")
+	expect(t, 0, env, "run", "--target", target, "--out", out)
+	old := findings(t, out)
+	var seen bool
+	for _, p := range old.Projects {
+		for _, l := range p.Libraries {
+			seen = seen || l.Rank > 0
+		}
+	}
+	if !seen {
+		t.Fatal("missing enriched rank")
+	}
+	before := len(services.requests)
+	env.Now = func() time.Time { return fixedTime.Add(time.Minute) }
+	replay := filepath.Join(dir, "replay")
+	expect(t, 0, env, "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
+	if len(services.requests) != before {
+		t.Fatal("enriched replay called an advisory source")
+	}
+	got := findings(t, replay)
+	got.GeneratedAt = old.GeneratedAt
+	if !reflect.DeepEqual(old, got) {
+		t.Fatal("enriched replay changed saved findings")
+	}
+	evidence := filepath.Join(out, filepath.FromSlash(enrichmentEvidencePath))
+	put(t, evidence, append(get(t, evidence), ' '))
+	expect(t, 3, env, "ingest", "--raw", filepath.Join(out, "raw"), "--out", filepath.Join(dir, "tampered"))
+}
+
+func TestRefreshUsesBinaryUserAgent(t *testing.T) {
+	services := fixtureServices(t)
+	env := testEnv()
+	useServices(&env, services)
+	base := env.advisoryTransport
+	env.advisoryTransport = adviceTransport(func(r *http.Request) (*http.Response, error) {
+		if r.UserAgent() != "zazzles-audit/"+version {
+			t.Error("refresh sent a saved metadata value in the User-Agent")
+		}
+		return base.RoundTrip(r)
+	})
+	fakeTools(t, "pnpm")
+	dir := t.TempDir()
+	target := cloneFixture(t, dir, "pnpm/vuln-nextjs")
+	out := filepath.Join(dir, "out")
+	expect(t, 0, env, "run", "--target", target, "--out", out, "--offline")
+	// A findings-only bundle can provide saved metadata different from the
+	// current executable, but the request still identifies this binary.
+	f := findings(t, out)
+	f.AuditVersion = "private-fixture-metadata"
+	data, err := json.Marshal(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	standalone := filepath.Join(dir, "findings-only")
+	put(t, filepath.Join(standalone, "findings.json"), data)
+	expect(t, 0, env, "enrich", "--out", standalone, "--sources", "osv")
 }

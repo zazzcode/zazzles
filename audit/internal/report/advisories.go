@@ -3,6 +3,7 @@ package report
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -126,4 +127,14 @@ func referenceView(references []model.Reference, cves []model.CVESources) []refe
 		view = append(view, link)
 	}
 	return view
+}
+
+func knownCVE(ids []string) []string {
+	var cves []string
+	for _, id := range ids {
+		if model.NVDURL(id) != "" && !slices.Contains(cves, id) {
+			cves = append(cves, id)
+		}
+	}
+	return cves
 }

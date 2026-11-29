@@ -18,13 +18,13 @@ CVSS severity: 7 critical · 31 high · 30 medium · 3 low · 0 info · 0 unknow
 
 - . · next 15.0.4 · GHSA-9qr9-h5gf-34mp · critical · CVSS 10 (osv cvss 3.1) · next 15.5.29 &#40;minor&#44; tool&#41;
 
+- . · next 15.0.4 · GHSA-2464-fhr4-w9xw · critical · CVSS 9.5 (osv cvss 4.0) · next 15.5.29 &#40;minor&#44; tool&#41;
+
+- . · next 15.0.4 · GHSA-2xp9-vwfh-vxw4 · critical · CVSS 9.5 (osv cvss 4.0) · next 15.5.29 &#40;minor&#44; tool&#41;
+
 - . · next 15.0.4 · GHSA-f82v-jwr5-mffw · critical · CVSS 9.1 (nvd cvss 3.1) · next 15.5.29 &#40;minor&#44; tool&#41;
 
 - . · next 15.0.4 · GHSA-p293-qw3h-jr36 · critical · CVSS 9 (nvd cvss 3.1) · next 15.5.29 &#40;minor&#44; tool&#41;
-
-- . · next 15.0.4 · GHSA-2464-fhr4-w9xw · critical · next 15.5.29 &#40;minor&#44; tool&#41;
-
-- . · next 15.0.4 · GHSA-2xp9-vwfh-vxw4 · critical · next 15.5.29 &#40;minor&#44; tool&#41;
 
 - . · next 15.0.4 · GHSA-c4j6-fc7j-m34r · high · CVSS 8.6 (nvd cvss 3.1) · next 15.5.29 &#40;minor&#44; tool&#41;
 
@@ -52,13 +52,13 @@ CVSS severity: 7 critical · 31 high · 30 medium · 3 low · 0 info · 0 unknow
 
 - . · next 15.0.4 · GHSA-q4gf-8mx6-v5v3 · high · CVSS 7.5 (osv cvss 3.1) · next 15.5.29 &#40;minor&#44; tool&#41;
 
+- . · next 13.4.19 · GHSA-2464-fhr4-w9xw · critical · CVSS 9.5 (osv cvss 4.0) · next 15.5.29 &#40;major&#44; tool&#41;
+
+- . · next 13.4.19 · GHSA-2xp9-vwfh-vxw4 · critical · CVSS 9.5 (osv cvss 4.0) · next 15.5.29 &#40;major&#44; tool&#41;
+
 - . · next 13.4.19 · GHSA-f82v-jwr5-mffw · critical · CVSS 9.1 (nvd cvss 3.1) · next 15.5.29 &#40;major&#44; tool&#41;
 
 - . · next 13.4.19 · GHSA-p293-qw3h-jr36 · critical · CVSS 9 (nvd cvss 3.1) · next 15.5.29 &#40;major&#44; tool&#41;
-
-- . · next 13.4.19 · GHSA-2464-fhr4-w9xw · critical · next 15.5.29 &#40;major&#44; tool&#41;
-
-- . · next 13.4.19 · GHSA-2xp9-vwfh-vxw4 · critical · next 15.5.29 &#40;major&#44; tool&#41;
 
 - . · next 13.4.19 · GHSA-c4j6-fc7j-m34r · high · CVSS 8.6 (nvd cvss 3.1) · next 15.5.29 &#40;major&#44; tool&#41;
 

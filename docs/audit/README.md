@@ -24,6 +24,7 @@ only. In a mixed-language repository, `--ecosystems npm,pnpm` marks other projec
 
 `--out` is required for runs and ingest. Use `--replace` to replace the managed files in a
 previous run folder. Keep the full run folder to replay an audit without the original target.
+When a run includes enrichment, the raw evidence records it for the network-free replay.
 
 ```bash
 ./bin/audit ingest --raw ./audit-results/raw --out ./audit-replay

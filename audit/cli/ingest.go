@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/enrich"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
@@ -81,11 +82,9 @@ func ingestRaw(fs *flag.FlagSet, raw string, options commonFlags, env Env, stdou
 	if err != nil {
 		return operational(stderr, err)
 	}
-	f := b.normalize()
-	for i, p := range b.Manifest.Projects {
-		if p.Outcome != f.Projects[i].Status || p.OutcomeReason != f.Projects[i].Reason {
-			return operational(stderr, errors.New("run manifest project outcome does not match its evidence"))
-		}
+	f, err := b.replay()
+	if err != nil {
+		return operational(stderr, err)
 	}
 	f.GeneratedAt = env.Now().UTC().Format(time.RFC3339Nano)
 	b.Manifest.GeneratedAt = f.GeneratedAt
@@ -120,9 +119,6 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	f := b.normalize()
 	b.recordOutcomes(f)
 	cache := enrichFindings(&f, out, detail, env)
-	if detail.offline {
-		b.Manifest.AdvisoryDetails = f.AdvisoryDetails
-	}
 	if err := b.publish(out, f, options.replace, cache); err != nil {
 		return operational(stderr, err)
 	}
@@ -214,29 +210,35 @@ func readBundle(source string) (bundle, error) {
 	if err := b.validateManifest(); err != nil {
 		return bundle{}, err
 	}
-	read := func(input model.Input) error {
-		data, err := rawFile(source, strings.TrimPrefix(input.Path, "raw/"))
+	read := func(path, sha256 string) error {
+		data, err := rawFile(source, strings.TrimPrefix(path, "raw/"))
 		if err != nil {
 			return err
 		}
-		if digest(data) != input.SHA256 {
+		if digest(data) != sha256 {
 			return errors.New("raw audit evidence digest mismatch")
 		}
-		b.Raw[input.Path] = data
+		b.Raw[path] = data
 		return nil
 	}
 	for _, p := range b.Manifest.Projects {
 		if p.Lock != nil {
-			if err := read(*p.Lock); err != nil {
+			if err := read(p.Lock.Path, p.Lock.SHA256); err != nil {
 				return bundle{}, err
 			}
 		}
 		for _, pass := range p.Passes {
-			if err := read(pass.Input); err != nil {
+			if err := read(pass.Input.Path, pass.Input.SHA256); err != nil {
 				return bundle{}, err
 			}
 		}
 	}
+	if e := b.Manifest.AdvisoryEvidence; e != nil {
+		if err := read(e.Path, e.SHA256); err != nil {
+			return bundle{}, err
+		}
+	}
+
 	return b, nil
 }
 
@@ -253,6 +255,19 @@ func (b bundle) validateManifest() error {
 		slices.ContainsFunc(m.EcosystemFilter, model.HasFilePath) ||
 		m.TargetRevision != "" && !gitSHA.MatchString(m.TargetRevision) ||
 		!slices.Contains([]string{"empty", "workspace", "monorepo", "single"}, m.Layout) {
+		return invalid
+	}
+	switch m.AdvisoryDetails {
+	case enrich.DetailsFetched:
+		if m.AdvisoryEvidence == nil || m.AdvisoryEvidence.Path != enrichmentEvidencePath ||
+			!sha256Pattern.MatchString(m.AdvisoryEvidence.SHA256) {
+			return invalid
+		}
+	case "", enrich.DetailsOffline:
+		if m.AdvisoryEvidence != nil {
+			return invalid
+		}
+	default:
 		return invalid
 	}
 	if _, err := time.Parse(time.RFC3339Nano, m.GeneratedAt); err != nil {

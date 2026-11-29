@@ -101,7 +101,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <td class="scope-column">{{.Scope}}</td><td class="severity-column">{{severity .}}</td>
 <td>{{if .Fix.Target}}{{.Fix.Package}} {{.Fix.Target}} · {{.Fix.Change}}{{if .ToolFix}} · {{.Fix.Source}}{{end}}{{else if .Fix.Available}}Target unspecified{{else}}—{{end}}</td>
 <td><details><summary>{{len .Advisories}} advisories · {{.PathCount}} paths</summary>
-<ul>{{range .Advisories}}<li><strong>{{.Severity}}</strong> · {{clean .Title}} · {{if url .URL}}<a href="{{url .URL}}">{{join .IDs ", "}}</a>{{else}}{{join .IDs ", "}}{{end}}{{if .Affected}} · Affected: {{.Affected}}{{end}}{{if .Patched}} · Patched: {{.Patched}}{{end}}{{if .Enrichment}}{{template "advisoryDetail" .}}{{else}}{{if .CWE}} · {{join .CWE ", "}}{{end}}{{if .CVSS}} · CVSS {{.CVSS.Score}} {{.CVSS.Vector}}{{end}}{{end}}</li>{{end}}</ul>
+<ul>{{range .Advisories}}<li><strong>{{.Severity}}</strong> · {{clean .Title}} · {{if url .URL}}<a href="{{url .URL}}">{{join .IDs ", "}}</a>{{else}}{{join .IDs ", "}}{{end}}{{if .Affected}} · Affected: {{.Affected}}{{end}}{{if .Patched}} · Patched: {{.Patched}}{{end}}{{if .Enrichment}}{{template "advisoryDetail" .}}{{else}}{{if .CWE}} · {{join .CWE ", "}}{{end}}{{if .CVSS}} · CVSS {{.CVSS.Score}} {{.CVSS.Vector}}{{end}}{{range knownCVE .IDs}}<br><a href="{{nvdURL .}}">NVD record {{.}}</a> · skipped{{end}}{{end}}</li>{{end}}</ul>
 <ul>{{range .Paths}}<li><code>{{.Workspace}} · {{join .Chain " > "}}</code></li>{{end}}</ul>
 {{if .Fix.Unresolved}}<p>Unresolved: {{join .Fix.Unresolved ", "}}</p>{{end}}
 </details></td></tr>{{end}}</tbody></table></div>

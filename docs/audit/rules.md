@@ -197,7 +197,7 @@ help teams plan and test the upgrade.
 ### What audit does
 
 The [severity](findings-schema.md#advisories-and-fixes) is the tool's label. npm can supply CVSS
-and CWE. pnpm supplies CWE when present. Future enrichment adds CVSS ordering and more sources.
+and CWE. pnpm supplies CWE when present. When enrichment is enabled, the report applies the [CVSS ordering below](#cvss-ordering-and-the-ci-gate).
 
 ### What we recommend
 
@@ -293,10 +293,11 @@ The pin can affect how the lockfile is read and which report fields the tool emi
 
 ### What audit does
 
-Audit issues only version, help and the two allowed audit forms per tool. The sole
+Audit invokes package-manager version, help and the two allowed audit forms per tool. The sole
 target-writing operation is the explicitly approved lockfile command recorded in the
 [run manifest](findings-schema.md#run-manifest-schema). Tool output is treated as data.
-Audit itself makes no network requests, and the package managers contact their registries.
+Audit itself contacts the [four advisory sources](advisory-sources.md). The package managers
+contact their registries.
 
 ### What we recommend
 
@@ -312,11 +313,11 @@ A report should preserve evidence and leave upgrade decisions under your control
 
 Audit stores findings, HTML, Markdown, and a [manifest and raw evidence](findings-schema.md#run-manifest-schema).
 A run or ingest requires an explicit output directory. Replacement validates the destination
-and owns only `raw/`, `findings.json`, `report.html` and `summary.md`. A lockfile must retain the
+and manages `raw/`, `advisories/`, `findings.json`, `report.html` and `summary.md`. A lockfile must retain the
 same bytes for both audit passes. A change during the run fails that project.
 
 Replay validates evidence roles, paths and digests before publishing, retaining the producer,
-scope, gate, limits and coverage outcome. For separately captured JSON, historical tool versions
+scope, gate, limits, advisory enrichment and coverage outcome. For separately captured JSON, historical tool versions
 come from the caller, and the target revision describes the current checkout. Report redraws
 HTML and Markdown from findings alone and reproduces the saved exit outcome. Raw files retain
 exact bytes and can contain private paths or registry data.

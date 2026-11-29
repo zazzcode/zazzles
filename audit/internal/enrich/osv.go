@@ -62,13 +62,14 @@ func (r *osvRecord) detail(ecosystem, pkg, version string) (*model.OSVDetail, st
 		}
 		v := strings.TrimPrefix(version, "CVSS:")
 		cvss := model.CVSSScore{Version: v, Vector: model.CleanText(score.Score), Source: "osv"}
-		if base, ok := cvss3(score.Score); ok {
+		if base, ok := baseScore(score.Score); ok {
 			cvss.BaseScore = &base
 			cvss.Severity = model.CVSSBand(base)
 		}
 		d.CVSS = append(d.CVSS, cvss)
 	}
 	fix := ""
+	applicablePackage := false
 	for _, a := range r.Affected {
 		if !strings.EqualFold(ecosystem, a.Package.Ecosystem) || pkg != a.Package.Name {
 			continue
@@ -89,9 +90,13 @@ func (r *osvRecord) detail(ecosystem, pkg, version string) (*model.OSVDetail, st
 			}
 		}
 		if applicable {
+			applicablePackage = true
 			d.AffectedSymbols = append(d.AffectedSymbols, osvSymbols(a.Specific, "affected[].ecosystem_specific")...)
 			d.AffectedSymbols = append(d.AffectedSymbols, osvSymbols(a.Database, "affected[].database_specific")...)
 		}
+	}
+	if applicablePackage && len(r.Affected) == 1 && len(d.AffectedSymbols) == 0 && d.Mechanism != nil {
+		d.AffectedSymbols = appendSymbol(d.AffectedSymbols, namedFunction(d.Mechanism.Text), d.Mechanism.SourceField, "")
 	}
 	d.AffectedSymbols = sortedSymbols(d.AffectedSymbols)
 	return d, fix

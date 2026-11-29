@@ -80,6 +80,12 @@ func compareVersion(a, b semver) int {
 	return cmp.Compare(len(aParts), len(bParts))
 }
 
+// IsVersion reports whether a tool field contains an exact semantic version.
+func IsVersion(s string) bool {
+	_, ok := parseVersion(s)
+	return ok
+}
+
 // CompareVersions compares two exact semantic versions and orders unparseable values lexically first.
 func CompareVersions(a, b string) int {
 	x, xOK := parseVersion(a)

@@ -36,6 +36,7 @@ if [ "$FAKE_SLEEP_DIR" = "${PWD##*/}" ]; then
   printf '%s\n' ready > "$FAKE_READY"
   /bin/sleep 30
 fi
+if [ -n "$FAKE_DIAG" ]; then printf '%b\n' "$FAKE_DIAG" >&2; fi
 if [ "$FAKE_SIGNAL" = 1 ]; then kill -TERM "$$"; fi
 if [ -f "${FAKE_REPORT_DIR:-.}/$pass.exit" ]; then
   code=$(/bin/cat "${FAKE_REPORT_DIR:-.}/$pass.exit")

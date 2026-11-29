@@ -3,12 +3,15 @@ package cli
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 func TestPinnedPackageManager(t *testing.T) {
@@ -85,6 +88,50 @@ func TestNoAbsolutePaths(t *testing.T) {
 	}
 	if f := findings(t, out); f.Target != "mixed" {
 		t.Fatal(f.Target)
+	}
+}
+
+func TestReplayRejectsMachinePaths(t *testing.T) {
+	fakeTools(t, "npm")
+	dir := t.TempDir()
+	target := cloneFixture(t, dir, "npm/mixed")
+	out := filepath.Join(dir, "out")
+	expect(t, 0, testEnv(), "run", "--target", target, "--out", out)
+	name := filepath.Join(out, "raw", "run.json")
+	saved := get(t, name)
+	for label, breakMetadata := range map[string]func(*manifest){
+		"uncaptured lockfile": func(m *manifest) {
+			p := &m.Projects[0]
+			p.Lock = nil
+			p.Project.Lockfile = &model.File{Path: "/private/user/package-lock.json"}
+		},
+		"tool version": func(m *manifest) {
+			m.Projects[0].Project.Tool.Version = "/private/user/npm"
+		},
+		"limits": func(m *manifest) {
+			m.Limits = append(m.Limits, "cannot read C:\\Users\\example\\lockfile")
+		},
+		"project reason": func(m *manifest) {
+			m.Projects[0].Project.Reason = "failed to read /private/user/repository"
+		},
+	} {
+		t.Run(label, func(t *testing.T) {
+			m, err := readManifest(saved)
+			if err != nil {
+				t.Fatal(err)
+			}
+			breakMetadata(&m)
+			encoded, err := json.Marshal(m)
+			if err != nil {
+				t.Fatal(err)
+			}
+			put(t, name, encoded)
+			dst := filepath.Join(dir, label)
+			expect(t, 3, testEnv(), "ingest", "--raw", filepath.Join(out, "raw"), "--out", dst)
+			if _, err := os.Stat(dst); !os.IsNotExist(err) {
+				t.Fatal("unsafe replay was published")
+			}
+		})
 	}
 }
 

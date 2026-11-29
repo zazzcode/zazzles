@@ -35,10 +35,16 @@ func TestVersionChange(t *testing.T) {
 }
 
 func TestCleanText(t *testing.T) {
-	text := "<script>\u202e\u200d\n\x00" + strings.Repeat("a", 5000)
+	text := "<script>\u202e\u200d\u17b4\u180b\n\x00" + strings.Repeat("a", 5000)
 	if got := CleanText(text); got != "<script>"+strings.Repeat("a", 192) {
 		t.Fatalf("clean length = %d or text did not match", len(got))
 	}
+	for _, absolute := range []string{`/Users/example/private.txt`, `C:\Users\example\private.txt`, `\\host\share\private.txt`} {
+		if got := CleanText("Failed reading " + absolute); got != "Failed reading [local path]" {
+			t.Errorf("machine path escaped: %q", got)
+		}
+	}
+
 	for _, raw := range []string{"javascript:alert(1)", "https://user:password@host.test/"} {
 		if got := AdvisoryURL(raw); got != "" {
 			t.Errorf("allowed unsafe advisory URL %q", got)

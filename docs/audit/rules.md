@@ -112,8 +112,8 @@ otherwise mislabel a production issue as development-only.
 ### What audit does
 
 Audit displays a [record per installed version](findings-schema.md#libraries-and-paths). npm
-reads the versions from the lockfile and attaches advisories by their affected ranges, preserving
-uncertain matches with a limit. pnpm supplies versions per advisory finding. npm's indirect-only
+reads the versions from the lockfile and attaches advisories by their affected ranges. It retains
+indeterminate matches with a limit and withholds precise version-specific fix claims. pnpm supplies versions per advisory finding. npm's indirect-only
 parent entries contribute paths and can supply a fix target.
 
 ### What we recommend
@@ -169,10 +169,14 @@ reflect differences between exposed advisory records and the tool's metadata.
 ### What audit does
 
 npm supplies a candidate package and version when its fix is exact. A parent fix is compared
-against the installed parent version where it can be established. pnpm takes the highest exact
-`>=X` lower bound and lists advisories without one as [unresolved](findings-schema.md#advisories-and-fixes).
-Downgrades, same-version targets, prerelease targets and unavailable versions have unknown
-change size. A minor change below 1.0 is reported as major.
+against the installed parent version where it can be established. A boolean npm fix records
+whether the tool knows of a fix. Both boolean values leave the target unspecified and list the
+unresolved IDs. An explicit false reports change size `none`.
+
+pnpm takes the highest exact `>=X` lower bound and lists advisories without one as
+[unresolved](findings-schema.md#advisories-and-fixes). A record can have both a candidate and
+unresolved entries. Downgrades, same-version targets, prerelease targets and unavailable
+versions have unknown change size. A minor change below 1.0 is reported as major.
 
 In the pnpm example, Next.js 13.4.19 and 15.0.4 have candidate 15.5.29 (major and minor).
 PostCSS 8.4.14 and 8.4.31 have candidate 8.5.23 (minor). sharp 0.33.5 has candidate 0.35.5
@@ -245,9 +249,16 @@ review when a gate is configured.
 ### What audit does
 
 Preflight checks the installed [tool version](findings-schema.md#projects) and required audit
-flags. A version outside the captured set can proceed with an untested limit if its required
-flags and configuration are supported. Invalid JSON, error envelopes and abnormal exits fail
-coverage.
+flags. If help omits a needed flag, captured invocations can establish capability for a
+tested version. A version outside that set can proceed with an untested limit if help confirms
+the required flags and its configuration is supported.
+
+The reader requires one complete JSON document with the expected objects and required
+entry fields. npm must report `auditReportVersion: 2` and a vulnerabilities object. pnpm must
+supply an advisories object and `metadata.vulnerabilities`. A tool error envelope takes
+precedence. Exit 0 with a valid report is accepted. Exit 1 additionally requires findings.
+Signals, other exit codes, invalid or unrecognized JSON, and positive counts with an empty
+finding collection fail coverage.
 
 ### What we recommend
 
@@ -262,8 +273,9 @@ Package managers can change report formats and scope flags between versions.
 
 ### What audit does
 
-Audit uses the locally available Corepack pin and records the effective version and
-[pin](findings-schema.md#projects). It disables Corepack downloads and project environment-file
+Audit uses executables from trusted absolute PATH entries. It uses the locally available
+Corepack pin and records the effective version and [pin](findings-schema.md#projects).
+It disables Corepack downloads and project environment-file
 loading, and prevents pnpm from downloading a different manager. If the pin conflicts with
 the lockfile or a pinned pnpm version is unavailable, the project fails. npm may report a
 different installed version with a limit.
@@ -299,8 +311,15 @@ A report should preserve evidence and leave upgrade decisions under your control
 ### What audit does
 
 Audit stores findings, HTML, Markdown, and a [manifest and raw evidence](findings-schema.md#run-manifest-schema).
-Replay validates paths and content digests before rebuilding. A report can be redrawn from
-findings alone. Raw files retain exact bytes and can contain private paths or registry data.
+A run or ingest requires an explicit output directory. Replacement validates the destination
+and owns only `raw/`, `findings.json`, `report.html` and `summary.md`. A lockfile must retain the
+same bytes for both audit passes. A change during the run fails that project.
+
+Replay validates evidence roles, paths and digests before publishing, retaining the producer,
+scope, gate, limits and coverage outcome. For separately captured JSON, historical tool versions
+come from the caller, and the target revision describes the current checkout. Report redraws
+HTML and Markdown from findings alone and reproduces the saved exit outcome. Raw files retain
+exact bytes and can contain private paths or registry data.
 
 ### What we recommend
 

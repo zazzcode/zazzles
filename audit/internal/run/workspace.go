@@ -14,17 +14,9 @@ import (
 func workspaceMembers(root string, d *directory, order []string, manager string) ([]string, bool) {
 	switch manager {
 	case "npm":
-		raw := d.manifest.Workspaces
-		if raw == nil {
-			return []string{"."}, true
-		}
-		var patterns []string
-		if json.Unmarshal(raw, &patterns) != nil {
-			var wrapper struct{ Packages []string }
-			if json.Unmarshal(raw, &wrapper) != nil || wrapper.Packages == nil {
-				return []string{"."}, false
-			}
-			patterns = wrapper.Packages
+		patterns, ok := npmPatterns(d.manifest.Workspaces)
+		if !ok {
+			return []string{"."}, false
 		}
 		return matchMembers(d.relative, patterns, order)
 	case "pnpm":
@@ -41,6 +33,21 @@ func workspaceMembers(root string, d *directory, order []string, manager string)
 		}
 	}
 	return []string{"."}, true
+}
+
+func npmPatterns(raw json.RawMessage) ([]string, bool) {
+	if raw == nil {
+		return nil, true
+	}
+	var patterns []string
+	if json.Unmarshal(raw, &patterns) == nil && patterns != nil {
+		return patterns, true
+	}
+	var wrapper struct{ Packages []string }
+	if json.Unmarshal(raw, &wrapper) == nil && wrapper.Packages != nil {
+		return wrapper.Packages, true
+	}
+	return nil, false
 }
 
 func pnpmImporters(filename string) ([]string, bool) {

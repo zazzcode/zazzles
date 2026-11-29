@@ -239,6 +239,7 @@ func (forbiddenInput) Read([]byte) (int, error) { panic("read stdin in a noninte
 
 func TestRunNonInteractive(t *testing.T) {
 	t.Setenv("CI", "true")
+	t.Setenv("FAKE_DIAG", "\x1b[31mtool diagnostic\x1b[0m")
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "npm/mixed")
@@ -250,7 +251,7 @@ func TestRunNonInteractive(t *testing.T) {
 	result := expect(t, 3, env, "run", "--target", target, "--out", out, "--fail-on", "high")
 	summary := html.UnescapeString(string(get(t, filepath.Join(out, "summary.md"))))
 	if strings.ContainsAny(result.stdout+result.stderr, "\x1b") ||
-		!strings.Contains(summary, "Development-only records: 1") || !strings.Contains(summary, "no_lockfile") ||
+		!strings.Contains(result.stderr, "tool diagnostic") || !strings.Contains(summary, "Development-only records: 1") || !strings.Contains(summary, "no_lockfile") ||
 		!strings.Contains(summary, "7.8.6") || !strings.Contains(summary, "GHSA-c2qf-rxjj-qqgw") {
 		t.Fatal("noninteractive summary lacks results or output emitted color")
 	}
@@ -370,7 +371,8 @@ func TestToolsCommand(t *testing.T) {
 	}{
 		{"tested", []string{"npm", "pnpm"}, "", "", "tested", 0},
 		{"untested", []string{"npm", "pnpm"}, "99.0.0", "", "untested", 0},
-		{"missing flag", []string{"npm", "pnpm"}, "", "npm", "unverified", 3},
+		{"missing flag", []string{"npm", "pnpm"}, "99.0.0", "npm", "unverified", 3},
+		{"tested fallback", []string{"npm", "pnpm"}, "12.2.0", "npm", "supported", 0},
 		{"missing tool", []string{"pnpm"}, "", "", "missing", 3},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -410,6 +412,7 @@ func TestRunToolPreflight(t *testing.T) {
 			target := cloneFixture(t, dir, "npm/mixed")
 			if tc.noFlags {
 				t.Setenv("FAKE_NO_FLAGS", "npm")
+				t.Setenv("FAKE_NPM_VERSION", "99.0.0")
 			}
 			if tc.version != "" {
 				t.Setenv("FAKE_NPM_VERSION", tc.version)
@@ -453,4 +456,27 @@ func TestCLIExitCodes(t *testing.T) {
 	expect(t, 2, testEnv(), "run", "--target", target, "--out", out)
 	expect(t, 3, testEnv(), "run", "--target", t.TempDir(), "--out", filepath.Join(dir, "empty"))
 	expect(t, 3, testEnv(), "run", "--target", target, "--ecosystems", "python", "--out", filepath.Join(dir, "excluded"))
+}
+
+func TestIndependentNestedProjects(t *testing.T) {
+	fakeTools(t, "npm", "pnpm")
+	dir := t.TempDir()
+	target := filepath.Join(dir, "target")
+	npm := cloneFixture(t, target, "npm/mixed")
+	data := strings.Replace(string(get(t, filepath.Join(npm, "package.json"))), "{", `{"workspaces":["packages/**"],`, 1)
+	put(t, filepath.Join(npm, "package.json"), []byte(data))
+	cloneFixture(t, filepath.Join(npm, "independent"), "npm/mixed")
+	pnpm := cloneFixture(t, target, "pnpm/vuln-nextjs")
+	cloneFixture(t, filepath.Join(pnpm, "independent"), "layouts/monorepo/clients/web")
+	out := filepath.Join(dir, "out")
+	expect(t, 0, testEnv(), "run", "--target", target, "--out", out)
+	f := findings(t, out)
+	if len(f.Projects) != 4 || f.DiscoveryIncomplete {
+		t.Fatal("did not recognize independent nested projects")
+	}
+	for _, p := range f.Projects {
+		if p.Status != "audited" {
+			t.Fatalf("%s: %s", p.Dir, p.Reason)
+		}
+	}
 }

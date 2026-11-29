@@ -23,9 +23,19 @@ contain both audited and unsupported projects. [Repository layout](rules.md#repo
 
 ## Tools and advisory data
 
-npm and pnpm query npm registry advisory data. The series uses native tools where available and
-plans OSV-Scanner for ecosystems whose lockfiles need it. The source table lists how detection and
-future OSV enrichment differ by ecosystem. [Advisory sources and OSV](rules.md#where-findings-come-from)
+The first two rows describe the current release. The remaining rows describe later support.
+
+| Ecosystem | Detection tool | Advisory sources and OSV role |
+|---|---|---|
+| npm | npm audit | GitHub advisories through the npm registry |
+| pnpm | pnpm audit | GitHub advisories through the npm registry |
+| Python requirements | pip-audit | PyPA advisories published through OSV |
+| Python lockfiles | OSV-Scanner | OSV detection and fix minimums |
+| PHP | Composer audit | Packagist advisories from GitHub and FriendsOfPHP |
+| Yarn and Bun | OSV-Scanner | OSV detection |
+
+A later OSV API step enriches advisory evidence from every tool.
+[Advisory sources and OSV](rules.md#where-findings-come-from)
 
 ## What leaves the machine
 

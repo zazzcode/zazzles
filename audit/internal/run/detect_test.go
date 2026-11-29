@@ -63,7 +63,7 @@ func TestDetectProjects(t *testing.T) {
 				t.Errorf("workspace: %+v", p)
 			}
 		case p.Dir == "svc" && p.Ecosystem == "npm":
-			if !slices.Equal(p.Workspaces, []string{".", "apps", "apps/a"}) {
+			if !slices.Equal(p.Workspaces, []string{".", "apps/a"}) {
 				t.Errorf("workspaces: %v", p.Workspaces)
 			}
 		case p.Dir == "ambiguous":
@@ -74,7 +74,7 @@ func TestDetectProjects(t *testing.T) {
 	}
 	want := []string{"ambiguous:npm:failed", "bad:pnpm:failed", "bun:bun:unsupported", "npm-array:npm:",
 		"svc:npm:", "svc:php:unsupported", "svc/apps/excluded:npm:no_lockfile", "svc/standalone:npm:", "web:pnpm:", "yarn:yarn:unsupported"}
-	if !slices.Equal(keys, want) || d.Partial || len(d.Limits) != 1 || !strings.Contains(d.Limits[0], "skipped 12") {
+	if !slices.Equal(keys, want) || !d.Partial || len(d.Limits) != 2 || !strings.Contains(d.Limits[0], "skipped 12") {
 		t.Fatalf("projects=%v partial=%v limits=%v", keys, d.Partial, d.Limits)
 	}
 }

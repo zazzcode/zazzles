@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
@@ -81,7 +80,7 @@ func (b *bundle) runProject(i int, target string, env Env, stdin *bufio.Reader, 
 	dir := filepath.Join(target, p.Project.Dir)
 	tool := run.CheckTool(env.Context, name, target, dir, p.Project.Tool.Pinned, timeout)
 	if !tool.Supports() {
-		stderr.Write(tool.Diagnostic)
+		toolDiagnostic(stderr, tool.Diagnostic)
 		if missing && tool.Reason != "canceled" {
 			p.Project.Reason += "; " + tool.Reason
 		} else {
@@ -113,7 +112,7 @@ func (b *bundle) runProject(i int, target string, env Env, stdin *bufio.Reader, 
 			return
 		}
 		result := run.Audit(env.Context, tool, pass)
-		stderr.Write(result.Stderr)
+		toolDiagnostic(stderr, result.Stderr)
 		b.addPass(i, pass, result)
 		current, err := run.ReadRegular(lock)
 		if err != nil || !bytes.Equal(lockData, current) {
@@ -136,7 +135,7 @@ func generateLock(p *projectRun, tool run.CheckedTool, dir, lock string, env Env
 		return false
 	}
 	command := strings.TrimPrefix(strings.SplitN(run.LockfileHint(p.Project.Tool.Name), ";", 2)[0], "in a trusted checkout run ")
-	fmt.Fprintf(stderr, "Project: %s\nExpected lockfile: %s\nCommand: %s\n", model.CleanText(dir), filepath.Base(lock), command)
+	fmt.Fprintf(stderr, "Project: %q\nExpected lockfile: %s\nCommand: %s\n", dir, filepath.Base(lock), command)
 	fmt.Fprintln(stderr, "Generation resolves versions available today and may use configured registries and local caches.")
 	if p.Project.Tool.Name == "pnpm" {
 		fmt.Fprintln(stderr, "pnpm may also update package.json.")
@@ -163,7 +162,7 @@ func generateLock(p *projectRun, tool run.CheckedTool, dir, lock string, env Env
 	}
 	p.Consent, p.Action = "approved", command
 	result := run.Generate(env.Context, tool)
-	stderr.Write(result.Stderr)
+	toolDiagnostic(stderr, result.Stderr)
 	stat, err := os.Lstat(lock)
 	if result.Exit != 0 || err != nil || !stat.Mode().IsRegular() {
 		p.Project.Status, p.Project.Reason = "failed", "lockfile generation failed; inspect the checkout for changes"

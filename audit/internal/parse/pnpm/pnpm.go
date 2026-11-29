@@ -52,13 +52,13 @@ func Read(data []byte) ([]model.Library, []string, error) {
 	}
 	type key struct{ name, version string }
 	grouped := make(map[key]*model.Library)
-	for _, a := range src.Advisories {
-		if a == nil || a.ID <= 0 || a.Package == "" || a.Severity == "" || a.Affected == "" || a.Title == "" || len(a.Findings) == 0 {
+	for id, a := range src.Advisories {
+		if a == nil || a.ID <= 0 || id != strconv.Itoa(a.ID) || model.CleanText(a.Package) == "" || a.Severity == "" || a.Affected == "" || a.Title == "" || len(a.Findings) == 0 || !safeAdvisory(a) {
 			return nil, nil, errors.New("invalid pnpm advisory")
 		}
 		ad := normalize(a)
 		for _, f := range a.Findings {
-			if f.Version == "" || len(f.Paths) == 0 {
+			if !model.IsVersion(f.Version) || len(f.Paths) == 0 {
 				return nil, nil, errors.New("invalid pnpm finding")
 			}
 			k := key{a.Package, f.Version}
@@ -133,6 +133,11 @@ func matchesCounts(c model.Counts, input map[string]*int) bool {
 		c.Info == count("info") && c.Unknown == count("unknown")
 }
 
+func safeAdvisory(a *advisory) bool {
+	return !model.HasFilePath(strings.Join([]string{a.GHSA, a.Severity, a.Affected, a.Patched, a.CWE}, " ")) &&
+		!slices.ContainsFunc(a.CVEs, model.HasFilePath)
+}
+
 func normalize(a *advisory) model.Advisory {
 	var ids, cwe []string
 	if a.GHSA != "" {
@@ -153,10 +158,13 @@ func readPath(raw string) (model.Path, error) {
 	parts := strings.Split(raw, ">")
 	workspace := strings.ReplaceAll(parts[0], "__", "/")
 	if len(parts) < 2 || workspace != "." && path.Clean(workspace) != workspace ||
-		workspace == "" || path.IsAbs(workspace) || workspace == ".." || strings.HasPrefix(workspace, "../") {
+		workspace == "" || strings.ContainsAny(workspace, "\\:\x00\n\r") || path.IsAbs(workspace) || workspace == ".." || strings.HasPrefix(workspace, "../") {
 		return model.Path{}, errors.New("invalid pnpm dependency path")
 	}
 	for i := 1; i < len(parts); i++ {
+		if model.HasFilePath(parts[i]) {
+			return model.Path{}, errors.New("invalid pnpm dependency path")
+		}
 		parts[i] = model.CleanText(parts[i])
 		if parts[i] == "" || strings.HasPrefix(parts[i], "/") {
 			return model.Path{}, errors.New("invalid pnpm dependency path")

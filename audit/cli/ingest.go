@@ -236,10 +236,14 @@ var sha256Pattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 func (b bundle) validateManifest() error {
 	m := b.Manifest
 	invalid := errors.New("invalid run manifest metadata or evidence declaration")
-	if m.AuditVersion == "" || m.Target == "" || filepath.Base(m.Target) != m.Target || m.Projects == nil ||
+	if m.AuditVersion == "" || !safeRelative(m.Target) || m.Target == "." || filepath.Base(m.Target) != m.Target || m.Projects == nil ||
 		m.Ecosystems == nil || m.Limits == nil || m.EcosystemFilter == nil ||
 		m.Mode != "run" && m.Mode != "external" || m.Scope != "all" && m.Scope != "prod" && m.Scope != "dev" ||
-		m.FailOn != "" && model.SeverityRank(m.FailOn) == 6 {
+		m.FailOn != "" && model.SeverityRank(m.FailOn) == 6 || model.HasFilePath(m.AuditVersion) ||
+		slices.ContainsFunc(m.Limits, model.HasFilePath) || slices.ContainsFunc(m.Ecosystems, model.HasFilePath) ||
+		slices.ContainsFunc(m.EcosystemFilter, model.HasFilePath) ||
+		m.TargetRevision != "" && !gitSHA.MatchString(m.TargetRevision) ||
+		!slices.Contains([]string{"empty", "workspace", "monorepo", "single"}, m.Layout) {
 		return invalid
 	}
 	if _, err := time.Parse(time.RFC3339Nano, m.GeneratedAt); err != nil {
@@ -263,6 +267,19 @@ func validDeclaration(i int, entry projectRun, m manifest) bool {
 		p.Status != "" && p.Reason == "" || entry.Outcome != "audited" && entry.OutcomeReason == "" {
 		return false
 	}
+	for _, value := range []string{p.Name, p.Language, p.Ecosystem, p.Tool.Name, p.Tool.Version, p.Tool.Pinned, p.Reason, entry.OutcomeReason, entry.Action, entry.Consent} {
+		if model.HasFilePath(value) {
+			return false
+		}
+	}
+	if p.Tool.Name != "" && (run.LockName(p.Tool.Name) == "" || p.Tool.Name != p.Ecosystem) ||
+		p.Tool.Version != "" && p.Tool.Version != "unknown" && !provenanceVersion.MatchString(p.Tool.Version) {
+		return false
+	}
+	if p.Lockfile != nil && (run.LockName(p.Tool.Name) == "" ||
+		p.Lockfile.Path != filepath.ToSlash(filepath.Join(p.Dir, run.LockName(p.Tool.Name)))) {
+		return false
+	}
 	for _, member := range p.Workspaces {
 		if !safeRelative(member) {
 			return false
@@ -280,7 +297,7 @@ func validDeclaration(i int, entry projectRun, m manifest) bool {
 	}
 	seen := map[string]bool{}
 	for n, pass := range entry.Passes {
-		if run.LockName(p.Tool.Name) == "" || seen[pass.Scope] || !slices.Contains(scopes(m.Scope), pass.Scope) ||
+		if run.LockName(p.Tool.Name) == "" || model.HasFilePath(pass.Reason) || seen[pass.Scope] || !slices.Contains(scopes(m.Scope), pass.Scope) ||
 			pass.Exit == externalExit && m.Mode != "external" ||
 			p.Inputs[n] != pass.Input || !validEvidence(i, pass.Input, p.Tool.Name+"-"+pass.Scope+".json", pass.Scope) {
 			return false

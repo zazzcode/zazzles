@@ -9,9 +9,11 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/run"
@@ -167,4 +169,16 @@ func finish(f model.Findings, out string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintln(stdout, filepath.Join(out, "report.html"))
 	return f.ExitCode()
+}
+
+var terminalCodes = regexp.MustCompile(`\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\))`)
+
+func toolDiagnostic(stderr io.Writer, raw []byte) {
+	text := terminalCodes.ReplaceAllString(string(raw), "")
+	io.WriteString(stderr, strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) && r != '\n' && r != '\t' {
+			return -1
+		}
+		return r
+	}, text))
 }

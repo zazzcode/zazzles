@@ -64,6 +64,9 @@ func CheckTool(ctx context.Context, name, target, dir, pin string, timeout time.
 		tool.Reason = reason
 		return tool
 	}
+	if pin == "" {
+		env = append(env, "COREPACK_ENABLE_PROJECT_SPEC=0")
+	}
 	tool.env = env
 	tool.generate = gen
 	result := tool.invoke(ctx, []string{"--version"})
@@ -89,8 +92,10 @@ func CheckTool(ctx context.Context, name, target, dir, pin string, timeout time.
 		return tool
 	}
 	help := string(result.Stdout)
-	tool.HasFlags = result.Exit == 0 && hasFlag(help, "--json") &&
+	helpConfirms := hasFlag(help, "--json") &&
 		(name == "npm" && hasFlag(help, "--include") && hasFlag(help, "--omit") || name == "pnpm" && hasFlag(help, "--prod"))
+	// Every tested version ran both exact audit invocations during the capture.
+	tool.HasFlags = result.Exit == 0 && (helpConfirms || tool.Tested)
 	if !tool.HasFlags {
 		tool.Reason = name + " audit flag support is unverified; " + InstallHint(name, runtime.GOOS)
 	}

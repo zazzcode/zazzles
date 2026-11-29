@@ -76,3 +76,18 @@ func TestPNPMReader(t *testing.T) {
 		t.Fatalf("missing unresolved advisory: %v", err)
 	}
 }
+
+func TestPNPMRejectsMalformedEvidence(t *testing.T) {
+	data, err := os.ReadFile("../../../testdata/pnpm/vuln-nextjs/prod.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, replaced := range []string{
+		strings.Replace(string(data), `"version": "13.4.19"`, `"version": "/private/user/project"`, 1),
+		strings.Replace(string(data), `"1094729": {`, `"alternate": {`, 1),
+	} {
+		if _, _, err := pnpm.Read([]byte(replaced)); err == nil {
+			t.Fatal("malformed evidence passed shape validation")
+		}
+	}
+}

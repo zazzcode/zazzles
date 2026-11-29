@@ -39,7 +39,7 @@ func toolsCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		if !checked.Supports() {
 			exit = exitNotClean
 			fmt.Fprintln(stderr, checked.Reason)
-			stderr.Write(checked.Diagnostic)
+			toolDiagnostic(stderr, checked.Diagnostic)
 		}
 	}
 	fmt.Fprintln(stdout, "Versions shown are defaults. A project may pin a different version.")

@@ -103,12 +103,12 @@ func Read(data, lockBytes []byte, members []string, production bool) ([]model.Li
 }
 
 func readEntry(name string, v *vulnerability, affected map[string]bool) ([]model.Advisory, error) {
-	if v == nil || name == "" || v.Name != name || v.Direct == nil || v.Severity == "" || v.Range == "" ||
+	if v == nil || model.CleanText(name) == "" || v.Name != name || v.Direct == nil || v.Severity == "" || v.Range == "" ||
 		len(v.Nodes) == 0 || len(v.Via) == 0 || !validFix(v.Fix) {
 		return nil, errors.New("invalid npm vulnerability entry")
 	}
 	for _, node := range v.Nodes {
-		if node == "" || path.IsAbs(node) || path.Clean(node) != node || node == ".." || strings.HasPrefix(node, "../") {
+		if node == "" || path.IsAbs(node) || strings.ContainsAny(node, "\\:") || path.Clean(node) != node || node == ".." || strings.HasPrefix(node, "../") {
 			return nil, errors.New("invalid npm install location")
 		}
 		affected[node] = true
@@ -120,7 +120,7 @@ func readEntry(name string, v *vulnerability, affected map[string]bool) ([]model
 			continue
 		}
 		var a advisory
-		if json.Unmarshal(raw, &a) != nil || a.Source <= 0 || a.Name == "" || a.Title == "" || a.Severity == "" || a.Range == "" {
+		if json.Unmarshal(raw, &a) != nil || a.Source <= 0 || a.Name == "" || a.Title == "" || a.Severity == "" || a.Range == "" || !safeAdvisory(a) {
 			return nil, errors.New("invalid npm advisory")
 		}
 		ids := []string{}
@@ -138,12 +138,19 @@ func readEntry(name string, v *vulnerability, affected map[string]bool) ([]model
 	return normalized, nil
 }
 
+func safeAdvisory(a advisory) bool {
+	if model.HasFilePath(a.Severity+" "+a.Range) || slices.ContainsFunc(a.CWE, model.HasFilePath) {
+		return false
+	}
+	return a.CVSS == nil || !model.HasFilePath(a.CVSS.Vector)
+}
+
 func validFix(raw json.RawMessage) bool {
 	if string(raw) == "true" || string(raw) == "false" {
 		return true
 	}
 	var target fixTarget
-	return json.Unmarshal(raw, &target) == nil && target.Name != "" && target.Version != ""
+	return json.Unmarshal(raw, &target) == nil && target.Name != "" && target.Version != "" && !model.HasFilePath(target.Version)
 }
 
 func records(v *vulnerability, advisories []model.Advisory, lock lockfile, paths map[string][]route,
@@ -152,7 +159,9 @@ func records(v *vulnerability, advisories []model.Advisory, lock lockfile, paths
 	for _, node := range v.Nodes {
 		version := ""
 		if entry := lock.Packages[node]; entry != nil {
-			version = entry.Version
+			if !model.HasFilePath(entry.Version) {
+				version = entry.Version
+			}
 		}
 		byVersion[version] = append(byVersion[version], node)
 	}

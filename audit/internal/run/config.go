@@ -34,14 +34,14 @@ func validatedConfig(name, dir, target, searchPath string) ([]string, bool, stri
 		}
 		if strings.HasPrefix(upper, "COREPACK_") || strings.HasPrefix(upper, "DYLD_") ||
 			strings.HasPrefix(upper, "LD_") || slices.Contains([]string{"PATH", "NODE_PATH", "NODE_OPTIONS",
-			"NODE_ENV", "PNPM_WORKSPACE_DIR", "PNPM_PACKAGE_MANAGEMENT_CMD", "PNPM_SCRIPT_SRC_DIR", "BASH_ENV", "ENV"}, upper) {
+			"NODE_ENV", "FORCE_COLOR", "CLICOLOR_FORCE", "PNPM_WORKSPACE_DIR", "PNPM_PACKAGE_MANAGEMENT_CMD", "PNPM_SCRIPT_SRC_DIR", "BASH_ENV", "ENV"}, upper) {
 			continue
 		}
 		env = append(env, item)
 	}
 	env = append(env, "PATH="+searchPath, "COREPACK_ENABLE_NETWORK=0", "COREPACK_ENABLE_DOWNLOAD_PROMPT=0",
 		"COREPACK_ENV_FILE=0", "COREPACK_DEFAULT_TO_LATEST=0", "COREPACK_ENABLE_AUTO_PIN=0",
-		"npm_config_ignore_scripts=true", "npm_config_audit_level=info")
+		"npm_config_ignore_scripts=true", "npm_config_audit_level=info", "NO_COLOR=1", "npm_config_color=false")
 	if name == "npm" {
 		home, err := os.UserHomeDir()
 		if err != nil || !filepath.IsAbs(home) {
@@ -57,7 +57,11 @@ func validatedConfig(name, dir, target, searchPath string) ([]string, bool, stri
 	} else {
 		env = append(env, "pnpm_config_dev=false", "pnpm_config_production=false", "pnpm_config_optional=true",
 			"pnpm_config_audit_level=info", "pnpm_config_ignore_pnpmfile=true", "pnpm_config_pm_on_fail=error",
-			"pnpm_config_manage_package_manager_versions=false", "npm_config_manage_package_manager_versions=false")
+			"pnpm_config_manage_package_manager_versions=false", "npm_config_manage_package_manager_versions=false",
+			"pnpm_config_color=false")
+		if target != "" {
+			env = append(env, "NPM_CONFIG_WORKSPACE_DIR="+dir)
+		}
 	}
 	return env, canGenerate(dir), ""
 }
@@ -72,7 +76,7 @@ func safeProjectConfig(name, dir, target string) bool {
 			return false
 		}
 		if current != dir && target != "" {
-			if !ordinaryAncestor(current, name) {
+			if !ordinaryAncestor(current, dir, name) {
 				return false
 			}
 		}
@@ -118,21 +122,40 @@ func safeManifest(data []byte) bool {
 		m.Engines["runtime"] == nil && m.PNPM == nil
 }
 
-func ordinaryAncestor(dir, name string) bool {
+func ordinaryAncestor(ancestor, project, name string) bool {
 	if name == "pnpm" {
-		for _, marker := range []string{"pnpm-workspace.yaml", ".pnpm-workspace.yaml", "pnpm-workspaces.yaml"} {
-			if _, err := os.Lstat(filepath.Join(dir, marker)); !errors.Is(err, os.ErrNotExist) {
-				return false
-			}
+		// Preflight supplies the workspace directory explicitly for pnpm.
+		return true
+	}
+	data, ok := optionalConfig(filepath.Join(ancestor, "package.json"))
+	if !ok {
+		return false
+	}
+	if _, err := os.Lstat(filepath.Join(project, "package.json")); errors.Is(err, os.ErrNotExist) {
+		if data != nil {
+			return false
+		}
+		if _, err := os.Lstat(filepath.Join(ancestor, "node_modules")); !errors.Is(err, os.ErrNotExist) {
+			return false
 		}
 	}
-	// npm can silently switch to an ancestor workspace and filter to the current member.
-	data, ok := optionalConfig(filepath.Join(dir, "package.json"))
-	if !ok || data == nil {
-		return ok
+	if data == nil {
+		return true
 	}
 	var m manifest
-	return json.Unmarshal(data, &m) == nil && m.Workspaces == nil && m.Pin == ""
+	if json.Unmarshal(data, &m) != nil {
+		return false
+	}
+	patterns, ok := npmPatterns(m.Workspaces)
+	if !ok {
+		return false
+	}
+	child, err := filepath.Rel(ancestor, project)
+	if err != nil {
+		return false
+	}
+	members, ok := matchMembers(".", patterns, []string{filepath.ToSlash(child)})
+	return ok && len(members) == 1
 }
 
 func optionalConfig(filename string) ([]byte, bool) {

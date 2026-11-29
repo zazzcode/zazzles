@@ -12,7 +12,9 @@ CGO_ENABLED=0 go build -o bin/audit ./audit/cmd/audit
 ```
 
 The tool check shows the executable path, default version, its tested status, and required
-audit flags. Project checks can report different versions when a project pins its package
+audit flags. A captured audit invocation can confirm an omitted help flag for a tested
+version. Use trusted absolute PATH directories for the package managers. Project checks can
+report different versions when a project pins its package
 manager. npm and pnpm are the current tools. OSV-Scanner will be needed for future supported
 lockfile types. [Advisory sources and OSV](rules.md#where-findings-come-from)
 
@@ -24,8 +26,8 @@ On macOS, install Node.js with `brew install node` or use the official Node.js i
 On Linux, use your distribution's `nodejs` package or the official installer, checking that
 it also supplies npm. Use a Node.js version supported by the selected package manager.
 
-For pnpm, install Corepack if your Node.js distribution does not include it, then run
-`corepack enable pnpm`. You can also install a standalone pnpm with `npm install -g pnpm`.
+For pnpm, run `npm install --global corepack` if your Node.js distribution does not include
+Corepack, then run `corepack enable pnpm`. You can also install a standalone pnpm with `npm install -g pnpm`.
 Run `npm --version` and `pnpm --version` to confirm the installed versions, then run
 `./bin/audit tools` again.
 
@@ -58,11 +60,34 @@ offers the exact command and project at an interactive terminal. Answer `y` or `
 approve that project. For other configurations, generate the lockfile manually. CI and
 `--no-input` skip the prompt.
 
+### Run and open a local report
+
+Set `TARGET` to the trusted project and run from the Zazzles checkout.
+
+```bash
+./bin/audit run --target "$TARGET" --out ./audit-results
+./bin/audit run --target "$TARGET" --out ./audit-noninteractive --no-input
+```
+
+Open `audit-results/report.html` and start with the repository overview and project status.
+Exit 0 means the eligible projects were audited and no configured threshold was met. Exit 1
+identifies a threshold hit, exit 2 an argument problem, and exit 3 incomplete coverage or
+an operational failure. [Exit codes](README.md#ci-and-exit-codes)
+
 ### GitHub Actions
 
 Set up the Go version declared in the repository and the project's Node.js version before
 building audit. Set up the tested package manager or provision the Corepack pin before
 running audit. Keep generated lockfiles in version control so jobs can reproduce the audit.
+For a pnpm job using Corepack, enable its shim and fetch the pin after checkout.
+
+```bash
+corepack enable pnpm
+(cd "$TARGET" && corepack install)
+```
+
+Run the build and audit after tool setup. The standalone `audit tools` check reports both npm and
+pnpm. A repository run requires only the tools for the projects it includes.
 
 ```bash
 CGO_ENABLED=0 go build -o bin/audit ./audit/cmd/audit

@@ -2,33 +2,48 @@ package model
 
 import (
 	"net/url"
+	"regexp"
 	"strings"
 	"unicode"
 )
 
+// A URL's path belongs to its remote host. Local file paths appearing in prose
+// begin at a token boundary and need separate handling from structured links.
+var filePathToken = regexp.MustCompile(`(?i)(^|[[:space:]'"=([{>,;\x60])(?:/[^/[:space:]'"<>|][^[:space:]'"<>|]*|[a-z]:[\\/][^[:space:]'"<>|]*|\\[^[:space:]'"<>|]+)`)
+
+// HasFilePath reports whether text exposes a local absolute path.
+func HasFilePath(text string) bool {
+	return filePathToken.MatchString(text)
+}
+
 // CleanText strips nonprinting runes and bounds the length of a display label.
 func CleanText(s string) string {
 	var clean strings.Builder
-	count := 0
 	for _, r := range s {
-		if !unicode.IsPrint(r) || unicode.In(r, unicode.Cf, unicode.Cs, unicode.Zl, unicode.Zp) ||
-			r == '\u034f' || r == '\u115f' || r == '\u1160' || r == '\u3164' || r == '\uffa0' ||
-			r >= '\ufe00' && r <= '\ufe0f' || r >= '\U000e0100' && r <= '\U000e01ef' {
+		if !unicode.IsPrint(r) || unicode.In(r, unicode.Cf, unicode.Cs, unicode.Zl, unicode.Zp,
+			unicode.Other_Default_Ignorable_Code_Point, unicode.Variation_Selector) {
 			continue
 		}
 		clean.WriteRune(r)
-		count++
-		if count == 200 {
-			break
-		}
 	}
-	return clean.String()
+	s = filePathToken.ReplaceAllString(clean.String(), "${1}[local path]")
+	n := 0
+	for i := range s {
+		if n == 200 {
+			return s[:i]
+		}
+		n++
+	}
+	return s
 }
 
 // AdvisoryURL allows only absolute HTTP and HTTPS links without user info.
 func AdvisoryURL(s string) string {
 	u, err := url.Parse(s)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil {
+		return ""
+	}
+	if query, err := url.QueryUnescape(u.RawQuery); err != nil || HasFilePath(query) {
 		return ""
 	}
 	return s

@@ -107,7 +107,7 @@ func Detect(root, output string) Discovery {
 			d.badJSON = err != nil || json.Unmarshal(data, &d.manifest) != nil || string(data) == "null"
 		}
 	}
-	result.Projects = collect(root, dirs, order)
+	collect(root, dirs, order, &result)
 	return result
 }
 
@@ -130,9 +130,15 @@ func IsProjectRoot(dir string) bool {
 	return node || len(otherProjects(&d)) > 0
 }
 
-func collect(root string, dirs map[string]*directory, order []string) []model.Project {
+func collect(root string, dirs map[string]*directory, order []string, result *Discovery) {
 	projectList := []model.Project{}
 	owners := make(map[string]int)
+	var candidates []string
+	for _, rel := range order {
+		if dirs[rel].files["package.json"] != nil {
+			candidates = append(candidates, rel)
+		}
+	}
 	for _, rel := range order {
 		d := dirs[rel]
 		node, hasNode := detectNode(d)
@@ -142,9 +148,14 @@ func collect(root string, dirs map[string]*directory, order []string) []model.Pr
 					fail(&projectList[owner], "workspace member has its own Node lockfile")
 				}
 			} else {
-				members, valid := workspaceMembers(root, d, order, node.Tool.Name)
-				if !valid && node.Status != "unsupported" {
-					fail(&node, "workspace membership could not be established")
+				members, valid := workspaceMembers(root, d, candidates, node.Tool.Name)
+				if !valid {
+					members = []string{"."}
+					if node.Status != "unsupported" {
+						fail(&node, "workspace membership could not be established")
+						result.Partial = true
+						result.Limits = append(result.Limits, rel+" ("+node.Ecosystem+"): workspace discovery incomplete")
+					}
 				}
 				for _, member := range members {
 					if member == "." {
@@ -171,7 +182,7 @@ func collect(root string, dirs map[string]*directory, order []string) []model.Pr
 		}
 		return strings.Compare(a.Ecosystem, b.Ecosystem)
 	})
-	return projectList
+	result.Projects = projectList
 }
 
 func (d *directory) regular(name string) bool {

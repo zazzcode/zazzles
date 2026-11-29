@@ -39,6 +39,20 @@ For JSON captured independently, supply the project and its lockfile through `--
 the files with `--npm-all`, `--npm-prod`, `--pnpm-all` or `--pnpm-prod`. Prefix a file with
 `dir=` for a nested project. Supply known historical versions with `--tool-version npm=12.2.0`.
 
+## Vulnerability coverage and upgrade guidance
+
+| What you want to know | What Audit uses |
+|---|---|
+| Which versions have known vulnerabilities? | The npm or pnpm lockfile and package-manager audit, covering direct and transitive packages in the selected scope. |
+| Which dependencies can I upgrade directly? | The `package.json` declarations recorded in the lockfile identify direct dependencies and their allowed ranges. The exact locked versions are the baseline for comparing available releases. |
+| How do I fix a vulnerable transitive dependency? | Follow the dependency path to the direct package that brings it in. Review a candidate parent upgrade and verify that it resolves to a fixed version. |
+
+npm and pnpm are supported today. Planned Python support checks recognized lockfiles or
+fully pinned requirements. A pinned requirements file covers the packages it lists. Planned
+PHP support uses `composer.lock`, including resolved transitive packages. The declaration files
+and available upgrade evidence vary by ecosystem.
+[How audit works](how-it-works.md)
+
 ## Advisory enrichment
 
 Normal runs and external-file ingest look up advisories from OSV, NVD, KEV, and EPSS. Each
@@ -69,8 +83,10 @@ Audit sends the key in the NVD request header. An empty value enables the keyles
 Pass `--package-freshness` to `audit run` or external-file `audit ingest --target` to check the
 locked versions of dependencies declared in the selected npm or pnpm workspace manifests.
 The report adds Node.js lifecycle findings and a sortable table with locked and latest publication
-dates, deprecation and stable update evidence. The same data appears
-in [the findings JSON](findings-schema.md#runtime-and-package-maintenance).
+dates, deprecation and stable update evidence. The report separately flags a locked version
+at least 365 days old and a package whose last known release was at least 365 days ago.
+Prereleases count toward publishing activity. Upgrade candidates use stable releases.
+The same data appears in [the findings JSON](findings-schema.md#runtime-and-package-maintenance).
 
 ```bash
 ./bin/audit run --target "$TARGET" --out ./audit-freshness --package-freshness

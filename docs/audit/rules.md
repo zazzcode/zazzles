@@ -9,7 +9,7 @@
 The report uses the installed package manager's advisory evidence for npm and pnpm. The other
 ecosystem rows describe upcoming parts of the Dependency Audit series.
 
-| Ecosystem | Detection tool | Advisory source | Role of OSV-Scanner | Future OSV API role |
+| Ecosystem | Detection tool | Advisory source | Role of OSV-Scanner | OSV API role |
 |---|---|---|---|---|
 | npm | `npm audit` | GitHub Advisory Database through the npm registry | None | Enrich advisories and unresolved fixes |
 | pnpm | `pnpm audit` | GitHub Advisory Database through the npm registry | None | Enrich advisories and unresolved fixes |
@@ -19,8 +19,9 @@ ecosystem rows describe upcoming parts of the Dependency Audit series.
 | Yarn and Bun | OSV-Scanner | OSV | Detect vulnerabilities | Enrich advisories |
 
 Each advisory has a [source and identifiers](findings-schema.md#advisories-and-fixes).
-OSV-Scanner reads supported lockfiles. The future OSV API integration adds aliases, affected
-and fixed versions, CVSS and fixing commits to advisories from every tool.
+For npm and pnpm, enrichment can add aliases, affected and fixed versions, CVSS and fixing
+commits when OSV provides applicable evidence. Planned OSV-Scanner adapters read supported
+lockfiles for vulnerability detection.
 
 ### What we recommend
 
@@ -352,11 +353,11 @@ The advisory result covers the dependencies and tool data available to that run.
 
 ### What audit does
 
-With `--package-freshness`, Audit reads locked versions for direct dependencies in the selected
-npm or pnpm workspaces. An explicit `--package-freshness-include NAME` adds that locked
-transitive package when present in scope. Vulnerability auditing includes transitive dependencies.
-Maintenance shows
-publisher deprecation, release age and stable updates. Audit flags a locked version at least
+Vulnerability auditing checks resolved direct and transitive versions in the selected lockfile
+scope. With `--package-freshness`, Audit uses the direct declarations recorded in the npm or pnpm
+lockfile to select maintenance rows. The exact locked version is the baseline for release age,
+publisher deprecation and stable updates. An explicit `--package-freshness-include NAME` adds
+a locked transitive package when present in scope. Audit flags a locked version at least
 365 days old even when no newer stable version is available. It separately flags a package with
 no known npm release in 365 days, counting prereleases as activity. This measures publishing
 cadence. Maintainers may still support a package between releases. An update is overdue when a newer stable,
@@ -369,7 +370,8 @@ schedule. It records missing minima, unknown evidence and EOL release lines.
 ### What we recommend
 
 Review deprecation and EOL findings first. For an overdue update, check the range and the
-package's other compatibility requirements before selecting a target.
+package's other compatibility requirements before selecting a target. For a transitive advisory,
+follow the dependency path to the direct package you can upgrade and verify the new resolution.
 
 ### Why
 

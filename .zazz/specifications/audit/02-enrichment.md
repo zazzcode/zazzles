@@ -158,8 +158,10 @@ Code changes live under `audit/`. Documentation changes are limited to the files
 | `audit/cli/` (`enrich.go`, `run.go`, `ingest.go`, tests) | New / Modified | `audit enrich`; `--offline`, `--sources`, `--max-age` on `run`, external-file `ingest` and `enrich` |
 | `audit/testdata/enrich/`, `audit/testdata/golden/` | New / Modified | Captured responses, enriched goldens, and offline output goldens |
 | `docs/audit/advisory-sources.md` | New | What each source adds, what is sent, rate limits, offline use; links to the NVD key setup in `docs/audit/README.md` |
-| `docs/audit/README.md`, `docs/audit/findings-schema.md` | Modified | The enrichment fields and the risk ordering |
-| `docs/audit/rules.md` | Modified | The advisory enrichment section (D-9) |
+| `README.md`, `audit/README.md` | Modified | npm and pnpm capability and usage |
+| `docs/audit/README.md`, `docs/audit/findings-schema.md`, `docs/audit/how-it-works.md` | Modified | Enrichment, risk ordering, and dependency coverage and maintenance |
+| `docs/audit/rules.md` | Modified | Advisory enrichment and package maintenance (D-9 and D-12) |
+| `.zazz/specifications/audit/03-python.md`, `.zazz/specifications/audit/04-php.md` | Modified | Guidance on dependency coverage and upgrades in planned ecosystems |
 | `.zazz/project/implementation-plan.md`, `.zazz/specifications/spec-index.md`, `.zazz/specifications/audit/README.md` | Modified | State |
 | `.zazz/architecture/sca-design.md` | Modified | Record the opt-in npm registry request boundary |
 | `.zazz/specifications/audit/02-enrichment.md` | Modified | Record the owner's enrichment defaults and live NVD verification requirements |
@@ -883,3 +885,17 @@ transitive package in HTML and JSON. Direct dependencies remain the default.
 
 **Verification Impact.** Check scoped selection, exact locked and last-published dates, and
 that a name absent from the lockfile makes no request. Inspect the scoped package in the pnpm sample.
+
+### 2026-11-29 — Document dependency coverage and upgrade guidance
+
+**Source.** Deliverable Owner requested user-facing guidance and a review of the Python and PHP
+specifications.
+
+**Changed Sections.** §3.
+
+**Summary.** Document direct declarations as the basis for maintenance guidance and resolved
+versions as the basis for vulnerability coverage. Publish the current Node.js capability in the
+READMEs and carry the distinction into the planned ecosystem guides.
+
+**Verification Impact.** Run documentation and schema checks and verify current and planned
+ecosystems are accurately described.

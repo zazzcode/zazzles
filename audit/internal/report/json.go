@@ -65,7 +65,7 @@ func validFindings(f model.Findings) bool {
 		switch p.Status {
 		case "audited":
 		case "failed", "excluded", "no_lockfile", "unsupported":
-			if p.Reason == "" || len(p.Libraries) != 0 {
+			if p.Reason == "" || len(p.Libraries) != 0 && (p.Ecosystem != "python" || p.Status != "failed") {
 				return false
 			}
 		default:
@@ -92,7 +92,7 @@ var revisionPattern = regexp.MustCompile(`^[0-9a-f]{40}([0-9a-f]{24})?$`)
 var digestPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 func safeProject(p model.Project) bool {
-	if slices.ContainsFunc([]string{p.Name, p.Language, p.Ecosystem, p.Tool.Name, p.Tool.Version, p.Tool.Pinned, p.Reason}, model.HasFilePath) ||
+	if slices.ContainsFunc([]string{p.Name, p.Language, p.Ecosystem, p.Tool.Name, p.Tool.Version, p.Tool.Pinned, p.Reason, p.ScopeRule}, model.HasFilePath) ||
 		slices.ContainsFunc(p.Workspaces, func(p string) bool { return !relative(p) }) {
 		return false
 	}
@@ -104,13 +104,42 @@ func safeProject(p model.Project) bool {
 			return false
 		}
 	}
+	validInput := func(input model.Input) bool {
+		return relative(input.Path) && strings.HasPrefix(input.Path, "raw/projects/") && digestPattern.MatchString(input.SHA256)
+	}
 	for _, input := range p.Inputs {
-		if !relative(input.Path) || !strings.HasPrefix(input.Path, "raw/projects/") ||
-			!digestPattern.MatchString(input.SHA256) || input.Scope != "all" && input.Scope != "prod" {
+		if !validInput(input) || input.Scope != "all" && input.Scope != "prod" && (p.Ecosystem != "python" || input.Scope != "dev") {
 			return false
 		}
 	}
-	return true
+	if p.Markers != nil && (p.Tool.Name != "pip-audit" ||
+		slices.ContainsFunc([]string{p.Markers.Version, p.Markers.Platform, p.Markers.Machine}, model.HasFilePath)) {
+		return false
+	}
+	if len(p.PythonInputs) > 0 && p.Ecosystem != "python" {
+		return false
+	}
+	var outputs []model.Input
+	seen := map[string]bool{}
+	for _, input := range p.PythonInputs {
+		if input.Source == "." || !relative(input.Source) || seen[input.Source] || model.HasFilePath(input.Reason) ||
+			!slices.Contains([]string{"all", "prod", "dev"}, input.Scope) ||
+			!slices.Contains([]string{"audited", "failed", "unpinned"}, input.Status) ||
+			(input.Status == "audited") != (input.Reason == "") ||
+			input.Status == "audited" && input.Output == nil ||
+			p.Status == "audited" && input.Status != "audited" ||
+			input.Snapshot != nil && (!validInput(*input.Snapshot) || input.Snapshot.Scope != "source") {
+			return false
+		}
+		seen[input.Source] = true
+		if input.Output != nil {
+			if input.Snapshot == nil || !validInput(*input.Output) || input.Output.Scope != input.Scope {
+				return false
+			}
+			outputs = append(outputs, *input.Output)
+		}
+	}
+	return len(p.PythonInputs) == 0 || slices.Equal(outputs, p.Inputs)
 }
 
 func safeLibrary(l model.Library) bool {
@@ -125,7 +154,7 @@ func safeLibrary(l model.Library) bool {
 	}
 	for _, a := range l.Advisories {
 		if slices.ContainsFunc([]string{a.Title, a.Severity, a.Affected, a.Patched, a.Source}, model.HasFilePath) ||
-			slices.ContainsFunc(a.IDs, model.HasFilePath) || slices.ContainsFunc(a.CWE, model.HasFilePath) ||
+			slices.ContainsFunc(a.IDs, model.HasFilePath) || slices.ContainsFunc(a.FixVersions, func(v string) bool { return !model.IsPythonVersion(v) }) || slices.ContainsFunc(a.CWE, model.HasFilePath) ||
 			a.CVSS != nil && model.HasFilePath(a.CVSS.Vector) ||
 			a.URL != "" && model.AdvisoryURL(a.URL) != a.URL {
 			return false

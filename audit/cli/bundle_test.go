@@ -286,7 +286,7 @@ func TestRepositoryLayout(t *testing.T) {
 	for _, p := range f.Projects {
 		labels = append(labels, p.Dir+":"+p.Language+":"+p.Status)
 	}
-	if strings.Join(labels, ",") != "clients/web:TypeScript:audited,services/api:JavaScript:audited,services/ml:Python:unsupported,tools/gen:Go:unsupported" {
+	if strings.Join(labels, ",") != "clients/web:TypeScript:audited,services/api:JavaScript:audited,services/ml:Python:failed,tools/gen:Go:unsupported" {
 		t.Fatalf("labels=%v", labels)
 	}
 	summary := html.UnescapeString(string(get(t, filepath.Join(out, "summary.md"))))

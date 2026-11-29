@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -74,7 +75,7 @@ func TestDetectProjects(t *testing.T) {
 	}
 	want := []string{"ambiguous:npm:failed", "bad:pnpm:failed", "bun:bun:unsupported", "npm-array:npm:",
 		"svc:npm:", "svc:php:unsupported", "svc/apps/excluded:npm:no_lockfile", "svc/standalone:npm:", "web:pnpm:", "yarn:yarn:unsupported"}
-	if !slices.Equal(keys, want) || !d.Partial || len(d.Limits) != 2 || !strings.Contains(d.Limits[0], "skipped 12") {
+	if !slices.Equal(keys, want) || !d.Partial || len(d.Limits) != 2 || !strings.Contains(d.Limits[0], "skipped "+strconv.Itoa(len(skippedDirs)+1)) {
 		t.Fatalf("projects=%v partial=%v limits=%v", keys, d.Partial, d.Limits)
 	}
 }
@@ -84,6 +85,9 @@ func TestInstallHints(t *testing.T) {
 		{"npm", "darwin", "brew install node"}, {"npm", "linux", "distribution's nodejs package"},
 		{"npm", "windows", "nodejs.org"}, {"pnpm", "darwin", "corepack enable pnpm"},
 		{"pnpm", "linux", "corepack enable pnpm"}, {"pnpm", "windows", "npm install -g pnpm"},
+		{PipAudit, "darwin", "brew install pip-audit"}, {PipAudit, "linux", "pipx install pip-audit"}, {PipAudit, "windows", "python3 -m pip install pip-audit"},
+		{OSVScanner, "darwin", "brew install osv-scanner"}, {OSVScanner, "linux", "https://github.com/google/osv-scanner/releases"},
+		{OSVScanner, "windows", "go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v" + TestedOSVScanner},
 	} {
 		hint := InstallHint(tc.tool, tc.goos)
 		if !strings.Contains(hint, tc.want) || !strings.HasSuffix(hint, installGuide) || strings.Contains(hint, "|") {

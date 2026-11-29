@@ -37,6 +37,8 @@ func targets(f *model.Findings) []*advisoryTarget {
 		ecosystem := p.Ecosystem
 		if ecosystem == "pnpm" {
 			ecosystem = "npm"
+		} else if ecosystem == "python" {
+			ecosystem = "PyPI"
 		}
 		for j := range p.Libraries {
 			l := &p.Libraries[j]
@@ -67,6 +69,7 @@ func Clear(f *model.Findings) {
 		libs := f.Projects[i].Libraries
 		for j := range libs {
 			l := &libs[j]
+			l.PythonVersion = f.Projects[i].Ecosystem == "python"
 			if l.ToolFix != nil {
 				l.Fix = *l.ToolFix
 				l.ToolFix = nil

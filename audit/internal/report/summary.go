@@ -19,7 +19,7 @@ func WriteSummary(w io.Writer, f model.Findings) error {
 	fmt.Fprintln(&b, "| --- | --- | --- | --- | --- | --- | --- |")
 	for _, p := range f.Projects {
 		counts, fixes := "—", "—"
-		if p.Status == "audited" {
+		if p.Status == "audited" || len(p.Libraries) > 0 {
 			counts = countText(projectCounts(p))
 			fixes = fmt.Sprint(fixCount(p.Libraries))
 		}

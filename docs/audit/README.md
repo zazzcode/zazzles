@@ -2,13 +2,13 @@
 
 [Zazzles documentation](../README.md) · [Dependency Audit module](../../audit/README.md)
 
-Dependency Audit finds known vulnerabilities in npm and pnpm projects. Point it at a repository
+Dependency Audit finds known vulnerabilities in npm, pnpm, and Python projects. Point it at a repository
 to see projects, dependency scopes, affected versions, advisory evidence, and available fix targets.
 
 ## First steps
 
 [Build audit and install the project tools](install-tools.md). From the Zazzles checkout, set
-`TARGET` to a trusted Node project and choose a new or empty output directory.
+`TARGET` to a trusted project and choose a new or empty output directory.
 
 ```bash
 ./bin/audit tools
@@ -39,18 +39,36 @@ For JSON captured independently, supply the project and its lockfile through `--
 the files with `--npm-all`, `--npm-prod`, `--pnpm-all` or `--pnpm-prod`. Prefix a file with
 `dir=` for a nested project. Supply known historical versions with `--tool-version npm=12.2.0`.
 
+For Python, run with `--ecosystems python` to select just that ecosystem. Audit uses the
+[Python tool and input rules](install-tools.md#python) to choose one tool per directory.
+Each Python input records coverage, raw evidence, and scope. Reports retain findings from
+completed inputs even when another input fails.
+
+To ingest saved Python JSON, select each file with `project::input=output.json`. Paths in
+`input` are relative to the project, and `.` selects the target root. For example:
+
+```bash
+./bin/audit ingest --target "$TARGET" --out ./audit-saved --offline \
+  --osv-python 'services/api::uv.lock=uv.json' \
+  --osv-python 'services/api::poetry.lock=poetry.json' \
+  --pip-prod 'workers::requirements.txt=worker.json'
+```
+
+Use `--pip-all` for a saved requirements report from either scope and `--pip-prod` for a
+production input. The `[dir=]file` shorthand works when only one matching input exists.
+Raw replay reconstructs the same coverage without running either tool.
+
 ## Vulnerability coverage and upgrade guidance
 
 | What you want to know | What Audit uses |
 |---|---|
-| Which versions have known vulnerabilities? | The npm or pnpm lockfile and package-manager audit, covering direct and transitive packages in the selected scope. |
+| Which versions have known vulnerabilities? | The audit tool reads the npm, pnpm, or Python lockfile. For pinned requirements, it checks the packages present in the active marker environment. |
 | Which dependencies can I upgrade directly? | The `package.json` declarations recorded in the lockfile identify direct dependencies and their allowed ranges. The exact locked versions are the baseline for comparing available releases. |
 | How do I fix a vulnerable transitive dependency? | Follow the dependency path to the direct package that brings it in. Review a candidate parent upgrade and verify that it resolves to a fixed version. |
 
-npm and pnpm are supported today. Planned Python support checks recognized lockfiles or
-fully pinned requirements. A pinned requirements file covers the packages it lists. Planned
-PHP support uses `composer.lock`, including resolved transitive packages. The declaration files
-and available upgrade evidence vary by ecosystem.
+Python lockfiles cover transitive packages. Pinned requirements cover the packages they list.
+Use the maintained requirements input or declared dependency groups to identify direct upgrades.
+Planned PHP support uses `composer.lock`, including resolved transitive packages.
 [How audit works](how-it-works.md)
 
 ## Advisory enrichment

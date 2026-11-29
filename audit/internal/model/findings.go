@@ -42,6 +42,17 @@ type Project struct {
 	Counts      Counts       `json:"counts"`
 	Libraries   []Library    `json:"libraries"`
 	Maintenance *Maintenance `json:"maintenance,omitempty"`
+
+	ScopeRule    string         `json:"scope_rule,omitempty"`
+	Markers      *PythonMarkers `json:"python_markers,omitempty"`
+	PythonInputs []PythonInput  `json:"python_inputs,omitempty"`
+}
+
+// PythonMarkers identifies the interpreter context that selected active requirements.
+type PythonMarkers struct {
+	Version  string `json:"version"`
+	Platform string `json:"platform"`
+	Machine  string `json:"machine"`
 }
 
 // Tool identifies the package manager that provided the evidence.
@@ -62,6 +73,16 @@ type Input struct {
 	Path   string `json:"path"`
 	SHA256 string `json:"sha256"`
 	Scope  string `json:"scope"`
+}
+
+// PythonInput describes the coverage and evidence for one requirements file or lockfile.
+type PythonInput struct {
+	Source   string `json:"source"`
+	Scope    string `json:"scope"`
+	Status   string `json:"status"`
+	Reason   string `json:"reason,omitempty"`
+	Snapshot *Input `json:"snapshot,omitempty"`
+	Output   *Input `json:"output,omitempty"`
 }
 
 // Counts holds distinct advisories by severity and the number of library records.
@@ -92,9 +113,12 @@ type Library struct {
 	Fix        Fix        `json:"fix"`
 	Rank       int        `json:"rank,omitempty"`
 	ToolFix    *Fix       `json:"tool_fix,omitempty"`
+
+	DirectnessUnknown bool `json:"directness_unknown,omitempty"`
 	// ObservedDev preserves tool evidence until the scope passes are reconciled.
-	ObservedDev  []bool `json:"-"`
-	EvidenceName string `json:"-"`
+	ObservedDev   []bool `json:"-"`
+	EvidenceName  string `json:"-"`
+	PythonVersion bool   `json:"-"`
 }
 
 // Path traces an affected dependency from a workspace member.
@@ -117,6 +141,9 @@ type Advisory struct {
 	ObservedDev []bool      `json:"-"`
 	Enrichment  *Enrichment `json:"enrichment,omitempty"`
 	Ordering    *Ordering   `json:"ordering,omitempty"`
+
+	FixVersions []string           `json:"fix_versions,omitempty"`
+	PythonFix   *PythonFixEvidence `json:"-"`
 }
 
 // CVSS carries an advisory's score and vector when supplied.
@@ -207,7 +234,7 @@ func SortLibraries(libraries []Library) {
 		if n := cmp.Compare(a.Name, b.Name); n != 0 {
 			return n
 		}
-		if n := CompareVersions(a.Version, b.Version); n != 0 {
+		if n := comparePythonLibrary(a, b); n != 0 {
 			return n
 		}
 		return cmp.Compare(a.EvidenceName, b.EvidenceName)

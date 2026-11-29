@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 const installGuide = "docs/audit/install-tools.md"
@@ -24,11 +26,13 @@ type CheckedTool struct {
 	HasFlags   bool
 	Reason     string
 	Diagnostic []byte
+	Markers    *model.PythonMarkers
 
-	name, dir string
-	env       []string
-	timeout   time.Duration
-	generate  bool
+	name, dir          string
+	target, searchPath string
+	env                []string
+	timeout            time.Duration
+	generate           bool
 }
 
 // CanGenerate reports whether manual consent can be offered for this configuration.
@@ -40,6 +44,9 @@ func (t CheckedTool) Supports() bool { return t.Reason == "" && t.HasFlags }
 // CheckTool validates configuration and checks version and help in dir.
 func CheckTool(ctx context.Context, name, target, dir, pin string, timeout time.Duration) CheckedTool {
 	tool := CheckedTool{name: name, dir: dir, timeout: timeout}
+	if PythonTool(name) {
+		return checkPythonTool(ctx, tool, target)
+	}
 	if name != "npm" && name != "pnpm" {
 		tool.Reason = "unsupported audit tool"
 		return tool
@@ -150,6 +157,24 @@ func within(parent, child string) bool {
 // InstallHint names a manual installation step for this platform.
 func InstallHint(tool, goos string) string {
 	hint := "install Node.js from nodejs.org"
+	if tool == PipAudit {
+		hint = "python3 -m pip install pip-audit"
+		switch goos {
+		case "darwin":
+			hint = "brew install pip-audit or pipx install pip-audit"
+		case "linux":
+			hint = "pipx install pip-audit"
+		}
+	}
+	if tool == OSVScanner {
+		hint = "go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v" + TestedOSVScanner
+		switch goos {
+		case "darwin":
+			hint = "brew install osv-scanner"
+		case "linux":
+			hint = "install the release binary from https://github.com/google/osv-scanner/releases"
+		}
+	}
 	if tool == "npm" {
 		switch goos {
 		case "darwin":

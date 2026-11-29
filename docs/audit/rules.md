@@ -6,22 +6,21 @@
 
 ### What audit does
 
-The report uses the installed package manager's advisory evidence for npm and pnpm. The other
-ecosystem rows describe upcoming parts of the Dependency Audit series.
+Audit uses installed tools for npm, pnpm, and Python coverage. PHP, Yarn, and Bun are planned.
 
 | Ecosystem | Detection tool | Advisory source | Role of OSV-Scanner | OSV API role |
 |---|---|---|---|---|
 | npm | `npm audit` | GitHub Advisory Database through the npm registry | None | Enrich advisories and unresolved fixes |
 | pnpm | `pnpm audit` | GitHub Advisory Database through the npm registry | None | Enrich advisories and unresolved fixes |
-| Python requirements | `pip-audit` | PyPA advisory data published through OSV | None | Enrich advisories and supply severity |
+| Python requirements | `pip-audit` | PyPA advisory data through the PyPI JSON API | None | Enrich advisories and supply severity |
 | Python lockfiles | OSV-Scanner | OSV | Detect vulnerabilities and report fix minimums | Enrich advisories |
 | PHP | `composer audit` | Packagist advisories from GitHub and FriendsOfPHP | None | Enrich advisories and supply fix targets |
 | Yarn and Bun | OSV-Scanner | OSV | Detect vulnerabilities | Enrich advisories |
 
 Each advisory has a [source and identifiers](findings-schema.md#advisories-and-fixes).
 For npm and pnpm, enrichment can add aliases, affected and fixed versions, CVSS and fixing
-commits when OSV provides applicable evidence. Planned OSV-Scanner adapters read supported
-lockfiles for vulnerability detection.
+commits when OSV provides applicable evidence. OSV-Scanner reads supported Python lockfiles
+for vulnerability detection.
 
 ### What we recommend
 
@@ -72,8 +71,8 @@ associated with each path.
 
 ### What audit does
 
-A supported project missing its lockfile appears as `no_lockfile`. In an interactive terminal,
-audit can offer generation with verified settings. It shows the command and expected writes and
+A supported project missing an auditable input appears as `no_lockfile`. In an interactive terminal,
+audit can offer Node lockfile generation with verified settings. It shows the command and expected writes and
 requires `y` or `yes` for each project. CI, `--no-input` and nonterminals skip prompts. Failed
 generation advises checking the checkout. [Project status and lockfile](findings-schema.md#projects)
 
@@ -295,8 +294,8 @@ The pin can affect how the lockfile is read and which report fields the tool emi
 
 ### What audit does
 
-Audit invokes package-manager version, help and the two allowed audit forms per tool. The sole
-target-writing operation is the explicitly approved lockfile command recorded in the
+Audit invokes version and help checks and the audit forms required by each source. The sole
+target-writing operation is the explicitly approved Node lockfile command recorded in the
 [run manifest](findings-schema.md#run-manifest-schema). Tool output is treated as data.
 Audit contacts the [four advisory sources and the explicitly enabled package registry](advisory-sources.md). The package managers
 contact their registries.
@@ -537,3 +536,156 @@ Follow the [NVD API key setup](README.md#setup-nvd-api-key) to use the higher qu
 #### Why
 
 Keyless runs take longer when many advisories need NVD lookups. Pacing protects both quotas.
+
+## Python
+
+### Pinned requirements
+
+#### What audit does
+
+Audit accepts exact `==` pins with optional extras, environment markers, and hashes. It checks
+local `-r` and `-c` includes before passing a flattened snapshot of exact pins and markers to
+pip-audit. It retains the original files, including hashes, in raw evidence. Wildcards, ranges, direct
+URLs, editable installs, and unsafe includes leave coverage incomplete. Constraints alone add no packages.
+
+#### What we recommend
+
+Commit a fully pinned file from `pip-compile`, `uv pip compile`, or `pip freeze`.
+
+#### Why
+
+A snapshot of known versions keeps the tool from resolving dependencies or executing build code.
+
+### Listed packages
+
+#### What audit does
+
+pip-audit checks the packages listed in the requirements snapshot for the active Python marker
+environment. A fully compiled file can include transitive pins. Flattened inputs leave directness
+unknown.
+
+#### What we recommend
+
+Lock transitive dependencies too. Start upgrade planning from declared dependency groups in
+`pyproject.toml` or the maintained requirements input.
+
+#### Why
+
+A top-level-only file leaves transitive packages outside coverage. Fixing one can require updating a
+declared parent or refreshing the lock within existing constraints.
+
+### Requirements scope
+
+#### What audit does
+
+File names and directory segments with the words `dev`, `test`, `tests`, `lint`, `docs`, or `ci`
+identify development inputs. A package version also found through a production file stays production.
+The project records its scope rule.
+
+#### What we recommend
+
+Use these names for development dependencies, and include the base file with `-r`.
+
+#### Why
+
+Python projects use different layouts. A recorded scope rule makes the assignment inspectable.
+
+### Lockfile precedence
+
+#### What audit does
+
+Audit uses OSV-Scanner on each `uv.lock`, `poetry.lock`, `Pipfile.lock`, `pdm.lock`, or
+`pylock.toml`. It lists requirements files alongside a lockfile as skipped.
+
+#### What we recommend
+
+Commit the lockfile your project tool produces.
+
+#### Why
+
+A lockfile records exact transitive package versions. Auditing exports alongside the lockfile can
+repeat the same findings.
+
+### Lockfile scope
+
+#### What audit does
+
+Audit labels packages that appear only in `Pipfile.lock`'s `develop` group as development.
+TOML lockfiles report all packages as production and include a scope limit.
+
+#### What we recommend
+
+For TOML lockfiles, check project dependency groups when triaging development tools.
+
+#### Why
+
+OSV-Scanner's advisory groups describe aliases. The audit JSON does not identify development
+dependency groups.
+
+### Projects without an auditable input
+
+#### What audit does
+
+Audit reports `no_lockfile` and prints the command for the detected project tool when it finds only
+Python project metadata.
+
+#### What we recommend
+
+Run `uv lock`, `poetry lock`, `pipenv lock`, or `pdm lock` in a trusted checkout. Review and commit
+the result.
+
+#### Why
+
+Lockfile creation can resolve packages and execute build code. Audit leaves that operation with
+the maintainer.
+
+### Advisory lookups
+
+#### What audit does
+
+pip-audit queries the PyPI advisory service for listed names and versions. OSV-Scanner queries OSV
+from one lockfile at a time with resolution off. Local `osv-scanner.toml` can suppress findings.
+Audit includes the config path in the report limits.
+
+#### What we recommend
+
+Review the package names and project scanner config before running against an unfamiliar project.
+Review raw evidence before sharing it.
+
+#### Why
+
+The services use package identities to return matching advisories. Raw evidence retains the
+original input and response bytes.
+
+### Python severity
+
+#### What audit does
+
+Audit records the severity the tool supplies and uses `unknown` when no severity is available.
+
+#### What we recommend
+
+Use advisory enrichment for the additional evidence from OSV and NVD.
+
+#### Why
+
+An advisory ID or available fix alone provides no severity score.
+
+### Python upgrade targets
+
+#### What audit does
+
+Audit orders Python versions by PEP 440, finds the applicable fixed version for each advisory,
+and checks the combined candidate against known affected intervals. The candidate can leave
+unresolved advisories.
+
+#### What we recommend
+
+Read `fix.unresolved` before adopting a candidate and rerun the audit after updating the lockfile.
+
+#### Why
+
+An advisory can reappear in a later release line. An upgrade supported for one advisory can leave
+another affected.
+
+See the [findings schema](findings-schema.md#python-inputs) for the Python evidence fields.

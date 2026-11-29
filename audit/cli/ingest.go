@@ -32,19 +32,27 @@ func ingestCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	packageFreshness.bind(fs)
 	raw := fs.String("raw", "", "previous run's raw directory")
 	var inputs []suppliedPass
-	for _, tool := range []string{"npm", "pnpm"} {
+	for _, tool := range []string{"npm", "pnpm", run.PipAudit} {
+		flagTool := tool
+		if tool == run.PipAudit {
+			flagTool = "pip"
+		}
 		for _, pass := range []string{"all", "prod"} {
-			fs.Func(tool+"-"+pass, "saved JSON as [dir=]file", func(value string) error {
+			fs.Func(flagTool+"-"+pass, "saved JSON as [dir[::input]=]file", func(value string) error {
 				inputs = append(inputs, suppliedPass{tool, pass, value})
 				return nil
 			})
 		}
 	}
+	fs.Func("osv-python", "saved JSON as [dir[::input]=]file", func(value string) error {
+		inputs = append(inputs, suppliedPass{run.OSVScanner, "all", value})
+		return nil
+	})
 	versions := map[string]string{}
 	fs.Func("tool-version", "historical tool=version", func(value string) error {
 		tool, version, ok := strings.Cut(value, "=")
-		if !ok || run.LockName(tool) == "" || !provenanceVersion.MatchString(version) || versions[tool] != "" {
-			return errors.New("expected a unique npm or pnpm tool=version")
+		if !ok || (run.LockName(tool) == "" && !run.PythonTool(tool)) || !provenanceVersion.MatchString(version) || versions[tool] != "" {
+			return errors.New("expected a supported, unique tool=version")
 		}
 		versions[tool] = version
 		return nil
@@ -138,11 +146,15 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 func matchInputs(b bundle, inputs []suppliedPass, out string) (map[int]map[string]string, error) {
 	result := map[int]map[string]string{}
 	for _, input := range inputs {
-		dir, file, ok := strings.Cut(input.value, "=")
+		selector, file, ok := strings.Cut(input.value, "=")
 		if !ok {
-			dir, file = ".", input.value
+			selector, file = ".", input.value
 		}
-		if !safeRelative(dir) || file == "" || !slices.Contains(scopes(b.Manifest.Scope), input.scope) {
+		dir, source, explicit := strings.Cut(selector, "::")
+		python := run.PythonTool(input.tool)
+		if !safeRelative(dir) || file == "" || explicit && (!python || !safeRelative(source) || source == ".") ||
+			!python && !slices.Contains(scopes(b.Manifest.Scope), input.scope) ||
+			input.tool == run.PipAudit && b.Manifest.Scope == "prod" && input.scope == "all" {
 			return nil, errors.New("invalid project, file or pass in supplied evidence")
 		}
 		i := slices.IndexFunc(b.Manifest.Projects, func(p projectRun) bool {
@@ -151,11 +163,24 @@ func matchInputs(b bundle, inputs []suppliedPass, out string) (map[int]map[strin
 		if i < 0 || b.Manifest.Projects[i].Project.Status == "excluded" {
 			return nil, errors.New("evidence refers to an unknown, excluded or mismatched project")
 		}
+		key := input.scope
+		if python {
+			var matches []string
+			for _, entry := range b.Manifest.Projects[i].Python {
+				if (!explicit || entry.Source == source) && (input.scope != "prod" || entry.Scope == "prod") {
+					matches = append(matches, entry.Source)
+				}
+			}
+			if len(matches) != 1 {
+				return nil, errors.New("Python evidence must match exactly one input; use project::input")
+			}
+			key = matches[0]
+		}
 		if result[i] == nil {
 			result[i] = map[string]string{}
 		}
-		if result[i][input.scope] != "" {
-			return nil, errors.New("duplicate evidence for a project and scope")
+		if result[i][key] != "" {
+			return nil, errors.New("duplicate evidence for a project input")
 		}
 		abs, err := filepath.Abs(file)
 		if err != nil {
@@ -169,13 +194,19 @@ func matchInputs(b bundle, inputs []suppliedPass, out string) (map[int]map[strin
 		if within(out, file) {
 			return nil, errors.New("output overlaps supplied evidence")
 		}
-		result[i][input.scope] = file
+		result[i][key] = file
 	}
 	return result, nil
 }
 
 func (b *bundle) ingestProject(index int, target string, inputs, versions map[string]string) error {
 	p := &b.Manifest.Projects[index]
+	if run.PythonTool(p.Project.Tool.Name) {
+		if p.Project.Status == "" {
+			b.ingestPython(index, target, inputs, versions)
+		}
+		return nil
+	}
 	if p.Project.Status != "" {
 		if p.Project.Status == "excluded" || len(inputs) == 0 {
 			return nil
@@ -232,6 +263,13 @@ func readBundle(source string) (bundle, error) {
 		return nil
 	}
 	for _, p := range b.Manifest.Projects {
+		for _, entry := range p.Python {
+			for _, input := range pythonRaw(entry) {
+				if err := read(input.Path, input.SHA256); err != nil {
+					return bundle{}, err
+				}
+			}
+		}
 		if p.Lock != nil {
 			if err := read(p.Lock.Path, p.Lock.SHA256); err != nil {
 				return bundle{}, err
@@ -305,8 +343,13 @@ func validDeclaration(i int, entry projectRun, m manifest) bool {
 			return false
 		}
 	}
-	if p.Tool.Name != "" && (run.LockName(p.Tool.Name) == "" || p.Tool.Name != p.Ecosystem) ||
-		p.Tool.Version != "" && p.Tool.Version != "unknown" && !provenanceVersion.MatchString(p.Tool.Version) {
+	if p.Tool.Version != "" && p.Tool.Version != "unknown" && !provenanceVersion.MatchString(p.Tool.Version) {
+		return false
+	}
+	if run.PythonTool(p.Tool.Name) {
+		return validPythonRuns(i, entry, m)
+	}
+	if p.Tool.Name != "" && (run.LockName(p.Tool.Name) == "" || p.Tool.Name != p.Ecosystem) || len(entry.Python) != 0 {
 		return false
 	}
 	if p.Lockfile != nil && (run.LockName(p.Tool.Name) == "" ||

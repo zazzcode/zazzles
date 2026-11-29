@@ -101,7 +101,10 @@ With `--package-freshness`, the project's optional `maintenance` records the ref
 
 Package rows record `name`, `version`, `scope`, `direct` and `metadata` lookup status.
 Optional `published` and `release_age_days` use `publication_source` (`npm_registry` or
-`pnpm_lockfile`). Stable updates record `latest`, `update_since`, `within_range`, `update_status`
+`pnpm_lockfile`). `stale_locked_version` flags a locked release that is at least 365 days old.
+`last_published` and `last_published_version` identify the most recent dated release in the
+public registry response, including prereleases. `no_recent_release` flags a last known release
+at least 365 days old. Stable updates record `latest`, `update_since`, `within_range`, `update_status`
 and `overdue` when applicable. Publisher-provided `deprecated` is attached to the exact
 installed version. Runtime rows cite `file`, `declaration`, and `source`, with the `version`,
 `status` and `eol` date when known. Absence of a date or age represents unknown evidence.

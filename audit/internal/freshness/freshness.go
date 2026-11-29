@@ -13,7 +13,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 )
 
-const overdueAge = 365
+const maintenanceAgeDays = 365
 
 // Evaluate enriches the full local inventory. The returned compact registry
 // evidence can be published with the bundle and reused on replacement runs.
@@ -104,19 +104,27 @@ func assess(pkg model.LockedPackage, result lookup, now time.Time) model.Package
 	if at, err := time.Parse(time.RFC3339Nano, published); err == nil {
 		days := int(now.Sub(at) / (24 * time.Hour))
 		row.ReleaseAgeDays = &days
+		row.StaleLockedVersion = days >= maintenanceAgeDays
 	}
 	row.Deprecated = model.CleanDescription(installed.Deprecated)
-	var oldest time.Time
+	var oldest, lastPublished time.Time
 	unknownRange := false
 	for version, release := range releases {
+		if !model.IsVersion(version) {
+			continue
+		}
+		at, dateErr := time.Parse(time.RFC3339Nano, safePublished(release.Published, now))
+		if dateErr == nil && (at.After(lastPublished) || at.Equal(lastPublished) && version > row.LastPublishedVersion) {
+			lastPublished = at
+			row.LastPublished = at.Format(time.RFC3339Nano)
+			row.LastPublishedVersion = version
+		}
 		stable, _, _ := strings.Cut(version, "+")
-		if !model.IsVersion(version) || strings.Contains(stable, "-") || release.Deprecated != "" ||
+		if strings.Contains(stable, "-") || release.Deprecated != "" ||
 			model.CompareVersions(version, pkg.Version) <= 0 {
 			continue
 		}
-		publishedDate := safePublished(release.Published, now)
-		if at, err := time.Parse(time.RFC3339Nano, publishedDate); err == nil &&
-			(oldest.IsZero() || at.Before(oldest)) {
+		if dateErr == nil && (oldest.IsZero() || at.Before(oldest)) {
 			oldest = at
 		}
 		row.Latest = newest(row.Latest, version)
@@ -128,9 +136,10 @@ func assess(pkg model.LockedPackage, result lookup, now time.Time) model.Package
 			}
 		}
 	}
+	row.NoRecentRelease = !lastPublished.IsZero() && now.Sub(lastPublished) >= maintenanceAgeDays*24*time.Hour
 	if !oldest.IsZero() {
 		row.UpdateSince = oldest.Format(time.RFC3339Nano)
-		row.Overdue = now.Sub(oldest) >= overdueAge*24*time.Hour
+		row.Overdue = now.Sub(oldest) >= maintenanceAgeDays*24*time.Hour
 	}
 	if row.Latest != "" {
 		switch {

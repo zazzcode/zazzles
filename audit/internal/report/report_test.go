@@ -292,11 +292,13 @@ func TestMaintenanceShowsRecentUpdates(t *testing.T) {
 		AsOf: "2026-11-29",
 		Packages: []model.PackageHealth{{
 			Name: "example", Version: "1.0.0", Scope: "prod", Metadata: "fetched",
+			LastPublished: "2026-11-26T00:00:00Z", LastPublishedVersion: "3.0.0-beta.1",
 			Latest: "2.0.0", UpdateSince: "2026-11-01T00:00:00Z", UpdateStatus: "requires_range_change",
 		}},
 	}
 	doc := htmlOutput(t, f)
 	if !strings.Contains(doc, `Available since <time datetime="2026-11-01T00:00:00Z" title="2026-11-01T00:00:00Z">2026-11-01</time>`) ||
+		!strings.Contains(doc, `Last published <time datetime="2026-11-26T00:00:00Z" title="2026-11-26T00:00:00Z">2026-11-26</time> · <code>3.0.0-beta.1</code>`) ||
 		strings.Contains(doc, `<strong class="maintenance-flag">Update overdue</strong>`) {
 		t.Fatal("expected recent update evidence without the overdue indicator")
 	}

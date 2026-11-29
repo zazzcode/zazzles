@@ -24,7 +24,7 @@ func TestRegistryFreshness(t *testing.T) {
 		"name":"example",
 		"time":{"created":"2019-01-01T00:00:00Z","1.0.0":"2020-01-01T00:00:00Z",
 			"1.2.0":"2025-11-29T00:00:00Z","2.0.0":"2026-11-20T00:00:00Z",
-			"3.0.0-next.1":"2020-01-01T00:00:00Z","2.1.0":"2020-01-01T00:00:00Z"},
+			"3.0.0-next.1":"2026-11-26T00:00:00Z","2.1.0":"2020-01-01T00:00:00Z"},
 		"versions":{"1.0.0":{"deprecated":"Use a supported release"},"1.2.0":{"deprecated":false},"2.0.0":{},"3.0.0-next.1":{},"2.1.0":{"deprecated":true}}
 	}`
 	var calls atomic.Int32
@@ -53,12 +53,13 @@ func TestRegistryFreshness(t *testing.T) {
 		t.Fatalf("expected one public lookup: %v, %d", err, calls.Load())
 	}
 	row := reports[0].Packages[0]
-	if !row.Overdue || row.Deprecated == "" || row.Latest != "2.0.0" || row.WithinRange != "1.2.0" ||
-		row.UpdateStatus != "within_range" || row.ReleaseAgeDays == nil || row.PublicationSource != "npm_registry" {
+	if !row.Overdue || !row.StaleLockedVersion || row.NoRecentRelease || row.Deprecated == "" || row.Latest != "2.0.0" || row.WithinRange != "1.2.0" ||
+		row.LastPublishedVersion != "3.0.0-next.1" || row.LastPublished != "2026-11-26T00:00:00Z" ||
+		row.Published != "2020-01-01T00:00:00Z" || row.UpdateStatus != "within_range" || row.ReleaseAgeDays == nil || row.PublicationSource != "npm_registry" {
 		t.Fatalf("unexpected package evidence: %+v", row)
 	}
 	if reports[0].Packages[1].Metadata != "unverified" || reports[0].Packages[2].Metadata != "unverified" ||
-		reports[0].Packages[2].ReleaseAgeDays != nil || reports[1].Packages[0].Overdue ||
+		reports[0].Packages[2].ReleaseAgeDays != nil || reports[0].Packages[2].LastPublished != "" || reports[1].Packages[0].Overdue || !reports[1].Packages[0].StaleLockedVersion ||
 		reports[1].Packages[0].UpdateStatus != "parent_review" {
 		t.Fatalf("incorrect private or transitive evidence: %+v, %+v", reports[0].Packages[1], reports[1].Packages[0])
 	}
@@ -74,9 +75,29 @@ func TestRegistryFreshness(t *testing.T) {
 		if calls.Load() != 1 || reports[0].Packages[0].PublicationSource != "pnpm_lockfile" {
 			t.Fatal("cache or offline mode made a request or lost the lockfile publication date")
 		}
-		if offline && reports[0].Packages[0].Latest != "" {
+		if offline && (reports[0].Packages[0].Latest != "" || reports[0].Packages[0].LastPublished != "") {
 			t.Fatal("offline output used remote release metadata")
 		}
+	}
+}
+
+func TestMaintenanceAgeWithoutStableUpgrade(t *testing.T) {
+	now := time.Date(2026, 11, 29, 0, 0, 0, 0, time.UTC)
+	pkg := model.LockedPackage{Name: "example", Version: "1.0.0"}
+	evidence := lookup{state: "fetched", record: metadata{Releases: map[string]release{
+		"1.0.0": {Published: "2025-11-29T00:00:00Z"},
+	}}}
+	row := assess(pkg, evidence, now)
+	if !row.StaleLockedVersion || !row.NoRecentRelease || row.Overdue || row.Latest != "" {
+		t.Fatalf("expected age and cadence flags without an upgrade: %+v", row)
+	}
+	row = assess(pkg, evidence, now.Add(-time.Second))
+	if row.StaleLockedVersion || row.NoRecentRelease {
+		t.Fatalf("flagged just before the 365-day threshold: %+v", row)
+	}
+	row = assess(pkg, lookup{state: "unverified"}, now)
+	if row.StaleLockedVersion || row.NoRecentRelease || row.LastPublished != "" {
+		t.Fatalf("flagged without publication evidence: %+v", row)
 	}
 }
 

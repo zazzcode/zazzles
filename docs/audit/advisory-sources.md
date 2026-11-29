@@ -39,7 +39,8 @@ release dates and deprecation markers. The request includes the name and ordinar
 metadata. It has no credentials and follows no redirects. Local packages and names with
 private or unverified registry provenance are skipped. In a pnpm lockfile, an integrity
 hash without a public tarball URL leaves its registry unverified. A pnpm entry with a recorded
-publication date can supply the installed release date locally.
+publication date can supply the installed release date locally. To retain registry evidence when
+generating pnpm lockfiles, enable [`lockfileIncludeTarballUrl`](https://pnpm.io/settings#lockfileincludetarballurl).
 
 The run's `package-metadata.json` caches compact release facts for reuse with `--replace`.
 The same `--max-age` setting controls reuse. `--offline` disables the metadata requests.

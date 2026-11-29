@@ -368,8 +368,10 @@ without advisories. Results show installed release age, publisher deprecation, t
 non-deprecated stable update, the date a newer release first became available, and whether a
 direct dependency can update within its declared range. Show transitive upgrades as needing
 parent review. A stable update is overdue when it was first available at least 365 days before
-the recorded evaluation date. Age alone is informational. Report missing publication data as
-unknown. Deprecation comes from the exact installed version's registry metadata.
+the recorded evaluation date. Flag a locked release at least 365 days old, including when it
+has no stable update. Separately record the latest dated npm release and its version, including
+prereleases, and flag a known absence of releases within the same 365-day window. This flag
+measures publishing cadence. Report missing publication data as unknown. Deprecation comes from the exact installed version's registry metadata.
 
 Prefer pnpm's saved publication timestamp when present. Use canonical public tarball provenance from the lockfile and verified current registry
 configuration for network eligibility. An integrity hash alone leaves the registry
@@ -377,7 +379,8 @@ indeterminate. Use one full metadata request per distinct eligible package name,
 requests and a bounded response and timeout. Persist compact metadata under
 `package-metadata.json` and reuse it for `--max-age` on replacement runs. Preserve the evaluated
 findings in the digested raw replay snapshot. HTML shows a project-level summary and a sortable
-release-age table. Advisory enrichment, remediation ranking and `--fail-on` remain independent.
+release-age table. Show why rows with unverified registry provenance skipped npm metadata.
+Advisory enrichment, remediation ranking and `--fail-on` remain independent.
 
 Evaluate the project's `engines.node` minimum and literal Node runtime settings in version files,
 Dockerfiles, and GitHub Actions using a pinned official Node.js release schedule. Flag a missing
@@ -501,8 +504,8 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
 ---
 
 - **AC16 — Package freshness.** Stubbed npm and pnpm cases check inventory coverage, date and
-  deprecation evidence, stable updates, direct ranges, the 365-day boundary and unknown
-  values. The public registry receives at most one request per eligible name across projects.
+  deprecation evidence, stable updates, direct ranges, the 365-day boundaries for old locked
+  versions, overdue updates and last package publication, prerelease activity, and unknown values. The public registry receives at most one request per eligible name across projects.
   Offline, raw replay, cached and unverified-registry cases make no registry calls.
 - **AC17 — Runtime lifecycle and display.** A pinned Node.js schedule detects missing engines,
   EOL minima, and literal EOL runtime settings. Report shows maintenance findings beside
@@ -838,3 +841,16 @@ and runtime EOL. The explicit npm lookup has its own host and data boundary.
 
 **Verification Impact.** Add offline and stubbed registry tests, then verify three live sample
 reports and the saved JSON before updating the draft.
+
+### 2026-11-29 — Highlight old versions and slow release cadence
+
+**Source.** Deliverable Owner requested a one-year maintenance threshold.
+
+**Changed Sections.** D-12 and AC16.
+
+**Summary.** Flag locked versions and packages with no recent npm release at 365 days.
+Report the most recent package publication separately from the locked version's date and
+the latest stable upgrade. Explain skipped public registry metadata in HTML.
+
+**Verification Impact.** Cover prerelease activity, the age boundary, and unknown provenance
+with stubbed metadata. Inspect the pnpm sample against public npm release dates.

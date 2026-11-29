@@ -10,20 +10,24 @@ type Maintenance struct {
 
 // PackageHealth describes one distinct locked dependency version.
 type PackageHealth struct {
-	Name              string `json:"name"`
-	Version           string `json:"version"`
-	Scope             string `json:"scope"`
-	Direct            bool   `json:"direct"`
-	Metadata          string `json:"metadata"`
-	Published         string `json:"published,omitempty"`
-	PublicationSource string `json:"publication_source,omitempty"`
-	ReleaseAgeDays    *int   `json:"release_age_days,omitempty"`
-	Latest            string `json:"latest,omitempty"`
-	UpdateSince       string `json:"update_since,omitempty"`
-	WithinRange       string `json:"within_range,omitempty"`
-	UpdateStatus      string `json:"update_status,omitempty"`
-	Overdue           bool   `json:"overdue,omitempty"`
-	Deprecated        string `json:"deprecated,omitempty"`
+	Name                 string `json:"name"`
+	Version              string `json:"version"`
+	Scope                string `json:"scope"`
+	Direct               bool   `json:"direct"`
+	Metadata             string `json:"metadata"`
+	Published            string `json:"published,omitempty"`
+	PublicationSource    string `json:"publication_source,omitempty"`
+	ReleaseAgeDays       *int   `json:"release_age_days,omitempty"`
+	StaleLockedVersion   bool   `json:"stale_locked_version,omitempty"`
+	NoRecentRelease      bool   `json:"no_recent_release,omitempty"`
+	LastPublished        string `json:"last_published,omitempty"`
+	LastPublishedVersion string `json:"last_published_version,omitempty"`
+	Latest               string `json:"latest,omitempty"`
+	UpdateSince          string `json:"update_since,omitempty"`
+	WithinRange          string `json:"within_range,omitempty"`
+	UpdateStatus         string `json:"update_status,omitempty"`
+	Overdue              bool   `json:"overdue,omitempty"`
+	Deprecated           string `json:"deprecated,omitempty"`
 }
 
 // RuntimeHealth identifies an observed Node.js declaration and its status.

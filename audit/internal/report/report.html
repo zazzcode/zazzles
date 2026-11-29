@@ -32,7 +32,7 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .maintenance-note{display:block;color:var(--muted);font-size:12px;margin-top:3px}
 .maintenance-disclosure{margin-top:14px}
 .maintenance-disclosure>summary{width:fit-content;color:var(--green);font-weight:650;padding:6px 0}
-.maintenance-flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:650}
+.maintenance-flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:650;white-space:normal}
 .maintenance-evidence p{margin:4px 0 0}
 .maintenance-evidence p:first-child{margin-top:0}
 
@@ -199,8 +199,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <section class="dependency-group">
 <h3 class="dependency-heading">Runtime and dependency maintenance</h3>
 {{$totals := maintenanceTotals .}}
-<p>As of {{.AsOf}} · {{len .Packages}} locked package versions · {{$totals.Overdue}} overdue · {{$totals.Deprecated}} deprecated · {{$totals.Unknown}} unknown release ages</p>
+<p>As of {{.AsOf}} · {{len .Packages}} locked package versions · {{$totals.Stale}} locked releases at least 365 days old · {{$totals.Inactive}} with no npm release in 365 days · {{$totals.Overdue}} updates overdue · {{$totals.Deprecated}} deprecated · {{$totals.Unknown}} unknown release ages</p>
 {{if .Notice}}<p>{{.Notice}}</p>{{end}}
+{{if $totals.Unverified}}<p>Public npm metadata skipped for {{$totals.Unverified}} locked versions because the registry could not be verified. This is common with pnpm lockfiles that record integrity hashes without tarball URLs.</p>{{end}}
 {{if .Runtime}}<div class="scroll maintenance-scroll"><table class="maintenance-table runtime-table">
 <colgroup><col style="width:33%"><col style="width:20%"><col style="width:19%"><col></colgroup>
 <thead><tr><th scope="col">Node.js evidence</th><th scope="col">Declaration</th><th scope="col">Version checked</th><th scope="col">Lifecycle</th></tr></thead>
@@ -210,15 +211,17 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </table></div>{{end}}
 {{if .Packages}}<details class="maintenance-disclosure"><summary>Locked package versions and updates</summary>
 <div class="scroll maintenance-scroll"><table class="maintenance-table" data-maintenance>
-<colgroup><col style="width:25%"><col style="width:8%"><col style="width:12%"><col style="width:13%"><col style="width:17%"><col></colgroup>
-<thead><tr><th scope="col">Package</th><th scope="col">Scope</th><th scope="col">Published</th><th scope="col"><button data-release-age disabled>Release age <span>↕</span></button></th><th scope="col">Available update</th><th scope="col">Maintenance evidence</th></tr></thead>
+<colgroup><col style="width:23%"><col style="width:8%"><col style="width:16%"><col style="width:13%"><col style="width:16%"><col></colgroup>
+<thead><tr><th scope="col">Package</th><th scope="col">Scope</th><th scope="col">Locked publish date</th><th scope="col"><button data-release-age disabled>Release age <span>↕</span></button></th><th scope="col">Available update</th><th scope="col">Maintenance evidence</th></tr></thead>
 <tbody>{{range .Packages}}<tr data-age="{{with .ReleaseAgeDays}}{{.}}{{end}}">
 <td><code class="package-name">{{.Name}}</code><span class="maintenance-note"><code>{{.Version}}</code>{{if .Direct}} · Direct{{end}}</span></td>
 <td class="compact-data">{{.Scope}}</td>
 <td class="compact-data">{{if .Published}}<time datetime="{{.Published}}" title="{{.Published}}">{{maintenanceDate .Published}}</time>{{else}}Unknown{{end}}</td>
-<td class="compact-data">{{with .ReleaseAgeDays}}{{.}} days{{else}}Unknown{{end}}</td>
+<td class="compact-data">{{with .ReleaseAgeDays}}{{.}} days{{else}}Unknown{{end}}{{if .StaleLockedVersion}}<div><strong class="maintenance-flag">Old locked release</strong></div>{{end}}</td>
 <td>{{if .Latest}}<code>{{.Latest}}</code><span class="maintenance-note">{{maintenanceLabel .UpdateStatus}}{{if .WithinRange}} · <code>{{.WithinRange}}</code>{{end}}</span>{{else}}—{{end}}</td>
 <td class="maintenance-evidence">{{if .Overdue}}<strong class="maintenance-flag">Update overdue</strong>{{end}}
+{{if .NoRecentRelease}}<strong class="maintenance-flag">No release in 365 days</strong>{{end}}
+{{if .LastPublished}}<span class="maintenance-note">Last published <time datetime="{{.LastPublished}}" title="{{.LastPublished}}">{{maintenanceDate .LastPublished}}</time> · <code>{{.LastPublishedVersion}}</code></span>{{end}}
 {{if .UpdateSince}}<span class="maintenance-note">Available since <time datetime="{{.UpdateSince}}" title="{{.UpdateSince}}">{{maintenanceDate .UpdateSince}}</time></span>{{end}}
 {{if .Deprecated}}<p><strong class="maintenance-flag">Deprecated</strong> {{.Deprecated}}</p>{{end}}
 {{if ne .Metadata "fetched"}}<span class="maintenance-note">{{maintenanceLabel .Metadata}}</span>{{end}}</td></tr>{{end}}</tbody>

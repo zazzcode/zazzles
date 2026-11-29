@@ -353,7 +353,10 @@ The advisory result covers the dependencies and tool data available to that run.
 ### What audit does
 
 With `--package-freshness`, Audit reads the exact locked npm and pnpm package versions and shows
-publisher deprecation, release age and stable updates. An update is overdue when a newer stable,
+publisher deprecation, release age and stable updates. Audit flags a locked version at least
+365 days old even when no newer stable version is available. It separately flags a package with
+no known npm release in 365 days, counting prereleases as activity. This measures publishing
+cadence. Maintainers may still support a package between releases. An update is overdue when a newer stable,
 non-deprecated release has been available for at least 365 days. Audit evaluates declared
 ranges for direct dependencies and marks transitive updates for parent-constraint review.
 It checks Node.js minima and local runtime declarations against a pinned official release

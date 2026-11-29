@@ -32,6 +32,13 @@ func countMaintenance(m *model.Maintenance) maintenanceTotals {
 	return totals
 }
 
+func maintenanceDate(timestamp string) string {
+	if at, err := time.Parse(time.RFC3339Nano, timestamp); err == nil {
+		return at.UTC().Format(time.DateOnly)
+	}
+	return timestamp
+}
+
 func maintenanceLabel(status string) string {
 	switch status {
 	case "eol":

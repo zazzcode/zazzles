@@ -40,6 +40,7 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"groups":            scopeGroups,
 	"referenceView":     referenceView,
 	"maintenanceTotals": countMaintenance,
+	"maintenanceDate":   maintenanceDate,
 	"maintenanceLabel":  maintenanceLabel,
 	"projectCounts":     projectCounts,
 }).Parse(htmlSource))

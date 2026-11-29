@@ -296,8 +296,8 @@ func TestMaintenanceShowsRecentUpdates(t *testing.T) {
 		}},
 	}
 	doc := htmlOutput(t, f)
-	if !strings.Contains(doc, "Available since <time>2026-11-01T00:00:00Z</time>") ||
-		strings.Contains(doc, "<strong>Update overdue</strong>") {
+	if !strings.Contains(doc, `Available since <time datetime="2026-11-01T00:00:00Z" title="2026-11-01T00:00:00Z">2026-11-01</time>`) ||
+		strings.Contains(doc, `<strong class="maintenance-flag">Update overdue</strong>`) {
 		t.Fatal("expected recent update evidence without the overdue indicator")
 	}
 }

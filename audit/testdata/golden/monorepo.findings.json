@@ -297,7 +297,7 @@
         "version": ""
       },
       "status": "failed",
-      "reason": "requirements.txt: pip-audit was not found on a trusted absolute PATH; brew install pip-audit or pipx install pip-audit; see docs/audit/install-tools.md",
+      "reason": "requirements.txt: requirements not pinned; use pip-compile or uv pip compile (requirements.txt line 1)",
       "inputs": [],
       "counts": {
         "critical": 0,
@@ -314,13 +314,8 @@
         {
           "source": "requirements.txt",
           "scope": "prod",
-          "status": "failed",
-          "reason": "pip-audit was not found on a trusted absolute PATH; brew install pip-audit or pipx install pip-audit; see docs/audit/install-tools.md",
-          "snapshot": {
-            "path": "raw/projects/3/python/1/input",
-            "sha256": "7bb1058b98b6f0c0e8b11afa38862bcdd7291084a35cd0684a3dfc095aa17dbe",
-            "scope": "source"
-          }
+          "status": "unpinned",
+          "reason": "requirements not pinned; use pip-compile or uv pip compile (requirements.txt line 1)"
         }
       ]
     },

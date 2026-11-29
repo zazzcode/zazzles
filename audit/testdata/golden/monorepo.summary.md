@@ -27,7 +27,7 @@ Advisory detail was not fetched (offline).
 
 ## Project status
 
-- services&#47;ml · python · failed · requirements.txt&#58; pip-audit was not found on a trusted absolute PATH&#59; brew install pip-audit or pipx install pip-audit&#59; see docs&#47;audit&#47;install-tools.md
+- services&#47;ml · python · failed · requirements.txt&#58; requirements not pinned&#59; use pip-compile or uv pip compile &#40;requirements.txt line 1&#41;
 
 - tools&#47;gen · go · unsupported · unsupported ecosystem&#58; go
 

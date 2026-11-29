@@ -188,7 +188,7 @@ func TestEnrichedCVEDetails(t *testing.T) {
 	f := model.Findings{Scope: "all", AdvisoryDetails: "enabled", Projects: []model.Project{
 		{Status: "audited", Ecosystem: "npm", Libraries: []model.Library{
 			{Name: "sample", Scope: "prod", Rank: 1, Advisories: []model.Advisory{
-				{IDs: []string{first}, Severity: "low", Source: "tool",
+				{IDs: []string{first}, Severity: "low", Source: "tool", URL: model.NVDURL(first),
 					Ordering: &model.Ordering{Band: "high"},
 					Enrichment: &model.Enrichment{
 						CVEStatus: []model.CVESources{{CVE: first, NVD: "fetched"}, {CVE: second, NVD: "skipped"}},

@@ -138,3 +138,24 @@ func knownCVE(ids []string) []string {
 	}
 	return cves
 }
+
+func toolAdvisoryURL(a model.Advisory) string {
+	url := model.AdvisoryURL(a.URL)
+	if url == "" {
+		return ""
+	}
+	if a.Enrichment != nil {
+		for _, cve := range a.Enrichment.CVEStatus {
+			if url == model.NVDURL(cve.CVE) {
+				return ""
+			}
+		}
+		return url
+	}
+	for _, id := range a.IDs {
+		if url == model.NVDURL(id) {
+			return ""
+		}
+	}
+	return url
+}

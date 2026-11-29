@@ -28,6 +28,7 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"table":             tableView,
 	"scoreTerms":        scoreTerms,
 	"cweURL":            cweURL,
+	"toolURL":           toolAdvisoryURL,
 	"knownCVE":          knownCVE,
 	"nvdURL":            model.NVDURL,
 	"percent":           percent,

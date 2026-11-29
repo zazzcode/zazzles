@@ -104,7 +104,8 @@ not.
   lowest version that clears them all. Advisories with no exact fix are listed in
   `fix.unresolved`. The change is `patch`, `minor` or `major`; a minor change below 1.0 is `major`.
 - **Advisory enrichment** (specification 02) adds an `enrichment` object per advisory with each
-  source's answer and status, never merged into the tool's fields, an ordering score by CVSS with
+  source's answer and status, source-attributed mechanism text, named affected symbols when
+  supported by the advisory, direct NVD detail links for known CVEs, an ordering score by CVSS with
   its source, and each library's `rank`, critical and high first.
 
 ## Run folder
@@ -148,8 +149,9 @@ evidence. Unknown or apparently unused code MUST NOT dismiss a known vulnerable 
 dependency. A model may help interpret or prioritize, but advisory data and resolved versions
 establish the match; a model's opinion MUST NOT override an advisory or claim a version is fixed.
 
-`audit` records only the advisory's own list of vulnerable functions when OSV gives one
-(`enrichment.osv.affected_symbols`, specification 02) and MUST NOT analyze the target's code. How
+`audit` retains functions explicitly named by OSV or NVD with package applicability and source
+provenance, as specified by [02 D-10](../specifications/audit/02-enrichment.md#d-10--show-the-advisorys-mechanism-affected-functions-and-nvd-link).
+Source-code inspection and call correlation belong to the downstream analysis. How
 the app's use of a package is found, and remediation that replaces a dependency with built-in
 features or in-app code, belong to the Zazzles Agent specifications.
 

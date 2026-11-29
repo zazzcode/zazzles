@@ -34,7 +34,8 @@ The first two rows describe the current release. The remaining rows describe lat
 | PHP | Composer audit | Packagist advisories from GitHub and FriendsOfPHP |
 | Yarn and Bun | OSV-Scanner | OSV detection |
 
-A later OSV API step enriches advisory evidence from every tool.
+A later advisory enrichment step uses OSV and NVD to add source-described mechanisms, named
+affected functions when the evidence supplies them, and a link to the NVD page for each known CVE.
 [Advisory sources and OSV](rules.md#where-findings-come-from)
 
 ## What leaves the machine

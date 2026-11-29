@@ -208,6 +208,7 @@ Every code change lives under `audit/`. Implementation documentation changes are
 | `.zazz/project/implementation-plan.md` | Modified | Order 2 state |
 | `.zazz/specifications/spec-index.md`, `.zazz/specifications/audit/README.md` | Modified | State of this specification |
 | `.zazz/specifications/audit/01-node.md` | Modified | This specification's state and §13 change log |
+| `.zazz/specifications/audit/02-enrichment.md` | Modified | Owner-approved review of the next layer's mechanism, affected-function and NVD-link contract |
 
 ### Out Of Scope
 
@@ -1670,3 +1671,13 @@ creation and running the audit.
 available for optional smoke checks.
 
 **Verification Impact.** AC12 retains the pinned Goof and Next.js revisions and runs on copies.
+
+
+### 2026-11-29 — Include the enrichment contract review in this PR
+
+**Source.** Deliverable Owner steering.
+
+**Changed Sections.** §3 In Scope.
+
+**Summary.** This PR includes the 02 specification review and aligned design documentation.
+The 02 branch owns the enrichment implementation and its verification.

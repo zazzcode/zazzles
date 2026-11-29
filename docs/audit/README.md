@@ -16,8 +16,9 @@ to see projects, dependency scopes, affected versions, advisory evidence, and av
 ```
 
 Open `audit-results/report.html`. Start with the repository overview, then click a finding row
-or activate its advisory summary with the keyboard to expand its details. Each production or
-development and test table starts with its highest-severity findings. The default `--scope all`
+or activate its advisory control with the keyboard to open advisories and dependency paths
+across the full table width. Each production or development and test table starts with its
+highest-severity findings. The default `--scope all`
 includes both sections. An advisory affecting both scopes counts once in each scope and once in
 the project total. Use `--scope prod` for production only or `--scope dev` for development
 only. In a mixed-language repository, `--ecosystems npm,pnpm` marks other projects as excluded.
@@ -37,9 +38,10 @@ the files with `--npm-all`, `--npm-prod`, `--pnpm-all` or `--pnpm-prod`. Prefix 
 
 ## Advisory enrichment
 
-Normal runs and external-file ingest look up advisories from OSV, NVD, KEV, and EPSS. Reports group
-findings by CVSS severity, with critical and high expanded first. See the
-[advisory sources](advisory-sources.md) for what is sent and how the saved responses are reused.
+Normal runs and external-file ingest look up advisories from OSV, NVD, KEV, and EPSS. Each
+dependency scope has one sortable table, ordered by CVSS severity with critical and high findings
+first. See [Advisory sources](advisory-sources.md) for what is sent and how saved responses are
+reused.
 
 ```bash
 ./bin/audit enrich --out ./audit-results

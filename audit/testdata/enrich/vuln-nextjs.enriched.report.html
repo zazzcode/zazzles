@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-CNWgVK1UzJLsYVPJhct95vGh9igaFyl2bFCsMAzj57c='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-JC33bP4SYbXh/TRw8JB3BUXJIAnRUECpgXcS&#43;fghHks='; base-uri 'none'; form-action 'none'">
 <title>audit · Dependency report</title>
 <style>
 :root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
@@ -21,8 +21,21 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .dependency-heading{margin:0;scroll-margin-top:16px;padding:10px 12px;border-left:4px solid var(--green);border-radius:4px;background:#eaf4f0}
 .dependency-group.dev .dependency-heading{border-left-color:#546798;background:#edf0f7}
 .dependency-table{min-width:56rem}
-.dependency-table.row-toggle tbody tr{cursor:pointer}
-@media(hover:hover){.dependency-table.row-toggle tbody tr:hover{background:#f3f8f6}}
+.dependency-scroll{container-type:inline-size}
+.dependency-table.row-toggle .library-row{cursor:pointer}
+@media(hover:hover){.dependency-table.row-toggle .library-row:hover{background:#f3f8f6}}
+.row-toggle .detail-row:has(details:not([open])){display:none}
+.row-toggle .library-details>summary{display:none}
+.detail-row>td{padding:0;background:#f5f9f8}
+.library-details{position:sticky;left:0;max-width:100cqw;padding:14px 22px 20px}
+.library-details h4{margin:0 0 8px;font-size:16px}
+.library-details ul{padding-inline-start:22px}
+.library-details .advisory-list{margin:0;padding:0;list-style:none}
+.advisory-list>li+li{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.library-details .dependency-paths{margin-top:20px}
+.details-toggle{color:var(--green);font-weight:600}
+.details-toggle::before{content:"▸";display:inline-block;margin-inline-end:.4em}
+.details-toggle[aria-expanded=true]::before{content:"▾"}
 .dependency-table .library-column{width:24%;min-width:13rem}
 .dependency-table .version-column{width:8rem}
 .dependency-table .scope-column{width:5.5rem}
@@ -42,7 +55,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <h1>Dependency audit</h1>
 <p class="sub"><strong>vuln-nextjs</strong> · <time>2026-11-29T12:00:00Z</time> · Scope: all</p>
 <p class="sub">Audit dev · pnpm 11.25.0</p>
-<p>Findings are grouped by severity and ordered by CVSS, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>
+<p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>
 </header>
 <section class="scope"><h2>Repository overview</h2><p>Layout: workspace · Ecosystems: pnpm</p>
 <div class="scroll"><table><thead><tr><th>Directory</th><th>Project</th><th>Language</th><th>Tool</th><th>Status</th><th>Advisories by severity</th><th>Fixes</th></tr></thead>
@@ -64,9 +77,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="sub">Advisories by severity · 7 critical · 28 high · 29 moderate · 3 low · 0 info · 0 unknown</p>
 
 
-<details class="severity-group" open><summary id="dependencies-0-prod-critical">Critical · 4</summary>
-
-<div class="scroll"><table class="dependency-table" data-sortable aria-labelledby="dependencies-0-prod-critical">
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable aria-labelledby="dependencies-0-prod">
 <thead><tr>
 <th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
 <th class="version-column" scope="col">Version</th>
@@ -75,13 +86,16 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <th class="fix-column" scope="col">Fix</th><th scope="col">Advisories and paths</th>
 </tr></thead>
 <tbody>
-<tr data-name="next" data-severity="-1" data-rank="1">
+<tr class="library-row" data-name="next" data-severity="-1" data-rank="1">
 <td class="library-column"><code>next</code><span class="dependency-kind">Direct</span></td>
 <td class="version-column">15.0.4</td>
 <td class="scope-column">prod</td><td class="severity-column">critical</td>
 <td>next 15.5.29 · minor</td>
-<td><details><summary>42 advisories · 1 paths</summary>
-<ul><li><strong>critical</strong> · Next.js is vulnerable to RCE in React flight protocol · <a href="https://github.com/advisories/GHSA-9qr9-h5gf-34mp">GHSA-9qr9-h5gf-34mp, npm-advisory:1111372</a> · Affected: &gt;=14.3.0-canary.77 &lt;15.0.5 · Patched: &gt;=15.0.7
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-0" hidden>42 advisories · 1 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-0"><summary>42 advisories · 1 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li><strong>critical</strong> · Next.js is vulnerable to RCE in React flight protocol · <a href="https://github.com/advisories/GHSA-9qr9-h5gf-34mp">GHSA-9qr9-h5gf-34mp, npm-advisory:1111372</a> · Affected: &gt;=14.3.0-canary.77 &lt;15.0.5 · Patched: &gt;=15.0.7
 <div class="advisory-detail">
 <p>Ordering: critical · 10 · osv cvss 3.1</p>
 <p>pnpm severity: critical</p>
@@ -864,16 +878,20 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p>EPSS CVE-2026-44582 · 0.17% probability · 3.81% percentile · 2026-11-29</p>
 
 </div></li></ul>
-<ul><li><code>targets/react2shell · next</code></li></ul>
+<section class="dependency-paths"><h4>Dependency paths</h4>
+<ul><li><code>targets/react2shell · next</code></li></ul></section>
 
-</details></td></tr>
-<tr data-name="next" data-severity="-2" data-rank="2">
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-name="next" data-severity="-2" data-rank="2">
 <td class="library-column"><code>next</code><span class="dependency-kind">Direct</span></td>
 <td class="version-column">13.4.19</td>
 <td class="scope-column">prod</td><td class="severity-column">critical</td>
 <td>next 15.5.29 · major</td>
-<td><details><summary>39 advisories · 1 paths</summary>
-<ul><li><strong>critical</strong> · Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used · <a href="https://github.com/advisories/GHSA-2464-fhr4-w9xw">GHSA-2464-fhr4-w9xw, npm-advisory:1242817</a> · Affected: &gt;=10.0.0 &lt;=15.5.27 · Patched: &gt;=15.5.28
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-1" hidden>39 advisories · 1 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-1"><summary>39 advisories · 1 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li><strong>critical</strong> · Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used · <a href="https://github.com/advisories/GHSA-2464-fhr4-w9xw">GHSA-2464-fhr4-w9xw, npm-advisory:1242817</a> · Affected: &gt;=10.0.0 &lt;=15.5.27 · Patched: &gt;=15.5.28
 <div class="advisory-detail">
 <p>Ordering: critical · 9.5 · osv cvss 4.0</p>
 <p>pnpm severity: critical</p>
@@ -1601,16 +1619,20 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p>EPSS CVE-2026-44582 · 0.17% probability · 3.81% percentile · 2026-11-29</p>
 
 </div></li></ul>
-<ul><li><code>. · next</code></li></ul>
+<section class="dependency-paths"><h4>Dependency paths</h4>
+<ul><li><code>. · next</code></li></ul></section>
 
-</details></td></tr>
-<tr data-name="postcss" data-severity="-3" data-rank="3">
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-name="postcss" data-severity="-3" data-rank="3">
 <td class="library-column"><code>postcss</code><span class="dependency-kind">Transitive</span></td>
 <td class="version-column">8.4.14</td>
 <td class="scope-column">prod</td><td class="severity-column">critical</td>
 <td>postcss 8.5.23 · minor</td>
-<td><details><summary>5 advisories · 1 paths</summary>
-<ul><li><strong>high</strong> · PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments · <a href="https://github.com/advisories/GHSA-6g55-p6wh-862q">GHSA-6g55-p6wh-862q, npm-advisory:1124252</a> · Affected: &lt;=8.5.11 · Patched: &gt;=8.5.12
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-2" hidden>5 advisories · 1 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-2"><summary>5 advisories · 1 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li><strong>high</strong> · PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments · <a href="https://github.com/advisories/GHSA-6g55-p6wh-862q">GHSA-6g55-p6wh-862q, npm-advisory:1124252</a> · Affected: &lt;=8.5.11 · Patched: &gt;=8.5.12
 <div class="advisory-detail">
 <p>Ordering: critical · 9.1 · nvd cvss 3.1</p>
 <p>pnpm severity: high</p>
@@ -1706,16 +1728,20 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p>EPSS CVE-2026-69153 · 0.45% probability · 31.13% percentile · 2026-11-29</p>
 
 </div></li></ul>
-<ul><li><code>. · next &gt; postcss</code></li></ul>
+<section class="dependency-paths"><h4>Dependency paths</h4>
+<ul><li><code>. · next &gt; postcss</code></li></ul></section>
 
-</details></td></tr>
-<tr data-name="postcss" data-severity="-4" data-rank="4">
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-name="postcss" data-severity="-4" data-rank="4">
 <td class="library-column"><code>postcss</code><span class="dependency-kind">Transitive</span></td>
 <td class="version-column">8.4.31</td>
 <td class="scope-column">prod</td><td class="severity-column">critical</td>
 <td>postcss 8.5.23 · minor</td>
-<td><details><summary>4 advisories · 1 paths</summary>
-<ul><li><strong>high</strong> · PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments · <a href="https://github.com/advisories/GHSA-6g55-p6wh-862q">GHSA-6g55-p6wh-862q, npm-advisory:1124252</a> · Affected: &lt;=8.5.11 · Patched: &gt;=8.5.12
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-3" hidden>4 advisories · 1 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-3"><summary>4 advisories · 1 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li><strong>high</strong> · PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments · <a href="https://github.com/advisories/GHSA-6g55-p6wh-862q">GHSA-6g55-p6wh-862q, npm-advisory:1124252</a> · Affected: &lt;=8.5.11 · Patched: &gt;=8.5.12
 <div class="advisory-detail">
 <p>Ordering: critical · 9.1 · nvd cvss 3.1</p>
 <p>pnpm severity: high</p>
@@ -1792,28 +1818,20 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p>EPSS CVE-2026-69153 · 0.45% probability · 31.13% percentile · 2026-11-29</p>
 
 </div></li></ul>
-<ul><li><code>targets/react2shell · next &gt; postcss</code></li></ul>
+<section class="dependency-paths"><h4>Dependency paths</h4>
+<ul><li><code>targets/react2shell · next &gt; postcss</code></li></ul></section>
 
-</details></td></tr></tbody></table></div>
- </details>
-<details class="severity-group" open><summary id="dependencies-0-prod-high">High · 2</summary>
-
-<div class="scroll"><table class="dependency-table" data-sortable aria-labelledby="dependencies-0-prod-high">
-<thead><tr>
-<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
-<th class="version-column" scope="col">Version</th>
-<th class="scope-column" scope="col">Scope</th>
-<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
-<th class="fix-column" scope="col">Fix</th><th scope="col">Advisories and paths</th>
-</tr></thead>
-<tbody>
-<tr data-name="sharp" data-severity="-5" data-rank="5">
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-name="sharp" data-severity="-5" data-rank="5">
 <td class="library-column"><code>sharp</code><span class="dependency-kind">Transitive</span></td>
 <td class="version-column">0.33.5</td>
 <td class="scope-column">prod</td><td class="severity-column">high</td>
 <td>sharp 0.35.5 · major</td>
-<td><details><summary>3 advisories · 1 paths</summary>
-<ul><li><strong>high</strong> · sharp: Vulnerabilities in libheif: GHSA-g89c-p67h-r497 and GHSA-2jg2-4ch7-h545 · <a href="https://github.com/advisories/GHSA-rgj7-g3m4-5g8c">GHSA-rgj7-g3m4-5g8c, npm-advisory:1193725</a> · Affected: &lt;0.35.4 · Patched: &gt;=0.35.4
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-4" hidden>3 advisories · 1 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-4"><summary>3 advisories · 1 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li><strong>high</strong> · sharp: Vulnerabilities in libheif: GHSA-g89c-p67h-r497 and GHSA-2jg2-4ch7-h545 · <a href="https://github.com/advisories/GHSA-rgj7-g3m4-5g8c">GHSA-rgj7-g3m4-5g8c, npm-advisory:1193725</a> · Affected: &lt;0.35.4 · Patched: &gt;=0.35.4
 <div class="advisory-detail">
 <p>Ordering: high · 8.9 · nvd cvss 4.0</p>
 <p>pnpm severity: high</p>
@@ -1871,16 +1889,20 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p>EPSS CVE-2026-114113 · 0.15% probability · 2.28% percentile · 2026-11-29</p>
 
 </div></li></ul>
-<ul><li><code>targets/react2shell · next &gt; sharp</code></li></ul>
+<section class="dependency-paths"><h4>Dependency paths</h4>
+<ul><li><code>targets/react2shell · next &gt; sharp</code></li></ul></section>
 
-</details></td></tr>
-<tr data-name="zod" data-severity="-6" data-rank="6">
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-name="zod" data-severity="-6" data-rank="6">
 <td class="library-column"><code>zod</code><span class="dependency-kind">Transitive</span></td>
 <td class="version-column">3.21.4</td>
 <td class="scope-column">prod</td><td class="severity-column">high</td>
 <td>zod 4.6.6 · major</td>
-<td><details><summary>2 advisories · 1 paths</summary>
-<ul><li><strong>moderate</strong> · Zod denial of service vulnerability · <a href="https://github.com/advisories/GHSA-m95q-7qp3-xv42">GHSA-m95q-7qp3-xv42, npm-advisory:1099462</a> · Affected: &lt;=3.22.2 · Patched: &gt;=3.22.3
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-5" hidden>2 advisories · 1 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-5"><summary>2 advisories · 1 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li><strong>moderate</strong> · Zod denial of service vulnerability · <a href="https://github.com/advisories/GHSA-m95q-7qp3-xv42">GHSA-m95q-7qp3-xv42, npm-advisory:1099462</a> · Affected: &lt;=3.22.2 · Patched: &gt;=3.22.3
 <div class="advisory-detail">
 <p>Ordering: high · 7.5 · nvd cvss 3.1</p>
 <p>pnpm severity: moderate</p>
@@ -1919,10 +1941,11 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 
 
 </div></li></ul>
-<ul><li><code>. · next &gt; zod</code></li></ul>
+<section class="dependency-paths"><h4>Dependency paths</h4>
+<ul><li><code>. · next &gt; zod</code></li></ul></section>
 
 </details></td></tr></tbody></table></div>
- </details>
+
 
 </section>
 <section class="dependency-group dev" aria-labelledby="dependencies-0-dev">
@@ -1931,9 +1954,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="sub">Advisories by severity · 0 critical · 3 high · 1 moderate · 0 low · 0 info · 0 unknown</p>
 
 
-<details class="severity-group" open><summary id="dependencies-0-dev-high">High · 1</summary>
-
-<div class="scroll"><table class="dependency-table" data-sortable aria-labelledby="dependencies-0-dev-high">
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable aria-labelledby="dependencies-0-dev">
 <thead><tr>
 <th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
 <th class="version-column" scope="col">Version</th>
@@ -1942,13 +1963,16 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <th class="fix-column" scope="col">Fix</th><th scope="col">Advisories and paths</th>
 </tr></thead>
 <tbody>
-<tr data-name="minimatch" data-severity="-7" data-rank="7">
+<tr class="library-row" data-name="minimatch" data-severity="-7" data-rank="7">
 <td class="library-column"><code>minimatch</code><span class="dependency-kind">Transitive</span></td>
 <td class="version-column">9.0.3</td>
 <td class="scope-column">dev</td><td class="severity-column">high</td>
 <td>minimatch 11.0.1 · major</td>
-<td><details><summary>4 advisories · 5 paths</summary>
-<ul><li><strong>high</strong> · minimatch has ReDoS: matchOne() combinatorial backtracking via multiple non-adjacent GLOBSTAR segments · <a href="https://github.com/advisories/GHSA-7r86-cg39-jmmj">GHSA-7r86-cg39-jmmj, npm-advisory:1113544</a> · Affected: &gt;=9.0.0 &lt;9.0.7 · Patched: &gt;=9.0.7
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-0" hidden>4 advisories · 5 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-0"><summary>4 advisories · 5 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li><strong>high</strong> · minimatch has ReDoS: matchOne() combinatorial backtracking via multiple non-adjacent GLOBSTAR segments · <a href="https://github.com/advisories/GHSA-7r86-cg39-jmmj">GHSA-7r86-cg39-jmmj, npm-advisory:1113544</a> · Affected: &gt;=9.0.0 &lt;9.0.7 · Patched: &gt;=9.0.7
 <div class="advisory-detail">
 <p>Ordering: high · 7.5 · nvd cvss 3.1</p>
 <p>pnpm severity: high</p>
@@ -2025,10 +2049,11 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p>EPSS CVE-2026-118764 · 0.52% probability · 37.85% percentile · 2026-11-29</p>
 
 </div></li></ul>
-<ul><li><code>. · eslint-config-next &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li><li><code>. · eslint-config-next &gt; eslint-plugin-import &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li><li><code>. · eslint-config-next &gt; eslint-import-resolver-typescript &gt; eslint-plugin-import &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li><li><code>. · eslint-config-next &gt; eslint-plugin-import &gt; eslint-module-utils &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li><li><code>. · eslint-config-next &gt; eslint-import-resolver-typescript &gt; eslint-plugin-import &gt; eslint-module-utils &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li></ul>
+<section class="dependency-paths"><h4>Dependency paths</h4>
+<ul><li><code>. · eslint-config-next &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li><li><code>. · eslint-config-next &gt; eslint-plugin-import &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li><li><code>. · eslint-config-next &gt; eslint-import-resolver-typescript &gt; eslint-plugin-import &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li><li><code>. · eslint-config-next &gt; eslint-plugin-import &gt; eslint-module-utils &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li><li><code>. · eslint-config-next &gt; eslint-import-resolver-typescript &gt; eslint-plugin-import &gt; eslint-module-utils &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li></ul></section>
 
 </details></td></tr></tbody></table></div>
- </details>
+
 
 </section>
 </section>
@@ -2049,18 +2074,25 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </main><script>// Stable in-place sorting and accessible sort state adapted from scan/internal/report/report-sort.js.
 (() => {
   for (const table of document.querySelectorAll('[data-sortable]')) {
-    const body = table.tBodies[0];
-    table.classList.add('row-toggle');
-    body.addEventListener('click', (event) => {
-      const row = event.target.closest('tr');
-      if (event.defaultPrevented || row?.parentElement !== body ||
-          event.target.closest('summary, a, button, input, select, textarea, label')) return;
-      const selection = window.getSelection();
-      if (selection && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(row)) return;
-      const details = row.querySelector('details');
-      if (details) details.open = !details.open;
+    const rows = Array.from(table.tBodies, (group, index) => {
+      const row = group.querySelector('.library-row');
+      const detail = group.querySelector('.library-details');
+      const toggle = row.querySelector('.details-toggle');
+      const flip = () => {
+        detail.open = !detail.open;
+        toggle.setAttribute('aria-expanded', String(detail.open));
+      };
+      toggle.addEventListener('click', flip);
+      toggle.hidden = false;
+      row.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.target.closest('a, button, input, select, textarea, label')) return;
+        const selection = window.getSelection();
+        if (selection && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(row)) return;
+        flip();
+      });
+      return {group, element: row, index};
     });
-    const rows = Array.from(body.rows).map((element, index) => ({element, index}));
+    table.classList.add('row-toggle');
     const buttons = Array.from(table.querySelectorAll('[data-sort]'));
     let column = 'severity';
     let descending = true;
@@ -2076,7 +2108,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
           const diff = column === 'severity' ? Number(x) - Number(y) : (x < y ? -1 : x > y ? 1 : 0);
           return diff * (descending ? -1 : 1) || a.index - b.index;
         });
-        for (const row of rows) body.append(row.element);
+        for (const row of rows) table.append(row.group);
         for (const control of buttons) {
           const active = control === button;
           control.closest('th').setAttribute('aria-sort', active ? (descending ? 'descending' : 'ascending') : 'none');

@@ -1,18 +1,25 @@
 // Stable in-place sorting and accessible sort state adapted from scan/internal/report/report-sort.js.
 (() => {
   for (const table of document.querySelectorAll('[data-sortable]')) {
-    const body = table.tBodies[0];
-    table.classList.add('row-toggle');
-    body.addEventListener('click', (event) => {
-      const row = event.target.closest('tr');
-      if (event.defaultPrevented || row?.parentElement !== body ||
-          event.target.closest('summary, a, button, input, select, textarea, label')) return;
-      const selection = window.getSelection();
-      if (selection && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(row)) return;
-      const details = row.querySelector('details');
-      if (details) details.open = !details.open;
+    const rows = Array.from(table.tBodies, (group, index) => {
+      const row = group.querySelector('.library-row');
+      const detail = group.querySelector('.library-details');
+      const toggle = row.querySelector('.details-toggle');
+      const flip = () => {
+        detail.open = !detail.open;
+        toggle.setAttribute('aria-expanded', String(detail.open));
+      };
+      toggle.addEventListener('click', flip);
+      toggle.hidden = false;
+      row.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.target.closest('a, button, input, select, textarea, label')) return;
+        const selection = window.getSelection();
+        if (selection && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(row)) return;
+        flip();
+      });
+      return {group, element: row, index};
     });
-    const rows = Array.from(body.rows).map((element, index) => ({element, index}));
+    table.classList.add('row-toggle');
     const buttons = Array.from(table.querySelectorAll('[data-sort]'));
     let column = 'severity';
     let descending = true;
@@ -28,7 +35,7 @@
           const diff = column === 'severity' ? Number(x) - Number(y) : (x < y ? -1 : x > y ? 1 : 0);
           return diff * (descending ? -1 : 1) || a.index - b.index;
         });
-        for (const row of rows) body.append(row.element);
+        for (const row of rows) table.append(row.group);
         for (const control of buttons) {
           const active = control === button;
           control.closest('th').setAttribute('aria-sort', active ? (descending ? 'descending' : 'ascending') : 'none');

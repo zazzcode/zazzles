@@ -40,7 +40,7 @@ func TestReportSections(t *testing.T) {
 	doc := htmlOutput(t, fixture())
 	for _, s := range []string{"Repository overview", "Development-only records", "Production records", "No fix available",
 		"Project status", "Scope and limits", "Reachability was not assessed", "an empty report is not a safety verdict",
-		`<table class="dependency-table" data-sortable`, `<details><summary>`, `href="#project-0-npm"`, "npm 12.2.0", "tool unavailable"} {
+		`<table class="dependency-table" data-sortable`, `<td colspan="6"><details class="library-details"`, `href="#project-0-npm"`, "npm 12.2.0", "tool unavailable"} {
 		if !strings.Contains(strings.ToLower(doc), strings.ToLower(s)) {
 			t.Errorf("missing %q", s)
 		}
@@ -230,5 +230,16 @@ func TestOfflineKnownCVE(t *testing.T) {
 	}
 	if strings.Count(b.String(), "NVD record CVE-2025-29927</a> · skipped") != 1 {
 		t.Fatal("offline report did not show one skipped NVD link for the known CVE")
+	}
+}
+
+func TestExpandedDetailsSpanTable(t *testing.T) {
+	f := fixture()
+	f.Projects[0].Libraries[0].Paths = []model.Path{{Workspace: "client", Chain: []string{"client", "library"}}}
+	doc := htmlOutput(t, f)
+	panel := regexp.MustCompile(`(?s)<tbody>\s*<tr class="library-row"[^>]*>.*?aria-controls="([^"]+)".*?</tr>\s*<tr class="detail-row"><td colspan="6"><details class="library-details" id="([^"]+)">(.*?)</details></td></tr></tbody>`).FindStringSubmatch(doc)
+	if len(panel) != 4 || panel[1] != panel[2] || !strings.Contains(panel[3], "Example advisory") ||
+		!strings.Contains(panel[3], "Dependency paths") || !strings.Contains(panel[3], "client &gt; library") {
+		t.Fatal("expected a full-width, linked detail panel in the same sortable group as its library row")
 	}
 }

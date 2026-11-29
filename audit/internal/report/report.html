@@ -21,8 +21,21 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .dependency-heading{margin:0;scroll-margin-top:16px;padding:10px 12px;border-left:4px solid var(--green);border-radius:4px;background:#eaf4f0}
 .dependency-group.dev .dependency-heading{border-left-color:#546798;background:#edf0f7}
 .dependency-table{min-width:56rem}
-.dependency-table.row-toggle tbody tr{cursor:pointer}
-@media(hover:hover){.dependency-table.row-toggle tbody tr:hover{background:#f3f8f6}}
+.dependency-scroll{container-type:inline-size}
+.dependency-table.row-toggle .library-row{cursor:pointer}
+@media(hover:hover){.dependency-table.row-toggle .library-row:hover{background:#f3f8f6}}
+.row-toggle .detail-row:has(details:not([open])){display:none}
+.row-toggle .library-details>summary{display:none}
+.detail-row>td{padding:0;background:#f5f9f8}
+.library-details{position:sticky;left:0;max-width:100cqw;padding:14px 22px 20px}
+.library-details h4{margin:0 0 8px;font-size:16px}
+.library-details ul{padding-inline-start:22px}
+.library-details .advisory-list{margin:0;padding:0;list-style:none}
+.advisory-list>li+li{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.library-details .dependency-paths{margin-top:20px}
+.details-toggle{color:var(--green);font-weight:600}
+.details-toggle::before{content:"▸";display:inline-block;margin-inline-end:.4em}
+.details-toggle[aria-expanded=true]::before{content:"▾"}
 .dependency-table .library-column{width:24%;min-width:13rem}
 .dependency-table .version-column{width:8rem}
 .dependency-table .scope-column{width:5.5rem}
@@ -43,7 +56,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="sub"><strong>{{.Target}}</strong>{{if .TargetRevision}} · <code>{{.TargetRevision}}</code>{{end}} · <time>{{.GeneratedAt}}</time> · Scope: {{.Scope}}</p>
 <p class="sub">Audit {{.AuditVersion}}{{if .ToolVersions}} · {{join .ToolVersions ", "}}{{end}}{{if .FailOn}} · Fail on {{.FailOn}}{{end}}</p>{{if eq .AdvisoryDetails "offline"}}
 <p>Advisory detail was not fetched (offline).</p>{{else if eq .AdvisoryDetails "enabled"}}
-<p>Findings are grouped by severity and ordered by CVSS, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>{{end}}
+<p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>{{end}}
 </header>
 <section class="scope"><h2>Repository overview</h2><p>Layout: {{.Layout}}{{if .Ecosystems}} · Ecosystems: {{join .Ecosystems ", "}}{{end}}</p>
 <div class="scroll"><table><thead><tr><th>Directory</th><th>Project</th><th>Language</th><th>Tool</th><th>Status</th><th>Advisories by severity</th><th>Fixes</th></tr></thead>
@@ -64,10 +77,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{if .Libraries}}
 <p class="sub">Advisories by severity · {{template "counts" .Counts}}</p>
 {{$id := printf "dependencies-%d-%s" $i .Scope}}
-{{if eq $.AdvisoryDetails "enabled"}}{{range bands .Libraries}}{{if .Libraries}}
-<details class="severity-group"{{if .Open}} open{{end}}><summary id="{{$id}}-{{.Band}}">{{.Title}} · {{len .Libraries}}</summary>
-{{template "dependencyTable" (table $id (printf "-%s" .Band) .Libraries)}} </details>{{end}}{{end}}{{else}}
-{{template "dependencyTable" (table $id "" .Libraries)}}{{end}}
+{{template "dependencyTable" (table $id .Libraries)}}
 {{else}}<p class="sub">No vulnerable dependencies found in this scope.</p>{{end}}
 </section>{{end}}
 {{end}}</section>{{end}}
@@ -86,7 +96,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </html>
 {{define "counts"}}{{.Critical}} critical · {{.High}} high · {{.Moderate}} moderate · {{.Low}} low · {{.Info}} info · {{.Unknown}} unknown{{end -}}
 {{define "dependencyTable"}}
-<div class="scroll"><table class="dependency-table" data-sortable aria-labelledby="{{.ID}}">
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable aria-labelledby="{{.ID}}">
 <thead><tr>
 <th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
 <th class="version-column" scope="col">Version</th>
@@ -94,17 +104,21 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
 <th class="fix-column" scope="col">Fix</th><th scope="col">Advisories and paths</th>
 </tr></thead>
-<tbody>{{range .Libraries}}
-<tr data-name="{{clean .Name}}" data-severity="{{if .Rank}}-{{.Rank}}{{else}}{{rank (severity .)}}{{end}}"{{if .Rank}} data-rank="{{.Rank}}"{{end}}>
+{{range $index, $_ := .Libraries}}{{ $detailsID := printf "%s-detail-%d" $.ID $index }}<tbody>
+<tr class="library-row" data-name="{{clean .Name}}" data-severity="{{if .Rank}}-{{.Rank}}{{else}}{{rank (severity .)}}{{end}}"{{if .Rank}} data-rank="{{.Rank}}"{{end}}>
 <td class="library-column"><code>{{clean .Name}}</code><span class="dependency-kind">{{if .Direct}}Direct{{else}}Transitive{{end}}</span></td>
 <td class="version-column">{{if .Version}}{{.Version}}{{else}}Unknown{{end}}</td>
 <td class="scope-column">{{.Scope}}</td><td class="severity-column">{{severity .}}</td>
 <td>{{if .Fix.Target}}{{.Fix.Package}} {{.Fix.Target}} · {{.Fix.Change}}{{if .ToolFix}} · {{.Fix.Source}}{{end}}{{else if .Fix.Available}}Target unspecified{{else}}—{{end}}</td>
-<td><details><summary>{{len .Advisories}} advisories · {{.PathCount}} paths</summary>
-<ul>{{range .Advisories}}<li><strong>{{.Severity}}</strong> · {{clean .Title}} · {{if toolURL .}}<a href="{{toolURL .}}">{{join .IDs ", "}}</a>{{else}}{{join .IDs ", "}}{{end}}{{if .Affected}} · Affected: {{.Affected}}{{end}}{{if .Patched}} · Patched: {{.Patched}}{{end}}{{if .Enrichment}}{{template "advisoryDetail" .}}{{else}}{{if .CWE}} · {{join .CWE ", "}}{{end}}{{if .CVSS}} · CVSS {{.CVSS.Score}} {{.CVSS.Vector}}{{end}}{{range knownCVE .IDs}}<br><a href="{{nvdURL .}}">NVD record {{.}}</a> · skipped{{end}}{{end}}</li>{{end}}</ul>
-<ul>{{range .Paths}}<li><code>{{.Workspace}} · {{join .Chain " > "}}</code></li>{{end}}</ul>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="{{$detailsID}}" hidden>{{len .Advisories}} advisories · {{.PathCount}} paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="{{$detailsID}}"><summary>{{len .Advisories}} advisories · {{.PathCount}} paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list">{{range .Advisories}}<li><strong>{{.Severity}}</strong> · {{clean .Title}} · {{if toolURL .}}<a href="{{toolURL .}}">{{join .IDs ", "}}</a>{{else}}{{join .IDs ", "}}{{end}}{{if .Affected}} · Affected: {{.Affected}}{{end}}{{if .Patched}} · Patched: {{.Patched}}{{end}}{{if .Enrichment}}{{template "advisoryDetail" .}}{{else}}{{if .CWE}} · {{join .CWE ", "}}{{end}}{{if .CVSS}} · CVSS {{.CVSS.Score}} {{.CVSS.Vector}}{{end}}{{range knownCVE .IDs}}<br><a href="{{nvdURL .}}">NVD record {{.}}</a> · skipped{{end}}{{end}}</li>{{end}}</ul>
+{{if .Paths}}<section class="dependency-paths"><h4>Dependency paths</h4>
+<ul>{{range .Paths}}<li><code>{{.Workspace}} · {{join .Chain " > "}}</code></li>{{end}}</ul></section>{{end}}
 {{if .Fix.Unresolved}}<p>Unresolved: {{join .Fix.Unresolved ", "}}</p>{{end}}
-</details></td></tr>{{end}}</tbody></table></div>
+</details></td></tr></tbody>{{end}}</table></div>
 {{end -}}
 {{define "advisoryDetail"}}
 <div class="advisory-detail">

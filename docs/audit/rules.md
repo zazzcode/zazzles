@@ -389,8 +389,8 @@ the evidence behind each point of view.
 #### What audit does
 
 Uses NVD CVSS 3.1, then NVD 4.0, then an available OSV or tool score, then the tool's severity
-label. The report opens the critical and high groups first. Within a band, higher scores come
-first. KEV membership, higher EPSS, and package name break ties. A library takes its highest
+label. Each scope table lists critical and high findings first. Within a band, higher scores
+come first. KEV membership, higher EPSS, and package name break ties. A library takes its highest
 advisory and receives a `rank`. With a score, `--fail-on` compares the CVSS band, mapping medium
 to the flag's `moderate` value. Without a score or with `--offline`, it uses the tool label.
 Unknown severity meets every threshold.

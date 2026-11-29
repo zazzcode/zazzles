@@ -9,42 +9,13 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-type severityGroup struct {
-	Band, Title string
-	Open        bool
-	Libraries   []model.Library
-}
-
-func severityGroups(libraries []model.Library) []severityGroup {
-	index := map[string]int{}
-	groups := []severityGroup{
-		{Band: "critical", Title: "Critical", Open: true},
-		{Band: "high", Title: "High", Open: true},
-		{Band: "medium", Title: "Medium"},
-		{Band: "low", Title: "Low"},
-		{Band: "info", Title: "Informational"},
-		{Band: "unknown", Title: "Unknown"},
-	}
-	for i, group := range groups {
-		index[group.Band] = i
-	}
-	for _, l := range libraries {
-		i, ok := index[librarySeverity(l)]
-		if !ok {
-			i = index["unknown"]
-		}
-		groups[i].Libraries = append(groups[i].Libraries, l)
-	}
-	return groups
-}
-
 type dependencyTable struct {
 	ID        string
 	Libraries []model.Library
 }
 
-func tableView(id, band string, libraries []model.Library) dependencyTable {
-	return dependencyTable{fmt.Sprintf("%s%s", id, band), libraries}
+func tableView(id string, libraries []model.Library) dependencyTable {
+	return dependencyTable{id, libraries}
 }
 
 var cweID = regexp.MustCompile(`^CWE-([0-9]+)$`)

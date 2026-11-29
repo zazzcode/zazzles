@@ -199,9 +199,9 @@ none, using the tool's severity label (`critical` to `low`) in its place. Rows a
 score, highest first; equal scores are then ordered KEV-listed first, then by EPSS score, highest
 first, then by name. A library row takes its highest advisory. The score gives a band by the standard CVSS ranges:
 `critical` 9.0 to 10.0, `high` 7.0 to 8.9, `medium` 4.0 to 6.9, `low` 0.1 to 3.9; with no score, the
-tool's label sets the band (`moderate` is `medium`). The report groups rows by band, critical and
-high first and open, and states the rule, showing which source each ordering score came from; every
-source's own score is still shown beside it. `findings.json` records each advisory's
+tool's label sets the band (`moderate` is `medium`). Each dependency scope uses one sortable
+table, with critical and high first. The report explains the ordering, identifies the score that
+placed each row, and shows every source's own score. `findings.json` records each advisory's
 `ordering: {score, source, band}` and each library's `rank` (1 for the first row), so Zazzles Agent
 orders its pull requests the same way, critical and high first.
 **Why.** The owner set CVSS severity as the most important measure, with critical and high first in
@@ -418,9 +418,10 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
 - **AC11 — Report and summary.** Rows are ordered by D-3, and a table test covers its precedence:
   NVD 3.1 over 4.0 over OSV or tool CVSS over the tool's label, the band boundaries (8.9 is
   `high`, 9.0 is `critical`, 6.9 is `medium`, 7.0 is `high`), and the KEV, EPSS and name
-  tie-breaks; the report's first groups are critical then high, and `rank` in `findings.json`
-  matches the row order. Each enriched advisory shows its ordering score with its source, every source's
-  severity, the CVSS vector in plain terms (attack vector, attack complexity, privileges, user
+  tie-breaks. Each dependency scope has one table with critical and high findings first. The
+  `rank` in `findings.json` matches the row order. Expanded advisories and paths span all columns
+  beneath their library row and stay with it when sorted. Each enriched advisory shows its
+  ordering score with its source, every source's severity, the CVSS vector in plain terms (attack vector, attack complexity, privileges, user
   interaction, scope, and confidentiality, integrity and availability impact), CWE links,
   source-labelled mechanism, affected function names with provenance or the missing-names
   message, one canonical NVD link per known CVE with lookup status, and tagged references.
@@ -716,3 +717,16 @@ processes. Unit tests use stubs.
 
 **Verification Impact.** AC6 covers disabled advisory transport and offline report messaging.
 Phase 1 and AC12 require real NVD requests with the configured key and record only request evidence.
+
+### 2026-11-29 — Sortable scope tables and full-width advisory details
+
+**Source.** Deliverable Owner review of the live HTML report.
+
+**Changed Sections.** D-3 and AC11.
+
+**Summary.** Use a single severity-ordered table per scope. Expand each library's advisories and
+paths beneath its summary row across the full table width. Keep the expanded content attached to
+its library during sorting and support opening it with the keyboard.
+
+**Verification Impact.** Check full-width HTML structure, desktop and narrow browser layout, and
+keyboard and sorting behavior. Redraw the saved sample reports.

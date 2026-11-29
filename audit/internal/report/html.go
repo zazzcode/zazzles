@@ -24,7 +24,6 @@ const rulesURL = "https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rule
 var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"join":              strings.Join,
 	"hasNamedFunctions": hasNamedFunctions,
-	"bands":             severityGroups,
 	"table":             tableView,
 	"scoreTerms":        scoreTerms,
 	"cweURL":            cweURL,

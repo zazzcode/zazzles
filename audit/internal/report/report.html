@@ -24,7 +24,7 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .dependency-scroll{container-type:inline-size}
 .dependency-table.row-toggle .library-row{cursor:pointer}
 @media(hover:hover){.dependency-table.row-toggle .library-row:hover{background:#f3f8f6}}
-.row-toggle .detail-row:has(details:not([open])){display:none}
+.row-toggle .detail-row:has(>td>.library-details:not([open])){display:none}
 .row-toggle .library-details>summary{display:none}
 .detail-row>td{padding:0;background:#f5f9f8}
 .library-details{position:sticky;left:0;max-width:100cqw;padding:14px 22px 20px}
@@ -33,6 +33,12 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .library-details .advisory-list{margin:0;padding:0;list-style:none}
 .advisory-list>li+li{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
 .library-details .dependency-paths{margin-top:20px}
+.advisory-title{margin:0 0 6px}
+.advisory-range{margin:2px 0}
+.source-evidence{margin:8px 0;padding:5px 10px;border-left:2px solid var(--line)}
+.source-evidence>summary{color:var(--green);font-weight:600}
+.fix-target{display:block;font-weight:600}
+.fix-note{display:block;color:var(--muted);font-size:13px}
 .details-toggle{color:var(--green);font-weight:600}
 .details-toggle::before{content:"▸";display:inline-block;margin-inline-end:.4em}
 .details-toggle[aria-expanded=true]::before{content:"▾"}
@@ -102,36 +108,56 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <th class="version-column" scope="col">Version</th>
 <th class="scope-column" scope="col">Scope</th>
 <th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
-<th class="fix-column" scope="col">Fix</th><th scope="col">Advisories and paths</th>
+<th class="fix-column" scope="col">Recommended upgrade</th><th scope="col">Advisories and paths</th>
 </tr></thead>
 {{range $index, $_ := .Libraries}}{{ $detailsID := printf "%s-detail-%d" $.ID $index }}<tbody>
 <tr class="library-row" data-name="{{clean .Name}}" data-severity="{{if .Rank}}-{{.Rank}}{{else}}{{rank (severity .)}}{{end}}"{{if .Rank}} data-rank="{{.Rank}}"{{end}}>
 <td class="library-column"><code>{{clean .Name}}</code><span class="dependency-kind">{{if .Direct}}Direct{{else}}Transitive{{end}}</span></td>
 <td class="version-column">{{if .Version}}{{.Version}}{{else}}Unknown{{end}}</td>
 <td class="scope-column">{{.Scope}}</td><td class="severity-column">{{severity .}}</td>
-<td>{{if .Fix.Target}}{{.Fix.Package}} {{.Fix.Target}} · {{.Fix.Change}}{{if .ToolFix}} · {{.Fix.Source}}{{end}}{{else if .Fix.Available}}Target unspecified{{else}}—{{end}}</td>
+<td class="fix-column">{{template "fixTarget" .}}</td>
 <td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="{{$detailsID}}" hidden>{{len .Advisories}} advisories · {{.PathCount}} paths</button></td>
 </tr>
 <tr class="detail-row"><td colspan="6"><details class="library-details" id="{{$detailsID}}"><summary>{{len .Advisories}} advisories · {{.PathCount}} paths</summary>
 <h4>Advisories</h4>
-<ul class="advisory-list">{{range .Advisories}}<li><strong>{{.Severity}}</strong> · {{clean .Title}} · {{if toolURL .}}<a href="{{toolURL .}}">{{join .IDs ", "}}</a>{{else}}{{join .IDs ", "}}{{end}}{{if .Affected}} · Affected: {{.Affected}}{{end}}{{if .Patched}} · Patched: {{.Patched}}{{end}}{{if .Enrichment}}{{template "advisoryDetail" .}}{{else}}{{if .CWE}} · {{join .CWE ", "}}{{end}}{{if .CVSS}} · CVSS {{.CVSS.Score}} {{.CVSS.Vector}}{{end}}{{range knownCVE .IDs}}<br><a href="{{nvdURL .}}">NVD record {{.}}</a> · skipped{{end}}{{end}}</li>{{end}}</ul>
+<ul class="advisory-list">{{range .Advisories}}<li>{{template "advisory" .}}</li>{{end}}</ul>
 {{if .Paths}}<section class="dependency-paths"><h4>Dependency paths</h4>
 <ul>{{range .Paths}}<li><code>{{.Workspace}} · {{join .Chain " > "}}</code></li>{{end}}</ul></section>{{end}}
 {{if .Fix.Unresolved}}<p>Unresolved: {{join .Fix.Unresolved ", "}}</p>{{end}}
 </details></td></tr></tbody>{{end}}</table></div>
 {{end -}}
+{{define "fixTarget"}}
+{{with .Fix}}
+{{if .Target}}<span class="fix-target">{{if or .Unresolved (eq .Change "unknown")}}Candidate{{else}}Upgrade to{{end}} <code>{{if .Package}}{{.Package}} {{end}}{{.Target}}</code></span>
+{{if ne .Change "unknown"}}<span class="fix-note">{{.Change}}{{if $.ToolFix}} · {{.Source}}{{end}}</span>{{else if $.ToolFix}}<span class="fix-note">{{.Source}}</span>{{end}}
+{{else if .Available}}<span class="fix-note">Fix version unspecified</span>
+{{else}}<span class="fix-note">No exact upgrade target</span>{{end}}
+{{if .Unresolved}}<span class="fix-note">{{len .Unresolved}} unresolved</span>{{end}}
+{{end}}
+{{end -}}
+{{define "advisory"}}
+<p class="advisory-title"><strong>{{.Severity}}</strong>{{if .Source}} <small class="sub">({{.Source}})</small>{{end}}{{if .Title}} · {{clean .Title}}{{end}} · {{if toolURL .}}<a href="{{toolURL .}}">{{join .IDs ", "}}</a>{{else}}{{join .IDs ", "}}{{end}}</p>
+{{if .Affected}}<p class="advisory-range"><strong>Affected</strong> <code>{{.Affected}}</code></p>{{end}}
+{{if .Patched}}<p class="advisory-range"><strong>Patched</strong> <code>{{.Patched}}</code></p>{{end}}
+{{if .Enrichment}}{{template "advisoryDetail" .}}{{else}}
+{{if .CWE}}<p>Tool CWE: {{template "cwes" .CWE}}</p>{{end}}
+{{with .CVSS}}<p>Tool CVSS {{.Score}} <code>{{.Vector}}</code></p>{{end}}
+{{range knownCVE .IDs}}<a href="{{nvdURL .}}">NVD record {{.}}</a> · skipped<br>{{end}}
+{{end}}
+{{end -}}
 {{define "advisoryDetail"}}
 <div class="advisory-detail">
-{{if .Ordering}}<p>Ordering: {{.Ordering.Band}}{{with .Ordering.Score}} · {{.}}{{end}} · {{statusLabel .Ordering.Source}}</p>{{end}}
-<p>{{.Source}} severity: {{.Severity}}{{if .CVSS}} · CVSS {{.CVSS.Score}} <code>{{.CVSS.Vector}}</code>{{end}}</p>
-{{with .CVSS}}{{template "terms" .Vector}}{{end}}
+{{if .Ordering}}{{with .Ordering.Score}}<p>Ordering score {{.}} · {{statusLabel $.Ordering.Source}}{{if ne $.Ordering.Band $.Severity}} · {{$.Ordering.Band}}{{end}}</p>{{end}}{{end}}
+{{with .CVSS}}<p>Tool CVSS {{.Score}} <code>{{.Vector}}</code></p>{{template "terms" .Vector}}{{end}}
 {{if .CWE}}<p>Tool CWE: {{template "cwes" .CWE}}</p>{{end}}
 {{with .Enrichment}}{{$cves := .CVEStatus}}
 <p>OSV {{statusLabel .Status.OSV}} · NVD {{statusLabel .Status.NVD}} · KEV {{statusLabel .Status.KEV}} · EPSS {{statusLabel .Status.EPSS}}</p>
 {{if .Aliases}}<p>Aliases: {{join .Aliases ", "}}</p>{{end}}
 {{range .CVEStatus}}<a href="{{nvdURL .CVE}}">NVD record {{.CVE}}</a> · {{statusLabel .NVD}}<br>{{end}}
-{{with .OSV}}<p><strong>OSV {{.ID}}</strong>{{if .Severity}} · {{.Severity}}{{end}}{{if .CWE}} · {{template "cwes" .CWE}}{{end}}</p>
-{{template "mechanism" .Mechanism}}{{template "symbols" .AffectedSymbols}}{{template "cvss" .CVSS}}{{template "references" (referenceView .References $cves)}}{{end}}
+{{with .OSV}}<details class="source-evidence"><summary>OSV evidence{{if .ID}} · {{.ID}}{{end}}</summary>
+{{if or .Severity .CWE}}<p>{{.Severity}}{{if .CWE}}{{if .Severity}} · {{end}}{{template "cwes" .CWE}}{{end}}</p>{{end}}
+{{template "mechanism" .Mechanism}}{{template "symbols" .AffectedSymbols}}{{template "cvss" .CVSS}}{{template "references" (referenceView .References $cves)}}
+</details>{{end}}
 {{range .NVD}}<p><strong>NVD {{.CVE}}</strong> · {{.AnalysisStatus}}{{if .CWE}} · {{template "cwes" .CWE}}{{end}}</p>
 {{template "mechanism" .Mechanism}}{{template "symbols" .AffectedSymbols}}{{template "cvss" .CVSS}}{{template "references" (referenceView .References $cves)}}
 {{with .FixedRelease}}<p>Fixed release: {{.Version}} · {{.SourceField}}</p>{{end}}{{end}}

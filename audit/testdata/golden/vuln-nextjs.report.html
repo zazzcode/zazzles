@@ -24,7 +24,7 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .dependency-scroll{container-type:inline-size}
 .dependency-table.row-toggle .library-row{cursor:pointer}
 @media(hover:hover){.dependency-table.row-toggle .library-row:hover{background:#f3f8f6}}
-.row-toggle .detail-row:has(details:not([open])){display:none}
+.row-toggle .detail-row:has(>td>.library-details:not([open])){display:none}
 .row-toggle .library-details>summary{display:none}
 .detail-row>td{padding:0;background:#f5f9f8}
 .library-details{position:sticky;left:0;max-width:100cqw;padding:14px 22px 20px}
@@ -33,6 +33,12 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;o
 .library-details .advisory-list{margin:0;padding:0;list-style:none}
 .advisory-list>li+li{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
 .library-details .dependency-paths{margin-top:20px}
+.advisory-title{margin:0 0 6px}
+.advisory-range{margin:2px 0}
+.source-evidence{margin:8px 0;padding:5px 10px;border-left:2px solid var(--line)}
+.source-evidence>summary{color:var(--green);font-weight:600}
+.fix-target{display:block;font-weight:600}
+.fix-note{display:block;color:var(--muted);font-size:13px}
 .details-toggle{color:var(--green);font-weight:600}
 .details-toggle::before{content:"▸";display:inline-block;margin-inline-end:.4em}
 .details-toggle[aria-expanded=true]::before{content:"▾"}
@@ -83,19 +89,377 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <th class="version-column" scope="col">Version</th>
 <th class="scope-column" scope="col">Scope</th>
 <th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
-<th class="fix-column" scope="col">Fix</th><th scope="col">Advisories and paths</th>
+<th class="fix-column" scope="col">Recommended upgrade</th><th scope="col">Advisories and paths</th>
 </tr></thead>
 <tbody>
 <tr class="library-row" data-name="next" data-severity="5">
 <td class="library-column"><code>next</code><span class="dependency-kind">Direct</span></td>
 <td class="version-column">13.4.19</td>
 <td class="scope-column">prod</td><td class="severity-column">critical</td>
-<td>next 15.5.29 · major</td>
+<td class="fix-column">
+
+<span class="fix-target">Upgrade to <code>next 15.5.29</code></span>
+<span class="fix-note">major</span>
+
+
+
+</td>
 <td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-0" hidden>39 advisories · 1 paths</button></td>
 </tr>
 <tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-0"><summary>39 advisories · 1 paths</summary>
 <h4>Advisories</h4>
-<ul class="advisory-list"><li><strong>critical</strong> · Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used · <a href="https://github.com/advisories/GHSA-2464-fhr4-w9xw">GHSA-2464-fhr4-w9xw, npm-advisory:1242817</a> · Affected: &gt;=10.0.0 &lt;=15.5.27 · Patched: &gt;=15.5.28 · CWE-1395</li><li><strong>critical</strong> · Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used · <a href="https://github.com/advisories/GHSA-2xp9-vwfh-vxw4">GHSA-2xp9-vwfh-vxw4, npm-advisory:1193733</a> · Affected: &gt;=10.0.0 &lt;15.5.24 · Patched: &gt;=15.5.24 · CWE-1395</li><li><strong>high</strong> · Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n · <a href="https://github.com/advisories/GHSA-36qx-fr4f-26g5">GHSA-36qx-fr4f-26g5, npm-advisory:1118962</a> · Affected: &gt;=12.2.0 &lt;15.5.16 · Patched: &gt;=15.5.16 · CWE-863</li><li><strong>low</strong> · Next.js&#39;s Middleware / Proxy redirects can be cache-poisoned · <a href="https://github.com/advisories/GHSA-3g8h-86w9-wvmq">GHSA-3g8h-86w9-wvmq, npm-advisory:1118942</a> · Affected: &gt;=12.2.0 &lt;15.5.16 · Patched: &gt;=15.5.16 · CWE-349</li><li><strong>low</strong> · Information exposure in Next.js dev server due to lack of origin verification · <a href="https://github.com/advisories/GHSA-3h52-269p-cp9r">GHSA-3h52-269p-cp9r, npm-advisory:1105461</a> · Affected: &gt;=13.0 &lt;14.2.30 · Patched: &gt;=14.2.35 · CWE-1385</li><li><strong>moderate</strong> · Next.js: Unbounded next/image disk cache growth can exhaust storage · <a href="https://github.com/advisories/GHSA-3x4c-7xq6-9pq8">GHSA-3x4c-7xq6-9pq8, npm-advisory:1114940</a> · Affected: &gt;=10.0.0 &lt;15.5.14 · Patched: &gt;=15.5.14 · CWE-400</li><li><strong>moderate</strong> · Next.js Improper Middleware Redirect Handling Leads to SSRF · <a href="https://github.com/advisories/GHSA-4342-x723-ch2f">GHSA-4342-x723-ch2f, npm-advisory:1107512</a> · Affected: &gt;=0.9.9 &lt;14.2.32 · Patched: &gt;=14.2.35 · CWE-918</li><li><strong>moderate</strong> · Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences · <a href="https://github.com/advisories/GHSA-4633-3j49-mh5q">GHSA-4633-3j49-mh5q, npm-advisory:1124189</a> · Affected: &gt;=13.0.0 &lt;15.5.21 · Patched: &gt;=15.5.21 · CWE-116</li><li><strong>moderate</strong> · Next.js: Unbounded Server Action payload in Edge runtime · <a href="https://github.com/advisories/GHSA-4c39-4ccg-62r3">GHSA-4c39-4ccg-62r3, npm-advisory:1124191</a> · Affected: &gt;=13.0.0 &lt;15.5.21 · Patched: &gt;=15.5.21 · CWE-770</li><li><strong>high</strong> · Next has a Denial of Service with Server Components - Incomplete Fix Follow-Up · <a href="https://github.com/advisories/GHSA-5j59-xgg2-r9c4">GHSA-5j59-xgg2-r9c4, npm-advisory:1112182</a> · Affected: &gt;=13.3.1-canary.0 &lt;14.2.35 · Patched: &gt;=14.2.35 · CWE-400, CWE-502, CWE-1395</li><li><strong>moderate</strong> · Next.js: Cache confusion of response bodies for requests with bodies · <a href="https://github.com/advisories/GHSA-68g3-v927-f742">GHSA-68g3-v927-f742, npm-advisory:1124187</a> · Affected: &gt;=13.0.0 &lt;15.5.21 · Patched: &gt;=15.5.21 · CWE-524</li><li><strong>high</strong> · Next.js Vulnerable to HTTP Request Smuggling · <a href="https://github.com/advisories/GHSA-77r5-gw3j-2mpf">GHSA-77r5-gw3j-2mpf, npm-advisory:1098118</a> · Affected: &gt;=13.4.0 &lt;13.5.1 · Patched: &gt;=13.5.11 · CWE-444</li><li><strong>high</strong> · Next.js authorization bypass vulnerability · <a href="https://github.com/advisories/GHSA-7gfc-8cq8-jh5f">GHSA-7gfc-8cq8-jh5f, npm-advisory:1107420</a> · Affected: &gt;=9.5.5 &lt;14.2.15 · Patched: &gt;=14.2.35 · CWE-285, CWE-863</li><li><strong>moderate</strong> · Next.js Allows a Denial of Service (DoS) with Server Actions · <a href="https://github.com/advisories/GHSA-7m27-7ghc-44w9">GHSA-7m27-7ghc-44w9, npm-advisory:1101439</a> · Affected: &gt;=13.0.0 &lt;13.5.8 · Patched: &gt;=13.5.11 · CWE-770</li><li><strong>high</strong> · Next.js Vulnerable to Denial of Service with Server Components · <a href="https://github.com/advisories/GHSA-8h8q-6873-q5fj">GHSA-8h8q-6873-q5fj, npm-advisory:1117931</a> · Affected: &gt;=13.0.0 &lt;15.5.16 · Patched: &gt;=15.5.16 · CWE-770</li><li><strong>moderate</strong> · Next.js: Unauthenticated disclosure of internal Server Function endpoints · <a href="https://github.com/advisories/GHSA-955p-x3mx-jcvp">GHSA-955p-x3mx-jcvp, npm-advisory:1124197</a> · Affected: &gt;=13.0.0 &lt;15.5.21 · Patched: &gt;=15.5.21 · CWE-201</li><li><strong>moderate</strong> · Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration · <a href="https://github.com/advisories/GHSA-9g9p-9gw9-jx7f">GHSA-9g9p-9gw9-jx7f, npm-advisory:1112593</a> · Affected: &gt;=10.0.0 &lt;15.5.10 · Patched: &gt;=15.5.10 · CWE-400, CWE-770</li><li><strong>high</strong> · Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades · <a href="https://github.com/advisories/GHSA-c4j6-fc7j-m34r">GHSA-c4j6-fc7j-m34r, npm-advisory:1118954</a> · Affected: &gt;=13.4.13 &lt;15.5.16 · Patched: &gt;=15.5.16 · CWE-918</li><li><strong>low</strong> · Next.js missing cache-control header may lead to CDN caching empty reply · <a href="https://github.com/advisories/GHSA-c59h-r6p8-q9wc">GHSA-c59h-r6p8-q9wc, npm-advisory:1094729</a> · Affected: &gt;=0.9.9 &lt;13.4.20-canary.13 · Patched: &gt;=13.5.11</li><li><strong>critical</strong> · Authorization Bypass in Next.js Middleware · <a href="https://github.com/advisories/GHSA-f82v-jwr5-mffw">GHSA-f82v-jwr5-mffw, npm-advisory:1113690</a> · Affected: &gt;=13.0.0 &lt;13.5.9 · Patched: &gt;=13.5.11 · CWE-285, CWE-863</li><li><strong>moderate</strong> · Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces · <a href="https://github.com/advisories/GHSA-ffhc-5mcf-pf4q">GHSA-ffhc-5mcf-pf4q, npm-advisory:1118944</a> · Affected: &gt;=13.4.0 &lt;15.5.16 · Patched: &gt;=15.5.16 · CWE-79</li><li><strong>high</strong> · Next.js Denial of Service (DoS) condition · <a href="https://github.com/advisories/GHSA-fq54-2j52-jc42">GHSA-fq54-2j52-jc42, npm-advisory:1100393</a> · Affected: &gt;=13.3.1 &lt;13.5.0 · Patched: &gt;=13.5.11 · CWE-400</li><li><strong>high</strong> · Next.js Server-Side Request Forgery in Server Actions · <a href="https://github.com/advisories/GHSA-fr5h-rqp8-mj6g">GHSA-fr5h-rqp8-mj6g, npm-advisory:1097295</a> · Affected: &gt;=13.4.0 &lt;14.1.1 · Patched: &gt;=14.2.35 · CWE-918</li><li><strong>moderate</strong> · Next.js Affected by Cache Key Confusion for Image Optimization API Routes · <a href="https://github.com/advisories/GHSA-g5qg-72qw-gw5v">GHSA-g5qg-72qw-gw5v, npm-advisory:1107226</a> · Affected: &gt;=0.9.9 &lt;14.2.31 · Patched: &gt;=14.2.35 · CWE-524</li><li><strong>moderate</strong> · Denial of Service condition in Next.js image optimization · <a href="https://github.com/advisories/GHSA-g77x-44xx-532m">GHSA-g77x-44xx-532m, npm-advisory:1100421</a> · Affected: &gt;=10.0.0 &lt;14.2.7 · Patched: &gt;=14.2.35 · CWE-674</li><li><strong>moderate</strong> · Next.js: HTTP request smuggling in rewrites · <a href="https://github.com/advisories/GHSA-ggv3-7p47-pfv8">GHSA-ggv3-7p47-pfv8, npm-advisory:1114897</a> · Affected: &gt;=9.5.0 &lt;15.5.13 · Patched: &gt;=15.5.13 · CWE-444</li><li><strong>moderate</strong> · Next.js has cross-site scripting in beforeInteractive scripts with untrusted input · <a href="https://github.com/advisories/GHSA-gx5p-jg67-6x7h">GHSA-gx5p-jg67-6x7h, npm-advisory:1118948</a> · Affected: &gt;=13.0.0 &lt;15.5.16 · Patched: &gt;=15.5.16 · CWE-79</li><li><strong>high</strong> · Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components · <a href="https://github.com/advisories/GHSA-h25m-26qc-wcjf">GHSA-h25m-26qc-wcjf, npm-advisory:1112653</a> · Affected: &gt;=13.0.0 &lt;15.0.8 · Patched: &gt;=15.0.8 · CWE-400, CWE-502</li><li><strong>moderate</strong> · Next.js has a Denial of Service in the Image Optimization API · <a href="https://github.com/advisories/GHSA-h64f-5h5j-jqjh">GHSA-h64f-5h5j-jqjh, npm-advisory:1118952</a> · Affected: &gt;=10.0.0 &lt;15.5.16 · Patched: &gt;=15.5.16 · CWE-770</li><li><strong>high</strong> · Next.js: Denial of Service in App Router using Server Actions · <a href="https://github.com/advisories/GHSA-m99w-x7hq-7vfj">GHSA-m99w-x7hq-7vfj, npm-advisory:1124172</a> · Affected: &gt;=13.0.0 &lt;15.5.21 · Patched: &gt;=15.5.21 · CWE-834</li><li><strong>high</strong> · Next Vulnerable to Denial of Service with Server Components · <a href="https://github.com/advisories/GHSA-mwv6-3258-q52c">GHSA-mwv6-3258-q52c, npm-advisory:1111391</a> · Affected: &gt;=13.3.0 &lt;14.2.34 · Patched: &gt;=14.2.35 · CWE-400, CWE-502, CWE-1395</li><li><strong>critical</strong> · Next.js: Unauthenticated Remote Code Execution on windows-hosted servers · <a href="https://github.com/advisories/GHSA-p293-qw3h-jr36">GHSA-p293-qw3h-jr36, npm-advisory:1193677</a> · Affected: &gt;=13.4.0 &lt;15.5.24 · Patched: &gt;=15.5.24 · CWE-22</li><li><strong>high</strong> · Next.js: Denial of Service in App Router using Server Actions · <a href="https://github.com/advisories/GHSA-p3m5-59mp-jv5r">GHSA-p3m5-59mp-jv5r, npm-advisory:1242819</a> · Affected: &gt;=13.0.0 &lt;=15.5.27 · Patched: &gt;=15.5.28 · CWE-770</li><li><strong>high</strong> · Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname · <a href="https://github.com/advisories/GHSA-p9j2-gv94-2wf4">GHSA-p9j2-gv94-2wf4, npm-advisory:1124193</a> · Affected: &gt;=12.0.0 &lt;15.5.21 · Patched: &gt;=15.5.21 · CWE-918</li><li><strong>moderate</strong> · Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses · <a href="https://github.com/advisories/GHSA-pc58-hwjq-p385">GHSA-pc58-hwjq-p385, npm-advisory:1248082</a> · Affected: &lt;=15.5.28 · Patched: &gt;=15.5.29 · CWE-444</li><li><strong>high</strong> · Next.js has a Denial of Service with Server Components · <a href="https://github.com/advisories/GHSA-q4gf-8mx6-v5v3">GHSA-q4gf-8mx6-v5v3, npm-advisory:1116376</a> · Affected: &gt;=13.0.0 &lt;15.5.15 · Patched: &gt;=15.5.15 · CWE-770</li><li><strong>low</strong> · Next.js Race Condition to Cache Poisoning · <a href="https://github.com/advisories/GHSA-qpjv-v59x-3qc4">GHSA-qpjv-v59x-3qc4, npm-advisory:1108291</a> · Affected: &gt;=0.9.9 &lt;14.2.24 · Patched: &gt;=14.2.35 · CWE-362</li><li><strong>low</strong> · Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting · <a href="https://github.com/advisories/GHSA-vfv6-92ff-j949">GHSA-vfv6-92ff-j949, npm-advisory:1118946</a> · Affected: &gt;=13.4.6 &lt;15.5.16 · Patched: &gt;=15.5.16 · CWE-328</li><li><strong>moderate</strong> · Next.js Content Injection Vulnerability for Image Optimization · <a href="https://github.com/advisories/GHSA-xv57-4mr9-wg8v">GHSA-xv57-4mr9-wg8v, npm-advisory:1107513</a> · Affected: &gt;=0.9.9 &lt;14.2.31 · Patched: &gt;=14.2.35 · CWE-20</li></ul>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong>critical</strong> <small class="sub">(pnpm)</small> · Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used · <a href="https://github.com/advisories/GHSA-2464-fhr4-w9xw">GHSA-2464-fhr4-w9xw, npm-advisory:1242817</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=10.0.0 &lt;=15.5.27</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.28</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/1395.html">CWE-1395</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>critical</strong> <small class="sub">(pnpm)</small> · Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used · <a href="https://github.com/advisories/GHSA-2xp9-vwfh-vxw4">GHSA-2xp9-vwfh-vxw4, npm-advisory:1193733</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=10.0.0 &lt;15.5.24</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.24</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/1395.html">CWE-1395</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n · <a href="https://github.com/advisories/GHSA-36qx-fr4f-26g5">GHSA-36qx-fr4f-26g5, npm-advisory:1118962</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=12.2.0 &lt;15.5.16</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.16</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/863.html">CWE-863</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>low</strong> <small class="sub">(pnpm)</small> · Next.js&#39;s Middleware / Proxy redirects can be cache-poisoned · <a href="https://github.com/advisories/GHSA-3g8h-86w9-wvmq">GHSA-3g8h-86w9-wvmq, npm-advisory:1118942</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=12.2.0 &lt;15.5.16</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.16</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/349.html">CWE-349</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>low</strong> <small class="sub">(pnpm)</small> · Information exposure in Next.js dev server due to lack of origin verification · <a href="https://github.com/advisories/GHSA-3h52-269p-cp9r">GHSA-3h52-269p-cp9r, npm-advisory:1105461</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0 &lt;14.2.30</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=14.2.35</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/1385.html">CWE-1385</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js: Unbounded next/image disk cache growth can exhaust storage · <a href="https://github.com/advisories/GHSA-3x4c-7xq6-9pq8">GHSA-3x4c-7xq6-9pq8, npm-advisory:1114940</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=10.0.0 &lt;15.5.14</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.14</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js Improper Middleware Redirect Handling Leads to SSRF · <a href="https://github.com/advisories/GHSA-4342-x723-ch2f">GHSA-4342-x723-ch2f, npm-advisory:1107512</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=0.9.9 &lt;14.2.32</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=14.2.35</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences · <a href="https://github.com/advisories/GHSA-4633-3j49-mh5q">GHSA-4633-3j49-mh5q, npm-advisory:1124189</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;15.5.21</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.21</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/116.html">CWE-116</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js: Unbounded Server Action payload in Edge runtime · <a href="https://github.com/advisories/GHSA-4c39-4ccg-62r3">GHSA-4c39-4ccg-62r3, npm-advisory:1124191</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;15.5.21</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.21</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next has a Denial of Service with Server Components - Incomplete Fix Follow-Up · <a href="https://github.com/advisories/GHSA-5j59-xgg2-r9c4">GHSA-5j59-xgg2-r9c4, npm-advisory:1112182</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.3.1-canary.0 &lt;14.2.35</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=14.2.35</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/502.html">CWE-502</a> <a href="https://cwe.mitre.org/data/definitions/1395.html">CWE-1395</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js: Cache confusion of response bodies for requests with bodies · <a href="https://github.com/advisories/GHSA-68g3-v927-f742">GHSA-68g3-v927-f742, npm-advisory:1124187</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;15.5.21</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.21</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/524.html">CWE-524</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js Vulnerable to HTTP Request Smuggling · <a href="https://github.com/advisories/GHSA-77r5-gw3j-2mpf">GHSA-77r5-gw3j-2mpf, npm-advisory:1098118</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.4.0 &lt;13.5.1</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=13.5.11</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/444.html">CWE-444</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js authorization bypass vulnerability · <a href="https://github.com/advisories/GHSA-7gfc-8cq8-jh5f">GHSA-7gfc-8cq8-jh5f, npm-advisory:1107420</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=9.5.5 &lt;14.2.15</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=14.2.35</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/285.html">CWE-285</a> <a href="https://cwe.mitre.org/data/definitions/863.html">CWE-863</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js Allows a Denial of Service (DoS) with Server Actions · <a href="https://github.com/advisories/GHSA-7m27-7ghc-44w9">GHSA-7m27-7ghc-44w9, npm-advisory:1101439</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;13.5.8</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=13.5.11</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js Vulnerable to Denial of Service with Server Components · <a href="https://github.com/advisories/GHSA-8h8q-6873-q5fj">GHSA-8h8q-6873-q5fj, npm-advisory:1117931</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;15.5.16</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.16</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js: Unauthenticated disclosure of internal Server Function endpoints · <a href="https://github.com/advisories/GHSA-955p-x3mx-jcvp">GHSA-955p-x3mx-jcvp, npm-advisory:1124197</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;15.5.21</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.21</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/201.html">CWE-201</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration · <a href="https://github.com/advisories/GHSA-9g9p-9gw9-jx7f">GHSA-9g9p-9gw9-jx7f, npm-advisory:1112593</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=10.0.0 &lt;15.5.10</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.10</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades · <a href="https://github.com/advisories/GHSA-c4j6-fc7j-m34r">GHSA-c4j6-fc7j-m34r, npm-advisory:1118954</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.4.13 &lt;15.5.16</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.16</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>low</strong> <small class="sub">(pnpm)</small> · Next.js missing cache-control header may lead to CDN caching empty reply · <a href="https://github.com/advisories/GHSA-c59h-r6p8-q9wc">GHSA-c59h-r6p8-q9wc, npm-advisory:1094729</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=0.9.9 &lt;13.4.20-canary.13</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=13.5.11</code></p>
+
+
+
+
+
+</li><li>
+<p class="advisory-title"><strong>critical</strong> <small class="sub">(pnpm)</small> · Authorization Bypass in Next.js Middleware · <a href="https://github.com/advisories/GHSA-f82v-jwr5-mffw">GHSA-f82v-jwr5-mffw, npm-advisory:1113690</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;13.5.9</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=13.5.11</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/285.html">CWE-285</a> <a href="https://cwe.mitre.org/data/definitions/863.html">CWE-863</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces · <a href="https://github.com/advisories/GHSA-ffhc-5mcf-pf4q">GHSA-ffhc-5mcf-pf4q, npm-advisory:1118944</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.4.0 &lt;15.5.16</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.16</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js Denial of Service (DoS) condition · <a href="https://github.com/advisories/GHSA-fq54-2j52-jc42">GHSA-fq54-2j52-jc42, npm-advisory:1100393</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.3.1 &lt;13.5.0</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=13.5.11</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js Server-Side Request Forgery in Server Actions · <a href="https://github.com/advisories/GHSA-fr5h-rqp8-mj6g">GHSA-fr5h-rqp8-mj6g, npm-advisory:1097295</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.4.0 &lt;14.1.1</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=14.2.35</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js Affected by Cache Key Confusion for Image Optimization API Routes · <a href="https://github.com/advisories/GHSA-g5qg-72qw-gw5v">GHSA-g5qg-72qw-gw5v, npm-advisory:1107226</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=0.9.9 &lt;14.2.31</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=14.2.35</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/524.html">CWE-524</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Denial of Service condition in Next.js image optimization · <a href="https://github.com/advisories/GHSA-g77x-44xx-532m">GHSA-g77x-44xx-532m, npm-advisory:1100421</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=10.0.0 &lt;14.2.7</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=14.2.35</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/674.html">CWE-674</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js: HTTP request smuggling in rewrites · <a href="https://github.com/advisories/GHSA-ggv3-7p47-pfv8">GHSA-ggv3-7p47-pfv8, npm-advisory:1114897</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=9.5.0 &lt;15.5.13</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.13</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/444.html">CWE-444</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js has cross-site scripting in beforeInteractive scripts with untrusted input · <a href="https://github.com/advisories/GHSA-gx5p-jg67-6x7h">GHSA-gx5p-jg67-6x7h, npm-advisory:1118948</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;15.5.16</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.16</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components · <a href="https://github.com/advisories/GHSA-h25m-26qc-wcjf">GHSA-h25m-26qc-wcjf, npm-advisory:1112653</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;15.0.8</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.0.8</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/502.html">CWE-502</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js has a Denial of Service in the Image Optimization API · <a href="https://github.com/advisories/GHSA-h64f-5h5j-jqjh">GHSA-h64f-5h5j-jqjh, npm-advisory:1118952</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=10.0.0 &lt;15.5.16</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.16</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js: Denial of Service in App Router using Server Actions · <a href="https://github.com/advisories/GHSA-m99w-x7hq-7vfj">GHSA-m99w-x7hq-7vfj, npm-advisory:1124172</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;15.5.21</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.21</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/834.html">CWE-834</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next Vulnerable to Denial of Service with Server Components · <a href="https://github.com/advisories/GHSA-mwv6-3258-q52c">GHSA-mwv6-3258-q52c, npm-advisory:1111391</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.3.0 &lt;14.2.34</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=14.2.35</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/502.html">CWE-502</a> <a href="https://cwe.mitre.org/data/definitions/1395.html">CWE-1395</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>critical</strong> <small class="sub">(pnpm)</small> · Next.js: Unauthenticated Remote Code Execution on windows-hosted servers · <a href="https://github.com/advisories/GHSA-p293-qw3h-jr36">GHSA-p293-qw3h-jr36, npm-advisory:1193677</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.4.0 &lt;15.5.24</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.24</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/22.html">CWE-22</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js: Denial of Service in App Router using Server Actions · <a href="https://github.com/advisories/GHSA-p3m5-59mp-jv5r">GHSA-p3m5-59mp-jv5r, npm-advisory:1242819</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;=15.5.27</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.28</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname · <a href="https://github.com/advisories/GHSA-p9j2-gv94-2wf4">GHSA-p9j2-gv94-2wf4, npm-advisory:1124193</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=12.0.0 &lt;15.5.21</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.21</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses · <a href="https://github.com/advisories/GHSA-pc58-hwjq-p385">GHSA-pc58-hwjq-p385, npm-advisory:1248082</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;=15.5.28</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.29</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/444.html">CWE-444</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js has a Denial of Service with Server Components · <a href="https://github.com/advisories/GHSA-q4gf-8mx6-v5v3">GHSA-q4gf-8mx6-v5v3, npm-advisory:1116376</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;15.5.15</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.15</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>low</strong> <small class="sub">(pnpm)</small> · Next.js Race Condition to Cache Poisoning · <a href="https://github.com/advisories/GHSA-qpjv-v59x-3qc4">GHSA-qpjv-v59x-3qc4, npm-advisory:1108291</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=0.9.9 &lt;14.2.24</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=14.2.35</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/362.html">CWE-362</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>low</strong> <small class="sub">(pnpm)</small> · Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting · <a href="https://github.com/advisories/GHSA-vfv6-92ff-j949">GHSA-vfv6-92ff-j949, npm-advisory:1118946</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.4.6 &lt;15.5.16</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.16</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/328.html">CWE-328</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js Content Injection Vulnerability for Image Optimization · <a href="https://github.com/advisories/GHSA-xv57-4mr9-wg8v">GHSA-xv57-4mr9-wg8v, npm-advisory:1107513</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=0.9.9 &lt;14.2.31</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=14.2.35</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/20.html">CWE-20</a> </p>
+
+
+
+</li></ul>
 <section class="dependency-paths"><h4>Dependency paths</h4>
 <ul><li><code>. · next</code></li></ul></section>
 
@@ -104,12 +468,397 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <td class="library-column"><code>next</code><span class="dependency-kind">Direct</span></td>
 <td class="version-column">15.0.4</td>
 <td class="scope-column">prod</td><td class="severity-column">critical</td>
-<td>next 15.5.29 · minor</td>
+<td class="fix-column">
+
+<span class="fix-target">Upgrade to <code>next 15.5.29</code></span>
+<span class="fix-note">minor</span>
+
+
+
+</td>
 <td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-1" hidden>42 advisories · 1 paths</button></td>
 </tr>
 <tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-1"><summary>42 advisories · 1 paths</summary>
 <h4>Advisories</h4>
-<ul class="advisory-list"><li><strong>critical</strong> · Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used · <a href="https://github.com/advisories/GHSA-2464-fhr4-w9xw">GHSA-2464-fhr4-w9xw, npm-advisory:1242817</a> · Affected: &gt;=10.0.0 &lt;=15.5.27 · Patched: &gt;=15.5.28 · CWE-1395</li><li><strong>critical</strong> · Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used · <a href="https://github.com/advisories/GHSA-2xp9-vwfh-vxw4">GHSA-2xp9-vwfh-vxw4, npm-advisory:1193733</a> · Affected: &gt;=10.0.0 &lt;15.5.24 · Patched: &gt;=15.5.24 · CWE-1395</li><li><strong>high</strong> · Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n · <a href="https://github.com/advisories/GHSA-36qx-fr4f-26g5">GHSA-36qx-fr4f-26g5, npm-advisory:1118962</a> · Affected: &gt;=12.2.0 &lt;15.5.16 · Patched: &gt;=15.5.16 · CWE-863</li><li><strong>low</strong> · Next.js&#39;s Middleware / Proxy redirects can be cache-poisoned · <a href="https://github.com/advisories/GHSA-3g8h-86w9-wvmq">GHSA-3g8h-86w9-wvmq, npm-advisory:1118942</a> · Affected: &gt;=12.2.0 &lt;15.5.16 · Patched: &gt;=15.5.16 · CWE-349</li><li><strong>low</strong> · Information exposure in Next.js dev server due to lack of origin verification · <a href="https://github.com/advisories/GHSA-3h52-269p-cp9r">GHSA-3h52-269p-cp9r, npm-advisory:1105462</a> · Affected: &gt;=15.0.0 &lt;15.2.2 · Patched: &gt;=15.2.8 · CWE-1385</li><li><strong>moderate</strong> · Next.js: Unbounded next/image disk cache growth can exhaust storage · <a href="https://github.com/advisories/GHSA-3x4c-7xq6-9pq8">GHSA-3x4c-7xq6-9pq8, npm-advisory:1114940</a> · Affected: &gt;=10.0.0 &lt;15.5.14 · Patched: &gt;=15.5.14 · CWE-400</li><li><strong>moderate</strong> · Next.js Improper Middleware Redirect Handling Leads to SSRF · <a href="https://github.com/advisories/GHSA-4342-x723-ch2f">GHSA-4342-x723-ch2f, npm-advisory:1107515</a> · Affected: &gt;=15.0.0-canary.0 &lt;15.4.7 · Patched: &gt;=15.4.10 · CWE-918</li><li><strong>moderate</strong> · Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences · <a href="https://github.com/advisories/GHSA-4633-3j49-mh5q">GHSA-4633-3j49-mh5q, npm-advisory:1124189</a> · Affected: &gt;=13.0.0 &lt;15.5.21 · Patched: &gt;=15.5.21 · CWE-116</li><li><strong>moderate</strong> · Next.js: Unbounded Server Action payload in Edge runtime · <a href="https://github.com/advisories/GHSA-4c39-4ccg-62r3">GHSA-4c39-4ccg-62r3, npm-advisory:1124191</a> · Affected: &gt;=13.0.0 &lt;15.5.21 · Patched: &gt;=15.5.21 · CWE-770</li><li><strong>moderate</strong> · Next.js has cache poisoning of SSG and ISR pages in self-hosted applications · <a href="https://github.com/advisories/GHSA-4jqv-mc3x-m676">GHSA-4jqv-mc3x-m676, npm-advisory:1241491</a> · Affected: &gt;=15.0.0 &lt;15.5.27 · Patched: &gt;=15.5.27 · CWE-524</li><li><strong>high</strong> · Next.JS vulnerability can lead to DoS via cache poisoning  · <a href="https://github.com/advisories/GHSA-67rr-84xm-4c7r">GHSA-67rr-84xm-4c7r, npm-advisory:1105948</a> · Affected: &gt;=15.0.4-canary.51 &lt;15.1.8 · Patched: &gt;=15.1.11 · CWE-444</li><li><strong>moderate</strong> · Next.js: Cache confusion of response bodies for requests with bodies · <a href="https://github.com/advisories/GHSA-68g3-v927-f742">GHSA-68g3-v927-f742, npm-advisory:1124187</a> · Affected: &gt;=13.0.0 &lt;15.5.21 · Patched: &gt;=15.5.21 · CWE-524</li><li><strong>moderate</strong> · Next.js Allows a Denial of Service (DoS) with Server Actions · <a href="https://github.com/advisories/GHSA-7m27-7ghc-44w9">GHSA-7m27-7ghc-44w9, npm-advisory:1101437</a> · Affected: &gt;=15.0.0 &lt;15.1.2 · Patched: &gt;=15.1.11 · CWE-770</li><li><strong>moderate</strong> · Next.js: SVG rejection bypass in the image optimization · <a href="https://github.com/advisories/GHSA-7qx7-33qx-rqx2">GHSA-7qx7-33qx-rqx2, npm-advisory:1248079</a> · Affected: &gt;=15.0.0 &lt;=15.5.28 · Patched: &gt;=15.5.29 · CWE-1287</li><li><strong>high</strong> · Next.js: Server-Side Request Forgery in Server Actions on custom servers · <a href="https://github.com/advisories/GHSA-89xv-2m56-2m9x">GHSA-89xv-2m56-2m9x, npm-advisory:1124185</a> · Affected: &gt;=14.1.1 &lt;15.5.21 · Patched: &gt;=15.5.21 · CWE-918</li><li><strong>high</strong> · Next.js Vulnerable to Denial of Service with Server Components · <a href="https://github.com/advisories/GHSA-8h8q-6873-q5fj">GHSA-8h8q-6873-q5fj, npm-advisory:1117931</a> · Affected: &gt;=13.0.0 &lt;15.5.16 · Patched: &gt;=15.5.16 · CWE-770</li><li><strong>moderate</strong> · Next.js: Unauthenticated disclosure of internal Server Function endpoints · <a href="https://github.com/advisories/GHSA-955p-x3mx-jcvp">GHSA-955p-x3mx-jcvp, npm-advisory:1124197</a> · Affected: &gt;=13.0.0 &lt;15.5.21 · Patched: &gt;=15.5.21 · CWE-201</li><li><strong>moderate</strong> · Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration · <a href="https://github.com/advisories/GHSA-9g9p-9gw9-jx7f">GHSA-9g9p-9gw9-jx7f, npm-advisory:1112593</a> · Affected: &gt;=10.0.0 &lt;15.5.10 · Patched: &gt;=15.5.10 · CWE-400, CWE-770</li><li><strong>critical</strong> · Next.js is vulnerable to RCE in React flight protocol · <a href="https://github.com/advisories/GHSA-9qr9-h5gf-34mp">GHSA-9qr9-h5gf-34mp, npm-advisory:1111372</a> · Affected: &gt;=14.3.0-canary.77 &lt;15.0.5 · Patched: &gt;=15.0.7 · CWE-502</li><li><strong>high</strong> · Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades · <a href="https://github.com/advisories/GHSA-c4j6-fc7j-m34r">GHSA-c4j6-fc7j-m34r, npm-advisory:1118954</a> · Affected: &gt;=13.4.13 &lt;15.5.16 · Patched: &gt;=15.5.16 · CWE-918</li><li><strong>moderate</strong> · Next.js: HttpOnly cookie exposure through internal response header on Next.js Edge runtime routes · <a href="https://github.com/advisories/GHSA-f3mh-rxg3-f5g2">GHSA-f3mh-rxg3-f5g2, npm-advisory:1248081</a> · Affected: &gt;=15.0.0 &lt;=15.5.28 · Patched: &gt;=15.5.29 · CWE-200, CWE-201</li><li><strong>critical</strong> · Authorization Bypass in Next.js Middleware · <a href="https://github.com/advisories/GHSA-f82v-jwr5-mffw">GHSA-f82v-jwr5-mffw, npm-advisory:1113688</a> · Affected: &gt;=15.0.0 &lt;15.2.3 · Patched: &gt;=15.2.8 · CWE-285, CWE-863</li><li><strong>moderate</strong> · Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces · <a href="https://github.com/advisories/GHSA-ffhc-5mcf-pf4q">GHSA-ffhc-5mcf-pf4q, npm-advisory:1118944</a> · Affected: &gt;=13.4.0 &lt;15.5.16 · Patched: &gt;=15.5.16 · CWE-79</li><li><strong>moderate</strong> · Next.js Affected by Cache Key Confusion for Image Optimization API Routes · <a href="https://github.com/advisories/GHSA-g5qg-72qw-gw5v">GHSA-g5qg-72qw-gw5v, npm-advisory:1107228</a> · Affected: &gt;=15.0.0 &lt;=15.4.4 · Patched: &gt;=15.4.10 · CWE-524</li><li><strong>moderate</strong> · Next.js: HTTP request smuggling in rewrites · <a href="https://github.com/advisories/GHSA-ggv3-7p47-pfv8">GHSA-ggv3-7p47-pfv8, npm-advisory:1114897</a> · Affected: &gt;=9.5.0 &lt;15.5.13 · Patched: &gt;=15.5.13 · CWE-444</li><li><strong>moderate</strong> · Next.js has cross-site scripting in beforeInteractive scripts with untrusted input · <a href="https://github.com/advisories/GHSA-gx5p-jg67-6x7h">GHSA-gx5p-jg67-6x7h, npm-advisory:1118948</a> · Affected: &gt;=13.0.0 &lt;15.5.16 · Patched: &gt;=15.5.16 · CWE-79</li><li><strong>high</strong> · Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components · <a href="https://github.com/advisories/GHSA-h25m-26qc-wcjf">GHSA-h25m-26qc-wcjf, npm-advisory:1112653</a> · Affected: &gt;=13.0.0 &lt;15.0.8 · Patched: &gt;=15.0.8 · CWE-400, CWE-502</li><li><strong>moderate</strong> · Next.js has a Denial of Service in the Image Optimization API · <a href="https://github.com/advisories/GHSA-h64f-5h5j-jqjh">GHSA-h64f-5h5j-jqjh, npm-advisory:1118952</a> · Affected: &gt;=10.0.0 &lt;15.5.16 · Patched: &gt;=15.5.16 · CWE-770</li><li><strong>high</strong> · Next.js: Denial of Service in App Router using Server Actions · <a href="https://github.com/advisories/GHSA-m99w-x7hq-7vfj">GHSA-m99w-x7hq-7vfj, npm-advisory:1124172</a> · Affected: &gt;=13.0.0 &lt;15.5.21 · Patched: &gt;=15.5.21 · CWE-834</li><li><strong>moderate</strong> · Next.js has cache poisoning in SSG/ISR rendering that leads to cross-user content substitution and persistent denial of service · <a href="https://github.com/advisories/GHSA-mcj8-r9mp-w47p">GHSA-mcj8-r9mp-w47p, npm-advisory:1241494</a> · Affected: &gt;=15.0.0 &lt;15.5.27 · Patched: &gt;=15.5.27 · CWE-524</li><li><strong>high</strong> · Next.js vulnerable to Denial of Service via connection exhaustion in applications using Cache Components · <a href="https://github.com/advisories/GHSA-mg66-mrh9-m8jx">GHSA-mg66-mrh9-m8jx, npm-advisory:1118950</a> · Affected: &gt;=15.0.0 &lt;15.5.16 · Patched: &gt;=15.5.16 · CWE-770</li><li><strong>high</strong> · Next Vulnerable to Denial of Service with Server Components · <a href="https://github.com/advisories/GHSA-mwv6-3258-q52c">GHSA-mwv6-3258-q52c, npm-advisory:1111390</a> · Affected: &gt;=15.0.0-canary.0 &lt;15.0.6 · Patched: &gt;=15.0.7 · CWE-400, CWE-502, CWE-1395</li><li><strong>critical</strong> · Next.js: Unauthenticated Remote Code Execution on windows-hosted servers · <a href="https://github.com/advisories/GHSA-p293-qw3h-jr36">GHSA-p293-qw3h-jr36, npm-advisory:1193677</a> · Affected: &gt;=13.4.0 &lt;15.5.24 · Patched: &gt;=15.5.24 · CWE-22</li><li><strong>high</strong> · Next.js: Denial of Service in App Router using Server Actions · <a href="https://github.com/advisories/GHSA-p3m5-59mp-jv5r">GHSA-p3m5-59mp-jv5r, npm-advisory:1242819</a> · Affected: &gt;=13.0.0 &lt;=15.5.27 · Patched: &gt;=15.5.28 · CWE-770</li><li><strong>high</strong> · Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname · <a href="https://github.com/advisories/GHSA-p9j2-gv94-2wf4">GHSA-p9j2-gv94-2wf4, npm-advisory:1124193</a> · Affected: &gt;=12.0.0 &lt;15.5.21 · Patched: &gt;=15.5.21 · CWE-918</li><li><strong>moderate</strong> · Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses · <a href="https://github.com/advisories/GHSA-pc58-hwjq-p385">GHSA-pc58-hwjq-p385, npm-advisory:1248082</a> · Affected: &lt;=15.5.28 · Patched: &gt;=15.5.29 · CWE-444</li><li><strong>high</strong> · Next.js has a Denial of Service with Server Components · <a href="https://github.com/advisories/GHSA-q4gf-8mx6-v5v3">GHSA-q4gf-8mx6-v5v3, npm-advisory:1116376</a> · Affected: &gt;=13.0.0 &lt;15.5.15 · Patched: &gt;=15.5.15 · CWE-770</li><li><strong>low</strong> · Next.js Race Condition to Cache Poisoning · <a href="https://github.com/advisories/GHSA-qpjv-v59x-3qc4">GHSA-qpjv-v59x-3qc4, npm-advisory:1108410</a> · Affected: &gt;=15.0.0 &lt;15.1.6 · Patched: &gt;=15.1.11 · CWE-362</li><li><strong>low</strong> · Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting · <a href="https://github.com/advisories/GHSA-vfv6-92ff-j949">GHSA-vfv6-92ff-j949, npm-advisory:1118946</a> · Affected: &gt;=13.4.6 &lt;15.5.16 · Patched: &gt;=15.5.16 · CWE-328</li><li><strong>moderate</strong> · Next Server Actions Source Code Exposure  · <a href="https://github.com/advisories/GHSA-w37m-7fhw-fmv9">GHSA-w37m-7fhw-fmv9, npm-advisory:1111381</a> · Affected: &gt;=15.0.0-canary.0 &lt;15.0.6 · Patched: &gt;=15.0.7 · CWE-497, CWE-502, CWE-1395</li><li><strong>moderate</strong> · Next.js vulnerable to cache poisoning in React Server Component responses · <a href="https://github.com/advisories/GHSA-wfc6-r584-vfw7">GHSA-wfc6-r584-vfw7, npm-advisory:1118958</a> · Affected: &gt;=14.2.0 &lt;15.5.16 · Patched: &gt;=15.5.16 · CWE-436</li><li><strong>moderate</strong> · Next.js Content Injection Vulnerability for Image Optimization · <a href="https://github.com/advisories/GHSA-xv57-4mr9-wg8v">GHSA-xv57-4mr9-wg8v, npm-advisory:1107514</a> · Affected: &gt;=15.0.0 &lt;=15.4.4 · Patched: &gt;=15.4.10 · CWE-20</li></ul>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong>critical</strong> <small class="sub">(pnpm)</small> · Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used · <a href="https://github.com/advisories/GHSA-2464-fhr4-w9xw">GHSA-2464-fhr4-w9xw, npm-advisory:1242817</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=10.0.0 &lt;=15.5.27</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.28</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/1395.html">CWE-1395</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>critical</strong> <small class="sub">(pnpm)</small> · Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used · <a href="https://github.com/advisories/GHSA-2xp9-vwfh-vxw4">GHSA-2xp9-vwfh-vxw4, npm-advisory:1193733</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=10.0.0 &lt;15.5.24</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.24</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/1395.html">CWE-1395</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n · <a href="https://github.com/advisories/GHSA-36qx-fr4f-26g5">GHSA-36qx-fr4f-26g5, npm-advisory:1118962</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=12.2.0 &lt;15.5.16</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.16</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/863.html">CWE-863</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>low</strong> <small class="sub">(pnpm)</small> · Next.js&#39;s Middleware / Proxy redirects can be cache-poisoned · <a href="https://github.com/advisories/GHSA-3g8h-86w9-wvmq">GHSA-3g8h-86w9-wvmq, npm-advisory:1118942</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=12.2.0 &lt;15.5.16</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.16</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/349.html">CWE-349</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>low</strong> <small class="sub">(pnpm)</small> · Information exposure in Next.js dev server due to lack of origin verification · <a href="https://github.com/advisories/GHSA-3h52-269p-cp9r">GHSA-3h52-269p-cp9r, npm-advisory:1105462</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=15.0.0 &lt;15.2.2</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.2.8</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/1385.html">CWE-1385</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js: Unbounded next/image disk cache growth can exhaust storage · <a href="https://github.com/advisories/GHSA-3x4c-7xq6-9pq8">GHSA-3x4c-7xq6-9pq8, npm-advisory:1114940</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=10.0.0 &lt;15.5.14</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.14</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js Improper Middleware Redirect Handling Leads to SSRF · <a href="https://github.com/advisories/GHSA-4342-x723-ch2f">GHSA-4342-x723-ch2f, npm-advisory:1107515</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=15.0.0-canary.0 &lt;15.4.7</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.4.10</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences · <a href="https://github.com/advisories/GHSA-4633-3j49-mh5q">GHSA-4633-3j49-mh5q, npm-advisory:1124189</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;15.5.21</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.21</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/116.html">CWE-116</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js: Unbounded Server Action payload in Edge runtime · <a href="https://github.com/advisories/GHSA-4c39-4ccg-62r3">GHSA-4c39-4ccg-62r3, npm-advisory:1124191</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;15.5.21</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.21</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js has cache poisoning of SSG and ISR pages in self-hosted applications · <a href="https://github.com/advisories/GHSA-4jqv-mc3x-m676">GHSA-4jqv-mc3x-m676, npm-advisory:1241491</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=15.0.0 &lt;15.5.27</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.27</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/524.html">CWE-524</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.JS vulnerability can lead to DoS via cache poisoning  · <a href="https://github.com/advisories/GHSA-67rr-84xm-4c7r">GHSA-67rr-84xm-4c7r, npm-advisory:1105948</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=15.0.4-canary.51 &lt;15.1.8</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.1.11</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/444.html">CWE-444</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js: Cache confusion of response bodies for requests with bodies · <a href="https://github.com/advisories/GHSA-68g3-v927-f742">GHSA-68g3-v927-f742, npm-advisory:1124187</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;15.5.21</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.21</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/524.html">CWE-524</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js Allows a Denial of Service (DoS) with Server Actions · <a href="https://github.com/advisories/GHSA-7m27-7ghc-44w9">GHSA-7m27-7ghc-44w9, npm-advisory:1101437</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=15.0.0 &lt;15.1.2</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.1.11</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js: SVG rejection bypass in the image optimization · <a href="https://github.com/advisories/GHSA-7qx7-33qx-rqx2">GHSA-7qx7-33qx-rqx2, npm-advisory:1248079</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=15.0.0 &lt;=15.5.28</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.29</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/1287.html">CWE-1287</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js: Server-Side Request Forgery in Server Actions on custom servers · <a href="https://github.com/advisories/GHSA-89xv-2m56-2m9x">GHSA-89xv-2m56-2m9x, npm-advisory:1124185</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=14.1.1 &lt;15.5.21</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.21</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js Vulnerable to Denial of Service with Server Components · <a href="https://github.com/advisories/GHSA-8h8q-6873-q5fj">GHSA-8h8q-6873-q5fj, npm-advisory:1117931</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;15.5.16</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.16</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js: Unauthenticated disclosure of internal Server Function endpoints · <a href="https://github.com/advisories/GHSA-955p-x3mx-jcvp">GHSA-955p-x3mx-jcvp, npm-advisory:1124197</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;15.5.21</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.21</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/201.html">CWE-201</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration · <a href="https://github.com/advisories/GHSA-9g9p-9gw9-jx7f">GHSA-9g9p-9gw9-jx7f, npm-advisory:1112593</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=10.0.0 &lt;15.5.10</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.10</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>critical</strong> <small class="sub">(pnpm)</small> · Next.js is vulnerable to RCE in React flight protocol · <a href="https://github.com/advisories/GHSA-9qr9-h5gf-34mp">GHSA-9qr9-h5gf-34mp, npm-advisory:1111372</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=14.3.0-canary.77 &lt;15.0.5</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.0.7</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/502.html">CWE-502</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades · <a href="https://github.com/advisories/GHSA-c4j6-fc7j-m34r">GHSA-c4j6-fc7j-m34r, npm-advisory:1118954</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.4.13 &lt;15.5.16</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.16</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js: HttpOnly cookie exposure through internal response header on Next.js Edge runtime routes · <a href="https://github.com/advisories/GHSA-f3mh-rxg3-f5g2">GHSA-f3mh-rxg3-f5g2, npm-advisory:1248081</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=15.0.0 &lt;=15.5.28</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.29</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> <a href="https://cwe.mitre.org/data/definitions/201.html">CWE-201</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>critical</strong> <small class="sub">(pnpm)</small> · Authorization Bypass in Next.js Middleware · <a href="https://github.com/advisories/GHSA-f82v-jwr5-mffw">GHSA-f82v-jwr5-mffw, npm-advisory:1113688</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=15.0.0 &lt;15.2.3</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.2.8</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/285.html">CWE-285</a> <a href="https://cwe.mitre.org/data/definitions/863.html">CWE-863</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces · <a href="https://github.com/advisories/GHSA-ffhc-5mcf-pf4q">GHSA-ffhc-5mcf-pf4q, npm-advisory:1118944</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.4.0 &lt;15.5.16</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.16</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js Affected by Cache Key Confusion for Image Optimization API Routes · <a href="https://github.com/advisories/GHSA-g5qg-72qw-gw5v">GHSA-g5qg-72qw-gw5v, npm-advisory:1107228</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=15.0.0 &lt;=15.4.4</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.4.10</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/524.html">CWE-524</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js: HTTP request smuggling in rewrites · <a href="https://github.com/advisories/GHSA-ggv3-7p47-pfv8">GHSA-ggv3-7p47-pfv8, npm-advisory:1114897</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=9.5.0 &lt;15.5.13</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.13</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/444.html">CWE-444</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js has cross-site scripting in beforeInteractive scripts with untrusted input · <a href="https://github.com/advisories/GHSA-gx5p-jg67-6x7h">GHSA-gx5p-jg67-6x7h, npm-advisory:1118948</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;15.5.16</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.16</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components · <a href="https://github.com/advisories/GHSA-h25m-26qc-wcjf">GHSA-h25m-26qc-wcjf, npm-advisory:1112653</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;15.0.8</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.0.8</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/502.html">CWE-502</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js has a Denial of Service in the Image Optimization API · <a href="https://github.com/advisories/GHSA-h64f-5h5j-jqjh">GHSA-h64f-5h5j-jqjh, npm-advisory:1118952</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=10.0.0 &lt;15.5.16</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.16</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js: Denial of Service in App Router using Server Actions · <a href="https://github.com/advisories/GHSA-m99w-x7hq-7vfj">GHSA-m99w-x7hq-7vfj, npm-advisory:1124172</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;15.5.21</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.21</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/834.html">CWE-834</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js has cache poisoning in SSG/ISR rendering that leads to cross-user content substitution and persistent denial of service · <a href="https://github.com/advisories/GHSA-mcj8-r9mp-w47p">GHSA-mcj8-r9mp-w47p, npm-advisory:1241494</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=15.0.0 &lt;15.5.27</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.27</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/524.html">CWE-524</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js vulnerable to Denial of Service via connection exhaustion in applications using Cache Components · <a href="https://github.com/advisories/GHSA-mg66-mrh9-m8jx">GHSA-mg66-mrh9-m8jx, npm-advisory:1118950</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=15.0.0 &lt;15.5.16</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.16</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next Vulnerable to Denial of Service with Server Components · <a href="https://github.com/advisories/GHSA-mwv6-3258-q52c">GHSA-mwv6-3258-q52c, npm-advisory:1111390</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=15.0.0-canary.0 &lt;15.0.6</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.0.7</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/400.html">CWE-400</a> <a href="https://cwe.mitre.org/data/definitions/502.html">CWE-502</a> <a href="https://cwe.mitre.org/data/definitions/1395.html">CWE-1395</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>critical</strong> <small class="sub">(pnpm)</small> · Next.js: Unauthenticated Remote Code Execution on windows-hosted servers · <a href="https://github.com/advisories/GHSA-p293-qw3h-jr36">GHSA-p293-qw3h-jr36, npm-advisory:1193677</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.4.0 &lt;15.5.24</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.24</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/22.html">CWE-22</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js: Denial of Service in App Router using Server Actions · <a href="https://github.com/advisories/GHSA-p3m5-59mp-jv5r">GHSA-p3m5-59mp-jv5r, npm-advisory:1242819</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;=15.5.27</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.28</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname · <a href="https://github.com/advisories/GHSA-p9j2-gv94-2wf4">GHSA-p9j2-gv94-2wf4, npm-advisory:1124193</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=12.0.0 &lt;15.5.21</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.21</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses · <a href="https://github.com/advisories/GHSA-pc58-hwjq-p385">GHSA-pc58-hwjq-p385, npm-advisory:1248082</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;=15.5.28</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.29</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/444.html">CWE-444</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Next.js has a Denial of Service with Server Components · <a href="https://github.com/advisories/GHSA-q4gf-8mx6-v5v3">GHSA-q4gf-8mx6-v5v3, npm-advisory:1116376</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.0.0 &lt;15.5.15</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.15</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>low</strong> <small class="sub">(pnpm)</small> · Next.js Race Condition to Cache Poisoning · <a href="https://github.com/advisories/GHSA-qpjv-v59x-3qc4">GHSA-qpjv-v59x-3qc4, npm-advisory:1108410</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=15.0.0 &lt;15.1.6</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.1.11</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/362.html">CWE-362</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>low</strong> <small class="sub">(pnpm)</small> · Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting · <a href="https://github.com/advisories/GHSA-vfv6-92ff-j949">GHSA-vfv6-92ff-j949, npm-advisory:1118946</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=13.4.6 &lt;15.5.16</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.16</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/328.html">CWE-328</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next Server Actions Source Code Exposure  · <a href="https://github.com/advisories/GHSA-w37m-7fhw-fmv9">GHSA-w37m-7fhw-fmv9, npm-advisory:1111381</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=15.0.0-canary.0 &lt;15.0.6</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.0.7</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/497.html">CWE-497</a> <a href="https://cwe.mitre.org/data/definitions/502.html">CWE-502</a> <a href="https://cwe.mitre.org/data/definitions/1395.html">CWE-1395</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js vulnerable to cache poisoning in React Server Component responses · <a href="https://github.com/advisories/GHSA-wfc6-r584-vfw7">GHSA-wfc6-r584-vfw7, npm-advisory:1118958</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=14.2.0 &lt;15.5.16</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.5.16</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/436.html">CWE-436</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Next.js Content Injection Vulnerability for Image Optimization · <a href="https://github.com/advisories/GHSA-xv57-4mr9-wg8v">GHSA-xv57-4mr9-wg8v, npm-advisory:1107514</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=15.0.0 &lt;=15.4.4</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=15.4.10</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/20.html">CWE-20</a> </p>
+
+
+
+</li></ul>
 <section class="dependency-paths"><h4>Dependency paths</h4>
 <ul><li><code>targets/react2shell · next</code></li></ul></section>
 
@@ -118,12 +867,64 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <td class="library-column"><code>postcss</code><span class="dependency-kind">Transitive</span></td>
 <td class="version-column">8.4.14</td>
 <td class="scope-column">prod</td><td class="severity-column">high</td>
-<td>postcss 8.5.23 · minor</td>
+<td class="fix-column">
+
+<span class="fix-target">Upgrade to <code>postcss 8.5.23</code></span>
+<span class="fix-note">minor</span>
+
+
+
+</td>
 <td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-2" hidden>5 advisories · 1 paths</button></td>
 </tr>
 <tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-2"><summary>5 advisories · 1 paths</summary>
 <h4>Advisories</h4>
-<ul class="advisory-list"><li><strong>high</strong> · PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments · <a href="https://github.com/advisories/GHSA-6g55-p6wh-862q">GHSA-6g55-p6wh-862q, npm-advisory:1124252</a> · Affected: &lt;=8.5.11 · Patched: &gt;=8.5.12 · CWE-22, CWE-200</li><li><strong>moderate</strong> · PostCSS line return parsing error · <a href="https://github.com/advisories/GHSA-7fh5-64p2-3v2j">GHSA-7fh5-64p2-3v2j, npm-advisory:1109574</a> · Affected: &lt;8.4.31 · Patched: &gt;=8.4.31 · CWE-74, CWE-144</li><li><strong>moderate</strong> · PostCSS: incomplete fix of GHSA-6g55-p6wh-862q — attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset · <a href="https://github.com/advisories/GHSA-fxqj-rqcc-2cmp">GHSA-fxqj-rqcc-2cmp, npm-advisory:1130709</a> · Affected: &lt;=8.5.22 · Patched: &gt;=8.5.23 · CWE-22, CWE-200</li><li><strong>moderate</strong> · PostCSS has XSS via Unescaped &lt;/style&gt; in its CSS Stringify Output · <a href="https://github.com/advisories/GHSA-qx2v-qp2m-jg93">GHSA-qx2v-qp2m-jg93, npm-advisory:1117015</a> · Affected: &lt;8.5.10 · Patched: &gt;=8.5.10 · CWE-79</li><li><strong>high</strong> · PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Arbitrary .map File Disclosure · <a href="https://github.com/advisories/GHSA-r28c-9q8g-f849">GHSA-r28c-9q8g-f849, npm-advisory:1139510</a> · Affected: &lt;=8.5.17 · Patched: &gt;=8.5.18 · CWE-22</li></ul>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments · <a href="https://github.com/advisories/GHSA-6g55-p6wh-862q">GHSA-6g55-p6wh-862q, npm-advisory:1124252</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;=8.5.11</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=8.5.12</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/22.html">CWE-22</a> <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · PostCSS line return parsing error · <a href="https://github.com/advisories/GHSA-7fh5-64p2-3v2j">GHSA-7fh5-64p2-3v2j, npm-advisory:1109574</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;8.4.31</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=8.4.31</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/74.html">CWE-74</a> <a href="https://cwe.mitre.org/data/definitions/144.html">CWE-144</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · PostCSS: incomplete fix of GHSA-6g55-p6wh-862q — attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset · <a href="https://github.com/advisories/GHSA-fxqj-rqcc-2cmp">GHSA-fxqj-rqcc-2cmp, npm-advisory:1130709</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;=8.5.22</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=8.5.23</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/22.html">CWE-22</a> <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · PostCSS has XSS via Unescaped &lt;/style&gt; in its CSS Stringify Output · <a href="https://github.com/advisories/GHSA-qx2v-qp2m-jg93">GHSA-qx2v-qp2m-jg93, npm-advisory:1117015</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;8.5.10</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=8.5.10</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Arbitrary .map File Disclosure · <a href="https://github.com/advisories/GHSA-r28c-9q8g-f849">GHSA-r28c-9q8g-f849, npm-advisory:1139510</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;=8.5.17</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=8.5.18</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/22.html">CWE-22</a> </p>
+
+
+
+</li></ul>
 <section class="dependency-paths"><h4>Dependency paths</h4>
 <ul><li><code>. · next &gt; postcss</code></li></ul></section>
 
@@ -132,12 +933,55 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <td class="library-column"><code>postcss</code><span class="dependency-kind">Transitive</span></td>
 <td class="version-column">8.4.31</td>
 <td class="scope-column">prod</td><td class="severity-column">high</td>
-<td>postcss 8.5.23 · minor</td>
+<td class="fix-column">
+
+<span class="fix-target">Upgrade to <code>postcss 8.5.23</code></span>
+<span class="fix-note">minor</span>
+
+
+
+</td>
 <td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-3" hidden>4 advisories · 1 paths</button></td>
 </tr>
 <tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-3"><summary>4 advisories · 1 paths</summary>
 <h4>Advisories</h4>
-<ul class="advisory-list"><li><strong>high</strong> · PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments · <a href="https://github.com/advisories/GHSA-6g55-p6wh-862q">GHSA-6g55-p6wh-862q, npm-advisory:1124252</a> · Affected: &lt;=8.5.11 · Patched: &gt;=8.5.12 · CWE-22, CWE-200</li><li><strong>moderate</strong> · PostCSS: incomplete fix of GHSA-6g55-p6wh-862q — attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset · <a href="https://github.com/advisories/GHSA-fxqj-rqcc-2cmp">GHSA-fxqj-rqcc-2cmp, npm-advisory:1130709</a> · Affected: &lt;=8.5.22 · Patched: &gt;=8.5.23 · CWE-22, CWE-200</li><li><strong>moderate</strong> · PostCSS has XSS via Unescaped &lt;/style&gt; in its CSS Stringify Output · <a href="https://github.com/advisories/GHSA-qx2v-qp2m-jg93">GHSA-qx2v-qp2m-jg93, npm-advisory:1117015</a> · Affected: &lt;8.5.10 · Patched: &gt;=8.5.10 · CWE-79</li><li><strong>high</strong> · PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Arbitrary .map File Disclosure · <a href="https://github.com/advisories/GHSA-r28c-9q8g-f849">GHSA-r28c-9q8g-f849, npm-advisory:1139510</a> · Affected: &lt;=8.5.17 · Patched: &gt;=8.5.18 · CWE-22</li></ul>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · PostCSS: Arbitrary file read and information disclosure via attacker-controlled sourceMappingURL in CSS comments · <a href="https://github.com/advisories/GHSA-6g55-p6wh-862q">GHSA-6g55-p6wh-862q, npm-advisory:1124252</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;=8.5.11</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=8.5.12</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/22.html">CWE-22</a> <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · PostCSS: incomplete fix of GHSA-6g55-p6wh-862q — attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset · <a href="https://github.com/advisories/GHSA-fxqj-rqcc-2cmp">GHSA-fxqj-rqcc-2cmp, npm-advisory:1130709</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;=8.5.22</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=8.5.23</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/22.html">CWE-22</a> <a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · PostCSS has XSS via Unescaped &lt;/style&gt; in its CSS Stringify Output · <a href="https://github.com/advisories/GHSA-qx2v-qp2m-jg93">GHSA-qx2v-qp2m-jg93, npm-advisory:1117015</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;8.5.10</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=8.5.10</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/79.html">CWE-79</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · PostCSS: Path Traversal in Previous Source Map Auto-Loading (sourceMappingURL) leads to Arbitrary .map File Disclosure · <a href="https://github.com/advisories/GHSA-r28c-9q8g-f849">GHSA-r28c-9q8g-f849, npm-advisory:1139510</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;=8.5.17</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=8.5.18</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/22.html">CWE-22</a> </p>
+
+
+
+</li></ul>
 <section class="dependency-paths"><h4>Dependency paths</h4>
 <ul><li><code>targets/react2shell · next &gt; postcss</code></li></ul></section>
 
@@ -146,12 +990,46 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <td class="library-column"><code>sharp</code><span class="dependency-kind">Transitive</span></td>
 <td class="version-column">0.33.5</td>
 <td class="scope-column">prod</td><td class="severity-column">high</td>
-<td>sharp 0.35.5 · major</td>
+<td class="fix-column">
+
+<span class="fix-target">Upgrade to <code>sharp 0.35.5</code></span>
+<span class="fix-note">major</span>
+
+
+
+</td>
 <td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-4" hidden>3 advisories · 1 paths</button></td>
 </tr>
 <tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-4"><summary>3 advisories · 1 paths</summary>
 <h4>Advisories</h4>
-<ul class="advisory-list"><li><strong>high</strong> · sharp inherited vulnerabilities in libvips: CVE-2026-33327, CVE-2026-33328, CVE-2026-35590, CVE-2026-35591 · <a href="https://github.com/advisories/GHSA-f88m-g3jw-g9cj">GHSA-f88m-g3jw-g9cj, npm-advisory:1124066</a> · Affected: &lt;0.35.0 · Patched: &gt;=0.35.0 · CWE-1395</li><li><strong>high</strong> · sharp: Vulnerabilities in libheif: GHSA-g89c-p67h-r497 and GHSA-2jg2-4ch7-h545 · <a href="https://github.com/advisories/GHSA-rgj7-g3m4-5g8c">GHSA-rgj7-g3m4-5g8c, npm-advisory:1193725</a> · Affected: &lt;0.35.4 · Patched: &gt;=0.35.4 · CWE-122</li><li><strong>high</strong> · sharp : Vulnerability in librsvg dependency CVE-2026-96889 · <a href="https://github.com/advisories/GHSA-wq5f-xc86-pv6w">GHSA-wq5f-xc86-pv6w, npm-advisory:1241331</a> · Affected: &lt;0.35.5 · Patched: &gt;=0.35.5 · CWE-416, CWE-1395</li></ul>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · sharp inherited vulnerabilities in libvips: CVE-2026-33327, CVE-2026-33328, CVE-2026-35590, CVE-2026-35591 · <a href="https://github.com/advisories/GHSA-f88m-g3jw-g9cj">GHSA-f88m-g3jw-g9cj, npm-advisory:1124066</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;0.35.0</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=0.35.0</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/1395.html">CWE-1395</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · sharp: Vulnerabilities in libheif: GHSA-g89c-p67h-r497 and GHSA-2jg2-4ch7-h545 · <a href="https://github.com/advisories/GHSA-rgj7-g3m4-5g8c">GHSA-rgj7-g3m4-5g8c, npm-advisory:1193725</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;0.35.4</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=0.35.4</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/122.html">CWE-122</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · sharp : Vulnerability in librsvg dependency CVE-2026-96889 · <a href="https://github.com/advisories/GHSA-wq5f-xc86-pv6w">GHSA-wq5f-xc86-pv6w, npm-advisory:1241331</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;0.35.5</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=0.35.5</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/416.html">CWE-416</a> <a href="https://cwe.mitre.org/data/definitions/1395.html">CWE-1395</a> </p>
+
+
+
+</li></ul>
 <section class="dependency-paths"><h4>Dependency paths</h4>
 <ul><li><code>targets/react2shell · next &gt; sharp</code></li></ul></section>
 
@@ -160,12 +1038,37 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <td class="library-column"><code>zod</code><span class="dependency-kind">Transitive</span></td>
 <td class="version-column">3.21.4</td>
 <td class="scope-column">prod</td><td class="severity-column">high</td>
-<td>zod 4.6.6 · major</td>
+<td class="fix-column">
+
+<span class="fix-target">Upgrade to <code>zod 4.6.6</code></span>
+<span class="fix-note">major</span>
+
+
+
+</td>
 <td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-5" hidden>2 advisories · 1 paths</button></td>
 </tr>
 <tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-5"><summary>2 advisories · 1 paths</summary>
 <h4>Advisories</h4>
-<ul class="advisory-list"><li><strong>moderate</strong> · Zod denial of service vulnerability · <a href="https://github.com/advisories/GHSA-m95q-7qp3-xv42">GHSA-m95q-7qp3-xv42, npm-advisory:1099462</a> · Affected: &lt;=3.22.2 · Patched: &gt;=3.22.3 · CWE-1333</li><li><strong>high</strong> · Zod can exhaust memory while validating oversized constrained collections · <a href="https://github.com/advisories/GHSA-mrhx-c7xc-m3w5">GHSA-mrhx-c7xc-m3w5, npm-advisory:1243066</a> · Affected: &lt;4.6.6 · Patched: &gt;=4.6.6 · CWE-770</li></ul>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · Zod denial of service vulnerability · <a href="https://github.com/advisories/GHSA-m95q-7qp3-xv42">GHSA-m95q-7qp3-xv42, npm-advisory:1099462</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;=3.22.2</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=3.22.3</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · Zod can exhaust memory while validating oversized constrained collections · <a href="https://github.com/advisories/GHSA-mrhx-c7xc-m3w5">GHSA-mrhx-c7xc-m3w5, npm-advisory:1243066</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;4.6.6</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=4.6.6</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/770.html">CWE-770</a> </p>
+
+
+
+</li></ul>
 <section class="dependency-paths"><h4>Dependency paths</h4>
 <ul><li><code>. · next &gt; zod</code></li></ul></section>
 
@@ -185,19 +1088,62 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <th class="version-column" scope="col">Version</th>
 <th class="scope-column" scope="col">Scope</th>
 <th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
-<th class="fix-column" scope="col">Fix</th><th scope="col">Advisories and paths</th>
+<th class="fix-column" scope="col">Recommended upgrade</th><th scope="col">Advisories and paths</th>
 </tr></thead>
 <tbody>
 <tr class="library-row" data-name="minimatch" data-severity="4">
 <td class="library-column"><code>minimatch</code><span class="dependency-kind">Transitive</span></td>
 <td class="version-column">9.0.3</td>
 <td class="scope-column">dev</td><td class="severity-column">high</td>
-<td>minimatch 11.0.1 · major</td>
+<td class="fix-column">
+
+<span class="fix-target">Upgrade to <code>minimatch 11.0.1</code></span>
+<span class="fix-note">major</span>
+
+
+
+</td>
 <td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-0" hidden>4 advisories · 5 paths</button></td>
 </tr>
 <tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-0"><summary>4 advisories · 5 paths</summary>
 <h4>Advisories</h4>
-<ul class="advisory-list"><li><strong>high</strong> · minimatch ReDoS: nested *() extglobs generate catastrophically backtracking regular expressions · <a href="https://github.com/advisories/GHSA-23c5-xmqv-rm74">GHSA-23c5-xmqv-rm74, npm-advisory:1113552</a> · Affected: &gt;=9.0.0 &lt;9.0.7 · Patched: &gt;=9.0.7 · CWE-1333</li><li><strong>high</strong> · minimatch has a ReDoS via repeated wildcards with non-matching literal in pattern · <a href="https://github.com/advisories/GHSA-3ppc-4f35-3m26">GHSA-3ppc-4f35-3m26, npm-advisory:1113465</a> · Affected: &gt;=9.0.0 &lt;9.0.6 · Patched: &gt;=9.0.6 · CWE-1333</li><li><strong>high</strong> · minimatch has ReDoS: matchOne() combinatorial backtracking via multiple non-adjacent GLOBSTAR segments · <a href="https://github.com/advisories/GHSA-7r86-cg39-jmmj">GHSA-7r86-cg39-jmmj, npm-advisory:1113544</a> · Affected: &gt;=9.0.0 &lt;9.0.7 · Patched: &gt;=9.0.7 · CWE-407</li><li><strong>moderate</strong> · minimatch has potential denial of service via globparts amplification · <a href="https://github.com/advisories/GHSA-g3hv-75wg-m249">GHSA-g3hv-75wg-m249, npm-advisory:1244623</a> · Affected: &gt;=7.0.0 &lt;11.0.1 · Patched: &gt;=11.0.1 · CWE-405</li></ul>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · minimatch ReDoS: nested *() extglobs generate catastrophically backtracking regular expressions · <a href="https://github.com/advisories/GHSA-23c5-xmqv-rm74">GHSA-23c5-xmqv-rm74, npm-advisory:1113552</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=9.0.0 &lt;9.0.7</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=9.0.7</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · minimatch has a ReDoS via repeated wildcards with non-matching literal in pattern · <a href="https://github.com/advisories/GHSA-3ppc-4f35-3m26">GHSA-3ppc-4f35-3m26, npm-advisory:1113465</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=9.0.0 &lt;9.0.6</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=9.0.6</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/1333.html">CWE-1333</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>high</strong> <small class="sub">(pnpm)</small> · minimatch has ReDoS: matchOne() combinatorial backtracking via multiple non-adjacent GLOBSTAR segments · <a href="https://github.com/advisories/GHSA-7r86-cg39-jmmj">GHSA-7r86-cg39-jmmj, npm-advisory:1113544</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=9.0.0 &lt;9.0.7</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=9.0.7</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/407.html">CWE-407</a> </p>
+
+
+
+</li><li>
+<p class="advisory-title"><strong>moderate</strong> <small class="sub">(pnpm)</small> · minimatch has potential denial of service via globparts amplification · <a href="https://github.com/advisories/GHSA-g3hv-75wg-m249">GHSA-g3hv-75wg-m249, npm-advisory:1244623</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&gt;=7.0.0 &lt;11.0.1</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=11.0.1</code></p>
+
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/405.html">CWE-405</a> </p>
+
+
+
+</li></ul>
 <section class="dependency-paths"><h4>Dependency paths</h4>
 <ul><li><code>. · eslint-config-next &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li><li><code>. · eslint-config-next &gt; eslint-plugin-import &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li><li><code>. · eslint-config-next &gt; eslint-import-resolver-typescript &gt; eslint-plugin-import &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li><li><code>. · eslint-config-next &gt; eslint-plugin-import &gt; eslint-module-utils &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li><li><code>. · eslint-config-next &gt; eslint-import-resolver-typescript &gt; eslint-plugin-import &gt; eslint-module-utils &gt; @typescript-eslint/parser &gt; @typescript-eslint/typescript-estree &gt; minimatch</code></li></ul></section>
 

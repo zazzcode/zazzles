@@ -17,7 +17,9 @@ to see projects, dependency scopes, affected versions, advisory evidence, and av
 
 Open `audit-results/report.html`. Start with the repository overview, then click a finding row
 or activate its advisory control with the keyboard to open advisories and dependency paths
-across the full table width. Each production or development and test table starts with its
+across the full table width. Open an advisory’s OSV evidence to read its source description and
+references. The Recommended upgrade column summarizes the fix evidence for each installed
+library version and flags unresolved advisories. Each production or development and test table starts with its
 highest-severity findings. The default `--scope all`
 includes both sections. An advisory affecting both scopes counts once in each scope and once in
 the project total. Use `--scope prod` for production only or `--scope dev` for development

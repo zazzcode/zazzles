@@ -243,3 +243,38 @@ func TestExpandedDetailsSpanTable(t *testing.T) {
 		t.Fatal("expected a full-width, linked detail panel in the same sortable group as its library row")
 	}
 }
+
+func TestCompactAdvisoriesAndUpgradeTarget(t *testing.T) {
+	f := fixture()
+	library := &f.Projects[0].Libraries[0]
+	score := 9.1
+	library.Advisories[0] = model.Advisory{
+		IDs: []string{"GHSA-example"}, Title: "Advisory title", Source: "pnpm", Severity: "critical",
+		Affected: "<1.2.0", Patched: ">=1.2.0",
+		Ordering:   &model.Ordering{Score: &score, Band: "critical", Source: "nvd_cvss_3.1"},
+		Enrichment: &model.Enrichment{OSV: &model.OSVDetail{ID: "GHSA-example", Mechanism: &model.Mechanism{Text: "OSV description"}}},
+	}
+	library.Fix = model.Fix{Available: true, Package: "library", Target: "1.2.0", Change: "minor"}
+	doc := htmlOutput(t, f)
+	for _, expected := range []string{
+		"Recommended upgrade</th>", `Upgrade to <code>library 1.2.0</code>`,
+		`<strong>critical</strong> <small class="sub">(pnpm)</small>`,
+		"<strong>Affected</strong> <code>&lt;1.2.0</code></p>",
+		`<details class="source-evidence"><summary>OSV evidence · GHSA-example</summary>`,
+		"Ordering score 9.1 · nvd cvss 3.1</p>",
+	} {
+		if !strings.Contains(doc, expected) {
+			t.Errorf("missing %q", expected)
+		}
+	}
+	if strings.Contains(doc, "pnpm severity:") {
+		t.Fatal("the advisory repeats its tool severity")
+	}
+	library.Fix.Package, library.Fix.Target = "parent", "2.0.0"
+	library.Fix.Unresolved = []string{"GHSA-other"}
+	doc = htmlOutput(t, f)
+	if !strings.Contains(doc, `Candidate <code>parent 2.0.0</code>`) ||
+		!strings.Contains(doc, `<span class="fix-note">1 unresolved</span>`) {
+		t.Fatal("partial upgrade does not show its parent target and unresolved count")
+	}
+}

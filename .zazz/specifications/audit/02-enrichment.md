@@ -420,7 +420,10 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
   `high`, 9.0 is `critical`, 6.9 is `medium`, 7.0 is `high`), and the KEV, EPSS and name
   tie-breaks. Each dependency scope has one table with critical and high findings first. The
   `rank` in `findings.json` matches the row order. Expanded advisories and paths span all columns
-  beneath their library row and stay with it when sorted. Each enriched advisory shows its
+  beneath their library row and stay with it when sorted. The summary row displays the record's
+  recommended upgrade from D-8, or a candidate with the unresolved advisory count. The advisory
+  prints its affected range on a separate line and keeps OSV detail in a collapsed panel. Each
+  enriched advisory shows its
   ordering score with its source, every source's severity, the CVSS vector in plain terms (attack vector, attack complexity, privileges, user
   interaction, scope, and confidentiality, integrity and availability impact), CWE links,
   source-labelled mechanism, affected function names with provenance or the missing-names
@@ -730,3 +733,16 @@ its library during sorting and support opening it with the keyboard.
 
 **Verification Impact.** Check full-width HTML structure, desktop and narrow browser layout, and
 keyboard and sorting behavior. Redraw the saved sample reports.
+
+### 2026-11-29 — Compact advisory details and visible upgrade targets
+
+**Source.** Deliverable Owner review of the live HTML report.
+
+**Changed Sections.** AC11.
+
+**Summary.** Put affected ranges on their own line, show the tool's severity once per advisory,
+and collapse OSV evidence by default. Use the existing per-record fix target in the library
+row and show unresolved findings beside any partial target.
+
+**Verification Impact.** Exercise the report markup and Chrome interactions, regenerate HTML
+goldens, and redraw the saved reports from their findings.

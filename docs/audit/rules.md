@@ -175,7 +175,8 @@ unresolved IDs. An explicit false reports change size `none`.
 
 pnpm takes the highest exact `>=X` lower bound and lists advisories without one as
 [unresolved](findings-schema.md#advisories-and-fixes). A record can have both a candidate and
-unresolved entries. Downgrades, same-version targets, prerelease targets and unavailable
+unresolved entries. The report labels such a version as a candidate and shows the number of
+unresolved advisories. Downgrades, same-version targets, prerelease targets and unavailable
 versions have unknown change size. A minor change below 1.0 is reported as major.
 
 In the pnpm example, Next.js 13.4.19 and 15.0.4 have candidate 15.5.29 (major and minor).

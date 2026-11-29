@@ -259,18 +259,32 @@ otherwise valid response.
 **Why.** Live responses establish the actual envelope, optional fields, and source metadata that
 the reader needs to preserve.
 
-### D-8 — Fill a missing fix target from OSV
+### D-8 — Fill missing fix targets from OSV or NVD
 
-**Decision.** For each advisory in a record's `fix.unresolved` (the tool gave no exact fix; Composer
-never does), the lowest OSV `fixed` event above the installed version for that package is its
-minimum, and the advisory leaves `unresolved`. The record's `fix.target` is then recomputed by
-[01 D-7](01-node.md#d-7--fix-target-and-change-size-only-when-exact): the highest minimum across
-the tool's and OSV's, with the change size by the same rule. When OSV supplied any minimum that
-raised or set the target, `fix.source` (from 01, always `"tool"` there) becomes `"osv"`. An advisory OSV gives no
-`fixed` event for stays in `unresolved`. The tool's own fields are untouched (INVARIANT 3).
-**Why.** Zazzles Agent needs a target to plan an upgrade, and OSV states it exactly. Recomputing by
-01's rule keeps one meaning for the target: the lowest version that clears every advisory with a
-known fix.
+**Decision.** For each advisory in a package record's `fix.unresolved`, prefer the lowest explicit
+OSV `fixed` release above the installed version that closes its applicable affected range. Use a
+versioned range for the matching ecosystem and package. A Git commit can remain a fix reference.
+
+When OSV supplies no applicable release, use an exact fixed release explicitly attributed to that
+package and affected release line in the matching CVE description returned by NVD. Require a
+single unambiguous release for the installed package, using explicit attribution such as
+`fixed in version X`. Retain the CVE ID, release, and source field such as
+`descriptions[lang=en].value` in the NVD detail. A patch link, an upper affected bound, and an
+`unaffected` range are supporting evidence only. Missing or conflicting exact NVD statements,
+unmatched products and unverified release lines leave the advisory unresolved. The
+[NVD affected-product schema](https://csrc.nist.gov/schema/nvd/api/2.0/cve_affected_1.0.json)
+defines version status. The [OSV schema](https://ossf.github.io/osv-schema/#affectedrangesevents-fields)
+defines the explicit `fixed` event.
+
+Recompute the record's `fix.target` using
+[01 D-7](01-node.md#d-7--fix-target-and-change-size-only-when-exact), with the highest applicable
+minimum and its change size. A resolved advisory leaves `fix.unresolved`. Indicate which source
+set or raised the record target with `fix.source: "tool"`, `"osv"` or `"nvd"`. When sources
+supply the same target, keep provenance in order of preference: tool, OSV, NVD. Keep the
+per-advisory evidence and the original audit evidence.
+
+**Why.** An explicitly identified release gives the Agent an actionable upgrade target. An NVD
+fallback can fill gaps in OSV coverage and lets a reviewer verify the release in the CVE record.
 
 ### D-10 — Show the advisory's mechanism, affected functions and NVD link
 
@@ -322,7 +336,7 @@ when an advisory names only a package. A direct CVE link gives the reader the NV
 | Known exploited and EPSS (D-2) | Among equal scores, fix KEV-listed flaws first and meet CISA's due date where your policy follows it |
 | A missing answer is shown (INVARIANT 4) | Treat `failed` or `not found` as unknown, not as safe; re-run with `audit enrich` |
 | Mechanism, affected functions and NVD links (D-10) | Read the source explanation and named APIs before inspecting dependency use. Open the CVE's NVD record for details. |
-| Fix target from OSV (D-8) | Check `fix.source`; an OSV target comes from the advisory, not from the audit tool |
+| Fix target from OSV or NVD (D-8) | Check `fix.source` and the advisory's exact release evidence before planning an upgrade |
 | Offline and cache (D-4, D-5) | Use `--offline` only where the network is not allowed; re-run `audit enrich` when the cache is older than a day |
 | NVD key (INVARIANT 5, D-6) | Get a free key and set `NVD_API_KEY` in the Git-ignored `.env`; without it NVD lookups are about ten times slower. Links to the setup in `docs/audit/README.md` |
 
@@ -394,7 +408,7 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
 - **AC10 — Separate sources and fix fill.** No audit-tool field changes after enrichment; a fixture
   where GitHub says `high` and NVD scores 9.8 shows both; a Composer-style library with no fix gets
   `fix.target` from OSV with `fix.source: "osv"`. Verified by `TestEnrichmentKeepsToolFacts` and
-  `TestFixFromOSV`.
+  `TestFixFromAdvisorySources`.
 - **AC11 — Report and summary.** Rows are ordered by D-3, and a table test covers its precedence:
   NVD 3.1 over 4.0 over OSV or tool CVSS over the tool's label, the band boundaries (8.9 is
   `high`, 9.0 is `critical`, 6.9 is `medium`, 7.0 is `high`), and the KEV, EPSS and name
@@ -419,10 +433,13 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
   the report, including source-described mechanisms, available affected symbols, and NVD links.
   The request counts per source are recorded. Verified by the run log's evidence entry.
 - **AC13 — Clean and in scope.** As 01 AC13 and AC14.
-- **AC14 — Fix fill recomputes the target.** A record with one tool-fixed advisory (`>=1.2.0`) and one
-  unresolved advisory that OSV fixes at 1.4.0 gets target 1.4.0, `fix.source: "osv"`, and an empty
-  `unresolved`; an advisory OSV has no `fixed` event for stays in `unresolved`. Verified by
-  `TestFixFromOSV`.
+- **AC14 — Fix fill recomputes the target.** A tool minimum of 1.2.0 and an applicable OSV fix
+  of 1.4.0 yield target 1.4.0 with `fix.source: "osv"`. If a second unresolved advisory lacks an
+  OSV release and its matching NVD description explicitly fixes the same package's affected line
+  at 1.5.0, the target becomes 1.5.0 with `fix.source: "nvd"` and the saved CVE evidence. For the
+  same advisory, prefer an applicable OSV release over the NVD fallback. Check that version bounds,
+  patch links, ambiguous releases and mismatched products or release lines leave the advisory in
+  `unresolved`. Verified by `TestFixFromAdvisorySources`.
 - **AC15 — User documentation.** `docs/audit/rules.md` has the D-9 section with the three headings
   for each rule, and the NVD key setup appears only in `docs/audit/README.md`. Verified by the
   enrichment rows of 01's `TestRulesDocumented` and by the verifier reading both pages against D-1
@@ -440,8 +457,8 @@ Reference data, captured in phase 1 and committed under `audit/testdata/enrich/`
 - `nvd/`: responses for the CVEs those advisories carry, one with CVSS 3.1 and 4.0, one awaiting
   analysis, one empty result, and one 404. Include `CVE-2023-26136` for the description and
   optional metric shape and `CVE-2026-39823` for structured routines. Phase 1 records which fields
-  each fixture contains. Use synthetic records for cross-package, version mismatch, and ambiguous
-  prose cases.
+  each fixture contains. Include an explicit fixed-release statement and a range-only record for
+  D-8. Use synthetic records for cross-package, version mismatch, and ambiguous prose cases.
 - `kev/catalog.json`: the catalog as downloaded, trimmed to the entries the fixtures need plus a few
   others, with a note of the trim.
 - `epss/`: responses for the fixture CVEs, including one batch request.
@@ -450,7 +467,7 @@ Reference data, captured in phase 1 and committed under `audit/testdata/enrich/`
 Every client test runs against `httptest.Server` with the base URLs injected; no unit test reaches
 the network. Tests: `TestOSVReader`, `TestNVDReader`, `TestKEVReader`, `TestEPSSReader`,
 `TestRequestsCarryOnlyIdentifiers`, `TestOffline`, `TestNVDPacing`, `TestRetryRule`,
-`TestNVDKeyNeverWritten`, `TestEnrichCache`, `TestEnrichmentKeepsToolFacts`, `TestFixFromOSV`,
+`TestNVDKeyNeverWritten`, `TestEnrichCache`, `TestEnrichmentKeepsToolFacts`, `TestFixFromAdvisorySources`,
 `TestEnrichedGolden`, `TestAffectedSymbolEvidence`, `TestSeverityOrder`, and the enrichment rows of 01's `TestRulesDocumented`.
 
 ---
@@ -484,7 +501,7 @@ key header) and `cache.go`, with `TestNVDPacing`, `TestRetryRule`, `TestNVDKeyNe
 **Phase 3: Readers**, in parallel: OSV, NVD, KEV, EPSS, each with its test.
 
 **Phase 4: Enrichment step and model.** `enrich.go` fills each advisory; `TestEnrichmentKeepsToolFacts`,
-`TestFixFromOSV`, `TestRequestsCarryOnlyIdentifiers`, `TestOffline`.
+`TestFixFromAdvisorySources`, `TestRequestsCarryOnlyIdentifiers`, `TestOffline`.
 
 **Phase 5: Report, summary and CLI.** Risk order, enriched rows, summary lines, `audit enrich` and
 the flags; golden files.
@@ -521,7 +538,8 @@ type CVSSScore struct {
 
 The source detail types also carry the optional `mechanism: {text, source_field}` and
 `affected_symbols: [{name, source_field, provider?}]` from D-10. `NVDDetail` carries `cve` and
-`url` per fetched record. Sort distinct CVEs and symbol evidence deterministically. The remaining
+`url` per fetched record and optional `fixed_release: {version, source_field}` for its D-8 evidence.
+Sort distinct CVEs and symbol evidence deterministically. The remaining
 detail types follow §6. JSON tags use lower-case `snake_case`. The golden
 file and `docs/audit/findings-schema.md` are the contract once written. The fields are additive, so
 the schema stays `zazzles.audit/v1`.
@@ -657,3 +675,17 @@ remains in its own layer.
 
 **Verification Impact.** Capture positive and missing-symbol responses and cover the link,
 provenance, applicability, and missing-evidence behavior in reader tests and report goldens.
+
+
+### 2026-11-29 — Exact NVD fix releases as a fallback
+
+**Source.** Deliverable Owner steering.
+
+**Changed Sections.** D-8, D-9, AC10, AC14, §§7–8.
+
+**Summary.** Use an applicable exact OSV fix release first. An explicit and unambiguous NVD
+fixed-release statement for the matching affected package and release line can fill an unresolved
+target, with separate CVE provenance.
+
+**Verification Impact.** Cover both sources, precedence, provenance, and insufficient NVD
+version evidence in the fix-fill test.

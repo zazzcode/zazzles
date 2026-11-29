@@ -208,7 +208,7 @@ Every code change lives under `audit/`. Implementation documentation changes are
 | `.zazz/project/implementation-plan.md` | Modified | Order 2 state |
 | `.zazz/specifications/spec-index.md`, `.zazz/specifications/audit/README.md` | Modified | State of this specification |
 | `.zazz/specifications/audit/01-node.md` | Modified | This specification's state and §13 change log |
-| `.zazz/specifications/audit/02-enrichment.md` | Modified | Owner-approved review of the next layer's mechanism, affected-function and NVD-link contract |
+| `.zazz/specifications/audit/02-enrichment.md` | Modified | Owner-approved review of the next layer's mechanism, affected-function, NVD-link and fixed-release contract |
 
 ### Out Of Scope
 

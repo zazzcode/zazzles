@@ -297,7 +297,7 @@ The pin can affect how the lockfile is read and which report fields the tool emi
 Audit invokes package-manager version, help and the two allowed audit forms per tool. The sole
 target-writing operation is the explicitly approved lockfile command recorded in the
 [run manifest](findings-schema.md#run-manifest-schema). Tool output is treated as data.
-Audit itself contacts the [four advisory sources](advisory-sources.md). The package managers
+Audit contacts the [four advisory sources and the explicitly enabled package registry](advisory-sources.md). The package managers
 contact their registries.
 
 ### What we recommend
@@ -347,6 +347,29 @@ Read coverage and limits before treating an empty report as evidence about the p
 ### Why
 
 The advisory result covers the dependencies and tool data available to that run.
+
+## Dependency maintenance
+
+### What audit does
+
+With `--package-freshness`, Audit reads the exact locked npm and pnpm package versions and shows
+publisher deprecation, release age and stable updates. An update is overdue when a newer stable,
+non-deprecated release has been available for at least 365 days. Audit evaluates declared
+ranges for direct dependencies and marks transitive updates for parent-constraint review.
+It checks Node.js minima and local runtime declarations against a pinned official release
+schedule. It records missing minima, unknown evidence and EOL release lines.
+
+### What we recommend
+
+Review deprecation and EOL findings first. For an overdue update, check the range and the
+package's other compatibility requirements before selecting a target.
+
+### Why
+
+A release date captures age, and deprecation and EOL have separately sourced meanings. A
+version can remain useful for years. Keeping the date, status and version evidence visible
+lets you make a maintenance decision without treating it as a CVE or changing `--fail-on`.
+See the [findings schema](findings-schema.md#runtime-and-package-maintenance).
 
 ## Advisory enrichment
 

@@ -28,6 +28,7 @@ func ingestCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	options.bind(fs, "")
 	var detail enrichmentFlags
 	detail.bind(fs)
+	packageFreshness := bindFreshness(fs)
 	raw := fs.String("raw", "", "previous run's raw directory")
 	var inputs []suppliedPass
 	for _, tool := range []string{"npm", "pnpm"} {
@@ -59,7 +60,7 @@ func ingestCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if !detail.validate(stderr) {
 		return exitUsage
 	}
-	return ingestExternal(inputs, versions, options, detail, env, stdout, stderr)
+	return ingestExternal(inputs, versions, options, detail, *packageFreshness, env, stdout, stderr)
 }
 
 func ingestRaw(fs *flag.FlagSet, raw string, options commonFlags, env Env, stdout, stderr io.Writer) int {
@@ -94,7 +95,7 @@ func ingestRaw(fs *flag.FlagSet, raw string, options commonFlags, env Env, stdou
 	return finish(f, out, stdout, stderr)
 }
 
-func ingestExternal(inputs []suppliedPass, versions map[string]string, options commonFlags, detail enrichmentFlags, env Env, stdout, stderr io.Writer) int {
+func ingestExternal(inputs []suppliedPass, versions map[string]string, options commonFlags, detail enrichmentFlags, packageFreshness bool, env Env, stdout, stderr io.Writer) int {
 	target, err := absDir(options.target)
 	if err != nil || len(inputs) == 0 {
 		return usage(stderr, "external ingest requires --target and at least one saved audit file")
@@ -119,6 +120,11 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	f := b.normalize()
 	b.recordOutcomes(f)
 	cache := enrichFindings(&f, out, detail, env)
+	if packageFreshness {
+		if err := b.checkMaintenance(&f, target, out, detail, env); err != nil {
+			return operational(stderr, err)
+		}
+	}
 	if err := b.publish(out, f, options.replace, cache); err != nil {
 		return operational(stderr, err)
 	}
@@ -257,19 +263,18 @@ func (b bundle) validateManifest() error {
 		!slices.Contains([]string{"empty", "workspace", "monorepo", "single"}, m.Layout) {
 		return invalid
 	}
-	switch m.AdvisoryDetails {
-	case enrich.DetailsFetched:
+	if m.AdvisoryDetails != "" && m.AdvisoryDetails != enrich.DetailsOffline && m.AdvisoryDetails != enrich.DetailsFetched {
+		return invalid
+	}
+	if m.AdvisoryDetails == enrich.DetailsFetched || m.PackageFreshness {
 		if m.AdvisoryEvidence == nil || m.AdvisoryEvidence.Path != enrichmentEvidencePath ||
 			!sha256Pattern.MatchString(m.AdvisoryEvidence.SHA256) {
 			return invalid
 		}
-	case "", enrich.DetailsOffline:
-		if m.AdvisoryEvidence != nil {
-			return invalid
-		}
-	default:
+	} else if m.AdvisoryEvidence != nil {
 		return invalid
 	}
+
 	if _, err := time.Parse(time.RFC3339Nano, m.GeneratedAt); err != nil {
 		return invalid
 	}

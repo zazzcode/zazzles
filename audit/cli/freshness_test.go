@@ -1,0 +1,70 @@
+package cli
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"net/http"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
+)
+
+func TestFreshnessRunReplay(t *testing.T) {
+	env := testEnv()
+	env.advisoryTransport = adviceTransport(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: 404, Body: http.NoBody}, nil
+	})
+	var requests atomic.Int32
+	env.packageTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
+		requests.Add(1)
+		if req.URL.Host != "registry.npmjs.org" {
+			t.Error("unexpected package registry")
+		}
+		name := strings.TrimPrefix(req.URL.Path, "/")
+		body := fmt.Sprintf(`{"name":%q,"versions":{"1.0.0":{},"2.0.0":{}},"time":{"1.0.0":"2020-01-01T00:00:00Z","2.0.0":"2022-01-01T00:00:00Z"}}`, name)
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})
+	fakeTools(t, "npm")
+	dir := t.TempDir()
+	target := cloneFixture(t, dir, "npm/mixed")
+	out := filepath.Join(dir, "out")
+	args := []string{"run", "--target", target, "--out", out, "--package-freshness", "--sources", "osv"}
+	expect(t, 0, env, args...)
+	old := findings(t, out)
+	maint := old.Projects[0].Maintenance
+	count := requests.Load()
+	if maint == nil || len(maint.Packages) == 0 || len(maint.Runtime) == 0 || count == 0 ||
+		!bytes.Contains(get(t, filepath.Join(out, "report.html")), []byte("Runtime and dependency maintenance")) ||
+		len(get(t, filepath.Join(out, freshness.CacheFile))) == 0 {
+		t.Fatal("package freshness output was not published")
+	}
+	expect(t, 0, env, append(args, "--replace")...)
+	if requests.Load() != count {
+		t.Fatal("replacement did not reuse the package metadata cache")
+	}
+	env.Now = func() time.Time { return fixedTime.Add(time.Minute) }
+	replay := filepath.Join(dir, "replay")
+	expect(t, 0, env, "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
+	got := findings(t, replay)
+	got.GeneratedAt = old.GeneratedAt
+	if requests.Load() != count || !reflect.DeepEqual(old, got) {
+		t.Fatal("raw replay made requests or changed maintenance results")
+	}
+	offline := filepath.Join(dir, "offline")
+	expect(t, 0, env, "ingest", "--target", target, "--out", offline, "--offline", "--package-freshness",
+		"--npm-all", filepath.Join(target, "all.json"), "--npm-prod", filepath.Join(target, "prod.json"))
+	if requests.Load() != count || findings(t, offline).Projects[0].Maintenance == nil {
+		t.Fatal("offline ingest lost local maintenance results or sent a request")
+	}
+	offlineReplay := filepath.Join(dir, "offline-replay")
+	expect(t, 0, env, "ingest", "--raw", filepath.Join(offline, "raw"), "--out", offlineReplay)
+	if findings(t, offlineReplay).Projects[0].Maintenance == nil {
+		t.Fatal("offline replay lost maintenance evidence")
+	}
+}

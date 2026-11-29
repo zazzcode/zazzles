@@ -88,17 +88,22 @@ Unit tests use local stubs for all four sources.
 
 ## 2. Invariants
 
-### INVARIANT 1 — Four hosts, identifiers only
+### INVARIANT 1 — Four advisory hosts, identifiers only
 
-`audit` makes HTTPS `GET` requests only, to `api.osv.dev`, `services.nvd.nist.gov`, `www.cisa.gov`
+For advisory enrichment, `audit` makes HTTPS `GET` requests only, to `api.osv.dev`, `services.nvd.nist.gov`, `www.cisa.gov`
 and `api.first.org`, and to no other host. A request carries only advisory or CVE identifiers (the
 KEV catalog download carries none). It never sends a package name, a version, a path, file contents
 or anything else from the target. The User-Agent is `zazzles-audit/<audit_version>`
 ([01 D-21](01-node.md#d-21--the-audit-version)) with no user details.
 
+The separately opted-in package freshness check (D-12) may issue HTTPS GET requests to
+`registry.npmjs.org` for eligible npm package names. It sends only the encoded package name
+and standard request metadata. It uses no credentials, follows no redirects, and skips local
+sources and packages with private, nondefault, or indeterminate registry provenance.
+
 ### INVARIANT 2 — `--offline` skips advisory requests
 
-With `--offline`, `audit` makes no advisory requests, and the report and summary say that advisory
+With `--offline`, `audit` makes no advisory or package metadata requests, and the report and summary say that advisory
 detail was not fetched. Package-manager commands used by `audit run` retain their registry
 behavior from 01. Use `audit ingest --raw` or `audit report` for zero-network replay.
 
@@ -146,15 +151,17 @@ Code changes live under `audit/`. Documentation changes are limited to the files
 | Path | New / Modified | Reason |
 | --- | --- | --- |
 | `audit/internal/enrich/` (`client.go`, `osv.go`, `nvd.go`, `kev.go`, `epss.go`, `cache.go`, `enrich.go`, tests) | New | The HTTP client with pacing and retries, one reader per source, the cache, and the step that fills each advisory |
+| `audit/internal/freshness/`, `audit/internal/parse/npm/`, `audit/internal/parse/pnpm/` | New / Modified | Optional package inventory, registry metadata, and Node.js lifecycle rules |
 | `audit/internal/model/` | Modified | The `enrichment` object and per-source status (§8 skeleton) |
 | `audit/internal/report/` | Modified | Enriched advisory rows, the risk ordering, the summary's known-exploited and EPSS lines |
-| `audit/internal/run/config.go` | Modified | Remove the NVD key from package-manager child environments |
+| `audit/internal/run/config.go` | Modified | Remove the NVD key from child environments and share the pnpm configuration location |
 | `audit/cli/` (`enrich.go`, `run.go`, `ingest.go`, tests) | New / Modified | `audit enrich`; `--offline`, `--sources`, `--max-age` on `run`, external-file `ingest` and `enrich` |
 | `audit/testdata/enrich/`, `audit/testdata/golden/` | New / Modified | Captured responses, enriched goldens, and offline output goldens |
 | `docs/audit/advisory-sources.md` | New | What each source adds, what is sent, rate limits, offline use; links to the NVD key setup in `docs/audit/README.md` |
 | `docs/audit/README.md`, `docs/audit/findings-schema.md` | Modified | The enrichment fields and the risk ordering |
 | `docs/audit/rules.md` | Modified | The advisory enrichment section (D-9) |
 | `.zazz/project/implementation-plan.md`, `.zazz/specifications/spec-index.md`, `.zazz/specifications/audit/README.md` | Modified | State |
+| `.zazz/architecture/sca-design.md` | Modified | Record the opt-in npm registry request boundary |
 | `.zazz/specifications/audit/02-enrichment.md` | Modified | Record the owner's enrichment defaults and live NVD verification requirements |
 
 ### Out Of Scope
@@ -353,6 +360,40 @@ recommend and why. One home for the key setup keeps it from drifting.
 
 ---
 
+### D-12 — Opt-in npm package freshness and Node.js support
+
+**Decision.** `run` and external-file `ingest` accept `--package-freshness`. It checks the
+distinct package/version pairs from the selected npm or pnpm lockfile scope, including packages
+without advisories. Results show installed release age, publisher deprecation, the latest
+non-deprecated stable update, the date a newer release first became available, and whether a
+direct dependency can update within its declared range. Show transitive upgrades as needing
+parent review. A stable update is overdue when it was first available at least 365 days before
+the recorded evaluation date. Age alone is informational. Report missing publication data as
+unknown. Deprecation comes from the exact installed version's registry metadata.
+
+Prefer pnpm's saved publication timestamp when present. Use canonical public tarball provenance from the lockfile and verified current registry
+configuration for network eligibility. An integrity hash alone leaves the registry
+indeterminate. Use one full metadata request per distinct eligible package name, across workspaces and versions, with at most four active
+requests and a bounded response and timeout. Persist compact metadata under
+`package-metadata.json` and reuse it for `--max-age` on replacement runs. Preserve the evaluated
+findings in the digested raw replay snapshot. HTML shows a project-level summary and a sortable
+release-age table. Advisory enrichment, remediation ranking and `--fail-on` remain independent.
+
+Evaluate the project's `engines.node` minimum and literal Node runtime settings in version files,
+Dockerfiles, and GitHub Actions using a pinned official Node.js release schedule. Flag a missing
+minimum and a known EOL minimum or runtime line with file-level evidence. Build and CI declarations
+are identified by their source. Indeterminate versions and missing vendor lifecycle evidence
+remain unknown. The package registry has no general end-of-life field. Report EOL for Node.js
+from its lifecycle source, and deprecation or overdue updates for npm packages using the
+generic registry rule.
+
+`--offline` retains local inventory and runtime checks without contacting npm. Raw ingest and
+report stay network-free. A registry lookup failure remains an unknown metadata result and does
+not change the advisory gate or project scan status.
+
+**Why.** Release age, explicit deprecation, overdue updates and runtime lifecycle convey
+different maintenance facts. Provenance makes the findings actionable without a per-library list.
+
 ## 5. Agent Implementation Rules
 
 As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
@@ -459,6 +500,16 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
 
 ---
 
+- **AC16 — Package freshness.** Stubbed npm and pnpm cases check inventory coverage, date and
+  deprecation evidence, stable updates, direct ranges, the 365-day boundary and unknown
+  values. The public registry receives at most one request per eligible name across projects.
+  Offline, raw replay, cached and unverified-registry cases make no registry calls.
+- **AC17 — Runtime lifecycle and display.** A pinned Node.js schedule detects missing engines,
+  EOL minima, and literal EOL runtime settings. Report shows maintenance findings beside
+  advisory results, with JSON and replay preserving the evidence.
+- **AC18 — Live smoke checks.** Run the opt-in check on disposable copies of vuln-nextjs,
+  vulnerable-node and NodeGoat. Verify both the HTML and JSON and record the results.
+
 ## 7. Test Strategy
 
 Reference data, captured in phase 1 and committed under `audit/testdata/enrich/`:
@@ -562,7 +613,7 @@ the schema stays `zazzles.audit/v1`.
 
 ## 9. Definition Of Done
 
-As [01 §9](01-node.md#9-definition-of-done), with AC1–AC15 of this specification and the AC12 live
+As [01 §9](01-node.md#9-definition-of-done), with AC1–AC18 of this specification and the AC12 and AC18 live
 check recorded.
 
 ---
@@ -600,8 +651,10 @@ Run log: .zazz/ephemeral/dependency-audit-run-log.md, section "02 Advisory enric
 Coordination: Lead Agent; up to four Sonnet Contributor Agents may each write one source reader
 after phases 1 and 2. Companion skills: spec-driven, doc-check.
 
-Resolve OQ-2 with the owner first (OQ-1 and OQ-3 are resolved). Requests go only to the four hosts in INVARIANT 1 and
-carry only identifiers. Never print, log or write NVD_API_KEY. Unit tests never reach the network.
+Apply the recorded OQ resolutions. Advisory requests go only to the four advisory hosts in
+INVARIANT 1 and carry only identifiers. The opt-in D-12 check may request eligible package
+names from the public npm registry. Never print, log or write NVD_API_KEY. Unit tests never
+reach the external network.
 Follow §5 halt conditions. Finish with the DoD and a verifier:
 
 "Verify Dependency Audit 02 in audit-mvp. Read 02-enrichment.md, 01-node.md and the run log. Run each
@@ -772,3 +825,16 @@ including an advisory with structured function evidence. Redraw the saved report
 
 **Verification Impact.** Verify that the named-symbol example still shows its functions and
 that advisories without named symbols omit the line. Regenerate and redraw HTML reports.
+
+### 2026-11-29 — Opt-in package freshness and Node.js lifecycle
+
+**Source.** Deliverable Owner approved extending this slice.
+
+**Changed Sections.** INVARIANTs 1–2, §3, D-12, AC16–AC18 and §9.
+
+**Summary.** Audit the full locked dependency inventory with opt-in npm metadata and offline
+Node.js lifecycle evidence. Record stable update age, deprecation, applicable version ranges,
+and runtime EOL. The explicit npm lookup has its own host and data boundary.
+
+**Verification Impact.** Add offline and stubbed registry tests, then verify three live sample
+reports and the saved JSON before updating the draft.

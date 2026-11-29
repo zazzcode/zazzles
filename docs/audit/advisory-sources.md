@@ -13,7 +13,7 @@ that can connect a GitHub advisory to one or more CVEs. Each source keeps its ow
 | [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | One catalog download matched locally | Known exploitation, date added, remediation due date, ransomware use, and required action |
 | [FIRST EPSS](https://www.first.org/epss/) | Up to 100 CVEs per request | Estimated probability of exploitation in the next 30 days, percentile, and score date |
 
-Audit's HTTPS requests go to `api.osv.dev`, `services.nvd.nist.gov`, `www.cisa.gov`, and
+Audit's advisory HTTPS requests go to `api.osv.dev`, `services.nvd.nist.gov`, `www.cisa.gov`, and
 `api.first.org`. Only the identifiers in the table are sent. The KEV request carries no identifier.
 Reference links and NVD detail links are for readers to open. Package-manager commands keep their
 usual registry behavior.
@@ -30,3 +30,17 @@ The default maximum age is 24 hours. Set `--max-age 0` to fetch fresh answers im
 Use `--sources osv,nvd` to select sources or `--offline` to skip advisory requests. For a report
 without any network or package-manager calls, redraw saved findings with `audit report` or
 replay saved run evidence with `audit ingest --raw`.
+
+## Optional npm package metadata
+
+`--package-freshness` uses a separate HTTPS GET to `registry.npmjs.org` for each eligible npm
+package name, deduplicated across versions and projects. It uses the registry's published
+release dates and deprecation markers. The request includes the name and ordinary HTTP
+metadata. It has no credentials and follows no redirects. Local packages and names with
+private or unverified registry provenance are skipped. In a pnpm lockfile, an integrity
+hash without a public tarball URL leaves its registry unverified. A pnpm entry with a recorded
+publication date can supply the installed release date locally.
+
+The run's `package-metadata.json` caches compact release facts for reuse with `--replace`.
+The same `--max-age` setting controls reuse. `--offline` disables the metadata requests.
+See [Dependency maintenance rules](rules.md#dependency-maintenance) for the status rules.

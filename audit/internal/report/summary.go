@@ -26,6 +26,7 @@ func WriteSummary(w io.Writer, f model.Findings) error {
 		fmt.Fprintf(&b, "| %s | %s | %s | %s | %s | %s | %s |\n", markdown(p.Dir),
 			markdown(p.Name), markdown(p.Language), markdown(strings.TrimSpace(p.Tool.Name+" "+p.Tool.Version)), markdown(p.Status), counts, fixes)
 	}
+	summarizeMaintenance(&b, f)
 	fmt.Fprintf(&b, "\n## Findings\n\n%s. Production records: %d. Development-only records: %d.\n",
 		countText(v.Counts), v.Prod, v.Dev)
 	if f.AdvisoryDetails == "offline" {

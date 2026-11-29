@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-JC33bP4SYbXh/TRw8JB3BUXJIAnRUECpgXcS&#43;fghHks='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-7ObeUQewbJwO7K7GkgNF22&#43;xLHrMOtNIbSZgVOhIC70='; base-uri 'none'; form-action 'none'">
 <title>audit · Dependency report</title>
 <style>
 :root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
@@ -1212,6 +1212,25 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
         }
       });
     }
+  }
+  for (const table of document.querySelectorAll('[data-maintenance]')) {
+    const button = table.querySelector('[data-release-age]');
+    const body = table.tBodies[0];
+    let descending = false;
+    button.disabled = false;
+    button.addEventListener('click', () => {
+      descending = !descending;
+      const rows = Array.from(body.rows);
+      rows.sort((a, b) => {
+        const x = a.dataset.age;
+        const y = b.dataset.age;
+        if (x === '' || y === '') return Number(x === '') - Number(y === '');
+        return (Number(x) - Number(y)) * (descending ? -1 : 1);
+      });
+      body.append(...rows);
+      button.closest('th').setAttribute('aria-sort', descending ? 'descending' : 'ascending');
+      button.querySelector('span').textContent = descending ? '↓' : '↑';
+    });
   }
 })();
 </script></body>

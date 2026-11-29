@@ -74,7 +74,8 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </section>
 {{range $i, $p := .Projects}}<section class="scope" id="project-{{$i}}-{{$p.Ecosystem}}">
 <h2>{{$p.Name}} <small>{{$p.Dir}} · {{$p.Ecosystem}}</small></h2>
-<p>Members: {{join $p.Workspaces ", "}} · Status: {{$p.Status}}{{if $p.Reason}} · {{$p.Reason}}{{end}}</p>
+<p>Members: {{join $p.Workspaces ", "}} · Status: {{$p.Status}}{{if $p.Reason}} · {{$p.Reason}}{{end}}</p>{{with $p.Maintenance}}
+{{template "maintenance" .}}{{end}}
 {{if eq $p.Status "audited"}}{{if $p.Tool.Pinned}}<p>Package manager pin: <code>{{$p.Tool.Pinned}}</code></p>{{end}}
 {{$groups := groups $p.Libraries $.Scope}}
 {{if gt (len $groups) 1}}<nav class="dependency-nav" aria-label="Dependency sections">{{range $groups}}<a href="#dependencies-{{$i}}-{{.Scope}}">{{.Title}}</a>{{end}}</nav>{{end}}
@@ -175,3 +176,28 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{define "cvss"}}{{range .}}<p>CVSS {{.Version}} · {{.Source}}{{with .BaseScore}} · {{.}}{{end}}{{if .Severity}} · {{.Severity}}{{end}} · <code>{{.Vector}}</code><br>{{template "terms" .Vector}}</p>{{end}}{{end -}}
 {{define "cwes"}}{{range .}}{{if cweURL .}}<a href="{{cweURL .}}">{{.}}</a> {{else}}{{.}} {{end}}{{end}}{{end -}}
 {{define "references"}}{{if .}}<ul>{{range .}}<li>{{if .InCVELinks}}{{.URL}}{{else}}<a href="{{url .URL}}">{{.URL}}</a>{{end}}{{if .Type}} · {{.Type}}{{end}}{{if .Tags}} · {{join .Tags ", "}}{{end}}</li>{{end}}</ul>{{end}}{{end -}}
+
+{{define "maintenance"}}
+<section class="dependency-group">
+<h3 class="dependency-heading">Runtime and dependency maintenance</h3>
+{{$totals := maintenanceTotals .}}
+<p>As of {{.AsOf}} · {{len .Packages}} locked package versions · {{$totals.Overdue}} overdue · {{$totals.Deprecated}} deprecated · {{$totals.Unknown}} unknown release ages</p>
+{{if .Notice}}<p>{{.Notice}}</p>{{end}}
+{{if .Runtime}}<div class="scroll"><table>
+<thead><tr><th>Node.js evidence</th><th>Declaration</th><th>Version checked</th><th>Lifecycle</th></tr></thead>
+<tbody>{{range .Runtime}}<tr><td><code>{{.File}}</code></td><td>{{if .Declaration}}<code>{{.Declaration}}</code>{{else}}—{{end}}</td>
+<td>{{if .Version}}{{.Version}}{{else}}—{{end}}</td><td>{{maintenanceLabel .Status}}{{if .EOL}} · EOL {{.EOL}}{{end}} · <a href="{{.Source}}">Release schedule</a></td></tr>{{end}}</tbody>
+</table></div>{{end}}
+{{if .Packages}}<details><summary>Locked package versions and updates</summary>
+<div class="scroll"><table data-maintenance>
+<thead><tr><th>Package</th><th>Scope</th><th>Published</th><th><button data-release-age disabled>Release age <span>↕</span></button></th><th>Available update</th><th>Maintenance evidence</th></tr></thead>
+<tbody>{{range .Packages}}<tr data-age="{{with .ReleaseAgeDays}}{{.}}{{end}}">
+<td><code>{{.Name}} {{.Version}}</code>{{if .Direct}}<span class="dependency-kind">Direct</span>{{end}}</td><td>{{.Scope}}</td>
+<td>{{if .Published}}<time>{{.Published}}</time>{{else}}Unknown{{end}}</td><td>{{with .ReleaseAgeDays}}{{.}} days{{else}}Unknown{{end}}</td>
+<td>{{if .Latest}}<code>{{.Latest}}</code><p>{{maintenanceLabel .UpdateStatus}}{{if .WithinRange}} · <code>{{.WithinRange}}</code>{{end}}</p>{{else}}—{{end}}</td>
+<td>{{if .Overdue}}<strong>Update overdue</strong> · {{end}}{{if .UpdateSince}}Available since <time>{{.UpdateSince}}</time>{{end}}
+{{if .Deprecated}}<p><strong>Deprecated</strong> · {{.Deprecated}}</p>{{end}}
+{{if ne .Metadata "fetched"}}<p>{{maintenanceLabel .Metadata}}</p>{{end}}</td></tr>{{end}}</tbody>
+</table></div></details>{{end}}
+</section>
+{{end -}}

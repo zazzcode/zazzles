@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/enrich"
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
@@ -33,6 +34,7 @@ type manifest struct {
 	Mode                string       `json:"mode"`
 	AdvisoryDetails     string       `json:"advisory_details,omitempty"`
 	AdvisoryEvidence    *model.File  `json:"advisory_evidence,omitempty"`
+	PackageFreshness    bool         `json:"package_freshness,omitempty"`
 	Scope               string       `json:"scope"`
 	FailOn              string       `json:"fail_on,omitempty"`
 	DiscoveryIncomplete bool         `json:"discovery_incomplete,omitempty"`
@@ -61,8 +63,9 @@ type passRun struct {
 }
 
 type bundle struct {
-	Manifest manifest
-	Raw      map[string][]byte
+	Manifest        manifest
+	Raw             map[string][]byte
+	PackageMetadata []byte
 }
 
 func newBundle(target string, options commonFlags, d run.Discovery, now time.Time, mode string) bundle {
@@ -211,7 +214,11 @@ func (b bundle) parsePass(p projectRun, pass passRun) ([]model.Library, []string
 }
 
 func (b bundle) publish(out string, findings model.Findings, replace bool, cache *enrich.Cache) error {
-	return b.publishWith(out, findings, replace, cache, managed)
+	names := managed
+	if b.PackageMetadata != nil {
+		names = append([]string{freshness.CacheFile}, names...)
+	}
+	return b.publishWith(out, findings, replace, cache, names)
 }
 
 func (b bundle) publishWith(out string, findings model.Findings, replace bool, cache *enrich.Cache, names []string) error {
@@ -237,6 +244,11 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, c
 			return e.Encode(b.Manifest)
 		}); err != nil {
 			return err
+		}
+		if b.PackageMetadata != nil {
+			if err := os.WriteFile(filepath.Join(stage, freshness.CacheFile), b.PackageMetadata, 0644); err != nil {
+				return err
+			}
 		}
 		return writeFindingsBundle(stage, findings, cache)
 	})

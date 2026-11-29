@@ -29,18 +29,19 @@ type Findings struct {
 
 // Project describes coverage and findings for one ecosystem at a directory.
 type Project struct {
-	Dir        string    `json:"dir"`
-	Name       string    `json:"name"`
-	Language   string    `json:"language"`
-	Ecosystem  string    `json:"ecosystem"`
-	Workspaces []string  `json:"workspaces"`
-	Tool       Tool      `json:"tool"`
-	Status     string    `json:"status"`
-	Reason     string    `json:"reason,omitempty"`
-	Lockfile   *File     `json:"lockfile,omitempty"`
-	Inputs     []Input   `json:"inputs"`
-	Counts     Counts    `json:"counts"`
-	Libraries  []Library `json:"libraries"`
+	Dir         string       `json:"dir"`
+	Name        string       `json:"name"`
+	Language    string       `json:"language"`
+	Ecosystem   string       `json:"ecosystem"`
+	Workspaces  []string     `json:"workspaces"`
+	Tool        Tool         `json:"tool"`
+	Status      string       `json:"status"`
+	Reason      string       `json:"reason,omitempty"`
+	Lockfile    *File        `json:"lockfile,omitempty"`
+	Inputs      []Input      `json:"inputs"`
+	Counts      Counts       `json:"counts"`
+	Libraries   []Library    `json:"libraries"`
+	Maintenance *Maintenance `json:"maintenance,omitempty"`
 }
 
 // Tool identifies the package manager that provided the evidence.

@@ -37,6 +37,7 @@ type Env struct {
 	Now               func() time.Time
 	Context           context.Context
 	advisoryTransport http.RoundTripper
+	packageTransport  http.RoundTripper
 	advisoryClock     func() time.Time
 	advisoryWait      func(context.Context, time.Duration) error
 }

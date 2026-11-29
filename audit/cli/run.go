@@ -20,6 +20,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	options.bind(fs, ".")
 	var detail enrichmentFlags
 	detail.bind(fs)
+	packageFreshness := bindFreshness(fs)
 	noInput := fs.Bool("no-input", false, "never prompt to generate a lockfile")
 	timeout := fs.Duration("timeout", defaultTimeout, "timeout per package-manager command")
 	if fs.Parse(args) != nil {
@@ -56,6 +57,11 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	f := b.normalize()
 	b.recordOutcomes(f)
 	cache := enrichFindings(&f, out, detail, env)
+	if *packageFreshness {
+		if err := b.checkMaintenance(&f, target, out, detail, env); err != nil {
+			return operational(stderr, err)
+		}
+	}
 	if err := b.publish(out, f, options.replace, cache); err != nil {
 		return operational(stderr, err)
 	}

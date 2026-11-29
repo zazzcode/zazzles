@@ -1,0 +1,134 @@
+package pnpm
+
+import (
+	"bytes"
+	"errors"
+	"io"
+	"maps"
+	"slices"
+	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	"gopkg.in/yaml.v3"
+)
+
+type lockInventory struct {
+	Version   string                       `yaml:"lockfileVersion"`
+	Importers map[string]inventoryImporter `yaml:"importers"`
+	Packages  map[string]inventoryPackage  `yaml:"packages"`
+	Snapshots map[string]inventorySnapshot `yaml:"snapshots"`
+	Time      map[string]string            `yaml:"time"`
+}
+
+type inventoryDependency struct {
+	Specifier string `yaml:"specifier"`
+	Version   string `yaml:"version"`
+}
+
+type inventoryImporter struct {
+	Dependencies map[string]inventoryDependency `yaml:"dependencies"`
+	Optional     map[string]inventoryDependency `yaml:"optionalDependencies"`
+	Development  map[string]inventoryDependency `yaml:"devDependencies"`
+}
+
+type inventoryPackage struct {
+	Resolution struct {
+		Tarball   string `yaml:"tarball"`
+		Repo      string `yaml:"repo"`
+		Type      string `yaml:"type"`
+		Directory string `yaml:"directory"`
+	} `yaml:"resolution"`
+}
+
+type inventorySnapshot struct {
+	Dependencies map[string]string `yaml:"dependencies"`
+	Optional     map[string]string `yaml:"optionalDependencies"`
+}
+
+// Inventory walks pnpm's importer and snapshot graph to get selected dependencies.
+func Inventory(data []byte, members []string, scope string) ([]model.LockedPackage, error) {
+	decoder := yaml.NewDecoder(bytes.NewReader(data))
+	var lock lockInventory
+	for {
+		var doc lockInventory
+		err := decoder.Decode(&doc)
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, errors.New("unrecognized pnpm lockfile")
+		}
+		if doc.Importers != nil {
+			lock = doc
+		}
+	}
+	if lock.Version != "9.0" || lock.Importers == nil {
+		return nil, errors.New("package freshness requires a pnpm v9 lockfile")
+	}
+
+	rows := map[string]model.LockedPackage{}
+	direct := map[string][]string{}
+	type edge struct{ name, version, scope string }
+	var queue []edge
+	for _, member := range members {
+		importer := lock.Importers[member]
+		for i, deps := range []map[string]inventoryDependency{importer.Dependencies, importer.Optional, importer.Development} {
+			if i == 2 && scope == "prod" {
+				continue
+			}
+			for name, dep := range deps {
+				depScope := "prod"
+				if i == 2 {
+					depScope = "dev"
+				}
+				queue = append(queue, edge{name, dep.Version, depScope})
+				if _, _, id, _ := registryReference(name, dep.Version); id != "" {
+					direct[id] = append(direct[id], dep.Specifier)
+				}
+			}
+		}
+	}
+	seen := map[string]bool{}
+	for i := 0; i < len(queue); i++ {
+		current := queue[i]
+		name, version, id, snapshotKey := registryReference(current.name, current.version)
+		if id == "" || seen[snapshotKey+" "+current.scope] {
+			continue
+		}
+		snapshot, ok := lock.Snapshots[snapshotKey]
+		if !ok {
+			continue
+		}
+		seen[snapshotKey+" "+current.scope] = true
+		entry, hasPackage := lock.Packages[id]
+		public := hasPackage && entry.Resolution.Type == "" && entry.Resolution.Repo == "" &&
+			entry.Resolution.Directory == "" && model.IsPublicNPMTarball(name, version, entry.Resolution.Tarball)
+		if row, ok := rows[id]; !ok || row.Scope == "dev" && current.scope == "prod" {
+			rows[id] = model.LockedPackage{Name: name, Version: version, Scope: current.scope, Public: public,
+				Direct: len(direct[id]) > 0, Ranges: direct[id], Published: lock.Time[id]}
+		}
+		for _, deps := range []map[string]string{snapshot.Dependencies, snapshot.Optional} {
+			for dep, version := range deps {
+				queue = append(queue, edge{dep, version, current.scope})
+			}
+		}
+	}
+	result := slices.Collect(maps.Values(rows))
+	result = slices.DeleteFunc(result, func(p model.LockedPackage) bool { return scope != "all" && scope != p.Scope })
+	model.SortInventory(result)
+	return result, nil
+}
+
+func registryReference(name, ref string) (string, string, string, string) {
+	base, _, _ := strings.Cut(ref, "(")
+	suffix := ref[len(base):]
+	base = strings.TrimPrefix(base, "npm:")
+	if i := strings.LastIndex(base, "@"); i > 0 {
+		name, base = base[:i], base[i+1:]
+	}
+	if !model.IsNPMPackageName(name) || !model.IsVersion(base) {
+		return "", "", "", ""
+	}
+	key := name + "@" + base
+	return name, base, key, key + suffix
+}

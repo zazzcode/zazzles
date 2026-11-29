@@ -128,9 +128,10 @@ alone. Raw evidence can contain paths and private registry URLs and should be re
 ## Network
 
 The tools contact their own advisory services with package names and versions, as each tool does
-when run by hand. `audit` itself makes requests only for enrichment, only to the four hosts
-specification 02 lists, carrying only advisory and CVE identifiers. `--offline` stops every request
-`audit` makes.
+when run by hand. Audit enrichment sends advisory and CVE identifiers to the four advisory
+hosts specified in [Audit 02](../specifications/audit/02-enrichment.md#2-invariants). The opt-in
+package freshness check sends eligible package names to the public npm registry without
+credentials. `--offline` stops every request Audit makes.
 
 ## Local, CI and Agent use
 

@@ -21,9 +21,9 @@ type enrichmentFlags struct {
 }
 
 func (o *enrichmentFlags) bind(fs *flag.FlagSet) {
-	fs.BoolVar(&o.offline, "offline", false, "skip all advisory network requests")
+	fs.BoolVar(&o.offline, "offline", false, "skip advisory and package metadata requests")
 	fs.StringVar(&o.sources, "sources", "osv,nvd,kev,epss", "comma-separated advisory sources")
-	fs.DurationVar(&o.maxAge, "max-age", 24*time.Hour, "maximum advisory cache age (0 forces a refresh)")
+	fs.DurationVar(&o.maxAge, "max-age", 24*time.Hour, "maximum metadata cache age (0 forces a refresh)")
 }
 
 func (o *enrichmentFlags) validate(stderr io.Writer) bool {

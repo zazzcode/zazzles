@@ -64,6 +64,22 @@ registry. For a zero-network workflow, use saved evidence with `ingest --raw` or
 
 Audit sends the key in the NVD request header. An empty value enables the keyless rate limit.
 
+## Runtime and dependency maintenance
+
+Pass `--package-freshness` to `audit run` or external-file `audit ingest --target` to check the
+full selected npm or pnpm lockfile inventory. The report adds Node.js lifecycle findings and
+a sortable table with release dates, deprecation and update evidence. The same data appears
+in [the findings JSON](findings-schema.md#runtime-and-package-maintenance).
+
+```bash
+./bin/audit run --target "$TARGET" --out ./audit-freshness --package-freshness
+```
+
+This option sends eligible dependency names to the public npm registry. It never sends
+private-registry names or credentials. `--offline` keeps the local lifecycle and inventory
+checks and skips the registry requests. Use a saved run with `ingest --raw` to replay the
+result, including package freshness, with no network access.
+
 ## CI and exit codes
 
 Run with `--no-input` and a threshold such as `--fail-on high` if a job should fail on high or

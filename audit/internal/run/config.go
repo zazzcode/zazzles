@@ -194,18 +194,9 @@ func safePNPMConfig() bool {
 	if err != nil {
 		return false
 	}
-	config := filepath.Join(home, ".config", "pnpm")
-	if runtime.GOOS == "darwin" {
-		config = filepath.Join(home, "Library", "Preferences", "pnpm")
-	}
-	if runtime.GOOS == "windows" && os.Getenv("LOCALAPPDATA") != "" {
-		config = filepath.Join(os.Getenv("LOCALAPPDATA"), "pnpm", "config")
-	}
-	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
-		if !filepath.IsAbs(xdg) {
-			return false
-		}
-		config = filepath.Join(xdg, "pnpm")
+	config, ok := PNPMConfigDir(home)
+	if !ok {
+		return false
 	}
 	for _, file := range []string{filepath.Join(home, ".npmrc"), filepath.Join(config, "rc"), filepath.Join(config, ".npmrc")} {
 		data, ok := optionalConfig(file)
@@ -215,6 +206,24 @@ func safePNPMConfig() bool {
 	}
 	data, ok := optionalConfig(filepath.Join(config, "config.yaml"))
 	return ok && safeWorkspaceSettings(data)
+}
+
+// PNPMConfigDir resolves the user-level pnpm configuration directory.
+func PNPMConfigDir(home string) (string, bool) {
+	config := filepath.Join(home, ".config", "pnpm")
+	if runtime.GOOS == "darwin" {
+		config = filepath.Join(home, "Library", "Preferences", "pnpm")
+	}
+	if runtime.GOOS == "windows" && os.Getenv("LOCALAPPDATA") != "" {
+		config = filepath.Join(os.Getenv("LOCALAPPDATA"), "pnpm", "config")
+	}
+	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
+		if !filepath.IsAbs(xdg) {
+			return "", false
+		}
+		config = filepath.Join(xdg, "pnpm")
+	}
+	return config, true
 }
 
 func safeWorkspaceSettings(data []byte) bool {

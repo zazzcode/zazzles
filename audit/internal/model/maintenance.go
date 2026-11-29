@@ -1,0 +1,37 @@
+package model
+
+// Maintenance records evidence outside the vulnerability advisory gate.
+type Maintenance struct {
+	AsOf     string          `json:"as_of"`
+	Packages []PackageHealth `json:"packages"`
+	Runtime  []RuntimeHealth `json:"runtime"`
+	Notice   string          `json:"notice,omitempty"`
+}
+
+// PackageHealth describes one distinct locked dependency version.
+type PackageHealth struct {
+	Name              string `json:"name"`
+	Version           string `json:"version"`
+	Scope             string `json:"scope"`
+	Direct            bool   `json:"direct"`
+	Metadata          string `json:"metadata"`
+	Published         string `json:"published,omitempty"`
+	PublicationSource string `json:"publication_source,omitempty"`
+	ReleaseAgeDays    *int   `json:"release_age_days,omitempty"`
+	Latest            string `json:"latest,omitempty"`
+	UpdateSince       string `json:"update_since,omitempty"`
+	WithinRange       string `json:"within_range,omitempty"`
+	UpdateStatus      string `json:"update_status,omitempty"`
+	Overdue           bool   `json:"overdue,omitempty"`
+	Deprecated        string `json:"deprecated,omitempty"`
+}
+
+// RuntimeHealth identifies an observed Node.js declaration and its status.
+type RuntimeHealth struct {
+	File        string `json:"file"`
+	Declaration string `json:"declaration"`
+	Version     string `json:"version,omitempty"`
+	Status      string `json:"status"`
+	EOL         string `json:"eol,omitempty"`
+	Source      string `json:"source"`
+}

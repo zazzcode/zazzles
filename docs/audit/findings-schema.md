@@ -94,6 +94,22 @@ The tool's original severity and project counts stay in the saved findings. Repo
 ordering bands and `--fail-on` uses the CVSS band when a score exists. See
 [Advisory enrichment](rules.md#advisory-enrichment) for precedence and the gate semantics.
 
+### Runtime and package maintenance
+
+With `--package-freshness`, the project's optional `maintenance` records the reference date
+(`as_of`), `packages`, `runtime` and any inventory `notice`.
+
+Package rows record `name`, `version`, `scope`, `direct` and `metadata` lookup status.
+Optional `published` and `release_age_days` use `publication_source` (`npm_registry` or
+`pnpm_lockfile`). Stable updates record `latest`, `update_since`, `within_range`, `update_status`
+and `overdue` when applicable. Publisher-provided `deprecated` is attached to the exact
+installed version. Runtime rows cite `file`, `declaration`, and `source`, with the `version`,
+`status` and `eol` date when known. Absence of a date or age represents unknown evidence.
+
+The manifest's optional `package_freshness` flag indicates that the digested enrichment snapshot
+contains maintenance results. Replacement reports can reuse a compact `package-metadata.json`
+cache. The replay snapshot supplies the evaluated findings even without that cache.
+
 ## Run manifest schema
 
 `raw/run.json` uses `zazzles.audit.run/v1`. It shares the findings metadata fields and records

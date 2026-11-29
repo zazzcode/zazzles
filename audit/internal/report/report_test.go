@@ -285,3 +285,19 @@ func TestCompactAdvisoriesAndUpgradeTarget(t *testing.T) {
 		t.Fatal("partial upgrade does not show its parent target and unresolved count")
 	}
 }
+
+func TestMaintenanceShowsRecentUpdates(t *testing.T) {
+	f := fixture()
+	f.Projects[0].Maintenance = &model.Maintenance{
+		AsOf: "2026-11-29",
+		Packages: []model.PackageHealth{{
+			Name: "example", Version: "1.0.0", Scope: "prod", Metadata: "fetched",
+			Latest: "2.0.0", UpdateSince: "2026-11-01T00:00:00Z", UpdateStatus: "requires_range_change",
+		}},
+	}
+	doc := htmlOutput(t, f)
+	if !strings.Contains(doc, "Available since <time>2026-11-01T00:00:00Z</time>") ||
+		strings.Contains(doc, "<strong>Update overdue</strong>") {
+		t.Fatal("expected recent update evidence without the overdue indicator")
+	}
+}

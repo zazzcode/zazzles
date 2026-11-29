@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"slices"
 
 	"github.com/zazzcode/zazzles/audit/internal/enrich"
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -16,7 +17,8 @@ func (b *bundle) recordAdvisories(f model.Findings) error {
 	b.Manifest.AdvisoryDetails = f.AdvisoryDetails
 	b.Manifest.AdvisoryEvidence = nil
 	delete(b.Raw, enrichmentEvidencePath)
-	if f.AdvisoryDetails != enrich.DetailsFetched {
+	b.Manifest.PackageFreshness = hasMaintenance(f)
+	if f.AdvisoryDetails != enrich.DetailsFetched && !b.Manifest.PackageFreshness {
 		return nil
 	}
 	var data bytes.Buffer
@@ -40,14 +42,22 @@ func (b *bundle) replay() (model.Findings, error) {
 	}
 	data := b.Raw[enrichmentEvidencePath]
 	base, err := report.ReadFindings(data)
-	if err != nil || base.AdvisoryDetails != f.AdvisoryDetails {
+	if err != nil || base.AdvisoryDetails != f.AdvisoryDetails ||
+		hasMaintenance(base) != b.Manifest.PackageFreshness {
 		return model.Findings{}, errors.New("invalid enrichment replay evidence")
 	}
 	enrich.Clear(&base)
+	for i := range base.Projects {
+		base.Projects[i].Maintenance = nil
+	}
 	want, _ := json.Marshal(f)
 	got, _ := json.Marshal(base)
 	if !bytes.Equal(want, got) {
 		return model.Findings{}, errors.New("enrichment replay evidence does not match the tool evidence")
 	}
 	return report.ReadFindings(data)
+}
+
+func hasMaintenance(f model.Findings) bool {
+	return slices.ContainsFunc(f.Projects, func(p model.Project) bool { return p.Maintenance != nil })
 }

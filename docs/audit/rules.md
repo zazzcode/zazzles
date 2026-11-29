@@ -379,6 +379,26 @@ version can remain useful for years. Keeping the date, status and version eviden
 lets you make a maintenance decision without treating it as a CVE or changing `--fail-on`.
 See the [findings schema](findings-schema.md#runtime-and-package-maintenance).
 
+### Shared maintenance terminology
+
+Use the same report labels for equivalent evidence across npm, pnpm, PyPI, and Composer.
+Package dates and version comparisons use the source registry's metadata and ecosystem rules.
+
+| Report label | Meaning |
+| --- | --- |
+| **Locked version**, **Locked publish date**, **Release age** | The exact resolved version, its observed publication date, and its age at the report date. |
+| **Last published** | The most recent observed release, including prereleases. |
+| **Available update**, **Update overdue** | A newer stable release and whether it has been available long enough to exceed the update threshold. Show compatibility evidence when available. |
+| **No recent release** | No publication was observed in the stated period. This measures publication cadence. |
+| **Publisher status** | Show the source's exact status and what it applies to. Examples include an npm version marked deprecated, an archived PyPI project, and a Composer package marked abandoned. |
+| **Replacement** | A package explicitly named by the publisher as a replacement. Leave the replacement unknown when the source gives none. |
+| **Known advisories** | The advisory findings for the audited version and scope. Zero applies when vulnerability coverage completed. Incomplete coverage has its own status. |
+
+A yanked PyPI file is evidence about the affected release. The package's support status needs
+separate evidence. An old locked version can coexist with recent upstream releases.
+Package freshness currently covers npm and pnpm. PyPI maintenance and Composer package
+abandonment will use the same labels where they have equivalent evidence.
+
 ## Advisory enrichment
 
 ### Four public advisory sources

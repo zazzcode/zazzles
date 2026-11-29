@@ -164,6 +164,7 @@ Code changes live under `audit/`. Documentation changes are limited to the files
 | `.zazz/specifications/audit/03-python.md`, `.zazz/specifications/audit/04-php.md` | Modified | Guidance on dependency coverage and upgrades in planned ecosystems |
 | `.zazz/project/implementation-plan.md`, `.zazz/specifications/spec-index.md`, `.zazz/specifications/audit/README.md` | Modified | State |
 | `.zazz/architecture/sca-design.md` | Modified | Record the opt-in npm registry request boundary |
+| `.zazz/project/user-agent-skills.md` | Modified | Record the planned consumer workflow for using Audit paths to plan and verify transitive fixes |
 | `.zazz/specifications/audit/02-enrichment.md` | Modified | Record the owner's enrichment defaults and live NVD verification requirements |
 
 ### Out Of Scope
@@ -899,3 +900,15 @@ READMEs and carry the distinction into the planned ecosystem guides.
 
 **Verification Impact.** Run documentation and schema checks and verify current and planned
 ecosystems are accurately described.
+
+### 2026-11-29 — Hand off transitive remediation to Zazzles Agent
+
+**Source.** Deliverable Owner asked for the transitive upgrade workflow in the Agent plan.
+
+**Changed Sections.** §3 and the Agent planning reference.
+
+**Summary.** Plan transitive fixes from Audit's paths and the matching workspace manifests.
+Verify parent upgrades with a new Audit run on the updated lockfile.
+
+**Verification Impact.** Review the Agent plan against the path schema, including capped paths
+and multiple direct parents. Implementation and fixtures belong to the Agent deliverable.

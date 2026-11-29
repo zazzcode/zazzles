@@ -113,7 +113,7 @@ Specifications will live in `agent/`.
 
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
-| 62 | Zazzles Agent (`agent/`) | Installed skills that remediate from Audit findings through reviewed PRs | Not written | Plan order 3, after Dependency Audit 01 merges |
+| 62 | Zazzles Agent (`agent/`) | Installed skills that remediate from Audit findings through reviewed PRs. [Transitive remediation workflow](../project/user-agent-skills.md#transitive-dependency-remediation) | Not written | Plan order 3, after Dependency Audit 01 merges |
 
 ## 4. Endpoint Probe (`probe/`)
 

@@ -234,7 +234,8 @@ func validPythonRuns(i int, project projectRun, m manifest) bool {
 	p := project.Project
 	if p.ScopeRule == "" || !safeRelative(p.Dir) || p.Dir == "" ||
 		p.Ecosystem != "python" || p.Lockfile != nil || project.Lock != nil || len(project.Passes) != 0 ||
-		p.Tool.Pinned != "" || len(p.PythonInputs) != 0 || len(p.Inputs) != 0 {
+		p.Tool.Pinned != "" || len(p.PythonInputs) != 0 || len(p.Inputs) != 0 ||
+		(len(project.Python) == 0) != (p.Status != "") {
 		return false
 	}
 	if p.Markers != nil && (p.Tool.Name != run.PipAudit ||

@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -350,5 +351,29 @@ func TestPythonCanceledBeforePreflightReplays(t *testing.T) {
 	}
 	if !bytes.Equal(get(t, filepath.Join(out, "findings.json")), get(t, filepath.Join(replay, "findings.json"))) {
 		t.Fatal("canceled findings changed in replay")
+	}
+}
+
+func TestPythonRawRequiresInputEvidence(t *testing.T) {
+	target := cloneFixture(t, t.TempDir(), "pip-audit/layouts/single")
+	root := t.TempDir()
+	out := filepath.Join(root, "out")
+	expect(t, 0, testEnv(), "ingest", "--target", target, "--out", out, "--pip-all", filepath.Join(target, "requirements.json"))
+	raw := filepath.Join(out, "raw")
+	manifestPath := filepath.Join(raw, "run.json")
+	m, err := readManifest(get(t, manifestPath))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.Projects[0].Python = nil
+	modified, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, manifestPath, modified)
+	replay := filepath.Join(root, "replay")
+	got := expect(t, 3, testEnv(), "ingest", "--raw", raw, "--out", replay)
+	if _, err := os.Stat(replay); !os.IsNotExist(err) || !strings.Contains(got.stderr, "invalid run manifest") {
+		t.Fatalf("replay accepted missing evidence: %v, %s", err, got.stderr)
 	}
 }

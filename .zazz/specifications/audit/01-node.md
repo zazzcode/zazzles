@@ -668,7 +668,7 @@ Unknown or empty `--ecosystems` values are usage errors.
 `report.html` and `summary.md` open with a **repository overview**: the layout, then one row per
 project, sorted by directory, with its directory, name, language, tool, status, counts by severity
 and how many records have a fix. In the report, each row links to that project's section, which
-holds its member list and its library table. A project that is not audited still has a row and a
+holds its member list and separate production and development/test library tables for the scopes selected. A project that is not audited still has a row and a
 section that says why and what to do.
 
 `--ecosystems npm,pnpm` limits the run to those ecosystems. Projects of other ecosystems are then
@@ -902,13 +902,14 @@ One fresh-context verifier for functionality and invariants (§9).
   document).
 - **AC8 — HTML report.** `report.html` holds: header (target, time, scope, tools and versions);
   the D-16 repository overview;
-  summary counts by severity, by production and development-only, and fix available or not; one
-  sortable table per project with expandable advisory rows; a "No fix available" section; a project
+  summary counts by severity, by production and development-only, and fix availability; separate
+  production and development/test sections per project, each with its own distinct severity counts,
+  a sortable table and expandable advisory rows when findings exist; a "No fix available" section grouped by the same scopes with each entry's severity; a project
   status section listing every non-`audited` project; and a scope and limits section stating that
   reachability was not assessed and an empty report is not a safety verdict. It loads no external
   resource. A title and a package name holding `<script>`, a bidirectional override and a 5,000
   character string are escaped, cleaned and cut. Verified by `TestReportSections`,
-  `TestReportNoExternalResources` and `TestReportHostileText`.
+  `TestReportNoExternalResources`, `TestReportHostileText` and `TestReportSeparatesDependencyScopes`.
 - **AC9 — Target unchanged.** After `run` against a temporary copy of the npm fixture project, a
   hash of every file in the copy is unchanged, with no terminal and with a terminal whose user
   answers `n`. Verified by `TestRunLeavesTargetUnchanged`.
@@ -1681,3 +1682,16 @@ available for optional smoke checks.
 
 **Summary.** This PR includes the 02 specification review and aligned design documentation.
 The 02 branch owns the enrichment implementation and its verification.
+
+
+### 2026-11-29 — Separate dependency scopes in HTML
+
+**Source.** Deliverable Owner review of the sample reports.
+
+**Changed Sections.** D-16 and AC8.
+
+**Summary.** Show separate production and development/test sections with distinct severity
+counts within each project. Give the library column more space and keep version, scope, and severity on one line. Allow horizontal
+scrolling on narrow screens. Group the "No fix available" entries by scope and show each library's severity.
+
+**Verification Impact.** Add a scope-separation regression test and refresh the HTML golden.

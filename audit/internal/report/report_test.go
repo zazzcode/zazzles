@@ -40,7 +40,7 @@ func TestReportSections(t *testing.T) {
 	doc := htmlOutput(t, fixture())
 	for _, s := range []string{"Repository overview", "Development-only records", "Production records", "No fix available",
 		"Project status", "Scope and limits", "Reachability was not assessed", "an empty report is not a safety verdict",
-		`<table data-sortable>`, `<details><summary>`, `href="#project-0-npm"`, "npm 12.2.0", "tool unavailable"} {
+		`<table class="dependency-table" data-sortable`, `<details><summary>`, `href="#project-0-npm"`, "npm 12.2.0", "tool unavailable"} {
 		if !strings.Contains(strings.ToLower(doc), strings.ToLower(s)) {
 			t.Errorf("missing %q", s)
 		}
@@ -88,5 +88,66 @@ func TestReportOverview(t *testing.T) {
 	second := strings.Index(doc, `href="#project-1-python"`)
 	if head < 0 || head > first || first > second || second > strings.Index(doc, `id="project-0-npm"`) {
 		t.Fatal("overview rows are missing, out of order or detached from project sections")
+	}
+}
+
+func TestReportSeparatesDependencyScopes(t *testing.T) {
+	f := fixture()
+	prod := f.Projects[0].Libraries[0]
+	prod.Name = "production-library"
+	dev := prod
+	dev.Name, dev.Scope = "development-library", "dev"
+	dev.Advisories = []model.Advisory{{IDs: []string{"example-2"}, Severity: "moderate"}}
+	f.Projects[0].Libraries = []model.Library{dev, prod}
+	f.Projects[0].Counts = model.Count(f.Projects[0].Libraries)
+
+	doc := htmlOutput(t, f)
+	prodStart := strings.Index(doc, "Production dependencies</h3>")
+	devStart := strings.Index(doc, "Development and test dependencies</h3>")
+	if prodStart < 0 || devStart <= prodStart {
+		t.Fatal("expected production and development headings in that order")
+	}
+	if !strings.Contains(doc, `href="#dependencies-0-prod"`) || !strings.Contains(doc, `href="#dependencies-0-dev"`) {
+		t.Fatal("expected a direct link to each dependency section")
+	}
+	prodTable := doc[prodStart:devStart]
+	noFixStart := strings.Index(doc, "<h2>No fix available</h2>")
+	if noFixStart <= devStart {
+		t.Fatal("no-fix section should follow dependency tables")
+	}
+	devTable := doc[devStart:noFixStart]
+	if !strings.Contains(prodTable, `data-name="production-library"`) ||
+		strings.Contains(prodTable, `data-name="development-library"`) ||
+		!strings.Contains(devTable, `data-name="development-library"`) ||
+		strings.Contains(devTable, `data-name="production-library"`) ||
+		strings.Count(doc, `class="dependency-table" data-sortable`) != 2 {
+		t.Fatal("expected each scope to have its own independently sortable table")
+	}
+	if !strings.Contains(doc[:prodStart], "Repository severity totals · 0 critical · 1 high · 1 moderate") {
+		t.Fatal("repository-wide severity counts should remain visible above the scope tables")
+	}
+	if !strings.Contains(prodTable, "Advisories by severity · 0 critical · 1 high · 0 moderate") ||
+		!strings.Contains(devTable, "Advisories by severity · 0 critical · 0 high · 1 moderate") {
+		t.Fatal("each section should count only its own advisories")
+	}
+
+	noFix := doc[noFixStart:]
+	noFixDev := strings.Index(noFix, `id="no-fix-dev"`)
+	if noFixDev < 0 || !strings.Contains(noFix[:noFixDev], "<strong>high</strong> · client · <code>production-library</code>") ||
+		strings.Contains(noFix[:noFixDev], "<code>development-library</code>") ||
+		!strings.Contains(noFix[noFixDev:], "<strong>moderate</strong> · client · <code>development-library</code>") ||
+		strings.Contains(noFix[noFixDev:], "<code>production-library</code>") {
+		t.Fatal("expected separate production and development lists with severity in the no-fix section")
+	}
+
+	f.Scope = "prod"
+	f.Projects[0].Libraries = []model.Library{prod}
+	if strings.Contains(htmlOutput(t, f), "Development and test dependencies</h3>") {
+		t.Fatal("production-only report showed a development section")
+	}
+	f.Scope = "dev"
+	f.Projects[0].Libraries = []model.Library{dev}
+	if strings.Contains(htmlOutput(t, f), "Production dependencies</h3>") {
+		t.Fatal("development-only report showed a production section")
 	}
 }

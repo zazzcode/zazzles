@@ -27,6 +27,7 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"rank":     model.SeverityRank,
 	"fixes":    fixCount,
 	"clean":    model.CleanText,
+	"groups":   scopeGroups,
 }).Parse(htmlSource))
 
 type overview struct {
@@ -76,6 +77,65 @@ func summarize(f model.Findings) overview {
 	return v
 }
 
+type scopeGroup struct {
+	Scope, Title string
+	Libraries    []model.Library
+}
+
+func (g scopeGroup) Counts() model.Counts {
+	return model.Count(g.Libraries)
+}
+
+func scopeGroups(libraries []model.Library, scope string) []scopeGroup {
+	production := scopeGroup{Scope: "prod", Title: "Production dependencies"}
+	development := scopeGroup{Scope: "dev", Title: "Development and test dependencies"}
+	for _, library := range libraries {
+		switch library.Scope {
+		case "prod":
+			production.Libraries = append(production.Libraries, library)
+		case "dev":
+			development.Libraries = append(development.Libraries, library)
+		}
+	}
+	switch scope {
+	case "prod":
+		return []scopeGroup{production}
+	case "dev":
+		return []scopeGroup{development}
+	default:
+		return []scopeGroup{production, development}
+	}
+}
+
+type unfixedLibrary struct {
+	Project, Name, Version, Severity string
+}
+
+type unfixedGroup struct {
+	Title, Scope string
+	Libraries    []unfixedLibrary
+}
+
+func unfixedGroups(f model.Findings) []unfixedGroup {
+	scopes := scopeGroups(nil, f.Scope)
+	groups := make([]unfixedGroup, 0, len(scopes))
+	for _, scope := range scopes {
+		group := unfixedGroup{Title: scope.Title, Scope: scope.Scope}
+		for _, p := range f.Projects {
+			for _, library := range p.Libraries {
+				if library.Scope == scope.Scope && !library.Fix.Available {
+					group.Libraries = append(group.Libraries, unfixedLibrary{
+						Project: p.Dir, Name: library.Name, Version: library.Version,
+						Severity: librarySeverity(library),
+					})
+				}
+			}
+		}
+		groups = append(groups, group)
+	}
+	return groups
+}
+
 func librarySeverity(l model.Library) string {
 	result, rank := "", 0
 	for _, ad := range l.Advisories {
@@ -102,7 +162,8 @@ func WriteHTML(w io.Writer, f model.Findings) error {
 	hash := sha256.Sum256([]byte(script))
 	return htmlReport.Execute(w, struct {
 		overview
+		UnfixedGroups     []unfixedGroup
 		Rules, ScriptHash string
 		Script            template.JS
-	}{summarize(f), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), template.JS(script)})
+	}{summarize(f), unfixedGroups(f), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), template.JS(script)})
 }

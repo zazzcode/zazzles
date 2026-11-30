@@ -3,24 +3,21 @@
 Zazzles is a modular security project for analyzing application code, auditing dependencies,
 checking deployed endpoints, and remediating findings.
 
-**Code Scan** analyzes application code. Static analysis traces input to sensitive operations
-and records the controls on each path. A decision LLM then judges that evidence as vulnerable,
-protected, poor practice, weak input validation, or inconclusive. Zazzles checks the answers
-against its source facts before assigning an outcome.
+**Code Scan** traces how application inputs reach sensitive operations and records the
+security checks along the way. A language model reviews the evidence for vulnerabilities and
+poor practices. Zazzles checks the model's assessment against the source before reporting a result.
 
-**Detection is generalized rather than listed library by library.** Rule-based scanners need a
-new rule for each driver, ORM, framework and library version. Code Scan aims to need no scanner
-change for a new one, or as little as possible. It records an operation by what it does and where
-its data comes from, and leaves the decision to the judge. For example, SQL statement text that
-reaches a call is recorded and judged whatever the database driver.
+Code Scan looks at what an operation does and where its inputs come from. For example, when
+it recognizes a database call, it traces the SQL statement and checks how the application
+handles untrusted input. This lets the same analysis apply across supported database drivers.
 [Why and how](docs/technical-approach.md#generalize-detection)
 
-**Dependency Audit** checks npm, pnpm, and Python lockfiles and pinned Python requirements for
-known vulnerabilities. Its reports show affected versions,
-advisory evidence, and available fix targets. [Run Dependency Audit](#run-dependency-audit)
+**Dependency Audit** checks the versions in npm, pnpm, and Python lockfiles or pinned Python
+requirements for known vulnerabilities. The report lists affected packages, the advisories
+behind each finding, and candidate fixes when the evidence supports one. [Run Dependency Audit](#run-dependency-audit)
 
 Releases from `main` will include prebuilt binaries for Code Scan and Dependency Audit.
-Contributors can build from `stage` to test changes before release.
+See [Contributing](#contributing) for development setup and pull requests.
 
 **Zazzles Agent** and **Endpoint Probe** are planned modules.
 
@@ -31,6 +28,8 @@ Contributors can build from `stage` to test changes before release.
 <a id="entry-use-cases-and-delivery-status"></a>
 
 ## Current coverage
+
+Code Scan analyzes the following application entry points.
 
 | Languages | Application entry points |
 | --- | --- |
@@ -45,13 +44,12 @@ Contributors can build from `stage` to test changes before release.
 - **Web and file operations** include cross-site scripting (XSS), server-side request forgery (SSRF),
   open redirect, path traversal, and unrestricted file upload.
 - **Data handling** includes unsafe deserialization, prototype pollution, and sensitive data in logs.
-- **Application security** includes information exposure through diagnostic output, mass
-  assignment of request-chosen properties, missing authorization of a stored write,
-  a file change, or a census-field read, the account claims (account enumeration,
-  weak password recovery and weak password hashing), and insecure configuration of
-  allow-listed framework and deployment files (including `allow_url_include` in a root
-  `php.ini`) and of session cookie flags set in PHP code. Symfony website support covers these
-  families together with SSRF through a `curl` or `wget` shell URL.
+- **Application security** includes information leaks through diagnostic output, mass assignment
+  of properties chosen by a request, and missing authorization for writes to stored data or
+  files and reads of security-sensitive fields. It also covers account enumeration, weak password
+  recovery and hashing, and insecure settings in supported configuration files and PHP session
+  cookies. Examples include `allow_url_include` in a root `php.ini` and Symfony server-side request
+  forgery through shell calls to `curl` or `wget`.
 
 **Code smells and poor practices** include building queries from untrusted strings, failing to
 enforce declared input rules on the server, returning stack traces from Next.js API handlers,
@@ -62,9 +60,10 @@ Coverage varies by language, framework, and library. [Full detection coverage](d
 
 ## Scanner comparison
 
-Code Scan, Semgrep CE and Bearer were scored against an answer key for each intentionally
-vulnerable application, with false positives counted. Code Scan was run with both supported
-decision models: Google Gemini on 2026-11-27 and OpenAI `gpt-6-luna` in the earlier published runs.
+The comparison measures how many vulnerabilities each tool found against a reviewed answer key
+for each intentionally vulnerable application. The review also counted false positives.
+The Code Scan results come from Google Gemini runs on 2026-11-27 and earlier published runs
+using OpenAI `gpt-6-luna`.
 
 | Application | In answer key | Code Scan, Gemini | Code Scan, gpt-6-luna | Semgrep CE | Bearer |
 |---|---:|---:|---:|---:|---:|
@@ -75,18 +74,20 @@ decision models: Google Gemini on 2026-11-27 and OpenAI `gpt-6-luna` in the earl
 | [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) | 30 | 30 | 30 | 8 | 5 |
 | [ThreatByte](https://github.com/anotherik/ThreatByte) (Python) | 5 | 5 | 5 | Not scored | Not scored |
 
-Reviewed false positives on the four applications all three scanners were scored on: Code Scan
-with `gpt-6-luna` 13, Semgrep CE 93, Bearer 73 and two grouped rules. Code Scan with Gemini has 7
-on the three of them it was run on (Juice Shop 3, DVWA 4, VulnerableSymfony 0). Each count is a
-lower bound, and findings outside the OopsSec and ThreatByte keys are not reviewed.
+Across the four applications scored by all three tools, reviewers found 13 false positives
+for Code Scan with `gpt-6-luna`, 93 for Semgrep CE, and 73 plus two groups of results for Bearer.
+The Gemini runs on three of those applications had seven reviewed false positives (three in
+Juice Shop, four in DVWA, and zero in VulnerableSymfony). These counts are lower bounds. Review of OopsSec Store and ThreatByte was limited to the keyed findings.
 
-An answer key is not a complete list of an application's vulnerabilities. Juice Shop's was
-extended from its own documented challenges; the others were not and still favor the classes
-Code Scan analyzes. On Juice Shop, Code Scan misses 30 rows with `gpt-6-luna`: 18 in classes it
-has no analyzer for and 12 where an existing analyzer falls short; Gemini misses the same 30. The
-two Code Scan columns also differ in scanner revision. Semgrep CE and Bearer run free and offline, and a judged
-Code Scan calls a paid model provider. Code Scan was developed against these applications, so
-this is not a general accuracy claim.
+Each answer key covers a reviewed subset of vulnerabilities. The Juice Shop key draws on the
+application's documented challenges. The other keys emphasize vulnerability classes that Code
+Scan covers. Code Scan missed the same 30 Juice Shop cases across both model configurations. For `gpt-6-luna`, 18 misses were in categories without an analyzer and
+12 were in categories with an analyzer that missed the case. The two Code Scan columns also
+use different scanner revisions.
+
+Semgrep CE and Bearer ran offline without a paid model. A Code Scan run with a hosted model
+can incur provider charges. The comparison measures performance on these samples, which
+were also used during Code Scan development.
 [Full comparison, misses and false positives by application](docs/scan/scanner-comparison.md) ·
 [Sample reports](docs/samples/README.md)
 
@@ -94,10 +95,10 @@ this is not a general accuracy claim.
 
 | Module | Purpose | User docs | Status |
 |---|---|---|---|
-| [**Code Scan**](scan/README.md) (`scan/`) | Source-code security analysis with a decision-model judge. | [Scan docs](docs/scan/README.md) | Available and in active development |
-| [**Dependency Audit**](audit/README.md) (`audit/`) | Checks lockfiles and pinned requirements for known vulnerabilities, enriches advisories from OSV, NVD, KEV and EPSS, and produces HTML, JSON and a CI summary. Optional maintenance checks focus on direct dependencies, stable upgrades, release age and Node.js lifecycle. | [Audit docs](docs/audit/README.md) · [Sample reports](docs/samples/dependency-audit/README.md) | npm, pnpm, and Python supported. PHP planned |
-| [**Zazzles Agent**](agent/README.md) (`agent/`) | Companion to the Zazzles commands: skills, playbooks and guides installed into a repository, so the user's coding agent can read Zazzles reports, check reachability, write tests first, and open remediation pull requests for review. Reads Dependency Audit findings first, then Code Scan, then other scanners' SARIF. Previously planned as Fix. | [Agent docs](docs/agent/README.md) | Planned, after Dependency Audit |
-| [**Endpoint Probe**](probe/README.md) (`probe/`) | Checks externally observable security settings on authorized endpoints (similar to TLS and certificate scanners such as Nuclei). Initial coverage will include TLS versions and configuration, expired certificates and related issues, with evidence and remediation recommendations. | [Probe docs](docs/probe/README.md) | Planned |
+| [**Code Scan**](scan/README.md) (`scan/`) | Analyzes application code and uses a language model to assess the evidence. | [Scan docs](docs/scan/README.md) | In active development |
+| [**Dependency Audit**](audit/README.md) (`audit/`) | Checks dependency versions for known vulnerabilities. Adds advisory context from OSV, NVD, KEV and EPSS. Optional npm and pnpm maintenance checks show release dates, available updates and Node.js support status. | [Audit docs](docs/audit/README.md) · [Sample reports](docs/samples/dependency-audit/README.md) | npm, pnpm, and Python supported. PHP planned |
+| [**Zazzles Agent**](agent/README.md) (`agent/`) | Helps a coding agent use security findings to plan fixes, verify reachability, write tests, and open pull requests for review. Starts with Dependency Audit findings, followed by Code Scan and other tools' SARIF reports. | [Agent docs](docs/agent/README.md) | Planned, after Dependency Audit |
+| [**Endpoint Probe**](probe/README.md) (`probe/`) | Checks security settings on endpoints you have permission to test. Initial coverage will include TLS configuration and certificate issues. | [Probe docs](docs/probe/README.md) | Planned |
 
 <a id="project-direction"></a>
 <a id="project-goals-scan-inspect-audit-and-fix"></a>
@@ -110,11 +111,12 @@ modules. [Implementation plan](.zazz/project/implementation-plan.md)
 
 ## Run Dependency Audit
 
-For a contributor build, run `go build -o bin/audit ./audit/cmd/audit` from a `stage` checkout.
-Set `TARGET` to a Node.js repository with an npm or pnpm lockfile and choose a new output directory.
+Put the `audit` executable on your PATH. Set `TARGET` to a Node.js repository with an npm or
+pnpm lockfile and choose a new output directory.
+[Audit setup](docs/audit/install-tools.md) · [Contributor builds](docs/contributing.md#development-setup)
 
 ```bash
-./bin/audit run --target "$TARGET" --out ./audit-results --package-freshness
+audit run --target "$TARGET" --out ./audit-results --package-freshness
 ```
 
 Open `audit-results/report.html`. Vulnerability coverage includes direct and transitive versions.
@@ -128,7 +130,7 @@ Install pip-audit for pinned requirements or OSV-Scanner for Python lockfiles. I
 has both, Audit uses its lockfiles. Point `TARGET` at the application or repository root.
 
 ```bash
-./bin/audit run --target "$TARGET" --ecosystems python --no-input --out ./audit-python
+audit run --target "$TARGET" --ecosystems python --no-input --out ./audit-python
 ```
 
 Open `audit-python/report.html` and check coverage before reviewing findings.
@@ -139,30 +141,22 @@ Open `audit-python/report.html` and check coverage before reviewing findings.
 
 ## Quick start
 
-For a contributor build, install the Go version in [`go.mod`](go.mod) and a C compiler. Build the
-scanner from a `stage` checkout, then point it at a local application checkout. [Setup guide](docs/scan/getting-started.md)
-
 <a id="1-build-the-scanner"></a>
 
-### 1. Build the scanner
+### 1. Get Code Scan
 
-```bash
-git clone --branch stage https://github.com/zazzcode/zazzles.git
-cd zazzles
-go build -o bin/scan ./scan/cmd/scan
-```
-
-The root compatibility entry point `go build -o bin/scan ./cmd/scan` builds the same executable.
+Put the `scan` executable on your PATH. Releases from `main` will include the prebuilt executable.
+[User setup](docs/scan/getting-started.md) · [Contributor builds](docs/contributing.md#development-setup)
 
 <a id="2-configure-openai-luna-decisions"></a>
 <a id="optional-use-google-gemini-decisions-instead"></a>
 
 ### 2. Configure a decision model
 
-Choose OpenAI or Google Gemini for the standard workflow. Put the selected provider’s API key and
-one `JUDGE_DECISION_MODEL` assignment in your local, Git-ignored `.env`. Create it from
-[.env.sample](.env.sample) for a new setup. On an existing setup, edit the model line and keep your
-existing keys. Use a provider account with access to the selected Decisions model.
+Choose OpenAI or Google Gemini and use an account with access to the selected decision model.
+Set the provider's API key and `JUDGE_DECISION_MODEL` in the shell. If you work from a checkout,
+you can keep these settings in its Git-ignored `.env`. Use [.env.sample](.env.sample) as a template
+when creating the file.
 
 ```bash
 test -e .env || cp .env.sample .env
@@ -174,9 +168,9 @@ test -e .env || cp .env.sample .env
 | [Google Gemini Decisions](https://aistudio.google.com/api-keys) | `GEMINI_API_KEY` | `gemini-decision-1` | `--judge gemini` |
 | [TypeSafe Jev](https://console.typesafe.ai/) | `TYPESAFE_API_KEY` | Explicit catalog ID, for example `jev-1.14.0` | `--judge jev` |
 
-Jev is verified against local stubs. The model ID comes from TypeSafe’s catalog. [Jev models](https://docs.typesafe.ai/models) · [Provider setup](docs/scan/decision-models.md#credentials-and-local-environment)
+Tests for the Jev adapter use a local stub. Choose a model ID from TypeSafe's catalog. [Jev models](https://docs.typesafe.ai/models) · [Provider setup](docs/scan/decision-models.md#credentials-and-local-environment)
 
-Load your trusted `.env` in the shell that will run the scanner.
+If you keep settings in a trusted `.env`, load them in the shell that will run Code Scan.
 
 ```bash
 set -a
@@ -187,19 +181,19 @@ set +a
 <a id="run"></a>
 <a id="3-scan-and-open-the-report"></a>
 
-### 3. Run a judged scan
+### 3. Run a scan with your model
 
-Run the command for the provider you configured.
+Replace `/path/to/app` with your application directory and run the command for your provider.
 
 ```bash
 # OpenAI
-./bin/scan --analyze --judge openai --output-dir "$HOME/zazzles-findings" /path/to/app
+scan --analyze --judge openai --output-dir "$HOME/zazzles-findings" /path/to/app
 
 # Google Gemini
-./bin/scan --analyze --judge gemini --output-dir "$HOME/zazzles-findings" /path/to/app
+scan --analyze --judge gemini --output-dir "$HOME/zazzles-findings" /path/to/app
 
 # TypeSafe Jev
-./bin/scan --analyze --judge jev --output-dir "$HOME/zazzles-findings" /path/to/app
+scan --analyze --judge jev --output-dir "$HOME/zazzles-findings" /path/to/app
 ```
 
 Open the printed `findings.html` path. The same folder contains JSON and SARIF. Provider requests
@@ -207,8 +201,8 @@ may incur charges. A request cap leaves candidates outside it unassessed. [Scan 
 
 ### Offline development and troubleshooting
 
-Omit `--judge` to inspect source traces or troubleshoot scanner behavior without model charges.
-These runs leave semantic assessments unrun. [Offline evidence inspection](docs/scan/running-scans.md#offline-development-and-troubleshooting)
+Omit `--judge` to inspect source traces without calling a model provider. The report shows
+the static evidence and leaves model assessments pending. [Offline evidence inspection](docs/scan/running-scans.md#offline-development-and-troubleshooting)
 
 <a id="how-the-decision-model-judges-a-result"></a>
 
@@ -216,10 +210,10 @@ These runs leave semantic assessments unrun. [Offline evidence inspection](docs/
 
 ## How Scan works
 
-Zazzles finds supported entry points, follows data through transformations and helper calls, and
-identifies the guards on each path to a sensitive operation. The judge answers focused questions
-about those paths. For example, it can assess whether a guard rejects untrusted input before it
-reaches a sink. Missing evidence keeps the claim in Review.
+Code Scan finds supported entry points and follows data through helper calls and transformations
+to sensitive operations. The model reviews the checks along each path. For example, it can assess
+whether validation rejects untrusted input before the application uses it in a database query.
+When the evidence is incomplete, the finding stays in Review.
 [Technical approach](docs/technical-approach.md) · [Decision models](docs/scan/decision-models.md)
 
 <a id="how-fast-is-a-scan"></a>
@@ -236,13 +230,16 @@ and Protected claims. Protection applies to the specific operation and paths sho
 
 ## Saved results
 
-Browse saved HTML reports or download their JSON and SARIF evidence. Each sample lists its target
-revision, assessment scope and scored results. [Hosted reports](https://zazzcode.github.io/zazzles/) · [Sample index](docs/samples/README.md) · [Verify a sample finding](docs/samples/README.md#verify-a-sample-finding)
+Open a saved HTML report to see what each tool found and how it reached its conclusions. Code Scan
+samples include JSON and SARIF evidence. Dependency Audit samples include JSON findings and notes
+on the audited inputs and coverage. [Hosted reports](https://zazzcode.github.io/zazzles/) ·
+[Sample index](docs/samples/README.md) · [Dependency Audit samples](docs/samples/dependency-audit/README.md) ·
+[Verify a sample finding](docs/samples/README.md#verify-a-sample-finding)
 
 ## Contributing
 
-Build and test from an assigned feature branch or worktree, then submit a draft PR against
-`stage` for human review. [Contributor guide](docs/contributing.md) · [Markdown lint guide](docs/markdown-linting.md)
+Build and test your changes on a feature branch or in your assigned worktree. Open a draft pull
+request against `stage`, the integration branch, for review. [Contributor guide](docs/contributing.md) · [Markdown lint guide](docs/markdown-linting.md)
 
 ## Documentation
 

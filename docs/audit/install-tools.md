@@ -4,8 +4,8 @@
 
 ## Every user
 
-Releases from `main` will include a prebuilt Audit binary. Contributors can build from a
-`stage` checkout using the Go version in [go.mod](../../go.mod).
+Releases from `main` will include a prebuilt Audit binary. Contributors can build from their
+feature checkout. [Contributor setup](../contributing.md#development-setup)
 
 ```bash
 CGO_ENABLED=0 go build -o bin/audit ./audit/cmd/audit

@@ -1,0 +1,44 @@
+{
+  "advisories": {
+    "symfony/http-client": [
+      {
+        "advisoryId": "PKSA-g3m4-qj64-dvzh",
+        "packageName": "symfony/http-client",
+        "affectedVersions": ">=5.4.48,<5.4.57|>=6.4.16,<6.4.51|>=7.1.9,<7.2.0|>=7.2.0,<7.3.0|>=7.3.0,<7.4.0|>=7.4.0,<7.4.24|>=8.0.0,<8.1.0|>=8.1.0,<8.1.12",
+        "title": "CVE-2026-133757: NoPrivateNetworkHttpClient Sends the Default Credentials of the Client It Decorates to Other Origins on Redirects",
+        "cve": null,
+        "link": "https://symfony.com/cve-2026-133757",
+        "reportedAt": "2026-11-25T09:12:09+00:00",
+        "sources": [
+          {
+            "name": "FriendsOfPHP/security-advisories",
+            "remoteId": "symfony/http-client/CVE-2026-133757.yaml"
+          }
+        ],
+        "severity": null
+      },
+      {
+        "advisoryId": "PKSA-k2g9-z9qx-r1jw",
+        "packageName": "symfony/http-client",
+        "affectedVersions": ">=5.4.48,<5.4.57|>=6.4.16,<6.4.51|>=7.1.9,<7.2.0|>=7.2.0,<7.3.0|>=7.3.0,<7.4.0|>=7.4.0,<7.4.24|>=8.0.0,<8.1.0|>=8.1.0,<8.1.12",
+        "title": "CVE-2026-133758: NoPrivateNetworkHttpClient Makes the Client It Decorates Ignore Its Own Default Options, Like Certificate Pinning",
+        "cve": "CVE-2026-133758",
+        "link": "https://symfony.com/cve-2026-133758",
+        "reportedAt": "2026-11-25T09:12:09+00:00",
+        "sources": [
+          {
+            "name": "FriendsOfPHP/security-advisories",
+            "remoteId": "symfony/http-client/CVE-2026-133758.yaml"
+          }
+        ],
+        "severity": null
+      }
+    ]
+  },
+  "abandoned": {
+    "sensio/framework-extra-bundle": "Symfony",
+    "doctrine/annotations": null
+  },
+  "filter": [],
+  "cooldown": []
+}

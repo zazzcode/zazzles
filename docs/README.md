@@ -27,6 +27,9 @@ today), **Dependency Audit** (`audit/`, npm, pnpm, and Python), **Zazzles Agent*
 
 ## Run and read an audit
 
+Dependency Audit supports npm, pnpm, Python, and Composer-based PHP projects.
+[PHP setup](audit/install-tools.md#php-and-composer) · [PHP audit workflow](audit/how-it-works.md#php-audits)
+
 | Guide | What it covers |
 |---|---|
 | [Dependency Audit overview](audit/README.md) | Run commands, flags and exit codes |

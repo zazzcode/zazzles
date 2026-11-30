@@ -219,6 +219,19 @@ Open `audit-python/report.html` and check coverage before reviewing findings.
 [Python setup](docs/audit/install-tools.md#python) ·
 [How Python audits work](docs/audit/how-it-works.md#python-audits)
 
+#### Audit a PHP app with Composer
+
+Install PHP and Composer. Set `TARGET` to the app or repository directory containing
+`composer.json` and `composer.lock`.
+
+```bash
+audit run --target "$TARGET" --ecosystems php --no-input --out ./audit-php
+```
+
+Open `audit-php/report.html` to review coverage, advisories and abandoned packages.
+[PHP setup](docs/audit/install-tools.md#php-and-composer) ·
+[How PHP audits work](docs/audit/how-it-works.md#php-audits)
+
 ### Dependency Audit sample reports
 
 Explore saved reports for vuln-nextjs, ThreatByte, Capital, and the Python lockfile fixtures.
@@ -230,7 +243,7 @@ The gallery includes HTML reports, JSON findings, and notes on the audited input
 | Module | Purpose | User docs | Status |
 |---|---|---|---|
 | [**Code Scan**](scan/README.md) (`scan/`) | Analyzes application code and uses a language model to assess the evidence. | [Scan docs](docs/scan/README.md) | In active development |
-| [**Dependency Audit**](audit/README.md) (`audit/`) | Checks dependency versions for known vulnerabilities. Adds advisory context from OSV, NVD, KEV and EPSS. Optional npm and pnpm maintenance checks show release dates, available updates and Node.js support status. | [Audit docs](docs/audit/README.md) · [Sample reports](docs/samples/dependency-audit/README.md) | npm, pnpm, and Python supported. PHP planned |
+| [**Dependency Audit**](audit/README.md) (`audit/`) | Checks dependency versions for known vulnerabilities. Adds advisory context from OSV, NVD, KEV and EPSS. Optional npm and pnpm maintenance checks show release dates, available updates and Node.js support status. | [Audit docs](docs/audit/README.md) · [Sample reports](docs/samples/dependency-audit/README.md) | npm, pnpm, Python, and Composer-based PHP supported |
 | [**Zazzles Agent**](agent/README.md) (`agent/`) | Helps a coding agent use security findings to plan fixes, verify reachability, write tests, and open pull requests for review. Starts with Dependency Audit findings, followed by Code Scan and other tools' SARIF reports. | [Agent docs](docs/agent/README.md) | Planned, after Dependency Audit |
 | [**Endpoint Probe**](probe/README.md) (`probe/`) | Checks security settings on endpoints you have permission to test. Initial coverage will include TLS configuration and certificate issues. | [Probe docs](docs/probe/README.md) | Planned |
 

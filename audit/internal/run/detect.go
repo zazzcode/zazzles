@@ -14,7 +14,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-var skippedDirs = []string{"node_modules", ".git", ".venv", "venv", "site-packages", ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache", "dist", "build", "out", "coverage"}
+var skippedDirs = []string{"node_modules", "vendor", ".git", ".venv", "venv", "site-packages", ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache", "dist", "build", "out", "coverage"}
 
 var knownEcosystems = []string{"npm", "pnpm", "yarn", "bun", "python", "php", "go", "rust", "ruby", "jvm", "dotnet"}
 
@@ -28,6 +28,8 @@ func LockName(tool string) string {
 		return "package-lock.json"
 	case "pnpm":
 		return "pnpm-lock.yaml"
+	case Composer:
+		return "composer.lock"
 	default:
 		return ""
 	}
@@ -42,10 +44,11 @@ type Discovery struct {
 }
 
 type directory struct {
-	relative string
-	files    map[string]fs.DirEntry
-	manifest manifest
-	badJSON  bool
+	relative     string
+	files        map[string]fs.DirEntry
+	manifest     manifest
+	badJSON      bool
+	composerName string
 }
 
 type manifest struct {
@@ -103,6 +106,13 @@ func Detect(root, output string) Discovery {
 	slices.Sort(order)
 	for _, rel := range order {
 		d := dirs[rel]
+		if d.regular("composer.json") {
+			var named struct{ Name string }
+			data, err := ReadRegular(filepath.Join(root, rel, "composer.json"))
+			if err == nil && json.Unmarshal(data, &named) == nil {
+				d.composerName = model.CleanText(named.Name)
+			}
+		}
 		if d.regular("package.json") {
 			data, err := os.ReadFile(filepath.Join(root, rel, "package.json"))
 			d.badJSON = err != nil || json.Unmarshal(data, &d.manifest) != nil || string(data) == "null"
@@ -298,7 +308,19 @@ func otherProjects(d *directory) []model.Project {
 		p.Status = "unsupported"
 		switch ecosystem {
 		case "php":
-			p.Reason = "PHP is supported from specification 04"
+			p.Tool.Name = Composer
+			if d.composerName != "" {
+				p.Name = d.composerName
+			}
+			switch {
+			case d.files["composer.lock"] == nil:
+				p.Status, p.Reason = "no_lockfile", "missing composer.lock"
+			case !d.regular("composer.lock") || !d.regular("composer.json"):
+				p.Reason = "Composer audit requires regular composer.json and composer.lock files"
+			default:
+				p.Status = ""
+				p.Lockfile = &model.File{Path: path.Join(d.relative, "composer.lock")}
+			}
 		default:
 			p.Reason = "unsupported ecosystem: " + ecosystem
 		}

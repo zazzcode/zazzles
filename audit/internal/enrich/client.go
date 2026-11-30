@@ -38,7 +38,7 @@ const (
 
 var (
 	cvePattern   = regexp.MustCompile(`^CVE-[0-9]{4}-[0-9]{4,20}$`)
-	osvPattern   = regexp.MustCompile(`^(GHSA-[23456789cfghjmpqrvwx]{4}(?:-[23456789cfghjmpqrvwx]{4}){2}|PYSEC-[0-9]{4}-[0-9]{1,20}|GO-[0-9]{4}-[0-9]{4,20}|RUSTSEC-[0-9]{4}-[0-9]{4,20})$`)
+	osvPattern   = regexp.MustCompile(`^(GHSA-[23456789cfghjmpqrvwx]{4}(?:-[23456789cfghjmpqrvwx]{4}){2}|PKSA-[a-z0-9]{4}(?:-[a-z0-9]{4}){2}|PYSEC-[0-9]{4}-[0-9]{1,20}|GO-[0-9]{4}-[0-9]{4,20}|RUSTSEC-[0-9]{4}-[0-9]{4,20})$`)
 	versionToken = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.+_-]{0,79}$`)
 )
 

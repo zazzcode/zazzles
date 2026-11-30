@@ -32,7 +32,7 @@ func ingestCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	packageFreshness.bind(fs)
 	raw := fs.String("raw", "", "previous run's raw directory")
 	var inputs []suppliedPass
-	for _, tool := range []string{"npm", "pnpm", run.PipAudit} {
+	for _, tool := range []string{"npm", "pnpm", run.PipAudit, run.Composer} {
 		flagTool := tool
 		if tool == run.PipAudit {
 			flagTool = "pip"
@@ -218,7 +218,17 @@ func (b *bundle) ingestProject(index int, target string, inputs, versions map[st
 		b.projectLimit(*p, "historical audit tool version is unknown")
 	}
 	lock := run.LockName(p.Project.Tool.Name)
-	if p.Project.Lockfile != nil {
+	if p.Project.Tool.Name == run.Composer {
+		if p.Project.Status != "" {
+			return nil
+		}
+		snapshot, err := run.SnapshotComposer(target, p.Project.Dir)
+		if err != nil {
+			p.Project.Status, p.Project.Reason = "failed", err.Error()
+			return nil
+		}
+		b.saveComposerInput(index, snapshot)
+	} else if p.Project.Lockfile != nil {
 		data, err := run.ReadRegular(filepath.Join(target, p.Project.Lockfile.Path))
 		if err != nil {
 			return err
@@ -270,14 +280,21 @@ func readBundle(source string) (bundle, error) {
 				}
 			}
 		}
-		if p.Lock != nil {
-			if err := read(p.Lock.Path, p.Lock.SHA256); err != nil {
-				return bundle{}, err
+		for _, input := range []*model.Input{p.Lock, p.Composer} {
+			if input != nil {
+				if err := read(input.Path, input.SHA256); err != nil {
+					return bundle{}, err
+				}
 			}
 		}
 		for _, pass := range p.Passes {
 			if err := read(pass.Input.Path, pass.Input.SHA256); err != nil {
 				return bundle{}, err
+			}
+			if pass.Stderr != nil {
+				if err := read(pass.Stderr.Path, pass.Stderr.SHA256); err != nil {
+					return bundle{}, err
+				}
 			}
 		}
 	}
@@ -346,10 +363,21 @@ func validDeclaration(i int, entry projectRun, m manifest) bool {
 	if p.Tool.Version != "" && p.Tool.Version != "unknown" && !provenanceVersion.MatchString(p.Tool.Version) {
 		return false
 	}
+	composerTool := p.Tool.Name == run.Composer
+	if composerTool {
+		if p.Ecosystem != "php" || (entry.Composer == nil) != (entry.Lock == nil) ||
+			entry.Composer == nil && (p.Status == "" || len(entry.Passes) > 0) ||
+			entry.Composer != nil && !validEvidence(i, *entry.Composer, "composer.json", "manifest") ||
+			entry.Action != "" || entry.Consent != "" {
+			return false
+		}
+	} else if entry.Composer != nil {
+		return false
+	}
 	if run.PythonTool(p.Tool.Name) {
 		return validPythonRuns(i, entry, m)
 	}
-	if p.Tool.Name != "" && (run.LockName(p.Tool.Name) == "" || p.Tool.Name != p.Ecosystem) || len(entry.Python) != 0 {
+	if p.Tool.Name != "" && (run.LockName(p.Tool.Name) == "" || !composerTool && p.Tool.Name != p.Ecosystem) || len(entry.Python) != 0 {
 		return false
 	}
 	if p.Lockfile != nil && (run.LockName(p.Tool.Name) == "" ||
@@ -376,6 +404,13 @@ func validDeclaration(i int, entry projectRun, m manifest) bool {
 		if run.LockName(p.Tool.Name) == "" || model.HasFilePath(pass.Reason) || seen[pass.Scope] || !slices.Contains(scopes(m.Scope), pass.Scope) ||
 			pass.Exit == externalExit && m.Mode != "external" ||
 			p.Inputs[n] != pass.Input || !validEvidence(i, pass.Input, p.Tool.Name+"-"+pass.Scope+".json", pass.Scope) {
+			return false
+		}
+		if composerTool && m.Mode == "run" {
+			if pass.Stderr == nil || !validEvidence(i, *pass.Stderr, run.Composer+"-"+pass.Scope+".stderr", "stderr") {
+				return false
+			}
+		} else if pass.Stderr != nil || composerTool && pass.Exit != externalExit {
 			return false
 		}
 		seen[pass.Scope] = true

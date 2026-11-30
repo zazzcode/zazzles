@@ -388,6 +388,7 @@ func TestToolsCommand(t *testing.T) {
 			log := fakeTools(t, tc.tools...)
 			pythonTool(t, "pip-audit", "2.10.1", "", nil, 0)
 			pythonTool(t, "osv-scanner", "2.7.1", "", nil, 0)
+			installFakeComposer(t, "", "", "", composerFakePass{}, composerFakePass{})
 			t.Setenv("FAKE_NPM_VERSION", tc.version)
 			t.Setenv("FAKE_NO_FLAGS", tc.flags)
 			got := expect(t, tc.code, testEnv(), "tools")

@@ -37,6 +37,7 @@ func WriteSummary(w io.Writer, f model.Findings) error {
 	} else {
 		summarizeToolLibraries(&b, f)
 	}
+	summarizeAbandoned(&b, f)
 	b.WriteString("\n## Project status\n")
 	for _, p := range f.Projects {
 		if p.Status != "audited" {
@@ -67,6 +68,24 @@ func WriteSummary(w io.Writer, f model.Findings) error {
 	fmt.Fprintf(&b, "\nSee [report.html](report.html) for details and [Dependency Audit rules](%s) for how to read the results.\n", rulesURL)
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+func summarizeAbandoned(b *strings.Builder, f model.Findings) {
+	heading := false
+	for _, p := range f.Projects {
+		for _, l := range abandonedPackages(p.Libraries) {
+			if !heading {
+				b.WriteString("\n## Abandoned packages\n")
+				heading = true
+			}
+			fmt.Fprintf(b, "\n- %s · %s %s · %s · Publisher status: Abandoned",
+				markdown(p.Dir), markdown(l.Name), markdown(l.Version), markdown(l.Scope))
+			if name := l.Abandoned.Replacement; name != "" {
+				fmt.Fprintf(b, " · Replacement: %s", markdown(name))
+			}
+			b.WriteString("\n")
+		}
+	}
 }
 
 func summarizeToolLibraries(b *strings.Builder, f model.Findings) {

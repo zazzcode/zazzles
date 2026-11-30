@@ -60,6 +60,12 @@ Python library records set `directness_unknown` when the evidence gives no relia
 dependency status. pip-audit advisories can carry exact `fix_versions`. The library candidate
 uses PEP 440 and, for OSV-Scanner, checks known affected intervals.
 
+### Composer inputs
+
+The `php` ecosystem uses the `composer` tool. The `lockfile` identifies `composer.lock`, and
+the lockfile supplies each package's exact installed version and scope. A failed project can
+retain supported findings from either pass. Exit 3 indicates incomplete coverage.
+
 ### Libraries and paths
 
 Each entry has a `name`, installed `version`, `scope` (`prod` or `dev`), `direct` flag,
@@ -67,6 +73,12 @@ Each entry has a `name`, installed `version`, `scope` (`prod` or `dev`), `direct
 version. `paths` holds up to five distinct paths ordered by length, chain and member. Each has a
 `workspace` and a package-name `chain`. `path_count` is the number of distinct candidates before
 the cap.
+
+PHP records may carry an `abandoned` object. Its optional `replacement` names the publisher's
+reported replacement. An empty object records abandonment without a replacement. An omitted
+field carries no abandonment evidence. Abandonment-only entries have an empty `advisories`
+array and contribute to the package-version count. They contribute no advisories, rank, fix,
+or threshold hits.
 
 ### Advisories and fixes
 
@@ -82,7 +94,9 @@ HTTP and HTTPS URLs without credentials.
 A record's `fix` gives `available`, the affected `package` to update when named, and the exact
 version `target` when known. The proposed package may be a parent. `change` is `patch`, `minor`,
 `major`, `unknown` or `none`. Fix `source` is `tool`. `unresolved` lists the first identifiers
-of advisories without an exact tool target for the record.
+of advisories without an exact tool target for the record. The Composer reader preserves
+`affectedVersions` as affected-version evidence and leaves each advisory unresolved for
+enrichment.
 
 ### Enrichment and ordering
 
@@ -153,6 +167,12 @@ Evidence lives under `raw/projects/<key>/`, with a numeric key assigned in proje
 A digest covers the exact file bytes. Replay checks the manifest and every declared digest.
 Revision metadata from external ingest describes the checkout that was read. It cannot
 establish the origin of evidence supplied by the caller.
+
+Composer projects retain the exact `composer.json` as `composer_manifest` with scope
+`manifest`, alongside `lock_evidence` for the exact `composer.lock`. Live Composer passes
+include a separate `stderr` reference and digest, even when stderr is empty. The stdout
+and exit are recorded separately. Replay validates those inputs and results without
+Composer or the checkout.
 
 Python projects in the manifest carry a `python` array. Each entry stores the project-relative
 `source`, `scope`, prepared `snapshot`, original files in `sources` with their `raw` evidence

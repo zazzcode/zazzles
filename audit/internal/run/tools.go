@@ -44,6 +44,9 @@ func (t CheckedTool) Supports() bool { return t.Reason == "" && t.HasFlags }
 // CheckTool validates configuration and checks version and help in dir.
 func CheckTool(ctx context.Context, name, target, dir, pin string, timeout time.Duration) CheckedTool {
 	tool := CheckedTool{name: name, dir: dir, timeout: timeout}
+	if name == Composer {
+		return checkComposer(ctx, tool, target)
+	}
 	if PythonTool(name) {
 		return checkPythonTool(ctx, tool, target)
 	}
@@ -173,6 +176,15 @@ func InstallHint(tool, goos string) string {
 			hint = "brew install osv-scanner"
 		case "linux":
 			hint = "install the release binary from https://github.com/google/osv-scanner/releases"
+		}
+	}
+	if tool == Composer {
+		hint = "install PHP and Composer using https://getcomposer.org/download/"
+		switch goos {
+		case "darwin":
+			hint = "brew install composer"
+		case "linux":
+			hint = "install your distribution's composer package (for example, sudo apt install composer)"
 		}
 	}
 	if tool == "npm" {

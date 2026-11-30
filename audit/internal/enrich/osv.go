@@ -70,8 +70,13 @@ func (r *osvRecord) detail(ecosystem, pkg, version string) (*model.OSVDetail, st
 	}
 	fix := ""
 	applicablePackage := false
+	uncertainRange := false
 	for _, a := range r.Affected {
-		if !strings.EqualFold(ecosystem, a.Package.Ecosystem) || pkg != a.Package.Name {
+		if ecosystem == "Packagist" {
+			if a.Package.Ecosystem != ecosystem || strings.ToLower(a.Package.Name) != pkg {
+				continue
+			}
+		} else if !strings.EqualFold(ecosystem, a.Package.Ecosystem) || pkg != a.Package.Name {
 			continue
 		}
 		d.Affected = append(d.Affected, model.OSVAffected{
@@ -79,11 +84,24 @@ func (r *osvRecord) detail(ecosystem, pkg, version string) (*model.OSVDetail, st
 			Versions: cleanStrings(a.Versions), Ranges: cleanOSVRanges(a.Ranges),
 		})
 		applicable := len(a.Ranges) == 0 && len(a.Versions) == 0 || slices.Contains(a.Versions, version)
+		if ecosystem == "Packagist" && slices.ContainsFunc(a.Versions, func(v string) bool {
+			return strings.TrimPrefix(v, "v") == strings.TrimPrefix(version, "v")
+		}) {
+			applicable = true
+		}
 		for _, rr := range a.Ranges {
 			if rr.Type != "SEMVER" && rr.Type != "ECOSYSTEM" {
 				continue
 			}
 			covered, minimum := osvRangeCoverage(rr, version)
+			if ecosystem == "Packagist" {
+				valid := stableOSVRange(rr, version)
+				uncertainRange = uncertainRange || !valid || covered && minimum == "" ||
+					minimum != "" && fix != "" && model.CompareVersions(minimum, fix) != 0
+				if !valid {
+					continue
+				}
+			}
 			applicable = applicable || covered
 			if minimum != "" && (fix == "" || model.CompareVersions(minimum, fix) < 0) {
 				fix = minimum
@@ -99,6 +117,9 @@ func (r *osvRecord) detail(ecosystem, pkg, version string) (*model.OSVDetail, st
 		d.AffectedSymbols = appendSymbol(d.AffectedSymbols, namedFunction(d.Mechanism.Text), d.Mechanism.SourceField, "")
 	}
 	d.AffectedSymbols = sortedSymbols(d.AffectedSymbols)
+	if uncertainRange || ecosystem == "Packagist" && fix != "" && packagistAffected(d.Affected, fix) {
+		fix = ""
+	}
 	return d, fix
 }
 

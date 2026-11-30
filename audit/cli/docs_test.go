@@ -10,7 +10,7 @@ import (
 func TestSchemaDocumented(t *testing.T) {
 	doc := string(get(t, "../../docs/audit/findings-schema.md"))
 	files := []string{"golden/vuln-nextjs.findings.json", "golden/monorepo.findings.json", "golden/mixed.findings.json",
-		"golden/vuln-nextjs.run.json", "golden/threatbyte.findings.json", "enrich/vuln-nextjs.enriched.findings.json"}
+		"golden/vuln-nextjs.run.json", "golden/threatbyte.findings.json", "golden/vuln-symfony.findings.json", "enrich/vuln-nextjs.enriched.findings.json"}
 	for _, file := range files {
 		var data any
 		if err := json.Unmarshal(get(t, filepath.Join("../testdata", file)), &data); err != nil {
@@ -103,7 +103,24 @@ func TestRulesDocumented(t *testing.T) {
 			}
 		}
 	}
-	for _, version := range []string{"12.2.0", "11.25.0", "12.23.0", "2.10.1", "2.7.1"} {
+	_, php, found := strings.Cut(doc, "\n## PHP\n")
+	if !found || !strings.Contains(php, "findings-schema.md#composer-inputs") {
+		t.Fatal("missing PHP rules or field reference")
+	}
+	for _, title := range []string{"Locked audits", "Production and development scope", "Vulnerability scope and upgrades",
+		"Abandoned packages", "Composer severity", "Composer fix targets"} {
+		_, section, found := strings.Cut(php, "\n### "+title+"\n")
+		section, _, _ = strings.Cut(section, "\n### ")
+		if !found {
+			t.Errorf("missing PHP rule %s", title)
+		}
+		for _, heading := range []string{"What audit does", "What we recommend", "Why"} {
+			if !strings.Contains(section, "\n#### "+heading+"\n") {
+				t.Errorf("%s lacks %s", title, heading)
+			}
+		}
+	}
+	for _, version := range []string{"2.11.3", "12.2.0", "11.25.0", "12.23.0", "2.10.1", "2.7.1"} {
 		if !strings.Contains(string(get(t, "../../docs/audit/install-tools.md")), version) {
 			t.Errorf("install guide omitted tested version %s", version)
 		}

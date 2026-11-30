@@ -74,7 +74,7 @@ func TestDetectProjects(t *testing.T) {
 		}
 	}
 	want := []string{"ambiguous:npm:failed", "bad:pnpm:failed", "bun:bun:unsupported", "npm-array:npm:",
-		"svc:npm:", "svc:php:unsupported", "svc/apps/excluded:npm:no_lockfile", "svc/standalone:npm:", "web:pnpm:", "yarn:yarn:unsupported"}
+		"svc:npm:", "svc:php:no_lockfile", "svc/apps/excluded:npm:no_lockfile", "svc/standalone:npm:", "web:pnpm:", "yarn:yarn:unsupported"}
 	if !slices.Equal(keys, want) || !d.Partial || len(d.Limits) != 2 || !strings.Contains(d.Limits[0], "skipped "+strconv.Itoa(len(skippedDirs)+1)) {
 		t.Fatalf("projects=%v partial=%v limits=%v", keys, d.Partial, d.Limits)
 	}
@@ -82,6 +82,8 @@ func TestDetectProjects(t *testing.T) {
 
 func TestInstallHints(t *testing.T) {
 	for _, tc := range []struct{ tool, goos, want string }{
+		{Composer, "darwin", "brew install composer"}, {Composer, "linux", "sudo apt install composer"},
+		{Composer, "windows", "https://getcomposer.org/download/"},
 		{"npm", "darwin", "brew install node"}, {"npm", "linux", "distribution's nodejs package"},
 		{"npm", "windows", "nodejs.org"}, {"pnpm", "darwin", "corepack enable pnpm"},
 		{"pnpm", "linux", "corepack enable pnpm"}, {"pnpm", "windows", "npm install -g pnpm"},

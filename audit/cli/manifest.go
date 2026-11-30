@@ -50,6 +50,7 @@ type projectRun struct {
 	Outcome       string        `json:"outcome"`
 	OutcomeReason string        `json:"outcome_reason,omitempty"`
 	Lock          *model.Input  `json:"lock_evidence,omitempty"`
+	Composer      *model.Input  `json:"composer_manifest,omitempty"`
 	Passes        []passRun     `json:"passes"`
 	Python        []pythonRun   `json:"python,omitempty"`
 	Consent       string        `json:"lockfile_consent,omitempty"`
@@ -57,10 +58,11 @@ type projectRun struct {
 }
 
 type passRun struct {
-	Scope  string      `json:"scope"`
-	Exit   int         `json:"exit"`
-	Reason string      `json:"reason,omitempty"`
-	Input  model.Input `json:"input"`
+	Scope  string       `json:"scope"`
+	Exit   int          `json:"exit"`
+	Reason string       `json:"reason,omitempty"`
+	Input  model.Input  `json:"input"`
+	Stderr *model.Input `json:"stderr,omitempty"`
 }
 
 type bundle struct {
@@ -114,7 +116,11 @@ func (b *bundle) addLock(index int, name string, data []byte) {
 func (b *bundle) addPass(index int, scope string, result run.Result) {
 	p := &b.Manifest.Projects[index]
 	input := b.addRaw(index, p.Project.Tool.Name+"-"+scope+".json", scope, result.Stdout)
-	p.Passes = append(p.Passes, passRun{Scope: scope, Exit: result.Exit, Reason: result.Reason, Input: *input})
+	pass := passRun{Scope: scope, Exit: result.Exit, Reason: result.Reason, Input: *input}
+	if p.Project.Tool.Name == run.Composer && b.Manifest.Mode == "run" {
+		pass.Stderr = b.addRaw(index, run.Composer+"-"+scope+".stderr", "stderr", result.Stderr)
+	}
+	p.Passes = append(p.Passes, pass)
 	p.Project.Inputs = append(p.Project.Inputs, *input)
 }
 
@@ -145,9 +151,12 @@ func (b *bundle) normalize() model.Findings {
 			var libraries []model.Library
 			var limits []string
 			var err error
-			if run.PythonTool(computed.Tool.Name) {
+			switch {
+			case run.PythonTool(computed.Tool.Name):
 				libraries, computed.PythonInputs, computed.Inputs, limits, err = b.pythonLibraries(*p)
-			} else {
+			case computed.Tool.Name == run.Composer:
+				libraries, limits, err = b.composerLibraries(*p)
+			default:
 				libraries, limits, err = b.libraries(*p)
 			}
 			for _, limit := range limits {

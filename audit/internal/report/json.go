@@ -65,14 +65,16 @@ func validFindings(f model.Findings) bool {
 		switch p.Status {
 		case "audited":
 		case "failed", "excluded", "no_lockfile", "unsupported":
-			if p.Reason == "" || len(p.Libraries) != 0 && (p.Ecosystem != "python" || p.Status != "failed") {
+			if p.Reason == "" || len(p.Libraries) != 0 && (p.Status != "failed" || p.Ecosystem != "python" && p.Ecosystem != "php") {
 				return false
 			}
 		default:
 			return false
 		}
 		for _, l := range p.Libraries {
-			if l.Name == "" || l.Scope != "prod" && l.Scope != "dev" || len(l.Advisories) == 0 || !safeLibrary(l) {
+			if l.Name == "" || l.Scope != "prod" && l.Scope != "dev" ||
+				len(l.Advisories) == 0 && (l.Abandoned == nil || l.Fix.Available || len(l.Fix.Unresolved) > 0 || l.Rank != 0) ||
+				l.Abandoned != nil && p.Ecosystem != "php" || !safeLibrary(l) {
 				return false
 			}
 			for _, a := range l.Advisories {
@@ -97,7 +99,7 @@ func safeProject(p model.Project) bool {
 		return false
 	}
 	if p.Lockfile != nil {
-		names := map[string]string{"npm": "package-lock.json", "pnpm": "pnpm-lock.yaml"}
+		names := map[string]string{"npm": "package-lock.json", "pnpm": "pnpm-lock.yaml", "composer": "composer.lock"}
 		name := names[p.Tool.Name]
 		if name == "" || !relative(p.Lockfile.Path) || p.Lockfile.Path != path.Join(p.Dir, name) ||
 			!digestPattern.MatchString(p.Lockfile.SHA256) && (p.Status == "audited" || p.Lockfile.SHA256 != "") {
@@ -143,6 +145,9 @@ func safeProject(p model.Project) bool {
 }
 
 func safeLibrary(l model.Library) bool {
+	if l.Abandoned != nil && model.HasFilePath(l.Abandoned.Replacement) {
+		return false
+	}
 	if slices.ContainsFunc([]string{l.Name, l.Version, l.Fix.Package, l.Fix.Target, l.Fix.Change, l.Fix.Source}, model.HasFilePath) ||
 		slices.ContainsFunc(l.Fix.Unresolved, model.HasFilePath) {
 		return false

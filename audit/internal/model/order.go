@@ -138,6 +138,9 @@ func RankFindings(f *Findings) {
 	for i := range f.Projects {
 		for j := range f.Projects[i].Libraries {
 			l := &f.Projects[i].Libraries[j]
+			if len(l.Advisories) == 0 {
+				continue
+			}
 			for k := range l.Advisories {
 				l.Advisories[k].Ordering = orderAdvisory(l.Advisories[k])
 			}
@@ -156,6 +159,15 @@ func RankFindings(f *Findings) {
 		row.lib.Rank = i + 1
 	}
 	for i := range f.Projects {
-		slices.SortFunc(f.Projects[i].Libraries, func(a, b Library) int { return cmp.Compare(a.Rank, b.Rank) })
+		slices.SortStableFunc(f.Projects[i].Libraries, func(a, b Library) int {
+			switch {
+			case a.Rank == 0 && b.Rank != 0:
+				return 1
+			case a.Rank != 0 && b.Rank == 0:
+				return -1
+			default:
+				return cmp.Compare(a.Rank, b.Rank)
+			}
+		})
 	}
 }

@@ -78,7 +78,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <header>
 <div class="brand">audit / report</div>
 <h1>Dependency audit</h1>
-<p class="sub"><strong>{{.Target}}</strong>{{if .TargetRevision}} · <code>{{.TargetRevision}}</code>{{end}} · <time>{{.GeneratedAt}}</time> · Scope: {{.Scope}}</p>
+<p class="sub"><strong>{{.Target}}</strong>{{with .SourceURL}} · <a href="{{.}}">Source repository</a>{{end}}{{if .TargetRevision}} · <code>{{.TargetRevision}}</code>{{end}} · <time>{{.GeneratedAt}}</time> · Scope: {{.Scope}}</p>
 <p class="sub">Audit {{.AuditVersion}}{{if .ToolVersions}} · {{join .ToolVersions ", "}}{{end}}{{if .FailOn}} · Fail on {{.FailOn}}{{end}}</p>{{if eq .AdvisoryDetails "offline"}}
 <p>Advisory detail was not fetched (offline).</p>{{else if eq .AdvisoryDetails "enabled"}}
 <p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>{{end}}
@@ -108,7 +108,11 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{template "dependencyTable" (table $id .Libraries)}}
 {{else}}<p class="sub">{{if eq $p.Status "audited"}}No vulnerable dependencies found in this scope.{{else}}No findings from completed inputs in this scope.{{end}}</p>{{end}}
 </section>{{end}}
-{{end}}</section>{{end}}
+{{with abandoned $p.Libraries}}
+<section class="dependency-group" aria-labelledby="abandoned-{{$i}}"><h3 class="dependency-heading" id="abandoned-{{$i}}">Abandoned packages</h3>
+<div class="table-wrap"><table><thead><tr><th>Package</th><th>Version</th><th>Scope</th><th>Publisher status</th><th>Replacement</th></tr></thead>
+<tbody>{{range .}}<tr><td><code>{{clean .Name}}</code></td><td>{{.Version}}</td><td>{{.Scope}}</td><td>Abandoned</td><td>{{with .Abandoned.Replacement}}{{.}}{{else}}—{{end}}</td></tr>{{end}}</tbody></table></div></section>
+{{end}}{{end}}</section>{{end}}
 <section class="scope"><h2>No fix available</h2>
 {{range .UnfixedGroups}}
 <section class="dependency-group {{.Scope}}" aria-labelledby="no-fix-{{.Scope}}">

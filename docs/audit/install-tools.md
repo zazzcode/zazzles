@@ -208,3 +208,40 @@ Lockfiles cover transitive packages. Pinned requirements cover listed packages, 
 pins when present. Use maintained declarations and dependency groups to decide which direct
 dependencies to update. A transitive fix may require updating a direct parent or refreshing the
 lockfile within existing constraints. Package publication checks apply to npm and pnpm.
+
+### PHP and Composer
+
+Install PHP CLI with the extensions required by Composer, including JSON, OpenSSL for HTTPS,
+and cURL for the tested transport. The audited release is **Composer 2.11.3**, tested with
+PHP 8.6.0 from Homebrew. Audit reports incomplete coverage for live runs with an unverified
+Composer version.
+
+- **macOS**. Run `brew install composer`. Homebrew supplies PHP as a dependency.
+- **Linux**. Install PHP CLI, the required extensions and your distribution's Composer package,
+  for example `sudo apt install php-cli php-curl composer`. Check the Composer version. If
+  your distribution carries a different release, use the official installation instructions
+  and signature check. [Composer downloads](https://getcomposer.org/download/)
+- **GitHub Actions**. Add PHP and Composer setup before the Audit step. For example, use
+  `shivammathur/setup-php` with `php-version: '8.5'`, `extensions: curl`, and
+  `tools: composer:2.11.3`. Use the action revision pinned by your repository.
+  [PHP setup action](https://github.com/shivammathur/setup-php)
+
+Check the CLI and Audit preflight from the shell that will run Audit.
+
+```bash
+php --version
+composer --version
+audit tools
+```
+
+If Homebrew's shared `bin` directory is group-writable, put the formula directories on PATH
+for the audit so the tool check can use the installed executables.
+
+```bash
+export PATH="$(brew --prefix composer)/bin:$(brew --prefix php)/bin:$PATH"
+audit tools
+```
+
+Look for `composer` with version `2.11.3`, `tested`, and `audit flags: supported`.
+A PHP-only run needs PHP and Composer. The tools listing also checks other ecosystems.
+[How PHP audits work](how-it-works.md#php-audits) · [PHP audit rules](rules.md#php)

@@ -112,6 +112,7 @@ type Library struct {
 	Advisories []Advisory `json:"advisories"`
 	Fix        Fix        `json:"fix"`
 	Rank       int        `json:"rank,omitempty"`
+	Abandoned  *Abandoned `json:"abandoned,omitempty"`
 	ToolFix    *Fix       `json:"tool_fix,omitempty"`
 
 	DirectnessUnknown bool `json:"directness_unknown,omitempty"`
@@ -119,6 +120,11 @@ type Library struct {
 	ObservedDev   []bool `json:"-"`
 	EvidenceName  string `json:"-"`
 	PythonVersion bool   `json:"-"`
+}
+
+// Abandoned is publisher status reported by the audit tool.
+type Abandoned struct {
+	Replacement string `json:"replacement,omitempty"`
 }
 
 // Path traces an affected dependency from a workspace member.

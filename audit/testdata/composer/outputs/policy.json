@@ -1,0 +1,7 @@
+{
+    "abandoned": {
+        "sensio/framework-extra-bundle": "Symfony"
+    },
+    "filter": [],
+    "cooldown": []
+}

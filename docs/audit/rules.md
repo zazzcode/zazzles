@@ -709,3 +709,105 @@ An advisory can reappear in a later release line. An upgrade supported for one a
 another affected.
 
 See the [findings schema](findings-schema.md#python-inputs) for the Python evidence fields.
+
+## PHP
+
+See [PHP setup](install-tools.md#php-and-composer), the [Composer workflow](how-it-works.md#php-audits),
+and the [findings schema](findings-schema.md#composer-inputs).
+
+### Locked audits
+
+#### What audit does
+
+Audits the resolved versions in `composer.lock`, using a private snapshot of the lockfile and
+`composer.json`. It disables Composer scripts and plugins. Missing lockfiles, unverified
+repository or policy settings, unversioned branches, and failed or conflicting passes leave
+coverage incomplete.
+
+#### What we recommend
+
+Commit `composer.lock` and review project coverage before interpreting the findings.
+
+#### Why
+
+The lockfile records the versions Composer resolved. Plugin behavior, runtime support, CMS
+components outside Composer and source-level reachability are outside this audit.
+
+### Production and development scope
+
+#### What audit does
+
+Labels `packages` as production and `packages-dev` as development. It cross-checks the
+all-packages and production results when both passes are requested.
+
+#### What we recommend
+
+Declare development tools under `require-dev` so the resolved lockfile identifies them as
+development-only.
+
+#### Why
+
+Scope reflects the dependencies selected for a production install and helps prioritize findings.
+
+### Vulnerability scope and upgrades
+
+#### What audit does
+
+Reports advisories for direct and transitive packages in the Composer lockfile, by project
+directory and requested scope.
+
+#### What we recommend
+
+Review constraints under `require` and `require-dev` in `composer.json`. For a transitive
+advisory, review the direct dependency that brings in the affected package and verify the
+resulting version in `composer.lock`.
+
+#### Why
+
+Direct dependency declarations control which versions Composer can resolve for the project.
+
+### Abandoned packages
+
+#### What audit does
+
+Shows **Abandoned** as publisher status, with the replacement when Composer names one.
+Abandonment-only records appear separately from advisory counts and the CI gate.
+
+#### What we recommend
+
+Plan a replacement. Consider the publisher's suggested package when one is available.
+
+#### Why
+
+An abandoned package may no longer receive security fixes. See the
+[shared maintenance terminology](#shared-maintenance-terminology).
+
+### Composer severity
+
+#### What audit does
+
+Keeps the severity supplied by Composer or uses `unknown` when it is absent.
+
+#### What we recommend
+
+Enable [advisory enrichment](#advisory-enrichment) so OSV and NVD can supply scoring evidence.
+
+#### Why
+
+Scoring coverage varies across advisories and sources.
+
+### Composer fix targets
+
+#### What audit does
+
+Records each Composer advisory as unresolved. A precise OSV fixed event for the matching
+Packagist package and affected release can supply a target.
+
+#### What we recommend
+
+Enable advisory enrichment and review which advisory and release line support the target.
+
+#### Why
+
+Composer's affected range describes vulnerable versions. A fix requires separate evidence of a
+safe release.

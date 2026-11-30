@@ -84,6 +84,12 @@ func (b *bundle) runProject(i int, target string, env Env, stdin *bufio.Reader, 
 	if p.Project.Status == "excluded" {
 		return
 	}
+	if p.Project.Ecosystem == "php" {
+		if p.Project.Status == "" {
+			b.runComposer(i, target, env, stderr, timeout)
+		}
+		return
+	}
 	if p.Project.Ecosystem == "python" {
 		if p.Project.Status == "" {
 			b.runPython(i, target, env, stderr, timeout)

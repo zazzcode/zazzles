@@ -303,3 +303,35 @@ func TestMaintenanceShowsRecentUpdates(t *testing.T) {
 		t.Fatal("expected recent update evidence without the overdue indicator")
 	}
 }
+
+func TestReportAbandoned(t *testing.T) {
+	f := fixture()
+	p := &f.Projects[0]
+	p.Ecosystem = "php"
+	p.Tool = model.Tool{Name: "composer", Version: "2.11.3"}
+	p.Libraries = append(p.Libraries, model.Library{Name: "old/package", Version: "v1.2.3",
+		Scope: "dev", Advisories: []model.Advisory{}, Abandoned: &model.Abandoned{Replacement: "new/package"}})
+	p.Counts = model.Count(p.Libraries)
+	model.RankFindings(&f)
+	if p.Counts.Advisories() != 1 || p.Libraries[1].Rank != 0 {
+		t.Fatalf("abandonment counted as an advisory: %+v", p.Libraries)
+	}
+	if v := summarize(f); v.Dev != 0 || v.Unfixable != 1 {
+		t.Fatalf("abandonment affected vulnerability totals: %+v", v)
+	}
+	h := htmlOutput(t, f)
+	var summary bytes.Buffer
+	if err := WriteSummary(&summary, f); err != nil {
+		t.Fatal(err)
+	}
+	for _, doc := range []string{html.UnescapeString(h), html.UnescapeString(summary.String())} {
+		for _, expected := range []string{"Abandoned packages", "Publisher status", "old/package", "new/package"} {
+			if !strings.Contains(doc, expected) {
+				t.Errorf("report omitted %q", expected)
+			}
+		}
+		if strings.Count(doc, "old/package") != 1 {
+			t.Error("abandoned package shown outside its section")
+		}
+	}
+}

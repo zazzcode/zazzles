@@ -1,5 +1,7 @@
 # VulnerableSymfony (PHP, Symfony) sample
 
+[Dependency Audit report for this revision](https://zazzcode.github.io/zazzles/dependency-audit/vulnerable-symfony/report.html)
+
 [All samples](../README.md) · [HTML](https://zazzcode.github.io/zazzles/vuln-symfony/findings.html) · [JSON](findings.json) ·
 [SARIF](findings.sarif) · [Provenance](metadata.json) ·
 [Detection guide](../../../.zazz/evaluation/vuln-symfony-detection-guide.md) ·

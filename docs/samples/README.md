@@ -48,9 +48,10 @@ the upstream projects; vulnerable fixture values are training data, not scan pro
 
 ## Dependency Audit samples
 
-The [Dependency Audit sample reports](dependency-audit/README.md) show an enriched pnpm run
-for vuln-nextjs, Python requirements audits for ThreatByte and Capital, and five Python lockfile
-formats. The sample notes link to the rendered reports, normalized JSON, and input revisions.
+The [paired sample reports](dependency-audit/README.md#apps-with-matching-code-scan-reports)
+pair Audit and Code Scan for OWASP Juice Shop, ThreatByte and VulnerableSymfony. The Juice Shop
+audit uses a later revision with checked-in npm lockfiles. The Audit gallery also includes a
+pnpm run for vuln-nextjs, pinned requirements for Capital and five Python lockfile formats.
 
 ## Verify a sample finding
 

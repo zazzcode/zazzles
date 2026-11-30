@@ -1,5 +1,7 @@
 # ThreatByte Python sample
 
+[Dependency Audit report for this revision](https://zazzcode.github.io/zazzles/dependency-audit/threatbyte/report.html)
+
 [Samples](../README.md) · [HTML](https://zazzcode.github.io/zazzles/ThreatByte/findings.html) · [JSON](findings.json) · [SARIF](findings.sarif)
 
 ## Current report (2026-11-27, Google Gemini)

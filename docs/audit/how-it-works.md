@@ -23,7 +23,7 @@ contain both audited and unsupported projects. [Repository layout](rules.md#repo
 
 ## Tools and advisory data
 
-Audit supports npm, pnpm, and Python. PHP, Yarn, and Bun are planned.
+Audit supports npm, pnpm, Python, and Composer-based PHP projects. Yarn and Bun are planned.
 
 | Ecosystem | Detection tool | Advisory sources and OSV role |
 |---|---|---|
@@ -59,10 +59,34 @@ input leaves coverage incomplete. A project with only Python metadata appears as
 `no_lockfile`. Audit keeps findings from completed inputs when another input fails.
 [Python setup](install-tools.md#python) · [Python rules](rules.md#python)
 
+## PHP audits
+
+Audit discovers each directory with `composer.json` or `composer.lock` and skips `vendor/`
+and `.git/`. A manifest without a lockfile has `no_lockfile` coverage. A locked audit
+requires both files and validates them before passing exact copies to Composer. The snapshot
+contains just those two files. Composer runs with isolated home, cache and temporary
+directories, with plugins and scripts disabled. It audits locked packages without installing
+them or resolving versions.
+
+The lockfile supplies the exact versions and labels `packages` production and `packages-dev`
+development. Audit compares an all-packages pass and a `--no-dev` pass for all or development
+scope. A production-only run uses `--no-dev`. If a pass is missing, a source is unreachable,
+or evidence disagrees with the lockfile or the other pass, coverage is incomplete and the
+report retains supported findings. Composer skips unversioned branches in advisory
+checks, which also leaves coverage incomplete. Repository and audit policy overrides
+are outside verified public Packagist coverage.
+
+The report lists Composer's abandoned packages separately, with the named replacement when
+available. Advisory enrichment queries the OSV API using public advisory IDs. A matching
+Packagist range with an explicit fixed event can supply a fix for the affected release.
+[PHP setup](install-tools.md#php-and-composer) · [PHP rules](rules.md#php)
+
 ## What leaves the machine
 
 During a live audit, npm and pnpm can send dependency information to their configured registry.
-pip-audit queries PyPI and OSV-Scanner queries OSV using package names and versions. Advisory enrichment sends validated identifiers to public advisory sources. When
+pip-audit queries PyPI and OSV-Scanner queries OSV using package names and versions. Advisory enrichment sends validated identifiers to public advisory sources.
+Composer sends package names to public Packagist’s advisory endpoint and matches returned ranges
+against locked versions locally. When
 package freshness is enabled, Audit looks up eligible public package names at the npm registry.
 A manually approved Node lockfile operation can also resolve dependencies using the configured
 registries. Saved evidence can contain private registry names, paths or other sensitive data. Review it before sharing. [Tool boundaries](rules.md#what-audit-never-does)

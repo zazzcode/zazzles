@@ -23,7 +23,10 @@ keyboard to open advisories and paths across the full table width. OSV and NVD e
 within the advisory. Any named affected functions appear above the source panels.
 
 The Recommended upgrade column shows the target for each installed library version and flags
-unresolved advisories. Each scope starts with its highest-severity findings. The default
+unresolved advisories. For example, `4 unresolved` means four advisories lack a verified fixed
+version. Advisory IDs can include CVEs and registry advisories. A patch, minor, or major label
+describes the size of the proposed version change. Each scope starts with its highest-severity
+findings. The default
 `--scope all` includes both scopes. An advisory affecting both counts once in each scope and
 once in the project total. Use `--scope prod` for production only or `--scope dev` for
 development and test only. In a mixed-language repository, `--ecosystems npm,pnpm` marks
@@ -37,6 +40,9 @@ When a run includes enrichment, the raw evidence records it for the network-free
 ./bin/audit ingest --raw ./audit-results/raw --out ./audit-replay
 ./bin/audit report --out ./audit-replay
 ```
+
+To credit an upstream project in exported HTML, add
+`--source-url https://github.com/OWNER/REPO` to `audit report`.
 
 For JSON captured independently, supply the project and its lockfile through `--target` and pass
 the files with `--npm-all`, `--npm-prod`, `--pnpm-all` or `--pnpm-prod`. Prefix a file with
@@ -63,17 +69,31 @@ Use `--pip-all` for a saved requirements report from either scope and `--pip-pro
 production input. The `[dir=]file` shorthand works when only one matching input exists.
 Raw replay reconstructs the same coverage without running either tool.
 
+For PHP, select `--ecosystems php`. The [PHP setup](install-tools.md#php-and-composer) guide
+covers Composer and the [PHP audit workflow](how-it-works.md#php-audits) explains coverage and
+abandonment. To ingest saved Composer JSON, supply the matching `composer.json` and `composer.lock`
+under `--target`. Use `--composer-all [dir=]file` and `--composer-prod [dir=]file`, with
+`--tool-version composer=2.11.3` for captures from the tested release. A production-only ingest
+takes just `--composer-prod` and `--scope prod`.
+
+Composer audits cover public Packagist dependencies with plugins and scripts disabled. PHP runtime
+support, components installed outside Composer, and source reachability are outside this audit.
+Compare PHP, Python and Node.js coverage for applications in the Code Scan sample gallery.
+[Paired sample reports](../samples/dependency-audit/README.md#apps-with-matching-code-scan-reports)
+
 ## Vulnerability coverage and upgrade guidance
 
 | What you want to know | What Audit uses |
 |---|---|
-| Which versions have known vulnerabilities? | The audit tool reads the npm, pnpm, or Python lockfile. For pinned requirements, it checks the packages present in the active marker environment. |
+| Which versions have known vulnerabilities? | The audit tool reads the npm, pnpm, Python, or Composer lockfile. For pinned requirements, it checks the packages present in the active marker environment. |
 | Which dependencies can I upgrade directly? | The `package.json` declarations recorded in the lockfile identify direct dependencies and their allowed ranges. The exact locked versions are the baseline for comparing available releases. |
 | How do I fix a vulnerable transitive dependency? | Follow the dependency path to the direct package that brings it in. Review a candidate parent upgrade and verify that it resolves to a fixed version. |
 
 Python lockfiles cover transitive packages. Pinned requirements cover the packages they list.
 Use the maintained requirements input or declared dependency groups to identify direct upgrades.
-Planned PHP support uses `composer.lock`, including resolved transitive packages.
+PHP audits use `composer.lock`, including resolved transitive packages and Composer's
+abandonment evidence. Review `require` and `require-dev` in `composer.json` for direct
+upgrade constraints.
 [How audit works](how-it-works.md)
 
 ## Advisory enrichment

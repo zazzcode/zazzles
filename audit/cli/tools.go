@@ -20,7 +20,7 @@ func toolsCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	}
 	neutral := filepath.VolumeName(dir) + string(os.PathSeparator)
 	exit := exitOK
-	for _, tool := range []string{"npm", "pnpm", run.PipAudit, run.OSVScanner} {
+	for _, tool := range []string{"npm", "pnpm", run.PipAudit, run.OSVScanner, run.Composer} {
 		checked := run.CheckTool(env.Context, tool, "", neutral, "", defaultTimeout)
 		found, tested, capability := "missing", "—", "unverified"
 		if checked.Path != "" {

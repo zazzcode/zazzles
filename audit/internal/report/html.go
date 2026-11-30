@@ -38,6 +38,7 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"fixes":             fixCount,
 	"clean":             model.CleanText,
 	"groups":            scopeGroups,
+	"abandoned":         abandonedPackages,
 	"referenceView":     referenceView,
 	"maintenanceTotals": countMaintenance,
 	"maintenanceDate":   maintenanceDate,
@@ -70,6 +71,9 @@ func summarize(f model.Findings) overview {
 		v.Counts.Libraries += counts.Libraries
 		var production, development []model.Library
 		for _, library := range p.Libraries {
+			if len(library.Advisories) == 0 {
+				continue
+			}
 			if library.Scope == "prod" {
 				v.Prod++
 				production = append(production, library)
@@ -93,6 +97,19 @@ func summarize(f model.Findings) overview {
 	return v
 }
 
+func abandonedPackages(libraries []model.Library) []model.Library {
+	var abandoned []model.Library
+	for _, l := range libraries {
+		if l.Abandoned != nil {
+			abandoned = append(abandoned, l)
+		}
+	}
+	slices.SortFunc(abandoned, func(a, b model.Library) int {
+		return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.Version, b.Version))
+	})
+	return abandoned
+}
+
 type scopeGroup struct {
 	Scope, Title string
 	Libraries    []model.Library
@@ -106,6 +123,9 @@ func scopeGroups(libraries []model.Library, scope string) []scopeGroup {
 	production := scopeGroup{Scope: "prod", Title: "Production dependencies"}
 	development := scopeGroup{Scope: "dev", Title: "Development and test dependencies"}
 	for _, library := range libraries {
+		if len(library.Advisories) == 0 {
+			continue
+		}
 		switch library.Scope {
 		case "prod":
 			production.Libraries = append(production.Libraries, library)
@@ -147,7 +167,7 @@ func unfixedGroups(f model.Findings) []unfixedGroup {
 		group := unfixedGroup{Title: scope.Title, Scope: scope.Scope}
 		for _, p := range f.Projects {
 			for _, library := range p.Libraries {
-				if library.Scope == scope.Scope && !library.Fix.Available {
+				if library.Scope == scope.Scope && len(library.Advisories) > 0 && !library.Fix.Available {
 					group.Libraries = append(group.Libraries, unfixedLibrary{
 						Project: p.Dir, Name: library.Name, Version: library.Version,
 						Severity: librarySeverity(library),
@@ -205,11 +225,17 @@ func fixCount(libraries []model.Library) int {
 
 // WriteHTML renders the standalone report with a hash-pinned local script.
 func WriteHTML(w io.Writer, f model.Findings) error {
+	return WriteHTMLWithSource(w, f, "")
+}
+
+// WriteHTMLWithSource includes the publisher-supplied source repository link.
+func WriteHTMLWithSource(w io.Writer, f model.Findings, sourceURL string) error {
 	hash := sha256.Sum256([]byte(script))
 	return htmlReport.Execute(w, struct {
 		overview
 		UnfixedGroups     []unfixedGroup
 		Rules, ScriptHash string
+		SourceURL         string
 		Script            template.JS
-	}{summarize(f), unfixedGroups(f), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), template.JS(script)})
+	}{summarize(f), unfixedGroups(f), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), sourceURL, template.JS(script)})
 }

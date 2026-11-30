@@ -39,20 +39,26 @@ func targets(f *model.Findings) []*advisoryTarget {
 			ecosystem = "npm"
 		} else if ecosystem == "python" {
 			ecosystem = "PyPI"
+		} else if ecosystem == "php" {
+			ecosystem = "Packagist"
 		}
 		for j := range p.Libraries {
 			l := &p.Libraries[j]
 			for k := range l.Advisories {
 				a := &l.Advisories[k]
-				targets = append(targets, &advisoryTarget{ecosystem: ecosystem, library: l, advisory: a, osvID: preferredOSVID(a.IDs)})
+				targets = append(targets, &advisoryTarget{ecosystem: ecosystem, library: l, advisory: a, osvID: preferredOSVID(ecosystem, a.IDs)})
 			}
 		}
 	}
 	return targets
 }
 
-func preferredOSVID(ids []string) string {
-	for _, prefix := range []string{"GHSA-", "CVE-", ""} {
+func preferredOSVID(ecosystem string, ids []string) string {
+	prefixes := []string{"GHSA-", "CVE-", ""}
+	if ecosystem == "Packagist" {
+		prefixes = []string{"GHSA-", "CVE-", "PKSA-"}
+	}
+	for _, prefix := range prefixes {
 		for _, id := range ids {
 			if strings.HasPrefix(id, prefix) && osvID(id) {
 				return id
@@ -196,7 +202,7 @@ func (row *advisoryTarget) applyCVE(f *model.Findings, sources []Source, nvd map
 	} else {
 		recordFailure(KEV, "", kevStatus, e, f)
 	}
-	if releases = distinct(releases); row.fix == "" && len(releases) == 1 {
+	if releases = distinct(releases); row.advisory.Source != "composer" && row.fix == "" && len(releases) == 1 {
 		row.fix, row.fixSource = releases[0], "nvd"
 	}
 }

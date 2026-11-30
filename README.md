@@ -3,8 +3,8 @@
 Zazzles is a modular security project for analyzing application code, auditing dependencies,
 checking deployed endpoints, and remediating findings.
 
-You can build and run **Code Scan** from this repository. Static analysis traces input to sensitive
-operations and records the controls on each path. A decision LLM then judges that evidence as vulnerable,
+**Code Scan** analyzes application code. Static analysis traces input to sensitive operations
+and records the controls on each path. A decision LLM then judges that evidence as vulnerable,
 protected, poor practice, weak input validation, or inconclusive. Zazzles checks the answers
 against its source facts before assigning an outcome.
 
@@ -15,9 +15,12 @@ its data comes from, and leaves the decision to the judge. For example, SQL stat
 reaches a call is recorded and judged whatever the database driver.
 [Why and how](docs/technical-approach.md#generalize-detection)
 
-**Dependency Audit** is available from source. It checks npm, pnpm, and Python lockfiles and
-pinned Python requirements for known vulnerabilities. Its reports show affected versions,
+**Dependency Audit** checks npm, pnpm, and Python lockfiles and pinned Python requirements for
+known vulnerabilities. Its reports show affected versions,
 advisory evidence, and available fix targets. [Run Dependency Audit](#run-dependency-audit)
+
+Releases from `main` will include prebuilt binaries for Code Scan and Dependency Audit.
+Contributors can build from `stage` to test changes before release.
 
 **Zazzles Agent** and **Endpoint Probe** are planned modules.
 
@@ -92,7 +95,7 @@ this is not a general accuracy claim.
 | Module | Purpose | User docs | Status |
 |---|---|---|---|
 | [**Code Scan**](scan/README.md) (`scan/`) | Source-code security analysis with a decision-model judge. | [Scan docs](docs/scan/README.md) | Available and in active development |
-| [**Dependency Audit**](audit/README.md) (`audit/`) | Checks lockfiles and pinned requirements for known vulnerabilities, enriches advisories from OSV, NVD, KEV and EPSS, and produces HTML, JSON and a CI summary. Optional maintenance checks focus on direct dependencies, stable upgrades, release age and Node.js lifecycle. | [Audit docs](docs/audit/README.md) · [Sample reports](docs/samples/dependency-audit/README.md) | npm, pnpm, and Python available from source. PHP planned |
+| [**Dependency Audit**](audit/README.md) (`audit/`) | Checks lockfiles and pinned requirements for known vulnerabilities, enriches advisories from OSV, NVD, KEV and EPSS, and produces HTML, JSON and a CI summary. Optional maintenance checks focus on direct dependencies, stable upgrades, release age and Node.js lifecycle. | [Audit docs](docs/audit/README.md) · [Sample reports](docs/samples/dependency-audit/README.md) | npm, pnpm, and Python supported. PHP planned |
 | [**Zazzles Agent**](agent/README.md) (`agent/`) | Companion to the Zazzles commands: skills, playbooks and guides installed into a repository, so the user's coding agent can read Zazzles reports, check reachability, write tests first, and open remediation pull requests for review. Reads Dependency Audit findings first, then Code Scan, then other scanners' SARIF. Previously planned as Fix. | [Agent docs](docs/agent/README.md) | Planned, after Dependency Audit |
 | [**Endpoint Probe**](probe/README.md) (`probe/`) | Checks externally observable security settings on authorized endpoints (similar to TLS and certificate scanners such as Nuclei). Initial coverage will include TLS versions and configuration, expired certificates and related issues, with evidence and remediation recommendations. | [Probe docs](docs/probe/README.md) | Planned |
 
@@ -107,11 +110,10 @@ modules. [Implementation plan](.zazz/project/implementation-plan.md)
 
 ## Run Dependency Audit
 
-Build Audit from the Zazzles checkout. Set `TARGET` to a Node.js repository with an npm or pnpm
-lockfile and choose a new output directory.
+For a contributor build, run `go build -o bin/audit ./audit/cmd/audit` from a `stage` checkout.
+Set `TARGET` to a Node.js repository with an npm or pnpm lockfile and choose a new output directory.
 
 ```bash
-go build -o bin/audit ./audit/cmd/audit
 ./bin/audit run --target "$TARGET" --out ./audit-results --package-freshness
 ```
 
@@ -137,8 +139,8 @@ Open `audit-python/report.html` and check coverage before reviewing findings.
 
 ## Quick start
 
-Install the Go version in [`go.mod`](go.mod) and a C compiler. Build the scanner from a checkout
-of `stage`, then point it at a local application checkout. [Setup guide](docs/scan/getting-started.md)
+For a contributor build, install the Go version in [`go.mod`](go.mod) and a C compiler. Build the
+scanner from a `stage` checkout, then point it at a local application checkout. [Setup guide](docs/scan/getting-started.md)
 
 <a id="1-build-the-scanner"></a>
 

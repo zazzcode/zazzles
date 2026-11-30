@@ -4,14 +4,15 @@
 
 ## Every user
 
-Build from the Zazzles repository using the Go version in [go.mod](../../go.mod).
+Releases from `main` will include a prebuilt Audit binary. Contributors can build from a
+`stage` checkout using the Go version in [go.mod](../../go.mod).
 
 ```bash
 CGO_ENABLED=0 go build -o bin/audit ./audit/cmd/audit
-./bin/audit tools
 ```
 
-The tool check shows the executable path, default version, its tested status, and required
+Run `audit tools` with the release binary on your PATH, or `./bin/audit tools` from a contributor
+checkout after building. The tool check shows the executable path, default version, tested status, and required
 audit flags. A captured audit invocation can confirm an omitted help flag for a tested
 version. Use trusted absolute PATH directories for the package managers. Project checks can
 report different versions when a project pins its package

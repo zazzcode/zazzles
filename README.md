@@ -3,31 +3,22 @@
 Zazzles is a modular security project for analyzing application code, auditing dependencies,
 checking deployed endpoints, and remediating findings.
 
-**Code Scan** traces how application inputs reach sensitive operations and records the
-security checks along the way. A language model reviews the evidence for vulnerabilities and
-poor practices. Zazzles checks the model's assessment against the source before reporting a result.
-
-Code Scan looks at what an operation does and where its inputs come from. For example, when
-it recognizes a database call, it traces the SQL statement and checks how the application
-handles untrusted input. This lets the same analysis apply across supported database drivers.
-[Why and how](docs/technical-approach.md#generalize-detection)
-
-**Dependency Audit** checks Node.js apps that use npm or pnpm and Python apps with supported
-lockfiles or pinned requirements. The report lists affected dependency versions, the advisories
-behind each finding, and candidate fixes when the evidence supports one. [Run Dependency Audit](#run-dependency-audit)
+[Code Scan](#code-scan) · [Dependency Audit](#dependency-audit) · [Modules](#modules) · [Contributing](#contributing) · [Documentation](#documentation)
 
 Releases from `main` will include prebuilt binaries for Code Scan and Dependency Audit.
 See [Contributing](#contributing) for development setup and pull requests.
 
-**Zazzles Agent** and **Endpoint Probe** are planned modules.
+## Code Scan
 
-[Current coverage](#current-coverage) · [Scanner comparison](#scanner-comparison) · [Run Scan](#quick-start) · [Sample reports](docs/samples/README.md) · [Modules](#modules) · [Documentation](docs/README.md)
+Code Scan traces how application inputs reach sensitive operations and records the security
+checks along the way. A language model reviews the evidence for vulnerabilities and poor
+practices. Zazzles checks the model's assessment against the source before reporting a result.
 
 <a id="what-exists-today"></a>
 <a id="scan-current-implementation"></a>
 <a id="entry-use-cases-and-delivery-status"></a>
 
-## Current coverage
+### Current coverage
 
 Code Scan analyzes the following application entry points.
 
@@ -58,7 +49,106 @@ and omitting security flags on cookies.
 Reports point to the relevant code and show the input, operation, and controls behind each result.
 Coverage varies by language, framework, and library. [Full detection coverage](docs/scan/detection-capabilities.md) · [See a sample report](docs/samples/README.md)
 
-## Scanner comparison
+<a id="how-the-decision-model-judges-a-result"></a>
+
+<a id="how-it-works"></a>
+
+### How Scan works
+
+Code Scan finds supported entry points and follows data through helper calls and transformations
+to sensitive operations. The model reviews the checks along each path. For example, it can assess
+whether validation rejects untrusted input before the application uses it in a database query.
+The same analysis applies across supported database drivers. When evidence is incomplete,
+the finding stays in Review.
+[Technical approach](docs/technical-approach.md) · [Decision models](docs/scan/decision-models.md)
+
+<a id="how-fast-is-a-scan"></a>
+
+Scan timings vary with the target and the number of assessment requests. [Scan speed](docs/scan/running-scans.md#scan-speed)
+
+<a id="setup"></a>
+
+### Quick start
+
+<a id="1-build-the-scanner"></a>
+
+#### 1. Get Code Scan
+
+Put the `scan` executable on your PATH. Releases from `main` will include the prebuilt executable.
+[User setup](docs/scan/getting-started.md) · [Contributor builds](docs/contributing.md#development-setup)
+
+<a id="2-configure-openai-luna-decisions"></a>
+<a id="optional-use-google-gemini-decisions-instead"></a>
+
+#### 2. Configure a decision model
+
+Choose OpenAI or Google Gemini and use an account with access to the selected decision model.
+Set the provider's API key and `JUDGE_DECISION_MODEL` in the shell. If you work from a checkout,
+you can keep these settings in its Git-ignored `.env`. Use [.env.sample](.env.sample) as a template
+when creating the file.
+
+```bash
+test -e .env || cp .env.sample .env
+```
+
+| Provider | API key variable | `JUDGE_DECISION_MODEL` | Scan flag |
+| --- | --- | --- | --- |
+| [OpenAI Decisions](https://platform.openai.com/api-keys) | `OPENAI_API_KEY` | `gpt-6-luna` | `--judge openai` |
+| [Google Gemini Decisions](https://aistudio.google.com/api-keys) | `GEMINI_API_KEY` | `gemini-decision-1` | `--judge gemini` |
+| [TypeSafe Jev](https://console.typesafe.ai/) | `TYPESAFE_API_KEY` | Explicit catalog ID, for example `jev-1.14.0` | `--judge jev` |
+
+Tests for the Jev adapter use a local stub. Choose a model ID from TypeSafe's catalog. [Jev models](https://docs.typesafe.ai/models) · [Provider setup](docs/scan/decision-models.md#credentials-and-local-environment)
+
+If you keep settings in a trusted `.env`, load them in the shell that will run Code Scan.
+
+```bash
+set -a
+. ./.env
+set +a
+```
+
+<a id="run"></a>
+<a id="3-scan-and-open-the-report"></a>
+
+#### 3. Run a scan with your model
+
+Replace `/path/to/app` with your application directory and run the command for your provider.
+
+```bash
+# OpenAI
+scan --analyze --judge openai --output-dir "$HOME/zazzles-findings" /path/to/app
+
+# Google Gemini
+scan --analyze --judge gemini --output-dir "$HOME/zazzles-findings" /path/to/app
+
+# TypeSafe Jev
+scan --analyze --judge jev --output-dir "$HOME/zazzles-findings" /path/to/app
+```
+
+Open the printed `findings.html` path. The same folder contains JSON and SARIF. Provider requests
+may incur charges. A request cap leaves candidates outside it unassessed. [Scan options](docs/scan/running-scans.md)
+
+#### Offline development and troubleshooting
+
+Omit `--judge` to inspect source traces without calling a model provider. The report shows
+the static evidence and leaves model assessments pending. [Offline evidence inspection](docs/scan/running-scans.md#offline-development-and-troubleshooting)
+
+### Interpret results
+
+Reports distinguish Confirmed vulnerabilities, poor-practice findings, unresolved Review records
+and Protected claims. Protection applies to the specific operation and paths shown. [Read report outcomes](docs/scan/interpreting-results.md) · [Remediation philosophy](docs/philosophy.md)
+
+<a id="explore-sample-findings"></a>
+<a id="verify-a-sample-finding-yourself"></a>
+
+### Saved results
+
+Open a Code Scan report to see the relevant source code and the evidence behind each result.
+The sample index also links to JSON and SARIF for the published scans.
+[Hosted reports](https://zazzcode.github.io/zazzles/) · [Sample index](docs/samples/README.md) ·
+[Verify a sample finding](docs/samples/README.md#verify-a-sample-finding)
+
+### Scanner comparison
 
 The comparison measures how many vulnerabilities each tool found against a reviewed answer key
 for each intentionally vulnerable application. The review also counted false positives.
@@ -91,6 +181,50 @@ were also used during Code Scan development.
 [Full comparison, misses and false positives by application](docs/scan/scanner-comparison.md) ·
 [Sample reports](docs/samples/README.md)
 
+## Dependency Audit
+
+Dependency Audit checks Node.js apps that use npm or pnpm and Python apps with supported
+lockfiles or pinned requirements. The report lists affected dependency versions, the advisories
+behind each finding, and candidate fixes when the evidence supports one.
+
+### Run Dependency Audit
+
+Put the `audit` executable on your PATH.
+[Audit setup](docs/audit/install-tools.md) · [Contributor builds](docs/contributing.md#development-setup)
+
+#### Audit a Node.js app with npm or pnpm
+
+Install the package manager your app uses. Audit runs npm for `package-lock.json` and pnpm for
+`pnpm-lock.yaml`. Set `TARGET` to the app or repository directory.
+[Node.js setup](docs/audit/install-tools.md#nodejs-npm-and-pnpm)
+
+```bash
+audit run --target "$TARGET" --ecosystems npm,pnpm --no-input --out ./audit-results
+```
+
+Open `audit-results/report.html` to review advisories for direct and transitive dependencies.
+Add `--package-freshness` to check when your direct dependencies were published and whether
+updates are available.
+
+#### Audit a Python app
+
+Install pip-audit for pinned requirements or OSV-Scanner for Python lockfiles. If a project
+has both, Audit uses its lockfiles. Point `TARGET` at the application or repository root.
+
+```bash
+audit run --target "$TARGET" --ecosystems python --no-input --out ./audit-python
+```
+
+Open `audit-python/report.html` and check coverage before reviewing findings.
+[Python setup](docs/audit/install-tools.md#python) ·
+[How Python audits work](docs/audit/how-it-works.md#python-audits)
+
+### Dependency Audit sample reports
+
+Explore saved reports for vuln-nextjs, ThreatByte, Capital, and the Python lockfile fixtures.
+The gallery includes HTML reports, JSON findings, and notes on the audited inputs and coverage.
+[Dependency Audit sample reports](docs/samples/dependency-audit/README.md)
+
 ## Modules
 
 | Module | Purpose | User docs | Status |
@@ -108,137 +242,6 @@ were also used during Code Scan development.
 
 The implementation plan tracks upcoming language support and the Zazzles Agent and Endpoint Probe
 modules. [Implementation plan](.zazz/project/implementation-plan.md)
-
-## Run Dependency Audit
-
-Put the `audit` executable on your PATH.
-[Audit setup](docs/audit/install-tools.md) · [Contributor builds](docs/contributing.md#development-setup)
-
-### Audit a Node.js app with npm or pnpm
-
-Install the package manager your app uses. Audit runs npm for `package-lock.json` and pnpm for
-`pnpm-lock.yaml`. Set `TARGET` to the app or repository directory.
-[Node.js setup](docs/audit/install-tools.md#nodejs-npm-and-pnpm)
-
-```bash
-audit run --target "$TARGET" --ecosystems npm,pnpm --no-input --out ./audit-results
-```
-
-Open `audit-results/report.html` to review advisories for direct and transitive dependencies.
-Add `--package-freshness` to check when your direct dependencies were published and whether
-updates are available. [Dependency Audit sample reports](docs/samples/dependency-audit/README.md)
-
-### Audit a Python app
-
-Install pip-audit for pinned requirements or OSV-Scanner for Python lockfiles. If a project
-has both, Audit uses its lockfiles. Point `TARGET` at the application or repository root.
-
-```bash
-audit run --target "$TARGET" --ecosystems python --no-input --out ./audit-python
-```
-
-Open `audit-python/report.html` and check coverage before reviewing findings.
-[Python setup](docs/audit/install-tools.md#python) ·
-[How Python audits work](docs/audit/how-it-works.md#python-audits)
-
-<a id="setup"></a>
-
-## Quick start
-
-<a id="1-build-the-scanner"></a>
-
-### 1. Get Code Scan
-
-Put the `scan` executable on your PATH. Releases from `main` will include the prebuilt executable.
-[User setup](docs/scan/getting-started.md) · [Contributor builds](docs/contributing.md#development-setup)
-
-<a id="2-configure-openai-luna-decisions"></a>
-<a id="optional-use-google-gemini-decisions-instead"></a>
-
-### 2. Configure a decision model
-
-Choose OpenAI or Google Gemini and use an account with access to the selected decision model.
-Set the provider's API key and `JUDGE_DECISION_MODEL` in the shell. If you work from a checkout,
-you can keep these settings in its Git-ignored `.env`. Use [.env.sample](.env.sample) as a template
-when creating the file.
-
-```bash
-test -e .env || cp .env.sample .env
-```
-
-| Provider | API key variable | `JUDGE_DECISION_MODEL` | Scan flag |
-| --- | --- | --- | --- |
-| [OpenAI Decisions](https://platform.openai.com/api-keys) | `OPENAI_API_KEY` | `gpt-6-luna` | `--judge openai` |
-| [Google Gemini Decisions](https://aistudio.google.com/api-keys) | `GEMINI_API_KEY` | `gemini-decision-1` | `--judge gemini` |
-| [TypeSafe Jev](https://console.typesafe.ai/) | `TYPESAFE_API_KEY` | Explicit catalog ID, for example `jev-1.14.0` | `--judge jev` |
-
-Tests for the Jev adapter use a local stub. Choose a model ID from TypeSafe's catalog. [Jev models](https://docs.typesafe.ai/models) · [Provider setup](docs/scan/decision-models.md#credentials-and-local-environment)
-
-If you keep settings in a trusted `.env`, load them in the shell that will run Code Scan.
-
-```bash
-set -a
-. ./.env
-set +a
-```
-
-<a id="run"></a>
-<a id="3-scan-and-open-the-report"></a>
-
-### 3. Run a scan with your model
-
-Replace `/path/to/app` with your application directory and run the command for your provider.
-
-```bash
-# OpenAI
-scan --analyze --judge openai --output-dir "$HOME/zazzles-findings" /path/to/app
-
-# Google Gemini
-scan --analyze --judge gemini --output-dir "$HOME/zazzles-findings" /path/to/app
-
-# TypeSafe Jev
-scan --analyze --judge jev --output-dir "$HOME/zazzles-findings" /path/to/app
-```
-
-Open the printed `findings.html` path. The same folder contains JSON and SARIF. Provider requests
-may incur charges. A request cap leaves candidates outside it unassessed. [Scan options](docs/scan/running-scans.md)
-
-### Offline development and troubleshooting
-
-Omit `--judge` to inspect source traces without calling a model provider. The report shows
-the static evidence and leaves model assessments pending. [Offline evidence inspection](docs/scan/running-scans.md#offline-development-and-troubleshooting)
-
-<a id="how-the-decision-model-judges-a-result"></a>
-
-<a id="how-it-works"></a>
-
-## How Scan works
-
-Code Scan finds supported entry points and follows data through helper calls and transformations
-to sensitive operations. The model reviews the checks along each path. For example, it can assess
-whether validation rejects untrusted input before the application uses it in a database query.
-When the evidence is incomplete, the finding stays in Review.
-[Technical approach](docs/technical-approach.md) · [Decision models](docs/scan/decision-models.md)
-
-<a id="how-fast-is-a-scan"></a>
-
-Scan timings vary with the target and the number of assessment requests. [Scan speed](docs/scan/running-scans.md#scan-speed)
-
-## Interpret results
-
-Reports distinguish Confirmed vulnerabilities, poor-practice findings, unresolved Review records
-and Protected claims. Protection applies to the specific operation and paths shown. [Read report outcomes](docs/scan/interpreting-results.md) · [Remediation philosophy](docs/philosophy.md)
-
-<a id="explore-sample-findings"></a>
-<a id="verify-a-sample-finding-yourself"></a>
-
-## Saved results
-
-Open a saved HTML report to see what each tool found and how it reached its conclusions. Code Scan
-samples include JSON and SARIF evidence. Dependency Audit samples include JSON findings and notes
-on the audited inputs and coverage. [Hosted reports](https://zazzcode.github.io/zazzles/) ·
-[Sample index](docs/samples/README.md) · [Dependency Audit samples](docs/samples/dependency-audit/README.md) ·
-[Verify a sample finding](docs/samples/README.md#verify-a-sample-finding)
 
 ## Contributing
 

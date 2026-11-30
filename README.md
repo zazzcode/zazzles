@@ -12,8 +12,8 @@ it recognizes a database call, it traces the SQL statement and checks how the ap
 handles untrusted input. This lets the same analysis apply across supported database drivers.
 [Why and how](docs/technical-approach.md#generalize-detection)
 
-**Dependency Audit** checks the versions in npm, pnpm, and Python lockfiles or pinned Python
-requirements for known vulnerabilities. The report lists affected packages, the advisories
+**Dependency Audit** checks Node.js apps that use npm or pnpm and Python apps with supported
+lockfiles or pinned requirements. The report lists affected dependency versions, the advisories
 behind each finding, and candidate fixes when the evidence supports one. [Run Dependency Audit](#run-dependency-audit)
 
 Releases from `main` will include prebuilt binaries for Code Scan and Dependency Audit.
@@ -111,18 +111,22 @@ modules. [Implementation plan](.zazz/project/implementation-plan.md)
 
 ## Run Dependency Audit
 
-Put the `audit` executable on your PATH. Set `TARGET` to a Node.js repository with an npm or
-pnpm lockfile and choose a new output directory.
+Put the `audit` executable on your PATH.
 [Audit setup](docs/audit/install-tools.md) · [Contributor builds](docs/contributing.md#development-setup)
 
+### Audit a Node.js app with npm or pnpm
+
+Install the package manager your app uses. Audit runs npm for `package-lock.json` and pnpm for
+`pnpm-lock.yaml`. Set `TARGET` to the app or repository directory.
+[Node.js setup](docs/audit/install-tools.md#nodejs-npm-and-pnpm)
+
 ```bash
-audit run --target "$TARGET" --out ./audit-results --package-freshness
+audit run --target "$TARGET" --ecosystems npm,pnpm --no-input --out ./audit-results
 ```
 
-Open `audit-results/report.html`. Vulnerability coverage includes direct and transitive versions.
-The maintenance table focuses on direct dependencies and uses their locked versions to show
-publication dates and upgrade evidence. [Installation and usage](docs/audit/README.md) ·
-[Dependency Audit sample reports](docs/samples/dependency-audit/README.md)
+Open `audit-results/report.html` to review advisories for direct and transitive dependencies.
+Add `--package-freshness` to check when your direct dependencies were published and whether
+updates are available. [Dependency Audit sample reports](docs/samples/dependency-audit/README.md)
 
 ### Audit a Python app
 

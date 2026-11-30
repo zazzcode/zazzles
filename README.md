@@ -1,11 +1,9 @@
 # Zazzles
 
-Zazzles is a modular security project for analyzing application code, checking deployed
-endpoints, and remediating findings. **Code Scan** and **Dependency Audit** for npm, pnpm, and Python
-are available from source. **Zazzles Agent** and **Endpoint Probe** are planned modules.
+Zazzles is a modular security project for analyzing application code, auditing dependencies,
+checking deployed endpoints, and remediating findings.
 
-**Decision-model judgment is central to Code Scan.** Code Scan is not another rule-based SAST
-scanner. Static analysis establishes the source facts: it traces input to sensitive operations and
+**Code Scan** is available from source. Static analysis traces input to sensitive operations and
 records the controls on each path. A decision LLM then judges that evidence as vulnerable,
 protected, poor practice, weak input validation, or inconclusive. Zazzles checks the answers
 against its source facts before assigning an outcome.
@@ -16,6 +14,12 @@ change for a new one, or as little as possible. It records an operation by what 
 its data comes from, and leaves the decision to the judge. For example, SQL statement text that
 reaches a call is recorded and judged whatever the database driver.
 [Why and how](docs/technical-approach.md#generalize-detection)
+
+**Dependency Audit** is available from source. It checks npm, pnpm, and Python lockfiles and
+pinned Python requirements for known vulnerabilities. Its reports show affected versions,
+advisory evidence, and available fix targets. [Run Dependency Audit](#run-dependency-audit)
+
+**Zazzles Agent** and **Endpoint Probe** are planned modules.
 
 [Current coverage](#current-coverage) · [Scanner comparison](#scanner-comparison) · [Run Scan](#quick-start) · [Sample reports](docs/samples/README.md) · [Modules](#modules) · [Documentation](docs/README.md)
 

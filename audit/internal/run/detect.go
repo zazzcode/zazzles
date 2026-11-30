@@ -14,7 +14,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-var skippedDirs = []string{"node_modules", ".git", ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache", "dist", "build", "out", "coverage"}
+var skippedDirs = []string{"node_modules", ".git", ".venv", "venv", "site-packages", ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache", "dist", "build", "out", "coverage"}
 
 var knownEcosystems = []string{"npm", "pnpm", "yarn", "bun", "python", "php", "go", "rust", "ruby", "jvm", "dotnet"}
 
@@ -38,6 +38,7 @@ type Discovery struct {
 	Projects []model.Project
 	Limits   []string
 	Partial  bool
+	Python   map[string]PythonPlan
 }
 
 type directory struct {
@@ -63,7 +64,7 @@ func (m manifest) hasDeps() bool {
 
 // Detect walks the target once, excluding the validated destination when it is nested.
 func Detect(root, output string) Discovery {
-	result := Discovery{Projects: []model.Project{}, Limits: []string{}}
+	result := Discovery{Projects: []model.Project{}, Limits: []string{}, Python: map[string]PythonPlan{}}
 	dirs := map[string]*directory{}
 	var order []string
 	skips := 0
@@ -127,11 +128,11 @@ func IsProjectRoot(dir string) bool {
 		d.badJSON = json.Unmarshal(data, &d.manifest) != nil
 	}
 	_, node := detectNode(&d)
-	return node || len(otherProjects(&d)) > 0
+	return node || pythonCandidates(&d) || len(otherProjects(&d)) > 0
 }
 
 func collect(root string, dirs map[string]*directory, order []string, result *Discovery) {
-	projectList := []model.Project{}
+	projectList := collectPython(root, dirs, order, result)
 	owners := make(map[string]int)
 	var candidates []string
 	for _, rel := range order {
@@ -276,10 +277,6 @@ func otherProjects(d *directory) []model.Project {
 	found := map[string]bool{}
 	for f := range d.files {
 		switch {
-		case f == "pyproject.toml", f == "setup.py", f == "Pipfile", f == "poetry.lock", f == "uv.lock",
-			f == "Pipfile.lock", f == "pdm.lock", f == "pylock.toml", strings.HasPrefix(f, "pylock.") && strings.HasSuffix(f, ".toml"),
-			strings.HasPrefix(f, "requirements") && strings.HasSuffix(f, ".txt"):
-			found["python"] = true
 		case f == "composer.json", f == "composer.lock":
 			found["php"] = true
 		case f == "go.mod":
@@ -294,14 +291,12 @@ func otherProjects(d *directory) []model.Project {
 			found["dotnet"] = true
 		}
 	}
-	languages := map[string]string{"python": "Python", "php": "PHP", "go": "Go", "rust": "Rust", "ruby": "Ruby", "jvm": "JVM", "dotnet": ".NET"}
+	languages := map[string]string{"php": "PHP", "go": "Go", "rust": "Rust", "ruby": "Ruby", "jvm": "JVM", "dotnet": ".NET"}
 	var projects []model.Project
 	for ecosystem := range found {
 		p := project(d.relative, ecosystem, languages[ecosystem])
 		p.Status = "unsupported"
 		switch ecosystem {
-		case "python":
-			p.Reason = "Python is supported from specification 03"
 		case "php":
 			p.Reason = "PHP is supported from specification 04"
 		default:

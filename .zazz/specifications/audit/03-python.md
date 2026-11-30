@@ -1,7 +1,7 @@
 # Dependency Audit 03: Python (`pip-audit` and OSV-Scanner) — Deliverable Specification
 
-**Worktree / branch:** `audit-mvp`, branch `audit-03-python`, cut from `stage` after 01 merges (or
-stacked on 01's branch with `gh-stack` if 01 is still in review)
+**Worktree / branch:** `audit-mvp`, branch `audit-03-python`, cut from current `origin/stage`
+after 01 and 02 merged
 **Feature:** Dependency Audit (`audit/`)
 **Milestone:** [Dependency Audit series](README.md), specification 03 of 5
 **Deliverable:** Python support in `audit run`, `audit ingest` and `audit tools`: `pip-audit` for
@@ -96,8 +96,10 @@ packages, and OSV-Scanner only parses the lockfile, no package is downloaded, bu
 and no package code runs. OSV-Scanner sends the locked names and versions to OSV, as `npm audit`
 sends its tree to the npm registry. Its documentation applies transitive resolution through the
 deps.dev service only to Maven `pom.xml` today; `--no-resolve` is passed anyway so a future default
-cannot start it, and phase 1 confirms that a Python lockfile scan contacts only OSV. Any file those flags cannot audit is recorded and skipped, never resolved. It writes
-only under `--out`.
+cannot start it, and phase 1 confirms that a Python lockfile scan contacts only OSV. Any input those flags cannot audit is recorded with a coverage failure. Store evidence under
+`--out` and isolate tool caches and scratch files in run-owned directories outside the target.
+Strip inherited `PIP_AUDIT_*` settings that can change the service, output or audit behavior,
+and keep Audit credentials out of both child tool environments.
 
 The exact flag names are from each tool's documentation and MUST be confirmed against the installed
 versions in phase 1 before any code is written (halt condition 7). If phase 1 finds that a Python
@@ -129,12 +131,15 @@ Code changes live under `audit/`. Documentation changes are limited to the files
 | `audit/internal/parse/osvscanner/` (`osvscanner.go`, tests) | New | OSV-Scanner JSON reader for Python lockfiles |
 | `audit/internal/run/` (`python.go`, `detect.go`, `tools.go`, tests) | New / Modified | Requirements-file and lockfile discovery, the D-9 tool choice, pin check, scope, execution and tool checks for both tools |
 | `audit/internal/model/` | Modified | Python ecosystem value and the new project reasons (§4 D-2, D-5, D-9) |
-| `audit/cli/` (`ingest.go`, tests) | Modified | `--pip-all`, `--pip-prod` and `--osv-python` ingest flags |
+| `audit/cli/` (`ingest.go`, tests) | Modified | Python ingest flags and per-input run and replay evidence (D-9) |
 | `audit/testdata/pip-audit/`, `audit/testdata/osv-scanner/` | New | Captured outputs, requirements and lockfile fixtures |
-| `docs/audit/README.md`, `docs/audit/findings-schema.md` | Modified | Python inputs, the pin rule, how scope is decided |
+| `docs/audit/README.md`, `docs/audit/findings-schema.md` | Modified | Python input identities, replay, pinning, and coverage scope |
 | `docs/audit/rules.md` | Modified | The Python section (D-8) |
 | `docs/audit/install-tools.md` | Modified | The Python and `pip-audit` section (D-8) |
 | `.zazz/project/implementation-plan.md`, `.zazz/specifications/spec-index.md`, `.zazz/specifications/audit/README.md` | Modified | State |
+| `README.md`, `audit/README.md`, `docs/README.md` | Modified | Current Audit summary, Python quick start and sample links |
+| `docs/audit/how-it-works.md` | Modified | Python tool selection, input validation, scope and coverage |
+| `docs/samples/README.md`, `docs/samples/index.html`, `docs/samples/dependency-audit/` | New / Modified | Saved Audit samples and links for the existing GitHub Pages workflow |
 
 ### Out Of Scope
 
@@ -145,6 +150,12 @@ Code changes live under `audit/`. Documentation changes are limited to the files
 - OSV-Scanner for any ecosystem other than Python, its deps.dev resolution, its license checks and
   its call analysis.
 - Creating or updating a Python lockfile; `audit` prints the command (D-5) and never runs it.
+- Python publication dates and release-age reporting. A follow-on maintenance slice can use
+  [PyPI's registry metadata](https://docs.pypi.org/api/json/) for eligible public packages.
+  Use the earliest available file upload for each release as its observed publication date.
+  Distinguish the locked release, latest publication, and stable upgrade compatible with the
+  target Python version. Define index provenance before enabling lookups for private or mixed
+  registries, and leave removed or undated artifacts unknown.
 - Composer (specification 04), SARIF, anything under `agent/`.
 
 ---
@@ -162,12 +173,20 @@ top-level-only file gets an honest limit instead of a guess.
 
 ### D-2 — Unpinned files are reported, not resolved
 
-**Decision.** A requirements file is pinned when every requirement line is `name==version` or
-`name[extras]==version`, optionally with `--hash` and environment markers; `-r` and `-c` includes
-are followed; comments, blank lines and index options are ignored. A file with any other line gives
-that input status `unpinned` with the first offending line, and the project status `failed` with
-reason `requirements not pinned`, and the reason names `pip-compile` or `uv pip compile` as the way
-to produce a pinned file.
+**Decision.** Require one exact PEP 440 version per requirement. Accept `name==version` and
+`name[extras]==version`, with optional hashes and environment markers. Wildcard pins, direct
+URLs and editable installs do not qualify. Validate the complete local `-r` and `-c` include
+graph before invocation. Paths resolve relative to the including file. Reject remote includes,
+project escapes, symlink escapes, non-regular files and cycles. Use validated snapshots for tool
+inputs so the bytes read match the raw evidence. Constraints alone do not add packages to
+coverage. Confirm the tested parser's treatment of constraints, markers and hash continuations
+during phase 1.
+
+Record the Python interpreter version and platform used for marker evaluation. A run covers the
+active marker environment. For unpinned requirements, record the input as `unpinned` and the
+project as `failed` with reason `requirements not pinned`. Show the project-relative source
+file and line without echoing sensitive content. Suggest `pip-compile` or `uv pip compile` for
+creating pinned inputs. Report unsafe or unreadable includes as coverage failures.
 **Why.** Resolving runs pip, and pip can build a source distribution, which runs its code. The
 owner's samples show the case is common: Vulnerable-Flask-App lists `flask` unpinned, and
 python-insecure-app has only ranged `.in` files.
@@ -207,13 +226,18 @@ running a resolver on their behalf.
 
 ### D-6 — Fix target
 
-**Decision.** For each vulnerability, the lowest version in `fix_versions` above the installed
-version is its minimum. The record's target is the highest of those minimums, and a vulnerability
-with an empty `fix_versions` goes into `fix.unresolved`, as
-[01 D-7](01-node.md#d-7--fix-target-and-change-size-only-when-exact) sets for pnpm. The change size,
-including a minor step below 1.0 counted as `major`, follows the same rule. When no vulnerability
-has a fix version, the fix is `available: false`.
-**Why.** Same rule as the other ecosystems, so the Agent groups PRs the same way.
+**Decision.** Order Python installed and fixed versions by
+[PEP 440](https://packaging.python.org/en/latest/specifications/version-specifiers/).
+For each advisory, identify the lowest applicable fixed release above the installed version.
+For OSV range events, use a fixed event for the affected package and range containing the
+installed version. The highest supported minimum is a candidate. Check it against any other
+applicable affected intervals the tool supplies, including reintroduced ranges. Add advisory
+IDs to `fix.unresolved` when the version cannot be ordered, the evidence is incomplete, or
+the candidate is still affected. Preserve a partial candidate with its unresolved IDs when
+supported. If no candidate is supported, set `available: false`. Use `unknown` change size
+where Python's version components cannot support a reliable change label.
+**Why.** PEP 440 ordering accounts for epochs and development, pre- and post-releases. Fix
+evidence may apply to one affected release line.
 
 ### D-7 — Install hints for `pip-audit` and OSV-Scanner
 
@@ -229,9 +253,10 @@ In CI, `pip install` works after the runner's Python setup step, and OSV-Scanner
 `go install` line after the Go setup step or from the release binary. `audit` prints them and never
 runs them. Only the tool a project needs is checked: a requirements-only project never asks for
 OSV-Scanner, and a lockfile-only project never asks for `pip-audit`.
-Each hint ends with the install guide's path, as in 01 D-11.
-**Why.** `pipx` keeps the tool out of the project's environment, which is what a user auditing that
-environment wants. OSV-Scanner is one Go binary, so a release download or `go install` needs no
+Each hint ends with the install guide's path, as in 01 D-11. For Miniconda, document a separate
+tool environment and activation in the terminal that runs Audit. Use Conda to launch the Audit
+process in non-interactive shells so its existing trusted-PATH lookup can find `pip-audit`.
+**Why.** `pipx` and a dedicated Conda environment isolate the tool from the audited project. OSV-Scanner is one Go binary, so a release download or `go install` needs no
 Python environment at all.
 
 ### D-8 — Python rules and setup in the user guides
@@ -265,7 +290,21 @@ layouts, so this section is a full walk-through, not a list of commands:
 1. **Which tool you need.** A decision table from what the project holds (requirements files, a supported
    lockfile, only `pyproject.toml`) to `pip-audit`, OSV-Scanner or "make a lockfile
    first", matching D-9.
-2. **Python 3 and `pipx`** on macOS and Linux, and checking them.
+2. **Python and isolated tool setup.** Cover `pipx` and Miniconda. The owner verified
+   `pip-audit 2.10.1` with Python 3.12 in a dedicated Conda environment on Apple Silicon.
+   Document creation, terminal activation, and a non-interactive availability check:
+
+   ```bash
+   conda create -n zazzles-audit --override-channels -c conda-forge 'python=3.12' 'pip-audit=2.10.1'
+   conda activate zazzles-audit
+   command -v pip-audit
+   pip-audit --version
+   conda run -n zazzles-audit -- pip-audit --version
+   ```
+
+   Activation applies to the current terminal and its child processes. For Audit in a separate
+   shell or agent process, activate there or run `conda run -n zazzles-audit -- ./bin/audit tools`
+   once Spec 03 is implemented. Audit still invokes the resolved tool directly.
 3. **`pip-audit`** on macOS, on Linux and in GitHub Actions; the tested version.
 4. **OSV-Scanner**: a link to the Every user part, and which Python lockfiles it reads.
 5. **Getting an auditable input**, per project tool: `uv lock`, `poetry lock`, `pipenv lock`,
@@ -299,6 +338,15 @@ because it needs two tools and the right one depends on the project.
 | Both | OSV-Scanner | The lockfile; the requirements files are listed in `limits` as not audited |
 | Neither | nothing | D-5 |
 
+Identify each audited input by project directory, input path relative to that project, and scope.
+Keep the exact inputs and tool output digests in the run bundle. Allow repeatable external
+ingest arguments of the form `--osv-python 'project::input=output.json'`, with the same
+selector for `--pip-all` and `--pip-prod`. Retain the existing `[dir=]file` shorthand when there
+is exactly one matching input. Reject ambiguous or duplicate bindings. Raw replay restores
+the same input grouping and findings without invoking either tool. Deduplicate overlapping
+advisories without merging distinct versions. Preserve findings from successful inputs when
+another input fails, and mark project coverage incomplete.
+
 A lockfile format or version the installed OSV-Scanner rejects gives the input `failed` with its
 message.
 **Why.** A lockfile lists every package, transitive ones included, at exact versions, so it is the
@@ -323,9 +371,10 @@ development marker for any format. So:
   `scope_rule: "lockfile has no split"`, and `limits` says development dependencies were not told
   apart.
 
-Exit codes follow the tool's documentation: 0 no vulnerabilities and 1 vulnerabilities, both read
-normally; 128 no packages found, which is `audited` with no libraries and a `limits` entry; 127 and
-any other code are `failed` with the tool's message. An `osv-scanner.toml` beside the lockfile,
+For valid JSON, exit 0 is a completed scan without vulnerabilities and exit 1 is a completed
+scan with findings. Exit 128 means no packages were extracted. Treat it as a coverage failure
+unless the reason the input is empty can be independently established. Record exit 127 and
+unexpected exits as `failed` even if stdout contains parseable JSON. Preserve useful tool diagnostics. An `osv-scanner.toml` beside the lockfile,
 which OSV-Scanner applies (it can ignore advisories), is recorded in `limits` with its path.
 **Why.** The tool's own report is the source of facts, a missing split is stated rather than
 guessed, and a config file that hides advisories must be visible to the reader.
@@ -348,8 +397,8 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
 - Additional halt conditions:
   7. The installed `pip-audit` or OSV-Scanner does not accept every INVARIANT 1 flag, or its JSON
      shape differs from the captured fixtures.
-  8. `pip-audit` is not installed and the owner has not answered OQ-1, or OSV-Scanner, `uv`,
-     `poetry` or `pipenv` is not installed and the owner has not answered OQ-3.
+  8. A required tool is unavailable after the setup in OQ-1 or OQ-3. Pause only work
+     that requires the missing tool and continue with independent fixture-backed work.
   9. Any step would let `pip-audit` or OSV-Scanner resolve, download or build a package, or let
      OSV-Scanner call deps.dev.
 
@@ -363,14 +412,18 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
   package, a package with no fix version, and a skipped-package entry. Verified by `TestPipAuditReader`.
 - **AC2 — Pin check.** A table of requirements lines classifies pinned and unpinned per D-2,
   including extras, markers, hashes, `-r` and `-c` includes, include cycles, comments and index
-  options; an unpinned file gives the D-2 status and reason. Verified by `TestPinned`.
+  options, continued hash lines, wildcard pins, remote includes and project or symlink escapes.
+  Assert constraints alone add no packages, and that a rejected input never reaches the runner.
+  An unpinned file gives the D-2 status and reason. Verified by `TestPinned`.
 - **AC3 — Scope.** Fixture trees give: `requirements.txt` plus `requirements-dev.txt` (dev label
   applied); `requirements/base.txt`, `requirements/dev.txt` with `-r base.txt` (base packages stay
   production); a single file (all production, rule recorded). Verified by `TestPythonScope`.
 - **AC4 — Runner.** With a fake `pip-audit` on `PATH`, only the INVARIANT 1 commands run, each in
-  the project directory, never without `--no-deps` and `--disable-pip`; a non-zero exit with valid
-  JSON is read; invalid JSON and a missing executable give `failed`. Verified by `TestRunPipAudit`.
-- **AC5 — Detection.** Requirements files and the four lockfiles are found, `.venv`, `venv`,
+  the project directory, with `--no-deps` and `--disable-pip` on every scan. Read a valid
+  findings response with exit 1. Invalid JSON, skipped packages with incomplete coverage,
+  unexpected exits and a missing executable are surfaced. Check the captured tool environment and
+  interpreter marker context. Verified by `TestRunPipAudit`.
+- **AC5 — Detection.** Requirements files and all five supported lockfiles are found, `.venv`, `venv`,
   `site-packages` and `.git` are skipped, the D-9 table picks the tool for each layout (including
   "both", with the `limits` entry), and D-5 projects are recorded `no_lockfile` with the command for
   the project's tool. Verified by `TestDetectPython`.
@@ -384,35 +437,55 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
   a `Pipfile.lock`, the reader produces one record per name and version with its advisory IDs and
   aliases, the transitive packages the lockfile holds, fix minimums from the OSV `fixed` events, and
   scope per D-10 (`Pipfile.lock` `develop` packages `dev`; `uv.lock` and `poetry.lock` all `prod`
-  with the "no split" limit). Exit 128 gives `audited` with no libraries; a rejected lockfile or
-  exit 127 gives `failed` with the tool's message. Verified by `TestOSVScannerReader`.
+  with the "no split" limit). Exit 128 without independently confirmed empty input reports
+  incomplete coverage. A rejected lockfile or exit 127 gives `failed` with tool diagnostics. Verified by `TestOSVScannerReader`.
 - **AC13 — OSV-Scanner runner.** With a fake `osv-scanner` on `PATH`, only the INVARIANT 1 commands
-  run, one lockfile per run, always with `--no-resolve`; a non-zero exit with valid JSON is read; an
+  run, one lockfile per run, always with `--no-resolve`. Valid findings with exit 1 are read
+  and fatal exits remain failures. An
   `osv-scanner.toml` in the project adds a `limits` entry. Verified by `TestRunOSVScanner`.
 - **AC7 — Ingest.** `--pip-all`, `--pip-prod` and `--osv-python` accept saved JSON with the
-  `[dir=]file` form and give the same findings as `run`. Verified by `TestIngestPip`.
-- **AC8 — Golden.** The ThreatByte fixture produces a `findings.json` equal to
+  D-9 selector and the unambiguous `[dir=]file` shorthand. Test two lockfiles in one directory,
+  duplicate or ambiguous input bindings, one failed input alongside a successful input, and
+  equivalent network-free raw replay. Verified by `TestIngestPip`.
+- **AC8 — Golden and Python fix ordering.** Cover PEP 440 pre-, post- and developmental releases,
+  epochs, and a candidate still affected by a later interval. The ThreatByte fixture produces a `findings.json` equal to
   `audit/testdata/golden/threatbyte.findings.json`, with the "transitive dependencies not listed"
   limit. Verified by `TestPipFindingsGolden`.
-- **AC9 — Live check on sample copies.** On copies: ThreatByte (pinned `requirements.txt`) is audited
-  and its report reviewed; Vulnerable-Flask-App and python-insecure-app are `failed` with
-  `requirements not pinned`; vulnpy is `no_lockfile` with the D-5 command. The synthetic uv, Poetry
-  and Pipenv projects from §7, copied, are audited with OSV-Scanner and their reports reviewed. `pip-audit` contacts its
-  vulnerability service; no package is installed (checked by listing the copy before and after).
-  Verified by the run log's evidence entry.
+- **AC9 — Live check on sample copies.** Audit disposable copies from the sample matrix in §7
+  and a supported lockfile fixture. Record the revision, input, exact flags, tool version, exit
+  code, coverage and report paths. Confirm the read-only sample inputs did not change and show
+  that the unpinned cases never invoked dependency resolution. Keep unavailable cases pending
+  and record the reason. Verified by the run log.
 - **AC10 — Clean and in scope.** As 01 AC13 and AC14.
 - **AC11 — User documentation.** `docs/audit/rules.md` has the D-8 Python section with the three
   headings for each rule; `docs/audit/install-tools.md` has OSV-Scanner in the Every user part with
-  its tested version, and the Python walk-through with all eight D-8 parts and the tested `pip-audit`
-  version. The owner follows the
-  walk-through on a clean shell (a new user account or a container without the tools) to install
+  its tested version, and the Python walk-through with all nine D-8 parts, Miniconda activation
+  and the tested `pip-audit` version. The owner follows the walk-through on a clean shell (a new user account or a container without the tools) to install
   both tools and audit one synthetic project, and the run log records each step that was unclear or
   wrong and its fix. Verified by the Python rows of `TestRulesDocumented` and by the verifier
-  reading both sections against D-1 to D-8.
+  reading both sections against D-1 to D-8. The root and Audit READMEs identify Python as supported
+  and link to its setup and audit behavior. The root README shows a Python-only run.
+  `docs/audit/how-it-works.md` explains tool selection, scope, and incomplete coverage.
+  Verify the links and example during documentation review.
 
 ---
 
 ## 7. Test Strategy
+
+The owner is moving vulnerable application checkouts from `$HOME/Dev` into
+`$HOME/Dev/vulnerable`. Search `$HOME/Dev/vulnerable/<sample>` first and fall back to
+`$HOME/Dev/<sample>`. If both locations exist, prefer the checkout under `vulnerable` and
+record the selected path and revision. The table describes the inputs observed during review.
+Keep originals read-only and inspect the current input before making a disposable copy.
+
+| Sample relative to `$HOME/Dev` | Expected from the observed input |
+|---|---|
+| `vulnerable/capital` | Pinned `requirements.txt`. Audit the Python project and exclude other ecosystems for this smoke check. |
+| `vulnerable/Damn-Vulnerable-GraphQL-Application` | `requirements.txt` has a Git URL dependency. Reject the input without invoking the audit tool. |
+| `vulnerable/python-insecure-app` | Ranged `requirements/*.in`. Report an unpinned input without resolving. |
+| `ThreatByte` | Pinned `requirements.txt`. Use as the positive fixture and golden source. |
+| `Vulnerable-Flask-App` | Unpinned and wildcard requirements. |
+| `vulnpy` | Root project metadata with no root lockfile or pinned requirements. The nested test requirements are unpinned and provide no coverage for the root. |
 
 Reference data, created in phase 1 after OQ-1, committed under `audit/testdata/pip-audit/`:
 
@@ -425,8 +498,8 @@ No Python sample in the catalog has a Python lockfile, so OSV-Scanner fixtures a
 committed under `audit/testdata/osv-scanner/`:
 
 - `uv/`, `poetry/`, `pipenv/`: each a small project pinning known-vulnerable releases (for example
-  `requests` 2.19.1 and `jinja2` 2.10) with one development dependency, its lockfile produced by
-  that tool on the owner's machine after OQ-3, and the OSV-Scanner JSON from it.
+  `requests` 2.19.1 and `jinja2` 2.10) with one development dependency, a captured or generated lockfile, and the OSV-Scanner JSON from it. Also exercise PDM and
+  `pylock.toml` with distributable representative fixtures before claiming support for those inputs.
 - `outputs/`: hand-trimmed variants for a rejected lockfile and a package with no fix.
 - The installed OSV-Scanner version and `scan source --help` output, recorded in the run log.
 
@@ -455,9 +528,12 @@ func TestPinned(t *testing.T) {
 
 ### Prescriptive Execution Sequence
 
-**Phase 1: Tool facts and fixtures.** After OQ-1 and OQ-3, record each tool's version and help
-output, confirm every INVARIANT 1 flag, build the synthetic lockfile projects, and capture the §7
-outputs on copies. Halt on any difference from §2.
+**Phase 1: Tool facts and fixtures.** Use the existing Conda environment in OQ-1. Record the
+resolved executable, Python version, platform, tool versions and flags. Use existing captured
+lockfiles first. Confirm exit codes and JSON shape using the accepted flags on disposable inputs.
+Capture stdout, stderr and exit code separately. If a tool or fixture is blocked after OQ-3,
+record the missing evidence and continue independent phases. Apply the §5 halt conditions to
+the affected execution path.
 
 **Phase 2: Pin check and scope** (`TestPinned`, `TestPythonScope`).
 
@@ -467,7 +543,8 @@ outputs on copies. Halt on any difference from §2.
 `TestToolsOSVScanner`, `TestRunPipAudit`, `TestRunOSVScanner`).
 
 **Phase 5: Ingest, golden, docs** (`TestIngestPip`, `TestPipFindingsGolden`, the D-8 sections of
-`rules.md` and `install-tools.md`), then AC9 and the AC11 walk-through.
+`rules.md` and `install-tools.md`), then AC9 and the AC11 walk-through. Rerun existing npm and pnpm
+audit and replay tests against the merged 02 base.
 
 ### Skeleton: `audit/internal/run/python.go`
 
@@ -499,15 +576,15 @@ check recorded.
 
 ## 10. Open Questions
 
-- **OQ-1** — `pip-audit` is not installed on the owner's machine. Install it (recommended:
-  `pipx install pip-audit`, or `brew install pip-audit`), or provide captured outputs? An agent
-  does not install tools without the owner's word.
-- **OQ-3** — OSV-Scanner, `uv`, `poetry` and `pipenv` are not installed on the owner's machine. The
-  first is needed to run audits; the other three only to build the synthetic lockfile fixtures once.
-  Install them (recommended: `brew install osv-scanner uv poetry pipenv`), or provide the lockfiles
-  and captured outputs? An agent does not install tools without the owner's word.
-- **OQ-2** — The D-3 development name list (`dev`, `test`, `tests`, `lint`, `docs`, `ci`): complete
-  enough? Recommended: yes, and an unusual name is reported as production with the rule recorded.
+- **OQ-1 — Resolved.** The owner installed `pip-audit 2.10.1` in the Miniconda
+  `zazzles-audit` environment. Verified with Python 3.12.16 on Apple Silicon.
+- **OQ-2 — Unattended default.** Use the D-3 development name list as written. Record the
+  scope rule and use the documented production default for unusual filenames.
+- **OQ-3 — Tool and fixture availability.** Use an existing OSV-Scanner v2 if it passes the
+  phase 1 checks. The overnight prompt authorizes a pinned upstream release in workspace-owned
+  scratch if needed. Use captured lockfiles before generating fixtures. `uv`, Poetry and
+  Pipenv are fixture generators, rather than runtime prerequisites. Record any remaining gap
+  without claiming that the affected acceptance criterion passed.
 
 ---
 
@@ -520,27 +597,41 @@ As [01 §11](01-node.md#11-run-log-protocol), section `03 Python`.
 ## 12. Agent Implementation Prompt
 
 ```text
-You are starting in the zazzles worktree `audit-mvp`. Verify pwd, branch and status per AGENTS.md.
-Create branch audit-03-python from stage (01 merged) or stack it on 01's branch with gh-stack.
-Implement Dependency Audit 03: Python support with pip-audit and OSV-Scanner.
+Implement Dependency Audit 03 in the assigned zazzles audit-mvp worktree.
+Verify pwd, branch, worktree registration and status per AGENTS.md. PR #60 merged into stage.
+Fetch origin/stage and create audit-03-python from that updated base. Preserve and carry over
+the reviewed local 03-python.md edits before switching. Preserve all unrelated work.
 
-Specification: .zazz/specifications/audit/03-python.md (read 01-node.md first; this builds on it)
-Run log: .zazz/ephemeral/dependency-audit-run-log.md, section "03 Python"
-Coordination: Lead Agent; one Sonnet Contributor Agent each may write the two readers after phase 1.
+Read .zazz/specifications/audit/01-node.md, 02-enrichment.md, and 03-python.md.
+Use .zazz/ephemeral/dependency-audit-run-log.md, section "03 Python".
+Coordination: Lead Agent. A Sonnet contributor may own each reader after phase 1.
 Companion skills: spec-driven, doc-check.
 
-Resolve OQ-1, OQ-2 and OQ-3 with the owner first. Never let pip-audit resolve, download, build or
-install a package: every run uses --no-deps and --disable-pip on a pinned file, or does not run.
-Every OSV-Scanner run reads one lockfile with --no-resolve. Samples
-are read-only; use copies. Follow §5 halt conditions. Finish with the DoD and a verifier:
+Run unattended. OQ-1 is resolved: use the existing Miniconda zazzles-audit environment
+with pip-audit 2.10.1. In a non-interactive shell verify with
+conda run -n zazzles-audit -- pip-audit --version and run Audit via conda run when
+it needs the same PATH. Verify exact audited-run flags and JSON before implementing runners.
+Use the documented OQ-2 defaults. For OQ-3 you may provision a pinned OSV-Scanner v2
+release from upstream in workspace-owned scratch after verifying its published digest.
+Use existing captured lockfiles before generating fixtures. Keep the base Conda
+environment and system tools as they are.
 
-"Verify Dependency Audit 03 in audit-mvp. Read 03-python.md, 01-node.md and the run log. Run each
-AC's test or command. Check every exec call against INVARIANT 1, and that no code path can reach
-pip-audit without --no-deps and --disable-pip, or OSV-Scanner without --no-resolve. Read the Python sections of docs/audit/rules.md and
-install-tools.md against D-1 to D-8. Check git diff stage --stat against §3. Do not modify
-anything. Return PASS or FAIL per AC with evidence."
+Use the sample matrix in §7. Check $HOME/Dev/vulnerable first, then $HOME/Dev for samples
+still in their old location. Keep original checkouts read-only. Record the selected paths
+and revisions, and audit disposable copies. Every requirements audit uses
+--no-deps and --disable-pip on validated pinned input. Every OSV-Scanner audit reads
+one lockfile with --no-resolve. Unit tests use fixtures and fake tools, with no network.
 
-Prepare a draft PR into stage. Do not merge.
+Follow §5 halt conditions. For an unavailable tool, a missing sample or a failed live service,
+record the exact blocker and continue independent work. Do not report a coverage
+failure as a clean result or mark an unverified criterion passed. Run each AC and finish with
+the DoD. Ask the verifier to read 01, 02, 03 and the run log. Have it verify every tool
+invocation and input boundary, Python fix ordering, multi-input ingest and raw replay, current
+docs, and the scope diff against origin/stage. The verifier must return PASS or FAIL per AC
+with reproducible evidence and make no edits.
+
+Commit verified work and prepare a draft PR into stage. Leave incomplete checks visible
+in the draft and do not merge.
 ```
 
 ---
@@ -631,3 +722,45 @@ choice for Yarn and Bun is made in specification 06 with measurements.
 from pinned requirements. Keep the full locked or pinned input in vulnerability scope.
 
 **Verification Impact.** AC11 covers the distinction in the Python user guidance.
+
+
+### 2026-11-29 — Prepare the unattended Python audit run
+
+**Source.** Deliverable Owner confirmed the Miniconda install, the Audit 02 merge, and the local
+Python sample location before starting the new implementation session.
+
+**Changed Sections.** §2, §3, D-2, D-6 to D-10, §5 to §8, §10 and §12.
+
+**Summary.** Record the verified tool environment, sample matrix and unattended setup. Clarify
+safe include handling, marker coverage, PEP 440 fix ordering, per-input replay and incomplete
+OSV-Scanner results. Record PyPI publication dates as follow-on maintenance work.
+
+**Verification Impact.** Expand the fixture cases for failed or ambiguous coverage, multi-input
+replay and Python fix targets. Verify the prompt against the merged 02 base.
+
+### 2026-11-29 — Link saved Audit reports from the sample gallery
+
+**Source.** Deliverable Owner requested report links in the Audit README and the GitHub sample
+gallery after reviewing the Python output.
+
+**Changed Sections.** §3.
+
+**Summary.** Include the saved pnpm, Python requirements and Python lockfile examples in the
+existing GitHub Pages sample directory. Record input provenance and distinguish vulnerability
+findings from package maintenance evidence.
+
+**Verification Impact.** Re-render the four HTML reports offline from their saved findings and
+verify the README and gallery links. The Pages workflow publishes the gallery when it lands in
+`stage`.
+
+### 2026-11-29 — Document the Python Audit entry points
+
+**Source.** Deliverable Owner requested current README coverage, Python audit behavior, and setup.
+
+**Changed Sections.** §3 and AC11.
+
+**Summary.** Add a Python quick start to the root README and document Python tool selection
+and coverage in the Audit workflow guide. Link the workflow and setup from the Audit README.
+
+**Verification Impact.** Review the walkthrough, links, and commands alongside the existing
+Python documentation checks. The owner setup walkthrough remains part of AC11.

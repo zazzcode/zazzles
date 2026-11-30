@@ -8,7 +8,7 @@ Layout: monorepo · Scope: all · 2026-11-29T12&#58;00&#58;00Z
 | --- | --- | --- | --- | --- | --- | --- |
 | clients&#47;web | web | TypeScript | pnpm 11.25.0 | audited | 0 critical · 1 high · 0 moderate · 0 low · 0 info · 0 unknown | 1 |
 | services&#47;api | mixed | JavaScript | npm 12.2.0 | audited | 1 critical · 1 high · 2 moderate · 0 low · 0 info · 0 unknown | 3 |
-| services&#47;ml | services&#47;ml | Python |  | unsupported | — | — |
+| services&#47;ml | services&#47;ml | Python | pip-audit | failed | — | — |
 | tools&#47;gen | tools&#47;gen | Go |  | unsupported | — | — |
 
 ## Findings
@@ -27,12 +27,16 @@ Advisory detail was not fetched (offline).
 
 ## Project status
 
-- services&#47;ml · python · unsupported · Python is supported from specification 03
+- services&#47;ml · python · failed · requirements.txt&#58; requirements not pinned&#59; use pip-compile or uv pip compile &#40;requirements.txt line 1&#41;
 
 - tools&#47;gen · go · unsupported · unsupported ecosystem&#58; go
 
 ## Limits
 
 - repository discovery skipped 2 build&#44; cache&#44; metadata or output directories
+
+- services&#47;ml &#40;python&#41;&#58; only listed packages were audited&#59; transitive dependencies not listed are outside coverage
+
+- services&#47;ml &#40;python&#41;&#58; directness is unknown from flattened requirements pins
 
 See [report.html](report.html) for details and [Dependency Audit rules](https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md) for how to read the results.

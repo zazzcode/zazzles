@@ -10,7 +10,7 @@ import (
 func TestSchemaDocumented(t *testing.T) {
 	doc := string(get(t, "../../docs/audit/findings-schema.md"))
 	files := []string{"golden/vuln-nextjs.findings.json", "golden/monorepo.findings.json", "golden/mixed.findings.json",
-		"golden/vuln-nextjs.run.json", "enrich/vuln-nextjs.enriched.findings.json"}
+		"golden/vuln-nextjs.run.json", "golden/threatbyte.findings.json", "enrich/vuln-nextjs.enriched.findings.json"}
 	for _, file := range files {
 		var data any
 		if err := json.Unmarshal(get(t, filepath.Join("../testdata", file)), &data); err != nil {
@@ -87,7 +87,23 @@ func TestRulesDocumented(t *testing.T) {
 		strings.Contains(enrichment+sources, "request-an-api-key") {
 		t.Error("NVD API key setup is not consolidated in the audit README")
 	}
-	for _, version := range []string{"12.2.0", "11.25.0", "12.23.0"} {
+	_, python, found := strings.Cut(doc, "\n## Python\n")
+	if !found || !strings.Contains(python, "findings-schema.md#python-inputs") {
+		t.Fatal("missing Python rules or field reference")
+	}
+	for _, title := range []string{"Pinned requirements", "Listed packages", "Requirements scope", "Lockfile precedence", "Lockfile scope", "Projects without an auditable input", "Advisory lookups", "Python severity", "Python upgrade targets"} {
+		_, section, found := strings.Cut(python, "\n### "+title+"\n")
+		section, _, _ = strings.Cut(section, "\n### ")
+		if !found {
+			t.Errorf("missing Python rule %s", title)
+		}
+		for _, heading := range []string{"What audit does", "What we recommend", "Why"} {
+			if !strings.Contains(section, "\n#### "+heading+"\n") {
+				t.Errorf("%s lacks %s", title, heading)
+			}
+		}
+	}
+	for _, version := range []string{"12.2.0", "11.25.0", "12.23.0", "2.10.1", "2.7.1"} {
 		if !strings.Contains(string(get(t, "../../docs/audit/install-tools.md")), version) {
 			t.Errorf("install guide omitted tested version %s", version)
 		}

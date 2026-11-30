@@ -8,7 +8,7 @@ import (
 
 func fillFixes(rows []*advisoryTarget) {
 	for _, row := range rows {
-		if row.fix == "" || model.VersionChange(row.library.Version, row.fix) == "unknown" {
+		if row.ecosystem == "PyPI" || row.fix == "" || model.VersionChange(row.library.Version, row.fix) == "unknown" {
 			continue
 		}
 		l := row.library

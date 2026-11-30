@@ -1,0 +1,486 @@
+package run
+
+import (
+	"bufio"
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+const (
+	PipAudit     = "pip-audit"
+	OSVScanner   = "osv-scanner"
+	pythonConfig = "osv-scanner.toml"
+)
+
+var pythonLocks = []string{"uv.lock", "poetry.lock", "Pipfile.lock", "pdm.lock", "pylock.toml"}
+var pythonMetadata = []string{"pyproject.toml", "setup.py", "setup.cfg", "Pipfile"}
+var requirementName = regexp.MustCompile(`(?i)(?:^|[-_.])requirements(?:[-_.]|$)`)
+var requirementPin = regexp.MustCompile(`(?i)^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?(?:\[\s*[a-z0-9][a-z0-9._-]*(?:\s*,\s*[a-z0-9][a-z0-9._-]*)*\s*\])?\s*==\s*([^\s;]+)\s*(;.*)?$`)
+var includeOption = regexp.MustCompile(`^(--requirement|--constraint|-r|-c)(?:\s+|=)?(.+)$`)
+var hashOption = regexp.MustCompile(`(?:[ \t]+--hash(?:=|[ \t]+)[a-zA-Z0-9]+:[a-fA-F0-9]+)+$`)
+
+func PythonLock(name string) bool { return slices.Contains(pythonLocks, name) }
+
+func PythonTool(name string) bool { return name == PipAudit || name == OSVScanner }
+
+func pythonDev(name string) bool {
+	for _, word := range strings.FieldsFunc(strings.ToLower(name), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	}) {
+		if slices.Contains([]string{"dev", "test", "tests", "lint", "docs", "ci"}, word) {
+			return true
+		}
+	}
+	return false
+}
+
+func requirementFile(name string, inRequirements bool) bool {
+	lower := strings.ToLower(name)
+	return (strings.HasSuffix(lower, ".txt") || strings.HasSuffix(lower, ".in")) &&
+		(inRequirements || requirementName.MatchString(lower))
+}
+
+type PythonPlan struct {
+	Files []string
+}
+
+func PythonInputScope(dir, name string) string {
+	if pythonDev(path.Join(dir, name)) {
+		return "dev"
+	}
+	return "prod"
+}
+
+func (d *directory) pythonMarker() string {
+	for _, name := range pythonMetadata {
+		if d.files[name] != nil {
+			return name
+		}
+	}
+	return ""
+}
+
+func pythonCandidates(d *directory) bool {
+	if d.pythonMarker() != "" {
+		return true
+	}
+	for name := range d.files {
+		if PythonLock(name) || requirementFile(name, false) {
+			return true
+		}
+	}
+	return false
+}
+
+func collectPython(root string, dirs map[string]*directory, order []string, result *Discovery) []model.Project {
+	var projects []model.Project
+	requirements := make(map[string][]string)
+	for _, rel := range order {
+		d := dirs[rel]
+		owner := rel
+		// requirements/ is a layout within its enclosing project, not a project by itself.
+		for current := rel; current != "."; current = path.Dir(current) {
+			if path.Base(current) == "requirements" {
+				owner = path.Dir(current)
+				break
+			}
+		}
+		for name := range d.files {
+			if requirementFile(name, owner != rel) {
+				file, err := filepath.Rel(owner, path.Join(rel, name))
+				if err == nil {
+					requirements[owner] = append(requirements[owner], filepath.ToSlash(file))
+				}
+			}
+		}
+	}
+	for _, rel := range order {
+		d := dirs[rel]
+		files := requirements[rel]
+		slices.Sort(files)
+		var locks []string
+		for _, name := range pythonLocks {
+			if d.files[name] != nil {
+				locks = append(locks, name)
+			}
+		}
+		p := project(rel, "python", "Python")
+		limit := func(s string) { result.Limits = append(result.Limits, rel+" (python): "+s) }
+		switch {
+		case len(locks) != 0:
+			p.Tool.Name = OSVScanner
+			if len(files) != 0 {
+				limit("requirements skipped because a lockfile is present: " + model.CleanText(strings.Join(files, ", ")))
+			}
+			if slices.ContainsFunc(locks, func(name string) bool { return name != "Pipfile.lock" }) {
+				p.ScopeRule = "lockfile has no split"
+				limit("TOML lockfiles report all packages as production; development dependencies were not told apart")
+			} else {
+				p.ScopeRule = "Pipfile.lock default and develop"
+			}
+			files = locks
+		case len(files) != 0:
+			p.Tool.Name = PipAudit
+			p.ScopeRule = "file names"
+			files = requirementInputs(filepath.Join(root, rel), files)
+			if len(files) == 1 && PythonInputScope(rel, files[0]) == "prod" {
+				p.ScopeRule = "single file, all production"
+			}
+			limit("only listed packages were audited; transitive dependencies not listed are outside coverage")
+			limit("directness is unknown from flattened requirements pins")
+		case d.pythonMarker() != "":
+			marker := d.pythonMarker()
+			p.Status = "no_lockfile"
+			p.Reason = marker + " has no auditable Python input; in a trusted checkout run " + pythonLockCommand(filepath.Join(root, rel), marker)
+		default:
+			continue
+		}
+		projects = append(projects, p)
+		result.Python[rel] = PythonPlan{Files: files}
+	}
+	return projects
+}
+
+var markerSection = regexp.MustCompile(`(?m)^\s*\[tool\.(uv|poetry|pdm)(?:\.[^\]\n]+)?\]\s*(?:#.*)?$`)
+
+func pythonLockCommand(dir, marker string) string {
+	if marker == "Pipfile" {
+		return "pipenv lock"
+	}
+	if marker == "pyproject.toml" {
+		data, err := ReadRegular(filepath.Join(dir, marker))
+		if err == nil {
+			if match := markerSection.FindSubmatch(data); match != nil {
+				return string(match[1]) + " lock"
+			}
+			if strings.Contains(string(data), "[tool.pip-tools]") {
+				return "pip-compile pyproject.toml"
+			}
+		}
+	}
+	return "uv lock"
+}
+
+// PythonSource retains one exact source file from a validated input graph.
+type PythonSource struct {
+	Path string
+	Data []byte
+}
+
+// PythonInput is a read-only snapshot and the files from which it was prepared.
+type PythonInput struct {
+	Name           string
+	Snapshot       []byte
+	Files          []PythonSource
+	Status, Reason string
+	validated      bool
+}
+
+type requirementGraph struct {
+	root        *os.Root
+	input       *PythonInput
+	seen        map[string]bool
+	active      map[string]bool
+	included    map[string]bool
+	constraints map[string]bool
+	lines       []string
+}
+
+func requirementInputs(dir string, discovered []string) []string {
+	roots := make(map[string]bool, len(discovered))
+	required, constraints := map[string]bool{}, map[string]bool{}
+	for _, name := range discovered {
+		roots[name] = true
+		graph := prepareRequirements(dir, name)
+		for file := range graph.included {
+			required[file] = true
+		}
+		for file := range graph.constraints {
+			constraints[file] = true
+		}
+	}
+	for name := range required {
+		roots[name] = true
+	}
+	var result []string
+	for name := range roots {
+		if !constraints[name] || required[name] {
+			result = append(result, name)
+		}
+	}
+	if len(result) == 0 {
+		return discovered // Retain evidence of a cycle between candidate files.
+	}
+	slices.Sort(result)
+	return result
+}
+
+func PreparePython(dir, name string) PythonInput {
+	if !PythonLock(name) {
+		return *prepareRequirements(dir, name).input
+	}
+	result := PythonInput{Name: name}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		result.Status, result.Reason = "failed", "project directory could not be opened"
+		return result
+	}
+	defer root.Close()
+	data, err := readPythonSource(root, name)
+	if err != nil {
+		result.Status, result.Reason = "failed", "lockfile is unreadable or nonregular"
+		return result
+	}
+	result.Snapshot = data
+	result.validated = true
+	config, err := readPythonSource(root, pythonConfig)
+	switch {
+	case err == nil:
+		result.Files = []PythonSource{{pythonConfig, config}}
+	case !errors.Is(err, fs.ErrNotExist):
+		result.Status, result.Reason = "failed", "osv-scanner.toml is unreadable or nonregular"
+	}
+	return result
+}
+
+func prepareRequirements(dir, name string) requirementGraph {
+	input := &PythonInput{Name: name}
+	g := requirementGraph{input: input, seen: map[string]bool{}, active: map[string]bool{}, included: map[string]bool{}, constraints: map[string]bool{}}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		input.Status, input.Reason = "failed", "project directory could not be opened"
+		return g
+	}
+	defer root.Close()
+	g.root = root
+	g.read(name, false)
+	if input.Status == "" {
+		input.validated = true
+		input.Snapshot = []byte(strings.Join(g.lines, "\n"))
+		if len(g.lines) > 0 {
+			input.Snapshot = append(input.Snapshot, '\n')
+		}
+	}
+	return g
+}
+
+func (g *requirementGraph) read(name string, constraint bool) {
+	if g.active[name] {
+		g.fail("failed", name, 0, "requirements include cycle")
+		return
+	}
+	key := fmt.Sprintf("%t:%s", constraint, name)
+	if g.seen[key] || g.input.Status != "" {
+		return
+	}
+	if len(g.seen) >= 256 {
+		g.fail("failed", name, 0, "requirements include graph exceeds 256 inputs")
+		return
+	}
+	data, err := readPythonSource(g.root, name)
+	if err != nil {
+		g.fail("failed", name, 0, "requirements input is unsafe, unreadable or nonregular")
+		return
+	}
+	if !utf8.Valid(data) || bytes.ContainsRune(data, 0) {
+		g.fail("failed", name, 0, "requirements input is not valid UTF-8 text")
+		return
+	}
+	if !slices.ContainsFunc(g.input.Files, func(source PythonSource) bool { return source.Path == name }) {
+		g.input.Files = append(g.input.Files, PythonSource{name, data})
+	}
+	g.seen[key], g.active[name] = true, true
+	defer delete(g.active, name)
+	s := bufio.NewScanner(bytes.NewReader(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))))
+	s.Buffer(make([]byte, 4096), 1024*1024)
+	var logical strings.Builder
+	start := 1
+	for line := 1; s.Scan(); line++ {
+		text := s.Text()
+		comment := strings.HasPrefix(strings.TrimSpace(text), "#")
+		if logical.Len() == 0 {
+			start = line
+			if comment {
+				continue
+			}
+		}
+		// pip's requirements parser joins escaped lines without adding a
+		// separator. An intervening comment closes the logical line.
+		if !comment && strings.HasSuffix(text, "\\") {
+			logical.WriteString(strings.Trim(text, "\\"))
+			continue
+		}
+		if comment {
+			logical.WriteByte(' ')
+		}
+		logical.WriteString(text)
+		g.line(name, start, uncomment(logical.String()), constraint)
+		logical.Reset()
+		if g.input.Status != "" {
+			return
+		}
+	}
+	if s.Err() != nil {
+		g.fail("failed", name, start, "requirements line exceeds size limit")
+	} else if logical.Len() != 0 {
+		g.line(name, start, uncomment(logical.String()), constraint)
+	}
+}
+
+func (g *requirementGraph) line(name string, number int, line string, constraint bool) {
+	if match := includeOption.FindStringSubmatch(line); match != nil {
+		child, traversed, ok := includePath(path.Dir(name), match[2])
+		if !ok {
+			g.fail("failed", name, number, "unsafe requirements include")
+			return
+		}
+		for _, dir := range traversed {
+			if err := checkPythonPath(g.root, dir, true); err != nil {
+				g.fail("failed", name, number, "unsafe or unreadable requirements include directory")
+				return
+			}
+		}
+		if constraint || match[1] == "-c" || match[1] == "--constraint" {
+			g.constraints[child] = true
+			g.read(child, true)
+		} else {
+			g.included[child] = true
+			g.read(child, false)
+		}
+		return
+	}
+	if !pinned(line) {
+		g.fail("unpinned", name, number, "requirements not pinned; use pip-compile or uv pip compile")
+		return
+	}
+	if !constraint && line != "" && !strings.HasPrefix(line, "-") {
+		g.lines = append(g.lines, strings.TrimSpace(hashOption.ReplaceAllString(line, "")))
+	}
+}
+
+func (g *requirementGraph) fail(status, file string, line int, reason string) {
+	location := model.CleanText(file)
+	if line > 0 {
+		location += fmt.Sprintf(" line %d", line)
+	}
+	g.input.Status, g.input.Reason = status, reason+" ("+location+")"
+}
+
+func uncomment(line string) string {
+	var quote byte
+	for i := range len(line) {
+		c := line[i]
+		switch {
+		case c == quote:
+			quote = 0
+		case quote != 0:
+		case c == '"' || c == 39:
+			quote = c
+		case c == '#' && (i == 0 || line[i-1] == ' ' || line[i-1] == '\t'):
+			return strings.TrimSpace(line[:i])
+		}
+	}
+	return strings.TrimSpace(line)
+}
+
+func pinned(line string) bool {
+	line = uncomment(line)
+	if line == "" || line == "--no-index" || line == "--require-hashes" {
+		return true
+	}
+	if match := includeOption.FindStringSubmatch(line); match != nil {
+		_, _, ok := includePath(".", match[2])
+		return ok
+	}
+	option, argument := line, ""
+	if i := strings.IndexAny(line, " \t="); i >= 0 {
+		option, argument = line[:i], line[i+1:]
+	}
+	if slices.Contains([]string{"--index-url", "-i", "--extra-index-url", "--trusted-host", "--find-links", "-f"}, option) {
+		return len(strings.Fields(argument)) == 1
+	}
+	line = strings.TrimSpace(hashOption.ReplaceAllString(line, ""))
+	match := requirementPin.FindStringSubmatch(line)
+	return match != nil && model.IsPythonVersion(match[1]) &&
+		!strings.ContainsAny(line, "\x00\r\n\\") && !strings.Contains(match[2], "--")
+}
+
+func includePath(parent, child string) (string, []string, bool) {
+	child = strings.TrimSpace(child)
+	if len(child) >= 2 && (child[0] == '"' || child[0] == 39) && child[0] == child[len(child)-1] {
+		child = child[1 : len(child)-1]
+	}
+	if child == "" || path.IsAbs(child) || strings.ContainsAny(child, "\\\x00\r\n:$") || strings.HasPrefix(child, "-") ||
+		strings.HasSuffix(child, "/") || strings.HasSuffix(child, "/.") || strings.HasSuffix(child, "/..") {
+		return "", nil, false
+	}
+	var parts, traversed []string
+	if parent != "." {
+		parts = strings.Split(parent, "/")
+	}
+	for part := range strings.SplitSeq(child, "/") {
+		switch part {
+		case "", ".":
+		case "..":
+			if len(parts) == 0 {
+				return "", nil, false
+			}
+			// A component that disappears during lexical cleanup must still
+			// have been a real directory on the original traversal.
+			traversed = append(traversed, strings.Join(parts, "/"))
+			parts = parts[:len(parts)-1]
+		default:
+			parts = append(parts, part)
+		}
+	}
+	return strings.Join(parts, "/"), traversed, len(parts) != 0
+}
+
+func checkPythonPath(root *os.Root, name string, directory bool) error {
+	for current := name; current != "."; current = path.Dir(current) {
+		info, err := root.Lstat(filepath.FromSlash(current))
+		if err != nil {
+			return err
+		}
+		needsDirectory := directory || current != name
+		if needsDirectory && !info.IsDir() || !needsDirectory && !info.Mode().IsRegular() {
+			return errors.New("unsafe input")
+		}
+	}
+	return nil
+}
+
+func readPythonSource(root *os.Root, name string) ([]byte, error) {
+	// Reject symlinks in all components, even when they stay within the project.
+	if err := checkPythonPath(root, name, false); err != nil {
+		return nil, err
+	}
+	f, err := openPythonFile(root, filepath.FromSlash(name))
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil || !st.Mode().IsRegular() {
+		return nil, errors.New("nonregular input")
+	}
+	const maxSize = 64 << 20
+	data, err := io.ReadAll(io.LimitReader(f, maxSize+1))
+	if len(data) > maxSize {
+		return nil, errors.New("input exceeds size limit")
+	}
+	return data, err
+}

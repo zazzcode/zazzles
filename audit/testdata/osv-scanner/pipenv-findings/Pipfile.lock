@@ -1,0 +1,1 @@
+{"_meta":{"pipfile-spec":6},"default":{"itsdangerous":{"version":"==2.1.2"}},"develop":{"requests":{"version":"==2.19.1"}}}

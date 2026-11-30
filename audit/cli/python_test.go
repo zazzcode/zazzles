@@ -1,0 +1,379 @@
+package cli
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+const pipHelp = "--requirement --no-deps --disable-pip --format --progress-spinner"
+const osvHelp = "--lockfile --format --no-resolve"
+
+func shellWord(value string) string { return "'" + strings.ReplaceAll(value, "'", "'\"'\"'") + "'" }
+
+// The fake program embeds only fixture and log paths. It works with the stripped child environment.
+func pythonTool(t *testing.T, tool, version, help string, raw []byte, exit int) string {
+	t.Helper()
+	exeDir := os.Getenv("PATH")
+	if exeDir == "" || strings.ContainsRune(exeDir, os.PathListSeparator) {
+		exeDir = t.TempDir()
+		t.Setenv("PATH", exeDir)
+	}
+	work := t.TempDir()
+	log := filepath.Join(work, "argv")
+	response := filepath.Join(work, "response.json")
+	put(t, response, raw)
+	helpArgs, scanArgs, versionLine, pathPosition := "--help", "--requirement", "pip-audit "+version, "2"
+	if tool == "osv-scanner" {
+		helpArgs, scanArgs, versionLine, pathPosition = "scan source --help", "scan source --lockfile", "osv-scanner version: "+version, "4"
+		if help == "" {
+			help = osvHelp
+		}
+	} else if help == "" {
+		help = pipHelp
+	}
+	script := fmt.Sprintf(`#!/bin/sh
+set -eu
+printf '%%s\t%%s\n' "$PWD" "$*" >> %s
+if [ "${NVD_API_KEY+set}${PIP_AUDIT_VULNERABILITY_SERVICE+set}${PYTHONPATH+set}${OSV_API_KEY+set}" != "" ]; then
+  exit 77
+fi
+if [ "$HOME" = "$PWD" ] || [ "$TMPDIR" != "$HOME" ] || [ "$XDG_CACHE_HOME" != "$HOME" ]; then
+  exit 78
+fi
+case "$*" in
+  --version) printf '%%s\n' %s ;;
+  %s) printf '%%s\n' %s ;;
+  %s*)
+    test -f "$%s"
+    test "${%s#"$HOME"/input/}" != "$%s"
+    /bin/cat "$%s" >> %s
+    /bin/cat %s
+    if [ %s = osv-scanner ] && [ ! -f "${4%%/*}/osv-scanner.toml" ]; then exit 90; fi
+    printf 'sample diagnostic\n' >&2
+    exit %d ;;
+  *) exit 79 ;;
+esac
+`, shellWord(log), shellWord(versionLine), shellWord(helpArgs), shellWord(help), shellWord(scanArgs),
+		pathPosition, pathPosition, pathPosition, pathPosition, shellWord(filepath.Join(work, "snapshot")), shellWord(response), shellWord(tool), exit)
+	if err := os.WriteFile(filepath.Join(exeDir, tool), []byte(script), 0755); err != nil {
+		t.Fatal(err)
+	}
+	return log
+}
+
+func fixture(t *testing.T, tree, file string) []byte {
+	t.Helper()
+	return get(t, filepath.Join("../testdata", tree, file))
+}
+
+func TestRunPipAudit(t *testing.T) {
+	for _, tc := range []struct {
+		name, requirements, response, reason string
+		toolExit, auditExit, libraries       int
+	}{
+		{"findings", "Flask==2.2.5\n", "outputs/no-fix.json", "", 1, 0, 1},
+		{"invalid", "Flask==2.2.5\n", "invalid", "invalid pip-audit JSON", 0, 3, 0},
+		{"skipped", "Flask==2.2.5\n", "outputs/skipped.json", "skipped packages", 1, 3, 1},
+		{"unexpected exit", "Flask==2.2.5\n", "outputs/no-fix.json", "code 42", 42, 3, 0},
+		{"unpinned", "Flask==2.*\n", "outputs/no-fix.json", "requirements not pinned", 1, 3, 0},
+		{"remote include", "-r https://example.org/evil.txt\n", "outputs/no-fix.json", "unsafe requirements include", 1, 3, 0},
+		{"missing tool", "Flask==2.2.5\n", "missing", "was not found", 1, 3, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("PATH", t.TempDir())
+			for _, name := range []string{"NVD_API_KEY", "PIP_AUDIT_VULNERABILITY_SERVICE", "PYTHONPATH", "OSV_API_KEY"} {
+				t.Setenv(name, "must not appear in child")
+			}
+			parent := t.TempDir()
+			target, out := filepath.Join(parent, "target"), filepath.Join(parent, "out")
+			put(t, filepath.Join(target, "requirements.txt"), []byte(tc.requirements))
+			var log string
+			if tc.response != "missing" {
+				raw := []byte("{invalid")
+				if tc.response != "invalid" {
+					raw = fixture(t, "pip-audit", tc.response)
+				}
+				log = pythonTool(t, "pip-audit", "2.10.1", "", raw, tc.toolExit)
+			}
+			expect(t, tc.auditExit, testEnv(), "run", "--target", target, "--out", out)
+			p := findings(t, out).Projects[0]
+			if len(p.PythonInputs) != 1 || len(p.Libraries) != tc.libraries ||
+				(tc.reason != "" && !strings.Contains(p.Reason, tc.reason)) {
+				t.Fatalf("project: %+v", p)
+			}
+			switch tc.name {
+			case "unpinned", "remote include":
+				if _, err := os.Stat(log); !os.IsNotExist(err) {
+					t.Fatal("rejected input reached preflight")
+				}
+				if p.PythonInputs[0].Snapshot != nil {
+					t.Fatal("unexpected prepared input")
+				}
+			case "missing tool":
+				if !strings.Contains(p.Reason, "docs/audit/install-tools.md") {
+					t.Fatal(p.Reason)
+				}
+			default:
+				canonical, err := filepath.EvalSymlinks(target)
+				if err != nil {
+					t.Fatal(err)
+				}
+				rows := strings.Split(strings.TrimSpace(string(get(t, log))), "\n")
+				if len(rows) != 3 || rows[0] != canonical+"\t--version" || rows[1] != canonical+"\t--help" ||
+					!strings.HasPrefix(rows[2], canonical+"\t--requirement ") ||
+					!strings.HasSuffix(rows[2], "/input/requirements.txt --no-deps --disable-pip --format json --progress-spinner off") {
+					t.Fatalf("unexpected commands: %q", rows)
+				}
+				if p.Markers == nil || p.Markers.Version == "" || p.Markers.Platform == "" || p.Markers.Machine == "" {
+					t.Fatalf("missing markers: %+v", p.Markers)
+				}
+				if got := string(get(t, filepath.Join(filepath.Dir(log), "snapshot"))); got != tc.requirements {
+					t.Fatalf("snapshot=%q, want %q", got, tc.requirements)
+				}
+			}
+		})
+	}
+}
+
+func TestRunOSVScanner(t *testing.T) {
+	for _, code := range []int{1, 127, 128} {
+		t.Run(fmt.Sprint(code), func(t *testing.T) {
+			t.Setenv("PATH", t.TempDir())
+			target := cloneFixture(t, t.TempDir(), "osv-scanner/uv")
+			lock := get(t, filepath.Join(target, "uv.lock"))
+			put(t, filepath.Join(target, "poetry.lock"), fixture(t, "osv-scanner/poetry", "poetry.lock"))
+			put(t, filepath.Join(target, "requirements.txt"), []byte("Flask==2.2.5\n"))
+			put(t, filepath.Join(target, "osv-scanner.toml"), []byte("# config fixture\n"))
+			log := pythonTool(t, "osv-scanner", "2.7.1", "", fixture(t, "osv-scanner/uv", "audit.json"), code)
+			out := filepath.Join(t.TempDir(), "out")
+			want := 3
+			if code == 1 {
+				want = 0
+			}
+			got := expect(t, want, testEnv(), "run", "--target", target, "--out", out)
+			f := findings(t, out)
+			p := f.Projects[0]
+			if len(p.PythonInputs) != 2 || !strings.Contains(strings.Join(f.Limits, " "), "osv-scanner.toml") ||
+				p.ScopeRule != "lockfile has no split" || !strings.Contains(strings.Join(f.Limits, " "), "requirements skipped") {
+				t.Fatalf("project: %+v limits=%q", p, f.Limits)
+			}
+			if !strings.Contains(got.stderr, "sample diagnostic") {
+				t.Fatal(got.stderr)
+			}
+			if code == 1 && len(p.Libraries) != 1 || code != 1 && (p.Status != "failed" || !strings.Contains(p.Reason, fmt.Sprint(code))) {
+				t.Fatalf("wrong coverage: %+v", p)
+			}
+			rows := strings.Split(strings.TrimSpace(string(get(t, log))), "\n")
+			canonical, _ := filepath.EvalSymlinks(target)
+			if len(rows) != 4 || rows[0] != canonical+"\t--version" || rows[1] != canonical+"\tscan source --help" {
+				t.Fatalf("unexpected commands: %q", rows)
+			}
+			for i, file := range []string{"uv.lock", "poetry.lock"} {
+				row := rows[i+2]
+				if !strings.HasPrefix(row, canonical+"\tscan source --lockfile ") ||
+					!strings.HasSuffix(row, "/input/"+file+" --format json --no-resolve") || strings.Count(row, "--lockfile") != 1 {
+					t.Fatalf("unexpected lock command: %q", row)
+				}
+			}
+			if !bytes.Equal(lock, get(t, filepath.Join(target, "uv.lock"))) {
+				t.Fatal("changed input")
+			}
+		})
+	}
+}
+
+func TestToolsPipAudit(t *testing.T) {
+	testPythonToolPreflight(t, "pip-audit", "2.10.1", pipHelp, []string{"--no-deps", "--disable-pip"}, "requirements.txt", "Flask==2.2.5\n")
+}
+
+func TestToolsOSVScanner(t *testing.T) {
+	testPythonToolPreflight(t, "osv-scanner", "2.7.1", osvHelp, []string{"--lockfile", "--format", "--no-resolve"}, "uv.lock", "version = 1\n")
+}
+
+func testPythonToolPreflight(t *testing.T, name, version, help string, required []string, filename, data string) {
+	t.Helper()
+	for _, flag := range required {
+		t.Run(flag, func(t *testing.T) {
+			t.Setenv("PATH", t.TempDir())
+			log := pythonTool(t, name, version, strings.ReplaceAll(help, flag, ""), nil, 90)
+			tools := expect(t, 3, testEnv(), "tools")
+			if !strings.Contains(tools.stdout, name+"\tfound\t") || !strings.Contains(tools.stderr, name+" audit flag support is unverified") {
+				t.Fatalf("tools: %+v", tools)
+			}
+			target := filepath.Join(t.TempDir(), "target")
+			put(t, filepath.Join(target, filename), []byte(data))
+			out := filepath.Join(t.TempDir(), "out")
+			expect(t, 3, testEnv(), "run", "--target", target, "--out", out)
+			rows := strings.Split(strings.TrimSpace(string(get(t, log))), "\n")
+			if len(rows) != 4 || slices.ContainsFunc(rows, func(row string) bool {
+				return !strings.HasSuffix(row, "--version") && !strings.HasSuffix(row, "--help")
+			}) {
+				t.Fatalf("attempted scan after preflight: %q", rows)
+			}
+		})
+	}
+}
+
+func TestPythonScope(t *testing.T) {
+	for _, tc := range []struct {
+		layout, rule string
+		want         map[string]string
+	}{
+		{"flat", "file names", map[string]string{"requests": "prod", "jinja2": "dev"}},
+		{"nested", "file names", map[string]string{"requests": "prod", "jinja2": "dev"}},
+		{"single", "single file, all production", map[string]string{}},
+	} {
+		t.Run(tc.layout, func(t *testing.T) {
+			target := cloneFixture(t, t.TempDir(), "pip-audit/layouts/"+tc.layout)
+			out := filepath.Join(t.TempDir(), "out")
+			inputs := []string{"requirements.txt"}
+			switch tc.layout {
+			case "flat":
+				inputs = append(inputs, "requirements-dev.txt")
+			case "nested":
+				inputs = []string{"requirements/base.txt", "requirements/dev.txt"}
+			}
+			args := []string{"ingest", "--target", target, "--out", out}
+			for _, source := range inputs {
+				args = append(args, "--pip-all", ".::"+source+"="+filepath.Join(target, strings.TrimSuffix(source, ".txt")+".json"))
+			}
+			expect(t, 0, testEnv(), args...)
+			p := findings(t, out).Projects[0]
+			if p.ScopeRule != tc.rule || len(p.Libraries) != len(tc.want) {
+				t.Fatalf("unexpected scope: %+v", p)
+			}
+			for _, l := range p.Libraries {
+				if l.Scope != tc.want[l.Name] {
+					t.Fatalf("unexpected scope for %s: %s", l.Name, l.Scope)
+				}
+			}
+		})
+	}
+}
+
+func TestIngestPip(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	root := t.TempDir()
+	target := filepath.Join(root, "target")
+	for dir, file := range map[string]string{"uv": "uv.lock", "poetry": "poetry.lock"} {
+		put(t, filepath.Join(target, "app", file), fixture(t, "osv-scanner/"+dir, file))
+		put(t, filepath.Join(root, dir+".json"), fixture(t, "osv-scanner/"+dir, "audit.json"))
+	}
+	put(t, filepath.Join(target, "workers", "requirements.txt"), []byte("Flask==2.2.5\n"))
+	pip := filepath.Join(root, "pip.json")
+	put(t, pip, fixture(t, "pip-audit", "outputs/no-fix.json"))
+	osv := filepath.Join(root, "uv.json")
+	for _, tc := range []struct {
+		name    string
+		options []string
+	}{
+		{"ambiguous", []string{"--osv-python", "app=" + osv}},
+		{"duplicate", []string{"--osv-python", "app::uv.lock=" + osv, "--osv-python", "app::uv.lock=" + osv}},
+		{"escape", []string{"--pip-prod", "workers::../requirements.txt=" + pip}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			args := append([]string{"ingest", "--target", target, "--out", filepath.Join(root, tc.name)}, tc.options...)
+			expect(t, 2, testEnv(), args...)
+		})
+	}
+	out := filepath.Join(root, "out")
+	expect(t, 0, testEnv(), "ingest", "--target", target, "--out", out,
+		"--pip-prod", "workers="+pip, "--osv-python", "app::uv.lock="+osv,
+		"--osv-python", "app::poetry.lock="+filepath.Join(root, "poetry.json"))
+	p := findings(t, out).Projects[0]
+	if len(p.PythonInputs) != 2 || len(p.Libraries) != 2 || p.Libraries[0].Name != p.Libraries[1].Name ||
+		p.Libraries[0].Version == p.Libraries[1].Version {
+		t.Fatalf("distinct locked versions were merged: %+v", p)
+	}
+
+	bad := filepath.Join(root, "bad.json")
+	put(t, bad, []byte("{bad"))
+	mixed := filepath.Join(root, "mixed")
+	expect(t, 3, testEnv(), "ingest", "--target", target, "--out", mixed,
+		"--pip-all", "workers="+pip, "--osv-python", "app::uv.lock="+osv, "--osv-python", "app::poetry.lock="+bad)
+	f := findings(t, mixed)
+	p = f.Projects[0]
+	if p.Status != "failed" || len(p.Libraries) != 1 || p.PythonInputs[1].Status != "failed" {
+		t.Fatalf("expected partial coverage and retained findings: %+v", p)
+	}
+	if !strings.Contains(string(get(t, filepath.Join(mixed, "report.html"))), "protobuf") {
+		t.Fatal("partial findings absent from HTML")
+	}
+	if err := os.RemoveAll(target); err != nil {
+		t.Fatal(err)
+	}
+	replay := filepath.Join(root, "replay")
+	expect(t, 3, testEnv(), "ingest", "--raw", filepath.Join(mixed, "raw"), "--out", replay)
+	for _, file := range []string{"findings.json", "report.html", "summary.md", "raw/run.json"} {
+		if !bytes.Equal(get(t, filepath.Join(mixed, file)), get(t, filepath.Join(replay, file))) {
+			t.Fatalf("replay changed %s", file)
+		}
+	}
+	put(t, filepath.Join(mixed, p.PythonInputs[0].Snapshot.Path), []byte("tamper"))
+	expect(t, 3, testEnv(), "ingest", "--raw", filepath.Join(mixed, "raw"), "--out", filepath.Join(root, "tamper"))
+	if _, err := os.Stat(filepath.Join(root, "tamper", "findings.json")); !os.IsNotExist(err) {
+		t.Fatalf("tampered input published: %v", err)
+	}
+}
+
+func TestPipFindingsGolden(t *testing.T) {
+	target := cloneFixture(t, t.TempDir(), "pip-audit/threatbyte")
+	out := filepath.Join(t.TempDir(), "out")
+	expect(t, 0, testEnv(), "ingest", "--target", target, "--out", out, "--pip-all", filepath.Join(target, "audit.json"), "--tool-version", "pip-audit=2.10.1")
+	checkGolden(t, "threatbyte", "findings.json", out)
+	html := string(get(t, filepath.Join(out, "report.html")))
+	if !strings.Contains(html, "Directness unknown") || !strings.Contains(html, "transitive dependencies not listed") {
+		t.Fatal("missing Python coverage in HTML")
+	}
+}
+
+func TestPythonCanceledBeforePreflightReplays(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	log := pythonTool(t, "pip-audit", "2.10.1", "", nil, 1)
+	dir := t.TempDir()
+	target, out, replay := filepath.Join(dir, "target"), filepath.Join(dir, "out"), filepath.Join(dir, "replay")
+	put(t, filepath.Join(target, "requirements.txt"), []byte("Flask==2.2.5\n"))
+	env := testEnv()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	env.Context = ctx
+	expect(t, 3, env, "run", "--target", target, "--out", out)
+	expect(t, 3, testEnv(), "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
+	if _, err := os.Stat(log); !os.IsNotExist(err) {
+		t.Fatal("tool reached after cancellation")
+	}
+	if !bytes.Equal(get(t, filepath.Join(out, "findings.json")), get(t, filepath.Join(replay, "findings.json"))) {
+		t.Fatal("canceled findings changed in replay")
+	}
+}
+
+func TestPythonRawRequiresInputEvidence(t *testing.T) {
+	target := cloneFixture(t, t.TempDir(), "pip-audit/layouts/single")
+	root := t.TempDir()
+	out := filepath.Join(root, "out")
+	expect(t, 0, testEnv(), "ingest", "--target", target, "--out", out, "--pip-all", filepath.Join(target, "requirements.json"))
+	raw := filepath.Join(out, "raw")
+	manifestPath := filepath.Join(raw, "run.json")
+	m, err := readManifest(get(t, manifestPath))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.Projects[0].Python = nil
+	modified, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, manifestPath, modified)
+	replay := filepath.Join(root, "replay")
+	got := expect(t, 3, testEnv(), "ingest", "--raw", raw, "--out", replay)
+	if _, err := os.Stat(replay); !os.IsNotExist(err) || !strings.Contains(got.stderr, "invalid run manifest") {
+		t.Fatalf("replay accepted missing evidence: %v, %s", err, got.stderr)
+	}
+}

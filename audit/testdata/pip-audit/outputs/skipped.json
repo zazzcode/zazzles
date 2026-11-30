@@ -1,0 +1,35 @@
+{
+  "dependencies": [
+    {
+      "name": "flask",
+      "version": "2.2.5",
+      "vulns": [
+        {
+          "id": "PYSEC-2026-2151",
+          "fix_versions": [
+            "3.1.3"
+          ],
+          "aliases": [
+            "GHSA-68rp-wp8r-4726",
+            "CVE-2026-27205"
+          ]
+        },
+        {
+          "id": "PYSEC-2026-2151",
+          "fix_versions": [
+            "3.1.3"
+          ],
+          "aliases": [
+            "GHSA-68rp-wp8r-4726",
+            "CVE-2026-27205"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "private-example",
+      "skip_reason": "package not found on PyPI"
+    }
+  ],
+  "fixes": []
+}

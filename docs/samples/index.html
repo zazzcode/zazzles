@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Zazzles Code Scan sample reports</title>
+<title>Zazzles sample reports</title>
 <meta name="description" content="Saved Zazzles Code Scan reports on intentionally vulnerable applications, with the judged outcomes and source evidence.">
 <style>
 :root{color-scheme:light dark;--bg:#fff;--fg:#182d38;--muted:#4d626d;--line:#d5dee2;--link:#165f52;--panel:#f4f7f8}
@@ -32,7 +32,18 @@ dd{margin:0}
 </head>
 <body>
 <main>
-<h1>Zazzles Code Scan sample reports</h1>
+<h1>Zazzles sample reports</h1>
+<h2>Dependency Audit</h2>
+<p>Explore known vulnerabilities, affected dependency versions, and upgrade candidates in saved reports.</p>
+<ul>
+<li><a href="dependency-audit/vuln-nextjs/report.html">vuln-nextjs</a> · pnpm lockfile</li>
+<li><a href="dependency-audit/threatbyte/report.html">ThreatByte</a> · Python requirements</li>
+<li><a href="dependency-audit/capital/report.html">Capital</a> · Python requirements</li>
+<li><a href="dependency-audit/python-lockfiles/report.html">Python lockfile fixtures</a> · uv, Poetry, Pipenv, PDM, and pylock</li>
+</ul>
+<p class="note"><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/samples/dependency-audit/README.md">Sample inputs and JSON findings</a></p>
+
+<h2>Code Scan</h2>
 <p>Code Scan traces untrusted input to sensitive operations and records the controls on each path. A decision model then judges that evidence. These are saved reports on intentionally vulnerable applications. Expand an entry to see the source evidence, the outcome and the remediation.</p>
 <p class="note">Each report is standalone, and viewing one makes no model call. Outcomes are static source judgments, not runtime exploit confirmation. <a href="https://github.com/zazzcode/zazzles">Project on GitHub</a> · <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/detection-capabilities.md">Detection capabilities</a> · <a href="https://github.com/zazzcode/zazzles/blob/stage/docs/scan/interpreting-results.md">How to read a report</a></p>
 

@@ -51,6 +51,7 @@ type projectRun struct {
 	OutcomeReason string        `json:"outcome_reason,omitempty"`
 	Lock          *model.Input  `json:"lock_evidence,omitempty"`
 	Passes        []passRun     `json:"passes"`
+	Python        []pythonRun   `json:"python,omitempty"`
 	Consent       string        `json:"lockfile_consent,omitempty"`
 	Action        string        `json:"lockfile_action,omitempty"`
 }
@@ -79,7 +80,11 @@ func newBundle(target string, options commonFlags, d run.Discovery, now time.Tim
 		if len(options.selected) > 0 && !slices.Contains(options.selected, p.Ecosystem) {
 			p.Status, p.Reason = "excluded", "excluded by --ecosystems"
 		}
-		m.Projects = append(m.Projects, projectRun{Project: p, Passes: []passRun{}})
+		entry := projectRun{Project: p, Passes: []passRun{}}
+		if p.Status == "" && run.PythonTool(p.Tool.Name) {
+			entry.Python = planPython(d.Python[p.Dir], p, options.scope)
+		}
+		m.Projects = append(m.Projects, entry)
 	}
 	slices.Sort(m.Ecosystems)
 	m.Ecosystems = slices.Compact(m.Ecosystems)
@@ -137,7 +142,14 @@ func (b *bundle) normalize() model.Findings {
 		p := &m.Projects[i]
 		computed := p.Project
 		if computed.Status == "" {
-			libraries, limits, err := b.libraries(*p)
+			var libraries []model.Library
+			var limits []string
+			var err error
+			if run.PythonTool(computed.Tool.Name) {
+				libraries, computed.PythonInputs, computed.Inputs, limits, err = b.pythonLibraries(*p)
+			} else {
+				libraries, limits, err = b.libraries(*p)
+			}
 			for _, limit := range limits {
 				f.Limits = append(f.Limits, computed.Dir+" ("+computed.Ecosystem+"): "+limit)
 			}
@@ -145,6 +157,8 @@ func (b *bundle) normalize() model.Findings {
 				computed.Status, computed.Reason = "failed", err.Error()
 			} else {
 				computed.Status, computed.Reason = "audited", ""
+			}
+			if libraries != nil {
 				computed.Libraries = libraries
 				computed.Counts = model.Count(libraries)
 			}

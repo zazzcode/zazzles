@@ -37,7 +37,28 @@ status and discovery coverage before interpreting counts.
 - `inputs` lists audit passes with bundle-relative `path`, `sha256` and `scope`.
 - `counts` holds distinct advisories by `critical`, `high`, `moderate`, `low`, `info` and
   `unknown` severity. The `libraries` count is the number of package-version records.
-- The `libraries` array holds those records in package name and semantic version order.
+- The `libraries` array holds those records in package name and version order. Python uses PEP 440.
+
+### Python inputs
+
+The `python` ecosystem uses tool name `pip-audit` or `osv-scanner`. The `scope_rule` field
+records how Python labels production and development. Live pip-audit records `python_markers`
+with interpreter `version`, `platform`, and `machine`. Version can be `unknown` when the
+tool launcher exposes no version information. When only a major and minor version are available,
+the interpreter patch version is unknown. Machine can fall back to Audit's architecture when the
+interpreter executable does not identify it. External ingest records historical coverage
+without assuming the current interpreter ran the saved audit.
+
+Each `python_inputs` item has a project-relative `source`, `scope` (`prod`, `dev`, or `all`
+for a lockfile), and `status` (`audited`, `unpinned`, or `failed`). Incomplete inputs carry a
+`reason`. The `snapshot` is the exact payload prepared for the tool, and `output` points to its
+saved JSON when available. Both references use evidence `path`, `sha256`, and `scope`.
+A failed Python project can still have findings from completed inputs. The run exits 3 when
+coverage is incomplete.
+
+Python library records set `directness_unknown` when the evidence gives no reliable direct
+dependency status. pip-audit advisories can carry exact `fix_versions`. The library candidate
+uses PEP 440 and, for OSV-Scanner, checks known affected intervals.
 
 ### Libraries and paths
 
@@ -132,3 +153,9 @@ Evidence lives under `raw/projects/<key>/`, with a numeric key assigned in proje
 A digest covers the exact file bytes. Replay checks the manifest and every declared digest.
 Revision metadata from external ingest describes the checkout that was read. It cannot
 establish the origin of evidence supplied by the caller.
+
+Python projects in the manifest carry a `python` array. Each entry stores the project-relative
+`source`, `scope`, prepared `snapshot`, original files in `sources` with their `raw` evidence
+references, the tool `pass` with its exit status and stdout digest, and optional `diagnostics`
+with the stderr digest. Raw replay checks these digests, then reads the saved JSON and snapshot
+without invoking either tool. Raw evidence can contain paths and other private input details.

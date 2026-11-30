@@ -4,10 +4,9 @@
 
 ## Capability
 
-Audit uses the npm or pnpm lockfile and package-manager audit to check exact versions, including
-transitive dependencies. It labels scope and records possible fix targets. Optional maintenance
-uses the direct declarations recorded in the lockfile and reports publication dates and upgrade
-evidence for the resolved versions. [Audit limits](rules.md#limits)
+Audit checks exact dependency versions from supported lockfiles or pinned requirements. It labels
+scope, reports coverage and records possible fix targets. Optional npm and pnpm maintenance uses
+direct declarations and resolved versions to report publication dates and upgrade evidence. [Audit limits](rules.md#limits)
 
 ## Pipeline
 
@@ -24,13 +23,13 @@ contain both audited and unsupported projects. [Repository layout](rules.md#repo
 
 ## Tools and advisory data
 
-The first two rows describe the current release. The remaining rows describe later support.
+Audit supports npm, pnpm, and Python. PHP, Yarn, and Bun are planned.
 
 | Ecosystem | Detection tool | Advisory sources and OSV role |
 |---|---|---|
 | npm | npm audit | GitHub advisories through the npm registry |
 | pnpm | pnpm audit | GitHub advisories through the npm registry |
-| Python requirements | pip-audit | PyPA advisories published through OSV |
+| Python requirements | pip-audit | PyPA advisory data through the PyPI JSON API |
 | Python lockfiles | OSV-Scanner | OSV detection and fix minimums |
 | PHP | Composer audit | Packagist advisories from GitHub and FriendsOfPHP |
 | Yarn and Bun | OSV-Scanner | OSV detection |
@@ -40,19 +39,39 @@ KEV adds known-exploited status and EPSS adds exploitation probability. The repo
 functions when an applicable source supplies them and links known CVEs to NVD.
 [Advisory sources](advisory-sources.md)
 
+## Python audits
+
+Audit discovers Python project directories and selects the tool from the files present.
+
+- **Lockfiles.** Audit passes each supported lockfile to OSV-Scanner with resolution disabled.
+  Supported inputs are `uv.lock`, `poetry.lock`, `Pipfile.lock`, `pdm.lock`, and `pylock.toml`.
+  Lockfiles cover resolved transitive dependencies. Audit labels packages found only in the
+  Pipfile `develop` group as development. For TOML lockfiles, it reports all packages as
+  production and records that it could not distinguish development packages.
+- **Pinned requirements.** In a directory without a supported lockfile, Audit validates exact pins
+  and local includes, then passes a snapshot to pip-audit with `--no-deps` and `--disable-pip`.
+  Coverage extends to listed packages active in the recorded Python marker environment. Audit
+  labels scope using file names and includes. Requirements alongside a supported lockfile
+  are listed as skipped.
+
+Both tools read validated inputs with dependency resolution disabled. An unpinned or unsafe
+input leaves coverage incomplete. A project with only Python metadata appears as
+`no_lockfile`. Audit keeps findings from completed inputs when another input fails.
+[Python setup](install-tools.md#python) · [Python rules](rules.md#python)
+
 ## What leaves the machine
 
-During a live audit the invoked manager can send dependency information to its configured
-registry. Advisory enrichment sends validated identifiers to public advisory sources. When
+During a live audit, npm and pnpm can send dependency information to their configured registry.
+pip-audit queries PyPI and OSV-Scanner queries OSV using package names and versions. Advisory enrichment sends validated identifiers to public advisory sources. When
 package freshness is enabled, Audit looks up eligible public package names at the npm registry.
-A manually approved lockfile operation can also resolve dependencies using the configured registries. Saved evidence can contain private registry names,
-paths or other sensitive data. Review it before sharing. [Tool boundaries](rules.md#what-audit-never-does)
+A manually approved Node lockfile operation can also resolve dependencies using the configured
+registries. Saved evidence can contain private registry names, paths or other sensitive data. Review it before sharing. [Tool boundaries](rules.md#what-audit-never-does)
 
 ## Files in a run
 
 `findings.json` holds project status, normalized advisories, scope and fixes. `report.html` is a
 standalone report and `summary.md` is a compact overview for CI. The `raw/` directory holds
-the original tool stdout and lockfile bytes with the replay manifest. [Run folder rules](rules.md#run-folders)
+tool stdout, captured input bytes, and the replay manifest. [Run folder rules](rules.md#run-folders)
 
 ## Commands
 

@@ -21,3 +21,7 @@ func killGroup(cmd *exec.Cmd) error {
 	}
 	return err
 }
+
+func openPythonFile(root *os.Root, name string) (*os.File, error) {
+	return root.OpenFile(name, syscall.O_RDONLY|syscall.O_NONBLOCK, 0)
+}

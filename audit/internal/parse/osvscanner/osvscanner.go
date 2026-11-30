@@ -1,0 +1,176 @@
+// Package osvscanner reads OSV-Scanner v2 JSON from a single Python lockfile.
+package osvscanner
+
+import (
+	"encoding/json"
+	"errors"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+type pkg struct {
+	Name      string `json:"name"`
+	Version   string `json:"version"`
+	Ecosystem string `json:"ecosystem"`
+}
+
+type event struct {
+	Introduced   string `json:"introduced"`
+	Fixed        string `json:"fixed"`
+	LastAffected string `json:"last_affected"`
+	Limit        string `json:"limit"`
+}
+
+type vulnerability struct {
+	ID       string   `json:"id"`
+	Aliases  []string `json:"aliases"`
+	Affected []struct {
+		Package pkg `json:"package"`
+		Ranges  []struct {
+			Type   string  `json:"type"`
+			Events []event `json:"events"`
+		} `json:"ranges"`
+		Versions []string `json:"versions"`
+	} `json:"affected"`
+}
+
+type finding struct {
+	Package         pkg             `json:"package"`
+	Vulnerabilities []vulnerability `json:"vulnerabilities"`
+	Groups          []struct {
+		IDs     []string `json:"ids"`
+		Aliases []string `json:"aliases"`
+		Score   string   `json:"max_severity"`
+	} `json:"groups"`
+}
+
+// Read labels Pipfile development-only packages from the saved lockfile.
+func Read(raw, lock []byte, filename string) ([]model.Library, error) {
+	var out struct {
+		Results []struct {
+			Source struct {
+				Type string `json:"type"`
+			} `json:"source"`
+			Packages []finding `json:"packages"`
+		} `json:"results"`
+	}
+	if json.Unmarshal(raw, &out) != nil || out.Results == nil || len(out.Results) > 1 {
+		return nil, errors.New("invalid OSV-Scanner JSON: expected results for one Python lockfile")
+	}
+	dev := map[string]bool{}
+	if filename == "Pipfile.lock" {
+		var groups struct {
+			Default map[string]json.RawMessage `json:"default"`
+			Develop map[string]json.RawMessage `json:"develop"`
+		}
+		if json.Unmarshal(lock, &groups) != nil || groups.Default == nil && groups.Develop == nil {
+			return nil, errors.New("invalid Pipfile.lock groups")
+		}
+		for name := range groups.Develop {
+			dev[model.PythonPackage(name)] = true
+		}
+		for name := range groups.Default {
+			delete(dev, model.PythonPackage(name))
+		}
+	}
+	libraries := []model.Library{}
+	for _, result := range out.Results {
+		if result.Source.Type != "lockfile" || result.Packages == nil {
+			return nil, errors.New("invalid OSV-Scanner lockfile result")
+		}
+		for _, f := range result.Packages {
+			name := model.PythonPackage(f.Package.Name)
+			if f.Package.Ecosystem != "PyPI" || name == "" || !model.IsPythonVersion(f.Package.Version) || len(f.Vulnerabilities) == 0 {
+				return nil, errors.New("invalid OSV-Scanner Python package record")
+			}
+			l := model.Library{Name: name, Version: f.Package.Version, Scope: "prod", Paths: []model.Path{}, PythonVersion: true, DirectnessUnknown: true}
+			if dev[name] {
+				l.Scope = "dev"
+			}
+			for _, v := range f.Vulnerabilities {
+				if len(model.PythonAdvisoryIDs(v.ID)) != 1 {
+					return nil, errors.New("invalid OSV-Scanner advisory ID")
+				}
+				a := model.Advisory{IDs: append([]string{v.ID}, v.Aliases...), Severity: "unknown", Source: "osv-scanner", PythonFix: fixEvidence(v, name)}
+				for _, group := range f.Groups {
+					if slices.Contains(group.IDs, v.ID) {
+						a.IDs = append(a.IDs, group.IDs...)
+						a.IDs = append(a.IDs, group.Aliases...)
+						a.Severity, a.CVSS = severity(group.Score)
+					}
+				}
+				a.IDs = model.PythonAdvisoryIDs(a.IDs...)
+				l.Advisories = append(l.Advisories, a)
+			}
+			libraries = append(libraries, l)
+		}
+	}
+	return model.MergePythonLibraries(libraries, "all"), nil
+}
+
+func severity(value string) (string, *model.CVSS) {
+	score, err := strconv.ParseFloat(value, 64)
+	switch {
+	case err != nil || !(score >= 0 && score <= 10):
+		return "unknown", nil
+	case score >= 9:
+		return "critical", &model.CVSS{Score: score}
+	case score >= 7:
+		return "high", &model.CVSS{Score: score}
+	case score >= 4:
+		return "moderate", &model.CVSS{Score: score}
+	default:
+		return "low", &model.CVSS{Score: score}
+	}
+}
+
+func fixEvidence(v vulnerability, name string) *model.PythonFixEvidence {
+	e := &model.PythonFixEvidence{}
+	for _, a := range v.Affected {
+		if !strings.EqualFold(a.Package.Ecosystem, "PyPI") || model.PythonPackage(a.Package.Name) != name {
+			continue
+		}
+		for _, version := range a.Versions {
+			if !model.IsPythonVersion(version) {
+				e.Incomplete = true
+				continue
+			}
+			e.Affected = append(e.Affected, version)
+		}
+		for _, r := range a.Ranges {
+			if len(r.Events) == 0 || r.Type != "ECOSYSTEM" && r.Type != "SEMVER" {
+				e.Incomplete = true
+				continue
+			}
+			var start string
+			for _, v := range r.Events {
+				close, end := "", ""
+				switch {
+				case v.Introduced != "" && start == "" && v.Fixed == "" && v.Limit == "" && v.LastAffected == "":
+					start = v.Introduced
+					continue
+				case v.Fixed != "" && v.Introduced == "" && v.Limit == "" && v.LastAffected == "":
+					close, end = "fixed", v.Fixed
+				case v.LastAffected != "" && v.Introduced == "" && v.Fixed == "" && v.Limit == "":
+					close, end = "last_affected", v.LastAffected
+				case v.Limit != "" && v.Introduced == "" && v.Fixed == "" && v.LastAffected == "":
+					close, end = "limit", v.Limit
+				}
+				order, known := model.ComparePythonVersions(start, end)
+				if !known || order > 0 && start != "0" {
+					e.Incomplete = true
+				} else {
+					e.Intervals = append(e.Intervals, model.PythonInterval{Introduced: start, End: end, Close: close})
+				}
+				start = ""
+			}
+			if start != "" {
+				e.Intervals = append(e.Intervals, model.PythonInterval{Introduced: start})
+			}
+		}
+	}
+	return e
+}

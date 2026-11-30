@@ -293,11 +293,11 @@
         "."
       ],
       "tool": {
-        "name": "",
+        "name": "pip-audit",
         "version": ""
       },
-      "status": "unsupported",
-      "reason": "Python is supported from specification 03",
+      "status": "failed",
+      "reason": "requirements.txt: requirements not pinned; use pip-compile or uv pip compile (requirements.txt line 1)",
       "inputs": [],
       "counts": {
         "critical": 0,
@@ -308,7 +308,16 @@
         "unknown": 0,
         "libraries": 0
       },
-      "libraries": []
+      "libraries": [],
+      "scope_rule": "single file, all production",
+      "python_inputs": [
+        {
+          "source": "requirements.txt",
+          "scope": "prod",
+          "status": "unpinned",
+          "reason": "requirements not pinned; use pip-compile or uv pip compile (requirements.txt line 1)"
+        }
+      ]
     },
     {
       "dir": "tools/gen",
@@ -338,7 +347,9 @@
     }
   ],
   "limits": [
-    "repository discovery skipped 2 build, cache, metadata or output directories"
+    "repository discovery skipped 2 build, cache, metadata or output directories",
+    "services/ml (python): only listed packages were audited; transitive dependencies not listed are outside coverage",
+    "services/ml (python): directness is unknown from flattened requirements pins"
   ],
   "advisory_details": "offline"
 }

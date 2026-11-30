@@ -77,7 +77,8 @@ func (b bundle) composerLibraries(p projectRun) ([]model.Library, []string, erro
 
 	all, prod := byScope["all"], byScope["prod"]
 	libraries, disagree := reconcileComposer(all, prod, b.Manifest.Scope)
-	if disagree {
+	paired := all.Libraries != nil && prod.Libraries != nil && !all.Partial && !prod.Partial
+	if disagree || paired && !sameComposerPolicy(all, prod, dev) {
 		limits = append(limits, "Composer audit passes disagree with the lockfile or each other")
 		incomplete = true
 	}
@@ -117,8 +118,12 @@ func (b bundle) composerPass(pass passRun, empty bool, versions map[string]strin
 			break
 		}
 	}
-	if pass.Exit == 1 && len(e.Libraries) == 0 && !e.Policy ||
-		pass.Exit == 0 && len(e.Libraries) > 0 {
+	if pass.Scope == "prod" && slices.ContainsFunc(e.PolicyPackages, func(name string) bool { return dev[name] }) {
+		e.Partial = true
+		e.Limits = append(e.Limits, "Composer production pass returned policy findings for development packages")
+	}
+	if pass.Exit == 1 && len(e.Libraries) == 0 && len(e.PolicyPackages) == 0 ||
+		pass.Exit == 0 && (len(e.Libraries) > 0 || len(e.PolicyPackages) > 0) {
 		e.Partial = true
 		e.Limits = append(e.Limits, "Composer audit exit did not match the findings")
 	}
@@ -162,6 +167,16 @@ func reconcileComposer(all, prod composer.Evidence, scope string) ([]model.Libra
 	}
 	model.SortLibraries(rows)
 	return rows, disagree
+}
+
+func sameComposerPolicy(all, prod composer.Evidence, dev map[string]bool) bool {
+	var production []string
+	for _, name := range all.PolicyPackages {
+		if !dev[name] {
+			production = append(production, name)
+		}
+	}
+	return slices.Equal(production, prod.PolicyPackages)
 }
 
 func sameComposerRecord(a, b model.Library) bool {

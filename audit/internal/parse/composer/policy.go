@@ -2,6 +2,7 @@ package composer
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 )
 
@@ -29,12 +30,18 @@ func (e *Evidence) readPolicy(output map[string]json.RawMessage, versions map[st
 			e.incomplete("Composer audit contained unmatched filter policy data")
 			continue
 		}
+		verified := false
 		for _, row := range rows {
 			if canonicalName(row.Package) != name || strings.TrimSpace(row.Constraint) == "" || row.List != "malware" {
 				e.incomplete("Composer audit contained unverified filter policy data")
 				continue
 			}
-			e.Policy = true
+			verified = true
+		}
+		if verified {
+			e.PolicyPackages = append(e.PolicyPackages, name)
 		}
 	}
+	slices.Sort(e.PolicyPackages)
+	e.PolicyPackages = slices.Compact(e.PolicyPackages)
 }

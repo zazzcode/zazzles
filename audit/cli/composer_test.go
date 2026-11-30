@@ -71,6 +71,8 @@ const composerEmptyLock = `{"packages":[],"packages-dev":[]}`
 const composerMixedLock = `{"packages":[{"name":"prod/pkg","version":"v1.0.0"}],"packages-dev":[{"name":"dev/pkg","version":"v2.0.0"}]}`
 const composerClean = `{"advisories":[],"abandoned":[],"filter":[],"cooldown":[]}`
 const composerAllFinding = `{"advisories":{"prod/pkg":[{"advisoryId":"PKSA-x001-test-test","packageName":"prod/pkg"}],"dev/pkg":[{"advisoryId":"PKSA-x002-test-test","packageName":"dev/pkg"}]},"abandoned":[]}`
+const composerProdPolicy = `{"advisories":[],"abandoned":[],"filter":{"prod/pkg":[{"packageName":"prod/pkg","listName":"malware","constraint":"*"}]},"cooldown":[]}`
+const composerDevPolicy = `{"advisories":[],"abandoned":[],"filter":{"dev/pkg":[{"packageName":"dev/pkg","listName":"malware","constraint":"*"}]},"cooldown":[]}`
 const composerProdFinding = `{"advisories":{"prod/pkg":[{"advisoryId":"PKSA-x001-test-test","packageName":"prod/pkg"}]},"abandoned":[]}`
 
 func TestRunComposer(t *testing.T) {
@@ -86,7 +88,10 @@ func TestRunComposer(t *testing.T) {
 		{name: "false empty", lock: composerMixedLock, all: composerFakePass{"", "No packages - skipping audit.\n", 0}, prod: composerFakePass{"", "No packages - skipping audit.\n", 0}, want: 3},
 		{name: "skipped advisories", lock: composerMixedLock, all: composerFakePass{`{"abandoned":[]}`, "", 0}, prod: composerFakePass{composerProdFinding, "", 1}, want: 3, libraries: 1},
 		{name: "unexplained exit", lock: composerMixedLock, all: composerFakePass{composerAllFinding, "", 1}, prod: composerFakePass{composerClean, "", 1}, want: 3, libraries: 2},
-		{name: "policy findings", lock: composerMixedLock, all: composerFakePass{`{"advisories":[],"abandoned":[],"filter":{"prod/pkg":[{"packageName":"prod/pkg","listName":"malware","constraint":"*"}]},"cooldown":[]}`, "", 1}, prod: composerFakePass{composerClean, "", 0}},
+		{name: "policy findings", lock: composerMixedLock, all: composerFakePass{composerProdPolicy, "", 1}, prod: composerFakePass{composerProdPolicy, "", 1}},
+		{name: "policy dev-only scope", lock: composerMixedLock, all: composerFakePass{composerDevPolicy, "", 1}, prod: composerFakePass{composerClean, "", 0}},
+		{name: "policy dev record in production", lock: composerMixedLock, all: composerFakePass{composerDevPolicy, "", 1}, prod: composerFakePass{composerDevPolicy, "", 1}, want: 3},
+		{name: "policy missing production record", lock: composerMixedLock, all: composerFakePass{composerProdPolicy, "", 1}, prod: composerFakePass{composerClean, "", 0}, want: 3},
 		{name: "invalid policy findings", lock: composerMixedLock, all: composerFakePass{`{"advisories":[],"abandoned":[],"filter":{"prod/pkg":null}}`, "", 1}, prod: composerFakePass{composerClean, "", 0}, want: 3},
 		{name: "nonzero operational", lock: composerMixedLock, all: composerFakePass{"", "unreachable", 100}, prod: composerFakePass{composerProdFinding, "", 1}, want: 3, libraries: 1},
 		{name: "ignored advisories", lock: composerMixedLock, all: composerFakePass{`{"advisories":[],"ignored-advisories":{"prod/pkg":[]},"abandoned":[]}`, "", 0}, prod: composerFakePass{composerClean, "", 0}, want: 3},

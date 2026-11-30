@@ -23,10 +23,10 @@ type advisory struct {
 
 // Evidence keeps supported library rows even when a pass cannot establish full coverage.
 type Evidence struct {
-	Libraries []model.Library
-	Limits    []string
-	Partial   bool
-	Policy    bool
+	Libraries      []model.Library
+	Limits         []string
+	Partial        bool
+	PolicyPackages []string
 }
 
 func (e *Evidence) incomplete(reason string) {

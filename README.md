@@ -116,6 +116,19 @@ The maintenance table focuses on direct dependencies and uses their locked versi
 publication dates and upgrade evidence. [Installation and usage](docs/audit/README.md) ·
 [Dependency Audit sample reports](docs/samples/dependency-audit/README.md)
 
+### Audit a Python app
+
+Install pip-audit for pinned requirements or OSV-Scanner for Python lockfiles. If a project
+has both, Audit uses its lockfiles. Point `TARGET` at the application or repository root.
+
+```bash
+./bin/audit run --target "$TARGET" --ecosystems python --no-input --out ./audit-python
+```
+
+Open `audit-python/report.html` and check coverage before reviewing findings.
+[Python setup](docs/audit/install-tools.md#python) ·
+[How Python audits work](docs/audit/how-it-works.md#python-audits)
+
 <a id="setup"></a>
 
 ## Quick start

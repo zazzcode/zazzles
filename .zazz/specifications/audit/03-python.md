@@ -137,7 +137,8 @@ Code changes live under `audit/`. Documentation changes are limited to the files
 | `docs/audit/rules.md` | Modified | The Python section (D-8) |
 | `docs/audit/install-tools.md` | Modified | The Python and `pip-audit` section (D-8) |
 | `.zazz/project/implementation-plan.md`, `.zazz/specifications/spec-index.md`, `.zazz/specifications/audit/README.md` | Modified | State |
-| `README.md`, `audit/README.md`, `docs/README.md` | Modified | Current Audit summary and sample links |
+| `README.md`, `audit/README.md`, `docs/README.md` | Modified | Current Audit summary, Python quick start and sample links |
+| `docs/audit/how-it-works.md` | Modified | Python tool selection, input validation, scope and coverage |
 | `docs/samples/README.md`, `docs/samples/index.html`, `docs/samples/dependency-audit/` | New / Modified | Saved Audit samples and links for the existing GitHub Pages workflow |
 
 ### Out Of Scope
@@ -462,7 +463,10 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
   and the tested `pip-audit` version. The owner follows the walk-through on a clean shell (a new user account or a container without the tools) to install
   both tools and audit one synthetic project, and the run log records each step that was unclear or
   wrong and its fix. Verified by the Python rows of `TestRulesDocumented` and by the verifier
-  reading both sections against D-1 to D-8.
+  reading both sections against D-1 to D-8. The root and Audit READMEs identify Python as supported
+  and link to its setup and audit behavior. The root README shows a Python-only run.
+  `docs/audit/how-it-works.md` explains tool selection, scope, and incomplete coverage.
+  Verify the links and example during documentation review.
 
 ---
 
@@ -748,3 +752,15 @@ findings from package maintenance evidence.
 **Verification Impact.** Re-render the four HTML reports offline from their saved findings and
 verify the README and gallery links. The Pages workflow publishes the gallery when it lands in
 `stage`.
+
+### 2026-11-29 — Document the Python Audit entry points
+
+**Source.** Deliverable Owner requested current README coverage, Python audit behavior, and setup.
+
+**Changed Sections.** §3 and AC11.
+
+**Summary.** Add a Python quick start to the root README and document Python tool selection
+and coverage in the Audit workflow guide. Link the workflow and setup from the Audit README.
+
+**Verification Impact.** Review the walkthrough, links, and commands alongside the existing
+Python documentation checks. The owner setup walkthrough remains part of AC11.

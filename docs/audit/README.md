@@ -42,8 +42,10 @@ For JSON captured independently, supply the project and its lockfile through `--
 the files with `--npm-all`, `--npm-prod`, `--pnpm-all` or `--pnpm-prod`. Prefix a file with
 `dir=` for a nested project. Supply known historical versions with `--tool-version npm=12.2.0`.
 
-For Python, run with `--ecosystems python` to select just that ecosystem. Audit uses the
-[Python tool and input rules](install-tools.md#python) to choose one tool per directory.
+For Python, run with `--ecosystems python` to select just that ecosystem. Use the
+[Python setup guide](install-tools.md#python) to install pip-audit for pinned requirements or
+OSV-Scanner for lockfiles. [How Python audits work](how-it-works.md#python-audits) explains
+tool selection, scope, and incomplete coverage.
 Each Python input records coverage, raw evidence, and scope. Reports retain findings from
 completed inputs even when another input fails.
 

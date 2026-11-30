@@ -3,8 +3,8 @@
 Zazzles is a modular security project for analyzing application code, auditing dependencies,
 checking deployed endpoints, and remediating findings.
 
-**Code Scan** is available from source. Static analysis traces input to sensitive operations and
-records the controls on each path. A decision LLM then judges that evidence as vulnerable,
+You can build and run **Code Scan** from this repository. Static analysis traces input to sensitive
+operations and records the controls on each path. A decision LLM then judges that evidence as vulnerable,
 protected, poor practice, weak input validation, or inconclusive. Zazzles checks the answers
 against its source facts before assigning an outcome.
 

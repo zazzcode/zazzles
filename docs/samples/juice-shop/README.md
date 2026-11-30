@@ -1,6 +1,6 @@
 # OWASP Juice Shop sample
 
-[Dependency Audit report for this revision](https://zazzcode.github.io/zazzles/dependency-audit/juice-shop/report.html)
+[Dependency Audit report for the lockfile-bearing Juice Shop revision](https://zazzcode.github.io/zazzles/dependency-audit/juice-shop/report.html)
 
 [All samples](../README.md) · [HTML](https://zazzcode.github.io/zazzles/juice-shop/findings.html) · [JSON](findings.json) ·
 [SARIF](findings.sarif) · [Provenance](metadata.json) ·

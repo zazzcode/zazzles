@@ -232,13 +232,14 @@ Open `audit-php/report.html` to review advisory findings and abandoned packages.
 direct and transitive Composer packages in production and development. PHP runtime support,
 components installed outside Composer and source-level reachability are outside this audit.
 [PHP setup](docs/audit/install-tools.md#php-and-composer) ·
-[How PHP audits work](docs/audit/how-it-works.md#php-audits)
+[How PHP audits work](docs/audit/how-it-works.md#php-audits) ·
+[VulnerableSymfony sample](docs/samples/dependency-audit/README.md#apps-with-matching-code-scan-reports)
 
 ### Dependency Audit sample reports
 
-Compare Dependency Audit and Code Scan on the same revisions of OWASP Juice Shop (Node.js),
-ThreatByte (Python), and VulnerableSymfony (PHP). The gallery includes HTML, JSON, upstream links,
-and coverage notes. Juice Shop illustrates how Audit reports a missing lockfile.
+Compare Dependency Audit and Code Scan on OWASP Juice Shop (Node.js), ThreatByte (Python),
+and VulnerableSymfony (PHP). The gallery links each report to its upstream revision and
+explains coverage. Juice Shop's Audit report uses a later revision with committed npm lockfiles.
 [Dependency Audit sample reports](docs/samples/dependency-audit/README.md)
 
 ## Modules

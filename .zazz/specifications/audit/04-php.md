@@ -531,3 +531,15 @@ incomplete coverage.
 
 **Verification Impact.** Verify the published paths, source links, exact sample revisions,
 Juice Shop coverage status and regenerable report HTML.
+
+
+### 2026-11-30 — Use upstream Juice Shop lockfiles
+
+**Source.** Deliverable Owner supplied a Juice Shop checkout and requested one report for the app.
+
+**Summary.** Publish the dependency audit for the supplied upstream revision with committed
+npm lockfiles for the root and frontend. Preserve the prior Code Scan revision and record the
+two revisions in the gallery.
+
+**Verification Impact.** Verify locked coverage for both projects, unchanged checkout inputs,
+upstream provenance, and offline HTML regeneration.

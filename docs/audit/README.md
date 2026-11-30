@@ -78,7 +78,7 @@ takes just `--composer-prod` and `--scope prod`.
 
 Composer audits cover public Packagist dependencies with plugins and scripts disabled. PHP runtime
 support, components installed outside Composer, and source reachability are outside this audit.
-Compare PHP, Python and Node.js coverage on the same revisions used for Code Scan.
+Compare PHP, Python and Node.js coverage for applications in the Code Scan sample gallery.
 [Paired sample reports](../samples/dependency-audit/README.md#apps-with-matching-code-scan-reports)
 
 ## Vulnerability coverage and upgrade guidance

@@ -8,11 +8,12 @@ from a checkout, open its local HTML file in a browser.
 
 ## Apps with matching Code Scan reports
 
-Each Audit report uses the same upstream revision as the corresponding Code Scan report.
+ThreatByte and VulnerableSymfony use matching upstream revisions in both tools. Juice Shop's
+Audit report uses a later upstream revision with committed lockfiles.
 
 | Application | Input and coverage | Reports |
 | --- | --- | --- |
-| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop/tree/f189f521266f42c6bd05884468292000cee852ed) · Node.js | Node.js and Angular manifests. The pinned revision disables npm lockfile generation and ships no supported lockfile for either project. Audit reports incomplete coverage. | [Audit HTML](https://zazzcode.github.io/zazzles/dependency-audit/juice-shop/report.html) · [Audit JSON](juice-shop/findings.json) · [Code Scan](https://zazzcode.github.io/zazzles/juice-shop/findings.html) |
+| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop/tree/bbcf269708853b5b0456566e66f812e9104117cc) · Node.js | npm 12.2.0 on the root and Angular frontend `package-lock.json` files, including production and development packages. | [Audit HTML](https://zazzcode.github.io/zazzles/dependency-audit/juice-shop/report.html) · [Audit JSON](juice-shop/findings.json) · [Code Scan](https://zazzcode.github.io/zazzles/juice-shop/findings.html) |
 | [ThreatByte](https://github.com/anotherik/ThreatByte/tree/ede28f27e7e5061866a67b19b6088df4dd11c569) · Python | pip-audit 2.10.1 on the packages pinned in `requirements.txt`. | [Audit HTML](https://zazzcode.github.io/zazzles/dependency-audit/threatbyte/report.html) · [Audit JSON](threatbyte/findings.json) · [Code Scan](https://zazzcode.github.io/zazzles/ThreatByte/findings.html) |
 | [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony/tree/086f81f941501bd1170b249e01107ba99beb2962) · PHP | Composer 2.11.3 on `composer.lock`. Covers 96 production and 35 development packages, including transitive packages. The report records 75 advisories and one abandoned package. | [Audit HTML](https://zazzcode.github.io/zazzles/dependency-audit/vulnerable-symfony/report.html) · [Audit JSON](vulnerable-symfony/findings.json) · [Code Scan](https://zazzcode.github.io/zazzles/vuln-symfony/findings.html) |
 
@@ -26,8 +27,12 @@ Each Audit report uses the same upstream revision as the corresponding Code Scan
 
 ## Provenance
 
-- Juice Shop ran with `--ecosystems npm --no-input --offline` and exited 3. Both the root and
-  frontend report `no_lockfile`. The pinned checkout was preserved.
+- Juice Shop uses upstream revision `bbcf269` (20.5.0), with lockfiles for the
+  [root](https://github.com/juice-shop/juice-shop/blob/bbcf269708853b5b0456566e66f812e9104117cc/package-lock.json)
+  and [frontend](https://github.com/juice-shop/juice-shop/blob/bbcf269708853b5b0456566e66f812e9104117cc/frontend/package-lock.json).
+  npm queried the public registry. The root and frontend audits completed with 112 and 15
+  advisories, respectively. Some dependency paths and one upgrade's change size could
+  not be established. Enrichment used OSV, KEV and EPSS. The [Code Scan sample](../juice-shop/README.md) uses the earlier revision `f189f52`.
 - VulnerableSymfony ran with `--ecosystems php --no-input` on a disposable copy, using PHP 8.6.0
   and public Packagist. Advisory enrichment used OSV, NVD, KEV and EPSS. The report link credits
   [Secureaks](https://github.com/Secureaks/VulnerableSymfony).
@@ -54,4 +59,3 @@ offers those package maintenance checks for npm and pnpm. See the
 To rebuild the HTML from a saved findings file, copy the JSON into a scratch directory
 as `findings.json`, then run `audit report --out <directory>`. For an attributed sample, add
 `--source-url` with the upstream repository URL. The renderer regenerates the HTML offline.
-The Juice Shop coverage report retains exit 3 when rendered.

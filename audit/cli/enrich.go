@@ -124,5 +124,5 @@ func writeFindingsBundle(stage string, f model.Findings, cache *enrich.Cache) er
 	}); err != nil {
 		return err
 	}
-	return renderAt(stage, f)
+	return renderAt(stage, f, "")
 }

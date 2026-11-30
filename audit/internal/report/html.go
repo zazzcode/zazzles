@@ -225,11 +225,17 @@ func fixCount(libraries []model.Library) int {
 
 // WriteHTML renders the standalone report with a hash-pinned local script.
 func WriteHTML(w io.Writer, f model.Findings) error {
+	return WriteHTMLWithSource(w, f, "")
+}
+
+// WriteHTMLWithSource includes the publisher-supplied source repository link.
+func WriteHTMLWithSource(w io.Writer, f model.Findings, sourceURL string) error {
 	hash := sha256.Sum256([]byte(script))
 	return htmlReport.Execute(w, struct {
 		overview
 		UnfixedGroups     []unfixedGroup
 		Rules, ScriptHash string
+		SourceURL         string
 		Script            template.JS
-	}{summarize(f), unfixedGroups(f), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), template.JS(script)})
+	}{summarize(f), unfixedGroups(f), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), sourceURL, template.JS(script)})
 }

@@ -119,7 +119,8 @@ Code changes live under `audit/`. Documentation changes are limited to the files
 | `audit/internal/model/` | Modified | PHP ecosystem value and the optional `abandoned` library field (§4 D-3) |
 | `audit/internal/report/` | Modified | Abandonment-only records in validation, HTML and summary, separate from advisory counts |
 | `audit/internal/enrich/` | Modified | Packagist advisory source matching and safe handling of abandonment-only rows |
-| `audit/cli/` (`ingest.go`, tests) | Modified | `--composer-all` and `--composer-prod` ingest flags |
+| `audit/cli/` | Modified | Composer ingest flags and explicit upstream attribution in exported reports |
+| `docs/samples/` | Modified | Published Audit reports, matching Scan links, upstream provenance and coverage |
 | `audit/testdata/composer/` | New | Captured outputs and lockfiles |
 | `audit/testdata/golden/vuln-symfony.findings.json` | New | Normalized Symfony findings |
 | `.zazz/specifications/audit/04-php.md` | Modified | Implementation contract and change log |
@@ -515,3 +516,18 @@ against the disposable sample.
 **Summary.** Select the PHP branch and draft PR base from PR #62's merge state. Preserve
 local specification edits at launch and verify the PHP-only diff against the actual PR base.
 Record the confirmed Homebrew installation and the public Packagist execution default.
+
+
+### 2026-11-30 — Attribute and pair published Audit samples
+
+**Source.** Deliverable Owner review of the VulnerableSymfony report.
+
+**Changed Sections.** §3.
+
+**Summary.** Add upstream repository attribution to exported sample HTML and pair the Audit
+and Scan reports for OWASP Juice Shop, ThreatByte and VulnerableSymfony at their Scan
+revisions. Juice Shop's pinned input has no supported lockfile, so its report records
+incomplete coverage.
+
+**Verification Impact.** Verify the published paths, source links, exact sample revisions,
+Juice Shop coverage status and regenerable report HTML.

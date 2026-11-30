@@ -78,7 +78,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <header>
 <div class="brand">audit / report</div>
 <h1>Dependency audit</h1>
-<p class="sub"><strong>{{.Target}}</strong>{{if .TargetRevision}} · <code>{{.TargetRevision}}</code>{{end}} · <time>{{.GeneratedAt}}</time> · Scope: {{.Scope}}</p>
+<p class="sub"><strong>{{.Target}}</strong>{{with .SourceURL}} · <a href="{{.}}">Source repository</a>{{end}}{{if .TargetRevision}} · <code>{{.TargetRevision}}</code>{{end}} · <time>{{.GeneratedAt}}</time> · Scope: {{.Scope}}</p>
 <p class="sub">Audit {{.AuditVersion}}{{if .ToolVersions}} · {{join .ToolVersions ", "}}{{end}}{{if .FailOn}} · Fail on {{.FailOn}}{{end}}</p>{{if eq .AdvisoryDetails "offline"}}
 <p>Advisory detail was not fetched (offline).</p>{{else if eq .AdvisoryDetails "enabled"}}
 <p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>{{end}}

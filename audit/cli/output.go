@@ -223,8 +223,8 @@ func writeArtifact(filename string, emit func(io.Writer) error) error {
 	return errors.Join(emit(f), f.Close())
 }
 
-func renderAt(dir string, f model.Findings) error {
-	if err := writeArtifact(filepath.Join(dir, "report.html"), func(w io.Writer) error { return report.WriteHTML(w, f) }); err != nil {
+func renderAt(dir string, f model.Findings, sourceURL string) error {
+	if err := writeArtifact(filepath.Join(dir, "report.html"), func(w io.Writer) error { return report.WriteHTMLWithSource(w, f, sourceURL) }); err != nil {
 		return err
 	}
 	return writeArtifact(filepath.Join(dir, "summary.md"), func(w io.Writer) error { return report.WriteSummary(w, f) })

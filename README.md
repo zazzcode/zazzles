@@ -228,14 +228,17 @@ Install PHP and Composer. Set `TARGET` to the app or repository directory contai
 audit run --target "$TARGET" --ecosystems php --no-input --out ./audit-php
 ```
 
-Open `audit-php/report.html` to review coverage, advisories and abandoned packages.
+Open `audit-php/report.html` to review advisory findings and abandoned packages. The audit covers
+direct and transitive Composer packages in production and development. PHP runtime support,
+components installed outside Composer and source-level reachability are outside this audit.
 [PHP setup](docs/audit/install-tools.md#php-and-composer) ·
 [How PHP audits work](docs/audit/how-it-works.md#php-audits)
 
 ### Dependency Audit sample reports
 
-Explore saved reports for vuln-nextjs, ThreatByte, Capital, and the Python lockfile fixtures.
-The gallery includes HTML reports, JSON findings, and notes on the audited inputs and coverage.
+Compare Dependency Audit and Code Scan on the same revisions of OWASP Juice Shop (Node.js),
+ThreatByte (Python), and VulnerableSymfony (PHP). The gallery includes HTML, JSON, upstream links,
+and coverage notes. Juice Shop illustrates how Audit reports a missing lockfile.
 [Dependency Audit sample reports](docs/samples/dependency-audit/README.md)
 
 ## Modules

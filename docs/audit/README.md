@@ -23,7 +23,10 @@ keyboard to open advisories and paths across the full table width. OSV and NVD e
 within the advisory. Any named affected functions appear above the source panels.
 
 The Recommended upgrade column shows the target for each installed library version and flags
-unresolved advisories. Each scope starts with its highest-severity findings. The default
+unresolved advisories. For example, `4 unresolved` means four advisories lack a verified fixed
+version. Advisory IDs can include CVEs and registry advisories. A patch, minor, or major label
+describes the size of the proposed version change. Each scope starts with its highest-severity
+findings. The default
 `--scope all` includes both scopes. An advisory affecting both counts once in each scope and
 once in the project total. Use `--scope prod` for production only or `--scope dev` for
 development and test only. In a mixed-language repository, `--ecosystems npm,pnpm` marks
@@ -37,6 +40,9 @@ When a run includes enrichment, the raw evidence records it for the network-free
 ./bin/audit ingest --raw ./audit-results/raw --out ./audit-replay
 ./bin/audit report --out ./audit-replay
 ```
+
+To credit an upstream project in exported HTML, add
+`--source-url https://github.com/OWNER/REPO` to `audit report`.
 
 For JSON captured independently, supply the project and its lockfile through `--target` and pass
 the files with `--npm-all`, `--npm-prod`, `--pnpm-all` or `--pnpm-prod`. Prefix a file with
@@ -69,6 +75,11 @@ abandonment. To ingest saved Composer JSON, supply the matching `composer.json` 
 under `--target`. Use `--composer-all [dir=]file` and `--composer-prod [dir=]file`, with
 `--tool-version composer=2.11.3` for captures from the tested release. A production-only ingest
 takes just `--composer-prod` and `--scope prod`.
+
+Composer audits cover public Packagist dependencies with plugins and scripts disabled. PHP runtime
+support, components installed outside Composer, and source reachability are outside this audit.
+Compare PHP, Python and Node.js coverage on the same revisions used for Code Scan.
+[Paired sample reports](../samples/dependency-audit/README.md#apps-with-matching-code-scan-reports)
 
 ## Vulnerability coverage and upgrade guidance
 

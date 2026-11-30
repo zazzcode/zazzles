@@ -207,6 +207,15 @@ func TestReportCommand(t *testing.T) {
 			t.Errorf("changed %s", name)
 		}
 	}
+	const source = "https://github.com/example/public"
+	expect(t, 1, testEnv(), "report", "--out", out, "--source-url", source)
+	if rendered := string(get(t, filepath.Join(out, "report.html"))); !strings.Contains(rendered, `href="`+source+`">Source repository</a>`) {
+		t.Fatal("report omitted its source link")
+	}
+	expect(t, 2, testEnv(), "report", "--out", out, "--source-url", "https://user:secret@example.org/repo")
+	if !bytes.Equal(before["findings.json"], get(t, filepath.Join(out, "findings.json"))) {
+		t.Fatal("report attribution changed the findings")
+	}
 	if _, err := os.Stat(log); !os.IsNotExist(err) {
 		t.Fatal("report executed a tool")
 	}

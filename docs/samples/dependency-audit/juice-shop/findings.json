@@ -1,0 +1,70 @@
+{
+  "schema": "zazzles.audit/v1",
+  "generated_at": "2026-11-30T11:58:49.121676Z",
+  "audit_version": "dev",
+  "target": "OWASP Juice Shop",
+  "target_revision": "f189f521266f42c6bd05884468292000cee852ed",
+  "scope": "all",
+  "layout": "monorepo",
+  "ecosystems": [
+    "npm"
+  ],
+  "projects": [
+    {
+      "dir": ".",
+      "name": "juice-shop",
+      "language": "TypeScript",
+      "ecosystem": "npm",
+      "workspaces": [
+        "."
+      ],
+      "tool": {
+        "name": "npm",
+        "version": ""
+      },
+      "status": "no_lockfile",
+      "reason": "missing package-lock.json; in a trusted checkout run npm install --package-lock-only --ignore-scripts; see docs/audit/install-tools.md",
+      "inputs": [],
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "unknown": 0,
+        "libraries": 0
+      },
+      "libraries": []
+    },
+    {
+      "dir": "frontend",
+      "name": "frontend",
+      "language": "TypeScript",
+      "ecosystem": "npm",
+      "workspaces": [
+        "."
+      ],
+      "tool": {
+        "name": "npm",
+        "version": ""
+      },
+      "status": "no_lockfile",
+      "reason": "missing package-lock.json; in a trusted checkout run npm install --package-lock-only --ignore-scripts; see docs/audit/install-tools.md",
+      "inputs": [],
+      "counts": {
+        "critical": 0,
+        "high": 0,
+        "moderate": 0,
+        "low": 0,
+        "info": 0,
+        "unknown": 0,
+        "libraries": 0
+      },
+      "libraries": []
+    }
+  ],
+  "limits": [
+    "repository discovery skipped 1 build, cache, metadata or output directories"
+  ],
+  "advisory_details": "offline"
+}

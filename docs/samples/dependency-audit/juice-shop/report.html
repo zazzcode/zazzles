@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-7ObeUQewbJwO7K7GkgNF22&#43;xLHrMOtNIbSZgVOhIC70='; base-uri 'none'; form-action 'none'">
+<title>audit · Dependency report</title>
+<style>
+:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,sans-serif}
+main{max-width:1440px;margin:auto;padding:38px 32px 80px}.brand{color:var(--green);font-size:18px;font-weight:800;letter-spacing:.08em}
+h1{font-size:38px;letter-spacing:-.04em;line-height:1.15;margin:12px 0}h2{font-size:22px}h3{font-size:18px}
+p{margin:8px 0}a{color:var(--green)}code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
+.sub,footer{color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:28px 0}
+.stat{border-top:3px solid var(--green);padding:15px 20px;background:var(--paper);border-radius:4px}.stat strong{display:block;font-size:28px}
+.scope{background:white;border:1px solid var(--line);border-radius:8px;padding:16px 22px;margin-top:24px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.dependency-nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0 20px;font-weight:600}
+.dependency-group{margin-top:24px}
+.maintenance-scroll{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.maintenance-table{min-width:61rem;table-layout:fixed;font-size:14px;line-height:1.45}
+.runtime-table{min-width:48rem}
+.maintenance-table th{background:#edf4f1;color:var(--ink);white-space:nowrap}
+.maintenance-table td{padding:10px 12px}
+.maintenance-table :is(th,td){overflow-wrap:normal}
+.maintenance-table tbody tr:nth-child(even){background:#f7faf9}
+.maintenance-table tbody tr:last-child td{border-bottom:0}
+.maintenance-table :is(.package-name,.maintenance-evidence){overflow-wrap:anywhere}
+.maintenance-table .compact-data{white-space:nowrap;font-variant-numeric:tabular-nums}
+.maintenance-table .package-name{font-weight:600}
+.maintenance-note{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.maintenance-disclosure{margin-top:14px}
+.maintenance-disclosure>summary{width:fit-content;color:var(--green);font-weight:650;padding:6px 0}
+.maintenance-flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:650;white-space:normal}
+.maintenance-evidence p{margin:4px 0 0}
+.maintenance-evidence p:first-child{margin-top:0}
+
+.dependency-heading{margin:0;scroll-margin-top:16px;padding:10px 12px;border-left:4px solid var(--green);border-radius:4px;background:#eaf4f0}
+.dependency-group.dev .dependency-heading{border-left-color:#546798;background:#edf0f7}
+.dependency-table{min-width:56rem}
+.dependency-scroll{container-type:inline-size}
+.dependency-table.row-toggle .library-row{cursor:pointer}
+@media(hover:hover){.dependency-table.row-toggle .library-row:hover{background:#f3f8f6}}
+.row-toggle .detail-row:has(>td>.library-details:not([open])){display:none}
+.row-toggle .library-details>summary{display:none}
+.detail-row>td{padding:0;background:#f5f9f8}
+.library-details{position:sticky;left:0;max-width:100cqw;padding:14px 22px 20px}
+.library-details h4{margin:0 0 8px;font-size:16px}
+.library-details ul{padding-inline-start:22px}
+.library-details .advisory-list{margin:0;padding:0;list-style:none}
+.advisory-list>li+li{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.library-details .dependency-paths{margin-top:20px}
+.advisory-title{margin:0 0 6px}
+.advisory-severity{text-transform:capitalize}
+.advisory-range{margin:2px 0}
+.source-evidence{margin:8px 0;padding:5px 10px;border-left:2px solid var(--line)}
+.source-evidence>summary{color:var(--green);font-weight:600}
+.fix-target{display:block;font-weight:600}
+.fix-note{display:block;color:var(--muted);font-size:13px}
+.details-toggle{color:var(--green);font-weight:600}
+.details-toggle::before{content:"▸";display:inline-block;margin-inline-end:.4em}
+.details-toggle[aria-expanded=true]::before{content:"▾"}
+.dependency-table .library-column{width:24%;min-width:13rem}
+.dependency-table .version-column{width:8rem}
+.dependency-table .scope-column{width:5.5rem}
+.dependency-table .severity-column{width:7rem}
+.dependency-table .fix-column{width:17%}
+.dependency-table :is(.version-column,.scope-column,.severity-column){white-space:nowrap;overflow-wrap:normal}
+.dependency-table .version-column{font-variant-numeric:tabular-nums}
+.dependency-kind{display:block;color:var(--muted);font-size:13px}
+summary,button{cursor:pointer}button{border:0;background:none;color:inherit;font:inherit;padding:0;text-align:left}
+button:disabled{cursor:default}summary:focus-visible,button:focus-visible{outline:3px solid #268476;outline-offset:3px}
+footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 16px}.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:30px}}
+</style>
+</head>
+<body><main>
+<header>
+<div class="brand">audit / report</div>
+<h1>Dependency audit</h1>
+<p class="sub"><strong>OWASP Juice Shop</strong> · <a href="https://github.com/juice-shop/juice-shop">Source repository</a> · <code>f189f521266f42c6bd05884468292000cee852ed</code> · <time>2026-11-30T11:58:49.121676Z</time> · Scope: all</p>
+<p class="sub">Audit dev</p>
+<p>Advisory detail was not fetched (offline).</p>
+</header>
+<section class="scope"><h2>Repository overview</h2><p>Layout: monorepo · Ecosystems: npm</p>
+<div class="scroll"><table><thead><tr><th>Directory</th><th>Project</th><th>Language</th><th>Tool</th><th>Status</th><th>Advisories by severity</th><th>Fixes</th></tr></thead>
+<tbody><tr><td><a href="#project-0-npm">.</a></td><td>juice-shop</td><td>TypeScript</td><td>npm </td><td>no_lockfile</td><td>—</td><td>—</td></tr><tr><td><a href="#project-1-npm">frontend</a></td><td>frontend</td><td>TypeScript</td><td>npm </td><td>no_lockfile</td><td>—</td><td>—</td></tr></tbody></table></div></section>
+<section aria-label="Summary">
+<div class="stats"><div class="stat"><strong>0</strong>Production records · 0 advisories</div><div class="stat"><strong>0</strong>Development-only records · 0 advisories</div><div class="stat"><strong>0</strong>Records with a fix</div><div class="stat"><strong>0</strong>Records without a fix</div></div>
+<p>Repository severity totals · 0 critical · 0 high · 0 moderate · 0 low · 0 info · 0 unknown</p>
+</section>
+<section class="scope" id="project-0-npm">
+<h2>juice-shop <small>. · npm</small></h2>
+<p>Members: . · Status: no_lockfile · missing package-lock.json; in a trusted checkout run npm install --package-lock-only --ignore-scripts; see docs/audit/install-tools.md</p>
+</section><section class="scope" id="project-1-npm">
+<h2>frontend <small>frontend · npm</small></h2>
+<p>Members: . · Status: no_lockfile · missing package-lock.json; in a trusted checkout run npm install --package-lock-only --ignore-scripts; see docs/audit/install-tools.md</p>
+</section>
+<section class="scope"><h2>No fix available</h2>
+
+<section class="dependency-group prod" aria-labelledby="no-fix-prod">
+<h3 class="dependency-heading" id="no-fix-prod">Production dependencies</h3>
+<p class="sub">No entries without a fix in this scope.</p>
+</section>
+<section class="dependency-group dev" aria-labelledby="no-fix-dev">
+<h3 class="dependency-heading" id="no-fix-dev">Development and test dependencies</h3>
+<p class="sub">No entries without a fix in this scope.</p>
+</section>
+</section>
+<section class="scope"><h2>Project status</h2><ul><li>. · npm · no_lockfile · missing package-lock.json; in a trusted checkout run npm install --package-lock-only --ignore-scripts; see docs/audit/install-tools.md</li><li>frontend · npm · no_lockfile · missing package-lock.json; in a trusted checkout run npm install --package-lock-only --ignore-scripts; see docs/audit/install-tools.md</li></ul></section>
+<section class="scope"><h2>Scope and limits</h2><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul><li>repository discovery skipped 1 build, cache, metadata or output directories</li></ul><p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p></section>
+<footer>Generated by Zazzles Dependency Audit</footer>
+</main><script>// Stable in-place sorting and accessible sort state adapted from scan/internal/report/report-sort.js.
+(() => {
+  for (const table of document.querySelectorAll('[data-sortable]')) {
+    const rows = Array.from(table.tBodies, (group, index) => {
+      const row = group.querySelector('.library-row');
+      const detail = group.querySelector('.library-details');
+      const toggle = row.querySelector('.details-toggle');
+      const flip = () => {
+        detail.open = !detail.open;
+        toggle.setAttribute('aria-expanded', String(detail.open));
+      };
+      toggle.addEventListener('click', flip);
+      toggle.hidden = false;
+      row.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.target.closest('a, button, input, select, textarea, label')) return;
+        const selection = window.getSelection();
+        if (selection && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(row)) return;
+        flip();
+      });
+      return {group, element: row, index};
+    });
+    table.classList.add('row-toggle');
+    const buttons = Array.from(table.querySelectorAll('[data-sort]'));
+    let column = 'severity';
+    let descending = true;
+    for (const button of buttons) {
+      button.disabled = false;
+      button.addEventListener('click', () => {
+        const next = button.dataset.sort;
+        descending = next === column ? !descending : next === 'severity';
+        column = next;
+        rows.sort((a, b) => {
+          const x = a.element.dataset[column];
+          const y = b.element.dataset[column];
+          const diff = column === 'severity' ? Number(x) - Number(y) : (x < y ? -1 : x > y ? 1 : 0);
+          return diff * (descending ? -1 : 1) || a.index - b.index;
+        });
+        for (const row of rows) table.append(row.group);
+        for (const control of buttons) {
+          const active = control === button;
+          control.closest('th').setAttribute('aria-sort', active ? (descending ? 'descending' : 'ascending') : 'none');
+          control.querySelector('span').textContent = active ? (descending ? ' ↓' : ' ↑') : ' ↕';
+        }
+      });
+    }
+  }
+  for (const table of document.querySelectorAll('[data-maintenance]')) {
+    const button = table.querySelector('[data-release-age]');
+    const body = table.tBodies[0];
+    let descending = false;
+    button.disabled = false;
+    button.addEventListener('click', () => {
+      descending = !descending;
+      const rows = Array.from(body.rows);
+      rows.sort((a, b) => {
+        const x = a.dataset.age;
+        const y = b.dataset.age;
+        if (x === '' || y === '') return Number(x === '') - Number(y === '');
+        return (Number(x) - Number(y)) * (descending ? -1 : 1);
+      });
+      body.append(...rows);
+      button.closest('th').setAttribute('aria-sort', descending ? 'descending' : 'ascending');
+      button.querySelector('span').textContent = descending ? '↓' : '↑';
+    });
+  }
+})();
+</script></body>
+</html>

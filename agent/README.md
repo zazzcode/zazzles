@@ -4,12 +4,12 @@
 
 **Remediation Skills** (`agent/`) are skills, playbooks, guides and agent definitions
 installed into a repository. The user's own coding agent follows them to fix security findings,
-ending in draft pull requests a person reviews. They are not a separate program and run no model
+ending in draft pull requests a person reviews. They are not a separate agent and run no model
 of their own. This module was previously planned as Zazzles Agent, and before that as Fix.
 
 The skills work with findings from any source: [Code Scan](../scan/README.md),
 [Dependency Audit](../audit/README.md) and [Endpoint Probe](../probe/README.md) reports, other
-scanners' SARIF files (SAST, DAST, endpoint probes), or a SAST tool's API. With them installed,
+scanners' SARIF files, or a SAST tool's API. With them installed,
 the coding agent:
 
 - fixes every finding: it upgrades every dependency with a known vulnerability, or replaces it with

@@ -313,7 +313,7 @@ These are maintenance/extension constraints and bounded correctness concerns, no
 SQL refactor regressed. Existing offline checks preserve the measured SQL baseline; they do not
 establish general live accuracy or coverage of every browser vulnerability.
 
-Scan, Inspect, Audit and Fix remain independent product goals. Existing validation and construction
+Scan, Inspect, Audit and remediation (now Remediation Skills) remain independent product goals. Existing validation and construction
 practice can share components without establishing a general quality engine. A team standard requires
 explicit trusted selection and claim-specific evidence. This repository's `.zazz/` development rules
 are not automatic policy for targets. General standards ingestion, downloaded packs, plugins,

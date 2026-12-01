@@ -5,7 +5,7 @@
 **Status:** In work.
 
 Remediation Skills are skills, playbooks, guides and agent definitions you install in your
-repository. They are not a separate program and run no model of their own. Your coding agent
+repository. They are not a separate agent and run no model of their own. Your coding agent
 follows them to fix security findings through pull requests you review. The module was previously
 planned as Zazzles Agent, and before that as Fix.
 

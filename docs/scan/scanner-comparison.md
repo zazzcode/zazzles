@@ -2,7 +2,7 @@
 
 [Documentation](../README.md) · [Detection capabilities](detection-capabilities.md) · [Sample reports](../samples/README.md)
 
-How Zazzles Code Scan compares with two other static scanners on four intentionally vulnerable
+How Code Scan compares with two other static scanners on four intentionally vulnerable
 applications, measured against what is known about each application rather than against result
 counts. Code Scan with OpenAI `gpt-6-luna` and Bearer were run on 2026-11-24, Semgrep CE on
 2026-11-25. Code Scan was run again with Google Gemini `gemini-decision-1` on 2026-11-27 on
@@ -167,8 +167,8 @@ Prototype pollution and argument injection have no keyed case in these four appl
 
 | Scanner | Version | Rules |
 |---|---|---|
-| Zazzles Code Scan, Gemini | `stage` at `81d4731` (through PR #56) for DVWA, vuln-symfony and OopsSec; `docs-cleanup` at `d1099f8` for ThreatByte and at `fdde6a7` (specifications 22 and 23) for Juice Shop | All analyzer families, judged with Google Gemini `gemini-decision-1`, default judge limit |
-| Zazzles Code Scan, gpt-6-luna | Branch `juiceshop-nextjs-hardening-3` at `3318e27` for Juice Shop and `ee777f4` for vuln-nextjs; `d368a68` for DVWA; `8d97b93` for vuln-symfony | All analyzer families, judged with OpenAI `gpt-6-luna` |
+| Code Scan, Gemini | `stage` at `81d4731` (through PR #56) for DVWA, vuln-symfony and OopsSec; `docs-cleanup` at `d1099f8` for ThreatByte and at `fdde6a7` (specifications 22 and 23) for Juice Shop | All analyzer families, judged with Google Gemini `gemini-decision-1`, default judge limit |
+| Code Scan, gpt-6-luna | Branch `juiceshop-nextjs-hardening-3` at `3318e27` for Juice Shop and `ee777f4` for vuln-nextjs; `d368a68` for DVWA; `8d97b93` for vuln-symfony | All analyzer families, judged with OpenAI `gpt-6-luna` |
 | Semgrep CE | 1.183.0, `--oss-only` | 23 packs, 1,379 rules, including `p/default`, `p/security-audit`, `p/nodejsscan` and `p/secrets` ([list](../../.zazz/evaluation/semgrep-results.md#broad-run)) |
 | Bearer CLI | Source build at `a7a8752` | `bearer-rules` at `82c335f`, default rules off |
 

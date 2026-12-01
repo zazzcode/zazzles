@@ -6,7 +6,8 @@ Dependency Audit finds known vulnerabilities in npm, pnpm, Python, and Composer-
 to see projects, dependency scopes, affected versions, advisory evidence, and available fix targets.
 
 See [Dependency Audit sample reports](../samples/dependency-audit/README.md) for rendered HTML and
-saved findings from vuln-nextjs, ThreatByte, Capital, and the Python lockfile fixtures.
+saved findings from OWASP Juice Shop, ThreatByte and VulnerableSymfony, each paired with its Code
+Scan report, plus vuln-nextjs, Capital and the Python lockfile fixtures.
 
 ## First steps
 

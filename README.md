@@ -322,7 +322,7 @@ coverage. [Dependency Audit sample reports](docs/samples/dependency-audit/README
 ## Remediation Skills
 
 **In work.** Remediation Skills are skills, playbooks, guides and agent definitions you
-install in your repository. They are not a separate program and run no model of their own. Your
+install in your repository. They are not a separate agent and run no model of their own. Your
 coding agent follows them to fix security findings from any source: Code Scan, Dependency Audit
 and Endpoint Probe reports, other scanners' SARIF files, or a SAST tool's API.
 

@@ -68,9 +68,9 @@ Every worktree of this repository has its own `.env` and needs its own `direnv a
 
 ### Configure the judge and scan
 
-Set the key and model for one provider in your local environment, then run with the matching
-`--judge` flag. For OpenAI Decisions, use `OPENAI_API_KEY` and
-`JUDGE_DECISION_MODEL=gpt-6-luna`.
+Set the key and model for one provider in your local environment, as the
+[decision-model guide](decision-models.md#credentials-and-local-environment) describes, then run
+with the matching `--judge` flag:
 
 ```bash
 ./bin/scan --analyze --judge openai /path/to/app

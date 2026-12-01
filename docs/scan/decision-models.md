@@ -1,21 +1,13 @@
-# Required decision-model assessment
+<a id="required-decision-model-assessment"></a>
+
+# Decision models
 
 [Documentation index](../README.md) · [Getting started](getting-started.md) · [Interpret results](interpreting-results.md)
 
-## Core security judgment
-
-Decision-model assessment is required and core to Zazzles' security-assessment workflow. The scanner
-builds source-backed traces and records guards for the judge. Evaluating whether the controls
-enforce the required protection helps reduce false positives and preserve inconclusive cases
-for review. OpenAI Luna Decisions and Google Gemini Decisions are the main providers.
-The Jev adapter is verified with local stubs. A blocker closes only when the model answers a
-specific scanner question and the cited evidence verifies against the request.
-[Model-resolved facts](#model-resolved-facts)
-
-Inventory, evidence extraction, deterministic practice checks, saved-report rendering and local tests
-can run without an API key. Those are useful inspection/development modes; they do not complete the
-model-assessed security workflow. Assessment completion remains separate from independent review
-and runtime confirmation.
+Code Scan sends source evidence and closed questions to a decision model, which answers each one by
+choosing from a fixed list. This page explains what a decision model does, how to choose a provider
+and set credentials, how to control requests and spending, and how to read the answers. Request
+size, provenance and other internals are in the [Reference](#reference) section at the end.
 
 ## What a decision model does
 
@@ -167,7 +159,24 @@ For quota/rate failures, inspect that provider's account limits. For an exit-1 J
 assessment reason rather than treating it as an empty or protected scan. Saved HTML/SARIF exports
 need neither credentials nor another model call.
 
-## Model-bound source and request size
+## Core security judgment
+
+Decision-model assessment is required and core to Zazzles' security-assessment workflow. The scanner
+builds source-backed traces and records guards for the judge. Evaluating whether the controls
+enforce the required protection helps reduce false positives and preserve inconclusive cases
+for review. OpenAI Luna Decisions and Google Gemini Decisions are the main providers.
+The Jev adapter is verified with local stubs. A blocker closes only when the model answers a
+specific scanner question and the cited evidence verifies against the request.
+[Model-resolved facts](#model-resolved-facts)
+
+Inventory, evidence extraction, deterministic practice checks, saved-report rendering and local tests
+can run without an API key. Those are useful inspection/development modes; they do not complete the
+model-assessed security workflow. Assessment completion remains separate from independent review
+and runtime confirmation.
+
+## Reference
+
+### Model-bound source and request size
 
 The model receives source-backed trace, operand, guard and invocation evidence, not application
 README files or exercise answer keys. Parsed code comments and Python docstrings are masked at their
@@ -182,7 +191,7 @@ compaction; it does not remove blockers or make missing coverage complete. A req
 exceeds the bound remains unassessed. Changed projection/envelope inputs invalidate exact replay;
 raw historical responses remain intact.
 
-## Component provenance
+### Component provenance
 
 Registered families compose scanner-owned interpretation material selected by the static analyzer
 from verified source facts. Fresh schema-4 JSON reports identify the selected pack/components,
@@ -202,8 +211,7 @@ Changed requests need fresh assessment; exporting an older report preserves its 
 and does not assign it new component identities. See the
 [technical approach](../technical-approach.md#analysis-knowledge-and-components).
 
-
-## Model-resolved facts
+### Model-resolved facts
 
 Path, SQL, command and XSS requests can carry `resolve_*` questions about one point the scanner
 could not resolve: whether a value passes through an unresolved span, whether a listed stored
@@ -225,7 +233,7 @@ chain before the answer counts.
 Resolution answers are optional in the provider response: a missing or off-list answer is no
 resolution and leaves the record as the family answers alone determine.
 
-## Outbound observations
+### Outbound observations
 
 Outbound observations have no implemented security assessment. Assessing one returns `not_run` with
 an explicit reason, no question version or request digest and zero model HTTP calls. Preview returns
@@ -238,7 +246,7 @@ that unimplemented assessment explicitly; excluded records remain Review without
 generic answers, versions and statuses remain intact on export; they are not rewritten or replayed
 onto new evidence. Full SSRF, exfiltration and browser-security assessment require separate contracts.
 
-## Request granularity
+### Request granularity
 
 The scanner sends one request per distinct equivalent candidate context, with that analyzer's
 applicable questions sharing its evidence slice. Primary security sinks (SQL, NoSQL, command, path,

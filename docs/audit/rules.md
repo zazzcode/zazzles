@@ -2,11 +2,62 @@
 
 [Dependency Audit documentation](README.md) · [Data formats](findings-schema.md)
 
+## Rules at a glance
+
+| Rule | In short |
+|---|---|
+| [Where findings come from](#where-findings-come-from) | Audit uses installed npm, pnpm, Python and Composer tools; Yarn and Bun are planned. |
+| [Repository layout](#repository-layout) | Discovery lists projects by directory and ecosystem, including unsupported and excluded ones, and classifies the layout. |
+| [Projects and workspaces](#projects-and-workspaces) | Each lockfile owns one project and its workspace members; competing Node lockfiles or ambiguous membership fail the project. |
+| [Projects and lockfiles](#projects-and-lockfiles) | A project missing an auditable input appears as `no_lockfile`; Node lockfile generation needs explicit approval. |
+| [Production and development](#production-and-development) | The `all` and `dev` scopes compare an all-dependencies pass against a production pass on the same lockfile. |
+| [One record per version](#one-record-per-version) | Audit shows one record per installed version, with advisories attached by affected range. |
+| [Dependency paths](#dependency-paths) | npm paths come from a breadth-first lockfile walk; missing entries use a fallback path. |
+| [Counting advisories](#counting-advisories) | Counts deduplicate an advisory across installed versions; package-version records are counted separately. |
+| [Fix target and change size](#fix-target-and-change-size) | Audit reports a fix target only when the tool supplies an exact one, and compares parent fixes to installed versions. |
+| [Severity](#severity) | Severity is the tool's label; npm supplies CVSS and CWE, and pnpm supplies CWE when present. |
+| [Timeouts and cancellation](#timeouts-and-cancellation) | Each command has a positive `--timeout` (default five minutes); a timed-out project fails and the audit continues. |
+| [Failures and exit codes](#failures-and-exit-codes) | Exit 3 is incomplete coverage or error, 2 invalid arguments, 1 a threshold advisory, 0 complete and clean. |
+| [Tool versions](#tool-versions) | Preflight checks tool versions and required audit flags before running. |
+| [Pinned package manager](#pinned-package-manager) | Audit uses trusted PATH executables and the local Corepack pin, with downloads disabled. |
+| [What audit never does](#what-audit-never-does) | Audit's only target write is the approved Node lockfile command; tool output is treated as data. |
+| [Run folders](#run-folders) | Audit stores findings, HTML, Markdown, a manifest and raw evidence in an explicit output directory. |
+| [Limits](#limits) | The report lists run limits; the dependency audit does not assess source-code reachability. |
+| [Dependency maintenance](#dependency-maintenance) | Vulnerability auditing checks resolved direct and transitive versions; `--package-freshness` adds maintenance rows. |
+| [Advisory enrichment](#advisory-enrichment) | How audit adds public advisory sources to findings; topics below. |
+| [Four public advisory sources](#four-public-advisory-sources) | OSV resolves advisory IDs and aliases; NVD, KEV and EPSS use the CVEs, and only identifiers leave audit. |
+| [Source provenance](#source-provenance) | Each source's severity, vector and references appear with provenance; the ordering score comes from one source. |
+| [CVSS ordering and the CI gate](#cvss-ordering-and-the-ci-gate) | NVD CVSS 3.1, then 4.0, then OSV or tool score, then severity label orders findings. |
+| [Known exploitation and EPSS](#known-exploitation-and-epss) | Shows KEV dates, ransomware use and required action, plus the EPSS 30-day probability and percentile. |
+| [Missing advisory evidence](#missing-advisory-evidence) | Records fetched, inapplicable, skipped, missing or failed answers per source; failures appear in limits. |
+| [Mechanisms, functions, and NVD links](#mechanisms-functions-and-nvd-links) | Shows the source description, named mechanisms and symbols, and one NVD link per known CVE. |
+| [Exact fixed releases](#exact-fixed-releases) | Fills an unresolved fix from an exact OSV or NVD fixed release and recomputes the library target. |
+| [Offline and cached results](#offline-and-cached-results) | Reuses responses under 24 hours old; `--offline` skips advisory requests. |
+| [NVD access and retries](#nvd-access-and-retries) | Paces NVD to five requests per 30 seconds without a key, 50 with one, and retries only transient failures. |
+| [Python](#python) | How audit handles Python projects; topics below. |
+| [Pinned requirements](#pinned-requirements) | Accepts exact `==` pins and passes a flattened snapshot of exact pins and markers to pip-audit. |
+| [Listed packages](#listed-packages) | pip-audit checks the packages listed in the requirements snapshot; flattened inputs leave directness unknown. |
+| [Requirements scope](#requirements-scope) | File names and directories with `dev`, `test`, `lint`, `docs` or `ci` mark development inputs. |
+| [Lockfile precedence](#lockfile-precedence) | Audit runs OSV-Scanner on each supported Python lockfile and skips requirements files beside one. |
+| [Lockfile scope](#lockfile-scope) | Packages only in `Pipfile.lock` `develop` are development; TOML lockfiles report all packages as production. |
+| [Projects without an auditable input](#projects-without-an-auditable-input) | Python project metadata alone yields `no_lockfile` and a printed command for the detected tool. |
+| [Advisory lookups](#advisory-lookups) | pip-audit queries the PyPI advisory service; OSV-Scanner queries OSV one lockfile at a time. |
+| [Python severity](#python-severity) | Audit records the tool-supplied severity and uses `unknown` when none is available. |
+| [Python upgrade targets](#python-upgrade-targets) | Orders versions by PEP 440 and checks the combined candidate against known affected intervals. |
+| [PHP](#php) | How audit handles PHP projects; topics below. |
+| [Locked audits](#locked-audits) | Audits resolved `composer.lock` versions from a private snapshot, with Composer scripts and plugins disabled. |
+| [Production and development scope](#production-and-development-scope) | Labels `packages` as production and `packages-dev` as development, cross-checking both passes. |
+| [Vulnerability scope and upgrades](#vulnerability-scope-and-upgrades) | Reports advisories for direct and transitive Composer packages by project directory and scope. |
+| [Abandoned packages](#abandoned-packages) | Shows publisher abandonment status and replacement separately from advisory counts and the CI gate. |
+| [Composer severity](#composer-severity) | Keeps the Composer-supplied severity or uses `unknown`. |
+| [Composer fix targets](#composer-fix-targets) | Records each Composer advisory as unresolved unless a precise OSV fixed event supplies a target. |
+
 ## Where findings come from
 
 ### What audit does
 
-Audit uses installed tools for npm, pnpm, and Python coverage. PHP, Yarn, and Bun are planned.
+Audit uses installed tools for npm, pnpm, Python, and Composer-based PHP coverage. Yarn and Bun
+are planned.
 
 | Ecosystem | Detection tool | Advisory source | Role of OSV-Scanner | OSV API role |
 |---|---|---|---|---|
@@ -396,8 +447,9 @@ Package dates and version comparisons use the source registry's metadata and eco
 
 A yanked PyPI file is evidence about the affected release. The package's support status needs
 separate evidence. An old locked version can coexist with recent upstream releases.
-Package freshness currently covers npm and pnpm. PyPI maintenance and Composer package
-abandonment will use the same labels where they have equivalent evidence.
+Package freshness currently covers npm and pnpm. Composer package abandonment uses these labels
+today ([abandoned packages](#abandoned-packages)); PyPI maintenance will use them where it has
+equivalent evidence.
 
 ## Advisory enrichment
 

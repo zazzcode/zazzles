@@ -147,7 +147,8 @@ Dependency findings are reported independently of route reachability. Later, imp
 symbols and source call paths may be correlated with a vulnerable API when advisory and library
 facts support that mapping, using reachable, not proven reachable, and unknown states with their
 evidence. Unknown or apparently unused code MUST NOT dismiss a known vulnerable installed
-dependency. A model may help interpret or prioritize, but advisory data and resolved versions
+dependency, and Remediation Skills upgrade every vulnerable dependency whatever its reachability
+(owner, 2026-12-01). A model may help interpret or prioritize, but advisory data and resolved versions
 establish the match; a model's opinion MUST NOT override an advisory or claim a version is fixed.
 
 `audit` retains functions explicitly named by OSV or NVD with package applicability and source

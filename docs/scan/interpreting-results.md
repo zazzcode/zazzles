@@ -1,6 +1,18 @@
-# Interpreting zazzles results
+<a id="interpreting-zazzles-results"></a>
+
+# Interpreting Code Scan results
 
 [Documentation index](../README.md) · [Philosophy](../philosophy.md) · [Categories](glossary.md)
+
+## Read one result
+
+Start with the outcome: Confirmed vulnerability, poor practice, Review or Protected
+([Findings, Review, and Protected](#findings-review-and-protected),
+[status colors](#status-colors)). Then read the input, the path it takes, the operation it reaches
+and the controls found on that path ([locations and evidence](#locations-and-evidence)). A record
+marked [Model-resolved](#model-resolved-records) rests on a model answer verified against the
+request, so read its cited spans. Finish with the [remediation workflow](#remediation-workflow) to
+decide what to do next. [Counts and categories](#counts-and-categories) explains the totals.
 
 ## Findings, Review, and Protected
 
@@ -42,64 +54,6 @@ A user-confirmed example is an acceptance target for improving analysis, not an 
 An advisory model answer alone is also insufficient to promote a record. Labels remain visible so
 color is never the only way to understand status.
 
-## Model-resolved records
-
-Some records reach their status through a **model-resolved** fact: the scanner could not establish
-a flow, a stored origin or a witness itself, asked the decision model a specific question, and
-verified the evidence chain the model cited against the request. Such a finding has the same
-status as a scanner-proven one and carries a **Model-resolved** badge (JSON `model_resolved`, SARIF
-`scan.modelResolved`) naming the provider, model, question version, cited evidence IDs and spans,
-and the blockers it resolved. Every answer, verified or rejected, stays in
-`assessment.resolutions`.
-
-Treat the mark as a review pointer: read the cited spans before remediating. A model-resolved fact
-does not make a record Protected unless the scanner holds the coverage fact itself.
-
-## Current presentation statuses
-
-| JSON status | Display | Placement |
-|---|---|---|
-| `confirmed_vulnerability` | Confirmed vulnerability · static analysis | Findings; requires injection-specific judgment and claim evidence |
-| `poor_practice` | Poor practice · remediate | Findings; current rules recognize string-built SQL and executable NoSQL `$where` construction when at least one built-in value has an external origin |
-| `needs_review` | Analysis needs review | Review; e.g. unmodeled document types, unclear validators, unknown APIs |
-| `needs_evidence` | Inconclusive | Review unless a separate deterministic poor-practice conclusion already holds |
-| `supported_potential` | Potential vulnerability · review | Review; preserve the model's answer without presenting it as an established vulnerability |
-| `protected_for_claim` | Protection supported for this claim | Protected, scoped to the named claim |
-| `not_applicable` | Not applicable to this claim | Review/reference record; not a general safety pass |
-
-The renderer preserves the evidence-gated scanner judgment; an advisory practice answer alone
-does not establish a vulnerability. See the [analysis rules](analysis/database-injection.md).
-Its deterministic poor-practice findings remain actionable if assessment was omitted, failed, or
-cannot decide exploitability. A model-supported protected injection claim also does not automatically
-remove a separately established string-construction practice finding: the two address different
-properties. Raw model answers and statuses stay in the evidence record.
-
-## Counts and categories
-
-Categories identify related risk families and may overlap. One query-construction record can carry
-SQL Injection and Input Validation labels without proving two independent defects. A category name
-is not a vulnerability verdict. Select a pill for a definition and its coverage.
-
-JSON keeps one presentation record per raw use. HTML, text and SARIF show one row per **sink
-group**: records of one kind at one sink span with one presented status. The first record in report
-order represents the group; it lists the others in `grouped_use_ids`, they carry `grouped_into`, and
-its summary names the record count, the entry count and the origins across them. Records with
-different statuses never share a row, so a finding is never hidden behind a Review row. A grouped
-SARIF result carries `partialFingerprints.zazzlesSinkGroup/v1` (kind and sink span), the other
-entries as related locations, and `properties.scan.groupedUseIds`. Findings/Review/Protected count
-the shown rows; category counts count associated records and must not be added together.
-One record may contain multiple field or protection concerns. Distinct claim-level counting is a
-planned improvement: independent established problems should ultimately count separately, with
-shared operation/evidence links. Shared helper records can also repeat for multiple routes.
-
-Each record carries `assessment_state`: `not_run` (unjudged), `completed` or `failed`. An unjudged
-Poor practice or Review is an offline scanner result, not a model judgment; HTML shows a "Not judged"
-badge and SARIF an `assessmentState` property. Review records list `blocking_evidence` entries
-(`kind`, `detail`, `source` = `policy` for judged verdict gates or `scanner` for candidate gaps and
-missing required evidence). Independent claims of different families on one operation, such as an
-open redirect and a DOM XSS on the same navigation, stay separate and list each other in
-`linked_use_ids`. SARIF carries both lists under `properties.scan`.
-
 ## Locations and evidence
 
 **Declaration location** points to the entry registration or schema declaration. **Finding location** inside the expanded row
@@ -136,15 +90,44 @@ Report examples are illustrative, not applied or verified patches. JSON includes
 Human records reference `use_id`, `entry_id` and `invocation_context_id`; raw assessments preserve provider/model, answers,
 completion status, blockers, and scope. HTML and SARIF are offline views of that evidence.
 
-## Request size and omitted evidence
+## Counts and categories
 
-A decision request is limited to 65,536 bytes. A request under the limit is sent unchanged. Over the
-limit the scanner first uses its lossless compact form, then leaves out whole context evidence items
-(text already inside another item first, then context in other files, then same-file context furthest
-from the operation). Dependency, control and required evidence is never left out. The request states
-the omissions in an `evidence_omitted_for_size` gap as counts by kind and one line range per file,
-and the record lists each one in `assessment.evidence_omissions`. If the required evidence alone is
-too large, no request is sent and the record stays **Inconclusive** with a reason starting `evidence_too_large:` and the bytes by section.
+Categories identify related risk families and may overlap. One query-construction record can carry
+SQL Injection and Input Validation labels without proving two independent defects. A category name
+is not a vulnerability verdict. Select a pill for a definition and its coverage.
+
+JSON keeps one presentation record per raw use. HTML, text and SARIF show one row per **sink
+group**: records of one kind at one sink span with one presented status. The first record in report
+order represents the group; it lists the others in `grouped_use_ids`, they carry `grouped_into`, and
+its summary names the record count, the entry count and the origins across them. Records with
+different statuses never share a row, so a finding is never hidden behind a Review row. A grouped
+SARIF result carries `partialFingerprints.zazzlesSinkGroup/v1` (kind and sink span), the other
+entries as related locations, and `properties.scan.groupedUseIds`. Findings/Review/Protected count
+the shown rows; category counts count associated records and must not be added together.
+One record may contain multiple field or protection concerns. Distinct claim-level counting is a
+planned improvement: independent established problems should ultimately count separately, with
+shared operation/evidence links. Shared helper records can also repeat for multiple routes.
+
+Each record carries `assessment_state`: `not_run` (unjudged), `completed` or `failed`. An unjudged
+Poor practice or Review is an offline scanner result, not a model judgment; HTML shows a "Not judged"
+badge and SARIF an `assessmentState` property. Review records list `blocking_evidence` entries
+(`kind`, `detail`, `source` = `policy` for judged verdict gates or `scanner` for candidate gaps and
+missing required evidence). Independent claims of different families on one operation, such as an
+open redirect and a DOM XSS on the same navigation, stay separate and list each other in
+`linked_use_ids`. SARIF carries both lists under `properties.scan`.
+
+## Model-resolved records
+
+Some records reach their status through a **model-resolved** fact: the scanner could not establish
+a flow, a stored origin or a witness itself, asked the decision model a specific question, and
+verified the evidence chain the model cited against the request. Such a finding has the same
+status as a scanner-proven one and carries a **Model-resolved** badge (JSON `model_resolved`, SARIF
+`scan.modelResolved`) naming the provider, model, question version, cited evidence IDs and spans,
+and the blockers it resolved. Every answer, verified or rejected, stays in
+`assessment.resolutions`.
+
+Treat the mark as a review pointer: read the cited spans before remediating. A model-resolved fact
+does not make a record Protected unless the scanner holds the coverage fact itself.
 
 ## Outbound observations and SSRF
 
@@ -154,7 +137,38 @@ from several entries are shown once (the sink grouping above; outbound observati
 site and keep their own summary); request-derived destinations stay separate. SSRF claims report destination control, restriction and
 coverage separately; see [SSRF analysis](analysis/ssrf.md).
 
-## Completion and compatibility
+## Reference
+
+### Current presentation statuses
+
+| JSON status | Display | Placement |
+|---|---|---|
+| `confirmed_vulnerability` | Confirmed vulnerability · static analysis | Findings; requires injection-specific judgment and claim evidence |
+| `poor_practice` | Poor practice · remediate | Findings; current rules recognize string-built SQL and executable NoSQL `$where` construction when at least one built-in value has an external origin |
+| `needs_review` | Analysis needs review | Review; e.g. unmodeled document types, unclear validators, unknown APIs |
+| `needs_evidence` | Inconclusive | Review unless a separate deterministic poor-practice conclusion already holds |
+| `supported_potential` | Potential vulnerability · review | Review; preserve the model's answer without presenting it as an established vulnerability |
+| `protected_for_claim` | Protection supported for this claim | Protected, scoped to the named claim |
+| `not_applicable` | Not applicable to this claim | Review/reference record; not a general safety pass |
+
+The renderer preserves the evidence-gated scanner judgment; an advisory practice answer alone
+does not establish a vulnerability. See the [analysis rules](analysis/database-injection.md).
+Its deterministic poor-practice findings remain actionable if assessment was omitted, failed, or
+cannot decide exploitability. A model-supported protected injection claim also does not automatically
+remove a separately established string-construction practice finding: the two address different
+properties. Raw model answers and statuses stay in the evidence record.
+
+### Request size and omitted evidence
+
+A decision request is limited to 65,536 bytes. A request under the limit is sent unchanged. Over the
+limit the scanner first uses its lossless compact form, then leaves out whole context evidence items
+(text already inside another item first, then context in other files, then same-file context furthest
+from the operation). Dependency, control and required evidence is never left out. The request states
+the omissions in an `evidence_omitted_for_size` gap as counts by kind and one line range per file,
+and the record lists each one in `assessment.evidence_omissions`. If the required evidence alone is
+too large, no request is sent and the record stays **Inconclusive** with a reason starting `evidence_too_large:` and the bytes by section.
+
+### Completion and compatibility
 
 `not_run`, `failed`, and `completed` describe semantic-assessment execution, independently of whether
 static analysis establishes poor practice. Exit 0 means the scan ran to the end; incomplete assessments
@@ -168,7 +182,7 @@ regenerating HTML/SARIF rebuilds the current interpretation from raw uses. Legac
 is not a new verdict. Saved source evidence and model assessments are preserved; previously generated
 views remain snapshots until regenerated. Independent review and runtime confirmation are separate.
 
-## Entry identities and coverage
+### Entry identities and coverage
 
 HTML, text, JSON findings and SARIF share the same contextual statuses. HTML groups by
 entry ID: HTTP method/path, GraphQL schema coordinate, gRPC service/method, or browser
@@ -192,7 +206,7 @@ metadata. Entry/scan gaps without uses appear in invocation metadata/notificatio
 fabricated security results. Saved report exports preserve raw historical answers and do
 not rerun analysis or transfer those answers onto changed requests.
 
-## Evidence wire versions and historical judgments
+### Evidence wire versions and historical judgments
 
 Current model requests use evidence wire version 8. Compact evidence rows retain file
 and line ranges, put source text last and omit trailing empty columns; context facts

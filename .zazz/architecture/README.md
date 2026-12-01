@@ -40,8 +40,9 @@ Language/framework adapters supply facts to analyzers; they are not vulnerabilit
 The **XSS Analyzer** includes reflected, stored and client-side/DOM/framework capabilities. **Stored
 XSS Analyzer** may name that subcapability in focused discussion; use **XSS Analyzer — Stored XSS**
 in inventories so it is not counted as a separate engine. API-to-browser linkage is shared XSS
-coverage, not another analyzer. Outbound observations support a future **SSRF Analyzer**; observation
-pack selection alone does not implement that analyzer's security assessment.
+coverage, not another analyzer. Outbound observations feed the **SSRF Analyzer**, which assesses supported
+outbound clients ([SSRF rules](../../docs/scan/analysis/ssrf.md)); observation pack selection alone
+does not make an SSRF claim.
 
 These documentation names do not rename packages, catalog IDs, candidate kinds, protocols, CLI
 flags or finding-type labels. A report's **SQL Injection** type describes the concern being assessed;
@@ -102,7 +103,7 @@ judgment to the decision model under the same evidence gates.
   and [SQL statement text records](query-judgment.md#sql-statement-text-records).
 - [Reporting and SARIF](reporting-and-sarif.md): report records and implemented bounded SARIF export.
 - [Standalone HTML](html-reporting.md): human-facing report and disclosure rows.
-- [SCA follow-on](sca-design.md): planned dependency auditing.
+- [Dependency Audit design](sca-design.md): the `audit` command for npm, pnpm, Python and Composer.
 - [Application-security analyzers](application-security-analyzers.md): operation-centered families
   (information exposure, mass assignment), the security-field census and key origin.
 - [Analyzers and analysis packs](analysis-packs.md): SQL/NoSQL/validation/XSS and outbound-observation ownership, selection, bounds,
@@ -112,25 +113,27 @@ judgment to the decision model under the same evidence gates.
 
 The [project goals](../project.md#four-product-capabilities) and
 [module boundaries](../project/implementation-plan.md#product-goals-and-capability-boundaries)
-organize Zazzles into four top-level modules under one Go module: **Scan** (`scan/`), **Dependency
-Audit** (`audit/`), **Remediation Skills** (`agent/`) and **Probe** (`probe/`). The architecture below
+organize Zazzles into four top-level modules under one Go module: **Code Scan** (`scan/`),
+**Dependency Audit** (`audit/`), **Remediation Skills** (`agent/`) and **Endpoint Probe** (`probe/`). The architecture below
 describes the current bounded Scan engine. Scan analyzes source for vulnerabilities, evidence gaps,
-and code smells or poor coding practices that can impact security or performance. Audit covers npm, pnpm, Python and Composer dependencies. Remediation Skills and Probe have landing directories. User guides
+and code smells or poor coding practices that can impact security or performance. Audit covers npm, pnpm, Python and Composer dependencies. Remediation Skills and Endpoint Probe are in work and have landing directories. User guides
 live under `docs/audit/`, `docs/agent/` and `docs/probe/`.
 
-Scan, Audit and Probe produce findings; Agent consumes them. Audit is a separate pure-Go program
+Code Scan, Dependency Audit and Endpoint Probe produce findings. Remediation Skills work with
+findings from any source: those modules, other scanners' SARIF files or a SAST tool's API. Audit is a separate pure-Go program
 (`audit/cmd/audit`, built with `CGO_ENABLED=0`) that runs the target's own package-manager audit and
 writes a versioned findings file (`zazzles.audit/v1`) and an HTML report; it imports nothing from
 `scan/` ([SCA design](sca-design.md), [specifications](../specifications/audit/README.md)).
-Agent is mostly Markdown installed into a target repository, plus a small pure-Go installer, and
-reads the producers' JSON files rather than their code. Each module's findings JSON is its contract
-with Agent.
+Remediation Skills are mostly Markdown (skills, playbooks, guides and agent definitions) installed
+into a target repository, plus a small pure-Go installer. The user's coding agent follows them; they
+are not a separate agent and run no model of their own. They read the producers' JSON files rather
+than their code, so each module's findings JSON is its contract with Remediation Skills.
 
 Scan and future Inspect can share static models, source evidence, semantic judgment and completeness
 policy while retaining claim-specific requirements. Audit retains independent dependency/advisory
-provenance. Fix will consume supported issues from all assessment domains and verify repairs.
+provenance. Remediation Skills fix every finding from all assessment domains and verify the repairs.
 The intended capabilities run independently in any order, with their own inputs and verification.
-An agent loop is an optional composition, and Fix may start from an existing report or a supplied
+An agent loop is an optional composition, and Remediation Skills may start from an existing report or a supplied
 issue without fresh runs of every assessment. Future quality presentation and domain-specific policy
 require their own contracts. Review remains
 an unresolved-evidence outcome, not the quality capability.

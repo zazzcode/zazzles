@@ -4,7 +4,7 @@ last_updated_at: 2026-05-25
 
 # Docs hygiene
 
-This standard governs how standards documents and agent guides under `docs/standards/` and elsewhere in the repository
+This standard governs how standards documents and agent guides under `.zazz/standards/` and elsewhere in the repository
 are written. It covers voice, example structure, how to reference external systems (MCP servers, database tables),
 cross-document linking, cleanup discipline, and what these documents must not contain. The audience is anyone authoring
 or modifying a markdown document that an agent or human reviewer will consume as a prescriptive reference.
@@ -23,7 +23,7 @@ machine-specific paths to understand the rule.
 
 ### How agents consume these docs
 
-An implementation or review agent loads `docs/standards/index.yaml`, scans each `applies_to` entry against the files
+An implementation or review agent loads `.zazz/standards/index.yaml`, scans each `applies_to` entry against the files
 and activities in scope for its current task, and then reads only the standards documents that match. Each document is
 self-contained — there is no implicit cross-document include order, no shared prelude, and no hidden severity gradient.
 The agent reads the prose, follows the Desired examples, rejects code that resembles the Not-desired examples, and
@@ -43,15 +43,14 @@ to the originating PR thread to see the full reasoning if they need it. They do 
 every review.
 
 The Desired / Not-desired pairs serve as anchor patterns the reviewer can point to in a new PR comment: "this matches
-the Not-desired example in [docs-hygiene.md §Voice](...) — please adopt the Desired form."
+the Not-desired example in [docs-hygiene.md §Voice](#voice) — please adopt the Desired form."
 
 ## Voice
 
 Standards documents and agent guides use RFC-2119 keywords in uppercase for every prescriptive directive: `MUST`,
 `MUST NOT`, `SHOULD`, `SHOULD NOT`, `ONLY USE`. Weak forms (`We will`, `We try to`, `Usually`, `Generally`) do not
 appear in requirements. Agents follow uppercase MUST / MUST NOT lines more reliably than hedged "we will" prose
-(review precedent at
-`docs/standards/database-guide.md`).
+(review precedent).
 
 The voice is active and direct. "Use X" rather than "Should probably use X." "Do not use Y" rather than "Try not to use
 Y." If an exception exists, name it concretely instead of softening the rule.
@@ -88,8 +87,7 @@ to use `CREATE UNIQUE INDEX`.
 
 Every prescriptive directive includes both a Desired ✅ example showing the canonical form and a Not-desired ❌ example
 showing the rejected form. A directive without paired examples is incomplete — the abstract rule alone gives the agent
-nothing to pattern-match against (review precedent
-at `docs/standards/database-guide.md`).
+nothing to pattern-match against (review precedent).
 
 Not-desired examples must be real. Lift them from a review comment when it is public, from pre-fix code in repo
 history, or from current code that the rule explicitly rejects. Cite the repo-relative source or public URL as a trailing comment
@@ -180,7 +178,7 @@ When an agent guide directs the agent to consult a database table for context, i
 that names exact columns. Where the same lookup commonly resolves to a small set of values (e.g., specific error codes
 mapped to specific situations), name those values inline. A prose direction like "look up the error in the Error table"
 forces the agent to guess column names and query shape, and increases the chance the agent picks a less-appropriate
-value that happens to match a substring ([database-sproc-errors.md](./database-sproc-errors.md)).
+value that happens to match a substring (review precedent).
 
 ### Desired ✅
 
@@ -221,14 +219,14 @@ guide, a feature doc, an architecture doc, a README — all cross-link with norm
 ### Desired ✅
 
 ```markdown
-See [docs/standards/database-guide.md](../standards/database-guide.md)
+See [pr-process.md](./pr-process.md)
 for the canonical patterns.
 ```
 
 ### Not desired ❌
 
 ```markdown
-@include docs/standards/database-guide.md
+@include .zazz/standards/pr-process.md
 <!-- silent no-op outside CLAUDE.md; readers (and agents) never see
      the referenced content -->
 ```
@@ -269,8 +267,7 @@ Numbered test-case lists (`1. Test X`, `2. Test Y`, `3. Test Z`) do not appear i
 prose sections, descriptive headings, or unnumbered bullet points instead. Inserting a new scenario in the middle of a
 numbered list forces renumbering every subsequent entry, which discourages additions and causes merge conflicts when
 multiple contributors add scenarios at the same time
-(review precedent; applied in
-`docs/standards/database-testing-guide.md`).
+(review precedent).
 
 ### Desired ✅
 
@@ -306,11 +303,11 @@ inline comments, or Postman request descriptions. Specifically: `SPEC`, `INVARIA
 Once a PR merges, future readers — and tools like `git blame` — cannot resolve these identifiers; they become orphaned
 strings that hurt comprehension (review precedent).
 
-The same rule applies to this docs-hygiene standard itself, and to every other document under `docs/standards/`.
+The same rule applies to this docs-hygiene standard itself, and to every other document under `.zazz/standards/`.
 Standards documents are committed and long-lived; they do not reference identifiers that exist only in transient
 execution docs.
 
-Architecture and feature docs under `docs/architecture/*.md` and `docs/features/*.md` may retain these identifiers
+Architecture and feature docs under `.zazz/architecture/*.md` and `.zazz/specifications/*.md` may retain these identifiers
 because they serve narrative spec-driven development and were not flagged in review. Locally ignored files under the
 repo-declared ephemeral surface may reference the identifiers freely — they are not part of the committed repository.
 
@@ -333,7 +330,7 @@ def _validate_params(report_name, params):
 
 (Source: review precedent.)
 
-Concrete patterns the rule excludes from committed paths outside `docs/architecture/` and `docs/features/`:
+Concrete patterns the rule excludes from committed paths outside `.zazz/architecture/` and `.zazz/specifications/`:
 
 - `SPEC` followed by an identifier (`SPEC AC-3`, `SPEC INVARIANT-2`)
 - `INVARIANT` followed by a number (`INVARIANT 1`, `(INVARIANT 4)`)
@@ -348,7 +345,6 @@ request descriptions before committing.
 ## Related standards
 
 - [pr-process.md](./pr-process.md) — one logical change per PR; cleanup-discipline cross-link.
-- [tooling-lint-format.md](./tooling-lint-format.md) — markdown linting and formatter rules.
-- The other documents under `docs/standards/` are
+- The other documents under `.zazz/standards/` are
   themselves the empirical reference for the conventions in this standard — they are the documents this hygiene rule
   governs.

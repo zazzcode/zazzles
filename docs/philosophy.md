@@ -1,4 +1,6 @@
-# Agent-first security and remediation
+<a id="agent-first-security-and-remediation"></a>
+
+# Remediation philosophy
 
 [Documentation index](README.md) · [Interpreting results](scan/interpreting-results.md)
 

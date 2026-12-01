@@ -23,8 +23,8 @@ capabilities live in the [implementation plan](../project/implementation-plan.md
 ## Code structure
 
 Zazzles is organized into four top-level module directories — **Code Scan** (`scan/`),
-**Dependency Audit** (`audit/`), **Remediation Skills** (`agent/`, planned), and **Endpoint
-Probe** (`probe/`, planned) — under one root Go module (`go.mod` / `go.sum`). This
+**Dependency Audit** (`audit/`), **Remediation Skills** (`agent/`, in work), and **Endpoint
+Probe** (`probe/`, in work) — under one root Go module (`go.mod` / `go.sum`). This
 keeps dependency management, root builds, CI, and shared docs unified while giving each module its
 own top-level home and enforcing the Code Scan package boundary with Go's `scan/internal/` rule.
 The canonical CLI builds from `scan/cmd/scan/`, root `cmd/scan/` remains a thin compatibility

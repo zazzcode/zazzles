@@ -11,7 +11,7 @@ the right depth of detail without reading the same material twice. Work happens 
   and Endpoint Probe are presented as peers that work alone or together, in any order. Code Scan,
   Dependency Audit and Endpoint Probe produce findings. Remediation Skills are skills, playbooks,
   guides and agent definitions that the user's own coding agent follows; they are not a separate
-  agent. They work with findings from any source: those modules, other scanners' SARIF files or a
+  agent and run no model of their own. They work with findings from any source: those modules, other scanners' SARIF files or a
   SAST tool's API. Entry pages MUST NOT present Zazzles as Code Scan alone or describe other sources
   as a later input (owner, 2026-12-01).
 - **Module names carry no "Zazzles" prefix.** Zazzles is the project; the modules are Code Scan,

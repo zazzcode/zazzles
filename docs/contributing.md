@@ -39,7 +39,8 @@ private environment configuration are covered in [getting started](scan/getting-
 ## Repository layout
 
 Root retains one Go module (`go.mod` / `go.sum`), `.env.sample`, CI workflows, and shared project
-documentation. Scan, Fix, and Probe each own a top-level directory; Go's `internal` package rule
+documentation. Code Scan (`scan/`), Dependency Audit (`audit/`), Remediation Skills (`agent/`) and
+Endpoint Probe (`probe/`) each own a top-level directory; Go's `internal` package rule
 enforces the Scan package boundary under `scan/internal/`.
 
 | Path | Responsibility |
@@ -59,7 +60,7 @@ enforces the Scan package boundary under `scan/internal/`.
 | `scan/internal/report/` | Findings, HTML, JSON, SARIF, and output bundles |
 | `scan/internal/walk/`, `scan/internal/lang/` | Target file inventory and file-extension language registry |
 | `scan/internal/lang*/testdata/`, `scan/internal/pipeline/testdata/` | Small source fixtures and regression repositories (multi-language fixtures in `pipeline`) |
-| `audit/` | npm and pnpm Dependency Audit and its CLI |
+| `audit/` | Dependency Audit for npm, pnpm, Python and Composer, and its CLI |
 | `agent/`, `probe/` | Landing directories for Remediation Skills and Endpoint Probe |
 | `docs/` | Shared user guides (`README.md`, `contributing.md`, `technical-approach.md`, `philosophy.md`), module docs (`docs/scan/`, `docs/audit/`, `docs/agent/`, `docs/probe/`), and curated sample reports (`docs/samples/`) |
 | `.zazz/` | Internal architecture, plans, implementation contracts, and evaluation evidence |
@@ -147,3 +148,7 @@ The root README introduces the project, modules, and quick start. `scan/`, `audi
 `docs/agent/`, `docs/probe/`), and curated sample reports (`docs/samples/`). `.zazz/` owns internal architecture,
 project plans, specifications, evaluation records, and process standards. Keep each topic in its
 owning guide and link to it rather than repeating a detailed implementation ledger in the README.
+Setup has one owner per step: [getting started](scan/getting-started.md) owns building Code Scan and
+loading the environment, the [decision-model guide](scan/decision-models.md) owns providers and
+credentials, and [install the audit tools](audit/install-tools.md) owns Dependency Audit's tools. The
+root README quick start keeps only the minimal commands and links to those owners.

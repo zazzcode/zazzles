@@ -4,11 +4,13 @@
 
 **Status:** In work.
 
-**Endpoint Probe** (`probe/`) is the planned Zazzles module for checking externally observable
+**Endpoint Probe** (`probe/`) is the Zazzles module, in work, for checking externally observable
 security settings on authorized endpoints (similar to TLS and certificate scanners such as Nuclei)
 and pairing each observation with evidence and remediation guidance.
 
-## Planned scope
+<a id="planned-scope"></a>
+
+## Scope
 
 - Perform authorized, read-only checks against endpoints you own or are authorized to assess.
 - Start with TLS versions and configuration, expired certificates, and certificate trust-chain

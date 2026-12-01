@@ -1,6 +1,10 @@
 # Source traces and claim judgments
 
-[Architecture](README.md#7-evidence-bundle-contract) · [Evidence and claims](evidence-and-claims.md)
+[Architecture overview](README.md#overview) · [Evidence bundle contract](README.md#7-evidence-bundle-contract) · [Evidence and claims](evidence-and-claims.md)
+
+This document owns the implemented source-trace evidence bundles, evidence gates and exact-request
+replay behind claim judgments. [Request size and evidence relevance](request-size-and-evidence-relevance.md)
+owns how requests are kept small.
 
 ## Acquisition and semantic reasoning boundary
 

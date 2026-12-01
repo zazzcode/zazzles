@@ -1,5 +1,7 @@
 # Dependency Audit design
 
+[Architecture overview](README.md#overview)
+
 Dependency Audit is the software composition analysis (SCA) module: the `audit` command under
 `audit/`. It finds known-vulnerable dependencies in a repository and writes a findings file for
 Remediation Skills and other tools, an HTML report for people, and a Markdown summary for CI. It is separate from Code

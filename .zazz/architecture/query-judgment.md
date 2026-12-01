@@ -1,5 +1,7 @@
 # SQL/NoSQL judgment design
 
+[Architecture overview](README.md#overview)
+
 Product-facing [analysis rules](../../docs/scan/analysis/README.md) own the interpretation and refinement
 guidelines. This internal document owns data flow and implementation boundaries. The implementation
 contract is [SQL/NoSQL judgment](../specifications/scan/sql-nosql-judgment.md).

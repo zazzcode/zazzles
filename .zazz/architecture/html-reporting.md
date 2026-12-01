@@ -1,5 +1,7 @@
 # Standalone HTML reports for CLI runs
 
+[Architecture overview](README.md#overview)
+
 ## Purpose and ownership
 
 Public philosophy and report instructions live in root [user documentation](../../docs/README.md),

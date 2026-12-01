@@ -1,5 +1,11 @@
 # Configuration analysis
 
+[Architecture overview](README.md#overview)
+
+This document owns the design of Code Scan's implemented configuration family
+(`configuration-components-v4`). The [configuration rules](../../docs/scan/analysis/configuration.md)
+own the user-facing rule tables.
+
 Configuration scanning is in Code Scan because a setting is a defect only together with
 application facts: which directory a listing exposes, which entries change state, which
 file a privileged schedule runs. It stops at a closed allow-list and a closed check list.

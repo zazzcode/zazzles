@@ -1,5 +1,7 @@
 # Common entry, dispatch, and entry-specific reporting
 
+[Architecture overview](README.md#overview)
+
 Implemented bounded architecture, updated 2026-11-05. The shared model, existing consumers,
 selectors/presenters, explicit browser events, finite dynamic HTTP, Apollo GraphQL and unary Node.js
 gRPC subsets are implemented. [Acceptance evidence and remaining visual review](../evaluation/common-entry-dispatch-results.md#cross-entry-acceptance-2026-11-05)

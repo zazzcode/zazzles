@@ -1,5 +1,7 @@
 # Analyzers and embedded analysis packs
 
+[Architecture overview](README.md#overview)
+
 <a id="embedded-analysis-components"></a>
 
 The [architecture terminology](README.md#analyzer-terminology) distinguishes an **Analyzer**

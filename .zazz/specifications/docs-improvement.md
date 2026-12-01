@@ -103,10 +103,9 @@ docs index, the project overview, the implementation plan and the architecture d
 - Phase 1 delivered in `f87a9ea` and `ace51ae`.
 - Phase 2 delivered in `e7869e0`.
 - Phases 3, 4 and 6 and the consistency-sweep corrections delivered in `0f973ae`.
-- Phase 3's technical-approach alignment and phase 5's architecture overview delivered in the
-  following commit.
-- Remaining: the architecture topic documents' openings (phase 5, second bullet) and the
-  duplicated build commands in the language support pages, which should link to getting-started.
+- Phase 3's technical-approach alignment and phase 5's architecture overview delivered in `d75a92d`.
+- Architecture topic-document openings (phase 5, second bullet) and the language support pages'
+  build links to getting-started delivered in the following commit. All phases are complete.
 
 ## Out of scope
 

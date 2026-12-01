@@ -450,7 +450,7 @@ Unknown severity meets every threshold.
 #### What we recommend
 
 Work critical then high findings in report order. Use the saved `rank` when scheduling fixes
-through Zazzles Agent.
+with Remediation Skills.
 
 #### Why
 

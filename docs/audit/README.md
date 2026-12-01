@@ -168,4 +168,4 @@ explain how to tell a completed report with incomplete coverage from a failed op
 | [Install the audit tools](install-tools.md) | Building, supported tools, pins, lockfiles and CI setup |
 | [Advisory sources](advisory-sources.md) | Source evidence, request limits, cache and offline use |
 | [Audit rules](rules.md) | How to interpret results, limits, paths and fixes |
-| [Findings schema](findings-schema.md) | Fields and provenance for CI and Agent consumers |
+| [Findings schema](findings-schema.md) | Fields and provenance for CI and Remediation Skills consumers |

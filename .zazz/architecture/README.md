@@ -113,9 +113,9 @@ judgment to the decision model under the same evidence gates.
 The [project goals](../project.md#four-product-capabilities) and
 [module boundaries](../project/implementation-plan.md#product-goals-and-capability-boundaries)
 organize Zazzles into four top-level modules under one Go module: **Scan** (`scan/`), **Dependency
-Audit** (`audit/`), **Zazzles Agent** (`agent/`) and **Probe** (`probe/`). The architecture below
+Audit** (`audit/`), **Remediation Skills** (`agent/`) and **Probe** (`probe/`). The architecture below
 describes the current bounded Scan engine. Scan analyzes source for vulnerabilities, evidence gaps,
-and code smells or poor coding practices that can impact security or performance. Audit covers npm and pnpm dependencies. Agent and Probe have landing directories. User guides
+and code smells or poor coding practices that can impact security or performance. Audit covers npm, pnpm, Python and Composer dependencies. Remediation Skills and Probe have landing directories. User guides
 live under `docs/audit/`, `docs/agent/` and `docs/probe/`.
 
 Scan, Audit and Probe produce findings; Agent consumes them. Audit is a separate pure-Go program

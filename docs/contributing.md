@@ -60,7 +60,7 @@ enforces the Scan package boundary under `scan/internal/`.
 | `scan/internal/walk/`, `scan/internal/lang/` | Target file inventory and file-extension language registry |
 | `scan/internal/lang*/testdata/`, `scan/internal/pipeline/testdata/` | Small source fixtures and regression repositories (multi-language fixtures in `pipeline`) |
 | `audit/` | npm and pnpm Dependency Audit and its CLI |
-| `agent/`, `probe/` | Landing directories for Zazzles Agent and Endpoint Probe |
+| `agent/`, `probe/` | Landing directories for Remediation Skills and Endpoint Probe |
 | `docs/` | Shared user guides (`README.md`, `contributing.md`, `technical-approach.md`, `philosophy.md`), module docs (`docs/scan/`, `docs/audit/`, `docs/agent/`, `docs/probe/`), and curated sample reports (`docs/samples/`) |
 | `.zazz/` | Internal architecture, plans, implementation contracts, and evaluation evidence |
 

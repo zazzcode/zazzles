@@ -22,7 +22,7 @@ and checks public Packagist with Composer plugins and scripts disabled. [PHP set
 
 Start with [installation and tool checks](../docs/audit/install-tools.md) and the
 [user guide](../docs/audit/README.md). The [findings schema](../docs/audit/findings-schema.md)
-defines the interface for Zazzles Agent and other consumers.
+defines the interface for Remediation Skills and other consumers.
 
 [Architecture](../.zazz/architecture/sca-design.md) ·
 [Dependency Audit specifications](../.zazz/specifications/audit/README.md)

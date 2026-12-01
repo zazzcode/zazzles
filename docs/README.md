@@ -1,7 +1,7 @@
 # Zazzles user documentation
 
 Zazzles is organized into four modules under one repository: **Code Scan** (`scan/`, available
-today), **Dependency Audit** (`audit/`, npm, pnpm, Python, and Composer-based PHP), **Zazzles Agent** (`agent/`, planned), and
+today), **Dependency Audit** (`audit/`, npm, pnpm, Python, and Composer-based PHP), **Remediation Skills** (`agent/`, in work), and
 **Endpoint Probe** (`probe/`, planned).
 
 <a id="table-of-contents"></a>
@@ -12,7 +12,7 @@ today), **Dependency Audit** (`audit/`, npm, pnpm, Python, and Composer-based PH
 |---|---|---|
 | **Code Scan** | [Code Scan user documentation](scan/README.md) | Setup, [decision-model](scan/decision-models.md#what-a-decision-model-does) judgment, result interpretation, coverage, and analysis rules |
 | **Dependency Audit** | [Dependency Audit user documentation](audit/README.md) | Known vulnerable dependencies from npm, pnpm, Python, and Composer, with findings, HTML, and CI summaries. [Samples](samples/dependency-audit/README.md) |
-| **Zazzles Agent** | [Zazzles Agent user documentation](agent/README.md) | Planned skills and playbooks for your coding agent to remediate findings from Zazzles reports and, later, other scanners' SARIF, through reviewed pull requests |
+| **Remediation Skills** | [Remediation Skills user documentation](agent/README.md) | Skills and playbooks your coding agent follows to fix findings from any source (Zazzles reports, other scanners' SARIF files or a SAST tool's API) through reviewed pull requests. In work |
 | **Endpoint Probe** | [Endpoint Probe user documentation](probe/README.md) | Planned authorized endpoint checks starting with TLS and certificates (similar to TLS & certificate scanners such as Nuclei), with remediation guidance |
 
 ## Run and read a scan

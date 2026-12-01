@@ -107,10 +107,11 @@ tool stdout, captured input bytes, and the replay manifest. [Run folder rules](r
 
 [Usage and flags](README.md#first-steps)
 
-## Local use, CI and Zazzles Agent
+<a id="local-use-ci-and-zazzles-agent"></a>
+
+## Local use, CI and Remediation Skills
 
 Locally, open the HTML report and start with coverage and scope. In CI, record the Markdown
 summary and configure a gate on the selected scope. Exit 0 indicates an eligible completed audit
 without a threshold hit. Exit 1 means a threshold was met, exit 2 indicates invalid arguments,
-and exit 3 means incomplete coverage or an operational failure. Zazzles Agent can consume the
-versioned findings to plan remediation. [Exit-code rules](rules.md#failures-and-exit-codes)
+and exit 3 means incomplete coverage or an operational failure. A coding agent with Remediation Skills can read the versioned findings to fix them. [Exit-code rules](rules.md#failures-and-exit-codes)

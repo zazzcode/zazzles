@@ -64,17 +64,15 @@ such as bound-parameter slots or a framework's routing.
 
 ## Shared analysis across distinct product goals
 
-[Scan](../README.md#modules) analyzes application source and reports security claims and
-supported practice findings. Each claim keeps its own evidence, policy and outcome. Related
-claims can share evidence while remaining separate for review.
-
-[Zazzles Agent](../agent/README.md) will apply remediation skills and playbooks to findings from
-Zazzles or other tools. 
-
-[Probe](../probe/README.md) will assess externally observable endpoint
-configuration, starting with TLS and certificates. Each module has its own inputs and evidence.
-A team can use Scan or Probe to collect evidence, then apply Fix when the finding provides
-enough detail to repair and verify the issue.
+Zazzles has four modules, each with its own inputs and evidence. [Code Scan](scan/README.md)
+analyzes application source and reports security claims and supported practice findings. Each claim
+keeps its own evidence, policy and outcome, and related claims can share evidence while remaining
+separate for review. [Dependency Audit](audit/README.md) reports known-vulnerable dependencies and
+keeps advisory provenance separate from source analysis. [Endpoint Probe](probe/README.md), in work,
+will assess externally observable endpoint configuration, starting with TLS and certificates.
+[Remediation Skills](agent/README.md), in work, guide the user's own coding agent to fix every
+finding from these modules, other scanners' SARIF files or a SAST tool's API, with tests and
+pull requests a person reviews.
 
 ## Code quality and engineering hygiene
 
@@ -166,6 +164,11 @@ instead of adding analyzers. The [repository graph design](../.zazz/architecture
 records the decision.
 
 ## Relationship to established SAST
+
+The [README comparison](../README.md#how-code-scan-differs-from-traditional-sast) summarizes the
+practical difference: a traditional scanner reaches verdicts with rules, while Code Scan uses static
+analysis to establish facts and a decision model to judge them under evidence validation. This
+section covers the architectural relationship.
 
 The common-entry design follows established static-analysis principles: represent program structure,
 resolve possible call targets, bind inputs to particular invocations and track values separately from

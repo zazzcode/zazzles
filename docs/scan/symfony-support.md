@@ -5,9 +5,9 @@
 Code Scan discovers Symfony routes from source, invokes their controller actions in the bounded
 PHP analysis, and records source-to-operation evidence for supported library calls. Point the
 scanner at the directory that contains the application's Composer manifest.
+[Build the scanner](getting-started.md#compile) first.
 
 ```sh
-go build -o bin/scan ./scan/cmd/scan
 ./bin/scan --routes --json /path/to/symfony-app
 ./bin/scan --analyze --output-dir /path/to/findings /path/to/symfony-app
 ./bin/scan --analyze --entry src/Controller/ArticleController.php \

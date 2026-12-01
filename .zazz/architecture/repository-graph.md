@@ -1,5 +1,7 @@
 # Target repository graph design
 
+[Architecture overview](README.md#overview)
+
 **Design direction, 2026-10-31.** This document owns the graph structure for analyzing a **target
 repository**: the application source under analysis, distinct from zazzles's own repository. It is a
 proposed semantic design; the current route-v1 artifact is only a syntax inventory. The

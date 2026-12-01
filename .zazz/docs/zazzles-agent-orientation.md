@@ -23,8 +23,8 @@ capabilities live in the [implementation plan](../project/implementation-plan.md
 ## Code structure
 
 Zazzles is organized into four top-level module directories — **Code Scan** (`scan/`),
-**Dependency Audit** (`audit/`, planned), **Zazzles Agent** (`agent/`, planned), and **Endpoint
-Probe** (`probe/`) — under one root Go module (`go.mod` / `go.sum`). This
+**Dependency Audit** (`audit/`), **Remediation Skills** (`agent/`, in work), and **Endpoint
+Probe** (`probe/`, in work) — under one root Go module (`go.mod` / `go.sum`). This
 keeps dependency management, root builds, CI, and shared docs unified while giving each module its
 own top-level home and enforcing the Code Scan package boundary with Go's `scan/internal/` rule.
 The canonical CLI builds from `scan/cmd/scan/`, root `cmd/scan/` remains a thin compatibility
@@ -113,7 +113,7 @@ For general startup, worktree, spec, and PR tasks, see the
 | Architecture & package map | [Architecture README](../architecture/README.md), [request size and relevance](../architecture/request-size-and-evidence-relevance.md) |
 | Product analysis rules | [Analysis rules index](../../docs/scan/analysis/README.md) |
 | Symfony analysis | [User guide](../../docs/scan/symfony-support.md), [implementation contract](../specifications/scan/php-symfony-support.md), [application-security lane](../specifications/scan/symfony-more-analyzers.md), [configuration design](../architecture/configuration-analysis.md), [evaluation results](../evaluation/symfony-results.md) |
-| User docs by module | [User docs index](../../docs/README.md): [Code Scan](../../docs/scan/README.md), [Dependency Audit](../../docs/audit/README.md), [Zazzles Agent](../../docs/agent/README.md), [Endpoint Probe](../../docs/probe/README.md) |
+| User docs by module | [User docs index](../../docs/README.md): [Code Scan](../../docs/scan/README.md), [Dependency Audit](../../docs/audit/README.md), [Remediation Skills](../../docs/agent/README.md), [Endpoint Probe](../../docs/probe/README.md) |
 | Contracts, standards, and process | [Spec index](../specifications/README.md#specification-index), [standards index](../standards/index.yaml), [execution discipline](agent-execution-discipline.md) |
 | Learnings from research and experiments | [Learnings index](../learnings/README.md), by topic; start with a topic's `README.md` |
 | Go language-server tooling for agents | [gopls setup](gopls-setup.md) |

@@ -1,5 +1,7 @@
 # Finding-type glossary and result status
 
+[Architecture overview](README.md#overview)
+
 ## Purpose
 
 The public philosophy and result meanings live in [root user documentation](../../docs/README.md),

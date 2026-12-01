@@ -1,5 +1,7 @@
 # Application-security analyzers
 
+[Architecture overview](README.md#overview)
+
 This document owns the design of the application-security families added by the
 [Symfony application-security lane](../specifications/scan/symfony-more-analyzers.md): how they record
 evidence, what they leave to the decision model, and the shared facts later families read. The

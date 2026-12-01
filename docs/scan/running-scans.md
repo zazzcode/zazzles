@@ -3,7 +3,11 @@
 [Documentation index](../README.md) · [Getting started](getting-started.md) · [Interpret results](interpreting-results.md)
 
 All commands below run from the scanner checkout root. The target application is inspected as source;
-it is not cloned, installed, or started by zazzles.
+it is not cloned, installed, or started by Code Scan.
+
+This page covers running a scan, working offline, exporting SARIF, tuning scan speed and judge
+spending, selecting entries, and reading the XSS and remediation view. Engine internals, analysis
+scope and compatibility notes are in the [Reference](#reference) section at the end.
 
 ## Run
 
@@ -72,7 +76,7 @@ not mean an injection is confirmed. The complete glossary is also available belo
 Expand a source row to see the HTTP method and path, findings, validation and operation-protection
 explanations, code evidence, unresolved analysis, and remediation recommendations. HTML embeds its
 styles, content, and a small sorting script, with native disclosure and glossary controls. No server
-or external assets are required; without JavaScript the default findings-first view remains usable. It presents zazzles results only. JSON retains the richer evidence for agents; SARIF is
+or external assets are required; without JavaScript the default findings-first view remains usable. It presents Code Scan results only. JSON retains the richer evidence for agents; SARIF is
 the standard interchange format for security-tool integrations. Generated reports contain source
 excerpts, so keep them with the same access controls as that source.
 
@@ -111,103 +115,6 @@ JSON on stdout.
 go run ./scan/cmd/scan --routes --json /path/to/app > graph.json
 ```
 
-## What the graph contains
-
-`scan --routes` parses supported JavaScript/TypeScript extensions and `.py` files. Python route
-extraction covers a bounded Flask/Blueprint, RESTX and FastAPI subset; generated registration and
-unresolved dispatch remain explicit coverage work. It skips `node_modules`, `vendor`, `dist`, `build`
-and other dependency/output directories listed in `scan/internal/walk`. `--list` also recognizes Go and
-Java files; those languages do not yet have route analysis. See [Python limits](python-support.md).
-
-A route is a member call named `get`, `post`, `put`, `patch`, `delete`, `all`, or `use`
-whose path is a string literal starting with `/`, or an array of such strings.
-`receiver.route('/path').get(handler)` is one route per verb. Arguments after the path are
-recorded in order. A member call with one function argument is unwrapped once, so
-`wrapper(handler())` keeps both names. An inline function in the same file contributes its
-direct call statements. A name with no function body in that file stays on the route and
-adds an `unresolved_handler` gap.
-
-The JSON document is `schema_version` 1 with `root`, `routes`, and `gaps`. Each route has
-`id`, `method`, `path_pattern`, `framework` (`express`), `registration`, `handler`, and
-`steps`. Spans are the file, 1-based lines, and byte offsets. Gap kinds are `dynamic_path`,
-`unresolved_handler`, and `parse_error`.
-
-## What it does not follow
-
-The graph is the registration written in the target's own source. It is not an execution
-trace.
-
-- Express itself is not parsed. `node_modules` is skipped, so `app.post` stops at the call
-  in the application. Router dispatch, `next()`, and Express internals are not steps.
-- Imported middleware and handlers are names and source spans only. `login` imported from
-  another file is an `unresolved_handler` gap. The body of that file is not attached.
-- User middleware defined in the same file is followed only for direct call statements in
-  that function. Calls nested in `try`, `if`, `await`, or a `const` initializer are omitted.
-- A wrapper is unwrapped one level. The implementation of the wrapper is not opened.
-- `app.use(someMiddleware())` with no string path is not a route.
-- A path that is not a string literal is a `dynamic_path` gap and creates no route.
-- The graph does not decide whether a value was validated or sanitized.
-
-## Route-to-string-use analysis
-
-```bash
-go run ./scan/cmd/scan --analyze --judge openai --json --entry server.ts <target-root>
-```
-
-Entry paths are relative to the target repository. Use `server.ts` for Juice Shop and
-`src/server.ts` for the vulnerable TypeScript sample. Omit `--entry` to consider all selected JS/TS
-registration files. Explicit selection avoids conflating training snippets with production scope.
-
-The separate schema4 evidence report contains typed `entries`, `registrations`,
-`dispatch_bindings`, `callables`, `invocation_contexts`, `uses`, `files`, `gaps` and `limitations`.
-Each use identifies its entry/invocation context, source fields, ordered local transfer evidence, candidate sink,
-snapshot hashes and assessment state. Direct named relative ESM imports, imported handler factories,
-local assignment, string expressions and simple object destructuring are supported. Branches,
-unknown transformations, middleware, receiver ambiguity, unverified library bindings and external
-response continuations remain explicit gaps. A SQL-shaped string logged to the console is not
-reported as an SQL call; if it carries a hinted request field, it is a sensitive-data logging record. HTTP client registrations are excluded by the new receiver filter.
-
-Use `--route /rest/user/login` to select an exact path pattern before model requests.
-Offline assessment is `not_run`. For provider selection and key instructions, including personal-key
-ownership and Jev configuration, see [decision-model setup](decision-models.md).
-`--judge openai` uses the primary OpenAI Luna Decisions model and transmits bounded evidence;
-`--judge-limit` optionally caps candidates sent for assessment (default: no cap; transient failures are retried up
-to 3 times without using a slot), and `--judge-concurrency`
-caps how many run at once (default 4; `1` is serial). Manage spending in your API account. A failed assessment, a record whose required evidence alone is over the request limit (`evidence_too_large`) or an exhausted request cap is kept in the
-report with its reason and a stderr warning, and the scan exits 0. Only a stopped judge (account failure or unresponsive model) exits 1; see [judged-scan reliability](decision-models.md#judged-scan-reliability). Neither a successful judge call nor offline exit 0 certifies the target.
-The graph design and full CFG/interprocedural analysis exceed this first implementation slice.
-
-Use `--only-family deserialization` to assess CWE-502 alone, or `--skip-family input-validation,outbound`
-to exclude those families with `--analyze --judge`. `--only-family exposure` and
-`--only-family mass-assignment`, `--only-family authorization`, `--only-family account` and `--only-family configuration` select the information-exposure, mass-assignment, authorization, account and configuration families (the account family holds account enumeration, weak password recovery and weak password hashing). Use one of these flags per run. The
-[coverage index](detection-capabilities.md) lists the family names. Set defaults with
-`JUDGE_ONLY_FAMILY` or `JUDGE_SKIP_FAMILY`.
-Excluded model assessments remain unrun without an incompleteness warning. Existing deterministic practice
-findings are retained.
-Primary security sinks, including XSS and logging, run before standalone validation. Zero-call
-observations use no request slots, though requested outbound assessment remains incomplete unless
-explicitly excluded. Equivalent entry contexts share one completed decision while preserving each
-entry's finding, exact request digest and `deduplicated_from` provenance; derived records carry no
-additional usage. Report limitations show the scope and distinct/derived counts.
-
-## Explicit route validation checks
-
-Use a requirements file to declare the method, path, fields and separate validation/protection
-constraints. This avoids guessing business requirements from a helper's name or a missing regex.
-This capped calibration example uses two checked-in Juice Shop cases.
-
-```bash
-go run ./scan/cmd/scan --analyze --judge openai --judge-limit 2 --json --entry server.ts \
-  --checks .zazz/evaluation/juice-shop/validation-checks.json <target-root>
-```
-
-Checked output adds
-relevant middleware/helpers/model context, local registration control edges, required evidence roles,
-blocking vs coverage gaps, and a scoped finding status. `supported_potential` is an advisory finding
-under the declared models, not runtime confirmation or completed independent review. See the
-[results guide](interpreting-results.md). SCA remains planned. Automatic claim assembly for
-novel repositories remains incomplete; see [discovery design](../../.zazz/architecture/evidence-and-claims.md#discovery-on-novel-target-repositories).
-
 ## SARIF output
 
 ```bash
@@ -219,152 +126,6 @@ The second command converts saved scanner JSON offline without a judge request. 
 route identity, scoped status, source evidence, gaps and illustrative remediation templates. Examples
 are unverified suggestions, not applied fixes. `--sarif` and `--json` are mutually exclusive.
 The same source JSON can be exported as [standalone HTML](interpreting-results.md).
-
-## XSS and remediation view
-
-Current reports include bounded server response/template, stored-rendering and browser XSS analysis.
-Server/API routes and Browser/client-side sources use separate headings; client rows identify
-components/source files and output locations rather than HTTP methods/routes. Selecting an API entry
-file limits server registrations; browser discovery still inspects supported scripts in the target.
-See [the XSS analysis guide](analysis/xss.md) for protection gates and current limits.
-
-Use **Hide protected results** to focus on Findings and Review. It hides protected records and
-protected-only source entries; saved JSON/SARIF and total counts remain unchanged. A Protected result
-is scoped to its exact output and evidence, never the entire route/application.
-
-## Analysis naming and saved-report compatibility
-
-`--analyze` selects bounded security analysis of route and browser candidate uses. The previous
-`--strings` flag remains a compatibility alias. Both perform the same analysis; add an explicitly
-configured `--judge` for the required model-assessed security workflow.
-
-Fresh analysis JSON uses `schema_version: 3` and `analysis_guidelines` metadata in place of
-`practice`. Route inventory JSON remains schema 1. HTML/SARIF export accepts saved analysis reports
-from schemas1/2/3, including historical guideline metadata. Current candidate and finding
-associations use `entry_id` and `invocation_context_id`; old route/client associations are
-converted only when reading saved reports. Original schema provenance is retained in
-`source_schema_version` for converted inputs. Saved sample reports retain their
-original assessments and provenance; changed guideline text or model inputs cannot reuse those
-answers as judgments of a new scan. Consumers reading fresh JSON should use `analysis_guidelines`.
-
-## Common entry selection and tagged checks
-
-`--entry` keeps its registration-file scope. `--route` selects HTTP path patterns only.
-Use `--entry-kind http|browser|graphql|grpc` and `--entry-id <exact-snapshot-id>` with
-`--analyze`; filters intersect and an empty selection exits 1. An invalid kind exits 2.
-IDs identify this source snapshot; portable requirements should use typed identities.
-These evidence-only examples let you check entry selection before making paid requests.
-
-```bash
-./bin/scan --analyze --entry-kind browser --json --output-dir "" /path/to/app
-./bin/scan --analyze --entry server.ts --entry-kind http --route /login --json /path/to/app
-```
-
-Checks remain a top-level array of 1–20 records, capped at 64 KiB. Each record uses
-legacy `method`/`path` or a tagged `selector`, never both. Unknown fields and incompatible
-selector fields are rejected. For example, a portable HTTP check is:
-
-```json
-[{"id":"login-sql","selector":{"kind":"http","method":"POST","path":"/login"},"kind":"sql_query","fields":["email"],"validation":"Apply only the application's declared email requirements","protection":"Keep email separate from SQL syntax"}]
-```
-
-Selector identities are HTTP `method`/`path`, GraphQL `type`/`field`, gRPC fully qualified
-`service`/`method`, or browser `category`/`name` with optional `event`. Optional
-`registration_file` narrows any selector to that relative registration file. Selection
-never creates an adapter or an operation: discovery requires the supported source bindings in the
-adapter subsets below. Check kinds remain `sql_query`, `nosql_query`, and `account_creation`.
-Field names retain their source roles, such as `args.email` or `request.email`.
-
-Every matched invocation context is evaluated separately. JSON `check_matches` records
-entry/context IDs and use counts; `selected_scope` records CLI filters. Zero matches and
-matched contexts without supported operations remain explicit gaps, never protection.
-
-## Bounded Apollo GraphQL analysis
-
-`--analyze` discovers verified named `ApolloServer` imports from `@apollo/server` in JS/TS,
-with immutable literal `typeDefs`/`resolvers` options and inline, local named or relative-imported
-named resolver functions. Query, Mutation and explicitly bound object-field resolvers have separate
-entries and invocation contexts. Use `--entry-kind graphql`, `--entry-id <snapshot-id>` or a typed
-check selector such as `{"kind":"graphql","type":"Query","field":"search"}`. `--entry` scopes
-registration files; `--route` remains HTTP-only. Reports label fields such as `Query.search`, with
-schema, registration, callable and sink source locations, rather than inventing HTTP routes.
-
-The SDL reader accepts object/input fields, arguments, list/non-null types, scalars, enums and
-comments in unescaped literal strings/templates, or a default import of a local literal `.graphql`
-file. Local SDL imports are read as source bytes inside the selected root, including symlink checks;
-loaders and target code are never executed. Fixtures pin Apollo Server 4, GraphQL 16 and Sequelize 6;
-other versions are unverified compatibility assumptions. No package installation is needed for scans.
-
-Only declared argument projections have external input provenance. Parent, context and info remain
-independent unknown origins; a schema edge does not prove a parent-result transfer. Existing SQL
-library contracts, actual value transfers and completeness establish the evidence for each
-claim. The judge assesses that evidence, and scanner policy validates the answers. SDL type/scalar/directive names establish neither SQL protection nor business validation.
-Offline discovery is unassessed; a local-stub test result is not model accuracy or runtime validation.
-
-Unsupported composition, SDL extensions/directives/default values/descriptions/custom roots,
-subscriptions, federation, executable custom scalars, arbitrary wrappers/loaders, destructured/default
-resolver parameters, additional Apollo options and default resolvers retain explicit gaps. Literal
-maps with mutation, aliases escaping their construction or unresolved calls cannot establish binding.
-Parent-result transitions are not modeled. Limits are 128 schema fields per constructor and a
-conservative 10,000 derived-record budget per scan (five reserved records per field); SDL additionally
-has 32,768 tokens, 4,096 object fields, 16 nested type levels and a 2 MiB source limit. Reached limits
-retain located gaps and unexpanded remainder counts. Existing helper/value-flow limits still apply.
-
-## Bounded Node.js unary gRPC analysis
-
-`--analyze` discovers verified `@grpc/grpc-js` Server construction and `addService` calls in
-JS/TS, joined to `@grpc/proto-loader` literal `loadSync` and `loadPackageDefinition` service
-projections. Namespace/default/named imports and literal CommonJS namespace requires are supported.
-Literal maps bind inline, local named or relative-imported named handlers. Original proto method
-keys take precedence; ordinary lower/UpperCamel and snake_case names also support the loader's
-lowerCamel alias. Acronym fallback names remain unresolved; their exact proto spelling is supported.
-Each server instance and registration retains its own invocation context, even with a shared callable.
-
-Use `--entry-kind grpc`, `--entry-id <snapshot-id>` or a tagged check selector such as
-`{"kind":"grpc","service":"fixtures.search.SearchService","method":"Raw"}`. Reports label
-`fixtures.search.SearchService/Raw` with registration, proto, callable and actual sink locations.
-Zero-use and unsupported streaming methods remain visible; HTTP method/path values are not invented.
-
-Proto paths are literal `.proto` paths under the selected root, assuming the application's process
-working directory is that root. Absolute paths, root escapes and escaping symlinks are rejected.
-The bounded syntax reader accepts proto3 packages, services, RPCs, local messages and ordinary
-scalar/message fields, including optional/repeated fields and comments. `keepCase` may be a literal
-boolean; default field projections use protobufjs 7's underscore/lowercase conversion, preserving the first
-character. Colliding converted field names retain an unresolved-message gap. Types and
-decoding establish neither application validation policy nor SQL protection. Only request fields
-have request-data provenance; metadata, context and callback roles remain independent unknowns.
-Supported aliases/helper transfers reuse existing SQL analysis and claim-completeness gates.
-
-Imports/include paths, nested/enum/map/oneof declarations, options, generated stubs, dynamic
-composition, interceptors, arbitrary wrappers and streaming execution retain explicit gaps.
-Unknown mutation/escapes cannot establish immutable descriptor or handler bindings. Limits are
-2 MiB/proto, 32,768 tokens, 4,096 parsed methods, 128 derived methods per registration and a
-conservative 10,000 derived records per scan (five reserved per method, including prior GraphQL
-records in either discovery order). Descriptor/alias expansion stops at 16; reached bounds retain located gaps and remainder
-details. Existing helper depth/count and transfer limits also apply.
-
-The [gRPC Node tutorial](https://grpc.io/docs/languages/node/basics/) describes the underlying API.
-Source-only fixtures declare grpc-js 1.14.0, proto-loader 0.8.0, protobufjs 7.5.3 and Sequelize 6.37.7; installed target
-versions remain unverified assumptions. Scanning never installs dependencies, executes handlers or
-runs generators. Offline discovery remains unassessed; local-stub protection controls prove scanner
-policy behavior, not model accuracy or application runtime behavior. Real gRPC application evaluation
-has not been performed.
-
-## Cross-entry verification evidence
-
-The [acceptance results](../../.zazz/evaluation/common-entry-dispatch-results.md#cross-entry-acceptance-2026-11-05)
-compare existing HTTP/browser samples with source-only event, dynamic HTTP, GraphQL, gRPC and mixed
-fixtures. Fresh full real-judge runs now complete all1146 eligible assessments across seven example
-apps. Paid results, offline discovery, synthetic policy controls and historical answers remain separate
-evidence. Supported source-reference checks and format compatibility pass; model completion does not
-establish exhaustive accuracy or runtime exploitability. Mandatory rendered report review is
-complete through bounded inspection of the user-opened localhost HTTP tab; human review/merge remains pending.
-
-
-Verified request-controlled outbound destinations may produce an SSRF claim. Grouped outbound
-observations retain origin evidence and remain unassessed. Exporting a saved report preserves
-its assessment state. [SSRF coverage](detection-capabilities/server-side-request-forgery.md) ·
-[Decision-model scope](decision-models.md#outbound-observations)
 
 ## Scan speed
 
@@ -408,3 +169,248 @@ above 1, requests already in flight still
 finish and are counted. See the [settings and their interaction](decision-models.md#rate-and-spending-configuration).
 Refusals leave incomplete records and a stderr warning. Spending is managed in the provider
 account; the scanner has no dollar budget.
+
+## XSS and remediation view
+
+Current reports include bounded server response/template, stored-rendering and browser XSS analysis.
+Server/API routes and Browser/client-side sources use separate headings; client rows identify
+components/source files and output locations rather than HTTP methods/routes. Selecting an API entry
+file limits server registrations; browser discovery still inspects supported scripts in the target.
+See [the XSS analysis guide](analysis/xss.md) for protection gates and current limits.
+
+Use **Hide protected results** to focus on Findings and Review. It hides protected records and
+protected-only source entries; saved JSON/SARIF and total counts remain unchanged. A Protected result
+is scoped to its exact output and evidence, never the entire route/application.
+
+## Common entry selection and tagged checks
+
+`--entry` keeps its registration-file scope. `--route` selects HTTP path patterns only.
+Use `--entry-kind http|browser|graphql|grpc` and `--entry-id <exact-snapshot-id>` with
+`--analyze`; filters intersect and an empty selection exits 1. An invalid kind exits 2.
+IDs identify this source snapshot; portable requirements should use typed identities.
+These evidence-only examples let you check entry selection before making paid requests.
+
+```bash
+./bin/scan --analyze --entry-kind browser --json --output-dir "" /path/to/app
+./bin/scan --analyze --entry server.ts --entry-kind http --route /login --json /path/to/app
+```
+
+Checks remain a top-level array of 1–20 records, capped at 64 KiB. Each record uses
+legacy `method`/`path` or a tagged `selector`, never both. Unknown fields and incompatible
+selector fields are rejected. For example, a portable HTTP check is:
+
+```json
+[{"id":"login-sql","selector":{"kind":"http","method":"POST","path":"/login"},"kind":"sql_query","fields":["email"],"validation":"Apply only the application's declared email requirements","protection":"Keep email separate from SQL syntax"}]
+```
+
+Selector identities are HTTP `method`/`path`, GraphQL `type`/`field`, gRPC fully qualified
+`service`/`method`, or browser `category`/`name` with optional `event`. Optional
+`registration_file` narrows any selector to that relative registration file. Selection
+never creates an adapter or an operation: discovery requires the supported source bindings in the
+adapter subsets below. Check kinds remain `sql_query`, `nosql_query`, and `account_creation`.
+Field names retain their source roles, such as `args.email` or `request.email`.
+
+Every matched invocation context is evaluated separately. JSON `check_matches` records
+entry/context IDs and use counts; `selected_scope` records CLI filters. Zero matches and
+matched contexts without supported operations remain explicit gaps, never protection.
+
+## Reference
+
+### What the graph contains
+
+`scan --routes` parses supported JavaScript/TypeScript extensions and `.py` files. Python route
+extraction covers a bounded Flask/Blueprint, RESTX and FastAPI subset; generated registration and
+unresolved dispatch remain explicit coverage work. It skips `node_modules`, `vendor`, `dist`, `build`
+and other dependency/output directories listed in `scan/internal/walk`. `--list` also recognizes Go and
+Java files; those languages do not yet have route analysis. See [Python limits](python-support.md).
+
+A route is a member call named `get`, `post`, `put`, `patch`, `delete`, `all`, or `use`
+whose path is a string literal starting with `/`, or an array of such strings.
+`receiver.route('/path').get(handler)` is one route per verb. Arguments after the path are
+recorded in order. A member call with one function argument is unwrapped once, so
+`wrapper(handler())` keeps both names. An inline function in the same file contributes its
+direct call statements. A name with no function body in that file stays on the route and
+adds an `unresolved_handler` gap.
+
+The JSON document is `schema_version` 1 with `root`, `routes`, and `gaps`. Each route has
+`id`, `method`, `path_pattern`, `framework` (`express`), `registration`, `handler`, and
+`steps`. Spans are the file, 1-based lines, and byte offsets. Gap kinds are `dynamic_path`,
+`unresolved_handler`, and `parse_error`.
+
+### What it does not follow
+
+The graph is the registration written in the target's own source. It is not an execution
+trace.
+
+- Express itself is not parsed. `node_modules` is skipped, so `app.post` stops at the call
+  in the application. Router dispatch, `next()`, and Express internals are not steps.
+- Imported middleware and handlers are names and source spans only. `login` imported from
+  another file is an `unresolved_handler` gap. The body of that file is not attached.
+- User middleware defined in the same file is followed only for direct call statements in
+  that function. Calls nested in `try`, `if`, `await`, or a `const` initializer are omitted.
+- A wrapper is unwrapped one level. The implementation of the wrapper is not opened.
+- `app.use(someMiddleware())` with no string path is not a route.
+- A path that is not a string literal is a `dynamic_path` gap and creates no route.
+- The graph does not decide whether a value was validated or sanitized.
+
+### Route-to-string-use analysis
+
+```bash
+go run ./scan/cmd/scan --analyze --judge openai --json --entry server.ts <target-root>
+```
+
+Entry paths are relative to the target repository. Use `server.ts` for Juice Shop and
+`src/server.ts` for the vulnerable TypeScript sample. Omit `--entry` to consider all selected JS/TS
+registration files. Explicit selection avoids conflating training snippets with production scope.
+
+The separate schema4 evidence report contains typed `entries`, `registrations`,
+`dispatch_bindings`, `callables`, `invocation_contexts`, `uses`, `files`, `gaps` and `limitations`.
+Each use identifies its entry/invocation context, source fields, ordered local transfer evidence, candidate sink,
+snapshot hashes and assessment state. Direct named relative ESM imports, imported handler factories,
+local assignment, string expressions and simple object destructuring are supported. Branches,
+unknown transformations, middleware, receiver ambiguity, unverified library bindings and external
+response continuations remain explicit gaps. A SQL-shaped string logged to the console is not
+reported as an SQL call; if it carries a hinted request field, it is a sensitive-data logging record. HTTP client registrations are excluded by the new receiver filter.
+
+Use `--route /rest/user/login` to select an exact path pattern before model requests.
+Offline assessment is `not_run`. For provider selection and key instructions, including personal-key
+ownership and Jev configuration, see [decision-model setup](decision-models.md).
+`--judge openai` uses the primary OpenAI Luna Decisions model and transmits bounded evidence;
+`--judge-limit` optionally caps candidates sent for assessment (default: no cap; transient failures are retried up
+to 3 times without using a slot), and `--judge-concurrency`
+caps how many run at once (default 4; `1` is serial). Manage spending in your API account. A failed assessment, a record whose required evidence alone is over the request limit (`evidence_too_large`) or an exhausted request cap is kept in the
+report with its reason and a stderr warning, and the scan exits 0. Only a stopped judge (account failure or unresponsive model) exits 1; see [judged-scan reliability](decision-models.md#judged-scan-reliability). Neither a successful judge call nor offline exit 0 certifies the target.
+The graph design and full CFG/interprocedural analysis exceed this first implementation slice.
+
+Use `--only-family deserialization` to assess CWE-502 alone, or `--skip-family input-validation,outbound`
+to exclude those families with `--analyze --judge`. `--only-family exposure` and
+`--only-family mass-assignment`, `--only-family authorization`, `--only-family account` and `--only-family configuration` select the information-exposure, mass-assignment, authorization, account and configuration families (the account family holds account enumeration, weak password recovery and weak password hashing). Use one of these flags per run. The
+[coverage index](detection-capabilities.md) lists the family names. Set defaults with
+`JUDGE_ONLY_FAMILY` or `JUDGE_SKIP_FAMILY`.
+Excluded model assessments remain unrun without an incompleteness warning. Existing deterministic practice
+findings are retained.
+Primary security sinks, including XSS and logging, run before standalone validation. Zero-call
+observations use no request slots, though requested outbound assessment remains incomplete unless
+explicitly excluded. Equivalent entry contexts share one completed decision while preserving each
+entry's finding, exact request digest and `deduplicated_from` provenance; derived records carry no
+additional usage. Report limitations show the scope and distinct/derived counts.
+
+### Explicit route validation checks
+
+Use a requirements file to declare the method, path, fields and separate validation/protection
+constraints. This avoids guessing business requirements from a helper's name or a missing regex.
+This capped calibration example uses two checked-in Juice Shop cases.
+
+```bash
+go run ./scan/cmd/scan --analyze --judge openai --judge-limit 2 --json --entry server.ts \
+  --checks .zazz/evaluation/juice-shop/validation-checks.json <target-root>
+```
+
+Checked output adds
+relevant middleware/helpers/model context, local registration control edges, required evidence roles,
+blocking vs coverage gaps, and a scoped finding status. `supported_potential` is an advisory finding
+under the declared models, not runtime confirmation or completed independent review. See the
+[results guide](interpreting-results.md). SCA remains planned. Automatic claim assembly for
+novel repositories remains incomplete; see [discovery design](../../.zazz/architecture/evidence-and-claims.md#discovery-on-novel-target-repositories).
+
+### Analysis naming and saved-report compatibility
+
+`--analyze` selects bounded security analysis of route and browser candidate uses. The previous
+`--strings` flag remains a compatibility alias. Both perform the same analysis; add an explicitly
+configured `--judge` for the required model-assessed security workflow.
+
+Fresh analysis JSON uses `schema_version: 3` and `analysis_guidelines` metadata in place of
+`practice`. Route inventory JSON remains schema 1. HTML/SARIF export accepts saved analysis reports
+from schemas1/2/3, including historical guideline metadata. Current candidate and finding
+associations use `entry_id` and `invocation_context_id`; old route/client associations are
+converted only when reading saved reports. Original schema provenance is retained in
+`source_schema_version` for converted inputs. Saved sample reports retain their
+original assessments and provenance; changed guideline text or model inputs cannot reuse those
+answers as judgments of a new scan. Consumers reading fresh JSON should use `analysis_guidelines`.
+
+### Bounded Apollo GraphQL analysis
+
+`--analyze` discovers verified named `ApolloServer` imports from `@apollo/server` in JS/TS,
+with immutable literal `typeDefs`/`resolvers` options and inline, local named or relative-imported
+named resolver functions. Query, Mutation and explicitly bound object-field resolvers have separate
+entries and invocation contexts. Use `--entry-kind graphql`, `--entry-id <snapshot-id>` or a typed
+check selector such as `{"kind":"graphql","type":"Query","field":"search"}`. `--entry` scopes
+registration files; `--route` remains HTTP-only. Reports label fields such as `Query.search`, with
+schema, registration, callable and sink source locations, rather than inventing HTTP routes.
+
+The SDL reader accepts object/input fields, arguments, list/non-null types, scalars, enums and
+comments in unescaped literal strings/templates, or a default import of a local literal `.graphql`
+file. Local SDL imports are read as source bytes inside the selected root, including symlink checks;
+loaders and target code are never executed. Fixtures pin Apollo Server 4, GraphQL 16 and Sequelize 6;
+other versions are unverified compatibility assumptions. No package installation is needed for scans.
+
+Only declared argument projections have external input provenance. Parent, context and info remain
+independent unknown origins; a schema edge does not prove a parent-result transfer. Existing SQL
+library contracts, actual value transfers and completeness establish the evidence for each
+claim. The judge assesses that evidence, and scanner policy validates the answers. SDL type/scalar/directive names establish neither SQL protection nor business validation.
+Offline discovery is unassessed; a local-stub test result is not model accuracy or runtime validation.
+
+Unsupported composition, SDL extensions/directives/default values/descriptions/custom roots,
+subscriptions, federation, executable custom scalars, arbitrary wrappers/loaders, destructured/default
+resolver parameters, additional Apollo options and default resolvers retain explicit gaps. Literal
+maps with mutation, aliases escaping their construction or unresolved calls cannot establish binding.
+Parent-result transitions are not modeled. Limits are 128 schema fields per constructor and a
+conservative 10,000 derived-record budget per scan (five reserved records per field); SDL additionally
+has 32,768 tokens, 4,096 object fields, 16 nested type levels and a 2 MiB source limit. Reached limits
+retain located gaps and unexpanded remainder counts. Existing helper/value-flow limits still apply.
+
+### Bounded Node.js unary gRPC analysis
+
+`--analyze` discovers verified `@grpc/grpc-js` Server construction and `addService` calls in
+JS/TS, joined to `@grpc/proto-loader` literal `loadSync` and `loadPackageDefinition` service
+projections. Namespace/default/named imports and literal CommonJS namespace requires are supported.
+Literal maps bind inline, local named or relative-imported named handlers. Original proto method
+keys take precedence; ordinary lower/UpperCamel and snake_case names also support the loader's
+lowerCamel alias. Acronym fallback names remain unresolved; their exact proto spelling is supported.
+Each server instance and registration retains its own invocation context, even with a shared callable.
+
+Use `--entry-kind grpc`, `--entry-id <snapshot-id>` or a tagged check selector such as
+`{"kind":"grpc","service":"fixtures.search.SearchService","method":"Raw"}`. Reports label
+`fixtures.search.SearchService/Raw` with registration, proto, callable and actual sink locations.
+Zero-use and unsupported streaming methods remain visible; HTTP method/path values are not invented.
+
+Proto paths are literal `.proto` paths under the selected root, assuming the application's process
+working directory is that root. Absolute paths, root escapes and escaping symlinks are rejected.
+The bounded syntax reader accepts proto3 packages, services, RPCs, local messages and ordinary
+scalar/message fields, including optional/repeated fields and comments. `keepCase` may be a literal
+boolean; default field projections use protobufjs 7's underscore/lowercase conversion, preserving the first
+character. Colliding converted field names retain an unresolved-message gap. Types and
+decoding establish neither application validation policy nor SQL protection. Only request fields
+have request-data provenance; metadata, context and callback roles remain independent unknowns.
+Supported aliases/helper transfers reuse existing SQL analysis and claim-completeness gates.
+
+Imports/include paths, nested/enum/map/oneof declarations, options, generated stubs, dynamic
+composition, interceptors, arbitrary wrappers and streaming execution retain explicit gaps.
+Unknown mutation/escapes cannot establish immutable descriptor or handler bindings. Limits are
+2 MiB/proto, 32,768 tokens, 4,096 parsed methods, 128 derived methods per registration and a
+conservative 10,000 derived records per scan (five reserved per method, including prior GraphQL
+records in either discovery order). Descriptor/alias expansion stops at 16; reached bounds retain located gaps and remainder
+details. Existing helper depth/count and transfer limits also apply.
+
+The [gRPC Node tutorial](https://grpc.io/docs/languages/node/basics/) describes the underlying API.
+Source-only fixtures declare grpc-js 1.14.0, proto-loader 0.8.0, protobufjs 7.5.3 and Sequelize 6.37.7; installed target
+versions remain unverified assumptions. Scanning never installs dependencies, executes handlers or
+runs generators. Offline discovery remains unassessed; local-stub protection controls prove scanner
+policy behavior, not model accuracy or application runtime behavior. Real gRPC application evaluation
+has not been performed.
+
+### Cross-entry verification evidence
+
+The [acceptance results](../../.zazz/evaluation/common-entry-dispatch-results.md#cross-entry-acceptance-2026-11-05)
+compare existing HTTP/browser samples with source-only event, dynamic HTTP, GraphQL, gRPC and mixed
+fixtures. Fresh full real-judge runs now complete all1146 eligible assessments across seven example
+apps. Paid results, offline discovery, synthetic policy controls and historical answers remain separate
+evidence. Supported source-reference checks and format compatibility pass; model completion does not
+establish exhaustive accuracy or runtime exploitability. Mandatory rendered report review is
+complete through bounded inspection of the user-opened localhost HTTP tab; human review/merge remains pending.
+
+
+Verified request-controlled outbound destinations may produce an SSRF claim. Grouped outbound
+observations retain origin evidence and remain unassessed. Exporting a saved report preserves
+its assessment state. [SSRF coverage](detection-capabilities/server-side-request-forgery.md) ·
+[Decision-model scope](decision-models.md#outbound-observations)

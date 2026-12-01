@@ -2,19 +2,20 @@
 
 [Zazzles modules](../README.md#modules) · [Code Scan user docs](../docs/scan/README.md)
 
-**Code Scan** (`scan/`) analyzes JavaScript, TypeScript, Python and PHP application source for
-security vulnerabilities, evidence gaps, and code smells or poor coding practices that can impact
-security or performance. Its reports contain the operation, paths, controls and evidence gaps for
-each claim. A decision-model judge evaluates source-backed claims and helps distinguish vulnerable,
-protected and inconclusive paths. Use offline analysis for local development and troubleshooting.
+This directory holds **Code Scan**, the `scan` command. It traces how untrusted input reaches
+sensitive operations in JavaScript, TypeScript, Python and PHP source, and has a decision model
+judge the checks along each path. [What Code Scan does](../README.md#code-scan)
 
-- [Setup and build](../docs/scan/getting-started.md)
-- [Running scans](../docs/scan/running-scans.md)
-- [Detection capabilities](../docs/scan/detection-capabilities.md)
-- [Interpreting results](../docs/scan/interpreting-results.md)
-- [Sample reports](../docs/samples/README.md)
+| Path | Contents |
+|---|---|
+| [cmd/scan](cmd/scan/) | The canonical `scan` command. The root [cmd/scan](../cmd/scan/) is a compatibility entry point that builds the same executable |
+| [cli](cli/) | Flag parsing, pipeline wiring, request caps and export modes |
+| [internal](internal/) | Language adapters, analyzers, pipeline, decision-model judge and reporting packages |
 
-The canonical Go command is in [scan/cmd/scan](cmd/scan/) (with the root compatibility entry point
-in [cmd/scan](../cmd/scan/)). Shared CLI orchestration lives in [scan/cli](cli/), and the analyzer,
-pipeline, judge, and reporting packages live in [scan/internal](internal/).
-[Contributor guide](../docs/contributing.md)
+**Use it:** [setup](../docs/scan/getting-started.md) · [running scans](../docs/scan/running-scans.md) ·
+[reading results](../docs/scan/interpreting-results.md) · [coverage](../docs/scan/detection-capabilities.md) ·
+[sample reports](../docs/samples/README.md)
+
+**Change it:** [contributor guide](../docs/contributing.md) ·
+[package map](../.zazz/architecture/README.md#11-implemented-package-boundaries) ·
+[analysis rules](../docs/scan/analysis/README.md)

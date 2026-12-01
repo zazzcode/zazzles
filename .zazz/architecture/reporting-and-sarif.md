@@ -1,5 +1,7 @@
 # Entry-oriented findings and SARIF export
 
+[Architecture overview](README.md#overview)
+
 **Design and bounded implementation, 2026-10-31.** Use one versioned internal
 model for route analysis, evidence and findings, with SARIF 2.1.0 as an implemented findings
 export and a [standalone HTML report](html-reporting.md) for human CLI review. Avoid separate

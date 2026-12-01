@@ -1,8 +1,10 @@
 # Dependency Audit design
 
+[Architecture overview](README.md#overview)
+
 Dependency Audit is the software composition analysis (SCA) module: the `audit` command under
 `audit/`. It finds known-vulnerable dependencies in a repository and writes a findings file for
-Zazzles Agent, an HTML report for people, and a Markdown summary for CI. It is separate from Code
+Remediation Skills and other tools, an HTML report for people, and a Markdown summary for CI. It is separate from Code
 Scan and does not replace it. This document owns the design. The
 [specification series](../specifications/audit/README.md) owns the delivery order and the exact
 acceptance criteria. The user guide `docs/audit/how-it-works.md`, written by specification 01,
@@ -111,7 +113,7 @@ not.
 ## Run folder
 
 A run folder MUST be self-contained, so findings can be rebuilt and checked without the target or
-any tool ([01 D-3](../specifications/audit/01-node.md#d-3--out-is-required-and-a-run-folder-is-self-contained)):
+any tool ([01 D-3](../specifications/audit/01-node.md#d-3----out-is-required-and-a-run-folder-is-self-contained)):
 
 ```text
 <out>/findings.json, report.html, summary.md
@@ -138,8 +140,8 @@ credentials. `--offline` stops every request Audit makes.
 The same binary runs everywhere. It prompts only for the lockfile question and only at a terminal;
 with `CI` set, no terminal or `--no-input`, it never waits for input. Exit codes: 0 report written,
 1 `--fail-on` threshold met, 2 usage error, 3 incomplete coverage or operational failure.
-An empty run exits 3, and exit 3 takes precedence over 1. Zazzles Agent
-reads `findings.json` and plans pull requests per project and in `rank` order.
+An empty run exits 3, and exit 3 takes precedence over 1. A coding agent
+with Remediation Skills reads `findings.json` and fixes every finding.
 
 ## Findings and graph correlation
 
@@ -147,14 +149,15 @@ Dependency findings are reported independently of route reachability. Later, imp
 symbols and source call paths may be correlated with a vulnerable API when advisory and library
 facts support that mapping, using reachable, not proven reachable, and unknown states with their
 evidence. Unknown or apparently unused code MUST NOT dismiss a known vulnerable installed
-dependency. A model may help interpret or prioritize, but advisory data and resolved versions
+dependency, and Remediation Skills upgrade every vulnerable dependency whatever its reachability
+(owner, 2026-12-01). A model may help interpret or prioritize, but advisory data and resolved versions
 establish the match; a model's opinion MUST NOT override an advisory or claim a version is fixed.
 
 `audit` retains functions explicitly named by OSV or NVD with package applicability and source
 provenance, as specified by [02 D-10](../specifications/audit/02-enrichment.md#d-10--show-the-advisorys-mechanism-affected-functions-and-nvd-link).
 Source-code inspection and call correlation belong to the downstream analysis. How
 the app's use of a package is found, and remediation that replaces a dependency with built-in
-features or in-app code, belong to the Zazzles Agent specifications.
+features or in-app code, belong to the Remediation Skills specifications.
 
 ## Documentation
 
@@ -169,4 +172,4 @@ the same pull request.
 | --- | --- |
 | SCA-1: one ecosystem, pinned output schema, normalized success and failure outputs | Specification 01 |
 | SCA-2: bounded runner and dependency report with exact provenance, no automatic upgrades | Specification 01, extended by 02 to 04 and 06 |
-| SCA-3: optional route and call-graph correlation with unknown reachability | Not yet specified; Zazzles Agent checks reachability first |
+| SCA-3: optional route and call-graph correlation with unknown reachability | Not planned for remediation: Remediation Skills upgrade every vulnerable dependency instead of assessing reachability (owner, 2026-12-01) |

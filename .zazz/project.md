@@ -1,22 +1,24 @@
 # Zazzles — project overview
 
-**Project overview, updated 2026-11-21.** This overview owns product purpose, direction,
+**Project overview, updated 2026-11-21; purpose updated 2026-12-01.** This overview owns product purpose, direction,
 and repository state. The [agent orientation](docs/zazzles-agent-orientation.md#documentation-map) routes
 to the detailed documents and defines their responsibilities.
 
 ## Purpose
 
-Zazzles supports application and endpoint security through the Code Scan, Dependency Audit,
-Zazzles Agent and Endpoint Probe modules. Scan analyzes application source and is the current
-development focus. Dependency Audit (`audit/`) comes next: it runs the project's own package-manager
-audit and reports known-vulnerable dependencies. Zazzles Agent (`agent/`, previously planned as Fix)
-will provide agent skills, playbooks and guides for remediating findings from Zazzles reports or
-other tools. Probe will assess externally observable issues on authorized endpoints and recommend
-repairs.
+Zazzles supports application and endpoint security through four modules that work alone or
+together: Code Scan, Dependency Audit, Remediation Skills and Endpoint Probe. Code Scan (`scan/`)
+analyzes application source and remains the main development focus. Dependency Audit (`audit/`)
+runs the project's own package-manager audit and reports known-vulnerable npm, pnpm, Python and
+Composer dependencies. Remediation Skills (`agent/`, previously planned as Zazzles Agent and before
+that as Fix) are skills, playbooks, guides and agent definitions that a user's coding agent follows
+to fix every finding from any source: Zazzles modules, other scanners' SARIF files or a SAST tool's
+API. They are not a separate agent. Endpoint Probe will assess externally observable issues on
+authorized endpoints and recommend repairs.
 
-Zazzles Agent is expected after Dependency Audit and before Probe. Users can apply it to an existing
-finding with enough
-evidence to identify and verify a repair. Findings retain their provenance for human review.
+Remediation Skills and Endpoint Probe are in work. A coding agent with Remediation Skills can start
+from an existing report without fresh scans, and upgrades every vulnerable dependency rather than
+assessing reachability (owner, 2026-12-01). Findings retain their provenance for human review.
 [Module overview](../README.md#modules) · [Delivery priorities](project/implementation-plan.md#delivery-priorities)
 
 The [Scan architecture](architecture/README.md#evidence-validation) defines extraction, model
@@ -57,7 +59,7 @@ in the [project overview](../README.md#modules).
 | Scan | Source-code security vulnerabilities and controls | Bounded JS/TS/Python support, also emitting existing validation and construction-practice findings |
 | Inspect | Correctness, maintainability, hygiene and defined engineering standards | Planned capability with existing quality-related checks as its foundation |
 | Audit | Dependency vulnerabilities and advisory evidence | Planned as the Dependency Audit module (`audit/`), next up |
-| Fix | Evidence-backed repairs from Scan, Inspect and Audit, followed by verification | Planned as the Zazzles Agent module (`agent/`), after Dependency Audit |
+| Fix | Evidence-backed repairs from Scan, Inspect and Audit, followed by verification | Planned as the Remediation Skills module (`agent/`), after Dependency Audit |
 
 These are product boundaries, not a commitment to four CLI commands or separate engines. Inspect
 will use shared analysis models, evidence, judgment and reporting infrastructure. Current findings

@@ -2,11 +2,12 @@
 
 [Zazzles documentation](../README.md) · [Dependency Audit module](../../audit/README.md)
 
-Dependency Audit finds known vulnerabilities in npm, pnpm, and Python projects. Point it at a repository
+Dependency Audit finds known vulnerabilities in npm, pnpm, Python, and Composer-based PHP projects. Point it at a repository
 to see projects, dependency scopes, affected versions, advisory evidence, and available fix targets.
 
 See [Dependency Audit sample reports](../samples/dependency-audit/README.md) for rendered HTML and
-saved findings from vuln-nextjs, ThreatByte, Capital, and the Python lockfile fixtures.
+saved findings from OWASP Juice Shop, ThreatByte and VulnerableSymfony, each paired with its Code
+Scan report, plus vuln-nextjs, Capital and the Python lockfile fixtures.
 
 ## First steps
 
@@ -168,4 +169,4 @@ explain how to tell a completed report with incomplete coverage from a failed op
 | [Install the audit tools](install-tools.md) | Building, supported tools, pins, lockfiles and CI setup |
 | [Advisory sources](advisory-sources.md) | Source evidence, request limits, cache and offline use |
 | [Audit rules](rules.md) | How to interpret results, limits, paths and fixes |
-| [Findings schema](findings-schema.md) | Fields and provenance for CI and Agent consumers |
+| [Findings schema](findings-schema.md) | Fields and provenance for CI and Remediation Skills consumers |

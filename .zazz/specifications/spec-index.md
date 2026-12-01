@@ -15,7 +15,7 @@ with no merge recorded there reads "See specification".
 
 **Order** is one sequence across all modules, so the numbers show what was delivered or is planned
 before what. Each module's specifications live in a folder named like its code directory: Code Scan in
-[`scan/`](scan/), Dependency Audit in [`audit/`](audit/README.md), Zazzles Agent in `agent/`,
+[`scan/`](scan/), Dependency Audit in [`audit/`](audit/README.md), Remediation Skills in `agent/`,
 Endpoint Probe in `probe/`. Repository-wide specifications stay in this directory's root.
 
 ## 1. Code Scan (`scan/`)
@@ -107,13 +107,13 @@ Specifications live in [`audit/`](audit/README.md).
 |---:|---|---|---|---|
 | 60 | [Dependency Audit: series index](audit/README.md): [01 npm and pnpm](audit/01-node.md), [02 advisory enrichment](audit/02-enrichment.md), [03 Python](audit/03-python.md), [04 PHP](audit/04-php.md); 05 documentation and 06 Yarn and Bun not written | The `audit` command for npm, pnpm, Python (with OSV-Scanner for lockfiles), PHP, and later Yarn and Bun, advisory detail from OSV, NIST NVD, CISA KEV and EPSS, the `zazzles.audit/v1` findings file and an HTML report ordered by CVSS severity, critical and high first | 2026-11-28 | Plan order 2. 01 merged into `stage`. 02 merged into `stage`. 03 merged into `stage` (PR #62). 04 implemented on `audit-04-php`, in verification |
 
-## 3. Zazzles Agent (`agent/`)
+## 3. Remediation Skills (`agent/`)
 
 Specifications will live in `agent/`.
 
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
-| 62 | Zazzles Agent (`agent/`) | Installed skills that remediate from Audit findings through reviewed PRs. [Transitive remediation workflow](../project/user-agent-skills.md#transitive-dependency-remediation) | Not written | Plan order 3, after Dependency Audit 01 merges |
+| 62 | Remediation Skills (`agent/`) | Installed skills that a coding agent follows to fix every finding through reviewed PRs. [Transitive remediation workflow](../project/user-agent-skills.md#transitive-dependency-remediation) | Not written | Plan order 3, after Dependency Audit 01 merges |
 
 ## 4. Endpoint Probe (`probe/`)
 

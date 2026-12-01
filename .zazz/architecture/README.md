@@ -1,22 +1,54 @@
 # Architecture
 
-**Implemented architecture, updated 2026-11-18.** This document owns package responsibilities,
+**Implemented architecture, updated 2026-11-18; overview added 2026-12-01.** This document owns package responsibilities,
 terminology and pipeline boundaries. Planned components are labeled explicitly. Product direction
 lives in [project.md](../project.md), decisions in the [proposal](../project/03-jev-design-proposal.md),
 and delivery order in the [implementation plan](../project/implementation-plan.md). The topic
 documents in this directory (for example the [repository graph](repository-graph.md) and
 [analysis packs](analysis-packs.md)) own their own designs.
 
-> **Engine direction (2026-11-18): layered source index.** Repository structure is held in
-> per-file binding and syntax indexes, a repository call index with explicit resolution kinds, and
-> per-callable parameter summaries, each built once per scan and immutable afterwards. There is no
-> general graph store; a typed graph over the entry catalog was
-> [tried and abandoned](repository-graph.md#graph-data-model-attempted-and-abandoned). The first
-> index steps cut offline scans from 64.16 s to 9.89 s (OWASP Juice Shop), 7.98 s to 3.49 s (VulnPy)
-> and 1.01 s to 0.61 s (DVWA), with byte-identical findings, reports and model requests. The call
-> index and summaries target the measured call-resolution gaps. See [§3 Source index](#source-index),
-> the [spec](../specifications/scan/architecture-phase-1-source-index.md) and the
-> [measurements](../evaluation/architecture-baseline.md).
+## Overview
+
+Zazzles is one Go module with four product modules. Code Scan, Dependency Audit and Endpoint Probe
+produce findings; Remediation Skills guide the user's own coding agent to fix findings from those
+modules or from other tools. This document owns the **Code Scan** engine. The
+[Dependency Audit design](sca-design.md) owns the `audit` command, and the
+[product boundaries](#product-boundaries-and-shared-engine) section below covers how the modules
+relate.
+
+```mermaid
+flowchart LR
+    scan["Code Scan<br/>scan/"] --> findings["Findings JSON<br/>per module"]
+    audit["Dependency Audit<br/>audit/"] --> findings
+    probe["Endpoint Probe<br/>probe/, in work"] --> findings
+    findings --> skills["Remediation Skills<br/>agent/, in work"]
+    other["Other scanners' SARIF<br/>or a SAST API"] --> skills
+    skills --> prs["User's coding agent:<br/>tests and draft PRs"]
+```
+
+**Code Scan in one pass.** The pipeline walks the target once and runs a language runner per
+language present (JavaScript/TypeScript always, Python and PHP when files exist). Runners parse with
+Tree-sitter into a layered source index and produce entries, candidate uses, evidence and explicit
+gaps. Analysis packs select the knowledge and closed questions that apply to each candidate. The
+decision model answers those questions, evidence validation checks each answer against the cited
+source, and the report stage classifies results and writes JSON, HTML and SARIF. Offline runs skip
+the model and keep assessments `not_run`. [§2 Pipeline](#2-pipeline) has the detailed diagram.
+
+**Layered source index (engine direction, 2026-11-18).** Repository structure is held in per-file
+binding and syntax indexes, a repository call index with explicit resolution kinds, and per-callable
+parameter summaries, each built once per scan and immutable afterwards. There is no general graph
+store; a typed graph over the entry catalog was
+[tried and abandoned](repository-graph.md#graph-data-model-attempted-and-abandoned). The first index
+steps cut offline scans from 64.16 s to 9.89 s (OWASP Juice Shop), 7.98 s to 3.49 s (VulnPy) and
+1.01 s to 0.61 s (DVWA), with byte-identical findings, reports and model requests.
+[§3 Source index](#source-index) · [spec](../specifications/scan/architecture-phase-1-source-index.md) ·
+[measurements](../evaluation/architecture-baseline.md)
+
+**Where to read next.** [Analyzer terminology](#analyzer-terminology) ·
+[evidence validation](#evidence-validation) · [provider decision](#current-provider-decision) ·
+[§2 Pipeline](#2-pipeline) · [§3 Source index](#source-index) ·
+[§11 Package boundaries](#11-implemented-package-boundaries) ·
+[detailed analysis designs](#detailed-analysis-designs)
 
 ## Analyzer terminology
 
@@ -40,8 +72,9 @@ Language/framework adapters supply facts to analyzers; they are not vulnerabilit
 The **XSS Analyzer** includes reflected, stored and client-side/DOM/framework capabilities. **Stored
 XSS Analyzer** may name that subcapability in focused discussion; use **XSS Analyzer — Stored XSS**
 in inventories so it is not counted as a separate engine. API-to-browser linkage is shared XSS
-coverage, not another analyzer. Outbound observations support a future **SSRF Analyzer**; observation
-pack selection alone does not implement that analyzer's security assessment.
+coverage, not another analyzer. Outbound observations feed the **SSRF Analyzer**, which assesses supported
+outbound clients ([SSRF rules](../../docs/scan/analysis/ssrf.md)); observation pack selection alone
+does not make an SSRF claim.
 
 These documentation names do not rename packages, catalog IDs, candidate kinds, protocols, CLI
 flags or finding-type labels. A report's **SQL Injection** type describes the concern being assessed;
@@ -102,7 +135,7 @@ judgment to the decision model under the same evidence gates.
   and [SQL statement text records](query-judgment.md#sql-statement-text-records).
 - [Reporting and SARIF](reporting-and-sarif.md): report records and implemented bounded SARIF export.
 - [Standalone HTML](html-reporting.md): human-facing report and disclosure rows.
-- [SCA follow-on](sca-design.md): planned dependency auditing.
+- [Dependency Audit design](sca-design.md): the `audit` command for npm, pnpm, Python and Composer.
 - [Application-security analyzers](application-security-analyzers.md): operation-centered families
   (information exposure, mass assignment), the security-field census and key origin.
 - [Analyzers and analysis packs](analysis-packs.md): SQL/NoSQL/validation/XSS and outbound-observation ownership, selection, bounds,
@@ -112,25 +145,27 @@ judgment to the decision model under the same evidence gates.
 
 The [project goals](../project.md#four-product-capabilities) and
 [module boundaries](../project/implementation-plan.md#product-goals-and-capability-boundaries)
-organize Zazzles into four top-level modules under one Go module: **Scan** (`scan/`), **Dependency
-Audit** (`audit/`), **Zazzles Agent** (`agent/`) and **Probe** (`probe/`). The architecture below
+organize Zazzles into four top-level modules under one Go module: **Code Scan** (`scan/`),
+**Dependency Audit** (`audit/`), **Remediation Skills** (`agent/`) and **Endpoint Probe** (`probe/`). The architecture below
 describes the current bounded Scan engine. Scan analyzes source for vulnerabilities, evidence gaps,
-and code smells or poor coding practices that can impact security or performance. Audit covers npm and pnpm dependencies. Agent and Probe have landing directories. User guides
+and code smells or poor coding practices that can impact security or performance. Audit covers npm, pnpm, Python and Composer dependencies. Remediation Skills and Endpoint Probe are in work and have landing directories. User guides
 live under `docs/audit/`, `docs/agent/` and `docs/probe/`.
 
-Scan, Audit and Probe produce findings; Agent consumes them. Audit is a separate pure-Go program
+Code Scan, Dependency Audit and Endpoint Probe produce findings. Remediation Skills work with
+findings from any source: those modules, other scanners' SARIF files or a SAST tool's API. Audit is a separate pure-Go program
 (`audit/cmd/audit`, built with `CGO_ENABLED=0`) that runs the target's own package-manager audit and
 writes a versioned findings file (`zazzles.audit/v1`) and an HTML report; it imports nothing from
 `scan/` ([SCA design](sca-design.md), [specifications](../specifications/audit/README.md)).
-Agent is mostly Markdown installed into a target repository, plus a small pure-Go installer, and
-reads the producers' JSON files rather than their code. Each module's findings JSON is its contract
-with Agent.
+Remediation Skills are mostly Markdown (skills, playbooks, guides and agent definitions) installed
+into a target repository, plus a small pure-Go installer. The user's coding agent follows them; they
+are not a separate agent and run no model of their own. They read the producers' JSON files rather
+than their code, so each module's findings JSON is its contract with Remediation Skills.
 
 Scan and future Inspect can share static models, source evidence, semantic judgment and completeness
 policy while retaining claim-specific requirements. Audit retains independent dependency/advisory
-provenance. Fix will consume supported issues from all assessment domains and verify repairs.
+provenance. Remediation Skills fix every finding from all assessment domains and verify the repairs.
 The intended capabilities run independently in any order, with their own inputs and verification.
-An agent loop is an optional composition, and Fix may start from an existing report or a supplied
+An agent loop is an optional composition, and Remediation Skills may start from an existing report or a supplied
 issue without fresh runs of every assessment. Future quality presentation and domain-specific policy
 require their own contracts. Review remains
 an unresolved-evidence outcome, not the quality capability.
@@ -197,14 +232,17 @@ inventory has files of that language. A language with no files opens no grammar.
 concurrently and share no mutable state. `parse.Assemble` merges their reports in the fixed JS/TS,
 Python, PHP order and finalizes once, so completion order never affects IDs, JSON order or request
 bytes. When several runners fail, the earliest runner's error in that order is returned. A `.py` or
-`.php` entry runs only that language, and any other entry runs only JS/TS. The current request loop is
-sequential, explicitly capped and prioritizes database and command candidates. Failed or capped requests remain failed/unassessed; no retry or
-provider fallback is automatic. Source evidence and candidate ordering are deterministic for identical
+`.php` entry runs only that language, and any other entry runs only JS/TS. Assessment requests
+run concurrently up to `--judge-concurrency` (default 4), with optional caps assigned in priority
+order before any request starts, so the same candidates are judged whatever the response timing.
+Transient provider failures are retried up to three times; other failed or capped requests remain
+failed or unassessed, and no provider fallback is automatic
+([judged-scan reliability](../../docs/scan/decision-models.md#judged-scan-reliability)). Source evidence and candidate ordering are deterministic for identical
 inputs; live model predictions have no assumed byte-stability guarantee.
 
 There is no general repository IR builder, independent reviewer, persistent cache or severity CI gate
-in this pipeline. Concurrency is limited to the language runners; judge request concurrency and richer
-graph indexes are future architecture choices.
+in this pipeline. Language runners and judge requests run concurrently; richer graph indexes are
+future architecture choices.
 
 ### Shared analysis knowledge
 

@@ -31,6 +31,23 @@ and class-specific coverage. Four report terms also describe how a record is pre
   analysis without blocking every local conclusion.
 - **Protected:** sufficient protection for one named claim, not a route-wide security certification.
 
+## Terms
+
+- **Candidate:** a security-sensitive operation the scanner found in source, with its source spans,
+  helpers, branch conditions and unresolved facts. The decision model judges candidates.
+  [Technical approach](../technical-approach.md#source-backed-analysis-with-constrained-semantic-judgment)
+- **Decision model:** a model that returns one choice per named question from a fixed list of
+  allowed answers instead of writing text. [What a decision model does](decision-models.md#what-a-decision-model-does)
+- **Evidence validation:** the deterministic check of a model answer against the cited source
+  before it can change a result. A confident answer never fills a gap in the evidence.
+  [Technical approach](../technical-approach.md#source-backed-analysis-with-constrained-semantic-judgment)
+- **Model-resolved:** a record whose status rests on a fact the scanner could not establish itself
+  and the decision model answered, with the cited evidence verified. It carries a **Model-resolved**
+  badge. [Model-resolved records](interpreting-results.md#model-resolved-records)
+- **Review:** a result that does not establish a problem or sufficient protection. It is a
+  question to resolve, not a safe verdict.
+  [Findings, Review, and Protected](interpreting-results.md#findings-review-and-protected)
+
 In HTML, select a category pill for the full definition, interpretation, coverage, and remediation
 approach. The inline glossary provides the same information without a side panel. JSON carries the
 shared definition registry for agents, and SARIF retains it in namespaced scan properties. Type

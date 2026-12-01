@@ -8,11 +8,10 @@ application, install its dependencies, open its database, or make the outbound r
 the code. The acceptance corpus is DVWA at revision `a1978a2`; framework-specific entry discovery for Drupal is planned. The [Symfony guide](symfony-support.md) covers route, controller, Doctrine, and Twig support. Verified Twig template-source
 operations are covered by the [template injection analyzer](detection-capabilities/template-injection.md).
 
-Configure a decision-model provider before running the security assessment.
-[Provider setup](decision-models.md#credentials-and-local-environment)
+[Build the scanner](getting-started.md#compile) and configure a decision-model provider before running
+the security assessment. [Provider setup](decision-models.md#credentials-and-local-environment)
 
 ```sh
-go build -o bin/scan ./scan/cmd/scan
 ./bin/scan --routes --json /path/to/php-app
 ./bin/scan --analyze --judge openai --entry vulnerabilities/sqli/index.php --output-dir /path/to/findings /path/to/php-app
 ```

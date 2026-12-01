@@ -1,5 +1,10 @@
 # Entry access and authorization
 
+[Architecture overview](README.md#overview)
+
+This document owns the design of entry access and Code Scan's implemented `authorization` family.
+The [authorization rules](../../docs/scan/analysis/authorization.md) own the user-facing rule tables.
+
 An authorization candidate is one protected operation. The scanner records who the entry
 admits, which record the operation uses, and which checks dominate the operation. It does
 not decide that a check is enough. The decision model answers that with

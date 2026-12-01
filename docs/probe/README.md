@@ -2,13 +2,15 @@
 
 [Zazzles documentation](../README.md) · [Endpoint Probe module](../../probe/README.md) · [Project introduction](../../README.md)
 
-**Status:** Planned (expected after [Zazzles Agent](../agent/README.md)).
+**Status:** In work.
 
-**Endpoint Probe** (`probe/`) is the planned Zazzles module for checking externally observable
+**Endpoint Probe** (`probe/`) is the Zazzles module, in work, for checking externally observable
 security settings on authorized endpoints (similar to TLS and certificate scanners such as Nuclei)
 and pairing each observation with evidence and remediation guidance.
 
-## Planned scope
+<a id="planned-scope"></a>
+
+## Scope
 
 - Perform authorized, read-only checks against endpoints you own or are authorized to assess.
 - Start with TLS versions and configuration, expired certificates, and certificate trust-chain
@@ -23,5 +25,5 @@ and pairing each observation with evidence and remediation guidance.
 - [Endpoint Probe module landing page](../../probe/README.md)
 - [Code Scan user documentation](../scan/README.md)
 - [Dependency Audit user documentation](../audit/README.md)
-- [Zazzles Agent user documentation](../agent/README.md)
+- [Remediation Skills user documentation](../agent/README.md)
 - [Implementation plan](../../.zazz/project/implementation-plan.md#product-goals-and-capability-boundaries)

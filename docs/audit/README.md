@@ -2,7 +2,7 @@
 
 [Zazzles documentation](../README.md) · [Dependency Audit module](../../audit/README.md)
 
-Dependency Audit finds known vulnerabilities in npm, pnpm, and Python projects. Point it at a repository
+Dependency Audit finds known vulnerabilities in npm, pnpm, Python, and Composer-based PHP projects. Point it at a repository
 to see projects, dependency scopes, affected versions, advisory evidence, and available fix targets.
 
 See [Dependency Audit sample reports](../samples/dependency-audit/README.md) for rendered HTML and

@@ -111,7 +111,7 @@ not.
 ## Run folder
 
 A run folder MUST be self-contained, so findings can be rebuilt and checked without the target or
-any tool ([01 D-3](../specifications/audit/01-node.md#d-3--out-is-required-and-a-run-folder-is-self-contained)):
+any tool ([01 D-3](../specifications/audit/01-node.md#d-3----out-is-required-and-a-run-folder-is-self-contained)):
 
 ```text
 <out>/findings.json, report.html, summary.md

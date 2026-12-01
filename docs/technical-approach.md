@@ -73,7 +73,7 @@ Zazzles or other tools.
 
 [Probe](../probe/README.md) will assess externally observable endpoint
 configuration, starting with TLS and certificates. Each module has its own inputs and evidence.
-A team can use Scan or Probe to collect evidence, then apply Fix when the finding provides
+A team can use Scan or Probe to collect evidence, then apply Zazzles Agent when the finding provides
 enough detail to repair and verify the issue.
 
 ## Code quality and engineering hygiene

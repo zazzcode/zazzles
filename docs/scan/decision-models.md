@@ -17,6 +17,26 @@ can run without an API key. Those are useful inspection/development modes; they 
 model-assessed security workflow. Assessment completion remains separate from independent review
 and runtime confirmation.
 
+## What a decision model does
+
+A decision model is a different kind of model from a chat or reasoning model. It does not write
+an answer. Each request carries the evidence and a set of named questions, and each question
+lists its allowed answers. The model returns one choice per question. OpenAI Decisions, Google
+Gemini Decisions and TypeSafe Jev all work this way.
+
+Because the answer is a choice label rather than generated text, a request returns as soon as the
+model has decided, and its cost comes almost entirely from the input evidence. That is what makes
+it practical to judge every candidate in a scan. The answers are also easy to check: the scanner
+rejects an answer that is not on the question's list and records the assessment as failed.
+
+The trade-off is that the model can only decide what it is asked. Zazzles turns each security
+concern into closed questions: yes-or-no, or a short fixed set such as sufficient, insufficient,
+uncertain and not applicable. The scanner supplies the source evidence each question needs and
+does all the tracing; the model makes narrow judgments, such as whether a guard rejects untrusted
+input before a query runs. Evidence validation then checks the answer against the cited source
+before it can change a result. A confident answer never fills a gap in the evidence.
+[Technical approach](../technical-approach.md#source-backed-analysis-with-constrained-semantic-judgment)
+
 ## Credentials and local environment
 
 Select one model for the whole scan. Every supported analyzer uses this selection:

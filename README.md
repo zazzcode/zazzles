@@ -1,18 +1,51 @@
 # Zazzles
 
-Zazzles is a modular security project for analyzing application code, auditing dependencies,
-checking deployed endpoints, and remediating findings.
+**Security findings you can act on, and protection you can trust.** Zazzles traces how untrusted
+input reaches your database, shell, files and templates, then has a decision model judge whether
+the checks in between actually protect it. Each result shows the input, the path, the operation
+and the controls, so you can see why it was reported or why it was cleared.
 
-[Code Scan](#code-scan) · [Dependency Audit](#dependency-audit) · [Modules](#modules) · [Contributing](#contributing) · [Documentation](#documentation)
+On four intentionally vulnerable applications, Code Scan with OpenAI `gpt-6-luna` found
+**99 of 129** known vulnerabilities. Semgrep CE found 40 and Bearer found 33. Reviewers counted
+13 false positives for Code Scan, 93 for Semgrep CE and more than 73 for Bearer. These
+applications were also used to develop Code Scan, so the numbers are a reference, not a general
+accuracy claim.
+[See the comparison](#scanner-comparison) · [Open a real report](https://zazzcode.github.io/zazzles/)
 
-Releases from `main` will include prebuilt binaries for Code Scan and Dependency Audit.
-See [Contributing](#contributing) for development setup and pull requests.
+<a id="modules"></a>
+
+[Code Scan](#code-scan) · [Dependency Audit](#dependency-audit) · [Zazzles Agent](#zazzles-agent) (planned) · [Endpoint Probe](#endpoint-probe) (planned)
+
+Code Scan and Dependency Audit are available today. Releases from `main` will include prebuilt
+binaries for both. The [user documentation](docs/README.md) covers each tool in depth.
+
+## How Zazzles differs from traditional SAST
+
+Code Scan is not another rule-based SAST scanner. A traditional scanner decides with rules: a
+pattern matches a source and a sink, and a sanitizer counts only if a rule names it. Code Scan
+splits the work. Static analysis establishes the facts: where input enters, how it flows and
+which checks sit on each path. A [decision model](#why-a-decision-model) then judges whether
+those checks are enough, and Zazzles verifies each answer against the source.
+
+| | Traditional rule-based SAST | Zazzles Code Scan |
+| --- | --- | --- |
+| **How a verdict is reached** | A rule matches a source-to-sink pattern | The scanner gathers evidence; a decision model judges it; evidence validation checks the answer |
+| **Custom validation** | An unrecognized helper usually counts as no protection, which produces false positives, unless someone writes a rule for it | The model reads the helper's actual code on the path and decides whether it rejects bad input before the operation |
+| **New libraries and drivers** | Needs a rule or model for each driver, ORM, framework and version | Records an operation by what it does, so one SQL question covers any SQL driver |
+| **Uncertain cases** | Reported as an alert or silently dropped | Kept in Review with the missing fact named |
+| **Outcomes** | Alert or nothing | Confirmed vulnerability, poor practice, Review, or Protected, with the control to preserve |
+| **Cost** | Runs offline at no per-scan cost | Model requests can incur provider charges; offline mode inspects evidence without them |
+
+Static analysis still matters. Entry points, data flow and library argument roles are engineered,
+and anything the scanner cannot trace never reaches the model. Code Scan missed 30 of the 75
+Juice Shop cases in the comparison, and each miss is listed.
+[Technical approach](docs/technical-approach.md) · [Generalized detection](docs/technical-approach.md#generalize-detection) · [Misses by application](docs/scan/scanner-comparison.md)
 
 ## Code Scan
 
 Code Scan traces how application inputs reach sensitive operations and records the security
-checks along the way. A language model reviews the evidence for vulnerabilities and poor
-practices. Zazzles checks the model's assessment against the source before reporting a result.
+checks along the way. A [decision model](#why-a-decision-model) answers focused questions about
+that evidence. Zazzles checks each answer against the source before reporting a result.
 
 <a id="what-exists-today"></a>
 <a id="scan-current-implementation"></a>
@@ -56,11 +89,33 @@ Coverage varies by language, framework, and library. [Full detection coverage](d
 ### How Scan works
 
 Code Scan finds supported entry points and follows data through helper calls and transformations
-to sensitive operations. The model reviews the checks along each path. For example, it can assess
-whether validation rejects untrusted input before the application uses it in a database query.
-The same analysis applies across supported database drivers. When evidence is incomplete,
-the finding stays in Review.
+to sensitive operations. The decision model then judges the checks along each path. For example,
+it decides whether validation rejects untrusted input before the application uses it in a
+database query. The same analysis applies across supported database drivers. When evidence is
+incomplete, the finding stays in Review.
 [Technical approach](docs/technical-approach.md) · [Decision models](docs/scan/decision-models.md)
+
+### Why a decision model
+
+Code Scan uses a decision model, not a general chat model. A chat model writes an open-ended
+answer token by token. A decision model reads the input and picks one answer, from a list the
+caller supplies, for each question it is asked. It writes no prose.
+
+| | Chat model | Decision model |
+| --- | --- | --- |
+| **Input** | A prompt asking for an analysis | Evidence plus closed questions, each with its allowed answers |
+| **Output** | Generated text that has to be parsed and interpreted | One listed choice per question |
+| **Speed** | Waits for the full written answer | Returns as soon as it has chosen |
+| **Cost** | Pays for the input and every generated token | Cost comes almost entirely from the input evidence |
+| **Checking** | Wording can be vague or off-topic | An answer outside the list is rejected and recorded as a failed assessment |
+
+Speed and cost are what let Code Scan judge every candidate in an application rather than a sample.
+The trade-off is that a decision model can only answer the questions it is given. Zazzles has to
+break each security concern into yes-or-no questions, or a short fixed set of answers such as
+sufficient, insufficient, uncertain or not applicable, and supply the evidence each one needs. The
+scanner does the tracing. The model makes narrow judgments, for example "can a request change
+this SQL statement beyond the choices the code lists?". A confident answer never fills a gap in
+the evidence. [How questions and answers work](docs/scan/decision-models.md#what-a-decision-model-does)
 
 <a id="how-fast-is-a-scan"></a>
 
@@ -183,8 +238,9 @@ were also used during Code Scan development.
 
 ## Dependency Audit
 
-Dependency Audit checks Node.js apps that use npm or pnpm and Python apps with supported
-lockfiles or pinned requirements. The report lists affected dependency versions, the advisories
+Dependency Audit checks Node.js apps that use npm or pnpm, Python apps with supported
+lockfiles or pinned requirements, and PHP apps that use Composer. It adds advisory context from
+OSV, NVD, KEV and EPSS. The report lists affected dependency versions, the advisories
 behind each finding, and candidate fixes when the evidence supports one.
 
 ### Run Dependency Audit
@@ -242,33 +298,39 @@ and VulnerableSymfony (PHP). The gallery links each report to its upstream revis
 explains coverage. Juice Shop's Audit report uses a later revision with committed npm lockfiles.
 [Dependency Audit sample reports](docs/samples/dependency-audit/README.md)
 
-## Modules
+## Zazzles Agent
 
-| Module | Purpose | User docs | Status |
-|---|---|---|---|
-| [**Code Scan**](scan/README.md) (`scan/`) | Analyzes application code and uses a language model to assess the evidence. | [Scan docs](docs/scan/README.md) | In active development |
-| [**Dependency Audit**](audit/README.md) (`audit/`) | Checks dependency versions for known vulnerabilities. Adds advisory context from OSV, NVD, KEV and EPSS. Optional npm and pnpm maintenance checks show release dates, available updates and Node.js support status. | [Audit docs](docs/audit/README.md) · [Sample reports](docs/samples/dependency-audit/README.md) | npm, pnpm, Python, and Composer-based PHP supported |
-| [**Zazzles Agent**](agent/README.md) (`agent/`) | Helps a coding agent use security findings to plan fixes, verify reachability, write tests, and open pull requests for review. Starts with Dependency Audit findings, followed by Code Scan and other tools' SARIF reports. | [Agent docs](docs/agent/README.md) | Planned, after Dependency Audit |
-| [**Endpoint Probe**](probe/README.md) (`probe/`) | Checks security settings on endpoints you have permission to test. Initial coverage will include TLS configuration and certificate issues. | [Probe docs](docs/probe/README.md) | Planned |
+**Planned, next after Dependency Audit.** Zazzles Agent is a set of skills and playbooks you install
+in your repository. Your own coding agent follows them to turn Zazzles findings into fixes you
+review. It checks whether your code calls the affected functions, plans the dependency upgrades,
+writes tests before changing code, and asks you before each decision that is yours. It ends in
+draft pull requests. It starts with Dependency Audit findings, then Code Scan findings and other
+scanners' SARIF reports. [Agent plans](docs/agent/README.md) · [Remediation philosophy](docs/philosophy.md)
+
+## Endpoint Probe
+
+**Planned, after Zazzles Agent.** Endpoint Probe will check the externally visible security settings
+of endpoints you own or are authorized to test. It starts with TLS versions, expired certificates
+and certificate trust-chain problems, and reports the endpoint, the observed evidence and how to
+fix and verify each issue. [Probe plans](docs/probe/README.md)
 
 <a id="project-direction"></a>
 <a id="project-goals-scan-inspect-audit-and-fix"></a>
 <a id="project-goals-scan-audit-and-fix"></a>
 <a id="project-goals-scan-quality-audit-and-fix"></a>
 <a id="the-vision-scan-inspect-audit-and-fix"></a>
+<a id="documentation"></a>
 
-The implementation plan tracks upcoming language support and the Zazzles Agent and Endpoint Probe
-modules. [Implementation plan](.zazz/project/implementation-plan.md)
+## Documentation and contributing
 
-## Contributing
+The [user documentation](docs/README.md) indexes guides for every tool. The
+[analysis rules](docs/scan/analysis/README.md) describe how Code Scan evaluates source evidence,
+and the [implementation plan](.zazz/project/implementation-plan.md) tracks upcoming work.
 
-Build and test your changes on a feature branch or in your assigned worktree. Open a draft pull
-request against `stage`, the integration branch, for review. [Contributor guide](docs/contributing.md) · [Markdown lint guide](docs/markdown-linting.md)
+<a id="contributing"></a>
 
-## Documentation
-
-Start with the [user guide index](docs/README.md) or the [Scan documentation](docs/scan/README.md).
-The [analysis rules](docs/scan/analysis/README.md) describe how Scan evaluates source evidence.
+To contribute, build and test on a feature branch, then open a draft pull request against `stage`,
+the integration branch. [Contributor guide](docs/contributing.md) · [Markdown lint guide](docs/markdown-linting.md)
 
 ## License
 

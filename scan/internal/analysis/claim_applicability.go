@@ -1,5 +1,7 @@
 package analysis
 
+const DocumentScalarOperands = "document_scalar_operands"
+
 const StoredDocumentOperand = "stored_document_operand"
 const ParticipationCheck = "participation_check"
 const ParticipationWrite = "participation_write"

@@ -24,6 +24,7 @@ whether an input can change it. Any call on a value from the driver is covered t
 | Native driver: server-side JavaScript and expressions | Request text in `$where`, `$function`, a `mapReduce` function, or as a `$`-string in `$expr` or an update pipeline | Confirmed when the text is not a number, one complete literal or a fixed alternative |
 | Native driver: patterns, names and written fields | Request text in `$regex`; a request-chosen sort, projection, field or collection name; a request object under `$set` | Confirmed when not escaped or limited to alternatives the code lists |
 | Native driver through application code | The client kept in a global promise, a repository class, a helper module, a bound method, a `for await` loop over a cursor | The same record: the definition path from the import to the call is the binding evidence |
+| Typed MarsDB equality and update operands | An unchanged named route parameter in a fixed selector and primitive values under a fixed `$set` | Can support Protected for injection when the model assessment agrees with the verified operand evidence |
 | Executable MarsDB selectors | A request string reaches a verified MarsDB `$where` expression | The expression operand is assessed separately from ordinary selector and update data |
 
 ## Recorded in Review

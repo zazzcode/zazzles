@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 // phpDep is one dependency path with its current protection class.
@@ -44,6 +45,7 @@ type phpLiteral struct {
 }
 
 type phpValue struct {
+	configured    parse.ConfigurationPaths
 	configuration bool
 	// superglobalFresh marks tracked request-element state that some joined
 	// path left unwritten and unchecked: a read also yields fresh input.
@@ -210,7 +212,7 @@ type phpSQLWrite struct {
 }
 
 func phpEmpty(v phpValue) bool {
-	return len(v.deps) == 0 && len(v.gaps) == 0 && v.fields == nil && len(v.literals) == 0 && v.binding == "" && len(v.evidence) == 0 && len(v.escapes) == 0 && !v.built && !v.unknown && len(v.bindingControls) == 0
+	return len(v.configured) == 0 && len(v.deps) == 0 && len(v.gaps) == 0 && v.fields == nil && len(v.literals) == 0 && v.binding == "" && len(v.evidence) == 0 && len(v.escapes) == 0 && !v.built && !v.unknown && len(v.bindingControls) == 0
 }
 
 func phpCombine(a, b phpValue) phpValue {
@@ -223,6 +225,7 @@ func phpCombine(a, b phpValue) phpValue {
 	if phpEmpty(b) {
 		return a
 	}
+	a.configured = parse.JoinConfiguration(a.configured, b.configured)
 	a.pieces = nil
 	if len(a.literals) == 1 && len(b.literals) == 1 && a.constant && b.constant {
 		a.literals = []phpLiteral{{text: a.literals[0].text + b.literals[0].text}}
@@ -328,6 +331,11 @@ func phpMergeDeps(a, b []phpDep) []phpDep {
 }
 
 func phpTransfer(v phpValue, e analysis.Evidence) phpValue {
+	state := ""
+	if e.Kind == "non_content" {
+		state = analysis.ConfiguredNonContent
+	}
+	v.configured = v.configured.Transfer(e, state)
 	v.deps = append([]phpDep{}, v.deps...)
 	for i := range v.deps {
 		v.deps[i].dep.Transfers = append(append([]analysis.Evidence{}, v.deps[i].dep.Transfers...), e)
@@ -345,6 +353,7 @@ func phpTransfer(v phpValue, e analysis.Evidence) phpValue {
 // the value lands, and each enclosing level would repeat the template from
 // its start (judge evidence quality T).
 func phpConcatTransfer(v phpValue, e analysis.Evidence) phpValue {
+	v.configured = v.configured.Transfer(e, "")
 	v.deps = append([]phpDep{}, v.deps...)
 	for i := range v.deps {
 		t := v.deps[i].dep.Transfers
@@ -359,6 +368,7 @@ func phpConcatTransfer(v phpValue, e analysis.Evidence) phpValue {
 }
 
 func phpProtect(v phpValue, p string) phpValue {
+	v.configured = v.configured.ClassifyTransform(p)
 	v.deps = append([]phpDep{}, v.deps...)
 	for i := range v.deps {
 		v.deps[i].protection = p

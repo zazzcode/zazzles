@@ -129,7 +129,7 @@ func describe(u analysis.CandidateUse) analysis.Finding {
 		describePath(u, &f)
 	case "outbound_http_candidate":
 		f.Title = "Outbound request needs destination review"
-		f.Summary = "Scan recorded a possible outbound HTTP use. Verify the destination, request-value handling, and applicable restrictions; this is not a confirmed SSRF finding." + destinationOriginText(u.Outbound)
+		f.Summary = "Scan recorded a possible outbound HTTP use. Verify the destination, request-value handling, and applicable restrictions; this is not a confirmed SSRF finding." + destinationOriginText(u.Outbound) + outboundProvenanceText(u.Outbound)
 		if constantDestination(u) {
 			f.Summary += " No request value reaches the destination operand; any request values reach only headers or body."
 		}
@@ -301,6 +301,13 @@ func describe(u analysis.CandidateUse) analysis.Finding {
 	if u.Deserialization != nil {
 		describeDeserialization(u, &f)
 	}
+	if analysis.StoredDocumentOnly(u) {
+		f.RecordType, f.Status = "analysis", "not_applicable"
+		f.Title = "Document insert has no injection operand"
+		f.Summary = "The verified insert stores document data. A later query or executable expression using stored data is a separate claim."
+		f.Protection = "NoSQL syntax protection does not apply to this insert."
+	}
+
 	if u.Exposure != nil {
 		describeExposure(u, &f)
 	}

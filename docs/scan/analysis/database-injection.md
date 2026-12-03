@@ -69,6 +69,26 @@ does not meet this database-identification requirement for future report improve
 - A positively constrained scalar selector value can be protected from operator injection.
 - JSON/body parsing is transport handling. It does not establish a per-field scalar schema.
 
+A verified, single-document MarsDB insert receives a stored-document operand. Source
+assembly records `stored_document_operand` together with the verified collection binding.
+The injection claim is Not Applicable for that insert and uses no decision request. Selectors
+and executable expressions retain their existing assessment, including where a value from the
+stored document later reaches a query. Validation and authorization of what is stored are
+separate checks.
+
+### Verified scalar document operands
+
+For a verified MarsDB lookup or update, Code Scan can establish that a fixed selector field
+contains a primitive equality value. It preserves a named Express parameter's string type
+through supported direct uses and immutable local aliases when the route handlers cannot
+replace it. A value produced by boolean coercion is boolean at the use. Fixed `$set` data
+values have their own operand evidence. The request carries the source and typed operands so
+a conflicting injection answer stays in Review.
+
+Computed keys, spread operands, unknown object values, parsing, and executable expressions
+require separate evidence. A selector's scalar type says nothing about whether the caller is
+authorized to select the record.
+
 ## Native MongoDB driver operations
 
 Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.

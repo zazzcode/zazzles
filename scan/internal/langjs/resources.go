@@ -152,7 +152,7 @@ func (s *moduleSet) generatedResource(out *analysis.AnalysisReport, m *sourceMod
 		}
 		for _, ep := range eps {
 			access, chain := s.generatedAccess(m, call, ep)
-			if access.RejectsAll || s.answeredFirst(m, call, app, chain) {
+			if access.RejectsAll || s.answeredFirst(m, call, app, ep.path, chain) {
 				// No request reaches the generated handler through this
 				// endpoint, so it makes no claim.
 				continue
@@ -397,15 +397,15 @@ func (s *moduleSet) generatedAccess(m *sourceModule, call *sitter.Node, ep gener
 
 // answeredFirst reports whether a handler registered earlier for the same
 // method and path always ends the request. Express passes a request on to the
-// next handler only when the current one calls next() (Express guide,
-// "Routing", route handlers). A resolved handler that declares no third
-// parameter cannot call it, so nothing registered after it is reached.
+// next handler through its continuation. A resolved handler with no next
+// parameter is handled as before. For three parameters, inspect the resolved
+// body and its registration chain to prove normal dispatch ends here.
 //
 // The earlier registration must be one that always runs before the resource
 // call, on the application the resources are generated on (app, the `app`
 // option of initialize): a registration under a condition, in another
 // function, or on another application or router leaves the endpoint reachable.
-func (s *moduleSet) answeredFirst(m *sourceModule, call *sitter.Node, app generatedApp, chain []*sitter.Node) bool {
+func (s *moduleSet) answeredFirst(m *sourceModule, call *sitter.Node, app generatedApp, path string, chain []*sitter.Node) bool {
 	if app.name == "" || !sameNode(enclosingFunction(call), app.scope) {
 		return false
 	}
@@ -417,8 +417,16 @@ func (s *moduleSet) answeredFirst(m *sourceModule, call *sitter.Node, app genera
 		if body == nil || len(gaps) > 0 || body.Parent() == nil {
 			continue
 		}
-		if n := len(plainParameters(body.Parent(), hm.src)); n == 1 || n == 2 {
+		params := plainParameters(body.Parent(), hm.src)
+		switch len(params) {
+		case 1, 2:
 			return true
+		case 3:
+			if s.endsGeneratedDispatch(hm, body, params) &&
+				s.generatedChainCannotSkip(m, arg, chain) &&
+				!s.generatedDispatchMayRecover(m, arg, call, app, path, chain) {
+				return true
+			}
 		}
 	}
 	return false

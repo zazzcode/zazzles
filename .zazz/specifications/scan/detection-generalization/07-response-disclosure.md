@@ -45,6 +45,9 @@ process state.
   whether the field is one a client needs. *Why:* a caller's own hash is still a disclosure, with another
   severity.
 - **D-3. Serializer source is sent.** *Why:* projection is often in the model.
+- **D-4. An included association is a sent member.** A related record has its own identity,
+  credential fields and projection. Follow them through the same response trace in the
+  [eager-loaded response disclosure extension](../fix-juiceshop-gaps/03-eager-loaded-response-disclosure.md).
 
 ## Fixtures
 
@@ -95,4 +98,12 @@ control is Confirmed, or contract §7 fails. Do not add field names.
 
 ## Implementation and review change log
 
-No changes recorded.
+### 2026-12-03 — Association payload
+
+The Daybreak gap proposal identified a credential carried by an eager-loaded relation. D-4 adds
+the association to the emitted-value model. The linked extension owns the adapter fixtures and
+verification for related projections, scopes and serializers.
+
+The association-only producer and its projection controls were implemented in the linked
+extension. Direct-record and keyed-store response disclosure, request-projected keys and the
+broader held-out gates remain in this draft.

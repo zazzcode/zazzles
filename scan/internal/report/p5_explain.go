@@ -83,7 +83,15 @@ func blockingEvidence(u analysis.CandidateUse, f analysis.Finding) []analysis.Bl
 			}
 		}
 	}
-	for _, g := range u.Gaps {
+	gaps := u.Gaps
+	if u.Kind == "outbound_http_candidate" && u.Outbound != nil && u.Outbound.Provenance != nil {
+		gaps = u.Outbound.Provenance.Gaps
+	}
+	for _, g := range gaps {
+		if u.Kind == "outbound_http_candidate" && (g.Kind == "async_response_unresolved" || g.Kind == "external_response_unresolved") &&
+			(u.Outbound == nil || u.Outbound.Provenance == nil) {
+			continue
+		}
 		gap(g, "scanner")
 	}
 	if u.Kind == "outbound_http_candidate" && constantDestination(u) {
@@ -110,7 +118,8 @@ func sortedReasons(r []analysis.BlockingReason) []analysis.BlockingReason {
 // constantDestination reports an outbound candidate whose destination origin is
 // a constant and whose destination operand has no request dependency path.
 func constantDestination(u analysis.CandidateUse) bool {
-	return u.Outbound != nil && u.Outbound.DestinationOrigin == analysis.DestinationConstant && len(u.Outbound.Paths) == 0
+	return u.Outbound != nil && u.Outbound.DestinationOrigin == analysis.DestinationConstant && len(u.Outbound.Paths) == 0 &&
+		(u.Outbound.Provenance == nil || len(u.Outbound.Provenance.Gaps) == 0)
 }
 
 // claimFamily groups candidate kinds that are one claim family.

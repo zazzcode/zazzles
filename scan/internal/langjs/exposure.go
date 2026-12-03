@@ -70,7 +70,7 @@ func (s *moduleSet) exposureOps(m *sourceModule, call *sitter.Node) []exposureOp
 			case libraryCall(m, arg, "errorhandler", ""):
 				ops = append(ops, exposureOp{"errorhandler", analysis.ExposureStack, arg, call, obj.Utf8Text(m.src)})
 			case libraryCall(m, arg, "swagger-ui-express", "setup"):
-				ops = append(ops, exposureOp{"swagger-ui-express.setup", analysis.ExposureConfiguration, arg, call, obj.Utf8Text(m.src)})
+				ops = append(ops, exposureOp{"swagger-ui-express.setup", analysis.ExposureRenderedDocument, arg, call, obj.Utf8Text(m.src)})
 			}
 		}
 		return ops
@@ -283,9 +283,20 @@ func (s *moduleSet) recordExposure(out *analysis.AnalysisReport, m *sourceModule
 	sink := m.evidence(analysis.ExposureKind, op.sink)
 	operation := m.evidence("diagnostic_operation", op.at)
 	guards := environmentGuards(m, op.sink)
+	var document documentOutput
+	if op.subject == analysis.ExposureRenderedDocument {
+		document = s.renderedDocumentation(m, op)
+		guards = append(guards, document.guards...)
+		sink.ModelText = "Verified Swagger UI documentation route registration."
+		operation.ModelText = "Verified Swagger UI setup with a document operand."
+	}
 	for _, e := range entries {
 		facts := analysis.ExposureFacts{Operation: op.operation, Subject: op.subject, EntryServed: "yes", Guards: slices.Clone(guards)}
-		entryEvidence := []analysis.Evidence{e.Location}
+		entry := e.Location
+		if op.subject == analysis.ExposureRenderedDocument {
+			entry.ModelText = "Express documentation route " + e.HTTP.Path + "."
+		}
+		entryEvidence := []analysis.Evidence{entry}
 		flowEvidence := append([]analysis.Evidence{asEvidenceKind(sink, "operation")}, guards...)
 		evidence := map[string][]analysis.Evidence{
 			"diagnostic_operation": {operation},
@@ -299,14 +310,29 @@ func (s *moduleSet) recordExposure(out *analysis.AnalysisReport, m *sourceModule
 		if len(guards) > 0 {
 			evidence["guard"] = guards
 		}
+		required := analysispacks.ExposureRoles()
+		blockers := []analysis.Gap{}
+		if op.subject == analysis.ExposureRenderedDocument {
+			required = append(required, analysis.DocumentContentEvidence)
+			for _, item := range document.content {
+				evidence[item.Kind] = append(evidence[item.Kind], item)
+			}
+			if len(evidence[analysis.DocumentSensitiveEvidence]) > 0 {
+				required = append(required, analysis.DocumentSensitiveEvidence)
+			}
+			if !document.complete {
+				blockers = append(blockers, analysis.Gap{Kind: "rendered_document_unresolved",
+					Detail: "The rendered document, its contents, or its initializer sharing could not be verified.", At: operation.Span})
+			}
+		}
 		out.Uses = append(out.Uses, analysis.CandidateUse{
 			EntryID: e.ID, Kind: analysis.ExposureKind, Sink: sink, Exposure: &facts,
 			APIModel:   analysispacks.ExposureContract(analysispacks.NodeDiagnosticOutput),
 			Assessment: analysis.Assessment{Status: "not_run"},
 			Completeness: &analysis.Completeness{
-				ClaimKind: "exposure", Required: analysispacks.ExposureRoles(),
+				ClaimKind: "exposure", Required: required,
 				Scope:    "Verified diagnostic operation, its entry and its dominating conditions; no request source.",
-				Evidence: evidence, Blockers: []analysis.Gap{}, Coverage: []analysis.Gap{},
+				Evidence: evidence, Blockers: blockers, Coverage: []analysis.Gap{},
 			},
 		})
 	}

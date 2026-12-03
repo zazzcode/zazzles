@@ -29,6 +29,7 @@ func (s *moduleSet) assembleNodeInputs(r *analysis.AnalysisReport) {
 		}
 		if c := s.nodeHTTP[u.EntryID]; c != nil {
 			s.nodeInputFacts(u, c)
+			s.documentOperandTypes(u, c)
 			continue
 		}
 		e := entries[u.EntryID]

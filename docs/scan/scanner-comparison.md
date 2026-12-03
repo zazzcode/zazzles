@@ -23,40 +23,40 @@ these scanner versions. They are not a general accuracy claim.
 | Application | In answer key | Code Scan, Gemini | Code Scan, gpt-6-luna | Semgrep CE found | Bearer found |
 |---|---:|---:|---:|---:|---:|
 | [OWASP Juice Shop](https://github.com/juice-shop/juice-shop) | 75 | 45 | 45 | 19 | 15 |
-| [vuln-nextjs](https://github.com/zazzcode/vuln-nextjs) | 13 | Not rerun | 13 | 7 | 7 |
+| [vuln-nextjs](https://github.com/zazzcode/vuln-nextjs) | 13 | 13 | 13 | 7 | 7 |
 | [DVWA](https://github.com/digininja/DVWA) | 11 | 11 | 11 | 6 | 6 |
 | [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony) (vuln-symfony) | 30 | 30 | 30 | 8 | 5 |
-| **Total, four applications** | **129** | **86 of 116 run** | **99** | **40** | **33** |
+| **Total, four applications** | **129** | **99** | **99** | **40** | **33** |
 | [OSS OopsSec Store](https://github.com/kOaDT/oss-oopssec-store) | 13 | 13 | 13 | Not scored | Not scored |
 | [ThreatByte](https://github.com/anotherik/ThreatByte) (Python) | 5 | 5 | 5 | Not scored | Not scored |
 
-The Gemini column is one full judged scan per application with scanner `81d4731` (`stage`
-through PR #56). The `gpt-6-luna` column is the published run named in each application's
-section, on an earlier scanner, so the two columns differ in model and scanner revision. The Gemini
-Juice Shop run includes the [owner-reference](../../.zazz/specifications/scan/detection-generalization/22-owner-reference-fields.md)
-and [listed-directory](../../.zazz/specifications/scan/detection-generalization/23-listed-directory-references.md) changes;
-the same judge found 40 before them. OopsSec and ThreatByte are scored on Code Scan's own key only;
-the `gpt-6-luna` ThreatByte count includes one practice finding.
+Each application section identifies its scan versions. On 2026-12-03 both providers reran
+the affected Juice Shop families and, after all fixes, the full vuln-nextjs scan. The Juice
+Shop comparison keeps the 75-case key. OopsSec and ThreatByte use Code Scan's own keys. The `gpt-6-luna`
+ThreatByte count includes one practice finding.
+[Juice Shop runs](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#directory-and-document-reruns) ·
+[vuln-nextjs runs](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#final-vuln-nextjs-paid-reruns)
 
 **Reviewed false positives**, counted by location:
 
 | Application | Code Scan, Gemini | Code Scan, gpt-6-luna | Semgrep CE | Bearer |
 |---|---:|---:|---:|---:|
-| OWASP Juice Shop | 3 | 4 | 50 | 36 and two grouped rules |
-| vuln-nextjs | Not rerun | 0 | 3 | 4 |
+| OWASP Juice Shop | 0 | 0 | 50 | 36 and two grouped rules |
+| vuln-nextjs | 0 | 0 | 3 | 4 |
 | DVWA | 4 | 9 | 17 | 31 |
 | vuln-symfony | 0 | 0 | 23 | 2 |
-| **Total** | **7 of three applications** | **13** | **93** | **73 and two grouped rules** |
+| **Total** | **4** | **9** | **93** | **73 and two grouped rules** |
 
-Gemini's Juice Shop count adds two locations no earlier review held as Code Scan results: the
-null-byte file read (`routes/fileServer.ts:32`), which the owner ruled on 2026-11-24 cannot leave
-its directory, and the Swagger UI at `server.ts:307`, reported as information exposure. Both
-were read in the session that made the Gemini run. Findings outside the OopsSec and ThreatByte
-keys are not reviewed.
+The latest Juice Shop run leaves the public advisory listing in Review on both models.
+Luna leaves the API description in Review, and Gemini marks it Not Applicable for
+internal-state disclosure. The latest reports have zero reviewed false positives on
+Juice Shop. Findings outside the OopsSec and ThreatByte keys are unreviewed.
+[Follow-up results](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#directory-and-document-reruns)
 
 The answer key is not a complete list of an application's vulnerabilities. Juice Shop documents 116
 challenges. Many are puzzles, seeded passwords, outdated components or a second way to use one
-flaw. On 2026-11-25 its key was extended from 42 to 75 rows with every distinct weakness in
+flaw. Challenge completion can depend on seeded or live state, interactions across requests,
+or deployment details. The static comparison scores source-reviewable weaknesses in its key. On 2026-11-25 its key was extended from 42 to 75 rows with every distinct weakness in
 first-party code that a challenge, a `vuln-line` marker, the detection guide or any scanner points
 to, whether or not a scanner found it. The [33 added rows](../../.zazz/evaluation/juice-shop-comparison-rows.json)
 lower every scanner's share, Code Scan's most. **The other three keys were not extended this way**,
@@ -80,8 +80,8 @@ rows it reports as a practice finding rather than a confirmed vulnerability. Its
 are not counted as false positives. What it misses is explained [below](#what-code-scan-misses).
 
 **These tools are not the same kind of tool.** Semgrep CE and Bearer are free, run offline and
-need no model. Code Scan is free software, but a judged scan calls a paid model provider (84
-requests for Juice Shop). Code Scan was also developed against these four applications; Semgrep's
+need no model. A judged Code Scan calls a paid model provider. The latest scoped Juice Shop reruns made nine
+requests per provider. Code Scan was also developed against these four applications; Semgrep's
 and Bearer's rules were not. An application none of them was tuned on would be a stronger test.
 
 ### By weakness class
@@ -167,8 +167,8 @@ Prototype pollution and argument injection have no keyed case in these four appl
 
 | Scanner | Version | Rules |
 |---|---|---|
-| Code Scan, Gemini | `stage` at `81d4731` (through PR #56) for DVWA, vuln-symfony and OopsSec; `docs-cleanup` at `d1099f8` for ThreatByte and at `fdde6a7` (specifications 22 and 23) for Juice Shop | All analyzer families, judged with Google Gemini `gemini-decision-1`, default judge limit |
-| Code Scan, gpt-6-luna | Branch `juiceshop-nextjs-hardening-3` at `3318e27` for Juice Shop and `ee777f4` for vuln-nextjs; `d368a68` for DVWA; `8d97b93` for vuln-symfony | All analyzer families, judged with OpenAI `gpt-6-luna` |
+| Code Scan, Gemini | `b07fe54b` for vuln-nextjs, `8034c7c1` for the latest Juice Shop reruns, `stage` at `81d4731` (through PR #56) for DVWA, vuln-symfony and OopsSec, and `docs-cleanup` at `d1099f8` for ThreatByte | All analyzer families, judged with Google Gemini `gemini-decision-1`, default judge limit |
+| Code Scan, gpt-6-luna | `b07fe54b` for vuln-nextjs, `8034c7c1` for the latest Juice Shop reruns, `d368a68` for DVWA, and `8d97b93` for vuln-symfony | All analyzer families, judged with OpenAI `gpt-6-luna` |
 | Semgrep CE | 1.183.0, `--oss-only` | 23 packs, 1,379 rules, including `p/default`, `p/security-audit`, `p/nodejsscan` and `p/secrets` ([list](../../.zazz/evaluation/semgrep-results.md#broad-run)) |
 | Bearer CLI | Source build at `a7a8752` | `bearer-rules` at `82c335f`, default rules off |
 
@@ -178,9 +178,15 @@ Bearer Pro was not run.
 
 ## OWASP Juice Shop
 
-Pin `f189f52`. Code Scan `gpt-6-luna` run `a3-acceptance-juice-shop`, one full scan of 84 requests on
-the final code of the branch. Code Scan Gemini run with the owner-reference and listed-directory changes, 84 completed
-assessments ([results](../../.zazz/evaluation/detection-generalization-results/23.md#juice-shop-full-scan)).
+Pin `f189f52`. The latest 2026-12-03 rerun covered insecure configuration and information
+exposure with both providers. The other judgments carry forward exact saved requests. Semgrep CE and Bearer figures
+come from the earlier runs.
+[Evaluation and provenance](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#directory-and-document-reruns)
+
+| Run | Frozen positives found | Extended cases found | Supplemental cases |
+| --- | ---: | ---: | --- |
+| OpenAI `gpt-6-luna`, scoped rerun plus replay | 41/41 | 45/75 | Photo-wall disclosure Confirmed; configured webhook logging in Review |
+| Google `gemini-decision-1`, scoped rerun plus replay | 41/41 | 45/75 | Photo-wall disclosure Confirmed; configured webhook logging in Review |
 
 | ID | Class | Location | Code Scan, gpt-6-luna | Code Scan, Gemini | Semgrep CE | Bearer |
 |---|---|---|---|---|---|---|
@@ -269,12 +275,6 @@ scanner. "Not covered" means Code Scan has no analyzer for the class. The null-b
 
 | Scanner | Locations | Why it is safe |
 |---|---|---|
-| Code Scan, gpt-6-luna | 2: `routes/likeProductReviews.ts:35`, `routes/likeProductReviews.ts:50` | Liking another user's review is the feature |
-| Code Scan, gpt-6-luna | 1: `server.ts:294` | .well-known holds only published files |
-| Code Scan, gpt-6-luna | 1: `routes/orderHistory.ts:36` | NoSQL: the selector value is a route parameter, always a string |
-| Code Scan, Gemini | 1: `server.ts:294` | .well-known holds only published files |
-| Code Scan, Gemini | 1: `routes/fileServer.ts:32` | The handler rejects a name containing /, so the read cannot leave its directory |
-| Code Scan, Gemini | 1: `server.ts:307` | Swagger UI serves the published B2B API description, not internal state |
 | Semgrep CE | 4: `routes/fileServer.ts:32`, `routes/keyServer.ts:14`, `routes/logfileServer.ts:14` and 1 more | Each handler rejects a name containing / |
 | Semgrep CE | 1: `server.ts:294` | .well-known holds only published files |
 | Semgrep CE | 1: `lib/antiCheat.ts:198` | A constant path list |
@@ -303,14 +303,25 @@ scanner. "Not covered" means Code Scan has no analyzer for the class. The null-b
 
 Bearer's `logger_leak` (278 locations) and `hardcoded_secret` (260 locations in tests and snippets) are each one grouped row and were sampled, not read in full.
 
-[All locations](../../.zazz/evaluation/scanner-false-positives.json)
+The two shared participation writes previously reported by Luna are now Not Applicable
+for ownership on both models. The generated card delete was removed after source-backed
+route ordering established the earlier explicit handler handles the request.
+[Historical source review](../../.zazz/evaluation/scanner-false-positives.json) ·
+[Follow-up results](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#applicability-reruns)
 
 ## vuln-nextjs
 
-Pin `f5d47de`. The key is the lab's own `tests/expected-scanner-findings.json`. Code Scan run
-`a2-acceptance-vuln-nextjs`.
+Pin `f5d47de`. Both Code Scan decision models Confirmed all 13 positives in the lab's
+`tests/expected-scanner-findings.json` in full paid reruns with scanner `b07fe54b`
+on 2026-12-03. Each produced 54 records and kept its earlier verdicts.
+[Run details](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#final-vuln-nextjs-paid-reruns)
 
-| ID | Class | Location | Code Scan | Semgrep CE | Bearer |
+| Code Scan decision model | Confirmed | Practice | Protected | Not Applicable | Review |
+|---|---:|---:|---:|---:|---:|
+| Google `gemini-decision-1` | 13 | 0 | 10 | 0 | 31 |
+| OpenAI `gpt-6-luna` | 13 | 1 | 9 | 0 | 31 |
+
+| ID | Class | Location | Code Scan, both models | Semgrep CE | Bearer |
 |---|---|---|---|---|---|
 | `FS-001` | path | `pages/api/vulnerable-file-read.js` | Confirmed | Missed | Found |
 | `JS-001` | code | `pages/vulnerable/eval-injection.js` | Confirmed | Found | Missed |
@@ -328,9 +339,9 @@ Pin `f5d47de`. The key is the lab's own `tests/expected-scanner-findings.json`. 
 
 ### False positives
 
-The lab labels `pages/secure/redirect.js` a safe control, and Code Scan reports it as a practice
-finding. It is not counted as a false positive: the guard `/^\/[^/]/` admits `/\host`, which a
-browser resolves to another origin, so the report is correct and the lab's control needs a fix.
+The lab labels `pages/secure/redirect.js` a safe control. Luna reports a practice finding and
+Gemini leaves the claim in Review. Source review agrees with Luna that the guard permits an
+off-origin redirect, so the reviewed false-positive count is zero for both models.
 
 | Scanner | Locations | Why it is safe |
 |---|---|---|

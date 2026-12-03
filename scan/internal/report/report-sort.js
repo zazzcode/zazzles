@@ -1,23 +1,39 @@
 (() => {
   const protectedFilter = document.getElementById('hide-protected');
+  const applicabilityFilter = document.getElementById('show-not-applicable');
   const filterStatus = document.getElementById('filter-status');
-  if (protectedFilter) {
-    protectedFilter.disabled = false;
-    const applyFilter = () => {
-      const hide = protectedFilter.checked;
-      for (const entry of document.querySelectorAll('details.entry')) {
-        for (const item of entry.querySelectorAll('article.finding')) {
-          item.hidden = hide && item.dataset.recordType === 'protection';
-        }
-        entry.hidden = hide && Number(entry.dataset.protected) > 0 && Number(entry.dataset.findings) === 0 && Number(entry.dataset.review) === 0 && Number(entry.dataset.gaps) === 0;
+  const applyFilters = () => {
+    const hideProtected = protectedFilter.checked;
+    const showNotApplicable = applicabilityFilter?.checked ?? false;
+    for (const entry of document.querySelectorAll('details.entry')) {
+      for (const item of entry.querySelectorAll('article.finding')) {
+        item.hidden = (hideProtected && item.dataset.recordType === 'protection')
+          || (!showNotApplicable && item.dataset.recordStatus === 'not_applicable');
       }
-      if (filterStatus) filterStatus.textContent = hide
-        ? 'Showing open Findings and Review items. Protected results are hidden; total counts and saved evidence are unchanged.'
-        : 'Showing all results. Filtering changes this view only; saved evidence and total counts remain intact.';
-    };
-    protectedFilter.addEventListener('change', applyFilter);
-    applyFilter();
+      for (const label of entry.querySelectorAll('[data-applicability-only]')) {
+        label.hidden = !showNotApplicable;
+      }
+      const { findings, review, protected: protectedCount, notApplicable, gaps } = entry.dataset;
+      const hasFilterableResults = Number(protectedCount) > 0 || Number(notApplicable) > 0;
+      const showsOptionalResults = (!hideProtected && Number(protectedCount) > 0)
+        || (showNotApplicable && Number(notApplicable) > 0);
+      entry.hidden = hasFilterableResults && !showsOptionalResults
+        && Number(findings) === 0 && Number(review) === 0 && Number(gaps) === 0;
+    }
+    const hidden = [];
+    if (hideProtected) hidden.push('Protected');
+    if (applicabilityFilter && !showNotApplicable) hidden.push('Not Applicable');
+    const focusNote = hideProtected && !showNotApplicable ? 'Showing open Findings and Review items. ' : '';
+    filterStatus.textContent = hidden.length
+      ? `${focusNote}${hidden.join(' and ')} results are hidden. Totals include hidden results.`
+      : 'Showing all results.';
+  };
+  for (const filter of [protectedFilter, applicabilityFilter]) {
+    if (!filter) continue;
+    filter.disabled = false;
+    filter.addEventListener('change', applyFilters);
   }
+  applyFilters();
   const container = document.getElementById('source-rows');
   const status = document.getElementById('sort-status');
   const buttons = Array.from(document.querySelectorAll('[data-sort]'));

@@ -56,6 +56,17 @@ func (s *moduleSet) pathGuards(info *parse.PathGuardInfo) func(*analysis.Candida
 		}
 		scan := &pathGuardScan{m: m, info: info, declSeen: map[int]bool{}, seen: map[int]bool{}, next: s.nextProjectFor(m.file) != nil}
 		scan.run(u, call)
+		if guard, proof := s.pathComponentProof(u, m, call); guard.Kind != "" {
+			info.Note(guard, analysis.PathGuardSingleComponent, map[int]bool{0: true})
+			matched := false
+			for _, existing := range scan.guards {
+				matched = matched || existing.Span == guard.Span
+			}
+			if !matched {
+				scan.guards = append(scan.guards, guard)
+			}
+			u.Context = append(u.Context, proof...)
+		}
 		u.Context = append(u.Context, scan.decls...)
 		return scan.guards, s.catchAllJoinTransforms(m, u)
 	}

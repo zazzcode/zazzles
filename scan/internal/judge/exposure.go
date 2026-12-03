@@ -15,7 +15,7 @@ func applyExposurePolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 		a.Reason = detail
 		a.BlockingGaps = append(a.BlockingGaps, analysis.Gap{Kind: "exposure_" + kind, Detail: detail, At: use.Sink.Span})
 	}
-	if a.QuestionVersion != analysispacks.ExposureProtocol {
+	if a.QuestionVersion != protocolVersion(use) {
 		gap("protocol_missing", "Versioned exposure answers are required.")
 		return
 	}
@@ -49,6 +49,23 @@ func applyExposurePolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 		a.BlockingGaps = append(a.BlockingGaps, blocking...)
 		a.Reason = "Claim-relevant exposure evidence is incomplete."
 		return
+	}
+	if analysis.RenderedDocumentDisclosure(use) {
+		sensitive := len(c.Evidence[analysis.DocumentSensitiveEvidence]) > 0
+		switch {
+		case reach == "restricted" && len(f.Guards) > 0:
+			// Existing reachability policy handles the recorded guard below.
+		case output == "internal_state" && !sensitive:
+			gap("document_sensitivity_unresolved", "A reachable documentation renderer alone does not establish sensitive output. No content witness supports this answer.")
+			return
+		case output == "benign" && sensitive:
+			gap("document_answers_inconsistent", "A benign output answer conflicts with a witnessed sensitive document field.")
+			return
+		case output == "benign":
+			a.FindingStatus, a.Protection = "not_applicable", "not_applicable"
+			a.Reason = "The resolved documentation artifact is assessed as benign for internal-state disclosure."
+			return
+		}
 	}
 	if output == "benign" || reach == "restricted" && len(f.Guards) > 0 {
 		a.FindingStatus, a.Protection = "protected_for_claim", "sufficient"

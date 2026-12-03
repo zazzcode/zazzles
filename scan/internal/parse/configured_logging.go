@@ -1,0 +1,234 @@
+package parse
+
+import (
+	"slices"
+
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+)
+
+// ConfigurationPaths carry configured values separately from request or
+// storage dependencies. An acquisition is identified by its source and call
+// sites, not by a configuration key that another expression might read again.
+type ConfigurationPaths []configurationPath
+
+type configurationPath struct {
+	dependency  analysis.Dependency
+	acquisition []analysis.Span
+	// The initial flow context proves whether this read can occur. Later
+	// conditions on transfers can select the value at an outbound operand.
+	readContextEnd int
+}
+
+func ConfigurationRead(source analysis.Evidence, context []analysis.Evidence) ConfigurationPaths {
+	read := source
+	source.Kind = analysis.ConfigurationSource
+	path := configurationPath{dependency: analysis.Dependency{Source: source, SinkSlot: analysis.ConfiguredContent, Transfers: []analysis.Evidence{read}}}
+	for _, e := range context {
+		switch e.Kind {
+		case "helper_call", "call_binding", "call_site":
+			path.acquisition = append(path.acquisition, e.Span)
+		case "branch_true_precondition", "branch_precondition", "branch_false_precondition":
+			path.dependency.Transfers = append(path.dependency.Transfers, e)
+		}
+	}
+	path.readContextEnd = len(path.dependency.Transfers)
+	return ConfigurationPaths{path}
+}
+
+// DestinationOrigins projects the same configuration acquisition and transfer
+// evidence used by logging. It keeps the underlying source distinct from a
+// parameter default and from a condition that merely surrounds the read.
+func (p ConfigurationPaths) DestinationOrigins() (paths []analysis.DestinationPath, unresolvedTransform bool) {
+	for _, path := range p {
+		d := path.dependency
+		read := d.Transfers[0]
+		origin := analysis.DestinationEnvironment
+		if read.Kind == "configuration_read" {
+			origin = analysis.DestinationConfiguration
+		}
+		paths = append(paths, analysis.DestinationPath{
+			Origin: origin, Source: read,
+			Transfers: slices.Clone(d.Transfers[path.readContextEnd:]),
+		})
+		unresolvedTransform = unresolvedTransform || d.SinkSlot == analysis.ConfiguredUnknownContent
+	}
+	return paths, unresolvedTransform
+}
+func (p ConfigurationPaths) Transfer(e analysis.Evidence, content string) ConfigurationPaths {
+	out := slices.Clone(p)
+	for i := range out {
+		d := &out[i].dependency
+		if d.SinkSlot != analysis.ConfiguredNonContent && content != "" &&
+			(d.SinkSlot == analysis.ConfiguredContent || content == analysis.ConfiguredUnknownContent || content == analysis.ConfiguredNonContent) {
+			d.SinkSlot = content
+		}
+		if len(d.Transfers) < 48 {
+			d.Transfers = append(slices.Clone(d.Transfers), e)
+		} else {
+			d.SinkSlot = analysis.ConfiguredUnknownContent
+		}
+	}
+	return out
+}
+
+func (p ConfigurationPaths) ClassifyTransform(effect string) ConfigurationPaths {
+	var state string
+	switch effect {
+	case "non_content":
+		state = analysis.ConfiguredNonContent
+	case "unknown":
+		state = analysis.ConfiguredUnknownContent
+	default:
+		return p
+	}
+	out := slices.Clone(p)
+	for i := range out {
+		if out[i].dependency.SinkSlot != analysis.ConfiguredNonContent {
+			out[i].dependency.SinkSlot = state
+		}
+	}
+	return out
+}
+
+func JoinConfiguration(a, b ConfigurationPaths) ConfigurationPaths {
+	if len(a) == 0 || len(b) == 0 {
+		if len(a) == 0 {
+			return b
+		}
+		return a
+	}
+	out := slices.Clone(a)
+	for _, p := range b {
+		samePath := func(q configurationPath) bool {
+			return sameAcquisition(p, q) && p.dependency.SinkSlot == q.dependency.SinkSlot &&
+				slices.Equal(p.dependency.Transfers, q.dependency.Transfers)
+		}
+		if len(out) < 32 && !slices.ContainsFunc(out, samePath) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func sameAcquisition(a, b configurationPath) bool {
+	return a.dependency.Source == b.dependency.Source && slices.Equal(a.acquisition, b.acquisition)
+}
+
+// ConfiguredLogging joins external roles and emissions in one invocation.
+// Adapters give it verified operations and operands in either encounter order.
+type ConfiguredLogging struct {
+	roles map[analysis.Span][]configuredRole
+	logs  []configuredEmission
+}
+
+type configuredRole struct {
+	path                 configurationPath
+	slot                 string
+	operand              analysis.Evidence
+	bindings, conditions []analysis.Evidence
+}
+
+type configuredEmission struct {
+	use   analysis.CandidateUse
+	paths ConfigurationPaths
+}
+
+func (l *ConfiguredLogging) Role(paths ConfigurationPaths, slot string, operand analysis.Evidence, bindings, context []analysis.Evidence) {
+	if l == nil || len(paths) == 0 || len(bindings) == 0 {
+		return
+	}
+	if l.roles == nil {
+		l.roles = make(map[analysis.Span][]configuredRole)
+	}
+	for _, p := range paths {
+		if p.dependency.SinkSlot != analysis.ConfiguredContent {
+			continue
+		}
+		span := p.dependency.Source.Span
+		role := configuredRole{p, slot, operand, bindings, configurationConditions(context, p)}
+		roles := l.roles[span]
+		if len(roles) < 48 && !slices.ContainsFunc(roles, func(prior configuredRole) bool {
+			return prior.slot == slot && prior.operand == operand && sameAcquisition(p, prior.path) &&
+				slices.Equal(prior.path.dependency.Transfers, p.dependency.Transfers) && slices.Equal(prior.conditions, role.conditions)
+		}) {
+			l.roles[span] = append(roles, role)
+		}
+	}
+}
+
+func (l *ConfiguredLogging) Emission(use analysis.CandidateUse, paths ConfigurationPaths) {
+	if l != nil && len(paths) > 0 {
+		l.logs = append(l.logs, configuredEmission{use, paths})
+	}
+}
+
+func (l *ConfiguredLogging) Uses() []analysis.CandidateUse {
+	if l == nil {
+		return nil
+	}
+	var out []analysis.CandidateUse
+	index := make(map[string]int)
+	for _, log := range l.logs {
+		for _, path := range log.paths {
+			conditions := configurationConditions(log.use.Context, path)
+			for _, role := range l.roles[path.dependency.Source.Span] {
+				if !sameAcquisition(path, role.path) || oppositeConfigurationConditions(conditions, role.conditions) {
+					continue
+				}
+				i, exists := index[log.use.ID]
+				if !exists {
+					i = len(out)
+					index[log.use.ID] = i
+					out = append(out, log.use)
+					out[i].Gaps = append(slices.Clone(log.use.Gaps), analysis.Gap{Kind: analysis.ConfiguredLoggingEvidence, Detail: "Configured value reaches both a verified credential-relevant operand and the logger", At: log.use.Sink.Span})
+				}
+				u := &out[i]
+				addConfiguredDependency(u, path.dependency)
+				d := role.path.dependency
+				d.SinkSlot = role.slot
+				d.Transfers = append(slices.Clone(d.Transfers), role.operand)
+				addConfiguredDependency(u, d)
+				for _, e := range append(slices.Clone(role.bindings), role.conditions...) {
+					if !slices.Contains(u.Context, e) {
+						u.Context = append(slices.Clone(u.Context), e)
+					}
+				}
+			}
+		}
+	}
+	return out
+}
+
+func addConfiguredDependency(u *analysis.CandidateUse, d analysis.Dependency) {
+	if !slices.ContainsFunc(u.Dependencies, func(x analysis.Dependency) bool {
+		return x.Source == d.Source && x.SinkSlot == d.SinkSlot && slices.Equal(x.Transfers, d.Transfers)
+	}) {
+		u.Dependencies = append(u.Dependencies, d)
+	}
+}
+
+func configurationConditions(context []analysis.Evidence, p configurationPath) []analysis.Evidence {
+	var out []analysis.Evidence
+	for _, list := range [][]analysis.Evidence{context, p.dependency.Transfers} {
+		for _, e := range list {
+			switch e.Kind {
+			case "branch_true_precondition", "branch_precondition", "branch_false_precondition":
+				if !slices.Contains(out, e) {
+					out = append(out, e)
+				}
+			}
+		}
+	}
+	return out
+}
+
+func oppositeConfigurationConditions(a, b []analysis.Evidence) bool {
+	for _, x := range a {
+		for _, y := range b {
+			if x.Span == y.Span && (x.Kind == "branch_false_precondition") != (y.Kind == "branch_false_precondition") {
+				return true
+			}
+		}
+	}
+	return false
+}

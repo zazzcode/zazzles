@@ -77,6 +77,10 @@ var applicationFindingTypes = []analysis.FindingType{
 		Description:    "A diagnostic operation whose output reveals server configuration, environment, runtime state or a stack is reachable from an entry (CWE-200, CWE-215).",
 		Interpretation: "The operation and what it reveals are facts of the verified diagnostic contract. Conditions that dominate the operation are recorded as evidence, and whether they restrict the caller is judged. Dumping an ordinary local value is not this claim. Framework dump() output depends on the debug environment and stays Review.",
 		Remediation:    "Remove the diagnostic operation from served code, or restrict it to an authenticated administrator and a non-production environment."},
+	{ID: "credential-response-disclosure", Label: "Credential Response Disclosure", Coverage: "bounded JavaScript and TypeScript ORM association and HTTP response analysis",
+		Description:    "An HTTP response emits a related model field with a verified credential role (CWE-201).",
+		Interpretation: "The trace links the field through the association and supported projections to the response. Entry access and guard adequacy are judged for those fields.",
+		Remediation:    "Allow-list response fields and limit recipients of any credential data the endpoint must return."},
 	{ID: "mass-assignment", Label: "Mass Assignment", Coverage: "bounded PHP key-controlled write analysis",
 		Description:    "A request chooses the names of the properties written on an object that has a field the request should not choose (CWE-915).",
 		Interpretation: "The record establishes that the property names come from the request, how they are written and which fields of the target carry a credential, login identifier or role source by framework contract. A field-name hint is weighed, not trusted. A key allow-list is a control whose adequacy is judged. Form, serializer and payload mapping are recorded in Review. Whether a named write is authorized is a separate claim.",
@@ -137,6 +141,9 @@ func findingTypeIDs(u analysis.CandidateUse) []string {
 	case analysis.MassAssignmentKind:
 		return []string{"mass-assignment"}
 	case analysis.AuthorizationKind:
+		if u.Authorization != nil && len(u.Authorization.ResponseFields) > 0 {
+			return []string{"credential-response-disclosure"}
+		}
 		if authorizationAddressOnly(u) {
 			return []string{"address-based-access"}
 		}

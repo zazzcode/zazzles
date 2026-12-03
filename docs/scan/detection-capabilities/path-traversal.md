@@ -12,6 +12,7 @@ In a judged scan, select this family with `--only-family path`.
 | Verified file and archive paths | Node `fs.readFile` or `fs.rename`, Python `open` or `shutil.move`, plain-PHP filesystem APIs | Assess the request-derived path at the verified operand under the declared POSIX assumptions |
 | Archive extraction paths | A verified `adm-zip` extraction, `unzipper` entry write, or Python `TarFile.extractall` | Follow the archive or entry path and record supported extractor controls |
 | Contained paths | A resolved value is checked against a trusted directory at a component boundary | May be Protected when every relevant path is contained |
+| Single-component file responses | A checked filename is shortened by a verified helper and resolved under a fixed POSIX base | Carries the separator constraint through the helper into the file-only response claim |
 | Weak containment tests | A raw prefix check does not enforce a path separator boundary | Can support a construction-practice finding |
 | Symfony file responses | A controller `file()` call or `BinaryFileResponse` reads argument 0 | Trace the request or stored path to the verified read |
 

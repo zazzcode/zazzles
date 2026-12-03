@@ -9,6 +9,9 @@ import (
 )
 
 func scopedGuidance(u analysis.CandidateUse, f analysis.Finding) Guidance {
+	if f.Status == "not_applicable" {
+		return Guidance{Title: "No remediation for this claim"}
+	}
 	at := fmt.Sprintf("%s:%d", u.Sink.Span.File, u.Sink.Span.StartLine)
 	if f.RecordType == "protection" {
 		if u.Kind == "input_validation_candidate" && u.Check != nil {

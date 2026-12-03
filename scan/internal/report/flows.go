@@ -44,7 +44,12 @@ func codeFlows(report *analysis.AnalysisReport, use analysis.CandidateUse) []any
 		}
 		records = append(records, dep.Source)
 		records = append(records, dep.Transfers...)
-		records = append(records, use.Sink)
+		message := "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."
+		if dep.Source.Kind == analysis.ConfigurationSource && analysis.ConfiguredCredentialRole(dep.SinkSlot) {
+			message = "Configuration read to the credential-relevant operand."
+		} else {
+			records = append(records, use.Sink)
+		}
 		locations := []any{}
 		seen := map[string]bool{}
 		for _, e := range records {
@@ -59,7 +64,7 @@ func codeFlows(report *analysis.AnalysisReport, use analysis.CandidateUse) []any
 			locations = append(locations, map[string]any{"location": location(e.Span, e.Kind), "executionOrder": len(locations), "properties": map[string]any{"scan.sha256": e.SHA256}})
 		}
 		if len(locations) > 0 {
-			out = append(out, map[string]any{"message": map[string]string{"text": "Possible local source-to-use dependency path; not a runtime trace or a complete execution path."}, "threadFlows": []any{map[string]any{"locations": locations}}})
+			out = append(out, map[string]any{"message": map[string]string{"text": message}, "threadFlows": []any{map[string]any{"locations": locations}}})
 		}
 	}
 	return out

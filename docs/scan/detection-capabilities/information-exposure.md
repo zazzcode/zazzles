@@ -58,10 +58,37 @@ of a library or of the Node.js `process` object, never a name.
 | --- | --- |
 | The [`errorhandler`](https://github.com/expressjs/errorhandler#readme) middleware | Passed to `app.use` or a route. It sends the stack trace of an error |
 | prom-client `register.metrics()` | Sent as a response body. A constant bound to the registry one step away counts |
-| swagger-ui-express `setup(...)` | Passed to `app.use` or a route. It serves the API description |
+| swagger-ui-express `setup(...)` | Passed to `app.use` or a route. Resolves supported OpenAPI and Swagger operands and the initializer that serializes them |
 | `process.env`, `process.memoryUsage()` and its siblings, an error's `stack` | The whole response body |
 
 An `app.use(...)` call with no path is middleware, not a route; the scanner registers one
 `USE /` entry for it so the record has an entry. A condition on `process.env.NODE_ENV` that
 dominates the operation is recorded as a guard, never as a filter. Contract:
 `node-diagnostic-output-v1`.
+
+
+For static documentation, Code Scan can trace an unchanged inline object or a verified local
+JSON or YAML read into the client initializer. A Confirmed result requires a sensitive
+content witness. A resolved public API description may be Not Applicable for internal-state
+disclosure. Dynamic content or an unresolved shared initializer stays in Review.
+[Rendered-document analysis](../analysis/information-exposure.md#rendered-api-documentation)
+
+## Credential fields in related response records
+
+Use `--only-family authorization` to include credential disclosures from related records.
+The scanner follows a verified relationship read into a JSON body emitted by Express
+(`res.json`, `res.send`) or a supported Next.js route handler (`Response.json`,
+`NextResponse.json`). A model-bound digest setter or the field's use in a verified
+credential verifier establishes its role. The finding cites the field path in the body
+along with the entry's access evidence ([CWE-201](https://cwe.mitre.org/data/definitions/201.html)).
+
+| ORM | Relationship forms | Field controls |
+| --- | --- | --- |
+| Sequelize v6 | Declared association, model or object-form `include`, literal aliases and up to two nested levels | Literal `attributes` allow-list and exclusion, related `defaultScope`, explicit `.unscoped()`, literal-object `toJSON` |
+| Prisma | Model accessor linked to a nearby `prisma/schema.prisma`, literal `include` and nested `select` | Related `select` and explicit response projection |
+| Mongoose | Literal query `populate` on a schema `ref` | Literal string field selection, schema `select: false`, schema `toJSON.transform` returning a literal object of same-named fields |
+
+Response projections can remove related rows or choose individual fields. Dynamic projections
+or unsupported serializers on a verified credential-bearing path stay in Review. Raw joins,
+GraphQL, and unverified model or response bindings fall outside this coverage. To fix a
+disclosure, allow-list the response fields and verify callers receive only the data they need.

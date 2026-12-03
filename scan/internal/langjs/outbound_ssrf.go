@@ -128,66 +128,19 @@ func (f *flow) httpOptionsDestination(options *sitter.Node, v value) value {
 		if key == nil || val == nil {
 			continue
 		}
-		switch key.Utf8Text(f.module.src) {
+		switch unquoteConfigurationKey(key.Utf8Text(f.module.src)) {
 		case "url", "href", "host", "hostname", "path", "port", "protocol":
-			out = combine(out, f.eval(val))
+			field := f.eval(val)
+			selection := f.module.evidence("destination_option", pair)
+			field.configuration = field.configuration.Transfer(selection, "")
+			field.outboundLiterals = tagDestinationLiterals(field.outboundLiterals, selection)
+			literals := append(out.outboundLiterals, field.outboundLiterals...)
+			out = combine(out, field)
+			out.outboundLiterals = literals
+			out.outboundUnresolved = out.outboundUnresolved || !demonstratedDestinationValue(field)
 		}
 	}
 	return out
-}
-
-// destinationOrigin classifies what the bounded flow established for the
-// destination operand only. It never upgrades an unknown value.
-func (f *flow) destinationOrigin(call, arg *sitter.Node, v value) string {
-	request, external := false, false
-	for _, d := range v.deps {
-		switch d.Source.Kind {
-		case "input_source":
-			request = true
-		default:
-			external = true
-		}
-	}
-	switch {
-	case request:
-		return analysis.DestinationRequest
-	case external:
-		return analysis.DestinationExternalData
-	}
-	if arg == nil {
-		return analysis.DestinationUnestablished
-	}
-	return f.staticOrigin(call, arg, 0)
-}
-
-func (f *flow) staticOrigin(call, n *sitter.Node, depth int) string {
-	m := f.module
-	if depth == 0 && (n.Kind() == "identifier" || n.Kind() == "template_string") && f.set.literalConstFoldable(m, n, 0) {
-		return analysis.DestinationConstant
-	}
-	switch n.Kind() {
-	case "string":
-		return analysis.DestinationConstant
-	case "template_string":
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			if n.NamedChild(i).Kind() == "template_substitution" {
-				return analysis.DestinationUnestablished
-			}
-		}
-		return analysis.DestinationConstant
-	case "member_expression":
-		if f.environmentRead(call, n) {
-			return analysis.DestinationEnvironment
-		}
-	case "identifier":
-		if depth > 0 {
-			return analysis.DestinationUnestablished
-		}
-		if value := localInitializer(m, call, n.Utf8Text(m.src)); value != nil && !bindingReassigned(m, n.Utf8Text(m.src)) {
-			return f.staticOrigin(call, value, depth+1)
-		}
-	}
-	return analysis.DestinationUnestablished
 }
 
 // environmentRead reports process.env.NAME or process.env['NAME'] with an

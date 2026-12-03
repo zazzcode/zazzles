@@ -263,6 +263,41 @@ func TestAuthorizationPolicy(t *testing.T) {
 	}
 }
 
+func TestResponseDisclosurePolicy(t *testing.T) {
+	for _, tc := range []struct {
+		name, auth, guard, access, blocker, status, gap string
+		guards                                          int
+	}{
+		{"public disclosure", analysis.AccessNone, "none", "inadequate", "", "confirmed_vulnerability", "", 0},
+		{"authentication alone is inadequate", analysis.AccessRequired, "none", "inadequate", "", "confirmed_vulnerability", "", 0},
+		{"guard restricts a public registration", analysis.AccessNone, "adequate", "inadequate", "", "protected_for_claim", "", 1},
+		{"unresolved serializer", analysis.AccessNone, "none", "inadequate", analysis.SecurityFieldsUnresolved, "needs_evidence", analysis.SecurityFieldsUnresolved, 0},
+		{"public entry cannot have adequate access", analysis.AccessNone, "none", "adequate", "", "needs_evidence", "authorization_answers_inconsistent", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			u := authzPolicyUse(analysis.SubjectEnumerated, tc.guards, tc.auth, []string{analysis.FacetDataExposure}, false)
+			u.APIModel = analysispacks.AuthorizationContract(analysispacks.NodeAuthorizationOperation)
+			key := "sequelize:models.ts:Person.proof"
+			u.Authorization.ResponseFields = []analysis.DisclosedField{{StorageKey: key, Path: []string{"custodian", "proof"}}}
+			u.Authorization.SecurityFields = []analysis.SecurityFieldFact{{
+				StorageKey: key, Roles: []string{analysis.RoleCredential},
+				Evidence: []analysis.Evidence{policyEvidence("credential_setter", 1)},
+			}}
+			for _, role := range []string{"response_emission", "response_binding", "credential_role"} {
+				u.Completeness.Required = append(u.Completeness.Required, role)
+				u.Completeness.Evidence[role] = []analysis.Evidence{policyEvidence(role, 5)}
+			}
+			if tc.blocker != "" {
+				u.Completeness.Blockers = []analysis.Gap{{Kind: tc.blocker, At: u.Sink.Span}}
+			}
+			a := analysis.Assessment{QuestionVersion: analysispacks.ResponseDisclosureProtocol,
+				Answers: map[string]string{"subject_control": "not_selected", "guard_adequacy": tc.guard, "access_adequacy": tc.access}}
+			applyPolicy(u, &a)
+			assertPolicy(t, a, tc.status, tc.gap)
+		})
+	}
+}
+
 func assertPolicy(t *testing.T, a analysis.Assessment, status, gap string) {
 	t.Helper()
 	if a.FindingStatus != status {
@@ -280,4 +315,46 @@ func assertPolicy(t *testing.T, a analysis.Assessment, status, gap string) {
 		}
 	}
 	t.Fatalf("gaps %v lack %s", a.BlockingGaps, gap)
+}
+
+func TestParticipationAuthorizationApplicability(t *testing.T) {
+	for _, tc := range []struct{ answer, want string }{
+		{"shared_participation", "not_applicable"},
+		{"record_restricted", "confirmed_vulnerability"},
+		{"unknown", "needs_evidence"},
+	} {
+		t.Run(tc.answer, func(t *testing.T) {
+			u := authzPolicyUse(analysis.SubjectRequestSelected, 0, analysis.AccessRequired, []string{analysis.FacetObjectLevel}, true)
+			u.APIModel = analysispacks.AuthorizationContract(analysispacks.NodeAuthorizationOperation)
+			for _, role := range []string{analysis.ParticipationCheck, analysis.ParticipationWrite, "participation_context", "participation_actor"} {
+				u.Completeness.Required = append(u.Completeness.Required, role)
+				u.Completeness.Evidence[role] = []analysis.Evidence{policyEvidence(role, 5)}
+			}
+			a := analysis.Assessment{QuestionVersion: analysispacks.ParticipationAuthorizationProtocol,
+				Answers: map[string]string{"subject_control": "request_selected", "guard_adequacy": "none", "access_adequacy": "inadequate", "operation_applicability": tc.answer}}
+			applyAuthorizationPolicy(u, &a)
+			assertPolicy(t, a, tc.want, "")
+			if a.FindingStatus == "protected_for_claim" {
+				t.Fatal("applicability result was counted as protection")
+			}
+		})
+	}
+}
+
+func TestStoredDocumentDeterminedBeforeJudgment(t *testing.T) {
+	u := analysis.CandidateUse{
+		Kind: "nosql_query_candidate", APIModel: analysispacks.NoSQLContract("marsdb-collection-v1"),
+		Completeness: &analysis.Completeness{Evidence: map[string][]analysis.Evidence{
+			analysis.StoredDocumentOperand: {policyEvidence(analysis.StoredDocumentOperand, 1)},
+			"sink_binding":                 {policyEvidence("sink_binding", 1)},
+		}},
+	}
+	a, fixed := sendGate(u, ScheduleOptions{})
+	if !fixed || a.Status != "not_run" || a.FindingStatus != "not_applicable" {
+		t.Fatalf("stored document assessment %+v, gated=%v", a, fixed)
+	}
+	delete(u.Completeness.Evidence, "sink_binding")
+	if _, fixed := sendGate(u, ScheduleOptions{}); fixed {
+		t.Fatal("an unverified receiver should not be classified apart from judgment")
+	}
 }

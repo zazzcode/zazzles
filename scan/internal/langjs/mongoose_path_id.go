@@ -79,6 +79,10 @@ func (s *moduleSet) defaultObjectIDSchema(c *analysis.Completeness) bool {
 // Reject writes and escapes of the request/params containers, including aliases
 // and Object.assign(params,...). Passing a primitive field value is allowed.
 func requestParamsStable(m *sourceModule, body *sitter.Node, name string) bool {
+	return requestParamsStableWith(m, body, name, nil)
+}
+
+func requestParamsStableWith(m *sourceModule, body *sitter.Node, name string, readOnlyCall func(*sitter.Node, *sitter.Node) bool) bool {
 	stable := true
 	var visit func(*sitter.Node)
 	visit = func(n *sitter.Node) {
@@ -89,6 +93,9 @@ func requestParamsStable(m *sourceModule, body *sitter.Node, name string) bool {
 			p := n.Parent()
 			if p == nil {
 				stable = false
+				return
+			}
+			if p.Kind() == "arguments" && readOnlyCall != nil && readOnlyCall(p.Parent(), n) {
 				return
 			}
 			if p.Kind() != "member_expression" && p.Kind() != "subscript_expression" {
@@ -113,8 +120,11 @@ func requestParamsStable(m *sourceModule, body *sitter.Node, name string) bool {
 				if left != nil && left.StartByte() == p.StartByte() {
 					stable = false
 				}
-			case "update_expression", "unary_expression":
+			case "update_expression":
 				stable = false
+			case "unary_expression":
+				op := parent.ChildByFieldName("operator")
+				stable = op != nil && op.Utf8Text(m.src) != "delete"
 			}
 			text := p.Utf8Text(m.src)
 			if text == name+".params" || strings.HasPrefix(text, name+"[") {

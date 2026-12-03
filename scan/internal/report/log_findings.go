@@ -10,6 +10,10 @@ import (
 // protocol credential in log content is a finding, hints and unresolved
 // transformations are Review, and only non-content facts are Protected.
 func describeLog(u analysis.CandidateUse, f *analysis.Finding) {
+	if analysis.ConfiguredLog(u) {
+		describeConfiguredLog(u, f)
+		return
+	}
 	var details []string
 	for _, g := range u.Gaps {
 		switch g.Kind {
@@ -58,5 +62,27 @@ func describeLog(u analysis.CandidateUse, f *analysis.Finding) {
 		f.Status = "protected_for_claim"
 		f.Title = "Only non-revealing facts are logged"
 		f.Summary = "Values derived from hinted request fields are reduced to length, comparison, type, or presence facts before logging. Their content is not written by this call."
+	}
+}
+
+func describeConfiguredLog(u analysis.CandidateUse, f *analysis.Finding) {
+	f.RecordType, f.Status = "analysis", "needs_review"
+	f.Title = "Configured value reaches a log"
+	f.Summary = "A verified logger receives a value also used in an outbound destination or credential operand. Review the configuration source and the two operand paths to determine whether sensitive content is written."
+	f.Validation = "The evidence traces a configuration read, its credential-relevant use, and its transfer to the logger."
+	f.Protection = "Check the credential role and the effect of any projection or redaction before logging."
+	nonContent, other := false, false
+	for _, d := range u.Dependencies {
+		switch d.SinkSlot {
+		case analysis.ConfiguredNonContent:
+			nonContent = true
+		case analysis.ConfiguredContent, analysis.ConfiguredURLMetadata, analysis.ConfiguredUnknownContent:
+			other = true
+		}
+	}
+	if nonContent && !other {
+		f.RecordType, f.Status = "protection", "protected_for_claim"
+		f.Title = "Only derived facts of a configured value are logged"
+		f.Summary = "The logger receives a non-content result derived from the configured value."
 	}
 }

@@ -390,6 +390,13 @@ func (s *moduleSet) pathModeledGap(u *analysis.CandidateUse, g analysis.Gap) boo
 // base or the consumer of the file result is covered; every other gap on the
 // operand path stays a blocker.
 func (s *moduleSet) pathGapCovered(u *analysis.CandidateUse, g analysis.Gap, controlComplete bool, complete, transforms []analysis.Evidence, extra map[string][]analysis.Evidence) bool {
+	if g.Kind == "unknown_transfer" || g.Kind == "input_helper_unresolved" || g.Kind == "unknown_call_result" {
+		for _, e := range u.Context {
+			if e.Kind == analysis.PathComponentProof && e.Span == g.At {
+				return true
+			}
+		}
+	}
 	if g.Kind == "path_unrelated_helper_limit" || s.literalWriteBesideOperand(u, g) {
 		return true
 	}

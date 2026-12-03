@@ -51,12 +51,16 @@ func describeConfiguration(u analysis.CandidateUse, f *analysis.Finding) {
 		return
 	}
 	a := u.Assessment
-	confirmed := a.Status == "completed" && a.QuestionVersion == analysispacks.ConfigurationProtocol && len(a.BlockingGaps) == 0 && a.FindingStatus == "confirmed_vulnerability"
+	confirmed := a.Status == "completed" && a.QuestionVersion == analysispacks.ConfigurationProtocolFor(u) && len(a.BlockingGaps) == 0 && a.FindingStatus == "confirmed_vulnerability"
 	f.Title = "Configuration setting needs review"
 	f.Summary = "Setting " + x.Check + " is recorded with the application facts it joins (" + analysispacks.ConfigurationCheckCWE(x.Check) + ")."
 	if confirmed {
 		f.RecordType, f.Status = "finding", "confirmed_vulnerability"
 		f.Title = "Insecure configuration supported by source analysis"
+	}
+	if analysis.DirectoryListingDisclosure(u) && f.Status == "needs_evidence" {
+		f.Title = "Directory listing needs content or audience evidence"
+		f.Summary = "The listing is recorded with the available artifact inventory, visible contents, and source writers."
 	}
 	f.Protection = "Configuration assessment: effect " + displayLabel(a.Answers["setting_effect"]) + ", weakness " + displayLabel(a.Answers["weakness"]) + ", mitigation " + displayLabel(a.Answers["mitigation"])
 }

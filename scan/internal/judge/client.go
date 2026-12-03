@@ -78,6 +78,9 @@ func (c *Client) Assess(ctx context.Context, use analysis.CandidateUse) analysis
 }
 
 func (c *Client) assess(ctx context.Context, use analysis.CandidateUse, trace *DecisionTrace) analysis.Assessment {
+	if analysis.StoredDocumentOnly(use) {
+		return storedDocumentAssessment()
+	}
 	if analysispacks.ObservationOnly(use.Kind) {
 		return analysis.Assessment{Status: "not_run", Reason: analysispacks.OutboundNotAssessed}
 	}
@@ -290,7 +293,10 @@ func (c *Client) payloadWith(use analysis.CandidateUse, compact, resolve bool) (
 		common, _, _ := strings.Cut(instruction, "Apply the analysis guidelines")
 		instruction = common + "Apply only the selected diagnostic-output contract and the two exposure questions to this operation-centered claim. There is no request source: judge what the recorded operation emits and whether a caller of the recorded entry reaches it. A recorded guard restricts reach only when it dominates the operation and rejects the caller. Do not infer deployment access rules, debug settings or network policy that the source does not state."
 	}
-	if use.Authorization != nil {
+	if use.Authorization != nil && len(use.Authorization.ResponseFields) > 0 {
+		common, _, _ := strings.Cut(instruction, "Apply the analysis guidelines")
+		instruction = common + "Assess the recorded credential-field response. The scanner linked storage reads, model fields, projection facts and a verified response operand. response_fields lists the credential-backed response paths. Judge the audience that can receive these fields and any source-backed controls. A field used to verify credentials can remain sensitive even on the caller's own account. A public operation that sends these fields requires no request-controlled selector to expose them. Do not invent guards, projections or roles."
+	} else if use.Authorization != nil {
 		common, _, _ := strings.Cut(instruction, "Apply the analysis guidelines")
 		instruction = common + "Apply only the three authorization questions to this protected operation. " +
 			"For guard_adequacy: answer none only when authorization.guards is empty; when any guard is recorded answer adequate or inadequate, never none. " +

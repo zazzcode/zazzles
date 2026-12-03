@@ -79,3 +79,35 @@ func TestNoSQLAllPathProtectionGate(t *testing.T) {
 		}
 	}
 }
+
+func TestNoSQLScalarOperandsRequireConsistentJudgment(t *testing.T) {
+	for _, tc := range []struct {
+		name, answer, coverage, status string
+		proof                          bool
+	}{
+		{"typed equality", "protected", "yes", "protected_for_claim", true},
+		{"contrary injection answer", "vulnerable", "no", "needs_evidence", true},
+		{"unproved operands", "vulnerable", "no", "confirmed_vulnerability", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			use := analysis.CandidateUse{
+				Kind: "nosql_query_candidate", APIModel: &analysis.APIModel{ID: "marsdb-collection-v1"},
+				Completeness: &analysis.Completeness{ClaimKind: "injection", Evidence: map[string][]analysis.Evidence{
+					"input_source": {{Text: "input"}}, "sink_binding": {{Text: "binding"}},
+					"invoked_callable": {{Text: "handler"}}, "control_flow": {{Text: "path"}},
+				}},
+			}
+			if tc.proof {
+				use.Completeness.Evidence[analysis.DocumentScalarOperands] = []analysis.Evidence{{Text: "primitive value in a literal field"}}
+			}
+			a := analysis.Assessment{Status: "completed", Answers: map[string]string{
+				"injection_protection": tc.answer, "all_paths_protected": tc.coverage,
+				"source_coverage": "yes", "library_coverage": "yes", "guard_coverage": "yes", "path_coverage": "yes",
+			}}
+			applyPolicy(use, &a)
+			if a.FindingStatus != tc.status {
+				t.Fatalf("assessment = %+v, want %s", a, tc.status)
+			}
+		})
+	}
+}

@@ -48,6 +48,7 @@ func (f *phpFlow) phpLoggingFunction(n *sitter.Node, name string, nodes []*sitte
 }
 
 func (f *phpFlow) phpLogUse(n *sitter.Node, value phpValue) {
+	f.configuredLogEmission(n, value.configured)
 	var claims []analysis.Gap
 	for _, d := range value.deps {
 		container, key := phpLogOrigin(d)

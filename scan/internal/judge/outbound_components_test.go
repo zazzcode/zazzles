@@ -45,9 +45,11 @@ func TestOutboundComponentEvidenceParity(t *testing.T) {
 			// Judge request size reduction: xss-components-v4 and short XSS choice
 			// labels move component digests once (D-5, D-6); the cookie-source
 			// XSS guidance moves them within the same unreleased bump.
+			// Verified Node observations carry destination provenance. The
+			// Review explanations list destination gaps separately from response coverage.
 			want := map[string]string{
-				"javascript/outbound":  "08caf8cce772ba1666f7b5c136ec2b12d2d5b00c5e5ed484f768797cc3bde603",
-				"typescript/outbound":  "207a27a6541c26b9d83f66060fccc99327905f8eacbfb1e079311e814405b676",
+				"javascript/outbound":  "5c05c2a0f6c8aebd33ea7365d7ecafa7274618cc4afd919d52b21a7f6856cd7e",
+				"typescript/outbound":  "52f42d7abdf623074b834462ae8829dcf726a48c0c0cfc14dec0b5a6f8ca8415",
 				"python/outbound":      "0d8c122e6cd35ff8127b23e8456757ed4449e74dac94309b828008714b6bc88e",
 				"javascript/xss-fetch": "cf006b4088a4bd013d7e258cc6bed9cdf42e7a4e14df10f2bbb347e66a8da7d0",
 			}[fixture]

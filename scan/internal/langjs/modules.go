@@ -56,6 +56,13 @@ type sourceModule struct {
 }
 
 type moduleSet struct {
+	swaggerInitializerScope *bool
+	disclosurePending       []disclosureEmission
+	disclosureCredentials   map[string]map[string][]analysis.Evidence
+	disclosurePrisma        map[string]*disclosureSchema
+	disclosureMongoose      map[string]*disclosureModel
+	disclosureSequelize     map[string]*disclosureModel
+	disclosureRelations     map[string][]disclosureRelation
 	// sqlText holds the SQL statement text records' state (sql_text_record.go).
 	sqlText sqlTextState
 	// credentialAttrs names the model attributes a set accessor fills from a

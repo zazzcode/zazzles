@@ -462,6 +462,12 @@ func (f *flow) nextJSONResponse(n, fn *sitter.Node, values []value) bool {
 	default:
 		return false
 	}
+	if shadowed(n, name, f.module.src) || bindingReassigned(f.module, name) {
+		return false
+	}
+	if args := n.ChildByFieldName("arguments"); firstArg(args) != nil {
+		f.noteDisclosureEmission(n, firstArg(args), values[0], f.module.evidence("response_binding", fn))
+	}
 	f.recordProducer(n, values[0])
 	return true
 }

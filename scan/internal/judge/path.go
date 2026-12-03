@@ -235,7 +235,7 @@ func applyPathPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 		}
 	case "lexical_boundary", "resolved_boundary":
 		for _, flow := range f.Paths {
-			if !enforcingGuard(f, flow, analysis.PathGuardPrefixBoundary, analysis.PathGuardRelative, analysis.PathGuardCommonPath, analysis.PathGuardComponentSanitizer, analysis.PathGuardFrameworkRoot, analysis.PathGuardLibraryEntryCheck) {
+			if !enforcingGuard(f, flow, analysis.PathGuardPrefixBoundary, analysis.PathGuardRelative, analysis.PathGuardCommonPath, analysis.PathGuardSingleComponent, analysis.PathGuardComponentSanitizer, analysis.PathGuardFrameworkRoot, analysis.PathGuardLibraryEntryCheck) {
 				contradict("boundary containment claimed without a separator-bounded prefix, relative or commonpath control on every request-derived path")
 				break
 			}

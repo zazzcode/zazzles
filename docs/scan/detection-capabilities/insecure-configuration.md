@@ -7,7 +7,7 @@ records settings that can weaken an application, each joined to the application 
 that give the setting meaning. A judged scan can report **Insecure configuration**.
 Use `--only-family configuration` with `--analyze --judge` to assess this family alone.
 
-The claim has no request source. A file outside the lists below is not read.
+The claim has no request source. The lists below describe the configuration-file adapter. The Express adapter can also inspect artifacts under a verified listed directory.
 
 ## Files read
 
@@ -30,7 +30,7 @@ can reach a report or a model request.
 
 | Check | Recorded when |
 | --- | --- |
-| Directory listing | Apache `Options` whose effective list includes `Indexes`, or nginx `autoindex on` |
+| Directory listing | Apache `Options` whose effective list includes `Indexes`, nginx `autoindex on`, or verified Express `serve-index` |
 | CSRF disabled | `framework.csrf_protection: false` or `{ enabled: false }` at the top level or under `when@prod` |
 | Session cookie readable by script | `cookie_httponly: false`, `session.cookie_httponly` of `0`, `Off` or `false`, or `ini_set('session.cookie_httponly', …)` with a literal false. In PHP code: `session_set_cookie_params` and a `setcookie` whose name is `session_name()`, when the flag is `false` or `0`, or a variable that an assignment reaching the call sets to one of those |
 | Session cookie on an insecure transport | `cookie_secure: false`, or `session.cookie_secure` of `0` or `Off`. The same PHP calls as the row above, for the `secure` flag |
@@ -66,6 +66,15 @@ the deployed one, and the schedule, chain and ownership lines. The decision mode
 weighs whether the setting is in effect, whether those facts make it a weakness, and
 whether a recorded mitigation removes it.
 
+### Express directory listings
+
+Code Scan joins a literal listed directory with up to 48 visible source entries, supported
+visibility filters, content formats, and verified HTTP log writers. The model assesses
+sensitivity and audience. A public advisory inventory stays out of Confirmed findings
+without evidence of a sensitive listed artifact. Runtime additions, dynamic filters, and
+unsupported visibility rules can leave the claim in Review.
+[Directory listing analysis](../analysis/configuration.md#javascript-and-typescript)
+
 ## Recorded in Review
 
 | Gap | Meaning |
@@ -80,7 +89,7 @@ states no document root in a plain PHP project, also stays in Review.
 
 ## Not recorded
 
-Kubernetes manifests, Helm, Terraform, Ansible, docker-compose service definitions, CI
+Kubernetes manifests, Helm, Terraform, Ansible, docker-compose service configuration checks, CI
 files, and systemd units. Apache and nginx beyond the check list. Dockerfile practice
 checks such as an unpinned base image. Shell script analysis beyond one level from a
 scheduled command. Security headers, and the attributes of any cookie other than the session cookie, set in PHP code. Committed

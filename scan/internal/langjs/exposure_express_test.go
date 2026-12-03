@@ -30,7 +30,7 @@ func TestExpressExposure(t *testing.T) {
 		{"primary", "exposure-express/primary", []exposureWant{
 			{"server.ts", 9, "errorhandler", analysis.ExposureStack, "USE /", 0},
 			{"server.ts", 11, "errorhandler", analysis.ExposureStack, "USE /", 10},
-			{"server.ts", 13, "swagger-ui-express.setup", analysis.ExposureConfiguration, "USE /docs", 0},
+			{"server.ts", 13, "swagger-ui-express.setup", analysis.ExposureRenderedDocument, "USE /docs", 0},
 			{"server.ts", 15, "prom-client.metrics", analysis.ExposureRuntimeState, "GET /metrics", 0},
 			{"server.ts", 19, "prom-client.metrics", analysis.ExposureRuntimeState, "GET /metrics-dev", 18},
 			{"server.ts", 22, "process.env", analysis.ExposureEnvironment, "GET /env", 0},
@@ -40,7 +40,7 @@ func TestExpressExposure(t *testing.T) {
 		{"transfer", "exposure-express/transfer", []exposureWant{
 			{"index.js", 11, "errorhandler", analysis.ExposureStack, "USE /", 10},
 			{"index.js", 13, "errorhandler", analysis.ExposureStack, "USE /", 0},
-			{"index.js", 14, "swagger-ui-express.setup", analysis.ExposureConfiguration, "USE /api-spec", 0},
+			{"index.js", 14, "swagger-ui-express.setup", analysis.ExposureRenderedDocument, "USE /api-spec", 0},
 			{"index.js", 16, "prom-client.metrics", analysis.ExposureRuntimeState, "GET /stats", 0},
 			{"index.js", 19, "process.memoryUsage", analysis.ExposureRuntimeState, "GET /runtime", 0},
 		}},

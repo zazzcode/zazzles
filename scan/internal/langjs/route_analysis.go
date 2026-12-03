@@ -93,6 +93,7 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 		f := flow{module: hm, set: s, entry: e, invocation: invocation, registration: owner,
 			constants: seeds, env: map[string]value{}, context: append([]analysis.Evidence{m.evidence("registration", call), evidence}, context...),
 			gaps: append([]analysis.Gap{}, e.Gaps...), helpers: &helperExpansion{budget: 24, stack: map[string]bool{}}, facts: newInputFacts(), parts: parts}
+		f.configuredLogs = &parse.ConfiguredLogging{}
 		f.seedInvocation()
 		if req == "" {
 			f.seedRequestFields(requestFieldBindings(hm, body))
@@ -108,6 +109,7 @@ func (s *moduleSet) analyzeHTTPHandler(out *analysis.AnalysisReport, m, owner *s
 		f.finishValidation()
 		s.requestLineLogs(&f, m, call, receiver)
 		out.Uses = append(out.Uses, f.uses...)
+		out.Uses = append(out.Uses, f.configuredLogs.Uses()...)
 		e.Gaps = append(e.Gaps, f.gaps[len(e.Gaps):]...)
 	}
 	if body == nil {

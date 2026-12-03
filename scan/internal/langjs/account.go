@@ -319,6 +319,7 @@ func sqlStatement(m *sourceModule, tmpl *sitter.Node) bool {
 
 func (s *moduleSet) recordPasswordHash(out *analysis.AnalysisReport, op digestOp, site digestSite) {
 	if site.attr != "" {
+		s.noteDisclosureDigest(op, site)
 		if s.credentialAttrs == nil {
 			s.credentialAttrs = map[string]bool{}
 		}

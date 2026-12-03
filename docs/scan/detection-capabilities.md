@@ -7,9 +7,11 @@ recognized controls, records that need Review, and gaps. Use the analyzer family
 `--only-family` to scope model assessment in a judged scan. Some families assess more than one
 weakness. [Selecting families](running-scans.md#route-to-string-use-analysis)
 
-Each record concerns one declared claim at a supported operation or input. Protected applies
-to that claim and its analyzed paths. Offline scans build evidence, and judged scans can use
-that evidence to classify a supported security claim. [How to read a report](interpreting-results.md)
+Each record concerns one declared claim at a supported operation or input. Protected means the
+evidence supports a control for the claim. Not Applicable means the evidence establishes that a
+prerequisite for that claim is absent. Review keeps questions open when the evidence is incomplete.
+Offline scans build evidence, and judged scans can use it to classify a supported security claim.
+[Result statuses](interpreting-results.md#result-statuses)
 
 Coverage is moving away from per-library lists. SQL statement text reaching a call is recorded
 whatever the driver, and native MongoDB calls are recorded by tracing the receiver to the package
@@ -35,6 +37,7 @@ contracts, which add evidence such as bound-parameter slots.
 | [Server-side template injection](detection-capabilities/template-injection.md) | [CWE-1336](https://cwe.mitre.org/data/definitions/1336.html) | `code` | — |
 | [Unsafe deserialization](detection-capabilities/unsafe-deserialization.md) | [CWE-502](https://cwe.mitre.org/data/definitions/502.html) | `deserialization` | — |
 | [Information exposure](detection-capabilities/information-exposure.md) | [CWE-200](https://cwe.mitre.org/data/definitions/200.html), [CWE-215](https://cwe.mitre.org/data/definitions/215.html) | `exposure` | [A02:2025 Security Misconfiguration](https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/) |
+| [Credential response disclosure](detection-capabilities/information-exposure.md#credential-fields-in-related-response-records) | [CWE-201](https://cwe.mitre.org/data/definitions/201.html) | `authorization` | [API3:2023 Broken Object Property Level Authorization](https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/) |
 | [Mass assignment](detection-capabilities/mass-assignment.md) | [CWE-915](https://cwe.mitre.org/data/definitions/915.html) | `mass-assignment` | [API3:2023 Broken Object Property Level Authorization](https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/) |
 | [Missing authorization](detection-capabilities/missing-authorization.md) | [CWE-862](https://cwe.mitre.org/data/definitions/862.html), [CWE-639](https://cwe.mitre.org/data/definitions/639.html), [CWE-291](https://cwe.mitre.org/data/definitions/291.html) | `authorization` | [A01:2025 Broken Access Control](https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/) |
 | [Account enumeration](detection-capabilities/account-enumeration.md) | [CWE-204](https://cwe.mitre.org/data/definitions/204.html) | `account` | [A07:2025 Authentication Failures](https://top10.owasp.org/2025/A07_2025-Authentication_Failures/) |

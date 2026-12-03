@@ -17,6 +17,8 @@ type sinkGroupKey struct {
 	kind, file string
 	start, end int
 	status     string
+	configured bool
+	outbound   string
 }
 
 // groupSinks folds records that describe one sink into one representative row
@@ -25,23 +27,26 @@ type sinkGroupKey struct {
 // canonical JSON keeps every record and judgment. The first record in report
 // order represents its group and lists the others in grouped_use_ids.
 //
-// Outbound observations keep their own rule: only non-request destinations
-// fold, and their summary text is unchanged. Request-derived destinations stay
-// separate records.
+// An outbound observation also needs matching proof of its destination claim.
 func groupSinks(r *analysis.AnalysisReport) {
 	first := map[sinkGroupKey]int{}
+	membersByFirst := map[int][]int{}
 	var order []sinkGroupKey
 	for i := range r.Findings {
 		if i >= len(r.Uses) {
 			break
 		}
 		u := r.Uses[i]
-		if u.Sink.Span.File == "" || u.Kind == "outbound_http_candidate" && (u.Outbound == nil || u.Outbound.DestinationOrigin == analysis.DestinationRequest) {
+		if u.Sink.Span.File == "" {
 			continue
 		}
-		k := sinkGroupKey{u.Kind, u.Sink.Span.File, u.Sink.Span.StartByte, u.Sink.Span.EndByte, r.Findings[i].Status}
+		k := sinkGroupKey{kind: u.Kind, file: u.Sink.Span.File, start: u.Sink.Span.StartByte,
+			end: u.Sink.Span.EndByte, status: r.Findings[i].Status, configured: analysis.ConfiguredLog(u)}
 		if u.Kind == "outbound_http_candidate" {
-			k.status = "" // observations group by call site alone, as before
+			k.outbound = outboundObservationKey(u, k.status)
+			if k.outbound == "" {
+				continue
+			}
 		}
 		j, seen := first[k]
 		if !seen {
@@ -51,6 +56,7 @@ func groupSinks(r *analysis.AnalysisReport) {
 		}
 		r.Findings[i].GroupedInto = r.Findings[j].ID
 		r.Findings[j].GroupedUseIDs = append(r.Findings[j].GroupedUseIDs, u.ID)
+		membersByFirst[j] = append(membersByFirst[j], i)
 	}
 	for _, k := range order {
 		j := first[k]
@@ -58,11 +64,7 @@ func groupSinks(r *analysis.AnalysisReport) {
 		if n == 0 {
 			continue
 		}
-		if k.kind == "outbound_http_candidate" {
-			r.Findings[j].Summary += fmt.Sprintf(" %d entries reach this one call; they are reported as one observation (grouped_use_ids lists the other %d records).", n+1, n)
-			continue
-		}
-		members := append([]int{j}, groupMembers(r, r.Findings[j].GroupedUseIDs)...)
+		members := append([]int{j}, membersByFirst[j]...)
 		entries := map[string]bool{}
 		origins := map[string]int{}
 		for _, m := range members {
@@ -70,6 +72,10 @@ func groupSinks(r *analysis.AnalysisReport) {
 			for _, kind := range memberOrigins(r.Uses[m]) {
 				origins[kind]++
 			}
+		}
+		if k.kind == "outbound_http_candidate" {
+			r.Findings[j].Summary += fmt.Sprintf(" This row represents %d equivalent observations from %d distinct entries. Each invocation retains its own evidence in JSON.", n+1, len(entries))
+			continue
 		}
 		r.Findings[j].Summary += fmt.Sprintf(" This row stands for %d records from %d entries that reach this sink with status %s (grouped_use_ids lists the other %d; each keeps its own evidence and judgment in JSON). Origins across them: %s.", n+1, len(entries), k.status, n, originSummary(origins))
 	}
@@ -126,6 +132,10 @@ func originSummary(origins map[string]int) string {
 // sinkGroupFingerprint identifies a grouped SARIF result by kind and sink span,
 // so the result stays one alert as entries reaching the sink change.
 func sinkGroupFingerprint(u analysis.CandidateUse) string {
-	sum := sha256.Sum256([]byte(fmt.Sprintf("%s|%s|%d|%d", u.Kind, u.Sink.Span.File, u.Sink.Span.StartByte, u.Sink.Span.EndByte)))
+	key := fmt.Sprintf("%s|%s|%d|%d", u.Kind, u.Sink.Span.File, u.Sink.Span.StartByte, u.Sink.Span.EndByte)
+	if analysis.ConfiguredLog(u) {
+		key += "|configured"
+	}
+	sum := sha256.Sum256([]byte(key))
 	return hex.EncodeToString(sum[:16])
 }

@@ -15,6 +15,29 @@ import "github.com/zazzcode/zazzles/scan/internal/analysis"
 // says that authentication with no listed role admits every signed-in user.
 // v9 says what request_dependent no and yes mean for the caller.
 const AuthorizationProtocol = "authorization-components-v9"
+const ResponseDisclosureProtocol = "authorization-response-disclosure-v1"
+
+func ResponseDisclosureQuestions() []Question {
+	return []Question{
+		{"subject_control", "Does request data select the returned records? A full list with no request-derived selector is not_selected."},
+		{"guard_adequacy", "Do the supplied conditions prevent disclosure of the specific credential fields to callers who do not need them? Answer none when there are no recorded guards, inadequate for a check unrelated to this disclosure, or unknown when its effect cannot be established."},
+		{"access_adequacy", "Does the recorded entry access limit this credential-bearing response to the audience that needs every listed field? Public access is inadequate. Authentication, record ownership and generic roles alone do not justify access to stored credential digests or secrets."},
+	}
+}
+
+const ParticipationAuthorizationProtocol = "authorization-participation-v1"
+
+func ParticipationAuthorizationQuestion() Question {
+	return Question{"operation_applicability", "Does the source establish that this exact update only records the authenticated actor's participation on a record users can interact with, or does the operation require record-specific authorization? Answer shared_participation when the participant identity comes from authenticated context, the membership check guards this action and concerns the same actor as the append, both writes target the same record, and this update only records that participation or changes its fixed aggregate. A fixed counter, a name, or successful authentication alone is insufficient. Use the supplied participation_actor, participation_context, participation_check and participation_write evidence together. Answer record_restricted for a different effect such as editing another person's content, permissions, record ownership or arbitrary data. Answer unknown when the affected fields, participant identity or permitted interaction cannot be established. Judge selector injection, duplicate races and other behaviors separately."}
+}
+
+func ParticipationAuthorizationChoices() []map[string]string {
+	return choicePairs(
+		[2]string{"shared_participation", "Source shows this exact update records the authenticated actor's own interaction with a shared record."},
+		[2]string{"record_restricted", "This operation requires authorization on the target record."},
+		[2]string{"unknown", "The actor, interaction scope, or required policy is unresolved."},
+	)
+}
 
 // PHPAuthorizationOperation is the verified operation this family judges.
 const PHPAuthorizationOperation = "php-authorization-operation-v1"

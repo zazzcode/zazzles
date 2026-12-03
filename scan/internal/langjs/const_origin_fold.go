@@ -34,28 +34,33 @@ func (s *moduleSet) literalConstFoldable(m *sourceModule, n *sitter.Node, depth 
 		}
 		return true
 	case "identifier":
-		name := n.Utf8Text(m.src)
-		if shadowed(n, name, m.src) || boundByEnclosingFunction(n, name, m.src) {
-			return false
-		}
-		target, local := m, name
-		if imp, ok := m.imports[name]; ok && topVariable(m, name) == nil {
-			if imp.name == "default" || imp.name == "*" || imp.name == "" {
-				return false
-			}
-			d, l, _ := s.namedExport(m, imp.module, imp.name, 0)
-			if d == nil {
-				return false
-			}
-			target, local = d, l
-		}
-		init := topConstInitializer(target, local)
-		if init == nil || bindingReassigned(target, local) || shadowedAnywhere(target, local) {
-			return false
-		}
+		target, init := s.literalConstBinding(m, n)
 		return s.literalConstFoldable(target, init, depth+1)
 	}
 	return false
+}
+
+func (s *moduleSet) literalConstBinding(m *sourceModule, n *sitter.Node) (*sourceModule, *sitter.Node) {
+	name := n.Utf8Text(m.src)
+	if shadowed(n, name, m.src) || boundByEnclosingFunction(n, name, m.src) {
+		return nil, nil
+	}
+	target, local := m, name
+	if imp, ok := m.imports[name]; ok && topVariable(m, name) == nil {
+		if imp.name == "default" || imp.name == "*" || imp.name == "" {
+			return nil, nil
+		}
+		d, l, _ := s.namedExport(m, imp.module, imp.name, 0)
+		if d == nil {
+			return nil, nil
+		}
+		target, local = d, l
+	}
+	init := topConstInitializer(target, local)
+	if init == nil || bindingReassigned(target, local) || shadowedAnywhere(target, local) {
+		return nil, nil
+	}
+	return target, init
 }
 
 // topConstInitializer returns the initializer of a module-level `const`

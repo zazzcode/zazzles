@@ -51,7 +51,7 @@ func (f *flow) storedProperty(n *sitter.Node) (value, bool) {
 		seen[read] = true
 		deps = append(deps, analysis.Dependency{StorageKey: v.model + "." + field, Source: source, Transfers: []analysis.Evidence{read}})
 	}
-	return value{deps: deps}, true
+	return value{deps: deps, disclosureRows: f.disclosureProperty(n, v.disclosureRows)}, true
 }
 
 func (f *flow) assignStoredField(left *sitter.Node, v value) {
@@ -102,6 +102,9 @@ func (f *flow) modelCallValue(call, fn *sitter.Node, receiver value) (value, boo
 		return value{}, false
 	}
 	if v, ok := f.prismaModelCall(call, obj, prop); ok {
+		if v.read != nil {
+			v.disclosureRows = f.disclosurePrismaRead(call, v.model)
+		}
 		return v, true
 	}
 	if v, ok := f.pgliteModelCall(call, obj, prop); ok {
@@ -124,7 +127,16 @@ func (f *flow) modelCallValue(call, fn *sitter.Node, receiver value) (value, boo
 	switch prop.Utf8Text(f.module.src) {
 	case "find", "findOne", "findByPk", "findById", "findAll":
 		e := f.module.evidence("storage_query", call)
-		return value{model: receiver.model, read: &e}, true
+		return value{model: receiver.model, read: &e, disclosureRows: f.disclosureFinder(call, receiver.model)}, true
+	case "populate":
+		if f.useDisclosure() && len(receiver.disclosureRows) > 0 && strings.HasPrefix(receiver.model, "mongoose:") {
+			receiver.disclosureRows = f.disclosurePopulate(call, receiver)
+			return receiver, true
+		}
+	case "toJSON":
+		if f.useDisclosure() && len(receiver.disclosureRows) > 0 && len(namedArgs(call.ChildByFieldName("arguments"))) == 0 {
+			return receiver, true
+		}
 	case "exec", "sort", "then", "forEach", "map", "save", "create", "update", "updateOne":
 		return receiver, true
 	}

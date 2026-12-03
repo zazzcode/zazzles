@@ -1,6 +1,8 @@
 package report
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
@@ -60,13 +62,51 @@ func destinationOriginText(o *analysis.OutboundFacts) string {
 	}
 	switch o.DestinationOrigin {
 	case analysis.DestinationRequest:
+		if o.Provenance != nil {
+			return " A request value reaches the recorded operand. Assess the destination and the conditions on the path to the call."
+		}
 		return " A request value reaches the destination operand, but the HTTP client binding is not verified, so no SSRF claim is assessed."
 	case analysis.DestinationExternalData:
 		return " Only stored or remote-response data reaches the destination operand; second-order destinations are recorded, not assessed."
 	case analysis.DestinationConstant:
 		return " The destination operand is a constant string; request values can affect only the request content."
 	case analysis.DestinationEnvironment:
-		return " The destination operand is read from the process environment, not from the request."
+		return " The flow traces the destination to a process environment read."
+	case analysis.DestinationConfiguration:
+		return " The flow traces the destination to a configuration library read."
+	case analysis.DestinationMixed:
+		return " The flow found multiple possible origins for the destination operand."
 	}
 	return " No request value was established in the destination operand; this is not proof that none can reach it."
+}
+
+func outboundProvenanceText(o *analysis.OutboundFacts) string {
+	if o == nil || o.Provenance == nil {
+		return ""
+	}
+	p := o.Provenance
+	var descriptions []string
+	for _, path := range p.Origins {
+		location := func(e analysis.Evidence) string {
+			return fmt.Sprintf("%s:%d", e.Span.File, e.Span.StartLine)
+		}
+		desc := strings.ReplaceAll(path.Origin, "_", " ") + " at " + location(path.Source)
+		for _, e := range path.Transfers {
+			if e.Kind == "configuration_default" || e.Kind == "parameter_default" {
+				desc += " via the default at " + location(e)
+				break
+			}
+		}
+		if !slices.Contains(descriptions, desc) {
+			descriptions = append(descriptions, desc)
+		}
+	}
+	var text string
+	if len(descriptions) > 0 {
+		text = " Destination evidence: " + strings.Join(descriptions, ", ") + "."
+	}
+	if len(p.Gaps) > 0 {
+		text += " Destination evidence has unresolved paths or operations. See the operand-specific gaps in the record."
+	}
+	return text
 }

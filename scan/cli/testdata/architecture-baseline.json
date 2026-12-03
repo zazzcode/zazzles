@@ -949,7 +949,7 @@
         "id": "candidate:v1:fcb5ec544f5491df838ef2a502fff19ac995ca161d64cc4bd8471d5694ce7f7b",
         "kind": "outbound_http_candidate",
         "preview_error": "Outbound security assessment is not implemented; this is an observation only.",
-        "signature_sha256": "2bb3ecaf374ff5f046bddce81a68a3e613103203018b7c5fcb487c47753d2c70"
+        "signature_sha256": "32f88e62852f57ea1008fdceb2afbb1beb88a5374059b0a1cf6614bb777e8b3e"
       },
       {
         "id": "candidate:v1:6a92717ced3ec74b5fa3e0d84be3d0547a7c5200695815e74f41cf3b87bd1846",
@@ -970,8 +970,8 @@
         "signature_sha256": "f3d281969eeefe95caec066968e5d637395dbc19cae5adaa2dc7ddafdd375668"
       }
     ],
-    "report_sha256": "c2d0f0d7cd8baa08182112134b80868bf09d2c6edf9880aaf2fdb67fcc701add",
-    "sarif_sha256": "0fbf76f709e80a84b51486514a4eba9deedca8b5f9d6cbbb7f9c50f99778cb44",
+    "report_sha256": "8fde6978a4d02b239e7d138150f6806a1cad68907aa307e50475f754d87fd7da",
+    "sarif_sha256": "d26fba4e9cb3e54e14e24996960c4e5f4af3bbc6850ae61dc6e4f3e8b4cf684f",
     "entries": 2,
     "registrations": 2,
     "dispatch_bindings": 2,
@@ -3160,7 +3160,7 @@
         "id": "candidate:v1:58c655a417a02b0317d9f7c34387b64a783c24d7cd98233ec40d2a821fd5e705",
         "kind": "outbound_http_candidate",
         "preview_error": "Outbound security assessment is not implemented; this is an observation only.",
-        "signature_sha256": "25508e94753a039bf81b2b79a298bcc3efc0cedbddb9ab43a3b6c5155c114134"
+        "signature_sha256": "de81eea50c206554579ab57f42bf475da4b1798dc5f644bc676b6d38795d4ea8"
       },
       {
         "id": "candidate:v1:5141c48f08cb1bf2c56e02abbc48b872562482516c060d855b90902bcef02d1b",
@@ -3181,8 +3181,8 @@
         "signature_sha256": "b69114c45e4817ab22ddb0cc6a4b440ebd0c3ebaa61f95a16fe16a15288d4f83"
       }
     ],
-    "report_sha256": "fde0ca7c8e29a3b4692f1aeae710dda5e70b56c4b4a6374932b2f4290155480d",
-    "sarif_sha256": "2c4e477810fd988e9691c45ebe294f55760b57da0c9866a376ccd65344d9e45b",
+    "report_sha256": "66649a99e5de5de0ad948440bdb9b5b339fa89d9d7ce46f10601398953f70315",
+    "sarif_sha256": "edf179b0a8a087e1b9d401a895e5284f4e327e36c5f91d24a5cd4621d0b85091",
     "entries": 2,
     "registrations": 2,
     "dispatch_bindings": 2,
@@ -3716,10 +3716,10 @@
         "signature_sha256": "b34c59258ea9abc5dcc1b95eba095d48919201f54ec4c8e308ec77ffc682a5e9"
       },
       {
-        "id": "candidate:v1:ec0ae5efce7cdcf99fdf92750b0ab63842fdb4cca766e37432749e109a635158",
+        "id": "candidate:v1:f1a6d399bb5b9a72283afe0d7447c4f60da49847b35f121fafc19ca522bb57aa",
         "kind": "path_traversal_candidate",
-        "request_sha256": "926b4f3a243c4ee04d1ea689173c6c4e14234eeb1275289a624b9021b86b8974",
-        "signature_sha256": "df5ae2513eab9466e48baa6efcca536edd0aac1809728e5d80ec88998c309da7"
+        "request_sha256": "8f4a42669b7adc3325c1a398e12046fdc4c5133a3f2d0259d6800a7df7e278d7",
+        "signature_sha256": "259381cf834234b24f8d58fb875d8e18ea0793563f57c69f77fad6c36da89cf8"
       },
       {
         "id": "candidate:v1:c3149e4f4a8b53b86f4def2110328fc2c71c68ee36ab385dcedc0ab60480766e",
@@ -3770,8 +3770,8 @@
         "signature_sha256": "9adae16bb0e91cd24c50f7792e0c82b18984664eb87475ad8533ea9c878b866a"
       }
     ],
-    "report_sha256": "8ad92b7843c834c99a8b3ab3a3ba16ad51d88f34d1c200ea57312d9a9e50bda8",
-    "sarif_sha256": "082c257e0b5d0d11cbbe27aaeb05ffb7d897e4a1e342623cba164ca061328565",
+    "report_sha256": "50c650664bcd41996d2755660f92d41e36e722c6b92d42c1a99c7eb971c6590b",
+    "sarif_sha256": "47f8ef4a40161e62594d42b696316080896b398cee808159533542c930a20a64",
     "entries": 36,
     "registrations": 36,
     "dispatch_bindings": 36,
@@ -6977,7 +6977,7 @@
       }
     ],
     "report_sha256": "743c89557e7d3c97c0bca14356307f099063d7a601ae56b6e593d8fcecd3dc62",
-    "sarif_sha256": "a8ec9e631b4a74065a58b80009c79a149e969864da80cfd46c22390b8f88d1c6",
+    "sarif_sha256": "18b177cd43807d33b53a942f3f2a94cc2a486e43de445af138448408674f89d5",
     "entries": 16,
     "registrations": 16,
     "dispatch_bindings": 16,
@@ -8180,7 +8180,7 @@
       }
     ],
     "report_sha256": "dac793b8820ccbd0c740a646abea082141cc9029abaa724c69529c395850a1ab",
-    "sarif_sha256": "060d4edb08ca366fb117b338766b88a8e4e452407b4fa3e1eed648ac7951097a",
+    "sarif_sha256": "8730f1b4ffb9e73d05888fef2f2712607a14d0a13ce4e03c2f98ac0281c81861",
     "entries": 1,
     "registrations": 1,
     "dispatch_bindings": 1,

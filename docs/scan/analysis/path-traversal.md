@@ -111,6 +111,19 @@ separator-only test) and the assessment finds no enforced containment, the recor
 finding: an established construction weakness, not a proven exploit. Unnormalized substring checks and
 substring blacklists remain unsafe witnesses; an unverified collection membership check stays Review.
 
+### Single-component file paths through helpers
+
+For a verified Express file response under a fixed POSIX base, a separator check can establish
+a single filename component when the checked value reaches the resolver unchanged or is
+shortened by a verified substring operation. Code Scan follows supported aliases, argument
+bindings, and helper returns. A component that resolves to a directory is rejected by the
+file-response API. The resulting claim concerns lexical file containment under POSIX.
+
+A decode or unmodeled transformation loses the constraint. Alternate call sites must supply
+compatible evidence. Directory operations, dynamic bases, path checks on other values, and
+platform-specific rules need their own analysis. File extensions and access to individual
+files remain separate claims.
+
 ## Coverage and limits
 
 Entry coverage rides the shared model plus path-scoped Express route-chain handlers, explicit local export

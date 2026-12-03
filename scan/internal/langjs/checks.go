@@ -126,6 +126,7 @@ func (s *moduleSet) buildEntryChecks(report *analysis.AnalysisReport, checks []a
 					use.Context = append(use.Context, binding...)
 					use.Completeness.Evidence["sink_binding"] = binding
 					s.mongooseQueryContext(&use)
+					s.storedDocumentOperand(&use)
 				}
 				for _, g := range use.Gaps {
 					switch g.Kind {

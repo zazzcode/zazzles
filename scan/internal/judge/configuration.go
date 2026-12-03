@@ -2,7 +2,6 @@ package judge
 
 import (
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
-	"github.com/zazzcode/zazzles/scan/internal/analysispacks"
 )
 
 // applyConfigurationPolicy sets the claim status in the order every family
@@ -14,7 +13,7 @@ func applyConfigurationPolicy(use analysis.CandidateUse, a *analysis.Assessment)
 		a.Reason = detail
 		a.BlockingGaps = append(a.BlockingGaps, analysis.Gap{Kind: "configuration_" + kind, Detail: detail, At: use.Sink.Span})
 	}
-	if a.QuestionVersion != analysispacks.ConfigurationProtocol {
+	if a.QuestionVersion != protocolVersion(use) {
 		gap("protocol_missing", "Versioned configuration answers are required.")
 		return
 	}
@@ -23,7 +22,7 @@ func applyConfigurationPolicy(use analysis.CandidateUse, a *analysis.Assessment)
 		gap("claim_missing", "Configuration claims require the recorded setting and its completeness.")
 		return
 	}
-	for _, role := range []string{"setting", "scope"} {
+	for _, role := range append([]string{"setting", "scope"}, c.Required...) {
 		if len(c.Evidence[role]) == 0 {
 			gap("evidence_missing", "Missing configuration evidence role "+role+".")
 			return
@@ -43,6 +42,17 @@ func applyConfigurationPolicy(use analysis.CandidateUse, a *analysis.Assessment)
 		if g.Kind == "deploy_mapping_unresolved" || g.Kind == "config_file_unread" {
 			gap("evidence_missing", "A blocking configuration gap is recorded.")
 			a.BlockingGaps[len(a.BlockingGaps)-1].Kind = g.Kind
+			return
+		}
+	}
+	if analysis.DirectoryListingDisclosure(use) && answers["setting_effect"] != "not_in_effect" &&
+		!(answers["mitigation"] == "adequate" && len(facts.Mitigations) > 0) {
+		if len(c.Evidence[analysis.DirectorySensitiveEvidence]) == 0 {
+			gap("listing_content_unresolved", "The listed names alone establish no sensitive artifact. Unverified runtime contents remain in Review.")
+			return
+		}
+		if answers["weakness"] == "benign" {
+			gap("listing_audience_unresolved", "The supplied artifact may be sensitive; the model did not establish a weakness or a recorded protection.")
 			return
 		}
 	}

@@ -1,68 +1,279 @@
 {
-  "date": "2026-11-27",
+  "date": "2026-12-03",
   "target_revision": "f189f521266f42c6bd05884468292000cee852ed",
-  "source_run": "detgen-23 full Gemini run (canonical stdout, no bundle)",
-  "source_json_sha256": "b0d6db75138315b16a6f7bab170b0037917c605a4ecb87d522f35c620b99c36f",
-  "scanner_revision": "docs-cleanup fdde6a7 (detection generalization 22 and 23); the scanned code equals that commit",
-  "evaluation_mode": "full gemini-decision-1 scan: all analyzers, default judge limit",
+  "source_run": "Directory listing and rendered documentation reruns with exact replay of unaffected judgments",
+  "source_json_sha256": "b6492b464935be8b5129c9586d97eb88f05671f3cef71b4193710cac5f5ef339",
+  "published_json_sha256": "5878d455f6e60e75daa52611c0fa4d7fef21af38b994b595578a6ca176f7a9f2",
+  "scanner_revision": "fix-juiceshop-gaps 8034c7c1",
+  "scanner_binary_sha256": "be723759e1fa615b8904d2dd1718531703b614ba7125bf8e1da45f26b3f853fd",
+  "evaluation_mode": "All analyzers; fresh insecure configuration and information exposure, exact replay for other provider judgments",
   "provider": "gemini",
   "model": "gemini-decision-1",
-  "completed_assessments": 84,
-  "input_tokens": 409018,
-  "entries": 194,
-  "published_records": 305,
+  "provider_requests": 9,
+  "completed_assessments": 83,
+  "input_tokens": 24596,
+  "max_request_bytes": 15590,
+  "entries": 193,
+  "published_records": 347,
   "outcomes": {
-    "confirmed_vulnerability": 54,
+    "confirmed_vulnerability": 51,
     "needs_evidence": 23,
+    "not_applicable": 3,
     "poor_practice": 1,
-    "protected_for_claim": 6
+    "protected_for_claim": 5
   },
   "report_statuses": {
-    "confirmed_vulnerability": 54,
+    "confirmed_vulnerability": 51,
     "needs_evidence": 23,
-    "needs_review": 221,
+    "needs_review": 262,
+    "not_applicable": 5,
     "poor_practice": 1,
-    "protected_for_claim": 6
+    "protected_for_claim": 5
   },
-  "not_run": 221,
+  "grouped_report_statuses": {
+    "confirmed_vulnerability": 40,
+    "needs_evidence": 11,
+    "needs_review": 148,
+    "not_applicable": 5,
+    "poor_practice": 1,
+    "protected_for_claim": 5
+  },
+  "not_run": 264,
   "failed": 0,
   "answer_key": {
     "expected": 41,
     "found": 41,
     "found_as_practice": 1,
     "review": 0,
-    "control_false_positives": 1
+    "control_false_positives": 0
   },
   "runtime_confirmation": "none; static source judgments only",
-  "target_status_before_and_after": "clean (git status --porcelain --ignored empty; HEAD at pin)",
-  "results": "../../../.zazz/evaluation/gemini-sample-runs-20261127.md#owasp-juice-shop",
+  "results": "../../../.zazz/evaluation/fix-juiceshop-gaps-results.md#directory-and-document-reruns",
   "previous": {
-    "date": "2026-11-27",
-    "scanner_revision": "docs-cleanup d1099f8 (detection generalization 22); the scanned code equals that commit",
-    "source_run": "detgen-22 AC7 Gemini run (canonical stdout, no bundle)",
+    "date": "2026-12-03",
+    "target_revision": "f189f521266f42c6bd05884468292000cee852ed",
+    "source_run": "NoSQL operand and path constraint reruns with exact replay of unaffected judgments",
+    "source_json_sha256": "87992484719231aafdf7c23e7682b47321785655647d28f358116d7b6d8f02b9",
+    "published_json_sha256": "9d49263ca79a329926135b983b01dfebf836bf8438a6b4e44f48a3492005d0d5",
+    "scanner_revision": "fix-juiceshop-gaps 2b82e039",
+    "scanner_binary_sha256": "9541575b96415d515e0cd540dced4ba00e423c975c9c90d138ca597c07dbb64c",
+    "evaluation_mode": "All analyzers; fresh NoSQL and path traversal, exact replay for other provider judgments",
     "provider": "gemini",
     "model": "gemini-decision-1",
-    "input_tokens": 407054,
-    "published_records": 305,
+    "provider_requests": 12,
+    "completed_assessments": 83,
+    "input_tokens": 109951,
+    "max_request_bytes": 40587,
+    "entries": 193,
+    "published_records": 347,
     "outcomes": {
       "confirmed_vulnerability": 53,
-      "needs_evidence": 24,
+      "needs_evidence": 22,
+      "not_applicable": 2,
       "poor_practice": 1,
-      "protected_for_claim": 6
+      "protected_for_claim": 5
     },
     "report_statuses": {
       "confirmed_vulnerability": 53,
-      "needs_evidence": 24,
-      "needs_review": 221,
+      "needs_evidence": 22,
+      "needs_review": 262,
+      "not_applicable": 4,
       "poor_practice": 1,
-      "protected_for_claim": 6
+      "protected_for_claim": 5
     },
+    "grouped_report_statuses": {
+      "confirmed_vulnerability": 42,
+      "needs_evidence": 10,
+      "needs_review": 148,
+      "not_applicable": 4,
+      "poor_practice": 1,
+      "protected_for_claim": 5
+    },
+    "not_run": 264,
+    "failed": 0,
     "answer_key": {
       "expected": 41,
-      "found": 40,
+      "found": 41,
       "found_as_practice": 1,
-      "review": 1,
+      "review": 0,
       "control_false_positives": 1
-    }
-  }
+    },
+    "runtime_confirmation": "none; static source judgments only",
+    "results": "../../../.zazz/evaluation/fix-juiceshop-gaps-results.md#nosql-operand-and-path-reruns",
+    "previous": {
+      "date": "2026-12-03",
+      "target_revision": "f189f521266f42c6bd05884468292000cee852ed",
+      "source_run": "Applicability follow-up with exact replay for unaffected decisions",
+      "source_json_sha256": "022674ec326865d4b257756c1a2ed5ea80f4c3359d5fdb4fed7a6d413a060209",
+      "published_json_sha256": "d76dd8633c622676311f95679e74c1f6fe75800c7d120afdfa6cb07e226e6978",
+      "scanner_revision": "fix-juiceshop-gaps working tree at base 3bcae18, including generated dispatch and claim applicability fixes",
+      "scanner_binary_sha256": "d42e6ef094765019677d82d9f06ba3243c86dbc2d79735c3df19fd1389204c41",
+      "evaluation_mode": "All analyzers; fresh authorization and NoSQL, exact replay for other provider judgments",
+      "provider": "gemini",
+      "model": "gemini-decision-1",
+      "provider_requests": 25,
+      "completed_assessments": 83,
+      "input_tokens": 133019,
+      "max_request_bytes": 40587,
+      "entries": 193,
+      "published_records": 347,
+      "outcomes": {
+        "confirmed_vulnerability": 54,
+        "needs_evidence": 23,
+        "not_applicable": 2,
+        "poor_practice": 1,
+        "protected_for_claim": 3
+      },
+      "report_statuses": {
+        "confirmed_vulnerability": 54,
+        "needs_evidence": 23,
+        "needs_review": 262,
+        "not_applicable": 4,
+        "poor_practice": 1,
+        "protected_for_claim": 3
+      },
+      "grouped_report_statuses": {
+        "confirmed_vulnerability": 43,
+        "needs_evidence": 11,
+        "needs_review": 148,
+        "not_applicable": 4,
+        "poor_practice": 1,
+        "protected_for_claim": 3
+      },
+      "not_run": 264,
+      "failed": 0,
+      "answer_key": {
+        "expected": 41,
+        "found": 41,
+        "found_as_practice": 1,
+        "review": 0,
+        "control_false_positives": 1
+      },
+      "runtime_confirmation": "none; static source judgments only",
+      "results": "../../../.zazz/evaluation/fix-juiceshop-gaps-results.md#applicability-reruns",
+      "previous": {
+        "date": "2026-12-03",
+        "target_revision": "f189f521266f42c6bd05884468292000cee852ed",
+        "source_run": "fix-juiceshop-gaps final full Gemini run (canonical stdout)",
+        "source_json_sha256": "e575bbf017fa045ab288f402823af70d49031298f5ebfb22f574942f01957119",
+        "published_json_sha256": "6806b2aec393a959e0ac3451137a80a1efed2108254ac3f63aca3de81a73efeb",
+        "scanner_revision": "fix-juiceshop-gaps working tree, base 3bcae18, including specs 01–03 and destination-only judge gate",
+        "scanner_binary_sha256": "d2b04387356b1f9a1d2456f7302d8483962b244e4c03ebde74b0c550f40903fc",
+        "evaluation_mode": "All analyzers, default judge limit",
+        "provider": "gemini",
+        "model": "gemini-decision-1",
+        "provider_requests": 85,
+        "completed_assessments": 85,
+        "input_tokens": 412413,
+        "entries": 194,
+        "published_records": 348,
+        "outcomes": {
+          "confirmed_vulnerability": 55,
+          "needs_evidence": 23,
+          "poor_practice": 1,
+          "protected_for_claim": 6
+        },
+        "report_statuses": {
+          "confirmed_vulnerability": 55,
+          "needs_evidence": 23,
+          "needs_review": 263,
+          "poor_practice": 1,
+          "protected_for_claim": 6
+        },
+        "grouped_report_statuses": {
+          "confirmed_vulnerability": 43,
+          "needs_evidence": 11,
+          "needs_review": 149,
+          "poor_practice": 1,
+          "protected_for_claim": 6
+        },
+        "not_run": 263,
+        "configured_destination_role_unresolved": 42,
+        "failed": 0,
+        "answer_key": {
+          "expected": 41,
+          "found": 41,
+          "found_as_practice": 1,
+          "review": 0,
+          "control_false_positives": 1
+        },
+        "extended_key": {
+          "expected": 75,
+          "found": 45
+        },
+        "runtime_confirmation": "none; static source judgments only",
+        "target_status_before_and_after": "clean (git status --porcelain --ignored empty; HEAD at pin)",
+        "results": "../../../.zazz/evaluation/fix-juiceshop-gaps-results.md",
+        "previous": {
+          "date": "2026-11-27",
+          "target_revision": "f189f521266f42c6bd05884468292000cee852ed",
+          "source_run": "detgen-23 full Gemini run (canonical stdout, no bundle)",
+          "source_json_sha256": "b0d6db75138315b16a6f7bab170b0037917c605a4ecb87d522f35c620b99c36f",
+          "scanner_revision": "docs-cleanup fdde6a7 (detection generalization 22 and 23); the scanned code equals that commit",
+          "evaluation_mode": "full gemini-decision-1 scan: all analyzers, default judge limit",
+          "provider": "gemini",
+          "model": "gemini-decision-1",
+          "completed_assessments": 84,
+          "input_tokens": 409018,
+          "entries": 194,
+          "published_records": 305,
+          "outcomes": {
+            "confirmed_vulnerability": 54,
+            "needs_evidence": 23,
+            "poor_practice": 1,
+            "protected_for_claim": 6
+          },
+          "report_statuses": {
+            "confirmed_vulnerability": 54,
+            "needs_evidence": 23,
+            "needs_review": 221,
+            "poor_practice": 1,
+            "protected_for_claim": 6
+          },
+          "not_run": 221,
+          "failed": 0,
+          "answer_key": {
+            "expected": 41,
+            "found": 41,
+            "found_as_practice": 1,
+            "review": 0,
+            "control_false_positives": 1
+          },
+          "runtime_confirmation": "none; static source judgments only",
+          "target_status_before_and_after": "clean (git status --porcelain --ignored empty; HEAD at pin)",
+          "results": "../../../.zazz/evaluation/gemini-sample-runs-20261127.md#owasp-juice-shop"
+        }
+      },
+      "paid_scope_json_sha256": "d85bf7de458ada5442c3df5ce937bd3c554fdaab6c86689cb7c28097d4d15947",
+      "replayed_assessments": 58,
+      "replayed_input_tokens": 267826,
+      "configured_destination_role_unresolved": 42,
+      "extended_key": {
+        "expected": 75,
+        "found": 45
+      },
+      "target_status_before_and_after": "clean (git status --porcelain --ignored empty; HEAD at pin)",
+      "report_renderer_binary_sha256": "de437fc807764eb7e07d8cf8d2d498ceba993a9f709cb2e27264826497b0813d"
+    },
+    "paid_scope_json_sha256": "7621e463e8d26bef59a7104863a8bf52e49aaeb1aeaf64f16b872dba75e9a3a6",
+    "replayed_assessments": 71,
+    "replayed_input_tokens": 290994,
+    "configured_destination_role_unresolved": 42,
+    "extended_key": {
+      "expected": 75,
+      "found": 45
+    },
+    "target_status_before_and_after": "clean (git status --porcelain --ignored empty; HEAD at pin)",
+    "report_renderer_binary_sha256": "9541575b96415d515e0cd540dced4ba00e423c975c9c90d138ca597c07dbb64c"
+  },
+  "paid_scope_json_sha256": "5a6179d8f1edf0fc55b8a1e5d305f6107b3895ed6758c7ea220378e72810f001",
+  "replayed_assessments": 74,
+  "replayed_input_tokens": 379275,
+  "configured_destination_role_unresolved": 42,
+  "extended_key": {
+    "expected": 75,
+    "found": 45
+  },
+  "target_status_before_and_after": "clean (git status --porcelain --ignored empty; HEAD at pin)",
+  "report_renderer_binary_sha256": "be723759e1fa615b8904d2dd1718531703b614ba7125bf8e1da45f26b3f853fd"
 }

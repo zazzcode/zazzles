@@ -38,7 +38,11 @@ func TestSinkGroups(t *testing.T) {
 		return []analysis.Dependency{{Source: analysis.Evidence{Kind: kind, Text: "v", Span: analysis.Span{File: "lib/page.php", StartLine: 1}}}}
 	}
 	obs := func(id, entry string, start int, origin string) analysis.CandidateUse {
-		return analysis.CandidateUse{ID: id, EntryID: entry, Kind: "outbound_http_candidate", Sink: sink("outbound_http_candidate", start), Outbound: &analysis.OutboundFacts{DestinationOrigin: origin}}
+		at := sink("outbound_http_candidate", start)
+		return analysis.CandidateUse{ID: id, EntryID: entry, Kind: "outbound_http_candidate", Sink: at,
+			Context: []analysis.Evidence{sink("sink_binding", 1)},
+			Outbound: &analysis.OutboundFacts{DestinationOrigin: origin, Operation: "fetch", ContractID: "fetch-url-v1",
+				Provenance: &analysis.DestinationProvenance{Operand: at, Origins: []analysis.DestinationPath{{Origin: origin, Source: sink("environment_read", 20)}}}}}
 	}
 	sql := func(id, entry string, start int, deps []analysis.Dependency) analysis.CandidateUse {
 		return analysis.CandidateUse{ID: id, EntryID: entry, Kind: "sql_query_candidate", Sink: sink("sql_query_candidate", start), Dependencies: deps, Gaps: []analysis.Gap{{Kind: "query_text_interpolated"}}}
@@ -54,10 +58,10 @@ func TestSinkGroups(t *testing.T) {
 		summary     string
 		fingerprint bool
 	}{
-		{"outbound observations fold by call site", []analysis.CandidateUse{
+		{"equivalent outbound observations fold by call site", []analysis.CandidateUse{
 			obs("a", "e1", 10, analysis.DestinationEnvironment), obs("b", "e2", 10, analysis.DestinationEnvironment), obs("c", "e3", 10, analysis.DestinationEnvironment),
 			obs("d", "e1", 90, analysis.DestinationEnvironment), obs("e", "e1", 200, analysis.DestinationRequest), obs("f", "e2", 200, analysis.DestinationRequest),
-		}, map[int]int{1: 0, 2: 0}, 4, "3 entries reach this one call", false},
+		}, map[int]int{1: 0, 2: 0}, 4, "3 equivalent observations from 3 distinct entries", true},
 		{"one kind, sink and status fold across entries", []analysis.CandidateUse{
 			sql("a", "e1", 10, dep("input_source")), sql("b", "e2", 10, dep("storage_source")), sql("c", "e2", 10, dep("input_source")), sql("d", "e1", 90, dep("input_source")),
 		}, map[int]int{1: 0, 2: 0}, 2, "This row stands for 3 records from 2 entries", true},

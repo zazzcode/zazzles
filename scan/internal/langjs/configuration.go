@@ -2,6 +2,7 @@ package langjs
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -86,6 +87,7 @@ func (s *moduleSet) directoryListing(out *analysis.AnalysisReport, m *sourceModu
 			joined = append(joined, contents)
 		}
 		joined = append(joined, s.directoryReferences(m, dir.NamedChild(0))...)
+		joined = append(joined, s.directoryArtifacts(m, dir.NamedChild(0), dir.NamedChild(1))...)
 	}
 	access := s.expressAccessFor(m, use, rel, nil, first, index)
 	mount := m.evidence("mount_access", use)
@@ -204,13 +206,26 @@ func (s *moduleSet) recordConfiguration(out *analysis.AnalysisReport, m *sourceM
 	deployed.ModelText = "This application source file registers the setting above on the Express application it builds; the application runs this registration when it starts."
 	facts.Joined = append(facts.Joined, deployed)
 	e := entries[0]
+	evidence := map[string][]analysis.Evidence{"setting": {facts.Setting}, "scope": {scope}, "dispatch_binding": {e.Location}}
+	for _, joined := range facts.Joined {
+		switch joined.Kind {
+		case analysis.DirectoryInventoryEvidence, analysis.DirectorySensitiveEvidence, analysis.DirectoryPublicationEvidence:
+			evidence[joined.Kind] = append(evidence[joined.Kind], joined)
+		}
+	}
+	required := []string{"setting", "scope"}
+	for _, role := range []string{analysis.DirectoryInventoryEvidence, analysis.DirectorySensitiveEvidence, analysis.DirectoryPublicationEvidence} {
+		if len(evidence[role]) > 0 {
+			required = append(required, role)
+		}
+	}
 	out.Uses = append(out.Uses, analysis.CandidateUse{
 		EntryID: e.ID, Kind: analysis.ConfigurationKind, Sink: facts.Setting, Configuration: facts,
 		Gaps:       []analysis.Gap{},
 		Assessment: analysis.Assessment{Status: "not_run"},
 		Completeness: &analysis.Completeness{
-			ClaimKind: "configuration", Required: []string{"setting", "scope"},
-			Evidence: map[string][]analysis.Evidence{"setting": {facts.Setting}, "scope": {scope}, "dispatch_binding": {e.Location}},
+			ClaimKind: "configuration", Required: required,
+			Evidence: evidence,
 			Blockers: []analysis.Gap{}, Coverage: []analysis.Gap{},
 			Scope: "One allow-listed setting joined to the application facts that give it meaning. The scanner does not decide that the setting is a defect.",
 		},
@@ -232,7 +247,12 @@ func (s *moduleSet) directoryContents(m *sourceModule, arg *sitter.Node) (analys
 		return analysis.Evidence{}, false
 	}
 	e := m.evidence("directory_contents", arg)
-	entries, err := os.ReadDir(filepath.Join(s.root, clean))
+	root, err := os.OpenRoot(s.root)
+	if err != nil {
+		return analysis.Evidence{}, false
+	}
+	defer root.Close()
+	entries, err := fs.ReadDir(root.FS(), filepath.ToSlash(clean))
 	switch {
 	case os.IsNotExist(err):
 		e.ModelText = "The directory " + dir + " is not in the scanned tree. What it holds when the application runs is not known from the source."

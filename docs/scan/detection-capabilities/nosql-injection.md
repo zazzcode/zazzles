@@ -24,6 +24,7 @@ whether an input can change it. Any call on a value from the driver is covered t
 | Native driver: server-side JavaScript and expressions | Request text in `$where`, `$function`, a `mapReduce` function, or as a `$`-string in `$expr` or an update pipeline | Confirmed when the text is not a number, one complete literal or a fixed alternative |
 | Native driver: patterns, names and written fields | Request text in `$regex`; a request-chosen sort, projection, field or collection name; a request object under `$set` | Confirmed when not escaped or limited to alternatives the code lists |
 | Native driver through application code | The client kept in a global promise, a repository class, a helper module, a bound method, a `for await` loop over a cursor | The same record: the definition path from the import to the call is the binding evidence |
+| Typed MarsDB equality and update operands | An unchanged named route parameter in a fixed selector and primitive values under a fixed `$set` | Can support Protected for injection when the model assessment agrees with the verified operand evidence |
 | Executable MarsDB selectors | A request string reaches a verified MarsDB `$where` expression | The expression operand is assessed separately from ordinary selector and update data |
 
 ## Recorded in Review
@@ -55,3 +56,7 @@ The lab was used to develop this support, so these are not held-out numbers. Nei
 vulnerable route Protected. With `gpt-6-luna` about one Confirmed route in four was a safe control. Limits: Python and PHP
 drivers are not covered, and a safe sanitizer the model misreads can still be reported
 (a complete string literal built with `JSON.stringify`, a `JSON.parse` reviver that drops operator keys, a character filter).
+
+A verified MarsDB insert with one stored-document operand appears as Not Applicable for
+NoSQL injection at the insert. Later uses of the stored values in selectors or executable
+expressions are assessed at those operations.

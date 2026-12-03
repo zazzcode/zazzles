@@ -12,10 +12,29 @@ compare results as the lab grows.
 
 | Scan scope | Lab pin and date | HTML | JSON | SARIF | Provenance and results |
 |---|---|---|---|---|---|
-| Full Pages Router app | `f5d47de` · 2026-11-24 | [HTML](https://zazzcode.github.io/zazzles/vuln-nextjs/findings.html) | [JSON](findings.json) | [SARIF](findings.sarif) | [Metadata](metadata.json) · [13 of 13 Confirmed](#full-application-scan) |
+| Full Pages Router app | `f5d47de` · 2026-12-03 | [HTML](https://zazzcode.github.io/zazzles/vuln-nextjs/findings.html) | [JSON](findings.json) | [SARIF](findings.sarif) | [Metadata](metadata.json) · [13 of 13 Confirmed](#full-application-scan) |
 | Prototype pollution fixture export | `8d26f52` · 2026-11-21 | [HTML](https://zazzcode.github.io/zazzles/vuln-nextjs/reports/prototype-pollution/findings.html) | [JSON](reports/prototype-pollution/findings.json) | [SARIF](reports/prototype-pollution/findings.sarif) | [Metadata](reports/prototype-pollution/metadata.json) · [14 of 15 in-scope cases Confirmed](#prototype-pollution-fixture-scan) |
 
 ## Full application scan
+
+Both paid reruns of lab revision `f5d47de` used scanner `b07fe54b` on 2026-12-03.
+Each ran all analyzers with the default judge limit and produced 54 records across 37 entries.
+The published sample uses Gemini.
+
+| Decision model | Keyed positives Confirmed | Practice | Protected | Review | Requests | Input tokens |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Google `gemini-decision-1` | 13/13 | 0 | 10 | 31 | 27 | 125,507 |
+| OpenAI `gpt-6-luna` | 13/13 | 1 | 9 | 31 | 27 | 121,218 |
+
+Both runs had zero provider failures, zero retries and zero Not Applicable records. Luna's
+practice finding is the redirect labeled as a safe control in the lab key. Gemini kept that claim in Review and
+classified the same-origin outbound request control as Protected. Source review of the
+redirect agrees with Luna's finding, so the comparison counts zero reviewed false positives
+for each model.
+[Run details](../../../.zazz/evaluation/fix-juiceshop-gaps-results.md#final-vuln-nextjs-paid-reruns) ·
+[Scanner comparison](../../scan/scanner-comparison.md#vuln-nextjs)
+
+### Full application scan of 2026-11-24
 
 The 2026-11-24 full scan of lab revision `f5d47de` used OpenAI `gpt-6-luna` with scanner `ee777f4`
 (PR #50, [results](../../../.zazz/evaluation/juiceshop-hardening-results.md#judged-runs-1)). These

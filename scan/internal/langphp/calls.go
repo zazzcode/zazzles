@@ -72,6 +72,9 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 	if qname == "" {
 		return all
 	}
+	if v, ok := f.phpConfigurationCall(n, qname, nodes, values); ok {
+		return v
+	}
 	if f.phpLoggingFunction(n, qname, nodes, values) {
 		return phpValue{}
 	}
@@ -80,6 +83,9 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 	}
 
 	suppressSymfonyPath := f.symfonyURLBuiltin(n, qname, nodes, values)
+	if f.symfony == nil {
+		f.plainConfiguredOutbound(n, qname, nodes, values)
+	}
 
 	// Procedural SQL operations.
 	switch qname {
@@ -356,6 +362,9 @@ func (f *phpFlow) callValues(n *sitter.Node, nodes []*sitter.Node, values []phpV
 		v = phpTransfer(v, f.module.evidence("call_argument_dependency", n))
 		v.gaps = append(v.gaps, f.gap("php_call_unresolved", "unmodeled return/content effect: "+qname, n))
 		return v
+	}
+	if len(all.configured) > 0 {
+		all.configured = all.configured.Transfer(f.module.evidence("configuration_transform", n), analysis.ConfiguredUnknownContent)
 	}
 	return all
 }

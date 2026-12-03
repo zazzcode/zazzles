@@ -8,7 +8,7 @@ internal document owns data flow and boundaries. The contract is
 
 ## Data flow
 
-Logging sinks reuse the route-handler flow in `scan/internal/parse/flow.go`. `flow.call` asks
+Logging sinks reuse the language adapters' route-handler flows. In JavaScript and TypeScript, `flow.call` asks
 `logSink` (in `log_sinks.go`) whether the callee is a verified logger method before considering
 query or HTTP kinds. Verification is binding-based, never name-based:
 
@@ -48,14 +48,30 @@ The claim's sink is the middleware registration; context carries the import, for
 Chained calls keep their receiver's value: `flow.call` combines the evaluated inner call into the
 outer call's may-dependency. This is shared engine behavior, so it also changes query evidence.
 
+## Configured values
+
+`parse.ConfiguredLogging` collects verified role uses and log emissions during one invocation.
+The language adapters carry configuration paths independently of request and storage dependencies.
+The join uses the source span, acquisition call sites and supported branch evidence. This lets a
+single logger emission precede or follow the credential-relevant use in the source flow.
+
+The configured log record has dependencies for both operand paths. The credential role comes
+from the selected adapter's HTTP destination, authorization header, signing-key or driver-password
+binding. Log dependencies describe content, verified non-content, URL metadata or unresolved
+transformation. Source excerpts identify configuration keys and call sites. Runtime secret
+values are outside the scanner's evidence.
+
 ## Semantic judgment
 
-`judge/logging.go` defines protocol `log-use-v1` (data_class, content_exposure, redaction,
-log_exposure) with strict choices. `applyLogPolicy` requires a `logger_binding` context item and a
-request source, then accepts vulnerable only with a sensitive class, content yes and redaction no or
-not applicable, and never against non-content-only scanner facts. The embedded JavaScript/TypeScript Analysis Guidelines
-(`scan/internal/guidelines/javascript.md`, v5) carry the logging guidance supplied with each request.
-The generic query protocol is now `candidate-use-v9`; logging questions retain `log-use-v1`.
+Both logging variants ask data_class, content_exposure, redaction and log_exposure. The existing
+`log-components-v2` protocol uses request, literal or storage evidence. Configured candidates
+use `log-components-v3` and add scoped guidance and the `configured_secret` data class. The judge
+policy checks a verified logger, a source linked to a verified role operand, and consistent
+answers that fit the recorded content states. An unresolved-only transform stays in Review.
+An outbound destination by itself supplies a candidate and the blocker
+`configured_destination_credential_role_unresolved`. The scheduler keeps those records in Review
+without model calls. A model answer alone cannot turn a destination into a credential role.
+Existing request, literal and storage questions retain their effective requests.
 
 ## Reporting
 

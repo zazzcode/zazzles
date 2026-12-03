@@ -50,6 +50,30 @@ func ForUse(use analysis.CandidateUse) (*Material, error) {
 		// sentence in field_impact. Selection refs stay those of v1.
 		m.Questions = MassAssignmentQuestionsV2()
 	}
+	if family.Name == "logging" && analysis.ConfiguredLog(use) {
+		// The existing emission component and its per-language binding
+		// guidance still apply. Only the source-specific questionnaire changes.
+		m.Questions = ConfiguredLoggingQuestions()
+		m.Choices = make(map[string][]map[string]string, len(m.Questions))
+		for _, q := range m.Questions {
+			m.Choices[q.Name] = ConfiguredLoggingChoices(q.Name)
+		}
+		m.Guidelines.Body += "\n\nA configured-value record joins the same read to a log argument and a verified credential-relevant operation. Assess each operand for its own role. Destination use alone does not establish a credential, and the scanner never reads the configured runtime value."
+	}
+	if use.Authorization != nil && len(use.Authorization.ResponseFields) > 0 {
+		m.Questions = ResponseDisclosureQuestions()
+	}
+	if analysis.RenderedDocumentDisclosure(use) {
+		m.Questions = ExposureQuestionsFor(use)
+	}
+	if analysis.DirectoryListingDisclosure(use) {
+		m.Questions = ConfigurationQuestionsFor(use)
+	}
+	if analysis.ParticipationAuthorization(use) {
+		q := ParticipationAuthorizationQuestion()
+		m.Questions = append(m.Questions, q)
+		m.Choices[q.Name] = ParticipationAuthorizationChoices()
+	}
 	if family.RequiresAPI || family.Name == "pollution" || family.Name == accountFamilyName {
 		if !reflect.DeepEqual(m.Contract, use.APIModel) {
 			return nil, fmt.Errorf("selected %s contract conflicts with verified operation model", family.Label)

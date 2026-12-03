@@ -1,52 +1,152 @@
 {
-  "date": "2026-11-24",
+  "date": "2026-12-03",
   "target_revision": "f5d47de3b684f532141b8b4127060189c236dfd6",
   "upstream": "https://github.com/zazzcode/vuln-nextjs",
-  "source_run": "run-1362129016 (a2-acceptance-vuln-nextjs)",
-  "source_json_sha256": "846d24223f95d23cec2f244445a385ce01c0d71782443f4583eb5e5268d2ebfa",
-  "scanner_revision": "juiceshop-nextjs-hardening-3 ee777f4 (PR #50)",
-  "evaluation_mode": "full gpt-6-luna scan: all analyzers, default judge limit",
-  "provider": "openai",
-  "model": "gpt-6-luna",
-  "provider_requests": 27,
-  "completed_assessments": 27,
-  "input_tokens": 121218,
+  "target_source": "Git archive of the exact lab revision",
+  "source_run": "run-1577716709 (full paid Gemini scan after all fix-juiceshop-gaps changes)",
+  "scanner_revision": "fix-juiceshop-gaps b07fe54b3d939398c4687594ca8e17f026a699f1",
+  "evaluation_mode": "All analyzers, default judge limit, fresh provider assessments",
+  "model": "gemini-decision-1",
+  "provider": "gemini",
   "entries": 37,
   "published_records": 54,
-  "outcomes": {
-    "needs_evidence": 4,
-    "protected_for_claim": 9,
-    "confirmed_vulnerability": 13,
-    "poor_practice": 1
-  },
   "report_statuses": {
-    "needs_review": 27,
-    "needs_evidence": 4,
-    "protected_for_claim": 9,
     "confirmed_vulnerability": 13,
-    "poor_practice": 1
+    "needs_evidence": 4,
+    "needs_review": 27,
+    "protected_for_claim": 10
   },
+  "outcomes": {
+    "confirmed_vulnerability": 13,
+    "needs_evidence": 4,
+    "protected_for_claim": 10
+  },
+  "provider_requests": 27,
+  "completed_assessments": 27,
   "not_run": 27,
   "failed": 0,
+  "retries": 0,
+  "max_request_bytes": 25270,
+  "input_tokens": 125507,
+  "source_json_sha256": "9217a9f1e30d6d3fec02abeaf6e55ffd182c5c846cce2a57620e211f72e1757f",
+  "scanner_binary_sha256": "a0d058128a0d8d4cc661ab6123615269392c119e2bb05e4f1515e756939f9bf1",
   "answer_key": {
     "expected": 13,
     "found": 13,
+    "found_as_practice": 0,
     "review": 0,
+    "automated_control_findings": 0,
     "control_false_positives": 0
   },
+  "published_json_sha256": "c8d6b8fc0f8426a71c8a5be0e671a44127169b3533ac525018de6d8f3aa8b31b",
+  "report_renderer_binary_sha256": "a0d058128a0d8d4cc661ab6123615269392c119e2bb05e4f1515e756939f9bf1",
+  "grouped_report_statuses": {
+    "confirmed_vulnerability": 13,
+    "needs_evidence": 4,
+    "needs_review": 27,
+    "protected_for_claim": 10
+  },
   "runtime_confirmation": "none; static source judgments only",
-  "results": "../../../.zazz/evaluation/juiceshop-hardening-results.md",
+  "results": "../../../.zazz/evaluation/fix-juiceshop-gaps-results.md#final-vuln-nextjs-paid-reruns",
   "previous": {
-    "date": "2026-11-19",
-    "scanner_revision": "model-evidence-resolution 50d4a8f",
-    "source_run": "run-3943326285",
+    "date": "2026-12-03",
+    "target_revision": "f5d47de3b684f532141b8b4127060189c236dfd6",
+    "source_run": "Full Gemini scan after applicability fixes (canonical stdout)",
+    "source_json_sha256": "3c39ea6508a7c7b928830d23981350befdcb985992c6ed82d5916d2a75970c55",
+    "published_json_sha256": "c8d6b8fc0f8426a71c8a5be0e671a44127169b3533ac525018de6d8f3aa8b31b",
+    "scanner_revision": "fix-juiceshop-gaps working tree at base 3bcae18, including generated dispatch and claim applicability fixes",
+    "scanner_binary_sha256": "d42e6ef094765019677d82d9f06ba3243c86dbc2d79735c3df19fd1389204c41",
+    "evaluation_mode": "All analyzers, default judge limit",
+    "provider": "gemini",
+    "model": "gemini-decision-1",
     "provider_requests": 27,
-    "input_tokens": 132645,
+    "completed_assessments": 27,
+    "input_tokens": 125507,
+    "max_request_bytes": 25270,
+    "entries": 37,
     "published_records": 54,
     "outcomes": {
-      "confirmed_vulnerability": 12,
-      "protected_for_claim": 7,
-      "needs_evidence": 8
-    }
+      "confirmed_vulnerability": 13,
+      "needs_evidence": 4,
+      "protected_for_claim": 10
+    },
+    "report_statuses": {
+      "confirmed_vulnerability": 13,
+      "needs_evidence": 4,
+      "needs_review": 27,
+      "protected_for_claim": 10
+    },
+    "grouped_report_statuses": {
+      "confirmed_vulnerability": 13,
+      "needs_evidence": 4,
+      "needs_review": 27,
+      "protected_for_claim": 10
+    },
+    "not_run": 27,
+    "failed": 0,
+    "answer_key": {
+      "expected": 13,
+      "found": 13,
+      "found_as_practice": 0,
+      "review": 0,
+      "control_false_positives": 0
+    },
+    "runtime_confirmation": "none; static source judgments only",
+    "results": "../../../.zazz/evaluation/fix-juiceshop-gaps-results.md#vuln-nextjs-paid-reruns",
+    "previous": {
+      "date": "2026-11-24",
+      "target_revision": "f5d47de3b684f532141b8b4127060189c236dfd6",
+      "upstream": "https://github.com/zazzcode/vuln-nextjs",
+      "source_run": "run-1362129016 (a2-acceptance-vuln-nextjs)",
+      "source_json_sha256": "846d24223f95d23cec2f244445a385ce01c0d71782443f4583eb5e5268d2ebfa",
+      "scanner_revision": "juiceshop-nextjs-hardening-3 ee777f4 (PR #50)",
+      "evaluation_mode": "full gpt-6-luna scan: all analyzers, default judge limit",
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "provider_requests": 27,
+      "completed_assessments": 27,
+      "input_tokens": 121218,
+      "entries": 37,
+      "published_records": 54,
+      "outcomes": {
+        "needs_evidence": 4,
+        "protected_for_claim": 9,
+        "confirmed_vulnerability": 13,
+        "poor_practice": 1
+      },
+      "report_statuses": {
+        "needs_review": 27,
+        "needs_evidence": 4,
+        "protected_for_claim": 9,
+        "confirmed_vulnerability": 13,
+        "poor_practice": 1
+      },
+      "not_run": 27,
+      "failed": 0,
+      "answer_key": {
+        "expected": 13,
+        "found": 13,
+        "review": 0,
+        "control_false_positives": 0
+      },
+      "runtime_confirmation": "none; static source judgments only",
+      "results": "../../../.zazz/evaluation/juiceshop-hardening-results.md",
+      "previous": {
+        "date": "2026-11-19",
+        "scanner_revision": "model-evidence-resolution 50d4a8f",
+        "source_run": "run-3943326285",
+        "provider_requests": 27,
+        "input_tokens": 132645,
+        "published_records": 54,
+        "outcomes": {
+          "confirmed_vulnerability": 12,
+          "protected_for_claim": 7,
+          "needs_evidence": 8
+        }
+      }
+    },
+    "upstream": "https://github.com/zazzcode/vuln-nextjs",
+    "target_source": "Git archive of the exact lab revision",
+    "report_renderer_binary_sha256": "de437fc807764eb7e07d8cf8d2d498ceba993a9f709cb2e27264826497b0813d"
   }
 }

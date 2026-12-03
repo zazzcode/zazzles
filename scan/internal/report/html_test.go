@@ -38,6 +38,45 @@ func TestHTMLPinsOnlyBundledSortingScript(t *testing.T) {
 	}
 }
 
+func TestHTMLHidesOnlyNotApplicableResultsByDefault(t *testing.T) {
+	r := &analysis.AnalysisReport{Entries: []analysis.EntryPoint{
+		testHTTPEntry(analysis.Route{ID: "only", Method: "POST", PathPattern: "/only"}),
+		testHTTPEntry(analysis.Route{ID: "mixed", Method: "POST", PathPattern: "/mixed"}),
+	}, Uses: []analysis.CandidateUse{
+		{ID: "only-insert", EntryID: "only", Kind: "nosql_query_candidate",
+			APIModel: &analysis.APIModel{ID: "marsdb-collection-v1"},
+			Completeness: &analysis.Completeness{Evidence: map[string][]analysis.Evidence{
+				"sink_binding":                 {{Text: "collection binding"}},
+				analysis.StoredDocumentOperand: {{Text: "document"}},
+			}},
+		},
+		{ID: "mixed-insert", EntryID: "mixed", Kind: "outbound_http_candidate",
+			Assessment: analysis.Assessment{Status: "completed", FindingStatus: "not_applicable"}},
+		{ID: "mixed-review", EntryID: "mixed", Kind: "input_validation_candidate"},
+	}}
+	var out bytes.Buffer
+	if err := HTML(&out, r); err != nil {
+		t.Fatal(err)
+	}
+	html := out.String()
+	for _, want := range []string{
+		`id="show-not-applicable" disabled`,
+		`<strong>2</strong><span>Not Applicable to the claim</span>`,
+		`data-gaps="0" data-path="/only" data-method="POST" data-findings="0" data-review="0" data-protected="0" data-not-applicable="1" hidden>`,
+		`data-gaps="0" data-path="/mixed" data-method="POST" data-findings="0" data-review="1" data-protected="0" data-not-applicable="1">`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	if got := strings.Count(html, "<h4>No remediation for this claim</h4>"); got != 2 {
+		t.Errorf("Not Applicable remediation labels = %d, want 2", got)
+	}
+	if got := strings.Count(html, `data-record-status="not_applicable" hidden>`); got != 2 {
+		t.Errorf("default-hidden Not Applicable records = %d, want 2", got)
+	}
+}
+
 func TestInconclusiveDisplayPreservesRawAssessment(t *testing.T) {
 	for _, value := range []string{"unknown", "uncertain", "needs_evidence"} {
 		t.Run(value, func(t *testing.T) {

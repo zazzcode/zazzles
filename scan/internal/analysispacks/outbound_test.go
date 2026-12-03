@@ -49,8 +49,9 @@ func TestOutboundComponentSelection(t *testing.T) {
 				for _, g := range u.Gaps {
 					gaps[g.Kind] = true
 				}
-				if !gaps["sink_binding_unverified"] || !gaps["external_response_unresolved"] {
-					t.Fatal("original gaps lost")
+				verified := u.Outbound != nil && u.Outbound.Provenance != nil && len(u.Outbound.Provenance.Binding) > 0
+				if gaps["sink_binding_unverified"] == verified || !gaps["external_response_unresolved"] {
+					t.Fatal("binding or response gaps do not match the observation evidence")
 				}
 			} else {
 				// A Python observation remains only for a second-order destination;

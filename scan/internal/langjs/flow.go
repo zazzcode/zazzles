@@ -10,6 +10,11 @@ import (
 )
 
 type value struct {
+	disclosureRows     []disclosureRow
+	outboundLiterals   []analysis.DestinationPath
+	outboundUnresolved bool
+	configuration      parse.ConfigurationPaths
+	configuredURL      bool
 	pathArchive        string
 	pathArchiveBinding *analysis.Evidence
 	pathObjectClosed   bool
@@ -38,6 +43,7 @@ type value struct {
 	web string
 }
 type flow struct {
+	configuredLogs   *parse.ConfiguredLogging
 	pollutionRead    bool
 	witness          *jsWitnessFrame
 	redirectResponse string
@@ -473,13 +479,16 @@ func (f *flow) branches(n *sitter.Node) {
 			}
 		}
 		var v value
+		alternatives := make([]value, 0, len(exits))
 		for _, e := range exits {
 			branch := e.env[key]
 			if e.branch != nil {
 				branch = tagBranch(branch, *e.branch, func(d analysis.Dependency) bool { return count[dependencyKey(d)] < len(exits) }, 0)
 			}
 			v = combine(v, branch)
+			alternatives = append(alternatives, branch)
 		}
+		v.outboundLiterals, v.outboundUnresolved = destinationAlternatives(alternatives, nil)
 		if len(exits) > 0 && exits[0].env[key].graphqlArgs != nil {
 			marker := exits[0].env[key].graphqlArgs
 			unchanged := true
@@ -563,7 +572,8 @@ func (f *flow) eval(n *sitter.Node) value {
 			f.rememberInput(source)
 			return value{deps: []analysis.Dependency{{Source: source, Transfers: []analysis.Evidence{}}}}
 		}
-		return value{gaps: []analysis.Gap{f.gap("unknown_value", "unresolved local value: "+n.Utf8Text(src), n)}}
+		return value{configuration: f.configurationRead(f.module, n, 0), outboundLiterals: f.outboundLiteral(f.module, n),
+			gaps: []analysis.Gap{f.gap("unknown_value", "unresolved local value: "+n.Utf8Text(src), n)}}
 	case "member_expression", "subscript_expression":
 		partField := f.partField(n)
 		if (partField != nil || isRequestField(n, src, f.request) || f.hapiPayload(n)) && f.nodeFieldAvailable(n) {
@@ -612,7 +622,12 @@ func (f *flow) eval(n *sitter.Node) value {
 			v.responseField = joinField(base.responseField, segment)
 		}
 		v.deps = fieldDeps(v.deps, segment)
-		return f.transfer(v, "property_read", n)
+		v.disclosureRows = f.disclosureProperty(n, base.disclosureRows)
+		v = f.transfer(v, "property_read", n)
+		v.configuration = f.configurationProjection(n, base, segment)
+		v.outboundLiterals = nil
+		v.configuredURL = false
+		return v
 	case "assignment_expression":
 		left := n.ChildByFieldName("left")
 		f.pollutionAssignment(n, left)
@@ -682,13 +697,17 @@ func (f *flow) eval(n *sitter.Node) value {
 			key, child := p.ChildByFieldName("key"), p.ChildByFieldName("value")
 			if key != nil && child != nil {
 				field := f.eval(p)
-				v = combine(v, field)
+				part := field
+				part.disclosureRows = prefixDisclosureRows(field.disclosureRows, disclosureKey(key, src))
+				v = combine(v, part)
 				v.model, v.read = "", nil
 				v.fields[key.Utf8Text(src)] = field
 				f.noteTrustedField(key.Utf8Text(src), field)
 			} else if p.Kind() == "shorthand_property_identifier" {
 				field := f.eval(p)
-				v = combine(v, field)
+				part := field
+				part.disclosureRows = prefixDisclosureRows(field.disclosureRows, p.Utf8Text(src))
+				v = combine(v, part)
 				v.fields[p.Utf8Text(src)] = field
 			} else if p.Kind() == "spread_element" && p.NamedChildCount() == 1 {
 				spread = f.eval(p.NamedChild(0))
@@ -708,7 +727,9 @@ func (f *flow) eval(n *sitter.Node) value {
 		v.model, v.read = spread.model, spread.read
 		return v
 	case "template_string":
-		return f.templateString(n)
+		v := f.templateString(n)
+		v.outboundLiterals = f.outboundLiteral(f.module, n)
+		return v
 	case "new_expression":
 		f.interpreterCall(n, n.ChildByFieldName("constructor"), n.ChildByFieldName("arguments"))
 		if f.client != nil {
@@ -722,7 +743,14 @@ func (f *flow) eval(n *sitter.Node) value {
 		if v, ok := f.webResponseConstructor(n); ok {
 			return v
 		}
-		return f.transfer(f.children(n), "expression", n)
+		v := f.transfer(f.children(n), "expression", n)
+		if len(v.configuration) > 0 {
+			v.configuredURL = f.boundURL(n)
+			if !v.configuredURL {
+				v.configuration = v.configuration.Transfer(f.module.evidence("configuration_transform", n), analysis.ConfiguredUnknownContent)
+			}
+		}
+		return v
 	case "call_expression":
 		if f.module.awaitedCalls[n.StartByte()] {
 			return f.awaited(n, f.call(n))
@@ -733,6 +761,20 @@ func (f *flow) eval(n *sitter.Node) value {
 		left, right := n.ChildByFieldName("left"), n.ChildByFieldName("right")
 		l, r := f.eval(left), f.eval(right)
 		f.noteCredentialComparison(n, left, l, right, r)
+		if v, ok := f.outboundFallback(n, left, l, r); ok {
+			return v
+		}
+		if len(l.configuration)+len(r.configuration) > 0 {
+			if op := n.ChildByFieldName("operator"); op != nil && op.Utf8Text(src) != "+" {
+				state := analysis.ConfiguredUnknownContent
+				if nonContentNode(n, src) {
+					state = analysis.ConfiguredNonContent
+				}
+				v := combine(l, r)
+				v.configuration = v.configuration.Transfer(f.module.evidence("configuration_transform", n), state)
+				return f.transfer(v, "expression", n)
+			}
+		}
 		return f.transfer(combine(l, r), "expression", n)
 	case "pair":
 		// Same transfer as any expression; a credential-named property records where the value goes.
@@ -746,7 +788,9 @@ func (f *flow) eval(n *sitter.Node) value {
 		}
 		f.enterQueryCallback(n)
 		return value{gaps: []analysis.Gap{f.gap("unsupported_callback", "callback/closure body not traversed", n)}}
-	case "number", "string", "true", "false", "null", "undefined", "property_identifier", "type_identifier", "comment", "string_fragment", "escape_sequence":
+	case "string":
+		return value{outboundLiterals: f.outboundLiteral(f.module, n)}
+	case "number", "true", "false", "null", "undefined", "property_identifier", "type_identifier", "comment", "string_fragment", "escape_sequence":
 		return value{}
 	case "ternary_expression":
 		if yes, known := f.registrationCondition(n.ChildByFieldName("condition")); known {
@@ -760,6 +804,9 @@ func (f *flow) eval(n *sitter.Node) value {
 		a := f.eval(n.ChildByFieldName("consequence"))
 		b := f.eval(n.ChildByFieldName("alternative"))
 		v := combine(a, b)
+		if test := n.ChildByFieldName("condition"); test != nil {
+			f.joinOutboundFallback(&v, a, b, f.module.evidence(branchTruePrecondition, test), f.module.evidence(branchFalsePrecondition, test))
+		}
 		v.fields = openFields(v.fields, a, b)
 		v.gaps = append(v.gaps, f.gap("conditional_merge", "branch feasibility is not modeled", n))
 		return f.transfer(v, "conditional_value", n)
@@ -812,6 +859,13 @@ func (f *flow) children(n *sitter.Node) value {
 
 func (f *flow) transfer(v value, kind string, n *sitter.Node) value {
 	out := v
+	if len(v.configuration) > 0 {
+		state := ""
+		if nonContentNode(n, f.module.src) {
+			state = analysis.ConfiguredNonContent
+		}
+		out.configuration = v.configuration.Transfer(f.module.evidence(kind, n), state)
+	}
 	if v.grpcInput != nil {
 		out.grpcTransfers = append(append([]analysis.Evidence{}, v.grpcTransfers...), f.module.evidence(kind, n))
 		if len(out.grpcTransfers) > 64 {
@@ -859,6 +913,14 @@ func openFields(fields map[string]value, a, b value) map[string]value {
 }
 
 func combine(a, b value) value {
+	if len(b.disclosureRows) > 0 {
+		a.disclosureRows = joinDisclosureRows(a.disclosureRows, b.disclosureRows)
+	}
+	// An expression may transform a literal. Only a direct alias or a modeled
+	// value-selection join can carry an exact literal into its result.
+	a.outboundLiterals = nil
+	a.outboundUnresolved = a.outboundUnresolved || b.outboundUnresolved
+	a.configuration = parse.JoinConfiguration(a.configuration, b.configuration)
 	if a.pathArchive == "" {
 		a.pathArchive = b.pathArchive
 	}
@@ -1021,6 +1083,8 @@ func (f *flow) evalCall(n *sitter.Node) value {
 	if mapped != nil {
 		return f.transfer(*mapped, "collection_map", n)
 	}
+	disclosureVerifier := f.noteDisclosureVerifier(n, fn, values)
+	f.configuredSigning(n, fn, args, values)
 	f.pollutionCall(n, fn, args, values)
 	f.deserializationCall(n, fn, args, values)
 	if f.responseCall(n, fn, args, values) {
@@ -1101,7 +1165,10 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		if verified && (strings.HasPrefix(op, "http.") || strings.HasPrefix(op, "https.")) && destNode != nil && destNode.Kind() == "object" {
 			destValue = f.httpOptionsDestination(destNode, destValue)
 		}
-		outbound = &analysis.OutboundFacts{DestinationOrigin: f.destinationOrigin(n, destNode, destValue)}
+		if verified {
+			f.configuredOutbound(n, args, values, op, dest, destNode, destValue, binding)
+		}
+		outbound = f.outboundDestination(destNode, destValue, op, contract, binding)
 		internalPath := false
 		if verified && outbound.DestinationOrigin == analysis.DestinationRequest && f.web != nil && f.fixedOriginRequestPath(destNode) {
 			// A fixed (constant or configured) origin with a request-derived path is
@@ -1119,6 +1186,9 @@ func (f *flow) evalCall(n *sitter.Node) value {
 			// A verified client with a request-derived destination is an SSRF claim
 			// over that operand only; other arguments are data, not destination control.
 			kind = "ssrf_candidate"
+			if !hasAlternativeDestination(outbound.Provenance) {
+				outbound.Provenance = nil
+			}
 			outbound.Operation, outbound.ContractID = op, contract
 			outboundBinding = binding
 			values = []value{destValue}
@@ -1152,7 +1222,7 @@ func (f *flow) evalCall(n *sitter.Node) value {
 		if len(v.deps) > 0 || len(v.gaps) > 0 || kind == "outbound_http_candidate" {
 			gaps := append(append([]analysis.Gap{}, f.gaps...), v.gaps...)
 			gaps = append(gaps, f.structureGaps(kind, args, values, n)...)
-			if kind != "ssrf_candidate" {
+			if kind != "ssrf_candidate" && !(kind == "outbound_http_candidate" && verified) {
 				gaps = append(gaps, f.gap("sink_binding_unverified", "candidate API shape; library binding/argument roles require review", n))
 			}
 			if kind == "outbound_http_candidate" || kind == "ssrf_candidate" {
@@ -1265,12 +1335,24 @@ func (f *flow) evalCall(n *sitter.Node) value {
 	if len(v.deps) == 0 && !f.independentCall(n) {
 		v.gaps = append(v.gaps, f.gap("unknown_call_result", "call result is not modeled: "+name, n))
 	}
-	return f.transfer(v, "call_argument_dependency", n)
+	v = f.transfer(v, "call_argument_dependency", n)
+	if disclosureVerifier {
+		v.disclosureRows = nil
+	} else if len(v.disclosureRows) > 0 && !(name == "JSON.stringify" && !shadowed(n, "JSON", f.module.src) && !moduleBinds(f.module, "JSON") && len(values) == 1) {
+		v.disclosureRows = unresolvedDisclosureRows(v.disclosureRows, f.module.evidence("unresolved_serializer", n))
+	}
+	if len(v.configuration) > 0 && !f.configuredContentCall(n, fn) && !nonContentNode(n, f.module.src) {
+		v.configuration = v.configuration.Transfer(f.module.evidence("configuration_transform", n), analysis.ConfiguredUnknownContent)
+	}
+	v.configuration = parse.JoinConfiguration(v.configuration, f.configurationRead(f.module, n, 0))
+	return v
 }
 
 // tagBranch appends a branch condition to the selected dependencies of a value
 // and of its nested fields, so a field read later keeps the same precondition.
 func tagBranch(v value, branch analysis.Evidence, selected func(analysis.Dependency) bool, depth int) value {
+	v.configuration = v.configuration.Transfer(branch, "")
+	v.outboundLiterals = tagDestinationLiterals(v.outboundLiterals, branch)
 	v.deps = append([]analysis.Dependency{}, v.deps...)
 	for i, d := range v.deps {
 		if selected(d) {

@@ -14,6 +14,7 @@ func TestAnalyzerPillsPreserveFindingStatus(t *testing.T) {
 		}{
 			{"confirmed_vulnerability", "vulnerability", "confirmed-vulnerability", 1, 0},
 			{"needs_evidence", "review", "review", 0, 1},
+			{"not_applicable", "not applicable", "analysis", 0, 0},
 			{"protected_for_claim", "protected", "protected", 0, 0},
 		} {
 			t.Run(id+"/"+tt.status, func(t *testing.T) {

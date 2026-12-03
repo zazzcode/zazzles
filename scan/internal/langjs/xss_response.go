@@ -61,6 +61,9 @@ func (f *flow) responseCall(call, fn, args *sitter.Node, values []value) bool {
 		return false
 	}
 	method := prop.Utf8Text(f.module.src)
+	if (method == "json" || method == "send") && len(values) > 0 && firstArg(args) != nil {
+		f.noteDisclosureEmission(call, firstArg(args), values[0], f.module.evidence("response_binding", fn))
+	}
 	if method == "type" || method == "contentType" || method == "set" || method == "header" || method == "setHeader" {
 		if args != nil && args.NamedChildCount() > 0 {
 			pos := uint(0)

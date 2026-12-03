@@ -114,6 +114,9 @@ func (f *flow) recordLogSink(n *sitter.Node, binding analysis.Evidence, values [
 	for _, a := range values {
 		v = combine(v, a)
 	}
+	if len(v.configuration) > 0 {
+		f.configuredLogEmission(n, binding, values)
+	}
 	claims := f.classifyLogDeps(v.deps, n)
 	if len(claims) == 0 {
 		return

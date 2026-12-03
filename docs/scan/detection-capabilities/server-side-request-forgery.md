@@ -23,6 +23,11 @@ In a judged scan, select this family with `--only-family ssrf`.
 | `SSRF-R01` | Path or query control only | A modeled request value only affects the path or query portion of a destination claim | Review when host or URL control is unestablished | Resolve the URL construction and authority semantics |
 | `SSRF-R02` | Unresolved wrapper or transformation | A helper returns the outbound destination, but its relevant effects are unknown | Review when the destination path or enforcing guard is incomplete | Resolve the client binding and effective destination |
 | `SSRF-R03` | Unresolved PHP destination | A verified URL-capable call receives a transformed destination | Review when destination shape or guard semantics are unresolved | Establish URL construction and same-value controls |
+| `SSRF-R04` | Configured Node destination | An environment or configuration value reaches a verified HTTP client through an alias or helper default | The outbound observation records the destination source and any unresolved alternate paths | Review the recorded source and its transfers. An SSRF assessment requires a modeled request path to the destination |
+
+Equivalent outbound observations at one call site share a presented row. Distinct destination
+evidence has its own row. Raw JSON retains every invocation and its operand and response evidence.
+See [outbound report interpretation](../interpreting-results.md#outbound-observations-and-ssrf).
 
 ## Not recorded
 

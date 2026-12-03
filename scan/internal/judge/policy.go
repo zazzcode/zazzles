@@ -122,7 +122,7 @@ func applyPolicy(use analysis.CandidateUse, a *analysis.Assessment) {
 	}
 	blockers = append([]analysis.Gap{}, blockers...)
 	if c.ClaimKind == "injection" && a.Answers["injection_protection"] == "vulnerable" {
-		for _, role := range []string{"sql_all_inputs_hex", "selector_type_guard", "selector_path_string"} {
+		for _, role := range []string{"sql_all_inputs_hex", "selector_type_guard", "selector_path_string", analysis.DocumentScalarOperands} {
 			if len(c.Evidence[role]) > 0 {
 				blockers = append(blockers, analysis.Gap{Kind: "injection_constraint_review", Detail: "Vulnerable answer requires independent review against supplied " + role + " evidence; no constraint bypass is established by this bounded policy", At: use.Sink.Span})
 			}

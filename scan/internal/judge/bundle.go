@@ -177,10 +177,16 @@ func claimKind(use analysis.CandidateUse) string {
 // wireOutbound sends destination facts only for an SSRF claim; outbound
 // observations are never sent, so no other request changes.
 func wireOutbound(use analysis.CandidateUse) *analysis.OutboundFacts {
-	if use.Kind != "ssrf_candidate" {
+	if use.Kind != "ssrf_candidate" || use.Outbound == nil {
 		return nil
 	}
-	return use.Outbound
+	if use.Outbound.Provenance == nil {
+		return use.Outbound
+	}
+	// The existing SSRF questionnaire consumes the request paths only.
+	claim := *use.Outbound
+	claim.Provenance = nil
+	return &claim
 }
 
 func wireRedirect(u analysis.CandidateUse) *analysis.RedirectFacts {

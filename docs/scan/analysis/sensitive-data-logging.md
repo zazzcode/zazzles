@@ -68,6 +68,22 @@ redaction runs first, and the overall exposure. A field name alone is a hint, no
 redact function whose body is not shown is Inconclusive. Answers that disagree with each other do
 not produce a definitive result.
 
+## Configured sources
+
+A configured-value claim traces one acquisition separately to a verified logger and a
+credential-relevant operand. Relevant uses include the destination slot of a bound outbound
+client, an authentication header, or a supported signing or database credential argument.
+Configuration identifiers are hints. A destination that carries its own authorization can be
+sensitive. When the outbound destination is the only evidenced role, the claim stays in Review with
+`configured_destination_credential_role_unresolved`. The scheduler skips the model request.
+
+The claim keeps the source, role operation, operand and log transfers. An explicit argument
+overrides a helper default. Separate mutable acquisitions and incompatible branch paths cannot
+lend each other evidence. The analysis recognizes specific non-content reductions and records
+verified URL metadata projections independently of raw values. An unmodeled transformation
+keeps the content question open. The configured assessment uses the same four facets and the
+`configured_secret` data-class choice.
+
 ## Controls
 
 Keep paired cases: authorization header logged versus its presence logged; password logged versus its

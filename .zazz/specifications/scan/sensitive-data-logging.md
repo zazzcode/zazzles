@@ -30,9 +30,10 @@ Work proceeds in increments; each one leaves code, tests, product rules and this
    request source evidence and consistent answers. Rule pack `javascript` v3 adds logging rules.
    Live calibration uses capped `gpt-6-luna` batches only after explicit user authorization.
 
-Excluded until separately scoped: non-request sensitive sources (hardcoded secrets, environment
-variables, database records), pino/bunyan/custom transports, logger-level redaction configuration,
-error-object contents, log injection, and log-file access control.
+The [configured-secret logging extension](fix-juiceshop-gaps/01-configured-secret-logging.md)
+defines configuration provenance, credential-role joins and judgment for route-reachable log emissions.
+Arbitrary hardcoded secrets, custom transports, logger-level redaction configuration, error-object
+contents, log injection and log-file access control remain separate scope.
 
 ## Outcome rules
 

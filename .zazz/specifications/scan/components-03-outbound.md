@@ -14,6 +14,10 @@ on 2026-11-06; see the [verification ledger](../../architecture/analysis-packs.m
 Command injection and complete SSRF judgment remain separately scoped features. Sensitive-data
 logging remains a separate migration.
 
+The [outbound destination provenance extension](fix-juiceshop-gaps/02-outbound-destination-reporting.md)
+uses verified Node destination paths and defines when the report can present equivalent
+observations as one row. It preserves the raw invocation evidence and the observation-only policy.
+
 ## 1. Required reading
 
 - [AGENTS](../../../AGENTS.md#start-here), [orientation](../../docs/zazzles-agent-orientation.md#task-reading-paths),

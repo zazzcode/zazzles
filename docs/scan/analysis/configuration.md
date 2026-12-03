@@ -66,4 +66,23 @@ debug 489, remote include 98, scheduled writable file 732.
 
 ## JavaScript and TypeScript
 
-A registration or cookie option in the source that builds an Express application needs no deployment mapping; the adapter joins `deployed_file` evidence to say so. A directory listing is a weakness unless a recorded middleware before it on the same call, or an earlier mount, ends the request. A `serve-index` record also joins `directory_contents`: the immediate entries of the listed directory in the scanned tree, sorted, at most eight by name with the total count, or a statement that the directory is empty or is not in the tree. Files the application writes there when it runs are not in it.
+An Express registration joins `deployed_file` evidence. A verified `serve-index` registration
+uses the `configuration-listing-disclosure-v1` protocol and joins its mount, access evidence,
+immediate directory inventory, and references to paths in the directory. The analyzer also
+inspects a bounded set of visible artifacts and traces supported application writers into the
+listed directory.
+
+- `listed_artifact_inventory` records the inventory boundary, including missing directories,
+  incomplete reads, and unresolved visibility filters.
+- `listed_sensitive_artifact` provides evidence such as a recognizable vault format, backup
+  metadata, deployment wiring, or a verified HTTP access-log writer. The decision model judges
+  whether the evidenced artifact is sensitive for the audience reached by the listing.
+- `listed_publication_artifact` records the structure of intentionally published artifacts
+  such as security advisories and publication manifests.
+
+A Confirmed Express listing requires a supported sensitive artifact or writer.
+A runtime log writer can supply that evidence even if the directory is absent in the scanned
+tree. An inventory whose runtime contents are unknown stays in Review when no supported
+sensitive artifact or access control resolves the claim. Artifact evidence describes structure
+and provenance without including inspected scalar values. The existing Apache and nginx
+configuration checks keep their deployment-mapping policy.

@@ -8,10 +8,11 @@ const ExposureKind = "info_exposure_candidate"
 
 // Exposure subjects name what the recorded operation reveals.
 const (
-	ExposureConfiguration = "configuration"
-	ExposureEnvironment   = "environment"
-	ExposureRuntimeState  = "runtime_state"
-	ExposureStack         = "stack"
+	ExposureConfiguration    = "configuration"
+	ExposureEnvironment      = "environment"
+	ExposureRuntimeState     = "runtime_state"
+	ExposureStack            = "stack"
+	ExposureRenderedDocument = "rendered_document"
 )
 
 // ExposureEnvironmentDependent is the gap of a framework dump whose output
@@ -35,7 +36,7 @@ func (f *ExposureFacts) Validate() error {
 		return fmt.Errorf("missing exposure operation")
 	}
 	switch f.Subject {
-	case ExposureConfiguration, ExposureEnvironment, ExposureRuntimeState, ExposureStack:
+	case ExposureConfiguration, ExposureEnvironment, ExposureRuntimeState, ExposureStack, ExposureRenderedDocument:
 	default:
 		return fmt.Errorf("invalid exposure subject")
 	}

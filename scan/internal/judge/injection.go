@@ -50,7 +50,7 @@ func questionsFor(use analysis.CandidateUse) []question {
 		case "ssrf_candidate":
 			return componentQuestions(analysispacks.SSRFQuestions())
 		case analysis.ExposureKind:
-			items := componentQuestions(analysispacks.ExposureQuestions())
+			items := componentQuestions(analysispacks.ExposureQuestionsFor(use))
 			for i := range items {
 				items[i].choices = analysispacks.ExposureChoices(items[i].name)
 			}

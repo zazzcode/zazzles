@@ -58,7 +58,7 @@ of a library or of the Node.js `process` object, never a name.
 | --- | --- |
 | The [`errorhandler`](https://github.com/expressjs/errorhandler#readme) middleware | Passed to `app.use` or a route. It sends the stack trace of an error |
 | prom-client `register.metrics()` | Sent as a response body. A constant bound to the registry one step away counts |
-| swagger-ui-express `setup(...)` | Passed to `app.use` or a route. It serves the API description |
+| swagger-ui-express `setup(...)` | Passed to `app.use` or a route. Resolves supported OpenAPI and Swagger operands and the initializer that serializes them |
 | `process.env`, `process.memoryUsage()` and its siblings, an error's `stack` | The whole response body |
 
 An `app.use(...)` call with no path is middleware, not a route; the scanner registers one
@@ -66,6 +66,12 @@ An `app.use(...)` call with no path is middleware, not a route; the scanner regi
 dominates the operation is recorded as a guard, never as a filter. Contract:
 `node-diagnostic-output-v1`.
 
+
+For static documentation, Code Scan can trace an unchanged inline object or a verified local
+JSON or YAML read into the client initializer. A Confirmed result requires a sensitive
+content witness. A resolved public API description may be Not Applicable for internal-state
+disclosure. Dynamic content or an unresolved shared initializer stays in Review.
+[Rendered-document analysis](../analysis/information-exposure.md#rendered-api-documentation)
 
 ## Credential fields in related response records
 

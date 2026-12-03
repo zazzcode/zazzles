@@ -48,6 +48,21 @@ See [coverage and remediation](../detection-capabilities/information-exposure.md
 The Node contract `node-diagnostic-output-v1` states what `errorhandler`, prom-client `register.metrics()`, swagger-ui-express `setup`, `process.env`, `process.memoryUsage()` and an error `stack` send. A `process.env.NODE_ENV` condition is a guard to weigh, not a fact that the code is absent in production.
 
 
+## Rendered API documentation
+
+The `exposure-rendered-document-v1` protocol follows the document passed to a verified
+Swagger UI setup. It verifies the same route exposes the client initializer, traces single-use
+unchanged bindings, and inspects the resulting OpenAPI or Swagger structure. Supported
+operands include inline objects and a root-contained UTF-8 read with a verified JSON or
+YAML parser. The decision request receives the parsed structure and source provenance.
+Credential values in inspected artifacts are omitted.
+
+Confirming sensitive disclosure requires evidence of content serialized into the client
+document, such as a verified runtime-state field or private credential material. A benign
+document can be Not Applicable for the internal-state claim. Unsupported options, dynamic
+documents, nonlocal references, and competing registrations that write the shared initializer
+stay in Review. The runtime diagnostic checks keep their existing protocol.
+
 ## Credentials in related HTTP response records
 
 The authorization family records an emitted association as `data_exposure` when a credential role

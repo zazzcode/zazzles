@@ -5,6 +5,15 @@ import "github.com/zazzcode/zazzles/scan/internal/analysis"
 // ExposureProtocol versions the information-exposure claim questions.
 const ExposureProtocol = "exposure-components-v1"
 
+const RenderedDocumentProtocol = "exposure-rendered-document-v1"
+
+func ExposureProtocolFor(use analysis.CandidateUse) string {
+	if analysis.RenderedDocumentDisclosure(use) {
+		return RenderedDocumentProtocol
+	}
+	return ExposureProtocol
+}
+
 // PHPDiagnosticOutput identifies the PHP diagnostic-output operations of
 // branch 1 D-1.
 const PHPDiagnosticOutput = "php-diagnostic-output-v1"
@@ -44,6 +53,14 @@ func ExposureQuestions() []Question {
 		{"exposure_output", "Does the recorded operation emit server configuration, environment, runtime state or a stack, as use.exposure.subject states (internal_state, benign, unknown)? Judge the recorded operation and its operand, not the surrounding page."},
 		{"exposure_reach", "Can a caller reach the operation through the recorded entry, given use.exposure.guards and use.exposure.entry_served (reachable, restricted, unknown)? A guard restricts reach only when it dominates the operation and rejects the caller; answer restricted only for a recorded guard."},
 	}
+}
+
+func ExposureQuestionsFor(use analysis.CandidateUse) []Question {
+	items := ExposureQuestions()
+	if analysis.RenderedDocumentDisclosure(use) {
+		items[0].Instructions = "Judge the document that this verified renderer sends to its client. Does the supplied evidence establish that it serializes sensitive material or internal server state (internal_state, benign, unknown)? A declared public API contract, schema, security scheme or example field can be benign. Internal_state requires a supported sensitive content witness in the serialized document. Use unknown when the content or its publication is unresolved."
+	}
+	return items
 }
 
 // ExposureChoices lists the accepted answers for an exposure question.

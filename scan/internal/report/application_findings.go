@@ -41,13 +41,29 @@ func describeExposure(u analysis.CandidateUse, f *analysis.Finding) {
 		f.Title = "Diagnostic output needs review"
 		f.Summary = "The entry reaches " + x.Operation + ", which can reveal " + displayLabel(x.Subject) + "."
 	}
-	if a.Status == "completed" && a.QuestionVersion == analysispacks.ExposureProtocol && len(a.BlockingGaps) == 0 && a.FindingStatus == "confirmed_vulnerability" {
+	if a.Status == "completed" && a.QuestionVersion == analysispacks.ExposureProtocolFor(u) && len(a.BlockingGaps) == 0 && a.FindingStatus == "confirmed_vulnerability" {
 		f.RecordType, f.Status = "finding", "confirmed_vulnerability"
 		f.Title = "Information exposure supported by source analysis"
 		f.Summary = "A caller of the entry reaches " + x.Operation + ", which discloses " + displayLabel(x.Subject) + " (CWE-200)."
 	} else if f.Status == "protected_for_claim" {
 		f.Title = "Diagnostic output is restricted"
 		f.Summary = "The assessment supports that a recorded guard restricts " + x.Operation + " or that it discloses nothing internal."
+	}
+	if analysis.RenderedDocumentDisclosure(u) {
+		switch f.Status {
+		case "confirmed_vulnerability":
+			f.Title = "Sensitive content in rendered documentation"
+			f.Summary = "The reachable documentation renderer serializes a witnessed sensitive value or server-state field."
+		case "not_applicable":
+			f.Title = "Rendered documentation is benign for this claim"
+			f.Summary = "The assessment found no internal-state disclosure in the resolved documentation artifact."
+		case "protected_for_claim":
+			f.Title = "Rendered documentation is restricted"
+			f.Summary = "The assessment supports that a recorded guard restricts the documentation initializer."
+		default:
+			f.Title = "Rendered documentation needs review"
+			f.Summary = "This claim depends on the document the renderer serializes and who can access its initializer."
+		}
 	}
 	if a.Reason != "" {
 		f.Protection = "Exposure assessment: output " + displayLabel(a.Answers["exposure_output"]) + ", reach " + displayLabel(a.Answers["exposure_reach"]) + ". Scanner policy: " + a.Reason

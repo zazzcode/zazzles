@@ -265,3 +265,26 @@ func (s *moduleSet) namedExport(from *sourceModule, path, exported string, depth
 	}
 	return t, f.local, nil
 }
+
+// The verified MarsDB insert has a stored-document operand and no selector.
+func (s *moduleSet) storedDocumentOperand(u *analysis.CandidateUse) {
+	if u.Kind != "nosql_query_candidate" || u.APIModel == nil || u.APIModel.ID != "marsdb-collection-v1" {
+		return
+	}
+	m := s.modules[u.Sink.Span.File]
+	if m == nil {
+		return
+	}
+	call := parse.NodeAt(m.tree.RootNode(), u.Sink.Span.StartByte, u.Sink.Span.EndByte)
+	if call == nil || call.Kind() != "call_expression" {
+		return
+	}
+	fn, args := call.ChildByFieldName("function"), call.ChildByFieldName("arguments")
+	if fn == nil || fn.Kind() != "member_expression" || memberName(m, fn) != "insert" || args == nil {
+		return
+	}
+	operands := namedArgs(args)
+	if len(operands) == 1 && operands[0].Kind() != "spread_element" {
+		u.Completeness.Evidence[analysis.StoredDocumentOperand] = []analysis.Evidence{m.evidence(analysis.StoredDocumentOperand, operands[0])}
+	}
+}

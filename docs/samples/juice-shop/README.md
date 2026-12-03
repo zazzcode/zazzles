@@ -4,10 +4,40 @@
 
 [All samples](../README.md) · [HTML](https://zazzcode.github.io/zazzles/juice-shop/findings.html) · [JSON](findings.json) ·
 [SARIF](findings.sarif) · [Provenance](metadata.json) ·
-[Results](../../../.zazz/evaluation/juiceshop-hardening-results.md#final-full-run) ·
+[Results](../../../.zazz/evaluation/fix-juiceshop-gaps-results.md) ·
 [Scanner comparison](../../scan/scanner-comparison.md#owasp-juice-shop)
 
-## Current report (2026-11-27, Google Gemini, owner references and listed-directory references)
+## Current report (2026-12-03, Google Gemini)
+
+Code Scan analyzed Juice Shop `f189f52` on the `fix-juiceshop-gaps` working tree. The
+report combines fresh Gemini decisions for authorization and NoSQL with exact replay of
+the other provider judgments. It shows **347 records** across 193 entries.
+
+| View | Confirmed | Practice | Protected | Not Applicable | Review |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Raw JSON records | 54 | 1 | 3 | 4 | 285 |
+| Grouped HTML rows | 43 | 1 | 3 | 4 | 159 |
+
+The three Protected records are the explicit address read, address delete, and card delete.
+The four Not Applicable records cover two shared participation writes and two verified
+document inserts. Each status applies to the named claim. Select **Show Not Applicable results**
+to inspect those four records in HTML.
+[Result statuses](../../scan/interpreting-results.md#result-statuses)
+
+- **New confirmed disclosure.** The public photo-wall endpoint returns a related account
+  record that includes a password digest and TOTP secret. OpenAI also confirmed it in
+  a focused rerun.
+- **Webhook evidence.** The 70 outbound observations carry source provenance and group
+  into one Review row. One more Review row groups 42 contexts that log the configured
+  URL. Its role as a credential depends on the integration's deployed configuration.
+- **Answer keys.** Gemini found 41 of 41 existing positives, including one practice
+  finding, and 45 of 75 extended cases. The photo-wall case is assessed separately.
+- **Usage.** 25 fresh requests completed with 133,019 input tokens and zero failures.
+  Another 58 provider decisions were replayed offline.
+
+[Provider outcomes and source review](../../../.zazz/evaluation/fix-juiceshop-gaps-results.md#applicability-reruns) · [Provenance](metadata.json)
+
+## Previous report (2026-11-27, Google Gemini, owner references and listed-directory references)
 
 A full scan of revision `f189f52` with scanner `docs-cleanup` at `fdde6a7`
 ([detection generalization 22](../../../.zazz/specifications/scan/detection-generalization/22-owner-reference-fields.md) and

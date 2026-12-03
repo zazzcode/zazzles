@@ -29,7 +29,8 @@ type boundParam struct {
 	name string
 	node *sitter.Node
 	// optional marks a parameter with a default value, so omitting it is not unknown.
-	optional bool
+	optional     bool
+	defaultValue *sitter.Node
 }
 
 // enterHelper analyzes a same-file or relative-imported function body.
@@ -85,11 +86,12 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 	f.context = append(f.context, hm.evidence("helper_definition", helper))
 	before := len(f.gaps)
 	child := flow{
-		client:       f.client,
-		registration: f.registration,
-		module:       hm,
-		set:          f.set,
-		entry:        f.entry, invocation: f.invocation,
+		configuredLogs: f.configuredLogs,
+		client:         f.client,
+		registration:   f.registration,
+		module:         hm,
+		set:            f.set,
+		entry:          f.entry, invocation: f.invocation,
 		env:     map[string]value{},
 		context: append(append([]analysis.Evidence{}, f.context...), f.module.evidence("helper_call", call)),
 		gaps:    append([]analysis.Gap{}, f.gaps...),
@@ -102,6 +104,23 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 	child.conditions = &conditions
 	unbound := false
 	for i, p := range params {
+		arg := call.ChildByFieldName("arguments").NamedChild(uint(i))
+		if p.defaultValue != nil && (i >= len(args) || f.explicitUndefined(arg)) {
+			configured := child.configurationRead(hm, p.defaultValue, 0)
+			literals := child.outboundLiteral(hm, p.defaultValue)
+			if len(configured)+len(literals) > 0 {
+				if i < len(args) {
+					child.env[p.name] = args[i]
+				}
+				bound := child.env[p.name]
+				binding := hm.evidence("configuration_default", p.defaultValue.Parent())
+				bound.configuration = configured.Transfer(binding, "")
+				binding.Kind = "parameter_default"
+				bound.outboundLiterals = tagDestinationLiterals(literals, binding)
+				child.env[p.name] = bound
+				continue
+			}
+		}
 		if i < len(args) {
 			// Passing the request object into a helper rebinds the request name so
 			// req.path / req.file / … stay shared acquisition sources in the callee.
@@ -166,6 +185,7 @@ func (f *flow) enterHelper(call *sitter.Node, name string, args []value) (ret va
 	for _, r := range child.returns {
 		ret = combine(ret, r)
 	}
+	ret.outboundLiterals, ret.outboundUnresolved = destinationAlternatives(child.returns, nil)
 	if len(child.returns) > 1 {
 		ret.gaps = append(ret.gaps, f.gap("conditional_merge", "multiple helper returns merged without path feasibility: "+name, call))
 	}
@@ -199,11 +219,14 @@ func functionParameters(fn *sitter.Node, src []byte) ([]boundParam, bool) {
 	out := []boundParam{}
 	for i := uint(0); i < params.NamedChildCount(); i++ {
 		node := params.NamedChild(i)
+		var defaultValue *sitter.Node
 		if node.Kind() == "required_parameter" || node.Kind() == "optional_parameter" {
+			defaultValue = node.ChildByFieldName("value")
 			node = node.ChildByFieldName("pattern")
 		}
 		optional := false
 		if node != nil && node.Kind() == "assignment_pattern" {
+			defaultValue = node.ChildByFieldName("right")
 			node, optional = node.ChildByFieldName("left"), true
 		} else if outer := params.NamedChild(i); outer.ChildByFieldName("value") != nil {
 			optional = true
@@ -211,7 +234,7 @@ func functionParameters(fn *sitter.Node, src []byte) ([]boundParam, bool) {
 		if node == nil || node.Kind() != "identifier" {
 			return nil, false
 		}
-		out = append(out, boundParam{name: node.Utf8Text(src), node: node, optional: optional})
+		out = append(out, boundParam{name: node.Utf8Text(src), node: node, optional: optional, defaultValue: defaultValue})
 	}
 	return out, true
 }

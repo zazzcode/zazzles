@@ -89,6 +89,9 @@ func (f *phpFlow) symfonyOperationMethod(n *sitter.Node, receiver phpValue, meth
 	}
 	destination := values[1]
 	f.phpDestinationUse(n, nodes[1], "HttpClientInterface::request", analysispacks.SymfonyHTTPClientContract, destination, phpFixedAuthority(destination.prefix))
+	if len(values) >= 3 {
+		f.phpConfiguredAuthorization(n, nodes[2], values[2].fields["headers"])
+	}
 	return phpValue{unknown: true, class: `Symfony\Contracts\HttpClient\ResponseInterface`}, true
 }
 
@@ -115,6 +118,9 @@ func (f *phpFlow) symfonyHTTPClient(receiver phpValue) bool {
 }
 
 func (f *phpFlow) phpDestinationUse(n, operand *sitter.Node, operation, contract string, destination phpValue, fixedAuthority bool) {
+	if contract == analysispacks.SymfonyHTTPClientContract || strings.HasPrefix(operation, "curl_") || phpConfiguredHTTPStream(destination) {
+		f.phpConfiguredRole(n, operand, destination.configured, analysis.ConfiguredDestination)
+	}
 	var deps []phpDep
 	request := false
 	for _, d := range destination.deps {

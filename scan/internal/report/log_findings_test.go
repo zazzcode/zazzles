@@ -58,6 +58,38 @@ func TestLogSARIFRule(t *testing.T) {
 	}
 }
 
+func TestConfiguredSecretLoggingReport(t *testing.T) {
+	source := analysis.Evidence{Kind: analysis.ConfigurationSource, Text: "process.env.DELIVERY", Span: analysis.Span{File: "config.ts", StartLine: 3}}
+	operand := analysis.Evidence{Kind: "credential_role_operand", Text: "target", Span: analysis.Span{File: "client.ts", StartLine: 12}}
+	log := analysis.Evidence{Kind: "log_sink_candidate", Text: "logger.info(target)", Span: analysis.Span{File: "client.ts", StartLine: 17, StartByte: 123}}
+	u := analysis.CandidateUse{
+		ID: "configured", Kind: log.Kind, Sink: log,
+		Dependencies: []analysis.Dependency{
+			{Source: source, SinkSlot: analysis.ConfiguredContent},
+			{Source: source, SinkSlot: analysis.ConfiguredDestination, Transfers: []analysis.Evidence{operand}},
+		},
+		Assessment: analysis.Assessment{Status: "not_run"},
+	}
+	r := &analysis.AnalysisReport{SchemaVersion: analysis.ReportSchemaVersion, Uses: []analysis.CandidateUse{u}}
+	Enrich(r)
+	if f := r.Findings[0]; f.Status != "needs_review" || f.Title != "Configured value reaches a log" {
+		t.Fatalf("unexpected configured log finding: %+v", f)
+	}
+	var html bytes.Buffer
+	if err := HTML(&html, r); err != nil || !strings.Contains(html.String(), "Configured value reaches a log") {
+		t.Fatalf("HTML missing configured log finding: %v", err)
+	}
+	scanJSON, err := json.Marshal(r)
+	if err != nil || !bytes.Contains(scanJSON, []byte(analysis.ConfiguredDestination)) {
+		t.Fatalf("JSON missing destination role: %v", err)
+	}
+	sarif, err := json.Marshal(SARIF(r))
+	if err != nil || !bytes.Contains(sarif, []byte("Configuration read to the credential-relevant operand")) ||
+		!bytes.Contains(sarif, []byte("config.ts")) || !bytes.Contains(sarif, []byte("credential_role_operand")) {
+		t.Fatalf("SARIF missing credential role trace: %v", err)
+	}
+}
+
 func TestRequestLineOutcomes(t *testing.T) {
 	cases := []struct {
 		gaps   []string

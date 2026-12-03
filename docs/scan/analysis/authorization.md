@@ -69,4 +69,44 @@ Known limits of the read rule. Not recorded: a result sent without a binding (`r
 
 **What an update writes.** An update record carries `written_values`: `request_dependent` is `yes` when a written value reads the request, `no` when every written value is built from literals and those values are the whole write, and `unknown` otherwise. The amount of a Sequelize `increment` or `decrement` is its `by` option. A `save` writes what the handler put on the instance: its member assignments, plain or computed, and the arguments of any call that can change it (a method of the instance, or a call that receives it); such a call makes the write `unknown` unless one of its arguments reads the request. For a Mongo-style update document `operators` names the operators used (`$set`, `$inc`, `$push`). The fact describes the write; it does not decide who may perform it. PHP records do not carry it.
 
-**Operations no request reaches (Express).** Two source facts remove a record, and each is read narrowly. An `express-jwt` middleware whose `secret` option is a random value on every evaluation accepts no token, so the entry is recorded with `rejects_all` and its operations make no claim; a random value that is only a fallback (`process.env.KEY || crypto.randomBytes(…)`, `??`, a conditional expression) or one held in a shared variable does not count. A generated `finale-rest` endpoint makes no claim when an earlier handler for the same method and path declares no `next` parameter, and that registration always runs before the resource call on the application `initialize({ app })` names; a registration under a condition, in another function, or on another application or router keeps the record.
+**Operations no request reaches (Express).** An `express-jwt` middleware whose `secret`
+option is a random value on every evaluation accepts no token. The entry records `rejects_all`
+and its operations make no claim. A persistent value or a random fallback retains the claim.
+
+Code Scan also checks whether an earlier explicit handler takes precedence over a generated
+`finale-rest` endpoint on the same Express application, method and path. The earlier
+registration must run before the resource call. A resolved handler that takes a continuation
+can end dispatch when it responds on every supported ordinary path, the continuation neither
+runs nor escapes, and the registration chain cannot skip it. The current proof accepts direct
+response calls and a bounded set of verified Sequelize operations, including inside supported
+forwarding wrappers. A possible intervening error recovery or an unresolved side effect
+retains the generated record. The earlier handler's own operations remain independently
+eligible for authorization assessment.
+
+
+### Credential fields in related response records
+
+`authorization-response-disclosure-v1` applies to `data_exposure` records with
+`authorization.response_fields`. Each field pairs a model-bound `storage_key` with a path in
+the response body. A verified digest setter or a stored value in the verifier slot of
+bcrypt, bcryptjs, or otplib establishes the credential role. The record also requires
+`response_emission`, `response_binding` and `credential_role` evidence.
+
+The decision model weighs whether the recorded guards and entry access limit who receives
+the specific fields. Confirmed requires inadequate access and an absent or inadequate guard.
+A supported projection that removes the field produces no disclosure candidate. An unresolved
+projection or serializer keeps the remaining potential field in Review. The existing
+`authorization-components-v9` protocol continues to assess other authorization candidates.
+
+
+### Shared-record participation
+
+For a verified collection update with evidence of an authenticated actor, a membership check
+on the selected record and a matching actor append, `authorization-participation-v1` asks about
+the exact operation's scope. The judge distinguishes an actor's own participation and its fixed
+aggregate from an operation that requires record-specific authorization. The source excerpt
+contains the check, the write, the actor provenance and their containing handler. Names,
+constants and authentication alone cannot establish participation. A missing or uncertain
+policy stays in Review. An established shared interaction is Not Applicable for the ownership
+claim. A record-specific operation goes through the regular access and protection checks.
+Query syntax and concurrent duplicate handling have separate claims.

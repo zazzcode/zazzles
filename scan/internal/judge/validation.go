@@ -91,6 +91,15 @@ func applyValidationPolicy(u analysis.CandidateUse, a *analysis.Assessment) {
 	}
 }
 func protocolVersion(u analysis.CandidateUse) string {
+	if u.Authorization != nil && len(u.Authorization.ResponseFields) > 0 {
+		return analysispacks.ResponseDisclosureProtocol
+	}
+	if analysis.ParticipationAuthorization(u) {
+		return analysispacks.ParticipationAuthorizationProtocol
+	}
+	if analysis.ConfiguredLog(u) {
+		return analysispacks.ConfiguredLoggingProtocol
+	}
 	if documentOperation(u) {
 		return analysispacks.DocumentOperationProtocol
 	}

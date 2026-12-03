@@ -454,6 +454,9 @@ func (s *moduleSet) analyzeNextHandler(out *analysis.AnalysisReport, m *sourceMo
 	f := flow{report: out, module: hm, set: s, entry: e, invocation: invocation, registration: m,
 		env: map[string]value{}, context: append([]analysis.Evidence{m.evidence("registration", ex.decl), evidence}, context...),
 		gaps: append([]analysis.Gap{}, e.Gaps...), helpers: &helperExpansion{budget: 24, stack: map[string]bool{}}, facts: newInputFacts(), web: web}
+	if e.Kind == "http" {
+		f.configuredLogs = &parse.ConfiguredLogging{}
+	}
 	f.seedInvocation()
 	if action {
 		f.actionParameters(fn)
@@ -484,6 +487,7 @@ func (s *moduleSet) analyzeNextHandler(out *analysis.AnalysisReport, m *sourceMo
 	f.statements(body)
 	f.finishValidation()
 	out.Uses = append(out.Uses, f.uses...)
+	out.Uses = append(out.Uses, f.configuredLogs.Uses()...)
 	e.Gaps = append(e.Gaps, f.gaps[len(e.Gaps):]...)
 	out.Entries[entryIndex].Gaps = e.Gaps
 	noteHTTPDeclaration(out, r, context)

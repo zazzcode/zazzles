@@ -14,7 +14,7 @@ answers against scanner evidence before classifying them.
 | [Getting started](getting-started.md) | Compiler requirements, building the scanner, and local configuration |
 | [Running scans](running-scans.md) | Judged scans, offline troubleshooting, scope, report output, and scan limits |
 | [Decision models](decision-models.md) | Providers, credentials, bounded request evidence, and rate controls |
-| [Interpreting results](interpreting-results.md) | Confirmed, poor-practice, Review, and Protected outcomes, evidence, counts, and remediation |
+| [Interpreting results](interpreting-results.md) | Findings, Review, Protected, and Not Applicable outcomes, evidence, counts, and remediation |
 | [CI/CD reports](ci.md) | Producing and retaining report artifacts in build pipelines |
 | [Sample reports](../samples/README.md) | Saved HTML, JSON, and SARIF outputs, target revisions, and a verification walkthrough |
 
@@ -34,7 +34,7 @@ answers against scanner evidence before classifying them.
 
 ## Shared project guides
 
-- [Technical approach](../technical-approach.md) explains source-backed analysis, decision validation and
+- [How Code Scan works](../technical-approach.md#source-backed-analysis-with-constrained-semantic-judgment) explains security claims, source-backed analysis, decision validation and
   [why detection is generalized](../technical-approach.md#generalize-detection) rather than listed per driver or framework.
 - [Remediation philosophy](../philosophy.md) explains how to preserve behavior and existing protections.
 - [Contributing](../contributing.md) covers repository layout, verification, and pull requests.

@@ -51,6 +51,9 @@ func SARIF(report *analysis.AnalysisReport) map[string]any {
 		if use.InputFacts != nil {
 			props["scan.inputFacts"] = use.InputFacts
 		}
+		if use.Kind == "outbound_http_candidate" && use.Outbound != nil {
+			props["scan.outbound"] = use.Outbound
+		}
 		props["scan.assessmentState"] = finding.AssessmentState
 		props["assessmentState"] = finding.AssessmentState
 		if len(finding.BlockingEvidence) > 0 {
@@ -130,11 +133,25 @@ func SARIF(report *analysis.AnalysisReport) map[string]any {
 				}
 			}
 		}
+		if use.Kind == "outbound_http_candidate" && use.Outbound != nil && use.Outbound.Provenance != nil {
+			p := use.Outbound.Provenance
+			relatedUse.Context = append(relatedUse.Context, p.Operand)
+			relatedUse.Context = append(relatedUse.Context, p.Binding...)
+			for _, path := range p.Origins {
+				relatedUse.Context = append(relatedUse.Context, path.Source)
+				relatedUse.Context = append(relatedUse.Context, path.Transfers...)
+			}
+		}
 		related := relatedLocations(relatedUse)
-		if len(finding.GroupedUseIDs) > 0 && use.Kind != "outbound_http_candidate" {
+		if key := outboundObservationFingerprint(use, finding.Status); key != "" {
+			result["partialFingerprints"] = map[string]string{"zazzlesOutboundGroup/v1": key}
+		}
+		if len(finding.GroupedUseIDs) > 0 {
 			// One result stands for the group: its identity is kind and sink
 			// span, and each other member's entry is a related location.
-			result["partialFingerprints"] = map[string]string{"zazzlesSinkGroup/v1": sinkGroupFingerprint(use)}
+			if use.Kind != "outbound_http_candidate" {
+				result["partialFingerprints"] = map[string]string{"zazzlesSinkGroup/v1": sinkGroupFingerprint(use)}
+			}
 			props["scan.groupedUseIds"] = finding.GroupedUseIDs
 			entries := map[string]bool{use.EntryID: true}
 			for _, m := range groupMembers(report, finding.GroupedUseIDs) {

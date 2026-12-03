@@ -22,6 +22,14 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	}
 	nodes, values, all, kwNodes, kwValues := f.callArgumentsKW(n)
 	defer f.sqlTextRecord(n, fn, nodes, values, kwNodes, kwValues)
+	if len(nodes) > 0 && (q == "os.getenv" || q == "os.environ.get") {
+		if key, literal := pyLiteral(m, nodes[0]); literal && key != "" {
+			return f.pythonConfigurationRead(n)
+		}
+	}
+	if len(values) == 1 && (q == "urllib.parse.urlparse" || q == "urllib.parse.urlsplit") && len(values[0].configuration) > 0 {
+		return pythonValue{binding: "configuration_url", configuration: values[0].configuration.Transfer(m.evidence("configuration_url_parse", n), "")}
+	}
 	f.interpreterOperation(n, fn, nodes, values)
 	f.deserializationOperation(n, fn, nodes, values)
 	if v, ok := f.regexMatch(n, q, nodes, values); ok {
@@ -125,10 +133,13 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 		}
 	}
 	if f.outbound(q) {
-		return f.outboundCall(n, q, fn, values)
+		return f.outboundCall(n, q, fn, nodes, values, kwNodes, kwValues)
 	}
 
 	if f.logger(q, name, receiver, method, n) {
+		if len(all.configuration) > 0 {
+			f.configuredLogEmission(n, method == "log" || q == "logging.log", nodes, values, kwNodes, kwValues)
+		}
 		for _, v := range values {
 			all = pyCombine(all, f.logValue(n, v))
 		}
@@ -180,6 +191,7 @@ func (f *pythonFlow) call(n *sitter.Node) pythonValue {
 	}
 
 	v := pyCombine(receiver, all)
+	v.configuration = v.configuration.Transfer(m.evidence("configuration_transform", n), analysis.ConfiguredUnknownContent)
 	if len(v.deps) > 0 {
 		// parse_qs decodes a query string and keeps its content: no effect on protection.
 		if q != "urllib.parse.parse_qs" {

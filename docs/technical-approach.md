@@ -21,6 +21,13 @@ It does not generate the source relationships or fill missing code with assumpti
 evidence data; scanner-supplied guidelines define the interpretation instructions. JSON preserves
 both evidence and raw answers, while HTML and SARIF present the validated result.
 
+A **security claim** is a question about one operation in context. For example, can a caller
+change the structure of a database query through a request value? A confirmed vulnerability is
+one possible result. Code Scan can also establish protection, rule out the claim as inapplicable,
+or retain an open question in Review. The same operation can have a separate ownership or
+input-validation claim, each with its own evidence and result.
+[Result statuses and remediation](scan/interpreting-results.md#result-statuses)
+
 A custom validation function illustrates the intended benefit. When its implementation, actual value
 transfers and relevant conditions are supplied within supported paths, the judge can assess whether
 the control is adequate for the operation without requiring a named sanitizer rule for that particular
@@ -57,9 +64,10 @@ evidence. Two merged examples:
 
 The evidence rules stay the same. A general recorder only adds records: a record an explicit
 contract already makes is unchanged. Code the scanner could not read is shown to the model and
-bars a Protected result. No scanner rule decides a verdict. Each new question is measured on paid
-runs before it is relied on, and accuracy on applications it was not developed against is still
-to be shown. Explicit contracts remain where they add evidence a general recorder cannot read,
+bars a Protected result. A verified API contract can establish that a claim is inapplicable,
+such as when the operation only stores a document. The decision model assesses contextual
+questions such as whether a verified update records shared participation. Paid runs measure
+decision quality on reference applications. Explicit contracts remain where they add evidence a general recorder cannot read,
 such as bound-parameter slots or a framework's routing.
 
 ## Shared analysis across distinct product goals
@@ -118,7 +126,7 @@ syntax parsing, dataflow, taint analysis, model-assisted security review or SARI
 | Separate claims for validation, construction and use protection | A fix can address the exact defect while preserving an existing control | Reports still group several concerns within one operation record |
 | Source-backed evidence roles and claim blockers | A confident model answer cannot turn absent bindings, helpers or policies into protection | Incorrect extraction or an incorrect answer can still produce a bad result |
 | Analysis Guidelines plus actual helper/guard evidence | Semantic questions can consider an implementation rather than only a validator's name | Custom behavior is judged only within resolved, bounded paths |
-| Findings, Review and Protected outcomes | Agents receive both repair work and scoped controls to preserve, plus explicit investigation gaps | Protected applies to the named claim, not the route or whole application |
+| Findings, Review, Protected and Not Applicable | A result identifies repair work, an open question, a control to preserve, or a claim that needs no remediation | Each result applies to the named claim and the analyzed operation |
 | Entry/dispatch invocation context and bounded stored/cross-tier links | Shared handlers keep separate input/control facts for each exposure; review can connect supported producer and rendering contexts | Framework discovery, dynamic dispatch, storage identity and cross-tier coverage remain bounded |
 | Versioned evidence, guideline documents and exact-request replay | A historical decision remains auditable and cannot silently move onto changed input | Replay is explicit; an automatic persistent decision cache is not implemented |
 | Shared language-neutral analysis records and reporting | JS/TS and Python use the same claim gates and output semantics | Each language still needs its own correct framework and flow models |

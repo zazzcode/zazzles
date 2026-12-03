@@ -98,6 +98,7 @@ Specifications live in [`scan/`](scan/).
 | 63 | [Phase 7: npm corpus and direct-model baseline](scan/architecture-phase-7-npm-corpus.md) | A pinned npm library corpus, answer keys and a direct-model baseline | 2026-11-17 | Plan order 4 (waypoint W2) |
 | 64 | [Phase 8: npm library mode](scan/architecture-phase-8-npm-library-mode.md) | Library-mode scanning on the existing analyzers | 2026-11-17 | Starts after phase 7 (waypoint W4) |
 | 65 | [Phase 9: Drupal](scan/architecture-phase-9-drupal.md) | Drupal module routes as PHP entries | 2026-11-17 | Planned |
+| 66 | [Code Scan gaps surfaced by Daybreak](scan/fix-juiceshop-gaps/README.md) | Configured-secret logging, outbound destination provenance and reporting, and eager-loaded response disclosure | [Juice Shop results](../evaluation/fix-juiceshop-gaps-results.md) | Implemented and evaluated in `fix-juiceshop-gaps` |
 
 ## 2. Dependency Audit (`audit/`)
 

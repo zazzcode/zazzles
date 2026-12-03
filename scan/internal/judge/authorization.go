@@ -15,7 +15,7 @@ func applyAuthorizationPolicy(use analysis.CandidateUse, a *analysis.Assessment)
 		a.Reason = detail
 		a.BlockingGaps = append(a.BlockingGaps, analysis.Gap{Kind: "authorization_" + kind, Detail: detail, At: use.Sink.Span})
 	}
-	if a.QuestionVersion != analysispacks.AuthorizationProtocol {
+	if a.QuestionVersion != protocolVersion(use) {
 		gap("protocol_missing", "Versioned authorization answers are required.")
 		return
 	}
@@ -66,6 +66,38 @@ func applyAuthorizationPolicy(use analysis.CandidateUse, a *analysis.Assessment)
 	if len(blocking) > 0 {
 		a.BlockingGaps = append(a.BlockingGaps, blocking...)
 		a.Reason = "Claim-relevant authorization evidence is incomplete."
+		return
+	}
+	if analysis.ParticipationAuthorization(use) {
+		switch a.Answers["operation_applicability"] {
+		case "shared_participation":
+			if auth == analysis.AccessRequired && f.Operation.Operation == "update" && len(f.SecurityFields) == 0 &&
+				len(f.Guards) == 0 && slices.Equal(f.Facets, []string{analysis.FacetObjectLevel}) &&
+				len(c.Evidence["participation_context"]) > 0 && len(c.Evidence["participation_actor"]) > 0 {
+				a.FindingStatus, a.Protection = "not_applicable", "not_applicable"
+				a.Reason = "The supplied source supports an authenticated participant's own interaction with a shared record. This operation does not require record ownership."
+				return
+			}
+			gap("participation_evidence_inconsistent", "Shared participation requires authenticated access and evidence of this exact update's effect.")
+			return
+		case "record_restricted":
+			// Apply the ordinary authorization checks.
+		default:
+			gap("operation_applicability_unresolved", "The supplied evidence does not settle whether this update requires record ownership.")
+			return
+		}
+	}
+	if len(f.ResponseFields) > 0 {
+		switch {
+		case (guard == "none" || guard == "inadequate") && access == "inadequate":
+			a.FindingStatus, a.Protection = "confirmed_vulnerability", "insufficient"
+			a.Reason = "The verified response emits credential-backed model fields to callers without adequate access restrictions."
+		case guard == "adequate" || access == "adequate":
+			a.FindingStatus, a.Protection = "protected_for_claim", "sufficient"
+			a.Reason = "The assessed entry or recorded guard limits the credential-bearing response to its intended audience."
+		default:
+			a.Reason = "Access to the credential-bearing response remains unresolved."
+		}
 		return
 	}
 	if guard == "adequate" || guard == "none" && access == "adequate" {
@@ -135,6 +167,9 @@ func wireAuthorization(use analysis.CandidateUse, ref func(analysis.Evidence) st
 	}
 	if f.Written != nil {
 		out["written_values"] = f.Written
+	}
+	if len(f.ResponseFields) > 0 {
+		out["response_fields"] = f.ResponseFields
 	}
 	// Use ids embed a snapshot hash. The saved candidate lists them; the
 	// request does not, so a judge payload never carries that hash.

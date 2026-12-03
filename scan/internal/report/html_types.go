@@ -5,8 +5,8 @@ import (
 )
 
 type htmlTypePill struct {
-	ID, Label, Status, Tone                                      string
-	Count, PoorPractice, Review, Potential, Protected, Confirmed int
+	ID, Label, Status, Tone                                                     string
+	Count, PoorPractice, Review, Potential, Protected, Confirmed, NotApplicable int
 }
 
 func rowTypePills(items []htmlItem) []htmlTypePill {
@@ -33,6 +33,8 @@ func rowTypePills(items []htmlItem) []htmlTypePill {
 				}
 			}
 			switch status {
+			case "not_applicable":
+				p.NotApplicable++
 			case "protected_for_claim":
 				p.Protected++
 			case "confirmed_vulnerability":
@@ -66,6 +68,9 @@ func rowTypePills(items []htmlItem) []htmlTypePill {
 		case p.Protected == p.Count:
 			p.Status = "protected"
 			p.Tone = "protected"
+		case p.NotApplicable == p.Count:
+			p.Status = "not applicable"
+			p.Tone = "analysis"
 		case p.Review == p.Count:
 			p.Status = "review"
 			p.Tone = "review"

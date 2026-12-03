@@ -353,13 +353,30 @@ func (s *moduleSet) recordAuthorization(out *analysis.AnalysisReport, e analysis
 		"subject_selection": {subject}, "protected_operation": {operation}, "entry_access": accessEvidence,
 		"control_flow": flowEvidence, "sink_binding": {asEvidenceKind(sink, "sink_binding")},
 	}
+	required := analysispacks.AuthorizationRoles()
+	if len(guards) == 0 && len(s.collectionBinding(analysis.CandidateUse{Sink: sink})) > 0 {
+		if check, write := s.participationEvidence(m, p, sel, access); check != nil && write != nil {
+			evidence[analysis.ParticipationCheck] = []analysis.Evidence{m.evidence(analysis.ParticipationCheck, check)}
+			evidence[analysis.ParticipationWrite] = []analysis.Evidence{m.evidence(analysis.ParticipationWrite, write)}
+			handler := enclosingFunction(sel.call)
+			evidence["participation_context"] = []analysis.Evidence{m.evidence("participation_context", handler)}
+			if actor := firstArg(write.ChildByFieldName("arguments")); actor != nil {
+				if verifiedClaim(m, actor, p, access) {
+					evidence["participation_actor"] = []analysis.Evidence{m.evidence("participant_identity_source", actor)}
+				} else {
+					evidence["participation_actor"] = s.participationIdentitySource(m, actor)
+				}
+			}
+			required = append(required, analysis.ParticipationCheck, analysis.ParticipationWrite, "participation_context", "participation_actor")
+		}
+	}
 	out.Uses = append(out.Uses, analysis.CandidateUse{
 		EntryID: e.ID, Kind: analysis.AuthorizationKind, Sink: sink, Authorization: facts,
 		Dependencies: []analysis.Dependency{{Source: asEvidenceKind(subject, "input_source")}},
 		APIModel:     analysispacks.AuthorizationContract(analysispacks.NodeAuthorizationOperation),
 		Gaps:         []analysis.Gap{}, Assessment: analysis.Assessment{Status: "not_run"},
 		Completeness: &analysis.Completeness{
-			ClaimKind: "authorization", Required: analysispacks.AuthorizationRoles(),
+			ClaimKind: "authorization", Required: required,
 			Scope:    "One protected operation, the keys that select its record, the entry's access and the conditions that dominate it.",
 			Evidence: evidence, Blockers: []analysis.Gap{}, Coverage: []analysis.Gap{},
 		},

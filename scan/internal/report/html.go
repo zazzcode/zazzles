@@ -28,32 +28,32 @@ type htmlItem struct {
 	Use     analysis.CandidateUse
 }
 type htmlRow struct {
-	ID, SourceType, Signature   string
-	Path, Method                string
-	Location                    analysis.Span
-	Details                     []entryDetail
-	Locations                   []analysis.Evidence
-	Items                       []htmlItem
-	Types                       []htmlTypePill
-	Gaps                        []analysis.Gap
-	Findings, Review, Protected int
+	ID, SourceType, Signature                  string
+	Path, Method                               string
+	Location                                   analysis.Span
+	Details                                    []entryDetail
+	Locations                                  []analysis.Evidence
+	Items                                      []htmlItem
+	Types                                      []htmlTypePill
+	Gaps                                       []analysis.Gap
+	Findings, Review, Protected, NotApplicable int
 }
 type htmlView struct {
-	Discovery                   []analysis.DiscoveryProposal
-	SortScript                  template.JS
-	ScriptHash                  string
-	Glossary                    []analysis.FindingType
-	CheckMatches                []analysis.CheckMatch
-	Root                        string
-	Rows                        []*htmlRow
-	ClientRows                  []*htmlRow
-	Gaps                        []analysis.Gap
-	Limitations                 []string
-	Practice                    []analysis.PracticeObservation
-	Skipped                     []string
-	Only                        []string
-	EntryCount                  int
-	Findings, Review, Protected int
+	Discovery                                  []analysis.DiscoveryProposal
+	SortScript                                 template.JS
+	ScriptHash                                 string
+	Glossary                                   []analysis.FindingType
+	CheckMatches                               []analysis.CheckMatch
+	Root                                       string
+	Rows                                       []*htmlRow
+	ClientRows                                 []*htmlRow
+	Gaps                                       []analysis.Gap
+	Limitations                                []string
+	Practice                                   []analysis.PracticeObservation
+	Skipped                                    []string
+	Only                                       []string
+	EntryCount                                 int
+	Findings, Review, Protected, NotApplicable int
 }
 
 // HTML renders a standalone snapshot with native disclosure rows and no network resources.
@@ -93,11 +93,14 @@ func HTML(w io.Writer, r *analysis.AnalysisReport) error {
 			continue
 		}
 		row.Items = append(row.Items, htmlItem{f, u})
-		switch f.RecordType {
-		case "finding":
+		switch {
+		case f.Status == "not_applicable":
+			row.NotApplicable++
+			v.NotApplicable++
+		case f.RecordType == "finding":
 			row.Findings++
 			v.Findings++
-		case "protection":
+		case f.RecordType == "protection":
 			row.Protected++
 			v.Protected++
 		default:

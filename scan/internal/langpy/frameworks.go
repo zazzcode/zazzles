@@ -100,19 +100,22 @@ func (f *pythonFlow) frameworkCall(n *sitter.Node, q string, nodes []*sitter.Nod
 	return pythonValue{}, false
 }
 
-func (f *pythonFlow) outboundCall(n *sitter.Node, q string, fn *sitter.Node, values []pythonValue) pythonValue {
+func (f *pythonFlow) outboundCall(n *sitter.Node, q string, fn *sitter.Node, nodes []*sitter.Node, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) pythonValue {
 	m := f.module
 	destination := pythonValue{}
+	var operand *sitter.Node
 	index := 0
 	if strings.HasSuffix(q, ".request") {
 		index = 1
 	}
 	if len(values) > index {
 		destination = values[index]
+		operand = nodes[index]
 	}
-	if keyword := pyKeywordIn(m, n, "url"); keyword != nil {
-		destination = f.eval(keyword)
+	if keyword, value := pythonKeywordValue(m, n, kwNodes, kwValues, "url"); keyword != nil {
+		destination, operand = value, keyword
 	}
+	f.configuredOutbound(n, fn, operand, destination, kwNodes, kwValues)
 	requestDependent := false
 	for _, d := range destination.deps {
 		requestDependent = requestDependent || d.dep.Source.Kind == "input_source" || d.dep.Source.Kind == "external_response_source" || d.dep.Source.Kind == "storage_source"

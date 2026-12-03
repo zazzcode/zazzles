@@ -8,6 +8,10 @@ Shop at `f189f521266f42c6bd05884468292000cee852ed`, vuln-nextjs at
 limit, `JUDGE_RPM=4500`, `JUDGE_TPM=1800000`, no fallback, only the OpenAI key passed to the scanner
 process. The [detection guide](juice-shop-detection-guide.md) holds the answer key.
 
+For current sample counts and the Daybreak follow-up, see the
+[2026-12-03 Juice Shop results](fix-juiceshop-gaps-results.md). This document records the
+original hardening runs.
+
 ## Judged runs
 
 Eight of the eight runs allowed by §6 are used. Each run folder is under

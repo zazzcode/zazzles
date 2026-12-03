@@ -1,0 +1,76 @@
+package langpy
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+
+	sitter "github.com/tree-sitter/go-tree-sitter"
+	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
+)
+
+func (f *pythonFlow) pythonConfigurationRead(n *sitter.Node) pythonValue {
+	if f.configuredLogs == nil {
+		return pythonValue{}
+	}
+	return pythonValue{configuration: parse.ConfigurationRead(f.module.evidence("environment_read", n), f.context)}
+}
+
+func (f *pythonFlow) configuredLogEmission(n *sitter.Node, levelArgument bool, nodes []*sitter.Node, values []pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) {
+	if f.configuredLogs == nil {
+		return
+	}
+	m := f.module
+	var paths parse.ConfigurationPaths
+	for i, v := range values {
+		if len(v.configuration) > 0 && !(i == 0 && levelArgument) {
+			paths = parse.JoinConfiguration(paths, v.configuration.Transfer(m.evidence("log_argument", nodes[i]), ""))
+		}
+	}
+	if node, v := pythonKeywordValue(m, n, kwNodes, kwValues, "msg"); node != nil {
+		paths = parse.JoinConfiguration(paths, v.configuration.Transfer(m.evidence("log_argument", node), ""))
+	}
+	if len(paths) == 0 {
+		return
+	}
+	sink := m.evidence("log_sink_candidate", n)
+	f.configuredLogs.Emission(analysis.CandidateUse{
+		ID:      fmt.Sprintf("use:%s:%s:%d:configured-log", f.invocation.ID, m.file, n.StartByte()),
+		EntryID: f.invocation.EntryID, InvocationContextID: f.invocation.ID, Kind: sink.Kind, Sink: sink,
+		Context:    append(append([]analysis.Evidence{}, f.context...), m.evidence("logger_binding", n.ChildByFieldName("function"))),
+		Assessment: analysis.Assessment{Status: "not_run"},
+	}, paths)
+}
+
+func pythonKeywordValue(m *pythonModule, call *sitter.Node, nodes []*sitter.Node, values []pythonValue, key string) (*sitter.Node, pythonValue) {
+	operand := pyKeywordIn(m, call, key)
+	for i, n := range nodes {
+		if operand != nil && n != nil && n.Id() == operand.Id() {
+			return n, values[i]
+		}
+	}
+	return nil, pythonValue{}
+}
+
+func (f *pythonFlow) configuredOutbound(call, fn, operand *sitter.Node, destination pythonValue, kwNodes []*sitter.Node, kwValues []pythonValue) {
+	if f.configuredLogs == nil {
+		return
+	}
+	m := f.module
+	binding := []analysis.Evidence{m.evidence("sink_binding", fn), m.evidence("credential_role_operation", call)}
+	if operand != nil && len(destination.configuration) > 0 {
+		f.configuredLogs.Role(destination.configuration, analysis.ConfiguredDestination, m.evidence("credential_role_operand", operand), binding, f.context)
+	}
+	node, headers := pythonKeywordValue(m, call, kwNodes, kwValues, "headers")
+	var keys []string
+	for key, v := range headers.fields {
+		if len(v.configuration) > 0 && (strings.EqualFold(key, "authorization") || strings.EqualFold(key, "proxy-authorization")) {
+			keys = append(keys, key)
+		}
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		f.configuredLogs.Role(headers.fields[key].configuration, analysis.ConfiguredAuthorization, m.evidence("credential_role_operand", node), binding, f.context)
+	}
+}

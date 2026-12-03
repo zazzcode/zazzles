@@ -274,6 +274,7 @@ func TestJudgedExitIgnoresGatedRecords(t *testing.T) {
 	report := &analysis.AnalysisReport{Uses: []analysis.CandidateUse{
 		{Kind: "sql_query_candidate", Assessment: analysis.Assessment{Status: "completed"}},
 		{Kind: "xss_candidate", Assessment: analysis.Assessment{Status: "not_run", Reason: judge.BlockerUnresolvable + ": render_protection_unresolved fixes this record's outcome"}},
+		{Kind: "log_sink_candidate", Assessment: analysis.Assessment{Status: "not_run", Reason: judge.ConfiguredDestinationRoleUnresolved}},
 	}}
 	var stderr bytes.Buffer
 	c, _ := judge.New("openai", "", "offline-key")

@@ -7,6 +7,7 @@ import (
 
 	sitter "github.com/tree-sitter/go-tree-sitter"
 	"github.com/zazzcode/zazzles/scan/internal/analysis"
+	"github.com/zazzcode/zazzles/scan/internal/parse"
 )
 
 func (s *phpSet) analyzeSymfonyEntry(out *analysis.AnalysisReport, p *symfonyProject, r symfonyRoute, method string) {
@@ -26,7 +27,8 @@ func (s *phpSet) analyzeSymfonyEntry(out *analysis.AnalysisReport, p *symfonyPro
 	handler := m.evidence("invoked_callable", r.action)
 	work := 0
 	f := &phpFlow{
-		set: s, module: m, entry: entry, invocation: invocation, report: out,
+		configuredLogs: &parse.ConfiguredLogging{},
+		set:            s, module: m, entry: entry, invocation: invocation, report: out,
 		env: map[string]phpValue{}, globals: map[string]phpValue{},
 		context: []analysis.Evidence{handler, entry.Location}, work: &work, stack: map[string]bool{},
 		constants: map[string]string{}, entryModule: m, entryModuleRoot: r.action,
@@ -51,6 +53,7 @@ func (s *phpSet) analyzeSymfonyEntry(out *analysis.AnalysisReport, p *symfonyPro
 		}
 	}
 	f.block(phpField(r.action, "body"))
+	out.Uses = append(out.Uses, f.configuredLogs.Uses()...)
 	out.InvocationContexts[invocationIndex] = f.invocation
 	out.Entries[entryIndex].Gaps = phpMergeGaps(out.Entries[entryIndex].Gaps, f.gaps)
 }

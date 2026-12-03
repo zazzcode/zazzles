@@ -55,3 +55,7 @@ The lab was used to develop this support, so these are not held-out numbers. Nei
 vulnerable route Protected. With `gpt-6-luna` about one Confirmed route in four was a safe control. Limits: Python and PHP
 drivers are not covered, and a safe sanitizer the model misreads can still be reported
 (a complete string literal built with `JSON.stringify`, a `JSON.parse` reviver that drops operator keys, a character filter).
+
+A verified MarsDB insert with one stored-document operand appears as Not Applicable for
+NoSQL injection at the insert. Later uses of the stored values in selectors or executable
+expressions are assessed at those operations.

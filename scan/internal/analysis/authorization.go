@@ -1,6 +1,9 @@
 package analysis
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 // AuthorizationBlockingGap reports whether the gap blocks this authorization claim.
 // Incomplete security fields block only claims that rely solely on the census.
@@ -123,7 +126,14 @@ type AuthorizationFacts struct {
 	ServerSideRequests []string             `json:"server_side_requests,omitempty"`
 	// Written is recorded for an update: what the operation writes. It is a
 	// fact about the write and says nothing about who may perform it.
-	Written *WrittenValues `json:"written_values,omitempty"`
+	Written        *WrittenValues   `json:"written_values,omitempty"`
+	ResponseFields []DisclosedField `json:"response_fields,omitempty"`
+}
+
+// DisclosedField ties a credential-backed model field to its response path.
+type DisclosedField struct {
+	StorageKey string   `json:"storage_key"`
+	Path       []string `json:"path"`
 }
 
 // WrittenValues states whether any value an update writes depends on the
@@ -168,6 +178,18 @@ func (f *AuthorizationFacts) Validate() error {
 		case "yes", "no", "unknown":
 		default:
 			return fmt.Errorf("invalid written_values")
+		}
+	}
+	if len(f.ResponseFields) > 0 {
+		if f.Operation.Operation != "read" || !slices.Contains(f.Facets, FacetDataExposure) {
+			return fmt.Errorf("response fields require a data-exposure read")
+		}
+		for _, field := range f.ResponseFields {
+			if len(field.Path) == 0 || !slices.ContainsFunc(f.SecurityFields, func(security SecurityFieldFact) bool {
+				return security.StorageKey == field.StorageKey && slices.Contains(security.Roles, RoleCredential) && len(security.Evidence) > 0
+			}) {
+				return fmt.Errorf("response field lacks a path or model-bound credential evidence")
+			}
 		}
 	}
 	for _, g := range f.Guards {

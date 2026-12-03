@@ -46,3 +46,16 @@ See [coverage and remediation](../detection-capabilities/information-exposure.md
 ## JavaScript and TypeScript
 
 The Node contract `node-diagnostic-output-v1` states what `errorhandler`, prom-client `register.metrics()`, swagger-ui-express `setup`, `process.env`, `process.memoryUsage()` and an error `stack` send. A `process.env.NODE_ENV` condition is a guard to weigh, not a fact that the code is absent in production.
+
+
+## Credentials in related HTTP response records
+
+The authorization family records an emitted association as `data_exposure` when a credential role
+is established for the precise related model and field. The trace joins the ORM query,
+association, query and serializer projections, response operand, and verified HTTP response
+binding. It carries loaded lists and object wrappers through aliases and supported continuations.
+The emitted field path appears in `authorization.response_fields`. Unresolved projections or
+serializers keep an otherwise evidenced path in Review.
+
+See [authorization policy](authorization.md#credential-fields-in-related-response-records) and
+[adapter coverage](../detection-capabilities/information-exposure.md#credential-fields-in-related-response-records).

@@ -18,15 +18,23 @@ destination control.
 
 ## Destination origin
 
-Every outbound record classifies the destination operand: `request` (a request input reaches it),
-`external_data` (only stored or remote-response data), `constant`, `environment` (an unshadowed
-`process.env` read, directly or through one local or parameter default) or `unestablished`. Only a
-`request` destination with a verified client becomes a claim. Second-order destinations stay
-observations; `unestablished` is not proof that no request value reaches the call.
+Every outbound record classifies the destination operand. Origins include `request`,
+`external_data`, `constant`, `environment`, `configuration`, `mixed` and `unestablished`.
+For verified Node calls, `outbound.destination_provenance` identifies the operand, client binding,
+source paths, and destination-specific gaps. An environment or bound configuration-library read
+keeps its source span through modeled aliases and helper parameters. An omitted or proved
+`undefined` argument preserves the actual default binding. An explicit override keeps its own
+origin. Competing paths retain their evidence independently.
+
+Assessing SSRF requires a supported request-to-destination path through a verified client.
+Observations retain configured or second-order destinations and can support other claims, such
+as [configured-secret logging](sensitive-data-logging.md#configured-sources). An unresolved
+response to an outbound call stays in raw evidence. The observation's destination review
+uses the separate operand gap list.
 
 Module-level `const` string literals and templates of such constants, including named imports up to
-four hops, fold to a `constant` destination. `process.env` (also `env || literal`), `let`, reassigned
-and locally shadowed bindings do not fold. A constant destination with request values only in the
+four hops, fold to a `constant` destination. A configuration read with a literal fallback
+keeps both origins. A constant destination with request values only in the
 headers or body is explained in the record and its blocking reasons
 (`constant_destination_no_request_dependency`); its status is unchanged.
 

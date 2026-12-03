@@ -105,4 +105,20 @@ request's, or a request field that a middleware on the entry's chain overwrites,
 endpoints are selected by their `:id` parameter. An Express entry's access is `required` when a
 verified authentication middleware (`express-jwt`, `passport.authenticate`, `requiresAuth()`)
 precedes the handler, `unresolved` when a local middleware ends the response on one branch and
-calls `next()` on another, and `none` otherwise. Reads are not covered.
+calls `next()` on another, and `none` otherwise.
+
+For a generated endpoint, Code Scan checks whether an earlier same-method, same-path handler
+ends dispatch. The known cases include a resolved asynchronous handler that always sends the
+response through a supported wrapper. A possible ordinary continuation, route skip, or
+intervening error recovery retains the generated operation in the scan.
+
+A separate `data_exposure` claim covers credential-backed fields emitted from verified Sequelize,
+Prisma and Mongoose associations. The existing request-selected owned-record claim and this
+credential claim can apply to the same response. The decision model weighs access to the
+credential fields even when the caller is authenticated. See
+[relationship and projection coverage](information-exposure.md#credential-fields-in-related-response-records).
+
+A scoped question can identify whether an authenticated collection update only records the
+actor's own participation in a shared record. It requires source evidence for the actor, the
+membership check and the paired update. A supported shared interaction is Not Applicable for
+the ownership claim. An unresolved effect stays in Review.

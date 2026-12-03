@@ -277,7 +277,7 @@ func (c *Client) finalize(ctx context.Context, report *analysis.AnalysisReport, 
 		trace DecisionTrace
 	}
 	completed := map[string]decision{}
-	calls, derived, contexts, undecidable, unresolvable := 0, 0, 0, 0, 0
+	calls, derived, contexts, undecidable, unknownDestination, unresolvable := 0, 0, 0, 0, 0, 0
 	failed := false
 	for _, i := range order {
 		u := &report.Uses[i]
@@ -287,7 +287,9 @@ func (c *Client) finalize(ctx context.Context, report *analysis.AnalysisReport, 
 			_, fixed := sendGate(*u, opts)
 			if _, v := validationGate(*u, opts); v {
 				undecidable++
-			} else if fixed {
+			} else if a.Reason == ConfiguredDestinationRoleUnresolved {
+				unknownDestination++
+			} else if fixed && a.FindingStatus != "not_applicable" {
 				unresolvable++
 			}
 			if !excluded && !fixed {
@@ -355,6 +357,9 @@ func (c *Client) finalize(ctx context.Context, report *analysis.AnalysisReport, 
 	if undecidable > 0 {
 		report.Limitations = append(report.Limitations, fmt.Sprintf("%d validation records were not sent to the judge: their field-policy gate lacks required evidence, so no answer could change their Review outcome (%s).", undecidable, ValidationUndecidable))
 	}
+	if unknownDestination > 0 {
+		report.Limitations = append(report.Limitations, fmt.Sprintf("%d configured log records were not sent to the judge: their only evidenced role is an outbound destination (%s).", unknownDestination, ConfiguredDestinationRoleUnresolved))
+	}
 	if unresolvable > 0 {
 		report.Limitations = append(report.Limitations, fmt.Sprintf("%d records were not sent to the judge: a scanner blocker fixes their Review outcome and has no resolution question, so no answer could change it (%s).", unresolvable, BlockerUnresolvable))
 	}
@@ -363,10 +368,18 @@ func (c *Client) finalize(ctx context.Context, report *analysis.AnalysisReport, 
 }
 
 // sendGate settles a record no answer could change before any request: the
-// validation decidability gate, then the resolution gate (D-7).
+// validation and configured-destination checks, then the resolution gate (D-7).
 func sendGate(u analysis.CandidateUse, opts ScheduleOptions) (analysis.Assessment, bool) {
+	if analysis.StoredDocumentOnly(u) {
+		return storedDocumentAssessment(), true
+	}
 	if a, fixed := validationGate(u, opts); fixed {
 		return a, true
+	}
+	if gap, fixed := configuredDestinationOnly(u); fixed {
+		return analysis.Assessment{
+			Status: "not_run", Reason: gap.Kind, BlockingGaps: []analysis.Gap{gap},
+		}, true
 	}
 	return resolutionGate(u)
 }
@@ -378,4 +391,9 @@ func containsFamily(names []string, family string) bool {
 		}
 	}
 	return false
+}
+
+func storedDocumentAssessment() analysis.Assessment {
+	return analysis.Assessment{Status: "not_run", FindingStatus: "not_applicable", Protection: "not_applicable",
+		Reason: "The verified insert stores a document without a selector or expression operand."}
 }

@@ -21,6 +21,7 @@ type pythonBoundCallable struct {
 }
 
 type pythonValue struct {
+	configuration   parse.ConfigurationPaths
 	finite          *pythonFiniteValue
 	callable        *pythonBoundCallable
 	deps            []pythonDep
@@ -59,6 +60,7 @@ type pythonWrite struct {
 	evidence analysis.Evidence
 }
 type pythonFlow struct {
+	configuredLogs  *parse.ConfiguredLogging
 	selectionActive bool
 	witnessValues   map[uintptr]pythonValue
 	set             *pythonSet
@@ -124,6 +126,7 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	}
 	work := 0
 	f := &pythonFlow{set: s, module: m, route: r, invocation: invocation, report: out, env: map[string]pythonValue{}, context: append([]analysis.Evidence{handler, m.evidence("route_registration", r.decorator)}, r.receiver.evidence...), gaps: append([]analysis.Gap{}, r.gaps...), work: &work, stack: map[string]bool{}}
+	f.configuredLogs = &parse.ConfiguredLogging{}
 	f.guards = map[string][]analysis.Gap{}
 	f.inputs = map[string]pythonValue{}
 	f.imports = map[string]pythonImport{}
@@ -142,6 +145,7 @@ func (s *pythonSet) analyze(out *analysis.AnalysisReport, r pythonRoute) {
 	f.parameters(r.fn)
 	out.InvocationContexts[len(out.InvocationContexts)-1] = f.invocation
 	f.block(r.fn.ChildByFieldName("body"))
+	out.Uses = append(out.Uses, f.configuredLogs.Uses()...)
 	f.finishValidation()
 	for i := range out.Entries {
 		if out.Entries[i].ID == entry.ID {

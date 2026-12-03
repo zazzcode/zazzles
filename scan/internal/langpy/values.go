@@ -15,6 +15,7 @@ func pyCombine(a, b pythonValue) pythonValue {
 	if pyEmpty(b) {
 		return a
 	}
+	a.configuration = parse.JoinConfiguration(a.configuration, b.configuration)
 	a.finite = nil
 	if !a.constant || !b.constant || a.literal != b.literal {
 		a.constant = false
@@ -45,7 +46,7 @@ func pyCombine(a, b pythonValue) pythonValue {
 	return a
 }
 func pyEmpty(v pythonValue) bool {
-	return len(v.deps) == 0 && len(v.gaps) == 0 && v.fields == nil && !v.constant && v.binding == "" && len(v.evidence) == 0 && !v.built && !v.rendered && !v.unknown && v.callable == nil
+	return len(v.configuration) == 0 && len(v.deps) == 0 && len(v.gaps) == 0 && v.fields == nil && !v.constant && v.binding == "" && len(v.evidence) == 0 && !v.built && !v.rendered && !v.unknown && v.callable == nil
 }
 func pyMergeDeps(a, b []pythonDep) []pythonDep {
 	out := []pythonDep{}
@@ -61,6 +62,7 @@ func pyMergeDeps(a, b []pythonDep) []pythonDep {
 	return out
 }
 func pyTransfer(v pythonValue, e analysis.Evidence) pythonValue {
+	v.configuration = v.configuration.Transfer(e, "")
 	v.deps = append([]pythonDep{}, v.deps...)
 	for i := range v.deps {
 		v.deps[i].dep.Transfers = append(append([]analysis.Evidence{}, v.deps[i].dep.Transfers...), e)
@@ -73,6 +75,7 @@ func pyTransfer(v pythonValue, e analysis.Evidence) pythonValue {
 	return v
 }
 func pyProtect(v pythonValue, p string) pythonValue {
+	v.configuration = v.configuration.ClassifyTransform(p)
 	v.deps = append([]pythonDep{}, v.deps...)
 	for i := range v.deps {
 		v.deps[i].protection = p
@@ -254,6 +257,10 @@ func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 			return f.source(n, "json", "")
 		}
 		v := f.eval(obj)
+		if v.binding == "configuration_url" && (key == "hostname" || key == "port" || key == "scheme") {
+			e := m.evidence("configuration_projection", n)
+			return pythonValue{configuration: v.configuration.Transfer(e, analysis.ConfiguredURLMetadata)}
+		}
 		if v.binding == "http_response" && (key == "text" || key == "content") {
 			e := m.evidence("external_response_source", n)
 			return pythonValue{deps: []pythonDep{{dep: analysis.Dependency{Source: e, Transfers: []analysis.Evidence{}}, protection: "raw"}}}
@@ -263,6 +270,9 @@ func (f *pythonFlow) project(n *sitter.Node) pythonValue {
 	obj := n.ChildByFieldName("value")
 	index := n.ChildByFieldName("subscript")
 	key, _ := pyLiteral(m, index)
+	if key != "" && f.qualified(pyText(m, obj)) == "os.environ" {
+		return f.pythonConfigurationRead(n)
+	}
 	v := f.eval(obj)
 	if f.route.route.Framework == "wsgi" && f.qualified(pyText(m, obj)) == "flask.request" && (key == "QUERY_STRING" || key == "PATH_INFO") {
 		return f.source(n, "environ", key)
@@ -282,6 +292,14 @@ func (f *pythonFlow) projectValue(v pythonValue, key string, n *sitter.Node) pyt
 		return pythonValue{deps: []pythonDep{{dep: analysis.Dependency{Source: e, StorageKey: "python-sql:" + v.table + "." + key, Transfers: append([]analysis.Evidence{}, v.evidence...)}, protection: "raw"}}}
 	}
 	v = pyTransfer(v, f.module.evidence("field_projection", n))
+	if len(v.configuration) > 0 {
+		e := f.module.evidence("configuration_projection", n)
+		if v.fields != nil && key != "" {
+			v.configuration = nil
+		} else {
+			v.configuration = v.configuration.Transfer(e, analysis.ConfiguredUnknownContent)
+		}
+	}
 	v.deps = append([]pythonDep{}, v.deps...)
 	for i := range v.deps {
 		if v.deps[i].key == "" {

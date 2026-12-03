@@ -6,21 +6,37 @@
 
 ## Read one result
 
-Start with the outcome: Confirmed vulnerability, poor practice, Review or Protected
-([Findings, Review, and Protected](#findings-review-and-protected),
-[status colors](#status-colors)). Then read the input, the path it takes, the operation it reaches
-and the controls found on that path ([locations and evidence](#locations-and-evidence)). A record
-marked [Model-resolved](#model-resolved-records) rests on a model answer verified against the
+Start with the [result status](#result-statuses) and its [color](#status-colors). Then read the
+input, the path it takes, the operation it reaches and the controls found on that path
+([locations and evidence](#locations-and-evidence)). A record marked [Model-resolved](#model-resolved-records) rests on a model answer verified against the
 request, so read its cited spans. Finish with the [remediation workflow](#remediation-workflow) to
 decide what to do next. [Counts and categories](#counts-and-categories) explains the totals.
 
-## Findings, Review, and Protected
+<a id="findings-review-and-protected"></a>
+
+## Result statuses
+
+A claim is a specific security question about an operation. A vulnerability is one possible
+answer.
 
 | Column | What it establishes | What an agent should do |
 |---|---|---|
 | **Findings** | A named problem exists: a vulnerability or poor practice supported by the rule's evidence | Remediate or refactor it and verify the correction |
 | **Review** | A problem or sufficient protection has not been established | Resolve the evidence or policy question; decide whether a change is needed |
-| **Protected** | Adequate protection for the named claim is supported by the assessment/evidence | Preserve it and check other claims separately |
+| **Protected** | The named claim applies and the evidence supports a control that covers the operation | Preserve the control and check other claims separately |
+| **Not Applicable** | The evidence establishes that a prerequisite for the named claim is absent | Skip it in the remediation queue. Show it when auditing why the claim was ruled out |
+
+A verified document insert that only stores a value is **Not Applicable** for NoSQL injection
+at that call because the API takes no selector or executable expression there. A selector whose
+request value is constrained by a verified guard can be **Protected** for injection. A selector
+whose input type or guard remains unresolved stays in **Review**.
+
+Applicability is scoped to one operation and claim. An authenticated actor's own interaction
+with a shared record can be Not Applicable for an ownership claim and still carry an independent
+NoSQL injection claim on how the record is selected. The reason can come from the scanner's API
+evidence or an assessment backed by the supplied source.
+[NoSQL injection](detection-capabilities/nosql-injection.md) ·
+[Missing authorization](detection-capabilities/missing-authorization.md)
 
 Poor practice is actionable. It does not need a demonstrated exploit to justify a correct refactor.
 Review is uncertainty about the problem or protection, not an instruction to postpone an established
@@ -44,6 +60,7 @@ The HTML uses soft fills with readable text and explicit labels:
 - **Soft orange:** established poor practice to remediate or refactor.
 - **Soft blue:** Review; the problem or adequate protection remains unresolved.
 - **Soft green:** protection supported for the named claim.
+- **Not applicable to this claim:** a separately labeled analysis outcome.
 None reported uses plain muted text without a shaded box; it means no category records for the
 source entry.
 
@@ -82,6 +99,8 @@ Missing modeled validation alone does not establish that every runtime path lack
   correct remediation, including complementary improvements when each is independently established.
 - For Review, resolve the specific unknown first. Examples include confirming the actual driver,
   reading a validator body, checking middleware order, and defining the field's business policy.
+- Skip Not Applicable during remediation. To audit why a claim was ruled out, select **Show
+  Not Applicable results** in HTML. Each linked claim retains its own outcome.
 - Preserve existing supported protection. Test intended normal input, malformed input, and the
   operation-specific safety property after making a change.
 
@@ -102,14 +121,15 @@ order represents the group; it lists the others in `grouped_use_ids`, they carry
 its summary names the record count, the entry count and the origins across them. Records with
 different statuses never share a row, so a finding is never hidden behind a Review row. A grouped
 SARIF result carries `partialFingerprints.zazzlesSinkGroup/v1` (kind and sink span), the other
-entries as related locations, and `properties.scan.groupedUseIds`. Findings/Review/Protected count
-the shown rows; category counts count associated records and must not be added together.
+entries as related locations, and `properties.scan.groupedUseIds`. HTML counts Findings, Review,
+Protected and Not Applicable separately after grouping. The Not Applicable count includes
+rows hidden by default. JSON and SARIF retain the records. Category counts can overlap.
 One record may contain multiple field or protection concerns. Distinct claim-level counting is a
 planned improvement: independent established problems should ultimately count separately, with
 shared operation/evidence links. Shared helper records can also repeat for multiple routes.
 
 Each record carries `assessment_state`: `not_run` (unjudged), `completed` or `failed`. An unjudged
-Poor practice or Review is an offline scanner result, not a model judgment; HTML shows a "Not judged"
+Poor practice, Review or Not Applicable is an offline scanner result; HTML shows a "Not judged"
 badge and SARIF an `assessmentState` property. Review records list `blocking_evidence` entries
 (`kind`, `detail`, `source` = `policy` for judged verdict gates or `scanner` for candidate gaps and
 missing required evidence). Independent claims of different families on one operation, such as an
@@ -131,11 +151,18 @@ does not make a record Protected unless the scanner holds the coverage fact itse
 
 ## Outbound observations and SSRF
 
-Outbound observations carry `outbound.destination_origin` (`request`, `external_data`, `constant`,
-`environment` or `unestablished`) for the destination argument only. Observations of one call reached
-from several entries are shown once (the sink grouping above; outbound observations group by call
-site and keep their own summary); request-derived destinations stay separate. SSRF claims report destination control, restriction and
-coverage separately; see [SSRF analysis](analysis/ssrf.md).
+Outbound observations carry `outbound.destination_origin` for the destination operand. Verified
+Node observations can also carry `outbound.destination_provenance`, with the binding, operand,
+origin paths and destination-specific gaps. A configured source and its parameter default can
+appear on the same path. JSON also retains the raw call and response coverage gaps on every use.
+
+Repeated observations of one call share a row when the destination evidence, binding, relevant
+controls, blockers and status agree. The row states how many records and distinct entries it
+represents. Raw JSON keeps every member under its invocation and connects the members using
+`grouped_use_ids` and `grouped_into`. Grouped SARIF results carry the member IDs, related entry
+locations and a destination-specific fingerprint. Request-derived outbound observations appear
+individually. SSRF claims report destination control, restriction and coverage separately.
+See [SSRF analysis](analysis/ssrf.md).
 
 ## Reference
 
@@ -149,7 +176,7 @@ coverage separately; see [SSRF analysis](analysis/ssrf.md).
 | `needs_evidence` | Inconclusive | Review unless a separate deterministic poor-practice conclusion already holds |
 | `supported_potential` | Potential vulnerability · review | Review; preserve the model's answer without presenting it as an established vulnerability |
 | `protected_for_claim` | Protection supported for this claim | Protected, scoped to the named claim |
-| `not_applicable` | Not applicable to this claim | Review/reference record; not a general safety pass |
+| `not_applicable` | Not applicable to this claim | Claim-specific analysis record with its own HTML total and SARIF level `none` |
 
 The renderer preserves the evidence-gated scanner judgment; an advisory practice answer alone
 does not establish a vulnerability. See the [analysis rules](analysis/database-injection.md).

@@ -76,7 +76,7 @@ func outboundDescriptors() []Component {
 	flow := makeItem("flow.outbound", "compiled_capability", "", f.Kinds)
 	flow.CompiledOwner = "internal/parse/flow.go + internal/parse/python_frameworks.go"
 	items := []Component{pack, evidence, flow, makeItem(f.Claim, "observation", "Destination, request data and response are separate operands; no security questionnaire.", f.Kinds)}
-	js := makeItem("language.outbound.javascript", "language_guidance", "JS/TS fetch/axios-shaped observations are unverified. Argument dependencies are combined, not verified URL slots. Same-name/fake/shadowed calls and package declarations confer no trusted API. Preserve sink_binding_unverified and external_response_unresolved gaps.", []string{"javascript", "typescript"})
+	js := makeItem("language.outbound.javascript", "language_guidance", "Verified Node HTTP operations record the destination operand and its origin separately from other arguments. Same-name, shadowed calls and package declarations confer no trusted API. Unverified bindings and unresolved response flow remain visible in the observation.", []string{"javascript", "typescript"})
 	js.Limits = append(js.Limits, js.Material)
 	py := makeItem("language.outbound.python", "language_guidance", "Only existing bound requests/httpx function subsets and urllib.request.urlopen; positional/keyword URL and method-first request retain their demonstrated roles. Fixed URL plus body-only data is not destination control. Arbitrary HTTP libraries, sessions, aliases and response continuations are not added.", []string{"python"})
 	py.Limits = append(py.Limits, py.Material)

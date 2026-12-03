@@ -36,6 +36,9 @@ and class-specific coverage. Four report terms also describe how a record is pre
 - **Candidate:** a security-sensitive operation the scanner found in source, with its source spans,
   helpers, branch conditions and unresolved facts. The decision model judges candidates.
   [Technical approach](../technical-approach.md#source-backed-analysis-with-constrained-semantic-judgment)
+- **Security claim:** a specific question about an operation, such as whether an input can
+  change a database query. A confirmed vulnerability is one possible result.
+  [Result statuses](interpreting-results.md#result-statuses)
 - **Decision model:** a model that returns one choice per named question from a fixed list of
   allowed answers instead of writing text. [What a decision model does](decision-models.md#what-a-decision-model-does)
 - **Evidence validation:** the deterministic check of a model answer against the cited source
@@ -46,7 +49,12 @@ and class-specific coverage. Four report terms also describe how a record is pre
   badge. [Model-resolved records](interpreting-results.md#model-resolved-records)
 - **Review:** a result that does not establish a problem or sufficient protection. It is a
   question to resolve, not a safe verdict.
-  [Findings, Review, and Protected](interpreting-results.md#findings-review-and-protected)
+  [Result statuses](interpreting-results.md#result-statuses)
+- **Protected:** evidence supports a control for a claim that applies to the analyzed operation.
+  [Result statuses](interpreting-results.md#result-statuses)
+- **Not Applicable:** evidence establishes that the named claim's prerequisite is absent at the
+  analyzed operation. Other claims about the same operation retain their own outcomes.
+  [Result statuses](interpreting-results.md#result-statuses)
 
 In HTML, select a category pill for the full definition, interpretation, coverage, and remediation
 approach. The inline glossary provides the same information without a side panel. JSON carries the

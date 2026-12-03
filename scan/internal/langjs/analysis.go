@@ -125,6 +125,7 @@ func (s *moduleSet) javascriptReport(selected []string, entry string, checks []a
 	s.exposureCandidates(out, selected)
 	s.configurationCandidates(out, selected)
 	s.passwordHashCandidates(out, selected)
+	s.finishResponseDisclosures(out)
 	s.enumerationCandidates(out)
 	s.authorizationCandidates(out)
 	s.massAssignmentCandidates(out)

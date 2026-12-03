@@ -284,6 +284,7 @@ func zeroValue(v value) bool {
 		return false
 	}
 	v.deps, v.gaps, v.pathObjectClosed = nil, nil, false
+	v.outboundLiterals, v.outboundUnresolved = nil, false
 	return reflect.DeepEqual(v, value{})
 }
 
@@ -305,6 +306,7 @@ func (f *flow) joinConditionalValues(values []value, conditions []analysis.Evide
 		v.fields = nil
 		out = combine(out, v)
 	}
+	out.outboundLiterals, out.outboundUnresolved = destinationAlternatives(values, conditions)
 	fieldNames := map[string]bool{}
 	object := false
 	for _, v := range values {

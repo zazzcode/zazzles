@@ -69,6 +69,13 @@ does not meet this database-identification requirement for future report improve
 - A positively constrained scalar selector value can be protected from operator injection.
 - JSON/body parsing is transport handling. It does not establish a per-field scalar schema.
 
+A verified, single-document MarsDB insert receives a stored-document operand. Source
+assembly records `stored_document_operand` together with the verified collection binding.
+The injection claim is Not Applicable for that insert and uses no decision request. Selectors
+and executable expressions retain their existing assessment, including where a value from the
+stored document later reaches a query. Validation and authorization of what is stored are
+separate checks.
+
 ## Native MongoDB driver operations
 
 Draft [PR #54](https://github.com/zazzcode/zazzles/pull/54), not merged.

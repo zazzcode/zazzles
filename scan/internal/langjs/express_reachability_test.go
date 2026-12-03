@@ -300,3 +300,76 @@ app.get('/x', (req, res) => { res.send('ok') })
 		})
 	}
 }
+
+// The handler signature, wrapper, and route name vary independently of whether the request can continue.
+func TestExpressGeneratedDispatchContinuation(t *testing.T) {
+	const setup = `
+import express from 'express'
+import finale from 'finale-rest'
+import { Model, DataTypes } from 'sequelize'
+class Entry extends Model {}
+Entry.init({ text: DataTypes.STRING }, { sequelize })
+const service = express()
+const wrap = fn => (request, response, pass) => {
+  void Promise.resolve(fn(request, response, pass)).catch(pass);
+};
+const prepare = () => (request, response, pass) => {
+  if (request.body.ready) pass();
+  else response.sendStatus(403);
+};
+`
+	const register = `
+finale.initialize({ app: service, sequelize })
+finale.resource({ model: Entry, endpoints: ['/records', '/records/:key'] })
+`
+	const terminal = `async (input, output, proceed) => {
+  const deleted = await Entry.destroy({ where: { id: input.params.key } });
+  if (deleted) output.status(200).json({ ok: true });
+  else output.sendStatus(404);
+}`
+	for _, tc := range []struct {
+		name, before, handler, after string
+		wantGenerated                bool
+	}{
+		{"wrapped handler responds on both paths", "prepare(), ", terminal, "", false},
+		{"continue after a condition", "", `async (input, output, proceed) => {
+  if (input.body.ready) output.sendStatus(200); else proceed();
+}`, "", true},
+		{"alias passed into a helper", "", `async (input, output, proceed) => {
+  const run = proceed; work(run); output.sendStatus(200);
+}`, "", true},
+		{"earlier sibling skips this route", `(req, res, next) => next('route'), `, terminal, "", true},
+		{"chained all handler can skip", `(req, res, next) => next('route')).delete(`, terminal, "", true},
+		{"case insensitive error mount", "", terminal, `service.use('/RECORDS', (err, req, res, next) => next());`, true},
+		{"error middleware can resume dispatch", "", terminal, `service.use((err, req, res, next) => next());`, true},
+		{"unrelated patterned mount", "", terminal, `service.use('/another/:name', (err, req, res, next) => next());`, false},
+		{"unresolved rejected value", "", `async (input, output, proceed) => {
+  await task(input); output.sendStatus(200);
+}`, "", true},
+		{"arguments alias can carry continuation", "", `function (input, output, proceed) {
+  work(arguments[2]); output.sendStatus(200);
+}`, "", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			registration := "service.delete('/records/:key', "
+			if tc.name == "chained all handler can skip" {
+				registration = "service.route('/records/:key').all("
+			}
+			writeSource(t, root, "server.ts", setup+registration+tc.before+"wrap("+tc.handler+"));\n"+tc.after+"\n"+register)
+			result, err := Analyze(root, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			recorded := false
+			for _, use := range result.Uses {
+				if use.Authorization != nil && strings.Contains(use.Sink.Text, "finale.resource(") && use.Authorization.Operation.Operation == "delete" {
+					recorded = true
+				}
+			}
+			if recorded != tc.wantGenerated {
+				t.Fatalf("generated delete recorded = %v, want %v", recorded, tc.wantGenerated)
+			}
+		})
+	}
+}

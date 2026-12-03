@@ -153,6 +153,21 @@ The design is [entry access and authorization](entry-access-and-authorization.md
 Bounds: one private helper, no voters or expressions beyond a gap, no trusted-proxy
 configuration, no command-execution claim. A role name is a string.
 
+### Related-record response disclosure
+
+The JavaScript and TypeScript adapters produce association rows with a model identity, a read span,
+projected fields and a path relative to the emitted value. Query projections apply at their owning
+row. Serializer projections apply when that row is emitted whole. Wrappers prefix paths; direct
+member reads can bypass a model serializer. The role index joins against the exact model field
+when pending HTTP emissions are finalized, after the analysis has collected setters and verifier
+operands across entries. The existing owner-reference detector continues to use its own evidence.
+
+The Node authorization contract carries the resulting `data_exposure` with
+`authorization.response_fields`. Protocol `authorization-response-disclosure-v1` also requires
+`response_emission`, `response_binding` and `credential_role`. Projection gaps block the
+confirmed outcome. The [association specification](../specifications/scan/fix-juiceshop-gaps/03-eager-loaded-response-disclosure.md)
+records the supported storage bindings, HTTP response forms and release evidence.
+
 ## Account security (branch 3)
 
 [Branch 3](../specifications/scan/symfony-more-analyzers-3.md) adds family `account` with three

@@ -3,6 +3,29 @@ package analysispacks
 // LoggingProtocol versions catalog-backed sensitive data logging assessments.
 const LoggingProtocol = "log-components-v2"
 
+// ConfiguredLoggingProtocol extends the logging decision for configured values.
+const ConfiguredLoggingProtocol = "log-components-v3"
+
+func ConfiguredLoggingQuestions() []Question {
+	return []Question{
+		{"data_class", "Is the configured value a secret used to authenticate, to authorize, to sign, or to connect as a privileged user? Answer configured_secret when the recorded use establishes that purpose, other for an ordinary configured value, and unknown when the role cannot be decided. Authorization-header, signing-key and driver-password slots have specific credential semantics. An outbound destination can be a capability URL when access depends on a secret in the URL. A variable name, the presence of an HTTP call, or the possibility that an ordinary URL could contain a secret is insufficient."},
+		{"content_exposure", "Does any supported path write secret content into the log? Use the log_content, log_non_content, log_url_metadata and log_unknown_content dependencies, and the recorded transfers. Credential-role operands describe what the value does elsewhere. A hostname, origin, port or scheme projection may omit the credential if it is confined to userinfo, path or query."},
+		{"redaction", "Does a supported transform or logger configuration remove or effectively mask secret content before logging on every relevant path? Unknown calls do not demonstrate masking. Use not_applicable when the log only includes non-revealing facts."},
+		{"log_exposure", "Judge this emission of the configured value. Answer vulnerable when its credential role and revealing content are established on a supported path without effective redaction. Answer protected when the logged result demonstrably omits sensitive content, not_applicable when the value is demonstrably non-sensitive, and unknown otherwise."},
+	}
+}
+
+func ConfiguredLoggingChoices(name string) []map[string]string {
+	if name == "data_class" {
+		return choicePairs(
+			[2]string{"configured_secret", "The role evidence establishes credential use of this configured value."},
+			[2]string{"other", "The evidence establishes that this configured value is not secret."},
+			[2]string{"unknown", "The role evidence cannot establish the class of the configured value."},
+		)
+	}
+	return LoggingChoices(name)
+}
+
 // LoggingQuestions returns the independent content and redaction facets.
 func LoggingQuestions() []Question {
 	return []Question{

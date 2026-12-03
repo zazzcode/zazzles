@@ -78,6 +78,26 @@ func describeMassAssignment(u analysis.CandidateUse, f *analysis.Finding) {
 func describeAuthorization(u analysis.CandidateUse, f *analysis.Finding) {
 	x := u.Authorization
 	a := u.Assessment
+	if len(x.ResponseFields) > 0 {
+		f.Title = "Credential fields in an HTTP response need review"
+		f.Summary = "A stored credential field is traced to the response body. Review the emitted fields, projections and entry access."
+		if a.Status == "completed" && a.QuestionVersion == analysispacks.ResponseDisclosureProtocol && len(a.BlockingGaps) == 0 && a.FindingStatus == "confirmed_vulnerability" {
+			f.RecordType, f.Status = "finding", "confirmed_vulnerability"
+			f.Title = "Stored credential fields exposed in an HTTP response"
+			f.Summary = "The response emits a credential-backed model field to callers without adequate access restrictions (CWE-201)."
+		}
+		if a.Reason != "" {
+			f.Protection = a.Reason
+		}
+		return
+	}
+	if analysis.ParticipationAuthorization(u) && a.Status == "completed" &&
+		a.QuestionVersion == analysispacks.ParticipationAuthorizationProtocol && a.FindingStatus == "not_applicable" {
+		f.Title = "Shared participation does not require record ownership"
+		f.Summary = "The supplied source supports that the update records the authenticated participant's own interaction with a shared record."
+		f.Protection = a.Reason
+		return
+	}
 	address := authorizationAddressOnly(u)
 	if f.Status != "protected_for_claim" {
 		if address {
@@ -88,7 +108,7 @@ func describeAuthorization(u analysis.CandidateUse, f *analysis.Finding) {
 			f.Summary = "The operation acts on " + x.SubjectClass + " (" + displayLabel(x.SubjectProvenance) + ")."
 		}
 	}
-	if a.Status == "completed" && a.QuestionVersion == analysispacks.AuthorizationProtocol && len(a.BlockingGaps) == 0 && a.FindingStatus == "confirmed_vulnerability" {
+	if a.Status == "completed" && (a.QuestionVersion == analysispacks.AuthorizationProtocol || a.QuestionVersion == analysispacks.ParticipationAuthorizationProtocol) && len(a.BlockingGaps) == 0 && a.FindingStatus == "confirmed_vulnerability" {
 		f.RecordType, f.Status = "finding", "confirmed_vulnerability"
 		if address {
 			f.Title = "Address-based access supported by source analysis"
@@ -122,6 +142,9 @@ func authorizationAddressOnly(u analysis.CandidateUse) bool {
 }
 
 func authorizationRule(u analysis.CandidateUse) (string, string) {
+	if u.Authorization != nil && len(u.Authorization.ResponseFields) > 0 {
+		return "scan/response-disclosure", "CWE-201"
+	}
 	if authorizationAddressOnly(u) {
 		return "scan/address-based-access", "CWE-291"
 	}

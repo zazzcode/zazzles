@@ -21,12 +21,13 @@ type phpBoundCallable struct {
 }
 
 type phpFlow struct {
-	set        *phpSet
-	module     *phpModule
-	entry      analysis.EntryPoint
-	invocation analysis.InvocationContext
-	report     *analysis.AnalysisReport
-	env        map[string]phpValue
+	configuredLogs *parse.ConfiguredLogging
+	set            *phpSet
+	module         *phpModule
+	entry          analysis.EntryPoint
+	invocation     analysis.InvocationContext
+	report         *analysis.AnalysisReport
+	env            map[string]phpValue
 	// globals tracks $GLOBALS['name'] assignments (the DVWA mysqli idiom).
 	globals map[string]phpValue
 	// helperExits is shared by branch clones of the current helper invocation.
@@ -448,6 +449,12 @@ func (f *phpFlow) subscript(n *sitter.Node) phpValue {
 	}
 	if obj.Kind() == "variable_name" {
 		name := phpVarName(m, obj)
+		if name == "_ENV" && literal && key != "" && f.configuredLogs != nil {
+			if base, assigned := f.env[name]; assigned {
+				return f.projectValue(base, key, n)
+			}
+			return f.phpConfigurationRead(n)
+		}
 		if container, origin, ok := superscriptOrigin(name); ok {
 			if container == "SERVER" {
 				if phpServerDetermined(key) {

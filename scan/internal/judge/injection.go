@@ -6,6 +6,13 @@ import (
 )
 
 func questionsFor(use analysis.CandidateUse) []question {
+	if analysis.ConfiguredLog(use) {
+		items := componentQuestions(analysispacks.ConfiguredLoggingQuestions())
+		for i := range items {
+			items[i].choices = analysispacks.ConfiguredLoggingChoices(items[i].name)
+		}
+		return items
+	}
 	if documentOperation(use) {
 		return documentQuestions()
 	}
@@ -71,9 +78,16 @@ func questionsFor(use analysis.CandidateUse) []question {
 			}
 			return items
 		case analysis.AuthorizationKind:
-			items := componentQuestions(analysispacks.AuthorizationQuestions())
+			qs := analysispacks.AuthorizationQuestions()
+			if analysis.ParticipationAuthorization(use) {
+				qs = append(qs, analysispacks.ParticipationAuthorizationQuestion())
+			}
+			items := componentQuestions(qs)
 			for i := range items {
 				items[i].choices = analysispacks.AuthorizationChoices(items[i].name)
+				if items[i].name == "operation_applicability" {
+					items[i].choices = analysispacks.ParticipationAuthorizationChoices()
+				}
 			}
 			return items
 		}

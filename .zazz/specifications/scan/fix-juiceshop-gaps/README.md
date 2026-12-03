@@ -30,9 +30,10 @@ The three implementations were evaluated on the assigned branch. See the
 | 6 | [Directory listing disclosure](06-directory-listing-disclosure.md) | Require content or metadata evidence of a disclosure |
 | 7 | [Rendered documentation content](07-rendered-document-content.md) | Resolve the actual document and assess the content it exposes |
 
-Implement 04 and 05 first. The regular worktree and current branch remain the review lane
-for one draft PR to `stage`. Use separate checkpoints for the specification, each verified
-implementation, and paid evaluation.
+Specs 04 and 05 were implemented and evaluated before 06 and 07. The regular worktree and
+current branch remain the review lane for draft PR #65 to `stage`. Each implementation
+and its paid evaluation have separate checkpoints.
+[Directory and document results](../../../evaluation/fix-juiceshop-gaps-results.md#directory-and-document-reruns)
 
 ## Offline baseline
 

@@ -5,7 +5,7 @@ three local implementations) and Juice Shop at
 `f189f521266f42c6bd05884468292000cee852ed`. The target checkout was clean before and
 after the scans. Each full run selected every analyzer and used the default judge limit.
 The [published sample](../../docs/samples/juice-shop/README.md) uses the Gemini
-[NoSQL operand and path refresh](#nosql-operand-and-path-reruns).
+[directory and document refresh](#directory-and-document-reruns).
 
 ## Provider results
 
@@ -208,3 +208,43 @@ on both models and the public API description on Gemini.
 The published Gemini HTML contains 42 Confirmed, 1 practice, 5 Protected, 4 Not Applicable,
 and 158 Review rows after grouping. The asset hashes and run scope are in the
 [metadata](../../docs/samples/juice-shop/metadata.json).
+
+## Directory and document reruns
+
+The 2026-12-03 follow-up used scanner `8034c7c1` on Juice Shop
+`f189f521266f42c6bd05884468292000cee852ed`. Both providers assessed insecure
+configuration and information exposure. Each report replays 74 unaffected
+provider judgments against exact request matches, for 83 completed assessments
+across 347 raw records.
+
+| Source claim | Luna before | Luna after | Gemini before | Gemini after |
+| --- | --- | --- | --- | --- |
+| Public advisory directory listing, `server.ts:294` | Confirmed false positive | Review | Confirmed false positive | Review |
+| Rendered OpenAPI document, `server.ts:307` | Review | Review | Confirmed false positive | Not Applicable |
+
+The listing evidence identifies published advisory material and supplies no sensitive
+artifact or runtime writer. Both models answered benign. The scanner keeps Review because
+the source inventory leaves runtime additions unresolved. The documentation evidence traces
+the initializer to the checked-in OpenAPI file. Luna answered unknown and Gemini answered
+benign for internal-state disclosure. The four keyed directory listing positives retained
+their Confirmed verdicts, and both reports retain the photo-wall credential disclosure.
+
+| Model | Confirmed | Practice | Protected | Not Applicable | Review | Reviewed false positives |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| OpenAI `gpt-6-luna` | 48 | 3 | 4 | 4 | 288 | 0 |
+| Google `gemini-decision-1` | 51 | 1 | 5 | 5 | 285 | 0 |
+
+Both providers found 41 of 41 frozen positives and 45 of 75 extended cases, including
+the previously counted practice findings. The frozen key reports zero control findings.
+Source review of the observed changes brings the reviewed false-positive counts from
+one to zero for Luna and two to zero for Gemini. Results outside the reviewed set
+retain their original review status.
+
+| Fresh assessment | Requests | Input tokens | Maximum request bytes | Failures |
+| --- | ---: | ---: | ---: | ---: |
+| OpenAI `gpt-6-luna` | 9 | 23,823 | 15,841 | 0 |
+| Google `gemini-decision-1` | 9 | 24,596 | 15,590 | 0 |
+
+The published Gemini HTML contains 40 Confirmed, 1 practice, 5 Protected, 5 Not Applicable,
+and 159 Review rows after grouping.
+[Sample metadata](../../docs/samples/juice-shop/metadata.json)

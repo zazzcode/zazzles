@@ -34,23 +34,23 @@ Each application section identifies its scan versions. On 2026-12-03 both provid
 the affected Juice Shop families and the full vuln-nextjs scan. The Juice Shop comparison
 keeps the 75-case key. OopsSec and ThreatByte use Code Scan's own keys. The `gpt-6-luna`
 ThreatByte count includes one practice finding.
-[Run records](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#nosql-operand-and-path-reruns)
+[Run records](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#directory-and-document-reruns)
 
 **Reviewed false positives**, counted by location:
 
 | Application | Code Scan, Gemini | Code Scan, gpt-6-luna | Semgrep CE | Bearer |
 |---|---:|---:|---:|---:|
-| OWASP Juice Shop | 2 | 1 | 50 | 36 and two grouped rules |
+| OWASP Juice Shop | 0 | 0 | 50 | 36 and two grouped rules |
 | vuln-nextjs | 0 | 0 | 3 | 4 |
 | DVWA | 4 | 9 | 17 | 31 |
 | vuln-symfony | 0 | 0 | 23 | 2 |
-| **Total** | **6** | **10** | **93** | **73 and two grouped rules** |
+| **Total** | **4** | **9** | **93** | **73 and two grouped rules** |
 
-The latest Juice Shop run removed the delivery-status injection finding from Luna and the
-file-read traversal finding from Gemini. The public listing, and the published API description
-on Gemini, remain reviewed false positives. Findings outside the OopsSec and ThreatByte keys
-are unreviewed.
-[Follow-up results](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#nosql-operand-and-path-reruns)
+The latest Juice Shop run leaves the public advisory listing in Review on both models.
+Luna leaves the API description in Review, and Gemini marks it Not Applicable for
+internal-state disclosure. The latest reports have zero reviewed false positives on
+Juice Shop. Findings outside the OopsSec and ThreatByte keys are unreviewed.
+[Follow-up results](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#directory-and-document-reruns)
 
 The answer key is not a complete list of an application's vulnerabilities. Juice Shop documents 116
 challenges. Many are puzzles, seeded passwords, outdated components or a second way to use one
@@ -79,7 +79,7 @@ rows it reports as a practice finding rather than a confirmed vulnerability. Its
 are not counted as false positives. What it misses is explained [below](#what-code-scan-misses).
 
 **These tools are not the same kind of tool.** Semgrep CE and Bearer are free, run offline and
-need no model. A judged Code Scan calls a paid model provider. The latest scoped Juice Shop reruns made 12
+need no model. A judged Code Scan calls a paid model provider. The latest scoped Juice Shop reruns made nine
 requests per provider. Code Scan was also developed against these four applications; Semgrep's
 and Bearer's rules were not. An application none of them was tuned on would be a stronger test.
 
@@ -166,8 +166,8 @@ Prototype pollution and argument injection have no keyed case in these four appl
 
 | Scanner | Version | Rules |
 |---|---|---|
-| Code Scan, Gemini | `stage` at `81d4731` (through PR #56) for DVWA, vuln-symfony and OopsSec; `docs-cleanup` at `d1099f8` for ThreatByte; `fix-juiceshop-gaps` at base `3bcae18` with the applicability follow-up for vuln-nextjs and `2b82e039` for the latest Juice Shop reruns | All analyzer families, judged with Google Gemini `gemini-decision-1`, default judge limit |
-| Code Scan, gpt-6-luna | `fix-juiceshop-gaps` at base `3bcae18` with the applicability follow-up for vuln-nextjs and `2b82e039` for the latest Juice Shop reruns; `d368a68` for DVWA; `8d97b93` for vuln-symfony | All analyzer families, judged with OpenAI `gpt-6-luna` |
+| Code Scan, Gemini | `stage` at `81d4731` (through PR #56) for DVWA, vuln-symfony and OopsSec; `docs-cleanup` at `d1099f8` for ThreatByte; `fix-juiceshop-gaps` at base `3bcae18` with the applicability follow-up for vuln-nextjs and `8034c7c1` for the latest Juice Shop reruns | All analyzer families, judged with Google Gemini `gemini-decision-1`, default judge limit |
+| Code Scan, gpt-6-luna | `fix-juiceshop-gaps` at base `3bcae18` with the applicability follow-up for vuln-nextjs and `8034c7c1` for the latest Juice Shop reruns; `d368a68` for DVWA; `8d97b93` for vuln-symfony | All analyzer families, judged with OpenAI `gpt-6-luna` |
 | Semgrep CE | 1.183.0, `--oss-only` | 23 packs, 1,379 rules, including `p/default`, `p/security-audit`, `p/nodejsscan` and `p/secrets` ([list](../../.zazz/evaluation/semgrep-results.md#broad-run)) |
 | Bearer CLI | Source build at `a7a8752` | `bearer-rules` at `82c335f`, default rules off |
 
@@ -177,10 +177,10 @@ Bearer Pro was not run.
 
 ## OWASP Juice Shop
 
-Pin `f189f52`. The latest 2026-12-03 rerun covered NoSQL and path traversal with both providers.
-The other judged records carry forward exact saved requests. Semgrep CE and Bearer figures
+Pin `f189f52`. The latest 2026-12-03 rerun covered insecure configuration and information
+exposure with both providers. The other judgments carry forward exact saved requests. Semgrep CE and Bearer figures
 come from the earlier runs.
-[Evaluation and provenance](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#nosql-operand-and-path-reruns)
+[Evaluation and provenance](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#directory-and-document-reruns)
 
 | Run | Frozen positives found | Extended cases found | Supplemental cases |
 | --- | ---: | ---: | --- |
@@ -274,9 +274,6 @@ scanner. "Not covered" means Code Scan has no analyzer for the class. The null-b
 
 | Scanner | Locations | Why it is safe |
 |---|---|---|
-| Code Scan, gpt-6-luna | 1: `server.ts:294` | .well-known holds only published files |
-| Code Scan, Gemini | 1: `server.ts:294` | .well-known holds only published files |
-| Code Scan, Gemini | 1: `server.ts:307` | Swagger UI serves the published B2B API description |
 | Semgrep CE | 4: `routes/fileServer.ts:32`, `routes/keyServer.ts:14`, `routes/logfileServer.ts:14` and 1 more | Each handler rejects a name containing / |
 | Semgrep CE | 1: `server.ts:294` | .well-known holds only published files |
 | Semgrep CE | 1: `lib/antiCheat.ts:198` | A constant path list |

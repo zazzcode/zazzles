@@ -14941,25 +14941,20 @@
       "type_ids": [
         "information-exposure"
       ],
-      "id": "finding:candidate:v1:b518edd6e653ec5e50bc5871bfa0ed5c42ceab86428ffd089643e2a68f6e7e31",
-      "use_id": "candidate:v1:b518edd6e653ec5e50bc5871bfa0ed5c42ceab86428ffd089643e2a68f6e7e31",
+      "id": "finding:candidate:v1:bcd5ce210fe52c4f3e86c2176d82412df5cb3263dae8c91d603922658283702f",
+      "use_id": "candidate:v1:bcd5ce210fe52c4f3e86c2176d82412df5cb3263dae8c91d603922658283702f",
       "entry_id": "entry:v1:1d4d8e71a2b9fb1c412e32f4d46cb939a546b6a72cbc72b6e18083c05d7ebc88",
       "invocation_context_id": "invocation:v1:e3f335c0d9e536e97635c9bf7c5be25459a38d36d6dbc945766119f01880fb91",
-      "record_type": "finding",
-      "status": "confirmed_vulnerability",
-      "title": "Information exposure supported by source analysis",
-      "summary": "A caller of the entry reaches swagger-ui-express.setup, which discloses configuration (CWE-200).",
+      "record_type": "analysis",
+      "status": "not_applicable",
+      "title": "Rendered documentation is benign for this claim",
+      "summary": "The assessment found no internal-state disclosure in the resolved documentation artifact.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Exposure assessment: output internal_state, reach reachable. Scanner policy: A diagnostic operation that discloses internal state is reachable from the recorded entry.",
+      "use_protection": "Exposure assessment: output benign, reach reachable. Scanner policy: The resolved documentation artifact is assessed as benign for internal-state disclosure.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
       "recommendations": {
-        "title": "Keep diagnostic output away from callers",
-        "actions": [
-          "Change the observed operation at server.ts:307: app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument))",
-          "Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.",
-          "Remove phpinfo(), backtraces and environment dumps from served code.",
-          "Where a diagnostic page is required, restrict it to an authenticated administrator and disable it outside development."
-        ],
+        "title": "No remediation for this claim",
+        "actions": null,
         "example_status": ""
       },
       "assessment_state": "completed"
@@ -15053,24 +15048,37 @@
       "use_id": "candidate:v1:44dbc49924b9c69c264b6e7187c092627c42e42269b3151506d1b5426bd1239a",
       "entry_id": "entry:v1:0e617cf0f6ee04b7018fdd84d64d1905186f8c8b727141da4050290dfe13c667",
       "invocation_context_id": "invocation:v1:0ccd6699674c02f52c74b4ab3d06fd8db03ea0888f4bf2e04ec7e98a668baca2",
-      "record_type": "finding",
-      "status": "confirmed_vulnerability",
-      "title": "Insecure configuration supported by source analysis",
-      "summary": "Setting directory_listing is recorded with the application facts it joins (CWE-548).",
+      "record_type": "analysis",
+      "status": "needs_evidence",
+      "title": "Directory listing needs content or audience evidence",
+      "summary": "The listing is recorded with the available artifact inventory, visible contents, and source writers.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Configuration assessment: effect in_effect, weakness weakens, mitigation none",
+      "use_protection": "Configuration assessment: effect in_effect, weakness benign, mitigation none",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
       "recommendations": {
-        "title": "Turn directory listing off where files are served",
+        "title": "Resolve the specific claim blockers",
         "actions": [
-          "Change the observed operation at server.ts:294: serveIndex('.well-known', { icons: true, view: 'details' })",
-          "Remediate established vulnerabilities and poor practice. For Review items, resolve the named evidence before deciding whether or how behavior needs to change.",
-          "Remove Indexes from the directory that is served.",
-          "Store uploads outside any listed directory."
+          "Investigate the operation at server.ts:294: serveIndex('.well-known', { icons: true, view: 'details' }). Its current Review status does not establish a code defect.",
+          "Resolve configuration_listing_content_unresolved at server.ts:294: The listed names alone establish no sensitive artifact. Unverified runtime contents remain in Review.",
+          "Reconcile the semantic assessment with this exact source claim: The listed names alone establish no sensitive artifact. Unverified runtime contents remain in Review."
         ],
-        "example_status": ""
+        "example_status": "no patch proposed while the claim is inconclusive"
       },
-      "assessment_state": "completed"
+      "assessment_state": "completed",
+      "blocking_evidence": [
+        {
+          "kind": "configuration_listing_content_unresolved",
+          "detail": "The listed names alone establish no sensitive artifact. Unverified runtime contents remain in Review.",
+          "source": "policy",
+          "at": {
+            "file": "server.ts",
+            "start_line": 294,
+            "end_line": 294,
+            "start_byte": 13886,
+            "end_byte": 13945
+          }
+        }
+      ]
     },
     {
       "type_ids": [
@@ -294315,13 +294323,14 @@
             "digest": "48232c72f34de7e0754859b7aba48d2e46ea3f22dfdef0e21aa0fbfaa373b1b4"
           }
         ],
-        "digest": "b4ed197c90999ba0bc886e3e019f8affd5e7cfac63f678f301454aa7e5f9b8cb",
+        "digest": "920d81579eaa98baeb613c03d77beb4795a479f97dfad57075ae9dc96d3c1264",
         "required": [
           "control_flow",
           "diagnostic_operation",
           "dispatch_binding",
           "entry",
-          "entry_registration"
+          "entry_registration",
+          "rendered_document_content"
         ],
         "limits": [
           "bounded existing adapters only; no additional discovery or safety guarantees",
@@ -294331,7 +294340,7 @@
       },
       "exposure": {
         "operation": "swagger-ui-express.setup",
-        "subject": "configuration",
+        "subject": "rendered_document",
         "entry_served": "yes"
       },
       "api_model": {
@@ -294346,12 +294355,14 @@
           "diagnostic_operation",
           "entry",
           "control_flow",
+          "rendered_document_content",
           "entry_registration",
           "dispatch_binding"
         ],
         "evidence": {
           "control_flow": [
             {
+              "model_text": "Verified Swagger UI documentation route registration.",
               "kind": "operation",
               "text": "app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument))",
               "span": {
@@ -294366,6 +294377,7 @@
           ],
           "diagnostic_operation": [
             {
+              "model_text": "Verified Swagger UI setup with a document operand.",
               "kind": "diagnostic_operation",
               "text": "swaggerUi.setup(swaggerDocument)",
               "span": {
@@ -294380,6 +294392,7 @@
           ],
           "dispatch_binding": [
             {
+              "model_text": "Express documentation route /api-docs.",
               "kind": "entry_registration",
               "text": "app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument))",
               "span": {
@@ -294394,6 +294407,7 @@
           ],
           "entry": [
             {
+              "model_text": "Express documentation route /api-docs.",
               "kind": "entry_registration",
               "text": "app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument))",
               "span": {
@@ -294420,8 +294434,62 @@
               "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
             }
           ],
+          "rendered_document_content": [
+            {
+              "kind": "rendered_document_content",
+              "text": "fs.readFileSync('./swagger.yml', 'utf8')",
+              "span": {
+                "file": "server.ts",
+                "start_line": 140,
+                "end_line": 140,
+                "start_byte": 7040,
+                "end_byte": 7080
+              },
+              "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            },
+            {
+              "model_text": "OpenAPI declaration from the resolved file with info and paths; Inspected 92 document fields; scalar values are withheld. A field or schema name does not establish a credential. Use any separately recorded sensitive witness to judge disclosure.",
+              "kind": "rendered_document_content",
+              "text": "",
+              "span": {
+                "file": "swagger.yml",
+                "start_line": 1,
+                "end_line": 53,
+                "start_byte": 0,
+                "end_byte": 2303
+              },
+              "sha256": "9f62e2bc687604ffebb64d93530c304aef7b1d83f324d774e739b2d5c1709309"
+            },
+            {
+              "model_text": "Verified document operand binding swaggerDocument.",
+              "kind": "rendered_document_content",
+              "text": "swaggerDocument",
+              "span": {
+                "file": "server.ts",
+                "start_line": 307,
+                "end_line": 307,
+                "start_byte": 14785,
+                "end_byte": 14800
+              },
+              "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            },
+            {
+              "model_text": "The verified renderer serves this document in the generated client initializer from the same route.",
+              "kind": "rendered_document_content",
+              "text": "swaggerUi.serve",
+              "span": {
+                "file": "server.ts",
+                "start_line": 307,
+                "end_line": 307,
+                "start_byte": 14752,
+                "end_byte": 14767
+              },
+              "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            }
+          ],
           "sink_binding": [
             {
+              "model_text": "Verified Swagger UI documentation route registration.",
               "kind": "sink_binding",
               "text": "app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument))",
               "span": {
@@ -294439,11 +294507,12 @@
         "coverage": [],
         "scope": "Verified diagnostic operation, its entry and its dominating conditions; no request source."
       },
-      "id": "candidate:v1:b518edd6e653ec5e50bc5871bfa0ed5c42ceab86428ffd089643e2a68f6e7e31",
+      "id": "candidate:v1:bcd5ce210fe52c4f3e86c2176d82412df5cb3263dae8c91d603922658283702f",
       "entry_id": "entry:v1:1d4d8e71a2b9fb1c412e32f4d46cb939a546b6a72cbc72b6e18083c05d7ebc88",
       "invocation_context_id": "invocation:v1:e3f335c0d9e536e97635c9bf7c5be25459a38d36d6dbc945766119f01880fb91",
       "kind": "info_exposure_candidate",
       "sink": {
+        "model_text": "Verified Swagger UI documentation route registration.",
         "kind": "info_exposure_candidate",
         "text": "app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument))",
         "span": {
@@ -294459,61 +294528,61 @@
       "context": null,
       "gaps": null,
       "assessment": {
-        "request_digest": "8bc12e086395ae62b84197d0dcafd5ea43b3531855ec9b5eae0ff93eb3321651",
+        "request_digest": "eebc2f05d80ebb848288849934592f963e64bf4b9a4fce7c9411375afc0f857a",
         "answer_details": {
           "exposure_output": {
-            "choice": "internal_state",
-            "confidence": 0.8603220007875457,
+            "choice": "benign",
+            "confidence": 0.8208808645781135,
             "probabilities": [
               {
                 "value": "benign",
-                "probability": 0.07777621782302811
+                "probability": 0.8208808645781135
               },
               {
                 "value": "internal_state",
-                "probability": 0.8603220007875457
+                "probability": 0.013524298052085677
               },
               {
                 "value": "unknown",
-                "probability": 0.06190178138942626
+                "probability": 0.16559483736980093
               }
             ]
           },
           "exposure_reach": {
             "choice": "reachable",
-            "confidence": 0.97486988228195,
+            "confidence": 0.9837665133638887,
             "probabilities": [
               {
                 "value": "reachable",
-                "probability": 0.97486988228195
+                "probability": 0.9837665133638887
               },
               {
                 "value": "restricted",
-                "probability": 0.008881987966802429
+                "probability": 0.006675689378884157
               },
               {
                 "value": "unknown",
-                "probability": 0.016248129751247783
+                "probability": 0.009557797257227205
               }
             ]
           }
         },
-        "finding_status": "confirmed_vulnerability",
+        "finding_status": "not_applicable",
         "answers": {
-          "exposure_output": "internal_state",
+          "exposure_output": "benign",
           "exposure_reach": "reachable"
         },
         "usage": {
-          "input_tokens": 1814,
+          "input_tokens": 2071,
           "output_tokens": 0,
-          "total_tokens": 1814
+          "total_tokens": 2071
         },
         "status": "completed",
         "provider": "gemini",
         "model": "gemini-decision-1",
-        "question_version": "exposure-components-v1",
-        "protection": "insufficient",
-        "reason": "A diagnostic operation that discloses internal state is reachable from the recorded entry."
+        "question_version": "exposure-rendered-document-v1",
+        "protection": "not_applicable",
+        "reason": "The resolved documentation artifact is assessed as benign for internal-state disclosure."
       }
     },
     {
@@ -294795,10 +294864,12 @@
             "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
           }
         ],
-        "digest": "957aa9e4c026afd55fabfe015c333f8a8d97f45b889062de749c3d541f394280",
+        "digest": "2453673ea273e7fdc97b18f872bf86024bd2703309326723ee133633c396d946",
         "required": [
           "dispatch_binding",
           "entry_registration",
+          "listed_artifact_inventory",
+          "listed_sensitive_artifact",
           "scope",
           "setting"
         ],
@@ -294913,6 +294984,32 @@
             "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
           },
           {
+            "model_text": "The scanner inspected a bounded inventory of 7 visible entries and derived 1 structural artifact facts. Runtime additions are unknown.",
+            "kind": "listed_artifact_inventory",
+            "text": "'infrastructure'",
+            "span": {
+              "file": "server.ts",
+              "start_line": 269,
+              "end_line": 269,
+              "start_byte": 12195,
+              "end_byte": 12211
+            },
+            "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+          },
+          {
+            "model_text": "infrastructure/docker-compose.yml: deployment manifest with service wiring, environment, networks or volumes. Values omitted; assess whether this operational metadata is intended for this audience.",
+            "kind": "listed_sensitive_artifact",
+            "text": "",
+            "span": {
+              "file": "infrastructure/docker-compose.yml",
+              "start_line": 1,
+              "end_line": 86,
+              "start_byte": 0,
+              "end_byte": 1940
+            },
+            "sha256": "0d766ec7e7bdc2e2527208cbc41143d1c78e1d3178ab28e92b5fe15cfb8108b8"
+          },
+          {
             "model_text": "authentication: none",
             "kind": "mount_access",
             "text": "app.use('/infrastructure', serveIndexMiddleware, serveIndex('infrastructure', { icons: true, view: 'details', filter: (filename) => filename !== 'README.md' }))",
@@ -294957,6 +295054,8 @@
         "required": [
           "setting",
           "scope",
+          "listed_artifact_inventory",
+          "listed_sensitive_artifact",
           "entry_registration",
           "dispatch_binding"
         ],
@@ -294987,6 +295086,36 @@
                 "end_byte": 12295
               },
               "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            }
+          ],
+          "listed_artifact_inventory": [
+            {
+              "model_text": "The scanner inspected a bounded inventory of 7 visible entries and derived 1 structural artifact facts. Runtime additions are unknown.",
+              "kind": "listed_artifact_inventory",
+              "text": "'infrastructure'",
+              "span": {
+                "file": "server.ts",
+                "start_line": 269,
+                "end_line": 269,
+                "start_byte": 12195,
+                "end_byte": 12211
+              },
+              "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            }
+          ],
+          "listed_sensitive_artifact": [
+            {
+              "model_text": "infrastructure/docker-compose.yml: deployment manifest with service wiring, environment, networks or volumes. Values omitted; assess whether this operational metadata is intended for this audience.",
+              "kind": "listed_sensitive_artifact",
+              "text": "",
+              "span": {
+                "file": "infrastructure/docker-compose.yml",
+                "start_line": 1,
+                "end_line": 86,
+                "start_byte": 0,
+                "end_byte": 1940
+              },
+              "sha256": "0d766ec7e7bdc2e2527208cbc41143d1c78e1d3178ab28e92b5fe15cfb8108b8"
             }
           ],
           "scope": [
@@ -295042,63 +295171,63 @@
       "context": null,
       "gaps": [],
       "assessment": {
-        "request_digest": "074aa3174919b2f059676ffbecb92601085f2bef27ef2b9c466c2d2b83fc7f9c",
+        "request_digest": "ba25f879f9038be1876c27d8de7bd18d654cf087deebac3452ab6c324a52caa4",
         "answer_details": {
           "mitigation": {
             "choice": "none",
-            "confidence": 0.8611281816534003,
+            "confidence": 0.8322111224372314,
             "probabilities": [
               {
                 "value": "adequate",
-                "probability": 0.021512942217033877
+                "probability": 0.034037710760756644
               },
               {
                 "value": "inadequate",
-                "probability": 0.04130372506763978
+                "probability": 0.057591810638207945
               },
               {
                 "value": "none",
-                "probability": 0.8611281816534003
+                "probability": 0.8322111224372314
               },
               {
                 "value": "unknown",
-                "probability": 0.07605515106192585
+                "probability": 0.07615935616380398
               }
             ]
           },
           "setting_effect": {
             "choice": "in_effect",
-            "confidence": 0.9588326791295885,
+            "confidence": 0.9613981543514873,
             "probabilities": [
               {
                 "value": "in_effect",
-                "probability": 0.9588326791295885
+                "probability": 0.9613981543514873
               },
               {
                 "value": "not_in_effect",
-                "probability": 0.017691001601497638
+                "probability": 0.009472960154378174
               },
               {
                 "value": "unknown",
-                "probability": 0.023476319268913956
+                "probability": 0.029128885494134622
               }
             ]
           },
           "weakness": {
             "choice": "weakens",
-            "confidence": 0.7727059276842183,
+            "confidence": 0.8218183499981725,
             "probabilities": [
               {
                 "value": "benign",
-                "probability": 0.0740476316948484
+                "probability": 0.07204125958122382
               },
               {
                 "value": "unknown",
-                "probability": 0.15324644062093323
+                "probability": 0.10614039042060357
               },
               {
                 "value": "weakens",
-                "probability": 0.7727059276842183
+                "probability": 0.8218183499981725
               }
             ]
           }
@@ -295110,14 +295239,14 @@
           "weakness": "weakens"
         },
         "usage": {
-          "input_tokens": 3144,
+          "input_tokens": 3539,
           "output_tokens": 0,
-          "total_tokens": 3144
+          "total_tokens": 3539
         },
         "status": "completed",
         "provider": "gemini",
         "model": "gemini-decision-1",
-        "question_version": "configuration-components-v7",
+        "question_version": "configuration-listing-disclosure-v1",
         "protection": "vulnerable"
       }
     },
@@ -295155,10 +295284,12 @@
             "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
           }
         ],
-        "digest": "957aa9e4c026afd55fabfe015c333f8a8d97f45b889062de749c3d541f394280",
+        "digest": "2453673ea273e7fdc97b18f872bf86024bd2703309326723ee133633c396d946",
         "required": [
           "dispatch_binding",
           "entry_registration",
+          "listed_artifact_inventory",
+          "listed_sensitive_artifact",
           "scope",
           "setting"
         ],
@@ -295325,6 +295456,45 @@
             "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
           },
           {
+            "model_text": "The scanner inspected a bounded inventory of 14 visible entries and derived 2 structural artifact facts. Runtime additions are unknown.",
+            "kind": "listed_artifact_inventory",
+            "text": "'ftp'",
+            "span": {
+              "file": "server.ts",
+              "start_line": 290,
+              "end_line": 290,
+              "start_byte": 13520,
+              "end_byte": 13525
+            },
+            "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+          },
+          {
+            "model_text": "ftp/incident-support.kdbx: binary password vault signature; the listing reveals the vault's identity.",
+            "kind": "listed_sensitive_artifact",
+            "text": "",
+            "span": {
+              "file": "ftp/incident-support.kdbx",
+              "start_line": 1,
+              "end_line": 15,
+              "start_byte": 0,
+              "end_byte": 3246
+            },
+            "sha256": "612ce2abbdb9ad42c81652942f190b08e9f1499f7811106dc26ae5179000d684"
+          },
+          {
+            "model_text": "ftp/package.json.bak: backup copy of a structured application dependency manifest.",
+            "kind": "listed_sensitive_artifact",
+            "text": "",
+            "span": {
+              "file": "ftp/package.json.bak",
+              "start_line": 1,
+              "end_line": 178,
+              "start_byte": 0,
+              "end_byte": 4263
+            },
+            "sha256": "ae1ffea8dfb1fec2dbd22930fa1c708e9b13665657ea8ba8a5048772e1fef41e"
+          },
+          {
             "model_text": "authentication: none",
             "kind": "mount_access",
             "text": "app.use('/ftp', serveIndexMiddleware, serveIndex('ftp', { icons: true }))",
@@ -295369,6 +295539,8 @@
         "required": [
           "setting",
           "scope",
+          "listed_artifact_inventory",
+          "listed_sensitive_artifact",
           "entry_registration",
           "dispatch_binding"
         ],
@@ -295399,6 +295571,49 @@
                 "end_byte": 13544
               },
               "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            }
+          ],
+          "listed_artifact_inventory": [
+            {
+              "model_text": "The scanner inspected a bounded inventory of 14 visible entries and derived 2 structural artifact facts. Runtime additions are unknown.",
+              "kind": "listed_artifact_inventory",
+              "text": "'ftp'",
+              "span": {
+                "file": "server.ts",
+                "start_line": 290,
+                "end_line": 290,
+                "start_byte": 13520,
+                "end_byte": 13525
+              },
+              "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            }
+          ],
+          "listed_sensitive_artifact": [
+            {
+              "model_text": "ftp/incident-support.kdbx: binary password vault signature; the listing reveals the vault's identity.",
+              "kind": "listed_sensitive_artifact",
+              "text": "",
+              "span": {
+                "file": "ftp/incident-support.kdbx",
+                "start_line": 1,
+                "end_line": 15,
+                "start_byte": 0,
+                "end_byte": 3246
+              },
+              "sha256": "612ce2abbdb9ad42c81652942f190b08e9f1499f7811106dc26ae5179000d684"
+            },
+            {
+              "model_text": "ftp/package.json.bak: backup copy of a structured application dependency manifest.",
+              "kind": "listed_sensitive_artifact",
+              "text": "",
+              "span": {
+                "file": "ftp/package.json.bak",
+                "start_line": 1,
+                "end_line": 178,
+                "start_byte": 0,
+                "end_byte": 4263
+              },
+              "sha256": "ae1ffea8dfb1fec2dbd22930fa1c708e9b13665657ea8ba8a5048772e1fef41e"
             }
           ],
           "scope": [
@@ -295454,63 +295669,63 @@
       "context": null,
       "gaps": [],
       "assessment": {
-        "request_digest": "f3bad92363d68a47a1a14bed46e35851fefd0d816f31acfd99e378d8af16dca8",
+        "request_digest": "5aab89db4eae3568e8d794151eca83d807521b865f2625e3f5f325c367644d0d",
         "answer_details": {
           "mitigation": {
             "choice": "none",
-            "confidence": 0.809249289461322,
+            "confidence": 0.8885292928988304,
             "probabilities": [
               {
                 "value": "adequate",
-                "probability": 0.017975004102635195
+                "probability": 0.016177302475830685
               },
               {
                 "value": "inadequate",
-                "probability": 0.05999128219286277
+                "probability": 0.03674540672605143
               },
               {
                 "value": "none",
-                "probability": 0.809249289461322
+                "probability": 0.8885292928988304
               },
               {
                 "value": "unknown",
-                "probability": 0.11278442424318003
+                "probability": 0.05854799789928747
               }
             ]
           },
           "setting_effect": {
             "choice": "in_effect",
-            "confidence": 0.9731447638410883,
+            "confidence": 0.9846230938611243,
             "probabilities": [
               {
                 "value": "in_effect",
-                "probability": 0.9731447638410883
+                "probability": 0.9846230938611243
               },
               {
                 "value": "not_in_effect",
-                "probability": 0.006837669832900515
+                "probability": 0.00664559746898967
               },
               {
                 "value": "unknown",
-                "probability": 0.020017566326011295
+                "probability": 0.008731308669886173
               }
             ]
           },
           "weakness": {
             "choice": "weakens",
-            "confidence": 0.8918943185320293,
+            "confidence": 0.8749675877030813,
             "probabilities": [
               {
                 "value": "benign",
-                "probability": 0.042554319745181236
+                "probability": 0.04198858824092297
               },
               {
                 "value": "unknown",
-                "probability": 0.06555136172278953
+                "probability": 0.08304382405599575
               },
               {
                 "value": "weakens",
-                "probability": 0.8918943185320293
+                "probability": 0.8749675877030813
               }
             ]
           }
@@ -295522,14 +295737,14 @@
           "weakness": "weakens"
         },
         "usage": {
-          "input_tokens": 3149,
+          "input_tokens": 3640,
           "output_tokens": 0,
-          "total_tokens": 3149
+          "total_tokens": 3640
         },
         "status": "completed",
         "provider": "gemini",
         "model": "gemini-decision-1",
-        "question_version": "configuration-components-v7",
+        "question_version": "configuration-listing-disclosure-v1",
         "protection": "vulnerable"
       }
     },
@@ -295567,10 +295782,12 @@
             "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
           }
         ],
-        "digest": "957aa9e4c026afd55fabfe015c333f8a8d97f45b889062de749c3d541f394280",
+        "digest": "d060b80d7783edb480638cd1c57817a2f4d7fb280e3c91fe5b38b466def9f077",
         "required": [
           "dispatch_binding",
           "entry_registration",
+          "listed_artifact_inventory",
+          "listed_publication_artifact",
           "scope",
           "setting"
         ],
@@ -295646,6 +295863,71 @@
             "sha256": "a119b02f98e67eb85c1e90690e29871704791bf88aca09701dca54effbc7a5b2"
           },
           {
+            "model_text": "The scanner inspected a bounded inventory of 17 visible entries and derived 4 structural artifact facts. Runtime additions are unknown.",
+            "kind": "listed_artifact_inventory",
+            "text": "'.well-known'",
+            "span": {
+              "file": "server.ts",
+              "start_line": 294,
+              "end_line": 294,
+              "start_byte": 13897,
+              "end_byte": 13910
+            },
+            "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+          },
+          {
+            "model_text": ".well-known/csaf/2017/juice-shop-sa-20200513-express-jwt.json: structured security advisory with declared publisher and tracking metadata; check distribution context.",
+            "kind": "listed_publication_artifact",
+            "text": "",
+            "span": {
+              "file": ".well-known/csaf/2017/juice-shop-sa-20200513-express-jwt.json",
+              "start_line": 1,
+              "end_line": 122,
+              "start_byte": 0,
+              "end_byte": 3543
+            },
+            "sha256": "ad5e4ef1766c0e9aca5108ca4d091edb0e24e2d4120f7a1d1135421bf5c5c3f5"
+          },
+          {
+            "model_text": ".well-known/csaf/2021/juice-shop-sa-20211014-proto.json: structured security advisory with declared publisher and tracking metadata; check distribution context.",
+            "kind": "listed_publication_artifact",
+            "text": "",
+            "span": {
+              "file": ".well-known/csaf/2021/juice-shop-sa-20211014-proto.json",
+              "start_line": 1,
+              "end_line": 86,
+              "start_byte": 0,
+              "end_byte": 2394
+            },
+            "sha256": "600a4a1f07d988a976ae96865c43a86ecc4600ddcb115f26c7dd0397f026aff0"
+          },
+          {
+            "model_text": ".well-known/csaf/2024/juice-shop-sa-disclaimer.json: structured security advisory with declared publisher and tracking metadata; check distribution context.",
+            "kind": "listed_publication_artifact",
+            "text": "",
+            "span": {
+              "file": ".well-known/csaf/2024/juice-shop-sa-disclaimer.json",
+              "start_line": 1,
+              "end_line": 142,
+              "start_byte": 0,
+              "end_byte": 4108
+            },
+            "sha256": "44f4239630205e63ce09f4d0a09063919332f9f30e41931f05cc55b4fa69d589"
+          },
+          {
+            "model_text": ".well-known/csaf/provider-metadata.json: security advisory publication metadata with a canonical URL and declared distributions.",
+            "kind": "listed_publication_artifact",
+            "text": "",
+            "span": {
+              "file": ".well-known/csaf/provider-metadata.json",
+              "start_line": 1,
+              "end_line": 34,
+              "start_byte": 0,
+              "end_byte": 1023
+            },
+            "sha256": "dbe9d30d8e3d3cfe8231fe593241651561c3bcc9af5471b9ab67c2a9ceaa2cc9"
+          },
+          {
             "model_text": "authentication: none",
             "kind": "mount_access",
             "text": "app.use('/.well-known', serveIndexMiddleware, serveIndex('.well-known', { icons: true, view: 'details' }))",
@@ -295690,6 +295972,8 @@
         "required": [
           "setting",
           "scope",
+          "listed_artifact_inventory",
+          "listed_publication_artifact",
           "entry_registration",
           "dispatch_binding"
         ],
@@ -295720,6 +296004,75 @@
                 "end_byte": 13946
               },
               "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            }
+          ],
+          "listed_artifact_inventory": [
+            {
+              "model_text": "The scanner inspected a bounded inventory of 17 visible entries and derived 4 structural artifact facts. Runtime additions are unknown.",
+              "kind": "listed_artifact_inventory",
+              "text": "'.well-known'",
+              "span": {
+                "file": "server.ts",
+                "start_line": 294,
+                "end_line": 294,
+                "start_byte": 13897,
+                "end_byte": 13910
+              },
+              "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            }
+          ],
+          "listed_publication_artifact": [
+            {
+              "model_text": ".well-known/csaf/2017/juice-shop-sa-20200513-express-jwt.json: structured security advisory with declared publisher and tracking metadata; check distribution context.",
+              "kind": "listed_publication_artifact",
+              "text": "",
+              "span": {
+                "file": ".well-known/csaf/2017/juice-shop-sa-20200513-express-jwt.json",
+                "start_line": 1,
+                "end_line": 122,
+                "start_byte": 0,
+                "end_byte": 3543
+              },
+              "sha256": "ad5e4ef1766c0e9aca5108ca4d091edb0e24e2d4120f7a1d1135421bf5c5c3f5"
+            },
+            {
+              "model_text": ".well-known/csaf/2021/juice-shop-sa-20211014-proto.json: structured security advisory with declared publisher and tracking metadata; check distribution context.",
+              "kind": "listed_publication_artifact",
+              "text": "",
+              "span": {
+                "file": ".well-known/csaf/2021/juice-shop-sa-20211014-proto.json",
+                "start_line": 1,
+                "end_line": 86,
+                "start_byte": 0,
+                "end_byte": 2394
+              },
+              "sha256": "600a4a1f07d988a976ae96865c43a86ecc4600ddcb115f26c7dd0397f026aff0"
+            },
+            {
+              "model_text": ".well-known/csaf/2024/juice-shop-sa-disclaimer.json: structured security advisory with declared publisher and tracking metadata; check distribution context.",
+              "kind": "listed_publication_artifact",
+              "text": "",
+              "span": {
+                "file": ".well-known/csaf/2024/juice-shop-sa-disclaimer.json",
+                "start_line": 1,
+                "end_line": 142,
+                "start_byte": 0,
+                "end_byte": 4108
+              },
+              "sha256": "44f4239630205e63ce09f4d0a09063919332f9f30e41931f05cc55b4fa69d589"
+            },
+            {
+              "model_text": ".well-known/csaf/provider-metadata.json: security advisory publication metadata with a canonical URL and declared distributions.",
+              "kind": "listed_publication_artifact",
+              "text": "",
+              "span": {
+                "file": ".well-known/csaf/provider-metadata.json",
+                "start_line": 1,
+                "end_line": 34,
+                "start_byte": 0,
+                "end_byte": 1023
+              },
+              "sha256": "dbe9d30d8e3d3cfe8231fe593241651561c3bcc9af5471b9ab67c2a9ceaa2cc9"
             }
           ],
           "scope": [
@@ -295775,83 +296128,97 @@
       "context": null,
       "gaps": [],
       "assessment": {
-        "request_digest": "0e6f93cfcc56a14fa0034ee587f52e55d316e576996abf715e44c4fcc2dbc0ce",
+        "request_digest": "698acc54f37a5c6a7f6b58ce60f68fa9e6861ef46fbdbf27e4cc3d0580284315",
         "answer_details": {
           "mitigation": {
             "choice": "none",
-            "confidence": 0.6109162641358014,
+            "confidence": 0.8905001789406365,
             "probabilities": [
               {
                 "value": "adequate",
-                "probability": 0.02622439619538872
+                "probability": 0.018434144429199592
               },
               {
                 "value": "inadequate",
-                "probability": 0.17273146477578386
+                "probability": 0.021752363699805762
               },
               {
                 "value": "none",
-                "probability": 0.6109162641358014
+                "probability": 0.8905001789406365
               },
               {
                 "value": "unknown",
-                "probability": 0.19012787489302607
+                "probability": 0.06931331293035804
               }
             ]
           },
           "setting_effect": {
             "choice": "in_effect",
-            "confidence": 0.9519416035059418,
+            "confidence": 0.9722129868398225,
             "probabilities": [
               {
                 "value": "in_effect",
-                "probability": 0.9519416035059418
+                "probability": 0.9722129868398225
               },
               {
                 "value": "not_in_effect",
-                "probability": 0.01228992595187514
+                "probability": 0.009381431632437457
               },
               {
                 "value": "unknown",
-                "probability": 0.035768470542183135
+                "probability": 0.01840558152774009
               }
             ]
           },
           "weakness": {
-            "choice": "weakens",
-            "confidence": 0.5299780688537489,
+            "choice": "benign",
+            "confidence": 0.7330437418057144,
             "probabilities": [
               {
                 "value": "benign",
-                "probability": 0.17457231101334467
+                "probability": 0.7330437418057144
               },
               {
                 "value": "unknown",
-                "probability": 0.2954496201329065
+                "probability": 0.15104752925463844
               },
               {
                 "value": "weakens",
-                "probability": 0.5299780688537489
+                "probability": 0.11590872893964717
               }
             ]
           }
         },
-        "finding_status": "confirmed_vulnerability",
+        "finding_status": "needs_evidence",
+        "blocking_gaps": [
+          {
+            "kind": "configuration_listing_content_unresolved",
+            "detail": "The listed names alone establish no sensitive artifact. Unverified runtime contents remain in Review.",
+            "at": {
+              "file": "server.ts",
+              "start_line": 294,
+              "end_line": 294,
+              "start_byte": 13886,
+              "end_byte": 13945
+            }
+          }
+        ],
         "answers": {
           "mitigation": "none",
           "setting_effect": "in_effect",
-          "weakness": "weakens"
+          "weakness": "benign"
         },
         "usage": {
-          "input_tokens": 2547,
+          "input_tokens": 3560,
           "output_tokens": 0,
-          "total_tokens": 2547
+          "total_tokens": 3560
         },
         "status": "completed",
         "provider": "gemini",
         "model": "gemini-decision-1",
-        "question_version": "configuration-components-v7",
-        "protection": "vulnerable"
+        "question_version": "configuration-listing-disclosure-v1",
+        "protection": "uncertain",
+        "reason": "The listed names alone establish no sensitive artifact. Unverified runtime contents remain in Review."
       }
     },
     {
@@ -295888,10 +296255,12 @@
             "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
           }
         ],
-        "digest": "957aa9e4c026afd55fabfe015c333f8a8d97f45b889062de749c3d541f394280",
+        "digest": "2453673ea273e7fdc97b18f872bf86024bd2703309326723ee133633c396d946",
         "required": [
           "dispatch_binding",
           "entry_registration",
+          "listed_artifact_inventory",
+          "listed_sensitive_artifact",
           "scope",
           "setting"
         ],
@@ -295993,6 +296362,32 @@
             "sha256": "b47736841886e865dbe07f6db3596b5e1e64435051c3362a18a21bac2412c712"
           },
           {
+            "model_text": "The scanner inspected a bounded inventory of 2 visible entries and derived 1 structural artifact facts. Runtime additions are unknown.",
+            "kind": "listed_artifact_inventory",
+            "text": "'encryptionkeys'",
+            "span": {
+              "file": "server.ts",
+              "start_line": 298,
+              "end_line": 298,
+              "start_byte": 14110,
+              "end_byte": 14126
+            },
+            "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+          },
+          {
+            "model_text": "encryptionkeys/premium.key: key-file metadata paired with a long, nontrivial token value; contents omitted. Its publication policy requires judgment.",
+            "kind": "listed_sensitive_artifact",
+            "text": "",
+            "span": {
+              "file": "encryptionkeys/premium.key",
+              "start_line": 1,
+              "end_line": 2,
+              "start_byte": 0,
+              "end_byte": 50
+            },
+            "sha256": "a94bf23755d1dc10bc6219a8bb3018d80876c1822fe2fafaf0e711853b87de90"
+          },
+          {
             "model_text": "authentication: none",
             "kind": "mount_access",
             "text": "app.use('/encryptionkeys', serveIndexMiddleware, serveIndex('encryptionkeys', { icons: true, view: 'details' }))",
@@ -296037,6 +296432,8 @@
         "required": [
           "setting",
           "scope",
+          "listed_artifact_inventory",
+          "listed_sensitive_artifact",
           "entry_registration",
           "dispatch_binding"
         ],
@@ -296067,6 +296464,36 @@
                 "end_byte": 14162
               },
               "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            }
+          ],
+          "listed_artifact_inventory": [
+            {
+              "model_text": "The scanner inspected a bounded inventory of 2 visible entries and derived 1 structural artifact facts. Runtime additions are unknown.",
+              "kind": "listed_artifact_inventory",
+              "text": "'encryptionkeys'",
+              "span": {
+                "file": "server.ts",
+                "start_line": 298,
+                "end_line": 298,
+                "start_byte": 14110,
+                "end_byte": 14126
+              },
+              "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            }
+          ],
+          "listed_sensitive_artifact": [
+            {
+              "model_text": "encryptionkeys/premium.key: key-file metadata paired with a long, nontrivial token value; contents omitted. Its publication policy requires judgment.",
+              "kind": "listed_sensitive_artifact",
+              "text": "",
+              "span": {
+                "file": "encryptionkeys/premium.key",
+                "start_line": 1,
+                "end_line": 2,
+                "start_byte": 0,
+                "end_byte": 50
+              },
+              "sha256": "a94bf23755d1dc10bc6219a8bb3018d80876c1822fe2fafaf0e711853b87de90"
             }
           ],
           "scope": [
@@ -296122,63 +296549,63 @@
       "context": null,
       "gaps": [],
       "assessment": {
-        "request_digest": "ddce1ee74ee5eb8c957564c7547a195405487f2269345a2993d884f2695c1ae8",
+        "request_digest": "a9afe7f6c6da7e9003864ae41778414774954734fa676e048e351488be08a088",
         "answer_details": {
           "mitigation": {
             "choice": "none",
-            "confidence": 0.791554487374252,
+            "confidence": 0.8706074724588384,
             "probabilities": [
               {
                 "value": "adequate",
-                "probability": 0.01054432373229169
+                "probability": 0.01661240303136707
               },
               {
                 "value": "inadequate",
-                "probability": 0.04172836461312531
+                "probability": 0.025911669457384327
               },
               {
                 "value": "none",
-                "probability": 0.791554487374252
+                "probability": 0.8706074724588384
               },
               {
                 "value": "unknown",
-                "probability": 0.15617282428033094
+                "probability": 0.08686845505241018
               }
             ]
           },
           "setting_effect": {
             "choice": "in_effect",
-            "confidence": 0.9611319524140076,
+            "confidence": 0.9841134221271479,
             "probabilities": [
               {
                 "value": "in_effect",
-                "probability": 0.9611319524140076
+                "probability": 0.9841134221271479
               },
               {
                 "value": "not_in_effect",
-                "probability": 0.010557186122470861
+                "probability": 0.005052584701239313
               },
               {
                 "value": "unknown",
-                "probability": 0.02831086146352142
+                "probability": 0.010833993171612958
               }
             ]
           },
           "weakness": {
             "choice": "weakens",
-            "confidence": 0.8500887731234434,
+            "confidence": 0.8367482762914658,
             "probabilities": [
               {
                 "value": "benign",
-                "probability": 0.035092642508044454
+                "probability": 0.03399460356605518
               },
               {
                 "value": "unknown",
-                "probability": 0.11481858436851206
+                "probability": 0.12925712014247898
               },
               {
                 "value": "weakens",
-                "probability": 0.8500887731234434
+                "probability": 0.8367482762914658
               }
             ]
           }
@@ -296190,14 +296617,14 @@
           "weakness": "weakens"
         },
         "usage": {
-          "input_tokens": 2679,
+          "input_tokens": 3061,
           "output_tokens": 0,
-          "total_tokens": 2679
+          "total_tokens": 3061
         },
         "status": "completed",
         "provider": "gemini",
         "model": "gemini-decision-1",
-        "question_version": "configuration-components-v7",
+        "question_version": "configuration-listing-disclosure-v1",
         "protection": "vulnerable"
       }
     },
@@ -296235,10 +296662,12 @@
             "digest": "becd9513f649e21e62eafb5767cb1032f99951b276ac9d7203d659f8ec67a2bb"
           }
         ],
-        "digest": "957aa9e4c026afd55fabfe015c333f8a8d97f45b889062de749c3d541f394280",
+        "digest": "2453673ea273e7fdc97b18f872bf86024bd2703309326723ee133633c396d946",
         "required": [
           "dispatch_binding",
           "entry_registration",
+          "listed_artifact_inventory",
+          "listed_sensitive_artifact",
           "scope",
           "setting"
         ],
@@ -296340,6 +296769,32 @@
             "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
           },
           {
+            "model_text": "The source inventory is absent or unreadable. Runtime contents are unknown unless a verified writer supplies them.",
+            "kind": "listed_artifact_inventory",
+            "text": "'logs'",
+            "span": {
+              "file": "server.ts",
+              "start_line": 302,
+              "end_line": 302,
+              "start_byte": 14372,
+              "end_byte": 14378
+            },
+            "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+          },
+          {
+            "model_text": "Verified file-stream-rotator filename for the stream passed to Morgan HTTP access logging, inside the listed directory. This writer creates request log artifacts at runtime.",
+            "kind": "listed_sensitive_artifact",
+            "text": "path.resolve('logs/access.log.%DATE%')",
+            "span": {
+              "file": "server.ts",
+              "start_line": 359,
+              "end_line": 359,
+              "start_byte": 17361,
+              "end_byte": 17399
+            },
+            "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+          },
+          {
             "model_text": "authentication: none",
             "kind": "mount_access",
             "text": "app.use('/support/logs', serveIndexMiddleware, serveIndex('logs', { icons: true, view: 'details' }))",
@@ -296384,6 +296839,8 @@
         "required": [
           "setting",
           "scope",
+          "listed_artifact_inventory",
+          "listed_sensitive_artifact",
           "entry_registration",
           "dispatch_binding"
         ],
@@ -296412,6 +296869,36 @@
                 "end_line": 302,
                 "start_byte": 14314,
                 "end_byte": 14414
+              },
+              "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            }
+          ],
+          "listed_artifact_inventory": [
+            {
+              "model_text": "The source inventory is absent or unreadable. Runtime contents are unknown unless a verified writer supplies them.",
+              "kind": "listed_artifact_inventory",
+              "text": "'logs'",
+              "span": {
+                "file": "server.ts",
+                "start_line": 302,
+                "end_line": 302,
+                "start_byte": 14372,
+                "end_byte": 14378
+              },
+              "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            }
+          ],
+          "listed_sensitive_artifact": [
+            {
+              "model_text": "Verified file-stream-rotator filename for the stream passed to Morgan HTTP access logging, inside the listed directory. This writer creates request log artifacts at runtime.",
+              "kind": "listed_sensitive_artifact",
+              "text": "path.resolve('logs/access.log.%DATE%')",
+              "span": {
+                "file": "server.ts",
+                "start_line": 359,
+                "end_line": 359,
+                "start_byte": 17361,
+                "end_byte": 17399
               },
               "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
             }
@@ -296469,63 +296956,63 @@
       "context": null,
       "gaps": [],
       "assessment": {
-        "request_digest": "8dc9606b34c4e8a9564f12fab934fd8ef48bc6af1029f8ef76509399d3d3a2d6",
+        "request_digest": "44937d62f104098710740302795f1294c43c0aa4664ebf8d5940fc22e75be6c0",
         "answer_details": {
           "mitigation": {
             "choice": "none",
-            "confidence": 0.7209680943642303,
+            "confidence": 0.7565268452802234,
             "probabilities": [
               {
                 "value": "adequate",
-                "probability": 0.013485816625707109
+                "probability": 0.017275190372878793
               },
               {
                 "value": "inadequate",
-                "probability": 0.06812419983411111
+                "probability": 0.05829759905943158
               },
               {
                 "value": "none",
-                "probability": 0.7209680943642303
+                "probability": 0.7565268452802234
               },
               {
                 "value": "unknown",
-                "probability": 0.19742188917595155
+                "probability": 0.16790036528746627
               }
             ]
           },
           "setting_effect": {
             "choice": "in_effect",
-            "confidence": 0.9637868371788945,
+            "confidence": 0.9710501956688249,
             "probabilities": [
               {
                 "value": "in_effect",
-                "probability": 0.9637868371788945
+                "probability": 0.9710501956688249
               },
               {
                 "value": "not_in_effect",
-                "probability": 0.00977974160961828
+                "probability": 0.011894321037857473
               },
               {
                 "value": "unknown",
-                "probability": 0.026433421211487305
+                "probability": 0.017055483293317585
               }
             ]
           },
           "weakness": {
             "choice": "weakens",
-            "confidence": 0.6207207373799236,
+            "confidence": 0.8677907250806983,
             "probabilities": [
               {
                 "value": "benign",
-                "probability": 0.08635998711632578
+                "probability": 0.031193977425072603
               },
               {
                 "value": "unknown",
-                "probability": 0.29291927550375063
+                "probability": 0.10101529749422904
               },
               {
                 "value": "weakens",
-                "probability": 0.6207207373799236
+                "probability": 0.8677907250806983
               }
             ]
           }
@@ -296537,14 +297024,14 @@
           "weakness": "weakens"
         },
         "usage": {
-          "input_tokens": 2679,
+          "input_tokens": 3067,
           "output_tokens": 0,
-          "total_tokens": 2679
+          "total_tokens": 3067
         },
         "status": "completed",
         "provider": "gemini",
         "model": "gemini-decision-1",
-        "question_version": "configuration-components-v7",
+        "question_version": "configuration-listing-disclosure-v1",
         "protection": "vulnerable"
       }
     },
@@ -354968,6 +355455,186 @@
       "kind": "file",
       "text": "",
       "span": {
+        "file": ".well-known/csaf/2017/juice-shop-sa-20200513-express-jwt.json",
+        "start_line": 1,
+        "end_line": 122,
+        "start_byte": 0,
+        "end_byte": 3543
+      },
+      "sha256": "ad5e4ef1766c0e9aca5108ca4d091edb0e24e2d4120f7a1d1135421bf5c5c3f5"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": ".well-known/csaf/2017/juice-shop-sa-20200513-express-jwt.json.asc",
+        "start_line": 1,
+        "end_line": 8,
+        "start_byte": 0,
+        "end_byte": 228
+      },
+      "sha256": "3616d6f6364e4be10b3d1149e7fec76fa4d5b6c4f62483c3f4d988e58d857f4a"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": ".well-known/csaf/2017/juice-shop-sa-20200513-express-jwt.json.sha512",
+        "start_line": 1,
+        "end_line": 2,
+        "start_byte": 0,
+        "end_byte": 170
+      },
+      "sha256": "4d4dd757007fd38d9d875866cb29eb490681bc663ee9b61478f90263b5fd8c3d"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": ".well-known/csaf/2021/juice-shop-sa-20211014-proto.json",
+        "start_line": 1,
+        "end_line": 86,
+        "start_byte": 0,
+        "end_byte": 2394
+      },
+      "sha256": "600a4a1f07d988a976ae96865c43a86ecc4600ddcb115f26c7dd0397f026aff0"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": ".well-known/csaf/2021/juice-shop-sa-20211014-proto.json.asc",
+        "start_line": 1,
+        "end_line": 8,
+        "start_byte": 0,
+        "end_byte": 228
+      },
+      "sha256": "cb9125409473be35df365cede55397846aa2298c2c7b0d53c2e9efff021708ca"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": ".well-known/csaf/2021/juice-shop-sa-20211014-proto.json.sha512",
+        "start_line": 1,
+        "end_line": 2,
+        "start_byte": 0,
+        "end_byte": 164
+      },
+      "sha256": "bc279ea329bcda29467deded082b2304d50cd925263739ba8265b29a4a365f60"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": ".well-known/csaf/2024/juice-shop-sa-disclaimer.json",
+        "start_line": 1,
+        "end_line": 142,
+        "start_byte": 0,
+        "end_byte": 4108
+      },
+      "sha256": "44f4239630205e63ce09f4d0a09063919332f9f30e41931f05cc55b4fa69d589"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": ".well-known/csaf/2024/juice-shop-sa-disclaimer.json.asc",
+        "start_line": 1,
+        "end_line": 8,
+        "start_byte": 0,
+        "end_byte": 228
+      },
+      "sha256": "313dc122b1d15d1bfe9487e6c5f63b0df0ac8fdab0b0eb1336b8189ea9de82b1"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": ".well-known/csaf/2024/juice-shop-sa-disclaimer.json.sha512",
+        "start_line": 1,
+        "end_line": 2,
+        "start_byte": 0,
+        "end_byte": 160
+      },
+      "sha256": "d806f4b7a448040472cdb015822b35b06da1d813d074b7acca27fe4008fcce02"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": ".well-known/csaf/changes.csv",
+        "start_line": 1,
+        "end_line": 4,
+        "start_byte": 0,
+        "end_byte": 191
+      },
+      "sha256": "c4303792fab06e39ec022aa652221a4d2a686d254cace09b0cb67dd3d1bba7d0"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": ".well-known/csaf/index.txt",
+        "start_line": 1,
+        "end_line": 4,
+        "start_byte": 0,
+        "end_byte": 116
+      },
+      "sha256": "60a2681e8828fe2b562895c7247db9387f3308b48ca9c97c65cd6dfb6cf93fd1"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": ".well-known/csaf/provider-metadata.json",
+        "start_line": 1,
+        "end_line": 34,
+        "start_byte": 0,
+        "end_byte": 1023
+      },
+      "sha256": "dbe9d30d8e3d3cfe8231fe593241651561c3bcc9af5471b9ab67c2a9ceaa2cc9"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": ".well-known/security.txt",
+        "start_line": 1,
+        "end_line": 2,
+        "start_byte": 0,
+        "end_byte": 73
+      },
+      "sha256": "f260eeca51187b29093e94e44de435ee9efd6b51c036fd55ee1a8aa603c04969"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "encryptionkeys/jwt.pub",
+        "start_line": 1,
+        "end_line": 3,
+        "start_byte": 0,
+        "end_byte": 248
+      },
+      "sha256": "89fdb7cbbc50749d7a72fbf3452e5ba537d01e176b8e686b3f8536627c11f338"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "encryptionkeys/premium.key",
+        "start_line": 1,
+        "end_line": 2,
+        "start_byte": 0,
+        "end_byte": 50
+      },
+      "sha256": "a94bf23755d1dc10bc6219a8bb3018d80876c1822fe2fafaf0e711853b87de90"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
         "file": "frontend/src/app/about/about.component.html",
         "start_line": 1,
         "end_line": 146,
@@ -355928,6 +356595,210 @@
       "kind": "file",
       "text": "",
       "span": {
+        "file": "ftp/acquisitions.md",
+        "start_line": 1,
+        "end_line": 20,
+        "start_byte": 0,
+        "end_byte": 909
+      },
+      "sha256": "48321ee73b6b6de85cd390e3f395ba794639a268d094201f45c3f973cac441fd"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "ftp/coupons_2013.md.bak",
+        "start_line": 1,
+        "end_line": 12,
+        "start_byte": 0,
+        "end_byte": 131
+      },
+      "sha256": "e7bbcd9cdfae1cafaecd663dfb8510862e2f8406d4af64678fea5ef4d2b7a546"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "ftp/eastere.gg",
+        "start_line": 1,
+        "end_line": 14,
+        "start_byte": 0,
+        "end_byte": 324
+      },
+      "sha256": "2de6126dbfb1add84cfeb42f73b474cb6a830ebfa6307cf7bd7cebfeae1df4de"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "ftp/encrypt.pyc",
+        "start_line": 1,
+        "end_line": 5,
+        "start_byte": 0,
+        "end_byte": 573
+      },
+      "sha256": "b66ff06365eb5a36d872a3b7a7ad1bdbe982ccbeef9804c049b2e2321186788b"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "ftp/incident-support.kdbx",
+        "start_line": 1,
+        "end_line": 15,
+        "start_byte": 0,
+        "end_byte": 3246
+      },
+      "sha256": "612ce2abbdb9ad42c81652942f190b08e9f1499f7811106dc26ae5179000d684"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "ftp/package.json.bak",
+        "start_line": 1,
+        "end_line": 178,
+        "start_byte": 0,
+        "end_byte": 4263
+      },
+      "sha256": "ae1ffea8dfb1fec2dbd22930fa1c708e9b13665657ea8ba8a5048772e1fef41e"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "ftp/quarantine/juicy_malware_linux_amd_64.url",
+        "start_line": 1,
+        "end_line": 6,
+        "start_byte": 0,
+        "end_byte": 166
+      },
+      "sha256": "85c1d041ff1eb72354e3f880948660d2947a22c7fc730789712bc7e262648f5e"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "ftp/quarantine/juicy_malware_linux_arm_64.url",
+        "start_line": 1,
+        "end_line": 6,
+        "start_byte": 0,
+        "end_byte": 166
+      },
+      "sha256": "798dce3b7798c1fddf996f1c4db0c325e581713d11eacd8c68c99e50797b784a"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "ftp/quarantine/juicy_malware_macos_64.url",
+        "start_line": 1,
+        "end_line": 6,
+        "start_byte": 0,
+        "end_byte": 162
+      },
+      "sha256": "bc6e005b03c3308c35529f83da3736ea7e0f63292335f0bd22e95bff4a8f9c66"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "ftp/quarantine/juicy_malware_windows_64.exe.url",
+        "start_line": 1,
+        "end_line": 6,
+        "start_byte": 0,
+        "end_byte": 168
+      },
+      "sha256": "a9bb585bbdacfcebf9436005322df1e78c3ec33a2759eae4fc26824f90d7a8ea"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "ftp/suspicious_errors.yml",
+        "start_line": 1,
+        "end_line": 19,
+        "start_byte": 0,
+        "end_byte": 723
+      },
+      "sha256": "43da37c3b8b6201f137dc48e8bdb03c1633539cb01081ad771098a15c52602f9"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "infrastructure/Dockerfile",
+        "start_line": 1,
+        "end_line": 25,
+        "start_byte": 0,
+        "end_byte": 535
+      },
+      "sha256": "61816073966202c6fbb630efeadd06af54b4daecc265fc108a6fbf5eb213ddf6"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "infrastructure/docker-compose.yml",
+        "start_line": 1,
+        "end_line": 86,
+        "start_byte": 0,
+        "end_byte": 1940
+      },
+      "sha256": "0d766ec7e7bdc2e2527208cbc41143d1c78e1d3178ab28e92b5fe15cfb8108b8"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "infrastructure/terraform/main.tf",
+        "start_line": 1,
+        "end_line": 135,
+        "start_byte": 0,
+        "end_byte": 3317
+      },
+      "sha256": "cb6c1c3e6dddaa331561298fde4cf93d12d67a65610ac1d5ea9c503bdbee1191"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "infrastructure/terraform/networking.tf",
+        "start_line": 1,
+        "end_line": 294,
+        "start_byte": 0,
+        "end_byte": 7779
+      },
+      "sha256": "2ac74e053edf128b31d0596af6ff8e09b3966dacfb56b80dd7f7778bb8acf0ab"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "infrastructure/terraform/outputs.tf",
+        "start_line": 1,
+        "end_line": 15,
+        "start_byte": 0,
+        "end_byte": 363
+      },
+      "sha256": "b84d24a464be2820397a60220729c7c274f4d371482dd0c3d25b49102d064675"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "infrastructure/terraform/variables.tf",
+        "start_line": 1,
+        "end_line": 72,
+        "start_byte": 0,
+        "end_byte": 1534
+      },
+      "sha256": "5ef0c29c2a0ed34ace8e8d3450e98a337f8f4464142c766a675edb785f4d670d"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
         "file": "package.json",
         "start_line": 1,
         "end_line": 235,
@@ -355935,6 +356806,18 @@
         "end_byte": 7299
       },
       "sha256": "81771ac97016ceb8f24fb79ffd24751a90a189c1cbfa6625680142880aedf99c"
+    },
+    {
+      "kind": "file",
+      "text": "",
+      "span": {
+        "file": "swagger.yml",
+        "start_line": 1,
+        "end_line": 53,
+        "start_byte": 0,
+        "end_byte": 2303
+      },
+      "sha256": "9f62e2bc687604ffebb64d93530c304aef7b1d83f324d774e739b2d5c1709309"
     },
     {
       "kind": "file",
@@ -356002,7 +356885,7 @@
     "Verified Express receiver construction and direct registrations required; chained routes, mount composition and effective middleware are not resolved",
     "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
     "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
-    "Path traversal and NoSQL use fresh provider judgments. All carried-forward provider judgments were replayed against exactly matching current requests."
+    "Insecure configuration and information exposure use fresh provider judgments. All carried-forward provider judgments were replayed against exactly matching current requests."
   ],
   "analysis_guidelines": [
     {

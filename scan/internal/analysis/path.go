@@ -26,6 +26,8 @@ const (
 	PathGuardCommonPath         = "commonpath"
 	PathGuardDotDotText         = "dotdot_text"
 	PathGuardPresenceOrType     = "presence_or_type"
+	PathComponentProof          = "path_component_proof"
+	PathGuardSingleComponent    = "single_component"
 	PathGuardComponentSanitizer = "component_sanitizer"
 	PathGuardFrameworkRoot      = "framework_root"
 	PathGuardLibraryEntryCheck  = "library_entry_check"
@@ -133,7 +135,7 @@ type PathGuard struct {
 
 func pathEnforcingKind(kind string) bool {
 	switch kind {
-	case PathGuardAllowlist, PathGuardPrefixBoundary, PathGuardRelative, PathGuardCommonPath, PathGuardComponentSanitizer, PathGuardFrameworkRoot, PathGuardLibraryEntryCheck:
+	case PathGuardAllowlist, PathGuardPrefixBoundary, PathGuardRelative, PathGuardCommonPath, PathGuardSingleComponent, PathGuardComponentSanitizer, PathGuardFrameworkRoot, PathGuardLibraryEntryCheck:
 		return true
 	}
 	return false
@@ -202,7 +204,7 @@ func (p *PathFacts) Validate(deps, context int) error {
 			return fmt.Errorf("path guard context %d out of range", g.Context)
 		}
 		switch g.Kind {
-		case PathGuardAllowlist, PathGuardPrefixBoundary, PathGuardPrefixBare, PathGuardRelative, PathGuardCommonPath, PathGuardDotDotText, PathGuardPresenceOrType, PathGuardUnclassified, PathGuardComponentSanitizer, PathGuardFrameworkRoot, PathGuardLibraryEntryCheck, PathGuardSeparatorText, PathGuardSubstring, PathGuardInverted:
+		case PathGuardAllowlist, PathGuardPrefixBoundary, PathGuardPrefixBare, PathGuardRelative, PathGuardCommonPath, PathGuardDotDotText, PathGuardPresenceOrType, PathGuardUnclassified, PathGuardSingleComponent, PathGuardComponentSanitizer, PathGuardFrameworkRoot, PathGuardLibraryEntryCheck, PathGuardSeparatorText, PathGuardSubstring, PathGuardInverted:
 		default:
 			return fmt.Errorf("invalid path guard kind %q", g.Kind)
 		}

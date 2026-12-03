@@ -51,3 +51,6 @@ fixtures, implement the claim evidence and judgment rules, then run the acceptan
 ## Implementation and review change log
 
 2026-12-03. Authorized scope and acceptance criteria recorded.
+
+2026-12-03. Added a single-component proof for verified Express file responses over a fixed
+POSIX base, plus source fixtures for competing values and unsupported transforms.

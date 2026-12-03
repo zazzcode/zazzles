@@ -29,6 +29,9 @@ func PathCompleteness(u *analysis.CandidateUse, extraRoles map[string][]analysis
 	}
 	c.Evidence["path_operands"] = c.Evidence["path_operand"]
 	delete(c.Evidence, "path_operand")
+	if len(c.Evidence[analysis.PathComponentProof]) != 0 {
+		c.Required = append(c.Required, analysis.PathComponentProof)
+	}
 	for _, d := range u.Dependencies {
 		if d.SinkSlot == analysis.PathSlotFile || d.SinkSlot == analysis.PathSlotArchive {
 			c.Evidence["input_source"] = append(c.Evidence["input_source"], d.Source)
@@ -202,6 +205,8 @@ func guardDescription(kind string) string {
 		return "a substring test on the path string (not a path-component boundary)"
 	case analysis.PathGuardInverted:
 		return "an inverted containment test (the operation executes on the non-matching / non-contained branch)"
+	case analysis.PathGuardSingleComponent:
+		return "an enforced one-component filename restriction preserved through verified helpers and combined with a fixed base and file-only response; answer lexical_boundary under POSIX"
 	case analysis.PathGuardComponentSanitizer:
 		return "a verified werkzeug secure_filename reduction to one safe path component (no separator or '..' can remain), which is a lexical boundary: answer lexical_boundary"
 	}

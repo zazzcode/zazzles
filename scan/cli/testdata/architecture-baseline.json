@@ -3716,10 +3716,10 @@
         "signature_sha256": "b34c59258ea9abc5dcc1b95eba095d48919201f54ec4c8e308ec77ffc682a5e9"
       },
       {
-        "id": "candidate:v1:ec0ae5efce7cdcf99fdf92750b0ab63842fdb4cca766e37432749e109a635158",
+        "id": "candidate:v1:f1a6d399bb5b9a72283afe0d7447c4f60da49847b35f121fafc19ca522bb57aa",
         "kind": "path_traversal_candidate",
-        "request_sha256": "926b4f3a243c4ee04d1ea689173c6c4e14234eeb1275289a624b9021b86b8974",
-        "signature_sha256": "df5ae2513eab9466e48baa6efcca536edd0aac1809728e5d80ec88998c309da7"
+        "request_sha256": "8f4a42669b7adc3325c1a398e12046fdc4c5133a3f2d0259d6800a7df7e278d7",
+        "signature_sha256": "259381cf834234b24f8d58fb875d8e18ea0793563f57c69f77fad6c36da89cf8"
       },
       {
         "id": "candidate:v1:c3149e4f4a8b53b86f4def2110328fc2c71c68ee36ab385dcedc0ab60480766e",
@@ -3770,8 +3770,8 @@
         "signature_sha256": "9adae16bb0e91cd24c50f7792e0c82b18984664eb87475ad8533ea9c878b866a"
       }
     ],
-    "report_sha256": "8ad92b7843c834c99a8b3ab3a3ba16ad51d88f34d1c200ea57312d9a9e50bda8",
-    "sarif_sha256": "082c257e0b5d0d11cbbe27aaeb05ffb7d897e4a1e342623cba164ca061328565",
+    "report_sha256": "50c650664bcd41996d2755660f92d41e36e722c6b92d42c1a99c7eb971c6590b",
+    "sarif_sha256": "47f8ef4a40161e62594d42b696316080896b398cee808159533542c930a20a64",
     "entries": 36,
     "registrations": 36,
     "dispatch_bindings": 36,

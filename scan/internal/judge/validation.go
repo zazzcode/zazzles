@@ -91,6 +91,10 @@ func applyValidationPolicy(u analysis.CandidateUse, a *analysis.Assessment) {
 	}
 }
 func protocolVersion(u analysis.CandidateUse) string {
+	switch u.Kind {
+	case analysis.ConfigurationKind:
+		return analysispacks.ConfigurationProtocolFor(u)
+	}
 	if u.Authorization != nil && len(u.Authorization.ResponseFields) > 0 {
 		return analysispacks.ResponseDisclosureProtocol
 	}

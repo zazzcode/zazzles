@@ -63,6 +63,9 @@ func ForUse(use analysis.CandidateUse) (*Material, error) {
 	if use.Authorization != nil && len(use.Authorization.ResponseFields) > 0 {
 		m.Questions = ResponseDisclosureQuestions()
 	}
+	if analysis.DirectoryListingDisclosure(use) {
+		m.Questions = ConfigurationQuestionsFor(use)
+	}
 	if analysis.ParticipationAuthorization(use) {
 		q := ParticipationAuthorizationQuestion()
 		m.Questions = append(m.Questions, q)

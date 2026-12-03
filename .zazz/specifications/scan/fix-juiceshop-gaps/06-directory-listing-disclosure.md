@@ -51,3 +51,6 @@ fixtures, implement the claim evidence and judgment rules, then run the acceptan
 ## Implementation and review change log
 
 2026-12-03. Authorized scope and acceptance criteria recorded.
+
+2026-12-03. Implemented bounded artifact inventory, visible artifact and runtime writer evidence,
+and a claim-specific confirmation gate for the verified Express listing.

@@ -72,7 +72,7 @@ func questionsFor(use analysis.CandidateUse) []question {
 			}
 			return items
 		case analysis.ConfigurationKind:
-			items := componentQuestions(analysispacks.ConfigurationQuestions())
+			items := componentQuestions(analysispacks.ConfigurationQuestionsFor(use))
 			for i := range items {
 				items[i].choices = analysispacks.ConfigurationChoices(items[i].name)
 			}

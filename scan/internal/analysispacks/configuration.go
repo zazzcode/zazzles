@@ -9,6 +9,15 @@ import "github.com/zazzcode/zazzles/scan/internal/analysis"
 // it made a listing of a directory absent from the source tree unknown.)
 const ConfigurationProtocol = "configuration-components-v7"
 
+const DirectoryDisclosureProtocol = "configuration-listing-disclosure-v1"
+
+func ConfigurationProtocolFor(use analysis.CandidateUse) string {
+	if analysis.DirectoryListingDisclosure(use) {
+		return DirectoryDisclosureProtocol
+	}
+	return ConfigurationProtocol
+}
+
 // ConfigurationRoles are the evidence obligations of a configuration claim.
 func ConfigurationRoles() []string { return []string{"setting", "scope"} }
 
@@ -23,6 +32,14 @@ func ConfigurationQuestions() []Question {
 		{"weakness", "Given configuration.joined, does the setting weaken this application (weakens, benign, unknown)?"},
 		{"mitigation", "Do the recorded configuration.mitigations remove the weakness (none, adequate, inadequate, unknown)?"},
 	}
+}
+
+func ConfigurationQuestionsFor(use analysis.CandidateUse) []Question {
+	items := ConfigurationQuestions()
+	if analysis.DirectoryListingDisclosure(use) {
+		items[1].Instructions = "Given the source-backed listed artifact and writer evidence, does indexing this directory disclose names, metadata, or content whose expected audience is more restricted than this entry (weakens, benign, unknown)? Treat artifact classification as evidence to interpret. Intentional publication and a listing being enabled do not alone establish a weakness. A verified access-log writer can establish nonpublic runtime artifacts even when the source inventory is empty. Without a supported sensitive artifact or writer, use benign only for a fully established public inventory, otherwise unknown."
+	}
+	return items
 }
 
 // ConfigurationChoices lists the accepted answers for a configuration question.

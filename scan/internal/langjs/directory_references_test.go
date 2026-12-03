@@ -15,7 +15,7 @@ import (
 // the enclosing property or call as the evidence. A listing with no such place
 // keeps the evidence it had.
 func TestDirectoryReferences(t *testing.T) {
-	baseline := []string{"mount_path", "directory", "directory_contents", "mount_access", "deployed_file"}
+	baseline := []string{"mount_path", "directory", "directory_contents", analysis.DirectoryInventoryEvidence, "mount_access", "deployed_file"}
 	for _, tt := range []struct {
 		name, dir string
 		listings  int      // directory-listing records in the fixture

@@ -31,10 +31,11 @@ these scanner versions. They are not a general accuracy claim.
 | [ThreatByte](https://github.com/anotherik/ThreatByte) (Python) | 5 | 5 | 5 | Not scored | Not scored |
 
 Each application section identifies its scan versions. On 2026-12-03 both providers reran
-the affected Juice Shop families and the full vuln-nextjs scan. The Juice Shop comparison
-keeps the 75-case key. OopsSec and ThreatByte use Code Scan's own keys. The `gpt-6-luna`
+the affected Juice Shop families and, after all fixes, the full vuln-nextjs scan. The Juice
+Shop comparison keeps the 75-case key. OopsSec and ThreatByte use Code Scan's own keys. The `gpt-6-luna`
 ThreatByte count includes one practice finding.
-[Run records](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#directory-and-document-reruns)
+[Juice Shop runs](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#directory-and-document-reruns) ·
+[vuln-nextjs runs](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#final-vuln-nextjs-paid-reruns)
 
 **Reviewed false positives**, counted by location:
 
@@ -166,8 +167,8 @@ Prototype pollution and argument injection have no keyed case in these four appl
 
 | Scanner | Version | Rules |
 |---|---|---|
-| Code Scan, Gemini | `stage` at `81d4731` (through PR #56) for DVWA, vuln-symfony and OopsSec; `docs-cleanup` at `d1099f8` for ThreatByte; `fix-juiceshop-gaps` at base `3bcae18` with the applicability follow-up for vuln-nextjs and `8034c7c1` for the latest Juice Shop reruns | All analyzer families, judged with Google Gemini `gemini-decision-1`, default judge limit |
-| Code Scan, gpt-6-luna | `fix-juiceshop-gaps` at base `3bcae18` with the applicability follow-up for vuln-nextjs and `8034c7c1` for the latest Juice Shop reruns; `d368a68` for DVWA; `8d97b93` for vuln-symfony | All analyzer families, judged with OpenAI `gpt-6-luna` |
+| Code Scan, Gemini | `b07fe54b` for vuln-nextjs, `8034c7c1` for the latest Juice Shop reruns, `stage` at `81d4731` (through PR #56) for DVWA, vuln-symfony and OopsSec, and `docs-cleanup` at `d1099f8` for ThreatByte | All analyzer families, judged with Google Gemini `gemini-decision-1`, default judge limit |
+| Code Scan, gpt-6-luna | `b07fe54b` for vuln-nextjs, `8034c7c1` for the latest Juice Shop reruns, `d368a68` for DVWA, and `8d97b93` for vuln-symfony | All analyzer families, judged with OpenAI `gpt-6-luna` |
 | Semgrep CE | 1.183.0, `--oss-only` | 23 packs, 1,379 rules, including `p/default`, `p/security-audit`, `p/nodejsscan` and `p/secrets` ([list](../../.zazz/evaluation/semgrep-results.md#broad-run)) |
 | Bearer CLI | Source build at `a7a8752` | `bearer-rules` at `82c335f`, default rules off |
 
@@ -311,8 +312,14 @@ route ordering established the earlier explicit handler handles the request.
 ## vuln-nextjs
 
 Pin `f5d47de`. Both Code Scan decision models Confirmed all 13 positives in the lab's
-`tests/expected-scanner-findings.json` in full paid runs on 2026-12-03.
-[Run details](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#vuln-nextjs-paid-reruns)
+`tests/expected-scanner-findings.json` in full paid reruns with scanner `b07fe54b`
+on 2026-12-03. Each produced 54 records and kept its earlier verdicts.
+[Run details](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#final-vuln-nextjs-paid-reruns)
+
+| Code Scan decision model | Confirmed | Practice | Protected | Not Applicable | Review |
+|---|---:|---:|---:|---:|---:|
+| Google `gemini-decision-1` | 13 | 0 | 10 | 0 | 31 |
+| OpenAI `gpt-6-luna` | 13 | 1 | 9 | 0 | 31 |
 
 | ID | Class | Location | Code Scan, both models | Semgrep CE | Bearer |
 |---|---|---|---|---|---|

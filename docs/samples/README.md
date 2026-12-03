@@ -23,10 +23,10 @@ file and open it locally.
 | [VulnerableSymfony (PHP, Symfony)](vuln-symfony/README.md) | [findings.html](https://zazzcode.github.io/zazzles/vuln-symfony/findings.html) | [findings.json](vuln-symfony/findings.json) | [findings.sarif](vuln-symfony/findings.sarif) |
 
 Juice Shop uses fresh Google Gemini insecure configuration and information exposure judgments
-with exact replay of the other provider judgments. The vuln-nextjs sample uses the full Gemini scan from the earlier
-applicability follow-up. Both reports are from 2026-12-03.
-[Juice Shop results](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#directory-and-document-reruns ·
-[vuln-nextjs results](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#vuln-nextjs-paid-reruns)
+with exact replay of the other provider judgments. The vuln-nextjs sample uses the full Gemini
+rerun from scanner `b07fe54b`. Both scans ran on 2026-12-03.
+[Juice Shop results](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#directory-and-document-reruns) ·
+[vuln-nextjs results](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#final-vuln-nextjs-paid-reruns)
 OopsSec, ThreatByte, VulnPy, DVWA and VulnerableSymfony use full Gemini scans of 2026-11-27.
 The other reports use OpenAI `gpt-6-luna`.
 [2026-11-27 run record](../../.zazz/evaluation/gemini-sample-runs-20261127.md)

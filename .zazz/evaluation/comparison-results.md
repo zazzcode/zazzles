@@ -6,8 +6,8 @@ inputs, the counting rules and the commands, so the tables can be reproduced.
 Contract: [hardening lane, branch 2](../specifications/scan/juiceshop-nextjs-hardening-2.md).
 
 The 2026-12-03 follow-ups score both providers against the existing keys for
-[Juice Shop](fix-juiceshop-gaps-results.md#applicability-reruns) and
-[vuln-nextjs](fix-juiceshop-gaps-results.md#vuln-nextjs-paid-reruns).
+[Juice Shop](fix-juiceshop-gaps-results.md#directory-and-document-reruns) and
+[vuln-nextjs](fix-juiceshop-gaps-results.md#final-vuln-nextjs-paid-reruns).
 The Juice Shop results record the Daybreak cases separately. The inputs below describe the
 earlier comparison.
 

@@ -153,7 +153,7 @@ challenge conditions outside their denominator.
 
 ## vuln-nextjs paid reruns
 
-After the scanner fixes, both providers ran all analyzers with the default judge limit on
+After the applicability fixes, both providers ran all analyzers with the default judge limit on
 an export of `f5d47de3b684f532141b8b4127060189c236dfd6`. Both runs produced 54 records
 from 37 entries.
 
@@ -166,7 +166,7 @@ The automated key flags Luna's practice finding on `pages/secure/redirect.js` be
 key labels it a negative control. The prior source review established a real redirect weakness.
 Gemini leaves that claim in Review and marks `pages/secure/ssrf.js:26` Protected. Both runs
 completed with zero failures and zero retries.
-[Published sample](../../docs/samples/vuln-nextjs/README.md#full-application-scan) ·
+[Final reruns](#final-vuln-nextjs-paid-reruns) ·
 [Counting decision](comparison-results.md#counting-rules)
 
 ## NoSQL operand and path reruns
@@ -248,3 +248,33 @@ retain their original review status.
 The published Gemini HTML contains 40 Confirmed, 1 practice, 5 Protected, 5 Not Applicable,
 and 159 Review rows after grouping.
 [Sample metadata](../../docs/samples/juice-shop/metadata.json)
+
+## Final vuln-nextjs paid reruns
+
+On 2026-12-03, scanner `b07fe54b` ran all analyzers with the default judge limit on
+a Git archive of lab revision `f5d47de3b684f532141b8b4127060189c236dfd6`.
+Each run made 27 provider requests and produced 54 records from 37 entries.
+
+| Decision model | Run | Keyed Confirmed | Practice | Protected | Not Applicable | Review | Reviewed false positives |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| OpenAI `gpt-6-luna` | `run-3880745575` | 13/13 | 1 | 9 | 0 | 31 | 0 |
+| Google `gemini-decision-1` | `run-1577716709` | 13/13 | 0 | 10 | 0 | 31 | 0 |
+
+| Decision model | Completed assessments | Input tokens | Maximum request bytes | Failures | Retries |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| OpenAI `gpt-6-luna` | 27 | 121,218 | 25,749 | 0 | 0 |
+| Google `gemini-decision-1` | 27 | 125,507 | 25,270 | 0 | 0 |
+
+The provider responses and every record's verdict matched the earlier applicability runs.
+The scorer flagged Luna's practice finding on `pages/secure/redirect.js:10` as a control
+finding. The existing source review confirmed the redirect weakness, which accounts for the
+difference between Luna's automated control count and reviewed false-positive count.
+Gemini left the redirect in Review and classified the same-origin outbound request at
+`pages/secure/ssrf.js:26` as Protected, and Luna left it in Review.
+[Counting decision](comparison-results.md#counting-rules)
+
+The Gemini JSON, HTML and SARIF regenerated from the new provider responses match the
+published artifacts byte for byte. The sample metadata records the new run and scanner
+binary hash.
+[Published sample](../../docs/samples/vuln-nextjs/README.md#full-application-scan) ·
+[Sample metadata](../../docs/samples/vuln-nextjs/metadata.json)

@@ -17,20 +17,21 @@ compare results as the lab grows.
 
 ## Full application scan
 
-Both paid runs of lab revision `f5d47de` used the completed `fix-juiceshop-gaps` scanner on
-2026-12-03. Each produced 54 records across 37 entries. The published sample uses Gemini.
+Both paid reruns of lab revision `f5d47de` used scanner `b07fe54b` on 2026-12-03.
+Each ran all analyzers with the default judge limit and produced 54 records across 37 entries.
+The published sample uses Gemini.
 
 | Decision model | Keyed positives Confirmed | Practice | Protected | Review | Requests | Input tokens |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Google `gemini-decision-1` | 13/13 | 0 | 10 | 31 | 27 | 125,507 |
 | OpenAI `gpt-6-luna` | 13/13 | 1 | 9 | 31 | 27 | 121,218 |
 
-Both runs completed with zero failures and zero retries. The practice finding is the
-redirect labeled as a safe control in the lab key. Gemini kept that claim in Review and
+Both runs had zero provider failures, zero retries and zero Not Applicable records. Luna's
+practice finding is the redirect labeled as a safe control in the lab key. Gemini kept that claim in Review and
 classified the same-origin outbound request control as Protected. Source review of the
 redirect agrees with Luna's finding, so the comparison counts zero reviewed false positives
 for each model.
-[Run details](../../../.zazz/evaluation/fix-juiceshop-gaps-results.md#vuln-nextjs-paid-reruns) ·
+[Run details](../../../.zazz/evaluation/fix-juiceshop-gaps-results.md#final-vuln-nextjs-paid-reruns) ·
 [Scanner comparison](../../scan/scanner-comparison.md#vuln-nextjs)
 
 ### Full application scan of 2026-11-24

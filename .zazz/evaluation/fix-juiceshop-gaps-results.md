@@ -5,7 +5,7 @@ three local implementations) and Juice Shop at
 `f189f521266f42c6bd05884468292000cee852ed`. The target checkout was clean before and
 after the scans. Each full run selected every analyzer and used the default judge limit.
 The [published sample](../../docs/samples/juice-shop/README.md) uses the Gemini
-[applicability refresh](#applicability-reruns).
+[NoSQL operand and path refresh](#nosql-operand-and-path-reruns).
 
 ## Provider results
 
@@ -168,3 +168,43 @@ Gemini leaves that claim in Review and marks `pages/secure/ssrf.js:26` Protected
 completed with zero failures and zero retries.
 [Published sample](../../docs/samples/vuln-nextjs/README.md#full-application-scan) ·
 [Counting decision](comparison-results.md#counting-rules)
+
+## NoSQL operand and path reruns
+
+The 2026-12-03 follow-up used scanner `2b82e039` on Juice Shop
+`f189f521266f42c6bd05884468292000cee852ed`. Both providers assessed NoSQL and
+path traversal. Each report replays 71 unaffected provider judgments against
+exact request matches, for 83 completed assessments across 347 raw records.
+
+| Source claim | Luna before | Luna after | Gemini before | Gemini after |
+| --- | --- | --- | --- | --- |
+| Delivery-status NoSQL, `routes/orderHistory.ts:36` | Confirmed false positive | Protected | Review | Protected |
+| Bounded file-read path traversal, `routes/fileServer.ts:32` | Review | Review | Confirmed false positive | Protected |
+
+The NoSQL evidence separates the primitive string equality operand from the boolean and
+fixed-string update values. The path evidence links the filename guard, the argument binding,
+the shortening helper, and the final file response under a fixed POSIX base. Luna answered
+Protected for the file read and reported no containment control. The policy retained the
+inconsistent answers in Review. The other three matching file response records gained
+component evidence and retained their existing Review outcomes.
+
+| Model | Confirmed | Practice | Protected | Not Applicable | Review | Reviewed false positives |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| OpenAI `gpt-6-luna` | 49 | 3 | 4 | 4 | 287 | 1 |
+| Google `gemini-decision-1` | 53 | 1 | 5 | 4 | 284 | 2 |
+
+Both models found 41 of 41 frozen positives and 45 of 75 extended cases, including
+the previously counted practice findings. The photo-wall disclosure remains Confirmed
+outside the keys. The reviewed false positives left are the public directory listing
+on both models and the public API description on Gemini.
+[Directory listing spec](../specifications/scan/fix-juiceshop-gaps/06-directory-listing-disclosure.md) ·
+[Rendered documentation spec](../specifications/scan/fix-juiceshop-gaps/07-rendered-document-content.md)
+
+| Fresh assessment | Requests | Input tokens | Maximum request bytes | Failures |
+| --- | ---: | ---: | ---: | ---: |
+| OpenAI `gpt-6-luna` | 12 | 102,865 | 41,276 | 0 |
+| Google `gemini-decision-1` | 12 | 109,951 | 40,587 | 0 |
+
+The published Gemini HTML contains 42 Confirmed, 1 practice, 5 Protected, 4 Not Applicable,
+and 158 Review rows after grouping. The asset hashes and run scope are in the
+[metadata](../../docs/samples/juice-shop/metadata.json).

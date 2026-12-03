@@ -9,17 +9,18 @@
 
 ## Current report (2026-12-03, Google Gemini)
 
-Code Scan analyzed Juice Shop `f189f52` on the `fix-juiceshop-gaps` working tree. The
-report combines fresh Gemini decisions for authorization and NoSQL with exact replay of
-the other provider judgments. It shows **347 records** across 193 entries.
+Code Scan analyzed Juice Shop `f189f52` with scanner `2b82e039`. The report combines
+fresh Gemini decisions for NoSQL and path traversal with exact replay of the other provider
+judgments. It shows **347 records** across 193 entries.
 
 | View | Confirmed | Practice | Protected | Not Applicable | Review |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Raw JSON records | 54 | 1 | 3 | 4 | 285 |
-| Grouped HTML rows | 43 | 1 | 3 | 4 | 159 |
+| Raw JSON records | 53 | 1 | 5 | 4 | 284 |
+| Grouped HTML rows | 42 | 1 | 5 | 4 | 158 |
 
-The three Protected records are the explicit address read, address delete, and card delete.
-The four Not Applicable records cover two shared participation writes and two verified
+The Protected records cover the explicit address read, address delete, and card delete,
+the delivery-status NoSQL selector, and the bounded public file read. The four Not Applicable
+records cover two shared participation writes and two verified
 document inserts. Each status applies to the named claim. Select **Show Not Applicable results**
 to inspect those four records in HTML.
 [Result statuses](../../scan/interpreting-results.md#result-statuses)
@@ -32,10 +33,10 @@ to inspect those four records in HTML.
   URL. Its role as a credential depends on the integration's deployed configuration.
 - **Answer keys.** Gemini found 41 of 41 existing positives, including one practice
   finding, and 45 of 75 extended cases. The photo-wall case is assessed separately.
-- **Usage.** 25 fresh requests completed with 133,019 input tokens and zero failures.
-  Another 58 provider decisions were replayed offline.
+- **Usage.** 12 fresh requests completed with 109,951 input tokens and zero failures.
+  Another 71 provider decisions were replayed offline.
 
-[Provider outcomes and source review](../../../.zazz/evaluation/fix-juiceshop-gaps-results.md#applicability-reruns) · [Provenance](metadata.json)
+[Provider outcomes and source review](../../../.zazz/evaluation/fix-juiceshop-gaps-results.md#nosql-operand-and-path-reruns) · [Provenance](metadata.json)
 
 ## Previous report (2026-11-27, Google Gemini, owner references and listed-directory references)
 

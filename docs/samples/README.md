@@ -22,10 +22,10 @@ file and open it locally.
 | [DVWA (PHP)](dvwa/README.md) | [findings.html](https://zazzcode.github.io/zazzles/dvwa/findings.html) | [JSON, gzip](dvwa/findings.json.gz) | [SARIF, gzip](dvwa/findings.sarif.gz) |
 | [VulnerableSymfony (PHP, Symfony)](vuln-symfony/README.md) | [findings.html](https://zazzcode.github.io/zazzles/vuln-symfony/findings.html) | [findings.json](vuln-symfony/findings.json) | [findings.sarif](vuln-symfony/findings.sarif) |
 
-Juice Shop uses fresh Google Gemini authorization and NoSQL judgments with exact replay of the
-other provider judgments. The full vuln-nextjs application uses a fresh Gemini scan from the
-same scanner revision. Both reports are from 2026-12-03.
-[Juice Shop results](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#applicability-reruns) ·
+Juice Shop uses fresh Google Gemini NoSQL and path traversal judgments with exact replay of the
+other provider judgments. The vuln-nextjs sample uses the full Gemini scan from the earlier
+applicability follow-up. Both reports are from 2026-12-03.
+[Juice Shop results](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#nosql-operand-and-path-reruns) ·
 [vuln-nextjs results](../../.zazz/evaluation/fix-juiceshop-gaps-results.md#vuln-nextjs-paid-reruns)
 OopsSec, ThreatByte, VulnPy, DVWA and VulnerableSymfony use full Gemini scans of 2026-11-27.
 The other reports use OpenAI `gpt-6-luna`.

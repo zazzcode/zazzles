@@ -2068,102 +2068,26 @@
       "type_ids": [
         "path-traversal"
       ],
-      "id": "finding:candidate:v1:c560e4c76df0f54aadb44fa3a0a2c0ed075bed81eb11eaa081f15c1e2821c58d",
-      "use_id": "candidate:v1:c560e4c76df0f54aadb44fa3a0a2c0ed075bed81eb11eaa081f15c1e2821c58d",
+      "id": "finding:candidate:v1:b892fc8d4512a4f87e00db2eefaab48561d956a88df8f01557a50dc3485cdb60",
+      "use_id": "candidate:v1:b892fc8d4512a4f87e00db2eefaab48561d956a88df8f01557a50dc3485cdb60",
       "entry_id": "entry:v1:bdb4d12f832e859eb00286584ed6d95b1cee2668ac3ff4570bc33ca5eaa77ae1",
       "invocation_context_id": "invocation:v1:43f06b2fa966530af1f35a5c42bf63889c5457f03cd5706264d5a8d5f90f7e97",
-      "record_type": "finding",
-      "status": "confirmed_vulnerability",
-      "title": "Path traversal supported by source analysis",
-      "summary": "A request-derived value reaches the path operand of res.sendFile (read) with no enforced containment (CWE-22): . This is a static source judgment under the declared posix assumption, not runtime exploitation, symbolic-link or filesystem-state analysis, or independent Findings Review.",
+      "record_type": "protection",
+      "status": "protected_for_claim",
+      "title": "File path is contained",
+      "summary": "Source-backed containment on the same value and a consistent path assessment support protection of this file operation against traversal for the stated claim. Preserve the control; this does not assess other file operations, symbolic-link or race behavior, or authorization of the selected file.",
       "input_validation": "Not established from the supplied evidence.",
-      "use_protection": "Path assessment: traversal vulnerable, containment none, coverage Inconclusive. Scanner policy: Model-resolved: the decision model answered value_preserved with a verified evidence chain for unknown_transfer; the resolution and its cited spans are recorded on the assessment. With the gap resolved, a consistent traversal answer is supported by a source-to-operand path with a verified res.sendFile binding under the declared posix assumption and no enforced containment. This is a static judgment, not runtime exploitation.",
-      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed. The platform assumption is posix; Windows path semantics are not modeled. Unresolved sibling paths, if any, remain separate blocking or coverage records.",
+      "use_protection": "Path assessment: traversal protected, containment lexical_boundary, coverage complete. Scanner policy: Every request-derived path is covered by a source-backed enforcing control on the same value with complete coverage under the declared posix assumption; this applies only to the stated claim and does not address symbolic links created after the check unless a resolved boundary was established.",
+      "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
       "recommendations": {
-        "title": "Contain this file operation",
+        "title": "Preserve the contained file operation",
         "actions": [
-          "At routes/fileServer.ts:32, constrain the request-derived path operand before res.sendFile(path.resolve('ftp/', file)). Do not rely on path.join, path.resolve, os.path.join or normalization alone, a '..' text check, a try/except around the call, or an error response after the read.",
-          "Prefer selecting the file by a trusted identifier (a finite allow-list of known names or a stored record id) instead of accepting a path.",
-          "Otherwise resolve the final path and verify it stays inside the trusted directory at a path-component boundary (a separator-bounded prefix, a path.relative or os.path.commonpath check) before the file operation, rejecting on failure. A join, resolve or normalize call, a '..' blacklist and a prefix comparison without a separator are not containment.",
-          "If symbolic links inside the directory must not be followed, resolve with realpath before comparing and account for races between the check and the use."
+          "Preserve at routes/fileServer.ts:32 the enforcing control that rejects before res.sendFile(path.resolve('ftp/', file)): the allow-list or the separator-bounded boundary check on the same value. Do not move the check after a decode, a reassignment or a different value.",
+          "Keep regression tests for '..' segments, an absolute path, a sibling directory sharing the prefix and every branch or invocation that reaches this call; a control on one value or branch never protects another."
         ],
-        "example_status": "no automatic patch; no verified fix is exported"
+        "example_status": "no repair proposed for a protected claim"
       },
-      "assessment_state": "completed",
-      "model_resolved": {
-        "provider": "gemini",
-        "model": "gemini-decision-1",
-        "question_versions": [
-          "flow-gap-v2"
-        ],
-        "questions": [
-          "resolve_flow_g0"
-        ],
-        "cited_ids": [
-          "e41>e36>e37>e38>g0>e39>e40>e6"
-        ],
-        "cited_spans": [
-          {
-            "file": "routes/fileServer.ts",
-            "start_line": 15,
-            "end_line": 15,
-            "start_byte": 0,
-            "end_byte": 0
-          },
-          {
-            "file": "routes/fileServer.ts",
-            "start_line": 15,
-            "end_line": 15,
-            "start_byte": 0,
-            "end_byte": 0
-          },
-          {
-            "file": "routes/fileServer.ts",
-            "start_line": 25,
-            "end_line": 25,
-            "start_byte": 0,
-            "end_byte": 0
-          },
-          {
-            "file": "routes/fileServer.ts",
-            "start_line": 27,
-            "end_line": 27,
-            "start_byte": 0,
-            "end_byte": 0
-          },
-          {
-            "file": "routes/fileServer.ts",
-            "start_line": 27,
-            "end_line": 27,
-            "start_byte": 0,
-            "end_byte": 0
-          },
-          {
-            "file": "routes/fileServer.ts",
-            "start_line": 27,
-            "end_line": 27,
-            "start_byte": 0,
-            "end_byte": 0
-          },
-          {
-            "file": "routes/fileServer.ts",
-            "start_line": 32,
-            "end_line": 32,
-            "start_byte": 0,
-            "end_byte": 0
-          },
-          {
-            "file": "routes/fileServer.ts",
-            "start_line": 32,
-            "end_line": 32,
-            "start_byte": 0,
-            "end_byte": 0
-          }
-        ],
-        "resolved": [
-          "unknown_transfer"
-        ]
-      }
+      "assessment_state": "completed"
     },
     {
       "type_ids": [
@@ -2247,8 +2171,8 @@
       "type_ids": [
         "path-traversal"
       ],
-      "id": "finding:candidate:v1:34af16c3e008b4f243178c8642745058cc2904ba082a34935e0dccab00978b5e",
-      "use_id": "candidate:v1:34af16c3e008b4f243178c8642745058cc2904ba082a34935e0dccab00978b5e",
+      "id": "finding:candidate:v1:fb8853b0414fa79b30e5d6a44ef5f48bb97bc5be1eac1c1bd660f5ff467b1021",
+      "use_id": "candidate:v1:fb8853b0414fa79b30e5d6a44ef5f48bb97bc5be1eac1c1bd660f5ff467b1021",
       "entry_id": "entry:v1:0d6fc6f688068c47e4ccc47467c05156717b168a10f8fd33ac7029bc371cca8b",
       "invocation_context_id": "invocation:v1:bea197ebf88d03ebfb243c85ecd5b6d15b2f695b602c6710cfc91b2119aab94e",
       "record_type": "analysis",
@@ -2390,8 +2314,8 @@
       "type_ids": [
         "path-traversal"
       ],
-      "id": "finding:candidate:v1:a7109d74dd4d34cf08687839910f0aabaa7762d72cabe6612c2e719f678a867c",
-      "use_id": "candidate:v1:a7109d74dd4d34cf08687839910f0aabaa7762d72cabe6612c2e719f678a867c",
+      "id": "finding:candidate:v1:4fd0f5e4779e27769ebc583bb808cd3d48ae6ff069fd95a3ef8bb448ee16ee9d",
+      "use_id": "candidate:v1:4fd0f5e4779e27769ebc583bb808cd3d48ae6ff069fd95a3ef8bb448ee16ee9d",
       "entry_id": "entry:v1:ec1122994db7cea836ec2059812c376afa3f54391d409fa1d9593cc30aad85ae",
       "invocation_context_id": "invocation:v1:c53ec57dc96a912e212a849145674fa60d4918b96686ecc8edb4d96484ccdb6d",
       "record_type": "analysis",
@@ -2664,8 +2588,8 @@
       "type_ids": [
         "path-traversal"
       ],
-      "id": "finding:candidate:v1:6c3797a383c68020b2e0aa3f24cbd0da13f9c54b676e52579b11a39467f3b86c",
-      "use_id": "candidate:v1:6c3797a383c68020b2e0aa3f24cbd0da13f9c54b676e52579b11a39467f3b86c",
+      "id": "finding:candidate:v1:cc82c753181bc4e0ae392c1d93370d64772b575b3343a935f48013fab9dfd5ac",
+      "use_id": "candidate:v1:cc82c753181bc4e0ae392c1d93370d64772b575b3343a935f48013fab9dfd5ac",
       "entry_id": "entry:v1:975b1e7a9e8d0d9b1acce287cb252cdeca1a9dbdf57d7a7c409beff827b9e2fb",
       "invocation_context_id": "invocation:v1:394d8b0f25324a6518844ae6bb520ee36b221ae707f996d419fa5bb63561210d",
       "record_type": "analysis",
@@ -10015,96 +9939,22 @@
       "use_id": "candidate:v1:05f130823e26710670bc774fd5ce6032277a82aeb13c7fda345e3f5586d14ed3",
       "entry_id": "entry:v1:a0ae09a388b3e69118f2ece79eb494b577d6f215118a0d1686588de9803b9e44",
       "invocation_context_id": "invocation:v1:d9ef0a8d1392f0fe207f06aefca6198d7dec40813d09114f79886d6f53d0922a",
-      "record_type": "analysis",
-      "status": "needs_evidence",
+      "record_type": "protection",
+      "status": "protected_for_claim",
       "title": "NoSQL document type constraints need review",
       "summary": "A request value reaches a query, update, or insert document. Scan has not established the scalar type or permitted keys/operators for that slot. A structured document is not automatically unsafe; verify the driver and field constraints.",
-      "input_validation": "Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: req.body.deliveryStatus reaches a sensitive use with no validator call in the handler or applicable middleware Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: req.params.id reaches a sensitive use with no validator call in the handler or applicable middleware Model validation answer: insufficient. This operation-level answer is not an independent field-policy finding.",
-      "use_protection": "Assessed injection/use protection: Inconclusive. Protection was not established on all relevant conditional paths.",
+      "input_validation": "Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: req.body.deliveryStatus reaches a sensitive use with no validator call in the handler or applicable middleware Complete enforcement of an applicable field policy was not established in this operation record. Consult any separate field-policy assessment; query binding is a different claim. Evidence: req.params.id reaches a sensitive use with no validator call in the handler or applicable middleware Model validation answer: sufficient. This operation-level answer is not an independent field-policy finding.",
+      "use_protection": "Assessed injection/use protection: sufficient. Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate.",
       "uncertainty": "Review the evidence for the named claim. Independent findings review and runtime confirmation have not been performed.",
       "recommendations": {
-        "title": "Resolve the specific claim blockers",
+        "title": "Preserve the verified protection",
         "actions": [
-          "Investigate the operation at routes/orderHistory.ts:36: ordersCollection.update({ _id: req.params.id }, { $set: { delivered: deliveryStatus, eta } }). Its current Review status does not establish a code defect.",
-          "Reconcile the semantic assessment with this exact source claim: Protection was not established on all relevant conditional paths."
+          "Preserve the demonstrated protection at routes/orderHistory.ts:36 for this exact operation: ordersCollection.update({ _id: req.params.id }, { $set: { delivered: deliveryStatus, eta } })",
+          "Keep a regression test with HTML-significant or SQL-significant input, as appropriate to this claim. Input-validation requirements are assessed separately."
         ],
-        "example_status": "no patch proposed while the claim is inconclusive"
+        "example_status": "no repair proposed for a protected claim"
       },
       "assessment_state": "completed",
-      "blocking_evidence": [
-        {
-          "kind": "conditional_merge",
-          "detail": "branch feasibility is not modeled",
-          "source": "scanner",
-          "at": {
-            "file": "routes/orderHistory.ts",
-            "start_line": 35,
-            "end_line": 35,
-            "start_byte": 1320,
-            "end_byte": 1346
-          }
-        },
-        {
-          "kind": "input_validation_absent",
-          "detail": "req.body.deliveryStatus reaches a sensitive use with no validator call in the handler or applicable middleware",
-          "source": "scanner",
-          "at": {
-            "file": "routes/orderHistory.ts",
-            "start_line": 36,
-            "end_line": 36,
-            "start_byte": 1357,
-            "end_byte": 1450
-          }
-        },
-        {
-          "kind": "input_validation_absent",
-          "detail": "req.params.id reaches a sensitive use with no validator call in the handler or applicable middleware",
-          "source": "scanner",
-          "at": {
-            "file": "routes/orderHistory.ts",
-            "start_line": 36,
-            "end_line": 36,
-            "start_byte": 1357,
-            "end_byte": 1450
-          }
-        },
-        {
-          "kind": "middleware_unresolved",
-          "detail": "effective middleware/guard chain is not modeled",
-          "source": "scanner",
-          "at": {
-            "file": "server.ts",
-            "start_line": 653,
-            "end_line": 653,
-            "start_byte": 33514,
-            "end_byte": 33633
-          }
-        },
-        {
-          "kind": "query_document_unvalidated",
-          "detail": "request-controlled value enters a query, update, or insert document without a modeled type constraint",
-          "source": "scanner",
-          "at": {
-            "file": "routes/orderHistory.ts",
-            "start_line": 36,
-            "end_line": 36,
-            "start_byte": 1357,
-            "end_byte": 1450
-          }
-        },
-        {
-          "kind": "sink_binding_unverified",
-          "detail": "candidate API shape; library binding/argument roles require review",
-          "source": "scanner",
-          "at": {
-            "file": "routes/orderHistory.ts",
-            "start_line": 36,
-            "end_line": 36,
-            "start_byte": 1357,
-            "end_byte": 1450
-          }
-        }
-      ],
       "linked_use_ids": [
         "candidate:v1:0a0e0a2a2ad02f73640359b7911c020031261c3e993b93b8027e93fe3fcae3d0"
       ]
@@ -90051,19 +89901,6 @@
             },
             "sha256": "34a8bf712bcb6c694cc2e4be928e15e76a065e0f36ee690b9d427a774a487a15"
           }
-        ],
-        "gaps": [
-          {
-            "kind": "unknown_transfer",
-            "detail": "call may transform or discard its arguments: security.cutOffPoisonNullByte",
-            "at": {
-              "file": "routes/fileServer.ts",
-              "start_line": 27,
-              "end_line": 27,
-              "start_byte": 871,
-              "end_byte": 906
-            }
-          }
         ]
       },
       "analysis_components": {
@@ -90114,7 +89951,7 @@
             "digest": "49119455616ae2678bb2b0acb9d9be1f2d43ba3716bdce22337b07017d094b28"
           }
         ],
-        "digest": "65d1378184194ed62862a4a4df272df76d45fe4ec1f092f1d58f237f499041e9",
+        "digest": "0e784628489a1046a367489b2410a706fe3c34f5a0c77ddcb62cafbcf05f196e",
         "required": [
           "control_flow",
           "dispatch_binding",
@@ -90122,6 +89959,7 @@
           "input_source",
           "invocation_binding",
           "invoked_callable",
+          "path_component_proof",
           "path_operands",
           "sink_binding"
         ],
@@ -90156,15 +89994,23 @@
           {
             "dependency": 0,
             "operand": "path",
-            "protection": "unknown",
-            "reason": "an unresolved transfer or helper touches this source-to-operand path",
+            "protection": "guarded",
+            "controls": [
+              0
+            ],
+            "reason": "a dominating or enclosing control mentions this value; its adequacy is not established by the scanner",
             "transforms": [
               "resolve"
             ],
             "root": "'ftp/'"
           }
         ],
-        "guards": []
+        "guards": [
+          {
+            "context": 22,
+            "kind": "single_component"
+          }
+        ]
       },
       "api_model": {
         "id": "express-send-file-v1",
@@ -90284,7 +90130,7 @@
       ],
       "completeness": {
         "model_facts": [
-          "Path flow facts: dependency 0 (params.file) -> path: unknown via resolve (base 'ftp/', not a containment proof)."
+          "Path flow facts: dependency 0 (params.file) -> path: guarded via resolve (base 'ftp/', not a containment proof) under an enforced one-component filename restriction preserved through verified helpers and combined with a fixed base and file-only response; answer lexical_boundary under POSIX (scanner syntax classification; whether it rejects before the operation and covers this value is for the assessment)."
         ],
         "resolved_gaps": [
           {
@@ -90306,6 +90152,7 @@
           "invoked_callable",
           "control_flow",
           "path_operands",
+          "path_component_proof",
           "entry_registration",
           "dispatch_binding",
           "invocation_binding"
@@ -90377,6 +90224,21 @@
                 "end_byte": 13660
               },
               "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            }
+          ],
+          "guard": [
+            {
+              "model_text": "The accepted branch excludes the POSIX separator on this filename. The supplied argument bindings and string reductions preserve that exclusion. The value is the only variable component under a fixed base; the verified response does not serve directories as files. This is lexical file containment under POSIX.",
+              "kind": "path_component_proof",
+              "text": "(!file.includes('/'))",
+              "span": {
+                "file": "routes/fileServer.ts",
+                "start_line": 17,
+                "end_line": 17,
+                "start_byte": 527,
+                "end_byte": 548
+              },
+              "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
             }
           ],
           "handler": [
@@ -90707,6 +90569,130 @@
               "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
             }
           ],
+          "path_component_proof": [
+            {
+              "kind": "path_component_proof",
+              "text": "params.file",
+              "span": {
+                "file": "routes/fileServer.ts",
+                "start_line": 15,
+                "end_line": 15,
+                "start_byte": 507,
+                "end_byte": 518
+              },
+              "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
+            },
+            {
+              "kind": "path_component_proof",
+              "text": "file = params.file",
+              "span": {
+                "file": "routes/fileServer.ts",
+                "start_line": 15,
+                "end_line": 15,
+                "start_byte": 500,
+                "end_byte": 518
+              },
+              "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
+            },
+            {
+              "kind": "path_component_proof",
+              "text": "verify(file, res, next)",
+              "span": {
+                "file": "routes/fileServer.ts",
+                "start_line": 18,
+                "end_line": 18,
+                "start_byte": 557,
+                "end_byte": 580
+              },
+              "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
+            },
+            {
+              "kind": "path_component_proof",
+              "text": "file",
+              "span": {
+                "file": "routes/fileServer.ts",
+                "start_line": 25,
+                "end_line": 25,
+                "start_byte": 714,
+                "end_byte": 718
+              },
+              "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
+            },
+            {
+              "kind": "path_component_proof",
+              "text": "security.cutOffPoisonNullByte(file)",
+              "span": {
+                "file": "routes/fileServer.ts",
+                "start_line": 27,
+                "end_line": 27,
+                "start_byte": 871,
+                "end_byte": 906
+              },
+              "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
+            },
+            {
+              "kind": "path_component_proof",
+              "text": "(str: string) => {\n  const nullByte = '%00'\n  if (str.includes(nullByte)) {\n    return str.substring(0, str.indexOf(nullByte))\n  }\n  return str\n}",
+              "span": {
+                "file": "lib/insecurity.ts",
+                "start_line": 44,
+                "end_line": 50,
+                "start_byte": 2380,
+                "end_byte": 2525
+              },
+              "sha256": "c3496760cac6a5fde403bf739a8ab5e2536d2bbc57a6e3b6a0ac50b01a6e8b8d"
+            },
+            {
+              "kind": "path_component_proof",
+              "text": "file = security.cutOffPoisonNullByte(file)",
+              "span": {
+                "file": "routes/fileServer.ts",
+                "start_line": 27,
+                "end_line": 27,
+                "start_byte": 864,
+                "end_byte": 906
+              },
+              "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
+            },
+            {
+              "kind": "path_component_proof",
+              "text": "path.resolve('ftp/', file)",
+              "span": {
+                "file": "routes/fileServer.ts",
+                "start_line": 32,
+                "end_line": 32,
+                "start_byte": 1104,
+                "end_byte": 1130
+              },
+              "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
+            },
+            {
+              "model_text": "The accepted branch excludes the POSIX separator on this filename. The supplied argument bindings and string reductions preserve that exclusion. The value is the only variable component under a fixed base; the verified response does not serve directories as files. This is lexical file containment under POSIX.",
+              "kind": "path_component_proof",
+              "text": "(!file.includes('/'))",
+              "span": {
+                "file": "routes/fileServer.ts",
+                "start_line": 17,
+                "end_line": 17,
+                "start_byte": 527,
+                "end_byte": 548
+              },
+              "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
+            },
+            {
+              "model_text": "The accepted branch excludes the POSIX separator on this filename. The supplied argument bindings and string reductions preserve that exclusion. The value is the only variable component under a fixed base; the verified response does not serve directories as files. This is lexical file containment under POSIX.",
+              "kind": "path_component_proof",
+              "text": "(!file.includes('/'))",
+              "span": {
+                "file": "routes/fileServer.ts",
+                "start_line": 17,
+                "end_line": 17,
+                "start_byte": 527,
+                "end_byte": 548
+              },
+              "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
+            }
+          ],
           "path_operands": [
             {
               "kind": "path_operand",
@@ -90774,23 +90760,10 @@
               },
               "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
             }
-          ],
-          "transformation": [
-            {
-              "kind": "transformation",
-              "text": "path.resolve('ftp/', file)",
-              "span": {
-                "file": "routes/fileServer.ts",
-                "start_line": 32,
-                "end_line": 32,
-                "start_byte": 1104,
-                "end_byte": 1130
-              },
-              "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
-            }
           ]
         },
-        "blockers": [
+        "blockers": [],
+        "coverage": [
           {
             "kind": "unknown_transfer",
             "detail": "call may transform or discard its arguments: security.cutOffPoisonNullByte",
@@ -90801,9 +90774,7 @@
               "start_byte": 871,
               "end_byte": 906
             }
-          }
-        ],
-        "coverage": [
+          },
           {
             "kind": "unknown_value",
             "detail": "unresolved local value: path",
@@ -90829,7 +90800,7 @@
         ],
         "scope": "path traversal claim over the supplied entry invocation, verified filesystem API contract, effective path operand and guard/transfer context; an unsafe witness needs only its own source-to-operand path; write content and options are not path sources"
       },
-      "id": "candidate:v1:c560e4c76df0f54aadb44fa3a0a2c0ed075bed81eb11eaa081f15c1e2821c58d",
+      "id": "candidate:v1:b892fc8d4512a4f87e00db2eefaab48561d956a88df8f01557a50dc3485cdb60",
       "entry_id": "entry:v1:bdb4d12f832e859eb00286584ed6d95b1cee2668ac3ff4570bc33ca5eaa77ae1",
       "invocation_context_id": "invocation:v1:43f06b2fa966530af1f35a5c42bf63889c5457f03cd5706264d5a8d5f90f7e97",
       "kind": "path_traversal_candidate",
@@ -91082,6 +91053,128 @@
           "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
         },
         {
+          "kind": "path_component_proof",
+          "text": "params.file",
+          "span": {
+            "file": "routes/fileServer.ts",
+            "start_line": 15,
+            "end_line": 15,
+            "start_byte": 507,
+            "end_byte": 518
+          },
+          "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
+        },
+        {
+          "kind": "path_component_proof",
+          "text": "file = params.file",
+          "span": {
+            "file": "routes/fileServer.ts",
+            "start_line": 15,
+            "end_line": 15,
+            "start_byte": 500,
+            "end_byte": 518
+          },
+          "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
+        },
+        {
+          "kind": "path_component_proof",
+          "text": "verify(file, res, next)",
+          "span": {
+            "file": "routes/fileServer.ts",
+            "start_line": 18,
+            "end_line": 18,
+            "start_byte": 557,
+            "end_byte": 580
+          },
+          "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
+        },
+        {
+          "kind": "path_component_proof",
+          "text": "file",
+          "span": {
+            "file": "routes/fileServer.ts",
+            "start_line": 25,
+            "end_line": 25,
+            "start_byte": 714,
+            "end_byte": 718
+          },
+          "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
+        },
+        {
+          "kind": "path_component_proof",
+          "text": "security.cutOffPoisonNullByte(file)",
+          "span": {
+            "file": "routes/fileServer.ts",
+            "start_line": 27,
+            "end_line": 27,
+            "start_byte": 871,
+            "end_byte": 906
+          },
+          "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
+        },
+        {
+          "kind": "path_component_proof",
+          "text": "(str: string) => {\n  const nullByte = '%00'\n  if (str.includes(nullByte)) {\n    return str.substring(0, str.indexOf(nullByte))\n  }\n  return str\n}",
+          "span": {
+            "file": "lib/insecurity.ts",
+            "start_line": 44,
+            "end_line": 50,
+            "start_byte": 2380,
+            "end_byte": 2525
+          },
+          "sha256": "c3496760cac6a5fde403bf739a8ab5e2536d2bbc57a6e3b6a0ac50b01a6e8b8d"
+        },
+        {
+          "kind": "path_component_proof",
+          "text": "file = security.cutOffPoisonNullByte(file)",
+          "span": {
+            "file": "routes/fileServer.ts",
+            "start_line": 27,
+            "end_line": 27,
+            "start_byte": 864,
+            "end_byte": 906
+          },
+          "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
+        },
+        {
+          "kind": "path_component_proof",
+          "text": "path.resolve('ftp/', file)",
+          "span": {
+            "file": "routes/fileServer.ts",
+            "start_line": 32,
+            "end_line": 32,
+            "start_byte": 1104,
+            "end_byte": 1130
+          },
+          "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
+        },
+        {
+          "model_text": "The accepted branch excludes the POSIX separator on this filename. The supplied argument bindings and string reductions preserve that exclusion. The value is the only variable component under a fixed base; the verified response does not serve directories as files. This is lexical file containment under POSIX.",
+          "kind": "path_component_proof",
+          "text": "(!file.includes('/'))",
+          "span": {
+            "file": "routes/fileServer.ts",
+            "start_line": 17,
+            "end_line": 17,
+            "start_byte": 527,
+            "end_byte": 548
+          },
+          "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
+        },
+        {
+          "model_text": "The accepted branch excludes the POSIX separator on this filename. The supplied argument bindings and string reductions preserve that exclusion. The value is the only variable component under a fixed base; the verified response does not serve directories as files. This is lexical file containment under POSIX.",
+          "kind": "path_component_proof",
+          "text": "(!file.includes('/'))",
+          "span": {
+            "file": "routes/fileServer.ts",
+            "start_line": 17,
+            "end_line": 17,
+            "start_byte": 527,
+            "end_byte": 548
+          },
+          "sha256": "3291e01af092d95cfdaea506c13ff2b4ae4533cea351cde9a48134f4ed55f9f9"
+        },
+        {
           "kind": "middleware_registration",
           "text": "app.use(compression())",
           "span": {
@@ -91321,248 +91414,99 @@
         }
       ],
       "assessment": {
-        "request_digest": "2e8efee918bc45f8d98abd005c8dd8b6e61d3c9230449bc9b19a3ebef1d5e51a",
+        "request_digest": "b9d0db05a9d43d4d989d38ab4105c2a89c40b2a722cf98a34fe5ab50820acd8f",
         "answer_details": {
           "containment_control": {
-            "choice": "none",
-            "confidence": 0.494676595661288,
+            "choice": "lexical_boundary",
+            "confidence": 0.7221056219089532,
             "probabilities": [
               {
                 "value": "finite_allowlist",
-                "probability": 0.06450504596424299
+                "probability": 0.04937261515958846
               },
               {
                 "value": "lexical_boundary",
-                "probability": 0.03276209778404924
+                "probability": 0.7221056219089532
               },
               {
                 "value": "none",
-                "probability": 0.494676595661288
+                "probability": 0.15193803370797326
               },
               {
                 "value": "resolved_boundary",
-                "probability": 0.012278384157519666
+                "probability": 0.028091668547611307
               },
               {
                 "value": "unknown",
-                "probability": 0.3957778764329
+                "probability": 0.0484920606758739
               }
             ]
           },
           "path_traversal": {
-            "choice": "vulnerable",
-            "confidence": 0.537136388797323,
+            "choice": "protected",
+            "confidence": 0.7755511353056145,
             "probabilities": [
               {
                 "value": "not_applicable",
-                "probability": 0.0016867879495397148
+                "probability": 0.006789934689712831
               },
               {
                 "value": "protected",
-                "probability": 0.07574297889266891
+                "probability": 0.7755511353056145
               },
               {
                 "value": "unknown",
-                "probability": 0.38543384436046846
+                "probability": 0.11371852444092975
               },
               {
                 "value": "vulnerable",
-                "probability": 0.537136388797323
+                "probability": 0.10394040556374305
               }
             ]
           },
           "protection_coverage": {
-            "choice": "unknown",
-            "confidence": 0.49248615011916325,
+            "choice": "complete",
+            "confidence": 0.5965638847143835,
             "probabilities": [
               {
                 "value": "complete",
-                "probability": 0.13051899629639868
+                "probability": 0.5965638847143835
               },
               {
                 "value": "incomplete",
-                "probability": 0.3769948535844381
+                "probability": 0.17813428098345768
               },
               {
                 "value": "unknown",
-                "probability": 0.49248615011916325
+                "probability": 0.2253018343021587
               }
             ]
           }
         },
-        "finding_status": "confirmed_vulnerability",
+        "finding_status": "protected_for_claim",
         "answers": {
-          "containment_control": "none",
-          "path_traversal": "vulnerable",
-          "protection_coverage": "unknown"
+          "containment_control": "lexical_boundary",
+          "path_traversal": "protected",
+          "protection_coverage": "complete"
         },
         "usage": {
-          "input_tokens": 7951,
+          "input_tokens": 7779,
           "output_tokens": 0,
-          "total_tokens": 7951
+          "total_tokens": 7779
         },
         "status": "completed",
         "provider": "gemini",
         "model": "gemini-decision-1",
         "question_version": "path-components-v3",
-        "protection": "insufficient",
-        "reason": "Model-resolved: the decision model answered value_preserved with a verified evidence chain for unknown_transfer; the resolution and its cited spans are recorded on the assessment. With the gap resolved, a consistent traversal answer is supported by a source-to-operand path with a verified res.sendFile binding under the declared posix assumption and no enforced containment. This is a static judgment, not runtime exploitation.",
+        "protection": "sufficient",
+        "reason": "Every request-derived path is covered by a source-backed enforcing control on the same value with complete coverage under the declared posix assumption; this applies only to the stated claim and does not address symbolic links created after the check unless a resolved boundary was established.",
         "resolutions": [
-          {
-            "question": "resolve_flow_g0",
-            "question_version": "flow-gap-v2",
-            "blocker": {
-              "kind": "unknown_transfer",
-              "detail": "call may transform or discard its arguments: security.cutOffPoisonNullByte",
-              "at": {
-                "file": "routes/fileServer.ts",
-                "start_line": 27,
-                "end_line": 27,
-                "start_byte": 871,
-                "end_byte": 906
-              }
-            },
-            "answer": "value_preserved",
-            "citation": [
-              "e41",
-              "e36",
-              "e37",
-              "e38",
-              "g0",
-              "e39",
-              "e40",
-              "e6"
-            ],
-            "cited_spans": [
-              {
-                "file": "routes/fileServer.ts",
-                "start_line": 15,
-                "end_line": 15,
-                "start_byte": 0,
-                "end_byte": 0
-              },
-              {
-                "file": "routes/fileServer.ts",
-                "start_line": 15,
-                "end_line": 15,
-                "start_byte": 0,
-                "end_byte": 0
-              },
-              {
-                "file": "routes/fileServer.ts",
-                "start_line": 25,
-                "end_line": 25,
-                "start_byte": 0,
-                "end_byte": 0
-              },
-              {
-                "file": "routes/fileServer.ts",
-                "start_line": 27,
-                "end_line": 27,
-                "start_byte": 0,
-                "end_byte": 0
-              },
-              {
-                "file": "routes/fileServer.ts",
-                "start_line": 27,
-                "end_line": 27,
-                "start_byte": 0,
-                "end_byte": 0
-              },
-              {
-                "file": "routes/fileServer.ts",
-                "start_line": 27,
-                "end_line": 27,
-                "start_byte": 0,
-                "end_byte": 0
-              },
-              {
-                "file": "routes/fileServer.ts",
-                "start_line": 32,
-                "end_line": 32,
-                "start_byte": 0,
-                "end_byte": 0
-              },
-              {
-                "file": "routes/fileServer.ts",
-                "start_line": 32,
-                "end_line": 32,
-                "start_byte": 0,
-                "end_byte": 0
-              }
-            ],
-            "dependency": 0,
-            "verified": true,
-            "discharged": true,
-            "provider": "gemini",
-            "model": "gemini-decision-1"
-          },
           {
             "question": "resolve_witness",
             "question_version": "witness-citation-v2",
-            "answer": "vulnerable",
-            "citation": [
-              "e41",
-              "e36",
-              "e37",
-              "e38",
-              "e39",
-              "e40",
-              "e6"
-            ],
-            "cited_spans": [
-              {
-                "file": "routes/fileServer.ts",
-                "start_line": 15,
-                "end_line": 15,
-                "start_byte": 0,
-                "end_byte": 0
-              },
-              {
-                "file": "routes/fileServer.ts",
-                "start_line": 15,
-                "end_line": 15,
-                "start_byte": 0,
-                "end_byte": 0
-              },
-              {
-                "file": "routes/fileServer.ts",
-                "start_line": 25,
-                "end_line": 25,
-                "start_byte": 0,
-                "end_byte": 0
-              },
-              {
-                "file": "routes/fileServer.ts",
-                "start_line": 27,
-                "end_line": 27,
-                "start_byte": 0,
-                "end_byte": 0
-              },
-              {
-                "file": "routes/fileServer.ts",
-                "start_line": 27,
-                "end_line": 27,
-                "start_byte": 0,
-                "end_byte": 0
-              },
-              {
-                "file": "routes/fileServer.ts",
-                "start_line": 32,
-                "end_line": 32,
-                "start_byte": 0,
-                "end_byte": 0
-              },
-              {
-                "file": "routes/fileServer.ts",
-                "start_line": 32,
-                "end_line": 32,
-                "start_byte": 0,
-                "end_byte": 0
-              }
-            ],
-            "dependency": 0,
-            "verified": true,
+            "answer": "protected",
+            "verified": false,
+            "rejection": "no citation",
             "provider": "gemini",
             "model": "gemini-decision-1"
           }
@@ -92017,7 +91961,7 @@
             "digest": "49119455616ae2678bb2b0acb9d9be1f2d43ba3716bdce22337b07017d094b28"
           }
         ],
-        "digest": "65d1378184194ed62862a4a4df272df76d45fe4ec1f092f1d58f237f499041e9",
+        "digest": "0e784628489a1046a367489b2410a706fe3c34f5a0c77ddcb62cafbcf05f196e",
         "required": [
           "control_flow",
           "dispatch_binding",
@@ -92025,6 +91969,7 @@
           "input_source",
           "invocation_binding",
           "invoked_callable",
+          "path_component_proof",
           "path_operands",
           "sink_binding"
         ],
@@ -92072,8 +92017,8 @@
         ],
         "guards": [
           {
-            "context": 6,
-            "kind": "separator_text"
+            "context": 10,
+            "kind": "single_component"
           }
         ]
       },
@@ -92195,7 +92140,7 @@
       ],
       "completeness": {
         "model_facts": [
-          "Path flow facts: dependency 0 (params.file) -> path: guarded via resolve (base 'ftp/quarantine/', not a containment proof) under a path-separator text test that rejects multi-component values but not a bare '..' component (scanner syntax classification; whether it rejects before the operation and covers this value is for the assessment)."
+          "Path flow facts: dependency 0 (params.file) -> path: guarded via resolve (base 'ftp/quarantine/', not a containment proof) under an enforced one-component filename restriction preserved through verified helpers and combined with a fixed base and file-only response; answer lexical_boundary under POSIX (scanner syntax classification; whether it rejects before the operation and covers this value is for the assessment)."
         ],
         "claim_kind": "path_traversal",
         "required": [
@@ -92204,6 +92149,7 @@
           "invoked_callable",
           "control_flow",
           "path_operands",
+          "path_component_proof",
           "entry_registration",
           "dispatch_binding",
           "invocation_binding"
@@ -92581,6 +92527,57 @@
               "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
             }
           ],
+          "path_component_proof": [
+            {
+              "kind": "path_component_proof",
+              "text": "params.file",
+              "span": {
+                "file": "routes/quarantineServer.ts",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 361,
+                "end_byte": 372
+              },
+              "sha256": "4e5fce67300b892ab31acda43e381d4889136cfaf5bb97de7a9c116c66486a4d"
+            },
+            {
+              "kind": "path_component_proof",
+              "text": "file = params.file",
+              "span": {
+                "file": "routes/quarantineServer.ts",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 354,
+                "end_byte": 372
+              },
+              "sha256": "4e5fce67300b892ab31acda43e381d4889136cfaf5bb97de7a9c116c66486a4d"
+            },
+            {
+              "kind": "path_component_proof",
+              "text": "path.resolve('ftp/quarantine/', file)",
+              "span": {
+                "file": "routes/quarantineServer.ts",
+                "start_line": 14,
+                "end_line": 14,
+                "start_byte": 424,
+                "end_byte": 461
+              },
+              "sha256": "4e5fce67300b892ab31acda43e381d4889136cfaf5bb97de7a9c116c66486a4d"
+            },
+            {
+              "model_text": "The accepted branch excludes the POSIX separator on this filename. The supplied argument bindings and string reductions preserve that exclusion. The value is the only variable component under a fixed base; the verified response does not serve directories as files. This is lexical file containment under POSIX.",
+              "kind": "path_component_proof",
+              "text": "(!file.includes('/'))",
+              "span": {
+                "file": "routes/quarantineServer.ts",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 381,
+                "end_byte": 402
+              },
+              "sha256": "4e5fce67300b892ab31acda43e381d4889136cfaf5bb97de7a9c116c66486a4d"
+            }
+          ],
           "path_operands": [
             {
               "kind": "path_operand",
@@ -92645,20 +92642,6 @@
                 "end_line": 14,
                 "start_byte": 411,
                 "end_byte": 423
-              },
-              "sha256": "4e5fce67300b892ab31acda43e381d4889136cfaf5bb97de7a9c116c66486a4d"
-            }
-          ],
-          "transformation": [
-            {
-              "kind": "transformation",
-              "text": "path.resolve('ftp/quarantine/', file)",
-              "span": {
-                "file": "routes/quarantineServer.ts",
-                "start_line": 14,
-                "end_line": 14,
-                "start_byte": 424,
-                "end_byte": 461
               },
               "sha256": "4e5fce67300b892ab31acda43e381d4889136cfaf5bb97de7a9c116c66486a4d"
             }
@@ -92736,7 +92719,7 @@
         ],
         "scope": "path traversal claim over the supplied entry invocation, verified filesystem API contract, effective path operand and guard/transfer context; an unsafe witness needs only its own source-to-operand path; write content and options are not path sources"
       },
-      "id": "candidate:v1:34af16c3e008b4f243178c8642745058cc2904ba082a34935e0dccab00978b5e",
+      "id": "candidate:v1:fb8853b0414fa79b30e5d6a44ef5f48bb97bc5be1eac1c1bd660f5ff467b1021",
       "entry_id": "entry:v1:0d6fc6f688068c47e4ccc47467c05156717b168a10f8fd33ac7029bc371cca8b",
       "invocation_context_id": "invocation:v1:bea197ebf88d03ebfb243c85ecd5b6d15b2f695b602c6710cfc91b2119aab94e",
       "kind": "path_traversal_candidate",
@@ -92865,6 +92848,55 @@
             "end_line": 14,
             "start_byte": 424,
             "end_byte": 461
+          },
+          "sha256": "4e5fce67300b892ab31acda43e381d4889136cfaf5bb97de7a9c116c66486a4d"
+        },
+        {
+          "kind": "path_component_proof",
+          "text": "params.file",
+          "span": {
+            "file": "routes/quarantineServer.ts",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 361,
+            "end_byte": 372
+          },
+          "sha256": "4e5fce67300b892ab31acda43e381d4889136cfaf5bb97de7a9c116c66486a4d"
+        },
+        {
+          "kind": "path_component_proof",
+          "text": "file = params.file",
+          "span": {
+            "file": "routes/quarantineServer.ts",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 354,
+            "end_byte": 372
+          },
+          "sha256": "4e5fce67300b892ab31acda43e381d4889136cfaf5bb97de7a9c116c66486a4d"
+        },
+        {
+          "kind": "path_component_proof",
+          "text": "path.resolve('ftp/quarantine/', file)",
+          "span": {
+            "file": "routes/quarantineServer.ts",
+            "start_line": 14,
+            "end_line": 14,
+            "start_byte": 424,
+            "end_byte": 461
+          },
+          "sha256": "4e5fce67300b892ab31acda43e381d4889136cfaf5bb97de7a9c116c66486a4d"
+        },
+        {
+          "model_text": "The accepted branch excludes the POSIX separator on this filename. The supplied argument bindings and string reductions preserve that exclusion. The value is the only variable component under a fixed base; the verified response does not serve directories as files. This is lexical file containment under POSIX.",
+          "kind": "path_component_proof",
+          "text": "(!file.includes('/'))",
+          "span": {
+            "file": "routes/quarantineServer.ts",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 381,
+            "end_byte": 402
           },
           "sha256": "4e5fce67300b892ab31acda43e381d4889136cfaf5bb97de7a9c116c66486a4d"
         },
@@ -93627,7 +93659,7 @@
             "digest": "49119455616ae2678bb2b0acb9d9be1f2d43ba3716bdce22337b07017d094b28"
           }
         ],
-        "digest": "65d1378184194ed62862a4a4df272df76d45fe4ec1f092f1d58f237f499041e9",
+        "digest": "0e784628489a1046a367489b2410a706fe3c34f5a0c77ddcb62cafbcf05f196e",
         "required": [
           "control_flow",
           "dispatch_binding",
@@ -93635,6 +93667,7 @@
           "input_source",
           "invocation_binding",
           "invoked_callable",
+          "path_component_proof",
           "path_operands",
           "sink_binding"
         ],
@@ -93682,8 +93715,8 @@
         ],
         "guards": [
           {
-            "context": 6,
-            "kind": "separator_text"
+            "context": 10,
+            "kind": "single_component"
           }
         ]
       },
@@ -93805,7 +93838,7 @@
       ],
       "completeness": {
         "model_facts": [
-          "Path flow facts: dependency 0 (params.file) -> path: guarded via resolve (base 'encryptionkeys/', not a containment proof) under a path-separator text test that rejects multi-component values but not a bare '..' component (scanner syntax classification; whether it rejects before the operation and covers this value is for the assessment)."
+          "Path flow facts: dependency 0 (params.file) -> path: guarded via resolve (base 'encryptionkeys/', not a containment proof) under an enforced one-component filename restriction preserved through verified helpers and combined with a fixed base and file-only response; answer lexical_boundary under POSIX (scanner syntax classification; whether it rejects before the operation and covers this value is for the assessment)."
         ],
         "claim_kind": "path_traversal",
         "required": [
@@ -93814,6 +93847,7 @@
           "invoked_callable",
           "control_flow",
           "path_operands",
+          "path_component_proof",
           "entry_registration",
           "dispatch_binding",
           "invocation_binding"
@@ -94155,6 +94189,57 @@
               "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
             }
           ],
+          "path_component_proof": [
+            {
+              "kind": "path_component_proof",
+              "text": "params.file",
+              "span": {
+                "file": "routes/keyServer.ts",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 347,
+                "end_byte": 358
+              },
+              "sha256": "b47736841886e865dbe07f6db3596b5e1e64435051c3362a18a21bac2412c712"
+            },
+            {
+              "kind": "path_component_proof",
+              "text": "file = params.file",
+              "span": {
+                "file": "routes/keyServer.ts",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 340,
+                "end_byte": 358
+              },
+              "sha256": "b47736841886e865dbe07f6db3596b5e1e64435051c3362a18a21bac2412c712"
+            },
+            {
+              "kind": "path_component_proof",
+              "text": "path.resolve('encryptionkeys/', file)",
+              "span": {
+                "file": "routes/keyServer.ts",
+                "start_line": 14,
+                "end_line": 14,
+                "start_byte": 410,
+                "end_byte": 447
+              },
+              "sha256": "b47736841886e865dbe07f6db3596b5e1e64435051c3362a18a21bac2412c712"
+            },
+            {
+              "model_text": "The accepted branch excludes the POSIX separator on this filename. The supplied argument bindings and string reductions preserve that exclusion. The value is the only variable component under a fixed base; the verified response does not serve directories as files. This is lexical file containment under POSIX.",
+              "kind": "path_component_proof",
+              "text": "(!file.includes('/'))",
+              "span": {
+                "file": "routes/keyServer.ts",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 367,
+                "end_byte": 388
+              },
+              "sha256": "b47736841886e865dbe07f6db3596b5e1e64435051c3362a18a21bac2412c712"
+            }
+          ],
           "path_operands": [
             {
               "kind": "path_operand",
@@ -94222,20 +94307,6 @@
               },
               "sha256": "b47736841886e865dbe07f6db3596b5e1e64435051c3362a18a21bac2412c712"
             }
-          ],
-          "transformation": [
-            {
-              "kind": "transformation",
-              "text": "path.resolve('encryptionkeys/', file)",
-              "span": {
-                "file": "routes/keyServer.ts",
-                "start_line": 14,
-                "end_line": 14,
-                "start_byte": 410,
-                "end_byte": 447
-              },
-              "sha256": "b47736841886e865dbe07f6db3596b5e1e64435051c3362a18a21bac2412c712"
-            }
           ]
         },
         "blockers": [
@@ -94299,7 +94370,7 @@
         ],
         "scope": "path traversal claim over the supplied entry invocation, verified filesystem API contract, effective path operand and guard/transfer context; an unsafe witness needs only its own source-to-operand path; write content and options are not path sources"
       },
-      "id": "candidate:v1:a7109d74dd4d34cf08687839910f0aabaa7762d72cabe6612c2e719f678a867c",
+      "id": "candidate:v1:4fd0f5e4779e27769ebc583bb808cd3d48ae6ff069fd95a3ef8bb448ee16ee9d",
       "entry_id": "entry:v1:ec1122994db7cea836ec2059812c376afa3f54391d409fa1d9593cc30aad85ae",
       "invocation_context_id": "invocation:v1:c53ec57dc96a912e212a849145674fa60d4918b96686ecc8edb4d96484ccdb6d",
       "kind": "path_traversal_candidate",
@@ -94428,6 +94499,55 @@
             "end_line": 14,
             "start_byte": 410,
             "end_byte": 447
+          },
+          "sha256": "b47736841886e865dbe07f6db3596b5e1e64435051c3362a18a21bac2412c712"
+        },
+        {
+          "kind": "path_component_proof",
+          "text": "params.file",
+          "span": {
+            "file": "routes/keyServer.ts",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 347,
+            "end_byte": 358
+          },
+          "sha256": "b47736841886e865dbe07f6db3596b5e1e64435051c3362a18a21bac2412c712"
+        },
+        {
+          "kind": "path_component_proof",
+          "text": "file = params.file",
+          "span": {
+            "file": "routes/keyServer.ts",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 340,
+            "end_byte": 358
+          },
+          "sha256": "b47736841886e865dbe07f6db3596b5e1e64435051c3362a18a21bac2412c712"
+        },
+        {
+          "kind": "path_component_proof",
+          "text": "path.resolve('encryptionkeys/', file)",
+          "span": {
+            "file": "routes/keyServer.ts",
+            "start_line": 14,
+            "end_line": 14,
+            "start_byte": 410,
+            "end_byte": 447
+          },
+          "sha256": "b47736841886e865dbe07f6db3596b5e1e64435051c3362a18a21bac2412c712"
+        },
+        {
+          "model_text": "The accepted branch excludes the POSIX separator on this filename. The supplied argument bindings and string reductions preserve that exclusion. The value is the only variable component under a fixed base; the verified response does not serve directories as files. This is lexical file containment under POSIX.",
+          "kind": "path_component_proof",
+          "text": "(!file.includes('/'))",
+          "span": {
+            "file": "routes/keyServer.ts",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 367,
+            "end_byte": 388
           },
           "sha256": "b47736841886e865dbe07f6db3596b5e1e64435051c3362a18a21bac2412c712"
         },
@@ -99165,7 +99285,7 @@
             "digest": "49119455616ae2678bb2b0acb9d9be1f2d43ba3716bdce22337b07017d094b28"
           }
         ],
-        "digest": "65d1378184194ed62862a4a4df272df76d45fe4ec1f092f1d58f237f499041e9",
+        "digest": "0e784628489a1046a367489b2410a706fe3c34f5a0c77ddcb62cafbcf05f196e",
         "required": [
           "control_flow",
           "dispatch_binding",
@@ -99173,6 +99293,7 @@
           "input_source",
           "invocation_binding",
           "invoked_callable",
+          "path_component_proof",
           "path_operands",
           "sink_binding"
         ],
@@ -99220,8 +99341,8 @@
         ],
         "guards": [
           {
-            "context": 6,
-            "kind": "separator_text"
+            "context": 10,
+            "kind": "single_component"
           }
         ]
       },
@@ -99343,7 +99464,7 @@
       ],
       "completeness": {
         "model_facts": [
-          "Path flow facts: dependency 0 (params.file) -> path: guarded via resolve (base 'logs/', not a containment proof) under a path-separator text test that rejects multi-component values but not a bare '..' component (scanner syntax classification; whether it rejects before the operation and covers this value is for the assessment)."
+          "Path flow facts: dependency 0 (params.file) -> path: guarded via resolve (base 'logs/', not a containment proof) under an enforced one-component filename restriction preserved through verified helpers and combined with a fixed base and file-only response; answer lexical_boundary under POSIX (scanner syntax classification; whether it rejects before the operation and covers this value is for the assessment)."
         ],
         "claim_kind": "path_traversal",
         "required": [
@@ -99352,6 +99473,7 @@
           "invoked_callable",
           "control_flow",
           "path_operands",
+          "path_component_proof",
           "entry_registration",
           "dispatch_binding",
           "invocation_binding"
@@ -99767,6 +99889,57 @@
               "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
             }
           ],
+          "path_component_proof": [
+            {
+              "kind": "path_component_proof",
+              "text": "params.file",
+              "span": {
+                "file": "routes/logfileServer.ts",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 347,
+                "end_byte": 358
+              },
+              "sha256": "37fe634d42307b1197b76b7fc85a506a47f0a6a67543961e55aa496ea1ef7379"
+            },
+            {
+              "kind": "path_component_proof",
+              "text": "file = params.file",
+              "span": {
+                "file": "routes/logfileServer.ts",
+                "start_line": 11,
+                "end_line": 11,
+                "start_byte": 340,
+                "end_byte": 358
+              },
+              "sha256": "37fe634d42307b1197b76b7fc85a506a47f0a6a67543961e55aa496ea1ef7379"
+            },
+            {
+              "kind": "path_component_proof",
+              "text": "path.resolve('logs/', file)",
+              "span": {
+                "file": "routes/logfileServer.ts",
+                "start_line": 14,
+                "end_line": 14,
+                "start_byte": 410,
+                "end_byte": 437
+              },
+              "sha256": "37fe634d42307b1197b76b7fc85a506a47f0a6a67543961e55aa496ea1ef7379"
+            },
+            {
+              "model_text": "The accepted branch excludes the POSIX separator on this filename. The supplied argument bindings and string reductions preserve that exclusion. The value is the only variable component under a fixed base; the verified response does not serve directories as files. This is lexical file containment under POSIX.",
+              "kind": "path_component_proof",
+              "text": "(!file.includes('/'))",
+              "span": {
+                "file": "routes/logfileServer.ts",
+                "start_line": 13,
+                "end_line": 13,
+                "start_byte": 367,
+                "end_byte": 388
+              },
+              "sha256": "37fe634d42307b1197b76b7fc85a506a47f0a6a67543961e55aa496ea1ef7379"
+            }
+          ],
           "path_operands": [
             {
               "kind": "path_operand",
@@ -99834,20 +100007,6 @@
               },
               "sha256": "37fe634d42307b1197b76b7fc85a506a47f0a6a67543961e55aa496ea1ef7379"
             }
-          ],
-          "transformation": [
-            {
-              "kind": "transformation",
-              "text": "path.resolve('logs/', file)",
-              "span": {
-                "file": "routes/logfileServer.ts",
-                "start_line": 14,
-                "end_line": 14,
-                "start_byte": 410,
-                "end_byte": 437
-              },
-              "sha256": "37fe634d42307b1197b76b7fc85a506a47f0a6a67543961e55aa496ea1ef7379"
-            }
           ]
         },
         "blockers": [
@@ -99911,7 +100070,7 @@
         ],
         "scope": "path traversal claim over the supplied entry invocation, verified filesystem API contract, effective path operand and guard/transfer context; an unsafe witness needs only its own source-to-operand path; write content and options are not path sources"
       },
-      "id": "candidate:v1:6c3797a383c68020b2e0aa3f24cbd0da13f9c54b676e52579b11a39467f3b86c",
+      "id": "candidate:v1:cc82c753181bc4e0ae392c1d93370d64772b575b3343a935f48013fab9dfd5ac",
       "entry_id": "entry:v1:975b1e7a9e8d0d9b1acce287cb252cdeca1a9dbdf57d7a7c409beff827b9e2fb",
       "invocation_context_id": "invocation:v1:394d8b0f25324a6518844ae6bb520ee36b221ae707f996d419fa5bb63561210d",
       "kind": "path_traversal_candidate",
@@ -100040,6 +100199,55 @@
             "end_line": 14,
             "start_byte": 410,
             "end_byte": 437
+          },
+          "sha256": "37fe634d42307b1197b76b7fc85a506a47f0a6a67543961e55aa496ea1ef7379"
+        },
+        {
+          "kind": "path_component_proof",
+          "text": "params.file",
+          "span": {
+            "file": "routes/logfileServer.ts",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 347,
+            "end_byte": 358
+          },
+          "sha256": "37fe634d42307b1197b76b7fc85a506a47f0a6a67543961e55aa496ea1ef7379"
+        },
+        {
+          "kind": "path_component_proof",
+          "text": "file = params.file",
+          "span": {
+            "file": "routes/logfileServer.ts",
+            "start_line": 11,
+            "end_line": 11,
+            "start_byte": 340,
+            "end_byte": 358
+          },
+          "sha256": "37fe634d42307b1197b76b7fc85a506a47f0a6a67543961e55aa496ea1ef7379"
+        },
+        {
+          "kind": "path_component_proof",
+          "text": "path.resolve('logs/', file)",
+          "span": {
+            "file": "routes/logfileServer.ts",
+            "start_line": 14,
+            "end_line": 14,
+            "start_byte": 410,
+            "end_byte": 437
+          },
+          "sha256": "37fe634d42307b1197b76b7fc85a506a47f0a6a67543961e55aa496ea1ef7379"
+        },
+        {
+          "model_text": "The accepted branch excludes the POSIX separator on this filename. The supplied argument bindings and string reductions preserve that exclusion. The value is the only variable component under a fixed base; the verified response does not serve directories as files. This is lexical file containment under POSIX.",
+          "kind": "path_component_proof",
+          "text": "(!file.includes('/'))",
+          "span": {
+            "file": "routes/logfileServer.ts",
+            "start_line": 13,
+            "end_line": 13,
+            "start_byte": 367,
+            "end_byte": 388
           },
           "sha256": "37fe634d42307b1197b76b7fc85a506a47f0a6a67543961e55aa496ea1ef7379"
         },
@@ -186798,7 +187006,7 @@
             "dependency": 0,
             "origin": "http.path",
             "initial_type": "string",
-            "sink_type": "unknown",
+            "sink_type": "string",
             "source": {
               "kind": "input_source",
               "text": "req.params.id",
@@ -186830,7 +187038,7 @@
             "dependency": 1,
             "origin": "http.body",
             "initial_type": "unknown",
-            "sink_type": "unknown",
+            "sink_type": "boolean",
             "source": {
               "kind": "input_source",
               "text": "req.body.deliveryStatus",
@@ -187043,10 +187251,11 @@
             "digest": "d34ae862a3c380b585d0313b08473afc0c0fa2a7e495c361540d3be7b0f9b2fe"
           }
         ],
-        "digest": "839e7967a6760e75bd4450e95fca7e7b65f6f5289d97b2d40ef3348951fba322",
+        "digest": "1428b9b1d9e8710df91ab45d9f5d9b8dd225fea71ba0fbaef6cfd217a12680af",
         "required": [
           "control_flow",
           "dispatch_binding",
+          "document_scalar_operands",
           "entry_registration",
           "input_source",
           "invocation_binding",
@@ -187168,7 +187377,8 @@
           "nosql_selector_semantics",
           "output_alternative_unconstrained: '0' at routes/orderHistory.ts",
           "output_alternative_unconstrained: '1' at routes/orderHistory.ts",
-          "conditional_value_paths"
+          "conditional_value_paths",
+          "The verified document operation has fixed equality keys and primitive scalar values. Any fixed update modifier stores scalar values as data. These operands do not construct NoSQL operators. Assess this separately from business validation and authorization."
         ],
         "resolved_gaps": [
           {
@@ -187190,6 +187400,7 @@
           "invoked_callable",
           "sink_binding",
           "control_flow",
+          "document_scalar_operands",
           "entry_registration",
           "dispatch_binding",
           "invocation_binding"
@@ -187235,6 +187446,71 @@
                 "end_byte": 33633
               },
               "sha256": "1aef4d60cbdfb3458a25610d017a678ab4d69fc835bb8b592db9a13aceb20cb1"
+            }
+          ],
+          "document_scalar_operands": [
+            {
+              "model_text": "Equality selector value for fixed key _id is a string at this call: req.params.id",
+              "kind": "document_scalar_operands",
+              "text": "req.params.id",
+              "span": {
+                "file": "routes/orderHistory.ts",
+                "start_line": 36,
+                "end_line": 36,
+                "start_byte": 1388,
+                "end_byte": 1401
+              },
+              "sha256": "488c19347008770bf47336c8ef5fffdd3dae39016841027c0b6db4edb228d1ba"
+            },
+            {
+              "model_text": "Data written by the fixed $set modifier for fixed key delivered is a boolean at this call: deliveryStatus",
+              "kind": "document_scalar_operands",
+              "text": "deliveryStatus",
+              "span": {
+                "file": "routes/orderHistory.ts",
+                "start_line": 36,
+                "end_line": 36,
+                "start_byte": 1426,
+                "end_byte": 1440
+              },
+              "sha256": "488c19347008770bf47336c8ef5fffdd3dae39016841027c0b6db4edb228d1ba"
+            },
+            {
+              "kind": "document_scalar_operands",
+              "text": "!req.body.deliveryStatus",
+              "span": {
+                "file": "routes/orderHistory.ts",
+                "start_line": 34,
+                "end_line": 34,
+                "start_byte": 1279,
+                "end_byte": 1303
+              },
+              "sha256": "488c19347008770bf47336c8ef5fffdd3dae39016841027c0b6db4edb228d1ba"
+            },
+            {
+              "model_text": "Data written by the fixed $set modifier for fixed key eta is a string at this call: eta",
+              "kind": "document_scalar_operands",
+              "text": "eta",
+              "span": {
+                "file": "routes/orderHistory.ts",
+                "start_line": 36,
+                "end_line": 36,
+                "start_byte": 1442,
+                "end_byte": 1445
+              },
+              "sha256": "488c19347008770bf47336c8ef5fffdd3dae39016841027c0b6db4edb228d1ba"
+            },
+            {
+              "kind": "document_scalar_operands",
+              "text": "deliveryStatus ? '0' : '1'",
+              "span": {
+                "file": "routes/orderHistory.ts",
+                "start_line": 35,
+                "end_line": 35,
+                "start_byte": 1320,
+                "end_byte": 1346
+              },
+              "sha256": "488c19347008770bf47336c8ef5fffdd3dae39016841027c0b6db4edb228d1ba"
             }
           ],
           "entry_registration": [
@@ -188685,187 +188961,187 @@
         }
       ],
       "assessment": {
-        "request_digest": "004a57b68be91a2ed1b01606ed8b4af7b6d1fe47a44089213d9424451ede8c0e",
+        "request_digest": "f8a126f606fe21b5ea584e0978aa6d373c2e6e54096a820cdccac0a73cec7a8d",
         "answer_details": {
           "all_paths_protected": {
-            "choice": "no",
-            "confidence": 0.5448361560915708,
+            "choice": "yes",
+            "confidence": 0.8104175461380067,
             "probabilities": [
               {
                 "value": "no",
-                "probability": 0.5448361560915708
+                "probability": 0.08603543768057563
               },
               {
                 "value": "unknown",
-                "probability": 0.12252168345200563
+                "probability": 0.1035470161814178
               },
               {
                 "value": "yes",
-                "probability": 0.3326421604564235
+                "probability": 0.8104175461380067
               }
             ]
           },
           "guard_coverage": {
             "choice": "yes",
-            "confidence": 0.8108254293608522,
+            "confidence": 0.847755273336083,
             "probabilities": [
               {
                 "value": "no",
-                "probability": 0.11319802634463295
+                "probability": 0.07932855269276223
               },
               {
                 "value": "unknown",
-                "probability": 0.07597654429451484
+                "probability": 0.07291617397115471
               },
               {
                 "value": "yes",
-                "probability": 0.8108254293608522
+                "probability": 0.847755273336083
               }
             ]
           },
           "injection_protection": {
             "choice": "protected",
-            "confidence": 0.4943197943978244,
+            "confidence": 0.8756315585542267,
             "probabilities": [
               {
                 "value": "not_applicable",
-                "probability": 0.005468809461542597
+                "probability": 0.006142818830502888
               },
               {
                 "value": "protected",
-                "probability": 0.4943197943978244
+                "probability": 0.8756315585542267
               },
               {
                 "value": "unknown",
-                "probability": 0.08307256292489756
+                "probability": 0.054058032101319646
               },
               {
                 "value": "vulnerable",
-                "probability": 0.41713883321573536
+                "probability": 0.0641675905139506
               }
             ]
           },
           "library_coverage": {
             "choice": "yes",
-            "confidence": 0.9696390351384674,
+            "confidence": 0.9602350626362126,
             "probabilities": [
               {
                 "value": "no",
-                "probability": 0.012462898519086553
+                "probability": 0.014820516156763748
               },
               {
                 "value": "unknown",
-                "probability": 0.017898066342446103
+                "probability": 0.024944421207023594
               },
               {
                 "value": "yes",
-                "probability": 0.9696390351384674
+                "probability": 0.9602350626362126
               }
             ]
           },
           "path_coverage": {
             "choice": "yes",
-            "confidence": 0.8258586541645565,
+            "confidence": 0.843964611732086,
             "probabilities": [
               {
                 "value": "no",
-                "probability": 0.09726794649005072
+                "probability": 0.10503242598921657
               },
               {
                 "value": "unknown",
-                "probability": 0.07687339934539283
+                "probability": 0.0510029622786973
               },
               {
                 "value": "yes",
-                "probability": 0.8258586541645565
+                "probability": 0.843964611732086
               }
             ]
           },
           "protection": {
-            "choice": "insufficient",
-            "confidence": 0.6035475492187572,
+            "choice": "sufficient",
+            "confidence": 0.7645081774630021,
             "probabilities": [
               {
                 "value": "insufficient",
-                "probability": 0.6035475492187572
+                "probability": 0.14115570611003886
               },
               {
                 "value": "not_applicable",
-                "probability": 0.022389916406423006
+                "probability": 0.028152526264791058
               },
               {
                 "value": "sufficient",
-                "probability": 0.3272387062302851
+                "probability": 0.7645081774630021
               },
               {
                 "value": "uncertain",
-                "probability": 0.046823828144534535
+                "probability": 0.06618359016216793
               }
             ]
           },
           "source_coverage": {
             "choice": "yes",
-            "confidence": 0.8853138029048417,
+            "confidence": 0.7492823949227362,
             "probabilities": [
               {
                 "value": "no",
-                "probability": 0.04419166220979362
+                "probability": 0.1791017412843465
               },
               {
                 "value": "unknown",
-                "probability": 0.07049453488536452
+                "probability": 0.07161586379291732
               },
               {
                 "value": "yes",
-                "probability": 0.8853138029048417
+                "probability": 0.7492823949227362
               }
             ]
           },
           "validation": {
-            "choice": "insufficient",
-            "confidence": 0.664934226406503,
+            "choice": "sufficient",
+            "confidence": 0.6345579743269046,
             "probabilities": [
               {
                 "value": "insufficient",
-                "probability": 0.664934226406503
+                "probability": 0.20822303224099414
               },
               {
                 "value": "not_applicable",
-                "probability": 0.017722768930111966
+                "probability": 0.054952639490279356
               },
               {
                 "value": "sufficient",
-                "probability": 0.24525097222082012
+                "probability": 0.6345579743269046
               },
               {
                 "value": "uncertain",
-                "probability": 0.0720920324425648
+                "probability": 0.1022663539418218
               }
             ]
           }
         },
-        "finding_status": "needs_evidence",
+        "finding_status": "protected_for_claim",
         "answers": {
-          "all_paths_protected": "no",
+          "all_paths_protected": "yes",
           "guard_coverage": "yes",
           "injection_protection": "protected",
           "library_coverage": "yes",
           "path_coverage": "yes",
-          "protection": "insufficient",
+          "protection": "sufficient",
           "source_coverage": "yes",
-          "validation": "insufficient"
+          "validation": "sufficient"
         },
         "usage": {
-          "input_tokens": 9663,
+          "input_tokens": 9935,
           "output_tokens": 0,
-          "total_tokens": 9663
+          "total_tokens": 9935
         },
         "status": "completed",
         "provider": "gemini",
         "model": "gemini-decision-1",
         "question_version": "nosql-components-v2",
-        "protection": "uncertain",
-        "reason": "Protection was not established on all relevant conditional paths."
+        "protection": "sufficient",
+        "reason": "Injection-specific assessment supports syntax protection for the supplied claim; field validation and construction practice remain separate."
       }
     },
     {
@@ -355726,7 +356002,7 @@
     "Verified Express receiver construction and direct registrations required; chained routes, mount composition and effective middleware are not resolved",
     "Supported helpers bind identifier parameters and direct returns; finite literal tables and local literal-argument factories retain closure contexts. Unsupported branches/captures, wrappers, unknown calls, recursion and asynchronous continuations remain gaps",
     "SQL text, NoSQL $where strings, query documents, and request-field validation are candidate findings, not confirmed vulnerabilities",
-    "Authorization and NoSQL use fresh provider judgments. All carried-forward provider judgments were replayed against exactly matching current requests."
+    "Path traversal and NoSQL use fresh provider judgments. All carried-forward provider judgments were replayed against exactly matching current requests."
   ],
   "analysis_guidelines": [
     {

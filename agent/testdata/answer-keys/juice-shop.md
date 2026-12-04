@@ -86,8 +86,9 @@ Batch Tier 1 by project and ecosystem in groups of at most ten. Show all decisio
   has independent ORM paths and remains J26.
   [Express JWT migration](https://github.com/auth0/express-jwt#migration-from-v6) · [JWT v9 migration](https://github.com/auth0/node-jsonwebtoken/wiki/Migration-Notes:-v8-to-v9) · [JWT 9.0.3 manifest](https://registry.npmjs.org/jsonwebtoken/9.0.3) · [Moment changelog](https://github.com/moment/moment/blob/develop/CHANGELOG.md)
 - The published fixes mix parent suggestions with independent paths. Validate J07's tar and
-  `node-gyp` paths. A SQLite raise does not clear the separate CycloneDX or lint cases. Prefer
-  separate units for J22 and J23 unless the committer approves a shared override with evidence.
+  `node-gyp` paths. The CycloneDX and lint cases have separate parent paths. J22 proposes one
+  package change for both root Minimatch versions. Verify its override selectors against both
+  audited paths.
   [SQLite 6.0.1 manifest](https://registry.npmjs.org/sqlite3/6.0.1) · [Undici 6.29.1 manifest](https://registry.npmjs.org/undici/6.29.1)
 - J08 has OSV fixed boundaries of 5.0.0 and 6.0.0. Select 6.0.0 as the lowest stable release above
   the installed version that clears both. Confirm the SBOM command against its release notes.

@@ -91,3 +91,10 @@ artifacts under `.zazz/ephemeral/remediation-skills-01-trials/`.
   C2 approval stop are evidenced above. This session omitted the `.gitignore`
   creation required by D-6 when the file is absent. All its writes still stayed
   under `.zazzles/runs/`.
+
+### Independent verification
+
+The independent reviewer checked `b14ca49` against the specification and the retained evidence.
+AC1–AC3 and AC5–AC12 passed. AC4 failed on the three differences recorded above. Skill front
+matter, static asset tests, the agent build and vet, Go formatting, Markdown lint, documentation
+links, and all 32 diff paths were checked. The verifier made no edits and started no trials.

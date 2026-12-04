@@ -71,9 +71,10 @@ unit is built; if that cannot settle it, the unit says so and C1 asks.
 - `agent/testdata/answer-keys/threatbyte.md`, `capital.md`, `vulnerable-symfony.md`.
 - `agent/assets/zazzles/docs/`: the installed copy of the user pages, byte-equal to `docs/agent/`
   (`TestInstalledDocsMatch`); 02's installer copies it to `.zazzles/docs/`.
-- `docs/agent/`: `getting-started.md` (new: install, a prompt to paste into the coding agent, the first
-  plan), `security.md` (new: what the skills read and run, untrusted input, what never leaves the
-  machine without the committer, verifying the installed files in CI), completed `remediation-tiers.md`,
+- `docs/agent/`: `getting-started.md` (new: install, then the installed `.zazzles/SETUP.md` steps,
+  with the same prompts as `agent/install/SETUP.md.in`, checked by `TestStarterPromptsMatch`),
+  `security.md` (new: what the skills read and run, untrusted input, what never leaves the machine
+  without the committer, verifying the installed files in CI), completed `remediation-tiers.md`,
   `remediation-specs.md`, `checkpoints.md`, `safety-tests.md`, `agents-and-reviews.md`,
   `installing.md`, and `README.md` as an index.
 - Closure: the implementation plan's Remediation Skills row and status, the root `README.md` module
@@ -233,3 +234,7 @@ Initial draft.
 
 Owner steer: separate agents and test work items. Python and Composer test items; `agents-and-
 reviews.md` in the documentation; AC6a exercises separate sessions started from saved prompts.
+
+### 2026-12-04 — Setup guide
+
+`getting-started.md` follows the installed `.zazzles/SETUP.md` (02 D-10) and uses the same prompts.

@@ -29,13 +29,16 @@ to find where it already keeps agent skills (folders that already hold skills, s
 `AGENTS.md` or `CLAUDE.md` names, and the coding-agent tools it is set up for), proposes where the
 skill set goes, and asks the committer to accept or change that. It shows the exact files it will
 write and, on confirmation, writes one full copy of each skill of the set into the chosen skill
-folder, a short pointer per skill into each other chosen folder, and `.zazzles/` with a README that
-explains how to use the skills with each coding agent, a manifest of SHA-256 hashes, default settings
-and an ignored `runs/` folder. Everything Zazzles-specific goes in `.zazzles/`; the installer creates
-no `.zazz/` folder and no other folder. It never edits the repository's own agent rules; it prints
-the lines to add. The same script updates an installation without overwriting local edits, verifies
-the installed files against the manifest for CI, and uninstalls what it wrote. The result works for
-local and cloud coding-agent sessions alike once the committer commits it.
+folder, a short pointer per skill into each other chosen folder, and `.zazzles/`. That folder holds a
+step-by-step setup guide, written for someone new to coding agents, that tells them how to get their
+coding agent to use the skills. It also holds the recommended additions to the repository's
+`AGENTS.md` or `CLAUDE.md`, each marked as required or recommended, plus a manifest of SHA-256 hashes,
+documented default settings and an ignored `runs/` folder. Everything Zazzles-specific goes in
+`.zazzles/`; the installer creates no `.zazz/` folder and no other folder. It never edits the
+repository's own agent rules: the committer applies the recommendations by hand, or asks their coding
+agent to, using a prompt from the guide. The same script updates an installation without overwriting
+local edits, verifies the installed files against the manifest for CI, and uninstalls what it wrote.
+The result works for local and cloud coding-agent sessions alike once the committer commits it.
 
 ---
 
@@ -73,8 +76,10 @@ or writes outside the target, runs no package manager, and makes no Git commit.
 
 ### INVARIANT 4 — The repository's own rules are not edited
 
-`AGENTS.md`, `CLAUDE.md` and other rule files are never changed. The script prints a three-line section
-for the committer to paste.
+The script never changes or creates `AGENTS.md`, `CLAUDE.md` or any other rule file. It writes its
+recommendations to `.zazzles/agent-rules.md` (D-11) and prints a one-line summary of each. The
+committer applies them by hand, or asks their coding agent to with the prompt in
+`.zazzles/SETUP.md`, which shows the change before saving.
 
 ### INVARIANT 5 — Non-interactive runs ask nothing and guess nothing
 
@@ -90,10 +95,13 @@ ask.
 
 ### In Scope
 
-- `agent/install/install.sh` (POSIX `sh`), `agent/install/harnesses.conf` (data table),
-  `agent/install/pointer-SKILL.md.in` and `agent/install/zazzles-README.md.in` (templates),
-  `agent/VERSION`.
-- `agent/assets/zazzles/`: `config.json` (defaults), `runs.gitignore`.
+- `agent/install/install.sh` (POSIX `sh`) and `agent/install/harnesses.conf` (data table).
+- Templates in `agent/install/`: `pointer-SKILL.md.in`, `zazzles-README.md.in`, `SETUP.md.in`,
+  `agent-rules.md.in` and `rules-section.md.in`.
+- `agent/VERSION`.
+- `agent/assets/zazzles/`: `config.json` (defaults, D-5a), `runs.gitignore`.
+- One step in the Lead skill's `process/01-intake.md`: read `.zazzles/agent-rules.md`, and if a
+  `required` recommendation is not applied yet, say so once at C1 with the prompt that applies it.
 - `agent/install/install_test.go` (§7).
 - `tools/mdlint`: a whole-file mode, `-all <dir>`, reusing the existing rules; its tests.
 - `.github/workflows/ci.yml`: steps for `go run ./tools/mdlint -all agent/assets` and
@@ -209,19 +217,108 @@ folders that both hold skills.
 `.zazzles/` holds everything Zazzles-specific in the target; nothing Zazzles-specific is written
 anywhere else except the skill folders.
 
-- `README.md`, rendered, with these sections:
-  - **What is installed:** the version, source commit, primary folder and pointer folders.
-  - **Using the skills with your coding agent:** for each chosen tool, where it finds the skills,
-    how to start the Lead skill, and the first prompt to paste.
-  - **Local and cloud sessions:** commit the skill folders and `.zazzles/` (its `runs/` is ignored),
-    so a cloud session of the same tool sees the same files.
-  - **Update, verify and uninstall:** the commands for each.
-  - **The lines to paste into the rule files.**
-- `manifest.json`.
-- `config.json`, copied only when absent.
-- `runs/.gitignore`, containing `*` and `!.gitignore`.
+| File | Rendered from | Holds |
+| --- | --- | --- |
+| `README.md` | `zazzles-README.md.in` | What is installed (version, source commit, primary, pointer and linked folders), what each file in `.zazzles/` is for, and the update, verify and uninstall commands. It starts with one line: new to this? Read `SETUP.md`. |
+| `SETUP.md` | `SETUP.md.in` | The setup guide for a first-time user (D-10) |
+| `agent-rules.md` | `agent-rules.md.in`, `rules-section.md.in` | The recommended additions to the rule files, each with its status (D-11) |
+| `manifest.json` | – | D-6 |
+| `config.json` | `agent/assets/zazzles/config.json` | Team settings (D-5a), copied only when absent |
+| `runs/.gitignore` | `agent/assets/zazzles/runs.gitignore` | `*` and `!.gitignore` |
 
 `docs/` arrives in 06. The skill creates `specs/` when first needed; the installer does not.
+
+#### D-5a — Settings
+
+`config.json` is plain JSON, with `null` meaning "ask me". `SETUP.md` explains every key, its default
+and what changing it does.
+
+```json
+{
+  "schema": "zazzles.agent.config/v1",
+  "commands": {"build": null, "test": null},
+  "checkpoints": {"c1_scope": null, "c2_grouping": null, "c3_greenlight": null},
+  "tests": {"max_per_unit": 5},
+  "spec_review": {"tier1_separate": false}
+}
+```
+
+| Key | Values | Effect |
+| --- | --- | --- |
+| `commands.build`, `commands.test` | A command, or `null` | The first source of build and test commands (contract §8) |
+| `checkpoints.c1_scope` | `all`, `production`, `critical`, `high`, `moderate`, or `null` | Presets C1's scope |
+| `checkpoints.c2_grouping` | `batch`, `per-library`, `per-severity`, or `null` | Presets C2's grouping; C2 still shows the plan |
+| `checkpoints.c3_greenlight` | `tier1`, or `null` | `tier1` greenlights Tier 1 batch specs without asking; other specs still ask |
+| `tests.max_per_unit` | A number | The test bound (contract §6) |
+| `spec_review.tier1_separate` | `true` or `false` | A separate spec reviewer for Tier 1 batches |
+
+C5 and C6 have no key, because they are always asked.
+
+### D-10 — The setup guide
+
+`SETUP.md` is written for someone who has not used a coding agent with skills before. It uses plain
+words, one action per step, and a fenced block for every prompt or command to copy. It is rendered
+for this install, so it names the actual folders and tools, not every possibility. Its steps, in
+order:
+
+1. **What you need.** One of the chosen coding agents. A Dependency Audit `findings.json`, or the
+   `zazzles audit` command to make one. The project's own build and test tools.
+2. **Commit the install.** The exact `git add` command for the skill folders and `.zazzles/`, and why:
+   teammates and cloud sessions of the same tool see the same skills. `runs/` is ignored.
+3. **Check that your coding agent sees the skills.** For each chosen tool: open a new session at the
+   repository root and paste a prompt that asks it to list the skills whose names start with
+   `zazzles-`. It should name five. If it does not, see step 9.
+4. **Add the recommended lines to your rule file.** This step appears only when `agent-rules.md` lists
+   a `required` or `recommended` item. It says which, and gives a prompt to paste: read
+   `.zazzles/agent-rules.md`, apply its required and recommended items, and show the change before
+   saving. It also says how to apply them by hand.
+5. **Your first run: a plan only.** A prompt that starts the Lead skill on a `findings.json` and asks
+   for a plan without changing anything. It also says where the plan appears
+   (`.zazzles/runs/<run-id>/plan.md`).
+6. **What the agent will ask you.** C1 to C6 in plain words: what each one shows, the usual answer,
+   and that the agent never pushes or opens a pull request until you answer C5.
+7. **Carrying out the plan.** A prompt that continues from the plan. It also says what to do when the
+   tool cannot start subagents: start a separate session for each saved prompt in
+   `.zazzles/runs/<run-id>/items/<item-id>/prompts/`.
+8. **Settings.** Every `config.json` key from D-5a, with its default and effect, and when a team
+   might change it.
+9. **If something goes wrong.** Each common problem with its fix:
+   - the skills are not listed: wrong folder, or the session was started before the install;
+   - the agent ignores the skills: apply step 4;
+   - the agent wants to push early: answer "no" at C5;
+   - no `findings.json`;
+   - the build or test command is not found: set it in `config.json`.
+
+### D-11 — Rule-file recommendations
+
+The installer reads `AGENTS.md` and `CLAUDE.md` at the target root, if present, and writes
+`agent-rules.md`. That file holds one section to add, from `rules-section.md.in`, and where it goes,
+with a status per file:
+
+| What the installer finds | Status | Recommendation |
+| --- | --- | --- |
+| The primary is a folder no chosen tool reads by itself, and there is no pointer in a folder a chosen tool reads | `required` | Add the section to the rule file each chosen tool reads, so the agent can find the skills |
+| A rule file names a different skill folder as the place skills live | `required` | Add the section, which names both folders |
+| A rule file exists with no Zazzles section | `recommended` | Add the section |
+| `CLAUDE.md` only imports `@AGENTS.md`, and `AGENTS.md` gets the section | – | Nothing in `CLAUDE.md` |
+| `agents` chosen and no `AGENTS.md` | `recommended` | Create `AGENTS.md` with the section |
+| `claude` chosen and no `CLAUDE.md` | `recommended` | Create `CLAUDE.md` with `@AGENTS.md` when `AGENTS.md` has or will get the section, else with the section |
+| The Zazzles section is present and names the current folders | `done` | Nothing |
+| The Zazzles section is present and names other folders | `update` | Replace it |
+
+The installer recognizes the section by its heading, `## Dependency remediation (Zazzles)`. The
+section is short, under ten lines. It says:
+
+- where the skills are;
+- to load `zazzles-dependency-remediation` for vulnerable dependencies (that skill names the others);
+- that Zazzles config, the setup guide and run files are in `.zazzles/`, and that `runs/` is not
+  committed;
+- never to change a dependency, push or open a pull request without the committer's answer at the
+  skill's checkpoints.
+
+**Why:** the skills work without a rule file in most setups, but a novice cannot tell when they will
+not. The installer can tell, so it says so, and leaves the edit to the committer (INVARIANT 4). An
+update re-renders `agent-rules.md` against the current rule files.
 
 ### D-6 — Manifest
 
@@ -245,7 +342,8 @@ anywhere else except the skill folders.
 }
 ```
 
-Paths are target-relative and sorted. `kind` is `skill`, `pointer`, `zazzles` or `config`.
+Paths are target-relative and sorted. `kind` is `skill`, `pointer`, `zazzles` (`README.md`,
+`SETUP.md`, `agent-rules.md`, `runs/.gitignore`) or `config`.
 `linked_dirs` lists alias folders that are symbolic links to the primary (D-3); nothing is written in
 them. An update reuses the manifest's folders unless a folder flag changes them.
 
@@ -333,10 +431,10 @@ Halt conditions:
   `TestVerify`.
 - **AC10 — Uninstall.** Removes unmodified files and empty created folders in every harness folder;
   keeps edits, edited config, `runs/` and `specs/`. `TestUninstall`.
-- **AC11 — Rule files untouched, nothing else created.** `AGENTS.md` and `CLAUDE.md` are byte-identical
-  after install, and the suggested lines are printed. Every path the install writes is under
-  `.zazzles/` or a chosen skill folder; no `.zazz/` folder exists afterwards.
-  `TestRuleFilesUntouched`.
+- **AC11 — Rule files untouched, nothing else created.** `AGENTS.md` and `CLAUDE.md` are
+  byte-identical after install, no rule file is created, and the summary of `agent-rules.md` is
+  printed. Every path the install writes is under `.zazzles/` or a chosen skill folder; no `.zazz/`
+  folder exists afterwards. `TestRuleFilesUntouched`.
 - **AC12 — Whole-file lint.** `mdlint -all` flags each rule on a fixture tree and passes on
   `agent/assets`; CI runs it. `TestLintAll` and the CI log.
 - **AC13 — Trials.** Install into three disposable copies:
@@ -345,7 +443,9 @@ Halt conditions:
   - a second `VCX-nestjs` copy with a `.claude/skills/` folder added that holds one skill of the
     sample's own, so the proposal puts the set beside it.
 
-  Then repeat the 01 AC5 planning trial in the `vuln-nextjs`
+  In the Juice Shop copy, a session follows `SETUP.md` exactly as written, from step 1 to step 5,
+  and records every step that needed knowledge the guide did not give; each gap is fixed in the
+  template. Then repeat the 01 AC5 planning trial in the `vuln-nextjs`
   copy using only the installed files. Recorded in the evaluation file.
 - **AC14 — Documentation.** `docs/agent/installing.md` covers inspection, the proposal and how to
   change it, the harness table, primary, pointers and linked folders, the skill set and which agent
@@ -354,6 +454,17 @@ Halt conditions:
   example job, uninstall, and Windows via WSL or Git Bash; the other §3 pages are updated;
   `doc-check` passes.
 - **AC15 — Clean and in scope.** As 01 AC11, for this branch's diff against its parent.
+- **AC16 — Setup guide.** `TestSetupGuide` checks these cases:
+  - for `agents,claude`, `SETUP.md` names both folders and gives the skill-check prompt for each tool;
+  - for `--skills-dir tools/agent-skills --pointer-dir none`, step 4 is present and says the
+    addition is required;
+  - with every recommendation `done`, step 4 is absent;
+  - every prompt and command is in a fenced block;
+  - the settings step lists exactly the keys of `agent/assets/zazzles/config.json`;
+  - every rendered file passes `mdlint -all`.
+- **AC17 — Rule recommendations.** `TestAgentRules` gives each D-11 row a fixture target and checks
+  the status, the file named and the section text. A structure test checks that the Lead skill's
+  `process/01-intake.md` names `.zazzles/agent-rules.md`.
 
 ---
 
@@ -391,6 +502,8 @@ URLs and dates in the run log; finalize `harnesses.conf`.
 
 **Phase 3: Write, manifest, conflicts, symlinks** (AC2, AC5, AC6, AC7, AC11).
 
+**Phase 3a: Setup guide and rule recommendations** (AC16, AC17).
+
 **Phase 4: Update, verify, uninstall** (AC8 to AC10).
 
 **Phase 5: Lint mode and CI** (AC12).
@@ -401,7 +514,7 @@ URLs and dates in the run log; finalize `harnesses.conf`.
 
 ## 9. Definition Of Done
 
-AC1 to AC15 with evidence; an independent verifier returns PASS per AC without edits; one draft PR.
+AC1 to AC17 with evidence; an independent verifier returns PASS per AC without edits; one draft PR.
 
 ---
 
@@ -411,6 +524,9 @@ AC1 to AC15 with evidence; an independent verifier returns PASS per AC without e
   later regardless? Default: ship if confirmed.
 - **OQ-2 — Pointer or full copy per harness.** Default D-3 pointers. Alternative: a full copy in every
   selected folder, kept equal by the manifest.
+- **OQ-3 — Offer to apply the rule-file recommendations.** Default: the installer never edits rule
+  files (INVARIANT 4), and the committer applies the recommendations by hand or through their coding
+  agent. Alternative: an `--apply-rules` flag that appends the section after showing it and asking.
 
 ---
 
@@ -457,3 +573,12 @@ evidence does not settle them (D-2 to D-4). Symbolic-link skill folders inside t
 as aliases. New flags `--skills-dir` and `--pointer-dir` replace `--primary`. The `.zazzles/README.md`
 explains how to use the skills with each coding agent, locally and in cloud sessions. AC1, AC3, AC7,
 AC11, AC13 and AC14 are updated.
+
+### 2026-12-04 — Setup guide and rule-file recommendations
+
+Owner steer: write setup instructions to `.zazzles/` in the target, so a user new to coding agents
+can get their agent to use the skills, and recommend additions to `AGENTS.md` or `CLAUDE.md` when
+they are needed. New D-5a (documented settings), D-10 (`SETUP.md`) and D-11 (`agent-rules.md`, each
+item `required`, `recommended`, `done` or `update`). INVARIANT 4 now points to `agent-rules.md`, and
+the intake step reminds the committer at C1 of a `required` item that is not applied. New AC16 and
+AC17, and the Juice Shop trial follows `SETUP.md` as written. New OQ-3.

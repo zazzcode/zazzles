@@ -424,15 +424,19 @@ each step.
 
 The **target repository** is the repository that needs remediation and gets the skills installed. It
 is never this repository. In the target, everything Zazzles-specific (config, docs, specifications
-when the target has no process of its own, and run files) lives in `.zazzles/`. The only other
-folders written are the skill folders the installer chose. Nothing creates a `.zazz/` folder there.
-`.zazz/` is this repository's own documentation root. This repository holds the installed content as
-source under `agent/assets/` and has no `.zazzles/` folder of its own.
+when the target has no process of its own, and run files) lives in `.zazzles/`. The only other folders
+written are the skill folders the installer chose. Nothing creates a `.zazz/` folder there. The
+installer never edits the target's rule files; it recommends additions in `.zazzles/agent-rules.md`
+([02 D-11](02-install.md#d-11--rule-file-recommendations)). `.zazz/` is this repository's own
+documentation root. This repository holds the installed content as source under `agent/assets/` and
+has no `.zazzles/` folder of its own.
 
 ```text
 <target>/
 ├── .zazzles/
 │   ├── README.md          what is installed, version, where the skills went, update, verify, uninstall
+│   ├── SETUP.md           step-by-step guide for a first-time user
+│   ├── agent-rules.md     recommended additions to AGENTS.md or CLAUDE.md, with a status each
 │   ├── manifest.json      version, source commit, harnesses, primary skill folder, SHA-256 per file written
 │   ├── config.json        team defaults (§9); written once, never overwritten
 │   ├── docs/              user docs (from 06)

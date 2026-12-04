@@ -149,11 +149,12 @@ prepared. `process/08-review.md` (Lead) starts the PR reviewer, hands its report
 rework, and asks C6. Test items, Tiers 2 and 3 and replacements reuse every file and add their steps
 through their playbooks.
 
-### D-2 — Tier 1 greenlight can ride on the plan
+### D-2 — Tier 1 specifications reviewed together
 
-At C2 the committer may answer "approve the Tier 1 specifications with the plan". The agent then writes
-each Tier 1 batch specification, shows it in one message, and treats it as greenlit unless the
-committer objects. The default remains a C3 question per batch.
+At C2 the committer may choose to review all Tier 1 batch specifications together (or
+`checkpoints.tier1_specs_together` is `true`, contract §9). The Lead then writes each one, shows them
+in one message, and asks one C3 question. Only an explicit yes greenlights them; silence or an
+unrelated reply does not. The default remains a C3 question per batch.
 
 ### D-3 — Change commands per change kind
 
@@ -167,8 +168,10 @@ The commands that need a newer package-manager version say so.
 
 When a batch fails, the agent restores the baseline, applies the first half of the units, verifies,
 and halves again until each failing unit is isolated (at most `ceil(log2(n))` rounds for one failure).
-It then asks C4 for each isolated unit: move to Tier 2 (no application change needed, for example an
-updated test fixture the committer approves) or Tier 3 (application change needed), or defer. The rest
+It then asks C4 for each isolated unit: move to Tier 2 (fixed by a peer dependency or configuration
+change, with no application or test change), move to Tier 3 (application change needed), or defer. A
+failure that would need a test changed offers instead: accept a baseline, add a test work item, or
+defer (contract §3.1). The rest
 of the batch is re-verified as one change.
 
 ### D-5 — Re-audit comparison
@@ -183,7 +186,7 @@ an incomplete re-audit makes the item "not verified".
 `zazzles/<run-id>-<item-id>-<slug>`, and commits in contract §7.5 order. The target's own PR template
 comes first; `templates/pr-body.md` fills the remediation content into it, or stands alone when the
 target has none. At C5 the Lead shows the branch, title, body, files changed and evidence. On yes, the
-implementer pushes and opens a draft PR against the target's integration branch with the code host
+Lead pushes and opens a draft PR against the target's integration branch with the code host
 CLI if available, else prints the commands. On no, the branch stays local and the body is saved to
 the item's run directory. The PR body has: kind, tier and units; advisories cleared with IDs; versions
 before and after; usage summary; tests run with baseline and after results; untested call sites as a
@@ -367,3 +370,10 @@ Owner steer: separate agents. Renamed to Tier 1 and the agent loop. Adds spec re
 implementer handoff, PR review, rework and C6 (D-1, D-8, D-9); the companions `zazzles-spec-driven`,
 `zazzles-pr-builder` and `zazzles-pr-review`, and spec review mode (D-7); INVARIANTS 4 and 5; AC9 to
 AC12.
+
+### 2026-12-04 — Series review answers
+
+Owner accepted the series review's recommendations. D-2: Tier 1 specifications reviewed together
+need one explicit yes. D-4: a Tier 1 failure moves to Tier 2 only for a peer or configuration fix; a
+test change is a C4 question. D-6: the Lead pushes after C5 and C6 (contract invariant 12). Items are
+implemented one at a time.

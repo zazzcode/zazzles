@@ -70,7 +70,9 @@ unit is built; if that cannot settle it, the unit says so and C1 asks.
   Composer's unresolved targets, abandoned packages as replacement candidates); router entries.
 - `agent/testdata/answer-keys/threatbyte.md`, `capital.md`, `vulnerable-symfony.md`.
 - `agent/assets/zazzles/docs/`: the installed copy of the user pages, byte-equal to `docs/agent/`
-  (`TestInstalledDocsMatch`); 02's installer copies it to `.zazzles/docs/`.
+  (`TestInstalledDocsMatch`); 02's installer already copies whatever that folder holds to
+  `.zazzles/docs/`. `TestInstalledDocsLinks` checks that no relative link in the copy leaves
+  `docs/`, so every page reads correctly in the target.
 - `docs/agent/`: `getting-started.md` (new: install, then the installed `.zazzles/SETUP.md` steps,
   with the same prompts as `agent/install/SETUP.md.in`, checked by `TestStarterPromptsMatch`),
   `security.md` (new: what the skills read and run, untrusted input, what never leaves the machine
@@ -113,7 +115,9 @@ records the source per unit.
 ### D-4 — Documentation is installed
 
 `docs/agent/` is the single source. `agent/assets/zazzles/docs/` is a copy kept equal by a test, so
-the installed `.zazzles/docs/` matches the published pages for the installed version.
+the installed `.zazzles/docs/` matches the published pages for the installed version. Pages link
+only to each other or to absolute URLs, because links to other parts of this repository would break
+in the target.
 
 ---
 
@@ -133,8 +137,8 @@ Halt conditions:
 
 - **AC1 — Structure.** Both ecosystem files have every contract §10.1 section; the router names them.
   Structure tests.
-- **AC2 — Installed docs match.** `TestInstalledDocsMatch`; an install writes `.zazzles/docs/`
-  (02's `TestManifest` extended).
+- **AC2 — Installed docs match.** `TestInstalledDocsMatch` and `TestInstalledDocsLinks` pass; an
+  install of the real assets writes `.zazzles/docs/` with kind `docs`.
 - **AC3 — Python plans.** Installed-file trials on copies of ThreatByte at `ede28f2` and Capital at
   `70c0bfd` produce plans matching their answer keys' units, with Capital's `fastapi` unit not at
   Tier 1 and no Tier 3 unit under-tiered. Recorded.
@@ -238,3 +242,8 @@ reviews.md` in the documentation; AC6a exercises separate sessions started from 
 ### 2026-12-04 — Setup guide
 
 `getting-started.md` follows the installed `.zazzles/SETUP.md` (02 D-10) and uses the same prompts.
+
+### 2026-12-04 — Series review answers
+
+Owner accepted the series review's recommendations. 02's installer copies `.zazzles/docs/` already;
+this specification adds the pages and `TestInstalledDocsLinks`.

@@ -42,9 +42,10 @@ specification**: every place and feature the application uses, two or more ways 
 library (a platform or framework built-in, a small piece of application code, a maintained alternative)
 compared on behavior kept, call sites changed, new dependency risk and effort, a recommendation, the
 behavior to preserve and the safety tests needed. It changes no code. A separate spec reviewer checks
-it before the committer reviews it. Once the committer greenlights it, a test work item for the
-behavior to preserve comes first, written against the current library, and the replacement then runs
-through the Tier 3 path.
+it before the committer reviews it. A replacement is three work items (contract §3.4): the
+replacement item, which ends at C3; a test item for the behavior to preserve, written against the
+current library; and a refactor item that carries out the chosen option through the Tier 3 path with
+its own specification, spec review and C3.
 
 ---
 
@@ -73,7 +74,8 @@ the committer can make it a replacement item.
 ### INVARIANT 3 — A replacement specification changes nothing
 
 Writing and reviewing a replacement specification touches only the specification file and the run
-directory. Code and test changes for it start only after C3 greenlight, in their own work items.
+directory. Code and test changes for it start only after C3 greenlight, in the test and refactor work
+items, each with its own specification and C3.
 
 ---
 
@@ -150,10 +152,13 @@ advisories with the ecosystem's audit command, never installed into the project 
 compare at least two options in a table; recommend one; name the behavior to preserve, which becomes
 the test item written against the current library; and give migration steps and how to roll back.
 
-### D-7 — Replacement specification state
+### D-7 — Replacement specification state and the refactor item
 
-A replacement specification's header state is `proposed` until C3, then `greenlit`. Once greenlit it
-gains the Tier 3 sections and runs the Tier 3 playbook from its TDD entry point.
+A replacement specification's header state is `proposed` until C3, then `greenlit`, and it is not
+edited after that except through C4. The refactor item's own remediation specification carries the
+Tier 3 sections, cites the greenlit replacement specification for the chosen option, and runs the
+Tier 3 playbook from its TDD entry point. The replacement specification is the first commit on the
+refactor item's branch (contract §7.5).
 
 ---
 
@@ -193,7 +198,8 @@ Halt conditions:
   owner.
 - **AC6 — Replacement carried out.** In `npm-no-fix/`, after spec review and the committer's
   greenlight of the recommended option, a test item lands the behavior-to-preserve tests against the
-  current library, then a separate implementer completes the replacement through the Tier 3 path: the
+  current library, then the refactor item, with its own specification, spec review and C3, is carried
+  out by a separate implementer through the Tier 3 path: the
   library removed from the manifest and lockfile, the tests still passing, re-audit clean of its
   advisory, PR reviewed. Recorded.
 - **AC7 — Large Tier 3 specification.** In an installed copy of `vuln-nextjs` at `335a717`, the agent
@@ -286,3 +292,10 @@ Initial draft.
 Owner steer: separate agents and test work items. Tier 3 and replacement take their safety tests
 from a test work item; spec review and PR review added to AC3, AC6 and AC7; D-2 split is now by test
 items and staged upgrade PRs.
+
+### 2026-12-04 — Series review answers
+
+Owner accepted the series review's recommendations. A replacement is three work items: replacement
+(ends at C3, no PR), test, and refactor (new kind, its own specification). The replacement
+specification is not edited after greenlight except through C4. The size guard uses the configured
+test bound.

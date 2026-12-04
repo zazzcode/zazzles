@@ -38,9 +38,12 @@ the right code. It never removes or defers a finding. Only the committer defers,
    plan, in a tier, in a replacement item, or deferred by the committer with a reason. Usage facts
    never remove an item.
 2. **Planning is read-only.** Intake, triage and planning change no file outside `.zazzles/runs/`.
+   The one exception: `.zazzles/config.json`, when the committer asks at C1 or C2 to save an answer
+   for every run (§9).
 3. **No change before a greenlit specification.** Every work item, whether an upgrade, a replacement,
    or new or improved tests, has its own specification, reviewed and then greenlit by the committer
-   (§7, C3), before any dependency, application or test file changes.
+   (§7, C3), before any dependency, application or test file changes. A greenlight is an explicit yes;
+   silence or an unrelated reply is not one, and C3 cannot be preset.
 4. **The package manager writes the lockfile.** The skill never edits a lockfile by hand, never uses a
    forced fix (`npm audit fix --force` and similar), never disables install-script protection, and
    keeps the project's release-age or cooldown settings.
@@ -64,21 +67,25 @@ the right code. It never removes or defers a finding. Only the committer defers,
     specification names.
 12. **Separate roles.** The agent that implements a work item is never its spec reviewer or its PR
     reviewer. Reviewers edit nothing. The Lead agent plans and writes specifications but does not
-    implement them. Checkpoint decisions stay with the committer (§7.2).
+    implement them. After the committer's yes at C5 or C6, the Lead pushes and opens or updates the
+    draft PR: that is packaging, not implementing. Checkpoint decisions stay with the committer
+    (§7.2).
 
 ## 3. Tiers
 
 A **remediation unit** is one change to one package in one manifest: `(project dir, ecosystem,
 workspace member, package to change, target version)`. The package to change is the findings file's
 `fix.package`, which may be a parent of the vulnerable library; the workspace member comes from the
-library's `paths[].workspace`. Every vulnerable library maps to exactly one unit per workspace member
-that brings it in. `vuln-nextjs` shows why the member matters: one project holds `next` 15.0.4 and
-13.4.19 in two apps, a minor change in one and a major in the other.
+library's `paths[].workspace`. Each pair of a vulnerable library record and a workspace member that
+brings it in belongs to exactly one unit. `vuln-nextjs` shows why the member matters: one project
+holds `next` 15.0.4 and 13.4.19 in two apps, a minor change in one and a major in the other.
 
 **Merging units.** When one unit's change also clears another library's advisories (a parent upgrade
 that brings fixed transitive versions), the cleared library joins the parent's unit and is not handled
-twice. The unit's tier is the highest tier among its members. Example: in `vuln-nextjs`, raising `next`
-clears the `postcss`, `sharp` and `zod` advisories that arrive through it.
+twice. When two units' changes would both clear it, it joins the one whose change is lower risk (lower
+tier, then the smaller version jump), and the other unit's row notes it. The unit's tier is the
+highest tier among its members. Example: in `vuln-nextjs`, raising `next` clears the `postcss`,
+`sharp` and `zod` advisories that arrive through it.
 
 The skill assigns a **provisional tier** at planning time. Execution may raise it, never lower it,
 and each raise is a contract change (§7, C4).
@@ -92,7 +99,7 @@ and each raise is a contract change (§7, C4).
 | Safety tests | None by default. Uncovered call sites are listed in the PR as a known gap. The committer can ask for tests at C2 or C3, which adds a test work item before the batch (§6) |
 | Grouping | Batchable: by default one PR per project and ecosystem, at most 10 units |
 | Verification | Build, existing suite, re-audit (§8) |
-| Escalation | A failure that needs no application change moves that unit to Tier 2. A failure that needs one moves it to Tier 3. A failed batch is split by bisection and the rest stays in the batch |
+| Escalation | A failure fixed by a peer dependency or configuration change, with no application or test change, moves that unit to Tier 2. A failure that needs an application change moves it to Tier 3. A failure that would need a test changed is a C4 question: accept a baseline, add a test work item, or defer. A failed batch is split by bisection and the rest stays in the batch |
 
 ### 3.2 Tier 2: major bump, confirmed with tests
 
@@ -121,7 +128,7 @@ and each raise is a contract change (§7, C4).
 | --- | --- |
 | Entry | No fixed version exists after target resolution (§5.3); or the package is abandoned or deprecated with no maintained line that clears the advisory; or the committer rejects the available upgrade |
 | Output | A **replacement specification**: a proposal to refactor the application so it no longer needs the library, by using a platform or framework built-in, a small piece of application code, or a maintained alternative. It names every call site, the behavior to preserve, the safety tests, and the options compared |
-| Implementation | Only after the committer greenlights the replacement specification, through the Tier 3 execution path. In the MVP the skill must produce the specification; implementing it is optional per trial |
+| Work items | Three, planned at C2 in this order: a **replacement** item (kind `replacement`) that writes and reviews the replacement specification and ends at C3 with no PR of its own; a **test** item for the behavior to preserve, written against the current library; and a **refactor** item (kind `refactor`) that carries out the chosen option through the Tier 3 path, with its own remediation specification that cites the greenlit replacement specification. In the MVP the skill must produce the replacement specification; the test and refactor items are optional per trial |
 | Interim | An override or pin, if one clears the advisory, may be offered for the meantime, recorded as debt with an expiry |
 
 Juice Shop's `marsdb`, `hbs` and `notevil` have `fix.available: false` and no target in the published
@@ -179,8 +186,9 @@ work like any other: it goes through its own specification, review and PR.
     when the call is broken;
   - `none`: no test reaches any of them;
   - `no test setup`: the project has no test framework or test command.
-- **Test work item.** When readiness is `partial` or `none` for a Tier 2 or Tier 3 unit, or the
-  committer asks for tests on a Tier 1 batch, the plan adds a test work item (kind `test`) before
+- **Test work item.** When readiness is `partial` or `none` for a Tier 2 or Tier 3 unit, for every
+  replacement (the behavior to preserve, §3.4), or when the committer asks for tests on a Tier 1
+  batch, the plan adds a test work item (kind `test`) before
   the upgrade item, with its own **test specification** from the `zazzles-spec-builder` skill's
   `templates/test-spec.md`. It follows the full process in §7: specification, spec review, C3,
   implementation by a separate agent, draft PR, PR review. One test work item may serve several units
@@ -193,8 +201,9 @@ work like any other: it goes through its own specification, review and PR.
 - **Proof:** each new or improved test passes on the current version, and fails when the call it
   covers is briefly broken (the can-fail check, a local edit never committed). The run log records
   each check.
-- **Bound:** a test specification proposes at most 5 new tests per unit. The committer can raise the
-  bound at C3. A unit that needs far more is a sign to split or defer it.
+- **Bound:** a test specification proposes at most `tests.max_per_unit` new tests per unit (§9,
+  default 5). The committer can raise the bound at C3. A unit that needs far more is a sign to split
+  or defer it.
 - **No test setup:** C2 offers two options: a written manual check list in the upgrade item, with its
   PR saying "verified by build and audit only" (the default); or a minimal setup using the
   ecosystem's standard runner (for example Node's built-in test runner, `pytest`, PHPUnit), written
@@ -238,7 +247,7 @@ intake ─► triage ─► plan ─► C1 scope, C2 plan (work items, kinds, or
 | Spec-driven element | In a remediation |
 | --- | --- |
 | Backlog | `plan.md`: every unit, its tier, and the work items that carry it, with kind, dependencies and state |
-| Deliverable specification | One specification per work item (one PR): a **remediation specification** for an upgrade or replacement, a **test specification** for a test work item |
+| Deliverable specification | One specification per work item: a **remediation specification** for an upgrade, replacement or refactor item, a **test specification** for a test work item. Each item has one PR, except a replacement item (§3.4) |
 | Spec refinement | Spec review by a separate agent against the checklist, then the committer's review at C3 |
 | Greenlight | C3, by the committer |
 | Acceptance criteria | Upgrade: targeted advisory IDs absent on re-audit; no new advisory; build passes; suite passes or matches baseline; safety tests pass before and after; for Tier 3, each changed call listed. Test: each planned test exists, passes on the current version and passed the can-fail check; no application code changed |
@@ -252,9 +261,9 @@ intake ─► triage ─► plan ─► C1 scope, C2 plan (work items, kinds, or
 | Role | Who | Skills | Reads | Does | Never |
 | --- | --- | --- | --- | --- | --- |
 | Committer | The person running the remediation | | | Answers C1 to C6, reviews specifications and PRs, merges | |
-| Lead agent | The committer's own coding-agent session | `zazzles-dependency-remediation`, `zazzles-spec-builder` | The whole run | Intake, triage, plan; writes and improves specifications; starts the other agents; keeps `plan.md` | Implements a specification |
+| Lead agent | The committer's own coding-agent session | `zazzles-dependency-remediation`, `zazzles-spec-builder` | The whole run | Intake, triage, plan; writes and improves specifications; starts the other agents; keeps `plan.md`; after a yes at C5 or C6, pushes and opens or updates the draft PR | Implements a specification |
 | Spec reviewer | A fresh subagent or session | `zazzles-spec-builder` (review mode) | The specification, its plan rows, the findings records, the skill files it cites | Checks the specification against `review-checklist.md`; writes a findings report | Edits the specification |
-| Implementer | A fresh subagent or separate session per work item | `zazzles-spec-driven`, `zazzles-pr-builder`, and the playbook and ecosystem file the specification names | The greenlit specification and the files it names | The AC/TDD loop, the run log, evidence, the PR body, review rework | Changes the contract without C4; pushes without C5 or C6; reviews its own work |
+| Implementer | A fresh subagent or separate session per work item | `zazzles-spec-driven`, `zazzles-pr-builder`, and the playbook and ecosystem file the specification names | The greenlit specification and the files it names | The AC/TDD loop, the run log, evidence, commits on the item branch, the PR body, review rework | Changes the contract without C4; pushes; reviews its own work |
 | PR reviewer | A fresh subagent or session, never the implementer | `zazzles-pr-review` | The draft PR (or the local branch when C5 kept it local), the specification, the findings | Standards, spec and remediation checks; writes a review report | Edits code, tests or the specification |
 
 **Starting an agent.** The Lead starts each spec reviewer, implementer and PR reviewer with a prompt
@@ -264,9 +273,16 @@ saved in the item's run directory. If the coding tool can start a subagent or a 
 the Lead uses it; otherwise it shows the prompt and asks the committer to start a separate session
 with it. The result comes back as a file in the item's run directory, which the Lead reads.
 
-**Order and parallel work.** Work items run in the plan's order. A test item precedes the upgrade
-items that depend on it. Items that change the same manifest or lockfile run one at a time; other
-items may be implemented in parallel when the committer agrees at C2.
+**Where a run lives.** The run directory is not committed, so a run lives in the one checkout where it
+started. A separate session started by hand must open that same checkout. A session that cannot, such
+as a cloud session, gets the prompt pasted in by the committer; the prompt names the result file and
+its format, and the committer saves the session's answer to that path in the run directory. A run
+that the Lead itself runs in a cloud session lasts as long as that session's checkout. Committed work
+(specifications, branches, draft PRs) is the only state another checkout can see.
+
+**Order.** Work items are implemented one at a time, in the plan's order, because every agent shares
+the one checkout. A test item precedes the upgrade or refactor items that depend on it. The Lead may
+write and review a later item's specification while an earlier item is being implemented.
 
 ### 7.3 Spec review
 
@@ -277,8 +293,9 @@ file and line; the test plan is at the application's boundary and within the bou
 were verified in this repository; the scope is the dependency change only; the halt conditions and
 the implementer prompt are complete. Findings are `blocking`, `should fix` or `note`. The Lead
 fixes or answers each one, and a second round runs only if a blocking finding remained. The review
-report and the Lead's answers are shown at C3. A Tier 1 batch specification may use the Lead's own
-checklist pass instead, unless the committer asks for a separate review at C2.
+report and the Lead's answers are shown at C3. **Tier 1 exception:** a Tier 1 batch specification
+may use the Lead's own checklist pass instead, unless the committer asks for a separate review at C2
+(or `spec_review.tier1_separate` is `true`). It still gets its C3.
 
 ### 7.4 PR review
 
@@ -305,10 +322,12 @@ reviewers read the contract with the change.
 | Work item | Commits, in order |
 | --- | --- |
 | Test | The test specification; the new and improved tests (passing on the current version); the specification's evidence and change-log update |
-| Upgrade or replacement | The remediation specification; the dependency change and, for Tier 3 or a replacement, the refactor; the specification's evidence and change-log update; review rework |
+| Upgrade | The remediation specification; the dependency change and, for Tier 3, the refactor; the specification's evidence and change-log update; review rework |
+| Replacement | No PR of its own. The greenlit replacement specification is the first commit on the refactor item's branch |
+| Refactor | The replacement specification (from the replacement item); the refactor item's remediation specification; the refactor and the dependency removal; the specification's evidence and change-log update; review rework |
 
-An upgrade item that depends on an open test PR is branched from the test item's branch and its PR
-targets that branch, unless the committer chose at C2 to wait for the test PR to merge.
+An upgrade or refactor item that depends on an open test PR is branched from the test item's branch
+and its PR targets that branch, unless the committer chose at C2 to wait for the test PR to merge.
 
 ## 8. Verification commands
 
@@ -325,7 +344,7 @@ scripts, and the committer at C2.
 | # | When | The skill shows | The committer decides |
 | --- | --- | --- | --- |
 | C1 | After intake and triage | Counts by severity, scope and tier; coverage gaps; unresolved targets; replacement candidates; test readiness | What to address now (all, production only, a severity floor); deferrals with reasons |
-| C2 | Plan review | Units, tiers, merges; work items with kind (`test`, `upgrade`, `replacement`), dependencies and order; build and test commands; which items may run in parallel | Grouping (`batch`, `per-library`, `per-severity`); order; moving units; tests on a Tier 1 batch; manual check list or minimal test setup for `no test setup` units; separate spec review for Tier 1; stacking on or waiting for test PRs; approving the plan |
+| C2 | Plan review | Units, tiers, merges; work items with kind (`test`, `upgrade`, `replacement`, `refactor`), dependencies and order; build and test commands | Grouping (`batch`, `per-library`, `per-severity`); order; moving units; tests on a Tier 1 batch; manual check list or minimal test setup for `no test setup` units; separate spec review for Tier 1; reviewing all Tier 1 batch specifications together at one C3; stacking on or waiting for test PRs; approving the plan |
 | C3 | Per work item, after spec review | The specification, the spec review report and the Lead's answers; for a test item the tests planned and the bound; for Tier 3 the approach options; for replacement the design options | Greenlight, ask for changes (the Lead revises and asks again), or defer the item |
 | C4 | A contract change during implementation or review rework | What happened (a failure, an escalation, a larger refactor, a test that cannot be written, a failing baseline, a contract-changing review finding) and the options | Split, escalate, change approach, accept a baseline, or stop |
 | C5 | Before the first push | Branch, PR title and body, files changed, evidence | Push and open a draft PR, or keep it local |
@@ -334,12 +353,27 @@ scripts, and the committer at C2.
 How questions are asked: few, grouped per checkpoint, each with a recommended answer the committer
 can accept in one word and its effect stated; nothing the repository's files can answer. Every answer
 is written to the `Decisions` section of `plan.md` and, for C3, C4 and C6, into the item's
-specification. Answers for every run go to `.zazzles/config.json` only when the committer says so.
-C1 to C3 may be preset there; C5 and C6 never.
+specification.
 
-**With no one to ask** (CI or another unattended run): the skill stops at the first checkpoint without
-a preset answer, writes the open questions with recommendations into `plan.md`, and exits without
-changing code.
+**Settings.** The Lead reads `.zazzles/config.json` at intake, if present. `null` means "ask me". The
+installer writes the defaults ([02](02-install.md)); the skill writes an answer there only when the
+committer asks at C1 or C2 to keep it for every run (§2.2).
+
+| Key | Values | Read by | Effect |
+| --- | --- | --- | --- |
+| `commands.build`, `commands.test` | A command, or `null` | Intake | The first source of build and test commands (§8) |
+| `checkpoints.c1_scope` | `all`, `production`, `critical`, `high`, `moderate`, or `null` | C1 | Presets C1's scope |
+| `checkpoints.c2_grouping` | `batch`, `per-library`, `per-severity`, or `null` | C2 | Presets C2's grouping; C2 still shows the plan for approval |
+| `checkpoints.tier1_specs_together` | `true` or `false` | C2, C3 | Tier 1 batch specifications are shown together and greenlit by one explicit yes |
+| `tests.max_per_unit` | A number, default 5 | Test items | The test bound (§6) |
+| `spec_review.tier1_separate` | `true` or `false` | Spec review | A separate spec reviewer for Tier 1 batches (§7.3) |
+
+Only C1 and C2 can be preset, and approving the plan at C2 is always asked. C3, C4, C5 and C6 have no
+setting and are always asked.
+
+**With no one to ask** (CI or another unattended run): the skill uses the presets it has, stops at
+the first checkpoint without one, and always before C3, writes the open questions with
+recommendations into `plan.md`, and exits without changing code.
 
 ## 10. Files
 
@@ -362,7 +396,7 @@ agent/assets/skills/
 │   │   ├── 02-triage.md                 units, merges, target resolution, usage inventory, readiness, provisional tiers
 │   │   ├── 03-plan.md                   plan.md, work items and dependencies, C1, C2, grouping and order
 │   │   ├── 04-specify.md                specification per work item, spec review, C3
-│   │   ├── 05-implement.md              starting the implementer, parallel work, C4 relay
+│   │   ├── 05-implement.md              starting the implementer, one item at a time, C4 relay
 │   │   ├── 06-verify.md                 build, tests, re-audit, comparison (read by the implementer)
 │   │   ├── 07-pull-request.md           C5, handing the PR to zazzles-pr-builder
 │   │   └── 08-review.md                 starting the PR reviewer, rework loop, C6

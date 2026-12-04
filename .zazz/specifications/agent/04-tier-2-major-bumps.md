@@ -65,7 +65,8 @@ break is never committed; `git diff` is clean of it before the next step.
 
 ### INVARIANT 2 — Bounded tests in their own item
 
-A test work item proposes at most 5 new tests per unit unless the committer allowed more at C3. Tests
+A test work item proposes at most `tests.max_per_unit` new tests per unit (contract §9, default 5)
+unless the committer allowed more at C3. Tests
 cover only call sites the upgrade can touch, in the project's existing framework and layout. A test
 item changes test files only, plus the test configuration its specification names; no application
 code. No new test framework unless the committer chose a minimal setup at C2. An improved test keeps
@@ -84,10 +85,10 @@ when the parent's next major ships"), and is named in the PR body.
 ### In Scope
 
 - `zazzles-dependency-remediation`: `playbooks/tier-2-major-bump.md`, `playbooks/test-work-item.md`,
-  `guides/safety-tests.md`; additions to `process/02-triage.md` (changelog sources, breaking-change
-  review, readiness evidence) and `process/03-plan.md` (test items and dependencies);
-  `ecosystems/npm.md` and `ecosystems/pnpm.md` (override commands, reading a package's changelog with
-  `npm pack` or the registry without installing it, test runner detection); router entries.
+  `guides/safety-tests.md`; additions to `process/02-triage.md` (readiness evidence) and
+  `process/03-plan.md` (test items and dependencies); `ecosystems/npm.md` and `ecosystems/pnpm.md`
+  (override commands, test runner detection); router entries. The breaking-change review itself is
+  01's (01 D-4a).
 - `zazzles-spec-builder`: `templates/test-spec.md` (D-7), the `Tier 2+` sections of
   `templates/remediation-spec.md`, and the test-specification part of `review-checklist.md`.
 - `zazzles-pr-builder`: the test-item and Tier 2 sections of `templates/pr-body.md` (tests added and
@@ -98,6 +99,8 @@ when the parent's next major ships"), and is named in the PR body.
   the library, so it passes with the call broken), `covered/` (an adequate test reaches them),
   `no-tests/` (no test framework or script); saved findings; a README naming the library chosen and the
   changelog evidence that its used API did not change.
+- `agent/testdata/answer-keys/juice-shop.md`: the fix mechanism and escalation fields (01 D-10)
+  filled for the units AC6 and AC7 use, reviewed by the owner.
 - Structure tests extended. Documentation: `docs/agent/safety-tests.md` (new),
   `docs/agent/remediation-tiers.md` (Tier 2), `docs/agent/README.md`, the safety-test section of
   `.zazz/architecture/remediation-skills.md`.
@@ -118,13 +121,11 @@ brings a transitive library to a version whose range admits the fixed one; raise
 major (this may be Tier 3); override the transitive version (INVARIANT 3). The specification records
 which was chosen and why the earlier ones were not.
 
-### D-2 — Breaking-change review
+### D-2 — Breaking-change check at execution
 
-Sources in order: the package's own changelog or release notes for each version crossed; its migration
-guide; the type definitions or exported API compared between the two versions when the notes are
-missing. Each breaking change is listed with its source and matched against the usage inventory as
-`touches <call sites>` or `does not touch`. Any `touches` that needs an application edit makes the unit
-Tier 3. The text read is untrusted (contract §2.9).
+Planning reviews breaking changes (01 D-4a). After the upgrade, the implementer repeats that review
+against the installed version and the real build and test results. A `touches` that needs an
+application edit, found only now, is a C4 question that moves the unit to Tier 3.
 
 ### D-3 — Readiness and the test plan
 
@@ -202,7 +203,7 @@ Halt conditions:
   saved findings name the library. `TestFixtureNpmMajor` (skipped without `node`).
 - **AC3 — Uncovered trial.** In an installed copy of `uncovered/`, the Lead lists the breaking changes
   with sources, grades readiness `none`, and plans a test item before the upgrade item. The test item
-  runs the full loop: test specification with at most 5 tests, a separate spec review, C3, a separate
+  runs the full loop: test specification within the test bound, a separate spec review, C3, a separate
   implementer that writes the tests and records a can-fail check for each, the tests-only PR body, and
   a separate PR review. The upgrade item then branches from the test item's branch, runs the safety
   tests before the change, upgrades, verifies, re-audits, fills the evidence and is reviewed. Recorded.
@@ -215,11 +216,12 @@ Halt conditions:
   test item improves that test so it fails with the call broken, keeping its assertions. Recorded.
 - **AC5b — Test PR review.** In a copy of the AC3 test branch with one application file edited, the PR
   reviewer reports it as `blocking` under D-8. Recorded.
-- **AC6 — Override.** A trial on a Juice Shop transitive unit the answer key marks as needing an
-  override records the D-1 reasoning, adds the override with its expiry, and the PR body names it.
+- **AC6 — Override.** A trial on a Juice Shop transitive unit whose answer-key fix mechanism is
+  `override` records the D-1 reasoning, adds the override with its expiry, and the PR body names it.
   Recorded.
-- **AC7 — Escalation.** When the review finds a `touches` change needing an edit (the key names one
-  Juice Shop unit expected to escalate), the agent asks C4 and moves the unit to Tier 3. Recorded.
+- **AC7 — Escalation.** When the review finds a `touches` change needing an edit (the key marks one
+  Juice Shop unit with escalation expected `yes`), the agent asks C4 and moves the unit to Tier 3.
+  Recorded.
 - **AC8 — Documentation.** §3 pages as built; `doc-check` passes.
 - **AC9 — Clean and in scope.** As 01 AC11.
 
@@ -305,3 +307,9 @@ Owner steer: writing or improving tests follows the spec-driven workflow. Rename
 work items. Safety tests now arrive through a test work item with its own specification, review,
 implementer, PR and PR review (D-7, D-8); the `weak-test/` fixture variant; AC5a and AC5b; OQ-2
 replaced.
+
+### 2026-12-04 — Series review answers
+
+Owner accepted the series review's recommendations. The breaking-change review moved to 01 (01 D-4a);
+D-2 here is the check at execution. The Juice Shop answer key gains the fix mechanism and escalation
+fields this specification's AC6 and AC7 use. The test bound is `tests.max_per_unit`.

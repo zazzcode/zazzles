@@ -9,19 +9,21 @@ This series is the **dependency remediation MVP**. The Lead skill, `zazzles-depe
 reads a Dependency Audit `findings.json`, sorts every vulnerable library into one of three upgrade
 tiers, or into a replacement item when no upgrade exists, and works through them with the committer
 using the same spec-driven process this repository uses. Every work item, including writing or
-improving tests, gets its own specification, which a separate agent reviews and the committer
-greenlights; a separate agent implements it; and another separate agent reviews the draft PR. Four
-companion skills adapted from this repository's own (`zazzles-spec-builder`, `zazzles-spec-driven`,
-`zazzles-pr-builder`, `zazzles-pr-review`) give each of those agents its instructions. An install
-script puts the skill set in the target's own skill folder and Zazzles' files under `.zazzles/`. The shared rules are in the
-[cross-specification contract](contract.md); read it before any specification below.
+improving tests, gets its own specification, which a separate agent reviews (a Tier 1 batch may use
+the Lead's own checklist pass instead) and the committer greenlights with an explicit yes; a separate
+agent implements it; and another separate agent reviews the draft PR. Four companion skills adapted
+from this repository's own (`zazzles-spec-builder`, `zazzles-spec-driven`, `zazzles-pr-builder`,
+`zazzles-pr-review`) give each of those agents its instructions. An install script puts the skill set
+beside the target's own skills (found by inspection, or asked) and Zazzles' files under `.zazzles/`.
+The shared rules are in the [cross-specification contract](contract.md); read it before any
+specification below.
 
 | Tier | Work | Typical PR |
 | --- | --- | --- |
 | 1 | Patch or minor bump with no breaking change for this application, confirmed by the existing tests | One batch of up to 10 bumps per project |
 | 2 | Major bump that needs no application change, confirmed by safety tests written first | A test PR when tests are missing or weak, then one upgrade PR per library stacked on it |
 | 3 | Major bump that needs refactoring, safety tests first, then the refactor | A test PR unless covered, then one upgrade PR per library, always alone |
-| None available | A replacement specification: refactor so the library is no longer needed | The specification first; the change after greenlight |
+| None available | A replacement specification: refactor so the library is no longer needed | Three work items: the replacement specification (no PR of its own), a test PR, then the refactor PR, which starts with the specification |
 
 ## Specifications
 
@@ -133,3 +135,24 @@ Owner steer: the install writes a setup guide for first-time users (`.zazzles/SE
 recommended additions to `AGENTS.md` or `CLAUDE.md` (`.zazzles/agent-rules.md`), each marked required
 or recommended. The installer still never edits rule files. 02 gains D-5a, D-10, D-11, AC16 and AC17;
 06's `getting-started.md` follows `SETUP.md`.
+
+### 2026-12-04 — Series review answers
+
+A subagent reviewed the series for gaps and inconsistencies; the owner accepted all 15 recommended
+answers:
+
+- `.zazzles/config.json` keys are owned by contract §9 and read at intake; only C1 and C2 can be
+  preset, and a greenlight is always an explicit yes.
+- A run lives in one checkout; cloud and hand-started sessions exchange the prompt and result file.
+- The breaking-change review moved from 04 to 01.
+- Target paths are named and allowed by the reference test.
+- A replacement is three work items, with the new kind `refactor`.
+- A Tier 1 failure moves to Tier 2 only for a peer or configuration fix.
+- The Tier 1 spec-review exception is stated everywhere.
+- The installer copies `.zazzles/docs/` when present.
+- Units count (record, workspace member) pairs.
+- Answer keys gain fix-mechanism and escalation fields.
+- Trials use pinned samples and planned sessions.
+- Items are implemented one at a time, and the Lead pushes after C5 and C6.
+- A non-interactive install without `--yes` writes nothing.
+- `SETUP.md` puts a required rule-file step first and says where the findings go.

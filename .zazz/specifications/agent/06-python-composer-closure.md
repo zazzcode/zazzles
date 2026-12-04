@@ -27,9 +27,12 @@ series, so they come last.
 
 The skill now plans and carries out remediation for Python projects (pinned requirements files through
 pip-audit, and uv, Poetry, Pipenv, PDM and `pylock.toml` lockfiles through OSV-Scanner) and Composer
-projects, as Dependency Audit reports them. The user documentation is complete in `docs/agent/` and is
-installed with the skill under `.zazzles/docs/`. A closing trial plans every sample from the installed
-files, with a second coding agent repeating one plan to show the skill does not depend on one tool.
+projects, as Dependency Audit reports them, including test work items written with `pytest`,
+`unittest` or PHPUnit as each project already uses them. The user documentation is complete in
+`docs/agent/` and is installed with the skills under `.zazzles/docs/`. A closing trial plans every
+sample from the installed files, with a second coding agent repeating one plan to show the skills do
+not depend on one tool, and one work item carried out with its implementer and reviewer started as
+separate sessions from the printed prompts, the path a coding tool without subagents uses.
 
 ---
 
@@ -69,10 +72,10 @@ unit is built; if that cannot settle it, the unit says so and C1 asks.
 - `agent/assets/zazzles/docs/`: the installed copy of the user pages, byte-equal to `docs/agent/`
   (`TestInstalledDocsMatch`); 02's installer copies it to `.zazzles/docs/`.
 - `docs/agent/`: `getting-started.md` (new: install, a prompt to paste into the coding agent, the first
-  plan), `security.md` (new: what the skill reads and runs, untrusted input, what never leaves the
+  plan), `security.md` (new: what the skills read and run, untrusted input, what never leaves the
   machine without the committer, verifying the installed files in CI), completed `remediation-tiers.md`,
-  `remediation-specs.md`, `checkpoints.md`, `safety-tests.md`, `installing.md`, and `README.md` as an
-  index.
+  `remediation-specs.md`, `checkpoints.md`, `safety-tests.md`, `agents-and-reviews.md`,
+  `installing.md`, and `README.md` as an index.
 - Closure: the implementation plan's Remediation Skills row and status, the root `README.md` module
   table, the root `docs/README.md` index, `agent/README.md`, the spec index states, and the series
   README's state column.
@@ -134,9 +137,10 @@ Halt conditions:
 - **AC3 — Python plans.** Installed-file trials on copies of ThreatByte at `ede28f2` and Capital at
   `70c0bfd` produce plans matching their answer keys' units, with Capital's `fastapi` unit not at
   Tier 1 and no Tier 3 unit under-tiered. Recorded.
-- **AC4 — Python change.** In the ThreatByte copy, the agent carries out the Tier 1 batch (`pyjwt`,
+- **AC4 — Python change.** In the ThreatByte copy, the skills carry out the Tier 1 batch (`pyjwt`,
   `requests`, `werkzeug`, unless the key tiers one higher) and the `flask` 2.2.5 to 3.1.3 unit at the
-  key's tier, through the full process, with "no" at C5. Recorded.
+  key's tier, with the test item the key expects before it, through the full process with separate
+  spec reviewer, implementer and PR reviewer, with "no" at C5 and C6. Recorded.
 - **AC5 — Composer plan and change.** In a copy of VulnerableSymfony at `086f81f`, the plan resolves or
   raises every `unknown` target with its source, and the agent carries out one Tier 1 batch of
   `symfony/*` patch units. Recorded.
@@ -144,6 +148,9 @@ Halt conditions:
   scored against every key; a second coding agent (the one not used in 01, Claude Code or Codex)
   repeats the Juice Shop plan and is scored too. Results and differences are summarized in the
   evaluation file.
+- **AC6a — Separate sessions.** One Tier 1 work item in the second coding agent is carried out with its
+  implementer and PR reviewer started by hand as separate sessions from the prompts the Lead saved,
+  and the Lead resumes from their result files. Recorded.
 - **AC7 — Documentation.** The §3 pages are complete; `getting-started.md`'s prompt works as written in
   the AC6 sessions; root and module indexes list the pages; the implementation plan, root README and
   spec index show the delivered state; `doc-check` passes.
@@ -153,8 +160,8 @@ Halt conditions:
 
 ## 7. Test Strategy
 
-Structure tests and `TestInstalledDocsMatch` are deterministic. AC3 to AC6 are recorded trials, asked
-for first, in disposable copies, with "no" at C5.
+Structure tests and `TestInstalledDocsMatch` are deterministic. AC3 to AC6a are recorded trials,
+asked for first, in disposable copies, with "no" at C5 and C6.
 
 ---
 
@@ -177,7 +184,7 @@ verify D-1 and D-2 commands on scratch projects.
 
 **Phase 4: Documentation and installed copy** (AC2, AC7).
 
-**Phase 5: Trials** AC3 to AC6, after asking the owner. **Phase 6: Closure** updates, then AC8.
+**Phase 5: Trials** AC3 to AC6a, after asking the owner. **Phase 6: Closure** updates, then AC8.
 
 ---
 
@@ -210,7 +217,7 @@ README, contract.md, 01 to 06, and Audit 03 and 04. Run log section "06 Closure"
 spec-driven, doc-check, gh-stack.
 
 Follow §8. Ask the owner to review the answer keys before scoring, and before each trial; run trials
-in disposable copies, answer "no" at C5, push nothing. Finish with the DoD and an independent
+in disposable copies, answer "no" at C5 and C6, push nothing. Finish with the DoD and an independent
 verifier. One draft PR into the parent branch. Do not merge.
 ```
 
@@ -221,3 +228,8 @@ verifier. One draft PR into the parent branch. Do not merge.
 ### 2026-12-04 — Drafted
 
 Initial draft.
+
+### 2026-12-04 — Separate agents and test work items
+
+Owner steer: separate agents and test work items. Python and Composer test items; `agents-and-
+reviews.md` in the documentation; AC6a exercises separate sessions started from saved prompts.

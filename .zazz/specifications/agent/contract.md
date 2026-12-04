@@ -3,12 +3,14 @@
 [Series index](README.md) · [Remediation Skills module](../../../agent/README.md) ·
 [Findings schema](../../../docs/audit/findings-schema.md) · [Remediation philosophy](../../../docs/philosophy.md)
 
-**Drafted:** 2026-12-04. **State:** draft for owner review. Nothing here is implemented.
+**Drafted:** 2026-12-04, revised the same day for separate agents and test work items (see the
+[series change log](README.md#change-log)). **State:** draft for owner review. Nothing here is
+implemented.
 
 This contract holds the rules every specification in the series shares: the scope, the tiers, the
-remediation process the skill teaches, the files the skill and the installer produce, and the
-checkpoints where the committer decides. A specification may add detail. It changes a rule here only
-through the change rule in §11.
+remediation process the skills teach, the roles of the agents that carry it out, the files the skills
+and the installer produce, and the checkpoints where the committer decides. A specification may add
+detail. It changes a rule here only through the change rule in §11.
 
 ## 1. Scope of the MVP
 
@@ -19,9 +21,10 @@ The MVP remediates **vulnerable dependency libraries** reported by Dependency Au
 | Reading `findings.json` (`zazzles.audit/v1`) | Code Scan findings, SARIF from other scanners, a SAST tool's API |
 | Upgrades in three tiers (§3) | Reachability analysis of the vulnerable function, a `reachability.json` file |
 | A replacement specification when no upgrade exists (§3.4) | Modernizing deprecated APIs that have no advisory |
-| Safety tests on the code an upgrade touches | Creating a test setup for a project that has none |
+| New or improved safety tests on the code an upgrade touches, each through its own test specification (§6) | A test framework or test setup the committer has not chosen in a greenlit test specification |
+| Separate agents for spec review, implementation and PR review (§7.2) | Hosted agents, a scheduler, a review bot on the code host |
 | npm, pnpm, Python (pip-audit and lockfiles) and Composer projects | Yarn and Bun (Audit 06 adds them first), Go, Java, .NET |
-| An install script for `.zazzles/` and the repository's skill folder | A `zazzles-agent` binary, harness agent definitions, a release archive |
+| An install script for `.zazzles/` and the skill set (§10.1) in the repository's skill folder | A `zazzles-agent` binary, harness agent definitions, a release archive |
 | Checking the installed files against their manifest | Signed releases, a GitHub Action |
 
 The owner's 2026-12-01 decisions apply: the skill **upgrades every vulnerable dependency** and does
@@ -35,9 +38,9 @@ the right code. It never removes or defers a finding. Only the committer defers,
    plan, in a tier, in a replacement item, or deferred by the committer with a reason. Usage facts
    never remove an item.
 2. **Planning is read-only.** Intake, triage and planning change no file outside `.zazzles/runs/`.
-3. **No change before a greenlit specification.** The skill writes a remediation specification for
-   each work item and changes dependency or application files only after the committer greenlights
-   it (§7, C3).
+3. **No change before a greenlit specification.** Every work item, whether an upgrade, a replacement,
+   or new or improved tests, has its own specification, reviewed and then greenlit by the committer
+   (§7, C3), before any dependency, application or test file changes.
 4. **The package manager writes the lockfile.** The skill never edits a lockfile by hand, never uses a
    forced fix (`npm audit fix --force` and similar), never disables install-script protection, and
    keeps the project's release-age or cooldown settings.
@@ -57,7 +60,11 @@ the right code. It never removes or defers a finding. Only the committer defers,
 10. **Lowest clearing version.** The target is the lowest stable version that clears every advisory in
     the unit. A prerelease, or a version above that, needs the committer's word.
 11. **Dependency scope only.** No refactor, clean-up or fix beyond what the unit's upgrade or
-    replacement needs.
+    replacement needs. A test work item changes test files only, plus the test configuration its
+    specification names.
+12. **Separate roles.** The agent that implements a work item is never its spec reviewer or its PR
+    reviewer. Reviewers edit nothing. The Lead agent plans and writes specifications but does not
+    implement them. Checkpoint decisions stay with the committer (§7.2).
 
 ## 3. Tiers
 
@@ -82,7 +89,7 @@ and each raise is a contract change (§7, C4).
 | --- | --- |
 | Entry | Patch or minor change of the package to change, not a `0.x` minor (semver treats those as breaking); the changelog for the versions crossed lists no breaking change in an API the application uses, or the application does not import the package; no peer dependency moves a major version; the change is the lockfile and at most a manifest range |
 | Specification | A short specification per PR (template sections marked Tier 1) |
-| Safety tests | None by default. Uncovered call sites are listed in the PR as a known gap, and the committer can ask for tests at C3 |
+| Safety tests | None by default. Uncovered call sites are listed in the PR as a known gap. The committer can ask for tests at C2 or C3, which adds a test work item before the batch (§6) |
 | Grouping | Batchable: by default one PR per project and ecosystem, at most 10 units |
 | Verification | Build, existing suite, re-audit (§8) |
 | Escalation | A failure that needs no application change moves that unit to Tier 2. A failure that needs one moves it to Tier 3. A failed batch is split by bisection and the rest stays in the batch |
@@ -93,9 +100,9 @@ and each raise is a contract change (§7, C4).
 | --- | --- |
 | Entry | A major change, a `0.x` minor, or a minor with a documented breaking change; the changelog and migration guide, read against the usage inventory, show that no application code needs to change. A transitive major fixed by a parent bump or an override, with no application change, is Tier 2 |
 | Specification | One per PR |
-| Safety tests | Required for call sites the change touches that no test reaches, within the bound in §6 |
+| Safety tests | Required for call sites the change touches that no adequate test reaches: a test work item (§6) precedes the upgrade item unless readiness is `covered` |
 | Grouping | One PR per unit by default; `per-severity` on request |
-| Verification | Safety tests pass before and after, the suite passes, the build passes, re-audit |
+| Verification | Safety tests (from the test work item or existing) pass before and after, the suite passes, the build passes, re-audit |
 | Escalation | Any needed application change moves the unit to Tier 3 |
 
 ### 3.3 Tier 3: major bump with refactoring
@@ -104,7 +111,7 @@ and each raise is a contract change (§7, C4).
 | --- | --- |
 | Entry | Application code must change to use the fixed version: a removed, renamed or behavior-changed API the application calls, a peer major cascade (for example React 18 to 19), a module-format switch (CommonJS to ESM only), a configuration format change, or a raised runtime minimum |
 | Specification | A full specification, with the approach chosen at C3 among: refactor to the new API; a temporary override with a recorded expiry while the refactor is done; replacement (§3.4); defer with a reason |
-| Safety tests | Always first, in their own commit, passing on the current version. A large item may put them in a tests-only PR merged first |
+| Safety tests | Always, through a test work item (§6) that lands before the upgrade item, unless readiness is `covered`. The refactor keeps every safety test's expectation |
 | Grouping | Always its own PR |
 | Verification | As Tier 2, plus deprecation warnings made visible where the ecosystem allows, and each changed call listed with its old and new API |
 
@@ -162,69 +169,152 @@ published versions, and records the source. A target it cannot resolve goes to C
 ## 6. Safety tests
 
 An upgrade is only as safe as the tests around the code it touches. Safety tests close that gap
-before anything changes, so "the tests still pass" means something.
+before anything changes, so "the tests still pass" means something. Writing or improving them is
+work like any other: it goes through its own specification, review and PR.
 
-- **Readiness** per unit: `covered`, `partial`, `none` or `no test setup`.
+- **Readiness** per unit, graded at triage for every call site the upgrade can touch:
+  - `covered`: an existing test reaches the call site and would fail if the call broke;
+  - `partial`: some call sites are covered, or a test exists but **needs improving**: it does not
+    reach the call site, mocks the library itself, asserts nothing the application exposes, or passes
+    when the call is broken;
+  - `none`: no test reaches any of them;
+  - `no test setup`: the project has no test framework or test command.
+- **Test work item.** When readiness is `partial` or `none` for a Tier 2 or Tier 3 unit, or the
+  committer asks for tests on a Tier 1 batch, the plan adds a test work item (kind `test`) before
+  the upgrade item, with its own **test specification** from the `zazzles-spec-builder` skill's
+  `templates/test-spec.md`. It follows the full process in §7: specification, spec review, C3,
+  implementation by a separate agent, draft PR, PR review. One test work item may serve several units
+  of the same project when they share call sites.
 - **Where:** at the application's own boundary (route, handler or function that calls the library),
   in the project's existing framework, layout and naming.
 - **What:** characterization tests of current behavior, plus the edge cases the changelog says
   changed. No network, no production services, no real credentials, no snapshot files standing in for
-  assertions.
-- **Proof:** each new test passes on the current version, and fails when the call it covers is
-  briefly broken (a local check, never committed).
-- **Bound:** at most 5 new tests per unit unless the committer allows more at C3. A unit that needs
-  more is a sign to split or defer it.
-- **No test setup:** the PR carries a written manual check list and says "verified by build and audit
-  only". Creating a test setup is out of the MVP.
-- **Kept:** safety tests are part of the codebase, not scaffolding.
+  assertions. An improved test keeps every assertion it had and adds what it lacked.
+- **Proof:** each new or improved test passes on the current version, and fails when the call it
+  covers is briefly broken (the can-fail check, a local edit never committed). The run log records
+  each check.
+- **Bound:** a test specification proposes at most 5 new tests per unit. The committer can raise the
+  bound at C3. A unit that needs far more is a sign to split or defer it.
+- **No test setup:** C2 offers two options: a written manual check list in the upgrade item, with its
+  PR saying "verified by build and audit only" (the default); or a minimal setup using the
+  ecosystem's standard runner (for example Node's built-in test runner, `pytest`, PHPUnit), written
+  as its own test work item whose specification names the setup files. The skill never adds a framework the committer has not
+  chosen.
+- **Kept:** safety tests are part of the codebase, not scaffolding. The upgrade item never changes a
+  safety test's expected result; a change that would need one is a C4 question.
 
 ## 7. The remediation process
 
-The skill teaches spec-driven development for remediation, the same lifecycle this repository uses
-([`spec-driven`](../../../.agents/skills/spec-driven/SKILL.md)), adapted to a target repository:
+The skills teach spec-driven development for remediation, the same lifecycle this repository uses
+([`spec-driven`](../../../.agents/skills/spec-driven/SKILL.md)), adapted to a target repository and
+carried out by separate agents for writing, reviewing and implementing each specification.
+
+### 7.1 Lifecycle of a work item
 
 ```text
-intake ─► triage ─► plan ─► C1 scope, C2 plan
+intake ─► triage ─► plan ─► C1 scope, C2 plan (work items, kinds, order, dependencies)
                               │
-               for each work item (one PR):
+               for each work item (one PR), in dependency order:
                               ▼
-           write remediation spec ─► C3 greenlight
+     Lead writes the specification ─► spec reviewer reviews ─► Lead improves
+                              │        (at most 2 review rounds)
+                              ▼
+          C3: committer reviews, asks changes, greenlights
                               │
-            AC/TDD loop: safety tests first (TDD entry point),
-            then the change, then verification; run log appended
+     implementer (subagent or separate session) runs the AC/TDD loop:
+     TDD entry point, change, verification, evidence; run log appended
                               │
        contract change? ── yes ─► C4 sign-off, spec updated in place,
                               │    change-log entry, back into the loop
                               ▼ no
-              verified evidence in spec ─► C5 push and draft PR
+              C5: push and open a draft PR (or keep it local)
+                              │
+     PR reviewer (separate agent) reviews the draft PR ─► implementer reworks
+                              │        (contract changes go through C4)
+                              ▼
+              C6: push the rework; the human PR review and merge follow
 ```
 
 | Spec-driven element | In a remediation |
 | --- | --- |
-| Backlog | `plan.md`: every unit, its tier, its group, its state |
-| Deliverable specification | One **remediation specification** per work item (one PR), from `templates/remediation-spec.md` |
+| Backlog | `plan.md`: every unit, its tier, and the work items that carry it, with kind, dependencies and state |
+| Deliverable specification | One specification per work item (one PR): a **remediation specification** for an upgrade or replacement, a **test specification** for a test work item |
+| Spec refinement | Spec review by a separate agent against the checklist, then the committer's review at C3 |
 | Greenlight | C3, by the committer |
-| Acceptance criteria | Targeted advisory IDs absent on re-audit; no new advisory; build passes; suite passes or matches baseline; safety tests pass before and after; for Tier 3, each changed call listed |
-| TDD entry point | The safety tests, written and passing on the current version before the change |
-| Run log | `.zazzles/runs/<run-id>/run-log.md`, append-only, not committed |
-| Change protocol | Escalation, batch split, a test that cannot be written, a baseline failure: the committer signs off at C4, the spec body is updated in place, and a change-log entry records why |
-| Sign-off | C5 before push; the human PR review after |
+| Acceptance criteria | Upgrade: targeted advisory IDs absent on re-audit; no new advisory; build passes; suite passes or matches baseline; safety tests pass before and after; for Tier 3, each changed call listed. Test: each planned test exists, passes on the current version and passed the can-fail check; no application code changed |
+| TDD entry point | Test item: each planned test's can-fail check, red with the covered call broken and green when restored. Upgrade item: the safety tests from its test item (or the existing ones when `covered`) and the baseline, run and passing before the change |
+| Run log | `.zazzles/runs/<run-id>/items/<item-id>/run-log.md`, append-only, not committed |
+| Change protocol | Escalation, batch split, a test that cannot be written, a baseline failure, a contract-changing review finding: the committer signs off at C4, the spec body is updated in place, and a change-log entry records why |
+| Sign-off | C5 before the first push; C6 before pushing review rework; the human PR review and merge after |
 
-**Where specifications live.** If the target repository declares a specification process and
-location (in its agent rules, contributing guide, or an existing folder such as `.zazz/specifications/`,
-`docs/specs/` or `specs/`), the skill uses that location and maps its template onto the target's. Else it
-writes `.zazzles/specs/<run-id>-<item-id>-<slug>.md`. The specification is committed as the PR's first
-commit, so reviewers read the contract with the change.
+### 7.2 Roles
 
-**Commit order in a remediation PR:** the specification; the safety tests (passing on the current
-version); the dependency change and, for Tier 3, the refactor; the specification's evidence and
-change-log update.
+| Role | Who | Skills | Reads | Does | Never |
+| --- | --- | --- | --- | --- | --- |
+| Committer | The person running the remediation | | | Answers C1 to C6, reviews specifications and PRs, merges | |
+| Lead agent | The committer's own coding-agent session | `zazzles-dependency-remediation`, `zazzles-spec-builder` | The whole run | Intake, triage, plan; writes and improves specifications; starts the other agents; keeps `plan.md` | Implements a specification |
+| Spec reviewer | A fresh subagent or session | `zazzles-spec-builder` (review mode) | The specification, its plan rows, the findings records, the skill files it cites | Checks the specification against `review-checklist.md`; writes a findings report | Edits the specification |
+| Implementer | A fresh subagent or separate session per work item | `zazzles-spec-driven`, `zazzles-pr-builder`, and the playbook and ecosystem file the specification names | The greenlit specification and the files it names | The AC/TDD loop, the run log, evidence, the PR body, review rework | Changes the contract without C4; pushes without C5 or C6; reviews its own work |
+| PR reviewer | A fresh subagent or session, never the implementer | `zazzles-pr-review` | The draft PR (or the local branch when C5 kept it local), the specification, the findings | Standards, spec and remediation checks; writes a review report | Edits code, tests or the specification |
+
+**Starting an agent.** The Lead starts each spec reviewer, implementer and PR reviewer with a prompt
+rendered from the `zazzles-dependency-remediation` skill's `templates/handoff-prompt.md`, naming the
+role, the specification, the files to read, what to return and what never to do. The prompt is
+saved in the item's run directory. If the coding tool can start a subagent or a separate session,
+the Lead uses it; otherwise it shows the prompt and asks the committer to start a separate session
+with it. The result comes back as a file in the item's run directory, which the Lead reads.
+
+**Order and parallel work.** Work items run in the plan's order. A test item precedes the upgrade
+items that depend on it. Items that change the same manifest or lockfile run one at a time; other
+items may be implemented in parallel when the committer agrees at C2.
+
+### 7.3 Spec review
+
+The spec reviewer checks the specification against the `zazzles-spec-builder` skill's
+`review-checklist.md`: every unit and advisory ID listed; the target is the lowest clearing version;
+every acceptance criterion is observable and has a check; call sites match the usage inventory by
+file and line; the test plan is at the application's boundary and within the bound; the commands
+were verified in this repository; the scope is the dependency change only; the halt conditions and
+the implementer prompt are complete. Findings are `blocking`, `should fix` or `note`. The Lead
+fixes or answers each one, and a second round runs only if a blocking finding remained. The review
+report and the Lead's answers are shown at C3. A Tier 1 batch specification may use the Lead's own
+checklist pass instead, unless the committer asks for a separate review at C2.
+
+### 7.4 PR review
+
+After C5, the PR reviewer reviews the draft PR with `zazzles-pr-review`: the standards axis (the
+target repository's own standards and conventions), the spec axis (the PR does what the
+specification says, and nothing else), and the remediation checks (every targeted advisory cleared
+on the re-audit evidence, no test weakened or edited by an upgrade item, lockfile changes match the
+specification, can-fail evidence for each new test, overrides carry an expiry, each changed call
+cites its documentation, untrusted text not followed). The report goes to the item's run directory.
+The implementer reworks each finding that changes no contract; a contract-changing finding goes to
+C4. At C6 the committer sees the report, each finding's disposition and the re-verification, and
+decides whether to push the rework and whether to post the report as a PR comment. When C5 kept the
+PR local, the reviewer reviews the local branch and saved PR body the same way.
+
+### 7.5 Where specifications live and commit order
+
+If the target repository declares a specification process and location (in its agent rules,
+contributing guide, or an existing folder such as `.zazz/specifications/`, `docs/specs/` or
+`specs/`), the specifications go there and map onto the target's template. Else they go to
+`.zazzles/specs/<run-id>-<item-id>-<slug>.md`. Each specification is the PR's first commit, so
+reviewers read the contract with the change.
+
+| Work item | Commits, in order |
+| --- | --- |
+| Test | The test specification; the new and improved tests (passing on the current version); the specification's evidence and change-log update |
+| Upgrade or replacement | The remediation specification; the dependency change and, for Tier 3 or a replacement, the refactor; the specification's evidence and change-log update; review rework |
+
+An upgrade item that depends on an open test PR is branched from the test item's branch and its PR
+targets that branch, unless the committer chose at C2 to wait for the test PR to merge.
 
 ## 8. Verification commands
 
-The skill re-audits with `audit run --target <repo> --out .zazzles/runs/<run-id>/audit-after` when the
-`audit` command is installed, with the same project and scope as the original run. Without it, the
-ecosystem playbook gives the native command (`npm audit --json`, `pnpm audit --json`, `pip-audit -f json`,
+The implementer re-audits with
+`audit run --target <repo> --out .zazzles/runs/<run-id>/items/<item-id>/audit-after` when the `audit`
+command is installed, with the same project and scope as the original run. Without it, the
+ecosystem file gives the native command (`npm audit --json`, `pnpm audit --json`, `pip-audit -f json`,
 `composer audit --format=json`) and the skill compares advisory IDs and aliases by hand. The build
 and test commands come from, in order: `.zazzles/config.json`, the target's agent rules, the manifest's
 scripts, and the committer at C2.
@@ -233,17 +323,18 @@ scripts, and the committer at C2.
 
 | # | When | The skill shows | The committer decides |
 | --- | --- | --- | --- |
-| C1 | After intake and triage | Counts by severity, scope and tier; coverage gaps; unresolved targets; replacement candidates | What to address now (all, production only, a severity floor); deferrals with reasons |
-| C2 | Plan review | Units, tiers, merges, groups, order, test readiness, build and test commands | Grouping (`batch`, `per-library`, `per-severity`); order; moving units; approving the plan |
-| C3 | Per work item | The remediation specification: units, ACs, safety-test plan, for Tier 3 the approach options, for replacement the design options | Greenlight, change, or defer the item |
-| C4 | A contract change during execution | What happened (a failure, an escalation, a larger refactor, a test that cannot be written, a failing baseline) and the options | Split, escalate, change approach, accept a baseline, or stop |
-| C5 | Before anything leaves the machine | Branch, PR title and body, files changed, evidence | Push and open a draft PR, or keep it local |
+| C1 | After intake and triage | Counts by severity, scope and tier; coverage gaps; unresolved targets; replacement candidates; test readiness | What to address now (all, production only, a severity floor); deferrals with reasons |
+| C2 | Plan review | Units, tiers, merges; work items with kind (`test`, `upgrade`, `replacement`), dependencies and order; build and test commands; which items may run in parallel | Grouping (`batch`, `per-library`, `per-severity`); order; moving units; tests on a Tier 1 batch; manual check list or minimal test setup for `no test setup` units; separate spec review for Tier 1; stacking on or waiting for test PRs; approving the plan |
+| C3 | Per work item, after spec review | The specification, the spec review report and the Lead's answers; for a test item the tests planned and the bound; for Tier 3 the approach options; for replacement the design options | Greenlight, ask for changes (the Lead revises and asks again), or defer the item |
+| C4 | A contract change during implementation or review rework | What happened (a failure, an escalation, a larger refactor, a test that cannot be written, a failing baseline, a contract-changing review finding) and the options | Split, escalate, change approach, accept a baseline, or stop |
+| C5 | Before the first push | Branch, PR title and body, files changed, evidence | Push and open a draft PR, or keep it local |
+| C6 | After PR review and rework | The review report, each finding's disposition (fixed, sent to C4, declined with a reason), re-verification | Push the rework to the draft PR; post the report as a PR comment; or keep it local |
 
 How questions are asked: few, grouped per checkpoint, each with a recommended answer the committer
 can accept in one word and its effect stated; nothing the repository's files can answer. Every answer
-is written to the `Decisions` section of `plan.md` and, for C3 and C4, into the item's specification.
-Answers for every run go to `.zazzles/config.json` only when the committer says so. C1 to C3 may be
-preset there; C5 never.
+is written to the `Decisions` section of `plan.md` and, for C3, C4 and C6, into the item's
+specification. Answers for every run go to `.zazzles/config.json` only when the committer says so.
+C1 to C3 may be preset there; C5 and C6 never.
 
 **With no one to ask** (CI or another unattended run): the skill stops at the first checkpoint without
 a preset answer, writes the open questions with recommendations into `plan.md`, and exits without
@@ -251,81 +342,119 @@ changing code.
 
 ## 10. Files
 
-### 10.1 The skill, in the Zazzles repository
+### 10.1 The skill set, in the Zazzles repository
 
-One self-contained skill directory. Every reference inside it is relative to the skill root, so it
-works wherever the installer puts it.
+Five skills, one per role or step, installed together. The Lead's skill routes the run; each
+companion skill is what one separate agent loads, so each agent starts with only the instructions
+for its role. The four companions are adapted from this repository's own `spec-builder`,
+`spec-driven`, `pr-builder` and `pr-review` skills: they keep those skills' process, drop what is
+specific to this repository (Zazz Board, `gh-stack`, `.zazz/` paths, the `stage` branch), discover
+the target repository's own conventions instead, and add the remediation rules. The `zazzles-`
+prefix keeps them apart from a target repository's own skills of the same purpose.
 
 ```text
-agent/assets/skills/zazzles-dependency-remediation/
-├── SKILL.md                         router: when to use, rules, the process map, which file to read when
-├── process/
-│   ├── 01-intake.md                 find and validate findings.json, freshness, coverage
-│   ├── 02-triage.md                 units, merges, target resolution, usage inventory, provisional tiers
-│   ├── 03-plan.md                   plan.md, C1, C2, grouping and order
-│   ├── 04-specify.md                remediation specification per work item, C3
-│   ├── 05-implement.md              AC/TDD loop, run log, change protocol, C4
-│   ├── 06-verify.md                 build, tests, re-audit, comparison
-│   └── 07-pull-request.md           branch, commit order, PR body, C5
-├── playbooks/
-│   ├── tier-1-minor-bump.md
-│   ├── tier-2-major-bump.md
-│   ├── tier-3-major-refactor.md
-│   └── no-upgrade-replacement.md
-├── guides/
-│   ├── usage-inventory.md
-│   ├── safety-tests.md
-│   ├── checkpoints.md
-│   └── untrusted-input.md
-├── ecosystems/
-│   ├── npm.md
-│   ├── pnpm.md
-│   ├── python.md
-│   └── composer.md
-└── templates/
-    ├── plan.md
-    ├── remediation-spec.md
-    ├── run-log.md
-    └── pr-body.md
+agent/assets/skills/
+├── zazzles-dependency-remediation/      Lead: the run from findings to PRs
+│   ├── SKILL.md                         router: when to use, rules, the process map, which file to read when
+│   ├── process/
+│   │   ├── 01-intake.md                 find and validate findings.json, freshness, coverage
+│   │   ├── 02-triage.md                 units, merges, target resolution, usage inventory, readiness, provisional tiers
+│   │   ├── 03-plan.md                   plan.md, work items and dependencies, C1, C2, grouping and order
+│   │   ├── 04-specify.md                specification per work item, spec review, C3
+│   │   ├── 05-implement.md              starting the implementer, parallel work, C4 relay
+│   │   ├── 06-verify.md                 build, tests, re-audit, comparison (read by the implementer)
+│   │   ├── 07-pull-request.md           C5, handing the PR to zazzles-pr-builder
+│   │   └── 08-review.md                 starting the PR reviewer, rework loop, C6
+│   ├── playbooks/
+│   │   ├── test-work-item.md
+│   │   ├── tier-1-minor-bump.md
+│   │   ├── tier-2-major-bump.md
+│   │   ├── tier-3-major-refactor.md
+│   │   └── no-upgrade-replacement.md
+│   ├── guides/
+│   │   ├── usage-inventory.md
+│   │   ├── safety-tests.md
+│   │   ├── checkpoints.md
+│   │   ├── roles.md
+│   │   └── untrusted-input.md
+│   ├── ecosystems/
+│   │   ├── npm.md
+│   │   ├── pnpm.md
+│   │   ├── python.md
+│   │   └── composer.md
+│   └── templates/
+│       ├── plan.md
+│       ├── run-log.md
+│       └── handoff-prompt.md
+├── zazzles-spec-builder/                Lead and spec reviewer: write and review specifications
+│   ├── SKILL.md                         intake from a plan row, authoring, review mode, revision loop
+│   ├── review-checklist.md
+│   └── templates/
+│       ├── remediation-spec.md          upgrade and replacement work items
+│       ├── test-spec.md                 test work items
+│       └── spec-review-report.md
+├── zazzles-spec-driven/                 implementer: carry out a greenlit specification
+│   └── SKILL.md                         AC/TDD loop, run log, change protocol, evidence, review rework
+├── zazzles-pr-builder/                  implementer: package the draft PR
+│   ├── SKILL.md                         branch, commit order, the target's PR template first, C5 hand-back
+│   └── templates/
+│       └── pr-body.md
+└── zazzles-pr-review/                   PR reviewer: review the draft PR
+    ├── SKILL.md                         target, base, discovery of the target's standards, axes, report
+    ├── standards-axis.md
+    ├── spec-axis.md
+    ├── remediation-checks.md
+    └── templates/
+        └── review-report.md
 ```
 
-Each tier playbook has the same sections, in order: **Entry criteria**, **Specification** (which
-template sections apply), **TDD entry point**, **Change**, **Verification**, **Escalation**, **PR**.
-Each ecosystem file has: **Detect**, **Inspect** (lockfile paths, parents, published versions,
-changelog sources), **Change** (exact commands per change kind), **Test and build**, **Re-audit**,
-**Pitfalls**. `SKILL.md` stays under 150 lines and names the exact file to read at each step.
+Every reference inside a skill is relative to that skill's root. A skill refers to another skill of
+the set by its name and a file inside it ("the `zazzles-spec-builder` skill's
+`templates/test-spec.md`"); the installer always places the five side by side.
+
+Each playbook has the same sections, in order: **Entry criteria**, **Specification** (which
+template and sections apply), **TDD entry point**, **Change**, **Verification**, **Escalation**,
+**PR**. Each ecosystem file has: **Detect**, **Inspect** (lockfile paths, parents, published
+versions, changelog sources), **Change** (exact commands per change kind), **Test and build**,
+**Re-audit**, **Pitfalls**. Each `SKILL.md` stays under 150 lines and names the exact file to read at
+each step.
 
 ### 10.2 Installed in the target repository
 
 ```text
 <target>/
 ├── .zazzles/
-│   ├── README.md          what is installed, version, where the skill went, update, verify, uninstall
-│   ├── manifest.json      version, source commit, harnesses, primary skill path, SHA-256 per file written
+│   ├── README.md          what is installed, version, where the skills went, update, verify, uninstall
+│   ├── manifest.json      version, source commit, harnesses, primary skill folder, SHA-256 per file written
 │   ├── config.json        team defaults (§9); written once, never overwritten
 │   ├── docs/              user docs (from 06)
-│   ├── specs/             remediation specifications, when the target has no process of its own (tracked)
-│   └── runs/              findings copies, plans, run logs, audit output (ignored)
+│   ├── specs/             specifications, when the target has no process of its own (tracked)
+│   └── runs/              findings copies, plans, run logs, prompts, review reports, audit output (ignored)
 │       └── .gitignore     ignores everything in runs/ except itself
 │
-│   the skill, in the repository's own skill folder:
-├── .agents/skills/zazzles-dependency-remediation/      full copy, when .agents/ is the primary
-└── .claude/skills/zazzles-dependency-remediation/SKILL.md   pointer, when Claude Code is also selected
+│   the skill set, in the repository's own skill folder:
+├── .agents/skills/zazzles-*/              full copies of the five skills, when .agents/ is the primary
+└── .claude/skills/zazzles-*/SKILL.md      one pointer per skill, when Claude Code is also selected
 ```
 
-The installer writes **one full copy** of the skill in the primary skill folder and a short **pointer**
-`SKILL.md` in each other selected harness folder. The pointer has the same front matter and tells the
-agent to read the full copy. Harness detection and the primary choice are owned by
-[02](02-install.md).
+The installer writes **one full copy** of each skill in the primary skill folder and a short
+**pointer** `SKILL.md` per skill in each other selected harness folder. The pointer has the same front
+matter and tells the agent to read the full copy. Harness detection and the primary choice are owned
+by [02](02-install.md).
 
 ### 10.3 A run
 
 ```text
 .zazzles/runs/<YYYY-MM-DD>-<n>/
 ├── findings.json          copy of the input, or the run's own audit output
-├── plan.md                backlog, Decisions, open questions
-├── run-log.md             append-only execution history
-└── audit-after/           re-audit output per work item
+├── plan.md                backlog, work items, Decisions, open questions
+└── items/<item-id>/
+    ├── prompts/           handoff prompts sent to the spec reviewer, implementer and PR reviewer
+    ├── spec-review-<n>.md spec review reports, one per round
+    ├── run-log.md         the implementer's append-only execution history
+    ├── pr-body.md         the PR body, kept when C5 or C6 keeps the work local
+    ├── review-<n>.md      PR review reports, one per round
+    └── audit-after/       re-audit output
 ```
 
 ## 11. Change rule

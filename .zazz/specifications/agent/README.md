@@ -5,29 +5,33 @@ repository. The user's own coding agent follows them to fix security findings th
 requests a person reviews. They run no model of their own. The [implementation plan](../../project/implementation-plan.md#next-up)
 owns the roadmap position (next up, order 3).
 
-This series is the **dependency remediation MVP**. One skill, `zazzles-dependency-remediation`, reads a
-Dependency Audit `findings.json`, sorts every vulnerable library into one of three upgrade tiers, or
-into a replacement item when no upgrade exists, and works through them with the committer using the
-same spec-driven process this repository uses. An install script puts the skill in the target's own
-skill folder and Zazzles' files under `.zazzles/`. The shared rules are in the
+This series is the **dependency remediation MVP**. The Lead skill, `zazzles-dependency-remediation`,
+reads a Dependency Audit `findings.json`, sorts every vulnerable library into one of three upgrade
+tiers, or into a replacement item when no upgrade exists, and works through them with the committer
+using the same spec-driven process this repository uses. Every work item, including writing or
+improving tests, gets its own specification, which a separate agent reviews and the committer
+greenlights; a separate agent implements it; and another separate agent reviews the draft PR. Four
+companion skills adapted from this repository's own (`zazzles-spec-builder`, `zazzles-spec-driven`,
+`zazzles-pr-builder`, `zazzles-pr-review`) give each of those agents its instructions. An install
+script puts the skill set in the target's own skill folder and Zazzles' files under `.zazzles/`. The shared rules are in the
 [cross-specification contract](contract.md); read it before any specification below.
 
 | Tier | Work | Typical PR |
 | --- | --- | --- |
 | 1 | Patch or minor bump with no breaking change for this application, confirmed by the existing tests | One batch of up to 10 bumps per project |
-| 2 | Major bump that needs no application change, confirmed by safety tests written first | One per library |
-| 3 | Major bump that needs refactoring, safety tests first, then the refactor | One per library, always alone |
+| 2 | Major bump that needs no application change, confirmed by safety tests written first | A test PR when tests are missing or weak, then one upgrade PR per library stacked on it |
+| 3 | Major bump that needs refactoring, safety tests first, then the refactor | A test PR unless covered, then one upgrade PR per library, always alone |
 | None available | A replacement specification: refactor so the library is no longer needed | The specification first; the change after greenlight |
 
 ## Specifications
 
 | Order | Specification | Delivers | Depends on | State |
 | ---: | --- | --- | --- | --- |
-| 01 | [Skill foundation and planning](01-skill-and-plan.md) | The skill's router, intake, triage, usage inventory, target resolution, provisional tiers and `plan.md`; checkpoints C1 and C2; the remediation specification template; npm and pnpm inspection; answer keys for Juice Shop and `vuln-nextjs`; asset checks | Audit 01 and 02 (merged) | Draft |
-| 02 | [Install script](02-install.md) | `agent/install/install.sh`: harness detection, primary skill folder and pointers, `.zazzles/`, manifest, dry run, update, verify, uninstall; whole-file lint of shipped assets in CI | 01 | Draft |
-| 03 | [Tier 1: minor bumps](03-tier-1-minor-bumps.md) | The Tier 1 playbook, the remediation spec and AC/TDD loop for batches, verification and re-audit, batch bisection, escalation, PR body, C3 to C5; npm and pnpm change commands | 01, 02 | Draft |
-| 04 | [Tier 2: major bumps](04-tier-2-major-bumps.md) | The Tier 2 playbook, changelog and migration review against the usage inventory, safety tests with readiness grading and the 5-test bound, overrides for transitive majors | 03 | Draft |
-| 05 | [Tier 3 and replacement](05-tier-3-and-replacement.md) | The Tier 3 playbook (approach choice, tests-first commit, refactor, deprecation warnings) and the no-upgrade playbook that writes a replacement specification | 04 | Draft |
+| 01 | [Skill foundation and planning](01-skill-and-plan.md) | The Lead skill's router, intake, triage, usage inventory, target resolution, provisional tiers, readiness, work items and `plan.md`; checkpoints C1 and C2; `zazzles-spec-builder` with the remediation specification template; npm and pnpm inspection; answer keys for Juice Shop and `vuln-nextjs`; asset checks | Audit 01 and 02 (merged) | Draft |
+| 02 | [Install script](02-install.md) | `agent/install/install.sh`: harness detection, the skill set in the primary skill folder with pointers, `.zazzles/`, manifest, dry run, update, verify, uninstall; whole-file lint of shipped assets in CI | 01 | Draft |
+| 03 | [Tier 1 and the agent loop](03-tier-1-minor-bumps.md) | The loop with separate agents: spec review, implementer handoff, verification and re-audit, batch bisection, escalation, PR body, PR review, rework, C3 to C6; `zazzles-spec-driven`, `zazzles-pr-builder`, `zazzles-pr-review` and spec review mode; the Tier 1 playbook; npm and pnpm change commands | 01, 02 | Draft |
+| 04 | [Tier 2 and test work items](04-tier-2-major-bumps.md) | The Tier 2 playbook, changelog and migration review against the usage inventory; test work items with the test specification, readiness grading, the 5-test bound, test PRs and their review; overrides for transitive majors | 03 | Draft |
+| 05 | [Tier 3 and replacement](05-tier-3-and-replacement.md) | The Tier 3 playbook (approach choice, test item first, refactor, deprecation warnings, review of changed calls) and the no-upgrade playbook that writes a replacement specification | 04 | Draft |
 | 06 | [Python, Composer and closure](06-python-composer-closure.md) | Python and Composer ecosystem files, user documentation in `docs/agent/`, answer keys for the Python and PHP samples, and the closing trial across every sample | 05 | Draft |
 
 ## Delivery
@@ -89,6 +93,11 @@ is scored against it. Juice Shop and `vuln-nextjs` are deliberately vulnerable; 
 - **OQ-5 — A deterministic triage helper.** Building units from 50-plus libraries is mechanical. If the
   01 trials show unit or merge errors, a later specification adds a small command (or an `audit`
   subcommand) that emits units from `findings.json`. Not in the MVP unless the trials need it.
+- **OQ-6 — The target's own skills.** When a target already has its own spec or PR review skills, use
+  them or always the companions? Default: always the companions, which read the target's conventions
+  ([03 OQ-3](03-tier-1-minor-bumps.md#10-open-questions)).
+- **OQ-7 — One PR for small test items.** Test items always get their own PR. Offer one combined PR
+  for a test item of one or two tests? ([04 OQ-2](04-tier-2-major-bumps.md#10-open-questions))
 
 ## Change log
 
@@ -98,3 +107,13 @@ Drafted from the reviewed agent MVP proposal (`agent-mvp-proposal.md`, a local p
 the container root, not part of the repository), narrowed by the owner to dependency remediation only, with a
 replacement specification when no upgrade exists, and with the remediation following the spec-driven
 process.
+
+### 2026-12-04 — Separate agents and test work items
+
+Owner steer: writing or improving tests follows the same spec-driven workflow as any other work: a
+specification, reviewed and improved, then implemented by a subagent or separate session, then a draft
+PR reviewed by a separate review agent. The contract gains invariant 12 (separate roles), test work
+items (§6), roles, spec review and PR review (§7.2 to §7.4), checkpoint C6, and the five-skill set
+(§10.1) with companion skills adapted from this repository's `spec-builder`, `spec-driven`,
+`pr-builder` and `pr-review`. Creating a minimal test setup is now possible as a test item the
+committer chooses. 01 to 06 are updated to match; 03 and 04 are renamed.

@@ -3,8 +3,8 @@
 **Worktree / branch:** `remediation-agent-sca-mvp` / `agent-02-install`, stacked on `remediation-agent-sca-mvp`
 **Feature:** Remediation Skills (`agent/`)
 **Milestone:** [Dependency remediation MVP](README.md), specification 02 of 6
-**Deliverable:** `agent/install/install.sh`, which installs the skill into a target repository's own
-skill folder and Zazzles' files under `.zazzles/`, and verifies and removes them
+**Deliverable:** `agent/install/install.sh`, which installs the skill set (contract §10.1) into a target
+repository's own skill folder and Zazzles' files under `.zazzles/`, and verifies and removes them
 **Project Owner:** zazzles owner
 **Deliverable Owner:** zazzles owner
 **Delivery topology:** stacked branch
@@ -27,8 +27,8 @@ reviews apart from skill content. Every later trial installs with it, so it come
 From a Zazzles checkout, `agent/install/install.sh --target ../my-app` looks at the target repository,
 works out which coding-agent tools it is set up for (its `.agents/`, `.claude/`, `.codex/` folders and
 `AGENTS.md` or `CLAUDE.md`), shows what it found and asks which to install for, shows the exact files it
-will write, and on confirmation writes one full copy of the skill into the repository's primary skill
-folder, a short pointer into each other selected tool's folder, and `.zazzles/` with a README, a
+will write, and on confirmation writes one full copy of each skill of the set into the repository's
+primary skill folder, a short pointer per skill into each other selected tool's folder, and `.zazzles/` with a README, a
 manifest of SHA-256 hashes, default settings and an ignored `runs/` folder. It never edits the
 repository's own agent rules; it prints the lines to add. The same script updates an installation
 without overwriting local edits, verifies the installed files against the manifest for CI, and
@@ -129,12 +129,15 @@ Two selected harnesses with the same skill folder get one copy.
 
 ### D-3 — Primary folder and pointers
 
-The full skill goes into one **primary** folder: `.agents/skills/` when it is among the selected
-folders, else the first selected row in table order; `--primary <id>` overrides. Every other selected
-folder gets `zazzles-dependency-remediation/SKILL.md` rendered from `pointer-SKILL.md.in`: the same
-`name` and `description`, and a body saying to read `<primary>/zazzles-dependency-remediation/SKILL.md`
-and to resolve its relative paths from that folder. **Why:** one copy cannot drift; pointers let each
-tool discover the skill in the folder it reads.
+Every skill of the set goes, in full, into one **primary** folder: `.agents/skills/` when it is
+among the selected folders, else the first selected row in table order; `--primary <id>` overrides.
+Every other selected folder gets, per skill, `<skill>/SKILL.md` rendered from `pointer-SKILL.md.in`:
+the same `name` and `description`, and a body saying to read `<primary>/<skill>/SKILL.md` and to
+resolve its relative paths from that folder. The installer discovers the set as every directory under
+`agent/assets/skills/`, installs all of it or none of it, and keeps the skills side by side so the
+cross-skill references of contract §10.1 resolve. **Why:** one copy cannot drift; pointers let each
+tool discover each skill in the folder it reads; separate agents (contract §7.2) can each load only
+their own skill.
 
 ### D-4 — When nothing is detected
 
@@ -156,7 +159,9 @@ skill when first needed, not by the installer.
   "version": "0.1.0-dev",
   "source_commit": "<git rev-parse HEAD of the checkout, or unknown>",
   "installed_at": "<RFC 3339 UTC>",
-  "primary": ".agents/skills/zazzles-dependency-remediation",
+  "primary": ".agents/skills",
+  "skills": ["zazzles-dependency-remediation", "zazzles-pr-builder", "zazzles-pr-review",
+             "zazzles-spec-builder", "zazzles-spec-driven"],
   "harnesses": ["agents", "claude"],
   "files": [
     {"path": ".agents/skills/zazzles-dependency-remediation/SKILL.md", "sha256": "…", "kind": "skill"},
@@ -185,7 +190,7 @@ non-interactive run without a harness choice. `--yes` skips only the final confi
 Install over an existing manifest is an update: unmodified files are replaced, locally modified files
 are kept and listed, files dropped from the new asset tree are deleted only if unmodified, and the
 manifest is rewritten. `--verify` reports each manifest file as `match`, `modified` or `missing`, and
-each extra file inside the skill folder as `unknown`; `config` files report but do not fail. `--uninstall`
+each extra file inside an installed skill's folder as `unknown`; `config` files report but do not fail. `--uninstall`
 deletes unmodified manifest files and the directories it created once empty, keeps modified files and
 `config.json` if edited, and never touches `.zazzles/runs/` or `.zazzles/specs/`.
 
@@ -217,9 +222,11 @@ Halt conditions:
 
 - **AC1 — Detection.** Fixture targets with each marker set give the D-2 rows; `.agents/` plus
   `CLAUDE.md` gives `agents` and `claude`; none gives an empty set. `TestDetect`.
-- **AC2 — Primary and pointers.** `agents,claude` writes the full skill under `.agents/skills/` and a
-  pointer under `.claude/skills/`; `claude` alone writes the full skill under `.claude/skills/`;
-  `agents,codex` writes one copy. The pointer passes the skills front-matter validation. `TestPlacement`.
+- **AC2 — Primary and pointers.** `agents,claude` writes every skill of the set in full under
+  `.agents/skills/` and one pointer per skill under `.claude/skills/`; `claude` alone writes them in
+  full under `.claude/skills/`; `agents,codex` writes one copy. Each pointer passes the skills
+  front-matter validation. A fixture asset tree with one more skill directory installs it too, with
+  no change to the script. `TestPlacement`.
 - **AC3 — Non-interactive refusal.** No terminal and no harness flag: exit 2, the detected list and
   flags printed, the target unchanged. `TestNonInteractiveRefusal`.
 - **AC4 — Plan and dry run.** `--dry-run` prints every path it would write and writes nothing.
@@ -245,7 +252,8 @@ Halt conditions:
   and of `VCX-nestjs` (has `AGENTS.md`), then repeat the 01 AC5 planning trial in the `vuln-nextjs`
   copy using only the installed files. Recorded in the evaluation file.
 - **AC14 — Documentation.** `docs/agent/installing.md` covers detection, the harness table, primary
-  and pointers, what to commit (everything except `.zazzles/runs/`), update, verify in CI with an
+  and pointers, the skill set and which agent loads which skill, what to commit (everything except
+  `.zazzles/runs/`), update, verify in CI with an
   example job, uninstall, and Windows via WSL or Git Bash; the other §3 pages are updated;
   `doc-check` passes.
 - **AC15 — Clean and in scope.** As 01 AC11, for this branch's diff against its parent.
@@ -335,3 +343,8 @@ independent verifier (no edits, PASS or FAIL per AC). One draft PR into the pare
 ### 2026-12-04 — Drafted
 
 Initial draft.
+
+### 2026-12-04 — Separate agents and test work items
+
+Owner steer: separate agents. The installer installs the whole skill set, discovered from
+`agent/assets/skills/`, with one pointer per skill; the manifest lists the skills.

@@ -4,7 +4,9 @@
 **Feature:** Remediation Skills (`agent/`)
 **Milestone:** [Dependency remediation MVP](README.md), specification 01 of 6
 **Deliverable:** The `zazzles-dependency-remediation` skill's foundation: it reads `findings.json`, builds
-remediation units, assigns provisional tiers, and writes a plan the committer approves, changing no code
+remediation units, assigns provisional tiers, grades test readiness, and writes a plan of work items the
+committer approves, changing no code; and the `zazzles-spec-builder` skill's remediation specification
+template
 **Project Owner:** zazzles owner
 **Deliverable Owner:** zazzles owner
 **Delivery topology:** stacked branch, bottom of the series stack
@@ -29,9 +31,12 @@ A committer points their coding agent at a Dependency Audit `findings.json` and 
 remediation. Following the installed skill, the agent checks the findings are for the current
 lockfiles, builds one remediation unit per package change, merges units that one upgrade clears
 together, resolves missing fix targets, records how the application uses each package, and assigns
-each unit a provisional tier (1, 2 or 3) or marks it for a replacement specification. It shows the
-committer a summary (C1), then the plan (C2), records every answer in `plan.md`, and changes nothing
-outside `.zazzles/runs/`. The remediation specification template that 03 to 05 use is defined here.
+each unit a provisional tier (1, 2 or 3) or marks it for a replacement specification. It grades each
+unit's test readiness and turns the units into **work items**: upgrade and replacement items, and a
+test item before any Tier 2 or Tier 3 upgrade whose call sites lack adequate tests (contract §6), with
+the dependencies between them. It shows the committer a summary (C1), then the plan (C2), records every
+answer in `plan.md`, and changes nothing outside `.zazzles/runs/`. The remediation specification
+template that 03 to 05 use is defined here, in the `zazzles-spec-builder` skill.
 
 ---
 
@@ -85,10 +90,11 @@ Every library record of every audited project in the input appears in `plan.md` 
 one unit or replacement item, or as deferred with the committer's reason. A Go test cannot check a
 model's plan, so the trials check it against the answer key's library count.
 
-### INVARIANT 3 — Self-contained skill
+### INVARIANT 3 — Self-contained skills
 
-Every file the skill names is inside its own directory and named by a path relative to the skill root.
-No absolute path, home folder, `.zazzles/` path for skill content, or harness-specific tool name.
+Every file a skill names is inside its own directory and named by a path relative to the skill root,
+or is a file of another skill of the set named by that skill's name (contract §10.1). No absolute path,
+home folder, `..` path, `.zazzles/` path for skill content, or harness-specific tool name.
 
 ---
 
@@ -107,43 +113,49 @@ Only the paths below. No upgrade, test-writing or PR-opening behavior: those are
 - `agent/assets/skills/zazzles-dependency-remediation/`:
   - `SKILL.md` routing to the files that exist after this specification;
   - `process/01-intake.md`, `process/02-triage.md`, `process/03-plan.md`;
-  - `guides/usage-inventory.md`, `guides/checkpoints.md` (all five checkpoints, question style,
+  - `guides/usage-inventory.md`, `guides/checkpoints.md` (all six checkpoints, question style,
     Decisions record, unattended stop), `guides/untrusted-input.md`;
   - `ecosystems/npm.md` and `ecosystems/pnpm.md`: the **Detect**, **Inspect**, **Test and build** and
     **Re-audit** sections (03 adds **Change**);
-  - `templates/plan.md`, `templates/remediation-spec.md`, `templates/run-log.md`.
+  - `templates/plan.md`, `templates/run-log.md`.
+- `agent/assets/skills/zazzles-spec-builder/`: `SKILL.md` (front matter, when to use, the authoring
+  steps from a plan row; 03 adds review mode) and `templates/remediation-spec.md` (D-8).
 - `agent/doc.go` (package comment) and `agent/assets_test.go` (§7).
 - `agent/testdata/answer-keys/juice-shop.md` and `vuln-nextjs.md`.
-- `.zazz/architecture/remediation-skills.md`: design page (skill layout, units and tiers, process,
-  checkpoints, why one skill), linked from `.zazz/architecture/README.md`.
+- `.zazz/architecture/remediation-skills.md`: design page (the skill set and its roles, units and
+  tiers, work items, process, checkpoints), linked from `.zazz/architecture/README.md`.
 - `agent/README.md`: module page updated to describe the skill and the series.
 - `docs/agent/README.md`: status and a short "what planning gives you" section.
 - `.zazz/evaluation/remediation-skills-results.md`: created, section 01.
 
 ### Out Of Scope
 
-Install script (02); any change command, safety test, specification writing or PR flow (03 to 05);
-Python and Composer (06); a Go triage helper (series OQ-5).
+Install script (02); any change command, safety test, specification writing, spec or PR review, or
+PR flow (03 to 05); the test specification template (04); Python and Composer (06); a Go triage helper
+(series OQ-5).
 
 ---
 
 ## 4. Decisions
 
-### D-1 — One skill, composed of small files
+### D-1 — A skill set split by role, each skill composed of small files
 
-One skill directory, `zazzles-dependency-remediation`, not five skills. `SKILL.md` is a router under
-150 lines; process steps, tier playbooks, guides, ecosystem files and templates are siblings read when
-the router says. **Why:** the tiers, the safety-test guide and the ecosystem commands are shared by
-every step; splitting them across skills would force cross-skill paths that break when a harness copies
-one skill folder, or duplicate content. One directory installs as one unit wherever the repository keeps
-skills. When a second remediation skill arrives (Code Scan findings), shared guides move to a separate
-skill or to `.zazzles/guides/`; not before.
+The set is the five skills of contract §10.1. The split follows the agents, not the steps: the Lead
+loads `zazzles-dependency-remediation` and `zazzles-spec-builder`; a spec reviewer loads
+`zazzles-spec-builder`; an implementer loads `zazzles-spec-driven` and `zazzles-pr-builder`; a PR
+reviewer loads `zazzles-pr-review`. **Why:** each separate agent starts with only its own role's
+instructions, which keeps reviewers independent of the author's context. Everything the steps share
+(tiers, playbooks, guides, ecosystem commands) stays in one skill, `zazzles-dependency-remediation`,
+and a specification names the playbook and ecosystem file its implementer reads. Each `SKILL.md` is a
+router under 150 lines; process steps, playbooks, guides, ecosystem files and templates are siblings
+read when the router says. This specification creates the first two skills; 03 adds the other three.
 
 ### D-2 — Playbooks live under the skill
 
-Tier playbooks are `playbooks/`, ecosystem command references are `ecosystems/`, both inside the skill.
-"Playbook" means the procedure for one tier; "ecosystem file" means the commands for one package
-manager. Every playbook has the contract §10.1 sections.
+Playbooks are `playbooks/`, ecosystem command references are `ecosystems/`, both inside
+`zazzles-dependency-remediation`. "Playbook" means the procedure for one kind of work item (a tier, a
+test item, a replacement); "ecosystem file" means the commands for one package manager. Every playbook
+has the contract §10.1 sections.
 
 ### D-3 — Usage inventory, not reachability
 
@@ -165,10 +177,13 @@ the evidence is incomplete, the higher tier wins.
 Markdown with fixed sections, in order: **Run** (input path, schema, generated time, target revision,
 lockfile hashes and freshness result); **Coverage** (projects not audited, limits); **Decisions**
 (question, answer, time, checkpoint); **Open questions**; **Units** (one table); **Replacement items**;
-**Deferred**; **Groups** (PRs in order). Units table columns: `ID` (`U1`…), `Project`, `Workspace`,
-`Change` (package `from → to`), `Size`, `Tier`, `Members` (libraries cleared), `Worst severity`,
-`Scope`, `Usage`, `Readiness`, `Group`, `State` (`planned`, `specified`, `in-progress`, `verified`,
-`pr-open`, `deferred`, `blocked`). The template is `templates/plan.md`.
+**Deferred**; **Work items** (PRs in order). Units table columns: `ID` (`U1`…), `Project`,
+`Workspace`, `Change` (package `from → to`), `Size`, `Tier`, `Members` (libraries cleared),
+`Worst severity`, `Scope`, `Usage`, `Readiness` (contract §6), `Work items`. Work items table columns:
+`ID` (`W1`…), `Kind` (`test`, `upgrade`, `replacement`), `Units`, `Depends on`, `Specification`,
+`Branch`, `PR`, `State` (`planned`, `specifying`, `spec-review`, `greenlit`, `implementing`,
+`verified`, `pr-open`, `in-review`, `review-closed`, `deferred`, `blocked`). The template is
+`templates/plan.md`.
 
 ### D-6 — Run directory
 
@@ -183,14 +198,15 @@ As contract §5.2 and §5.3. A stale project offers two answers at C1: re-run th
 
 ### D-8 — The remediation specification template
 
-`templates/remediation-spec.md` adapts the repository's regular specification template to one
+The `zazzles-spec-builder` skill's `templates/remediation-spec.md` adapts the repository's regular specification template to one
 remediation work item. Sections: header (item ID, tier, units, run, branch, state); **0 Capability**;
 **1 Units and advisories** (table); **2 Invariants** (contract §2, summarized); **3 Scope** (files
 expected to change; out of scope); **4 Decisions** (C3 answers; for Tier 3 the approach; for
 replacement the design option); **5 Usage and call sites**; **6 Acceptance criteria** (contract §7
 defaults plus item-specific); **7 Test strategy** (readiness, safety tests planned, manual check list
 when no setup); **8 TDD entry point and sequence**; **9 Evidence** (before and after results);
-**10 Halt conditions**; **11 Change log**. Sections marked `Tier 2+`, `Tier 3` or `Replacement` are left
+**10 Halt conditions**; **11 Implementer prompt** (what the implementer reads, the playbook and
+ecosystem file, what it returns, what it never does); **12 Change log**. Sections marked `Tier 2+`, `Tier 3` or `Replacement` are left
 out where they do not apply, so a Tier 1 batch specification is about one screen.
 
 ### D-9 — Checks without a model
@@ -201,9 +217,21 @@ keys. No test calls a model or the network.
 ### D-10 — Answer keys
 
 Each key lists every library record by project, workspace and name, its unit, its expected tier with a
-one-line reason citing the changelog or usage evidence, merges, replacement items, and units with a
-target to resolve. Keys are drafted from the findings, the packages' changelogs and the sample source,
+one-line reason citing the changelog or usage evidence, its expected readiness, merges, replacement
+items, the expected test work items, and units with a target to resolve. Keys are drafted from the findings, the packages' changelogs and the sample source,
 and the owner reviews them before scoring.
+
+### D-11 — Readiness and work items
+
+`process/02-triage.md` grades readiness per unit as contract §6 defines, from the tests that import
+the calling modules or exercise their routes and functions, and lists the call sites behind each
+grade. A test that exists but would pass with the call broken (it mocks the library, or asserts
+nothing the application exposes) counts as needing improvement. `process/03-plan.md` then forms work
+items: one per group of upgrade units (contract §3 grouping), one per replacement item, and one
+`test` item before every Tier 2 or Tier 3 upgrade item whose readiness is `partial` or `none`. A
+`no test setup` unit's two options (contract §6) are offered at C2; choosing the minimal setup adds
+a test item. The work items table records each dependency and the order, and C2 shows which items
+change the same lockfile and so run one at a time.
 
 ---
 
@@ -234,7 +262,7 @@ First commit: the series documents. Then one green commit per phase. Push at com
 
 ### Autonomy Boundaries
 
-Hard: contract §2 and §3, §2 here, D-1 to D-10, §6. Adaptive: wording and order inside each skill file,
+Hard: contract §2 and §3, §2 here, D-1 to D-11, §6. Adaptive: wording and order inside each skill file,
 test helper names, the exact plan template layout that keeps D-5's sections and columns.
 
 ### Halt Conditions
@@ -248,11 +276,12 @@ test helper names, the exact plan template layout that keeps D-5's sections and 
 
 ## 6. Acceptance Criteria
 
-- **AC1 — Skill structure.** The skill directory has the §3 files; `SKILL.md` front matter passes the
-  standard's validation; `SKILL.md` is under 150 lines. Verified by `TestSkillStructure`.
-- **AC2 — References resolve.** Every relative file path named in any skill file exists inside the
-  skill directory; no file uses an absolute path, `~`, `..` above the skill root, or a `.zazzles/`
-  path for skill content. Verified by `TestSkillReferences`.
+- **AC1 — Skill structure.** Both skill directories have the §3 files; each `SKILL.md` front matter
+  passes the standard's validation and is under 150 lines. Verified by `TestSkillStructure`.
+- **AC2 — References resolve.** Every relative file path named in any skill file exists inside that
+  skill's directory, and every file named in another skill of the set exists there; no file uses an
+  absolute path, `~`, `..`, or a `.zazzles/` path for skill content. Verified by
+  `TestSkillReferences`.
 - **AC3 — Template sections.** `templates/plan.md` has the D-5 sections and columns;
   `templates/remediation-spec.md` has the D-8 sections; ecosystem files have the sections §3 assigns.
   Verified by `TestTemplateSections` and `TestEcosystemSections`.
@@ -260,9 +289,10 @@ test helper names, the exact plan template layout that keeps D-5's sections and 
   and the skill copied by hand into the copy's skill folder, produces `plan.md` that: lists all 45
   library records across the root and `frontend` projects; matches the answer key's units and merges
   exactly; puts `marsdb`, `hbs` and `notevil` in replacement items; resolves or raises the
-  `@cyclonedx/cyclonedx-npm` target that is below the installed version; and plans no unit the key
-  rates Tier 3 at Tier 1 or 2. Over-tiering is allowed when the row's reason cites evidence. Recorded
-  in the evaluation file.
+  `@cyclonedx/cyclonedx-npm` target that is below the installed version; plans no unit the key
+  rates Tier 3 at Tier 1 or 2; and puts a test work item before each Tier 2 or Tier 3 upgrade whose
+  readiness the key grades `partial` or `none`, with the dependency recorded. Over-tiering is allowed
+  when the row's reason cites evidence. Recorded in the evaluation file.
 - **AC5 — `vuln-nextjs` plan.** A trial in a copy at `335a717` produces two `next` units, one per app,
   with `postcss`, `sharp` and `zod` merged into the units that clear them, and the 13.4.19 app's unit
   at Tier 3. `minimatch` (development, through `eslint-config-next`) is its own unit. Recorded.
@@ -287,8 +317,8 @@ Go tests in `agent/assets_test.go`, reading `agent/assets/` from disk:
 
 | Test | Checks |
 | --- | --- |
-| `TestSkillStructure` | Required files exist; front matter fields, quoting, name equals folder; router length |
-| `TestSkillReferences` | Extracts backticked and linked relative paths ending in `.md`; each exists; forbidden path forms absent |
+| `TestSkillStructure` | Required files exist in each skill; front matter fields, quoting, name equals folder; router length |
+| `TestSkillReferences` | Extracts backticked and linked relative paths ending in `.md`, and files named in another skill of the set; each exists; forbidden path forms absent |
 | `TestTemplateSections` | Heading and column lists from D-5 and D-8 |
 | `TestEcosystemSections` | Required headings per ecosystem file for the sections that exist in this specification |
 
@@ -305,7 +335,7 @@ installer). Record the agent, model, revision, transcript path and result in the
 func TestSkillStructure(t *testing.T) {
 	root := filepath.Join("assets", "skills", "zazzles-dependency-remediation")
 	for _, name := range []string{"SKILL.md", "process/01-intake.md", "process/02-triage.md",
-		"process/03-plan.md", "templates/plan.md", "templates/remediation-spec.md"} {
+		"process/03-plan.md", "templates/plan.md", "../zazzles-spec-builder/templates/remediation-spec.md"} {
 		if _, err := os.Stat(filepath.Join(root, name)); err != nil {
 			t.Errorf("missing %s: %v", name, err)
 		}
@@ -365,7 +395,7 @@ required reading in §1. Run log: .zazz/ephemeral/remediation-skills-run-log.md,
 Commit the series documents first (Phase 0). Follow §8's phases. Ask the owner to review the
 answer keys after Phase 2 and before running any trial in Phase 4; each trial runs in a disposable
 copy of the sample at the pinned revision and is never pushed. Keep every skill file
-self-contained (INVARIANT 3). Do not add upgrade, test-writing or PR behavior.
+self-contained (INVARIANT 3). Do not add upgrade, test-writing, review or PR behavior.
 
 Finish with the DoD. Ask an independent verifier: "Verify Remediation Skills 01 in
 remediation-agent-sca-mvp. Read the README, contract, 01 and the run log. Run each AC's test or
@@ -380,3 +410,10 @@ with evidence." Prepare one draft PR into stage. Do not merge.
 ### 2026-12-04 — Drafted
 
 Initial draft.
+
+### 2026-12-04 — Separate agents and test work items
+
+Owner steer: separate agents and test work items. The skill set replaces the single skill (D-1);
+`zazzles-spec-builder` holds the remediation specification template; triage grades readiness and the
+plan forms work items with test items and dependencies (D-5, D-11); the template gains an
+implementer prompt section.

@@ -262,7 +262,7 @@ for this install, so it names the actual folders and tools, not every possibilit
 order:
 
 1. **What you need.** One of the chosen coding agents. A Dependency Audit `findings.json`, or the
-   `zazzles audit` command to make one. The project's own build and test tools.
+   `audit` command (`audit run`) to make one. The project's own build and test tools.
 2. **Commit the install.** The exact `git add` command for the skill folders and `.zazzles/`, and why:
    teammates and cloud sessions of the same tool see the same skills. `runs/` is ignored.
 3. **Check that your coding agent sees the skills.** For each chosen tool: open a new session at the

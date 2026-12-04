@@ -253,7 +253,7 @@ Halt conditions:
   the implementer reworks any finding; on "no" at C6 nothing is pushed. No test is edited. Recorded.
 - **AC4 — Juice Shop trial.** In an installed copy of Juice Shop at `bbcf269`, the agent completes the
   Tier 1 batch for the root project from the answer key's Tier 1 units (at most 10), with the
-  specification at `.zazzles/specs/`, the commits in contract §7 order, the re-audit showing every
+  specification at `.zazzles/specs/`, the commits in contract §7.5 order, the re-audit showing every
   targeted advisory cleared and none added, and the PR body saved. Recorded.
 - **AC5 — Escalation is a contract change.** In AC3, the moved unit appears in `plan.md` with its new
   tier, and the batch specification's body and change log reflect the split. Recorded.

@@ -119,10 +119,10 @@ reason in the plan).
 
 ### D-2 — Size guard
 
-If the call sites to change exceed what 5 safety tests can cover, or span more than one feature area,
-the specification proposes a split: one test item per feature area, each with its own PR; and a staged
-migration in several upgrade PRs where the library's documentation supports one. The committer
-chooses at C3.
+If the call sites to change exceed what the test bound (contract §6, `tests.max_per_unit`) can cover,
+or span more than one feature area, the specification proposes a split: one test item per feature
+area, each with its own PR; and a staged migration in several upgrade PRs where the library's
+documentation supports one. The committer chooses at C3.
 
 ### D-3 — Peers move together
 

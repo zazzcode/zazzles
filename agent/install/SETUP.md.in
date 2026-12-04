@@ -2,16 +2,18 @@
 
 ## 1. What you need
 
-Use one of the coding-agent choices in step 3. Have your project's usual build and test tools
-available. Use an existing Dependency Audit `findings.json`, or use the `audit` command to create one. See step 9 for the command. If your team uses GitHub cloud agents, use the same coding tool locally and in
-the cloud so each session looks in the same skills folder.
+Use one of the coding-agent choices in step 3. Have your project's usual build and test
+tools available. Use an existing Dependency Audit `findings.json`, or create one using
+the `audit` command in step 9. Use the same coding tool locally and in the cloud so its
+sessions look in the same project skill folder.
 
 @REQUIRED_RULES@
 
 ## 2. Commit the install
 
-From this repository's root, stage the install so teammates and cloud sessions can use the
-same skills. The ignore file keeps local reports, plans, and logs in `.zazzles/runs/` out of Git.
+Open a terminal in this repository's main folder and stage the install so teammates and
+cloud sessions can use the same skills. The ignore file keeps reports, plans, and logs
+in `.zazzles/runs/` out of Git.
 
 ```sh
 git add -- @ADD_PATHS@
@@ -45,9 +47,14 @@ If a name is missing, see step 9.
 
 ## 5. Your first run is a plan
 
-Copy your Dependency Audit findings file to `.zazzles/runs/findings.json`. That is where the
-Lead skill looks when you give it no other path. Open a coding-agent session from the
-repository root and paste this:
+Copy your Dependency Audit findings file to `.zazzles/runs/findings.json`. In a terminal
+at the repository root, replace `path/to/findings.json` with the path to your report:
+
+```sh
+cp path/to/findings.json .zazzles/runs/findings.json
+```
+
+Open a coding-agent session from the repository root and paste this:
 
 ```text
 Use zazzles-dependency-remediation to plan from .zazzles/runs/findings.json. Write the plan and stop at C2 before changing dependencies or application files.

@@ -208,6 +208,15 @@ active_harnesses() {
     done < "$script/harnesses.conf"
     selected="${selected:-agents}"
 }
+section_has_folders() {
+    printf '%s\n' "$1" | awk -v folders="$visible_folders" '
+        BEGIN {split(folders, expected, "\n"); for (i in expected) needed[expected[i]]=1}
+        {gsub(/[^a-zA-Z0-9_.\/-]+/," "); for (i=1;i<=NF;i++) {
+            sub(/[.]+$/,"",$i); sub(/\/$/,"",$i)
+            delete needed[$i]
+        }}
+        END {for (folder in needed) exit 1}'
+}
 rule_item() {
     # An existing non-regular rule path supplies no readable rules. The
     # installer leaves it alone, and a recommendation never follows it.
@@ -223,13 +232,13 @@ rule_item() {
         detail='Create the file with the section below.'
     fi
     if [ -n "$section" ]; then
-        if [ "$section" = "$rule_section" ] || has "Zazzles skills are in $folder_names." "$section"; then
+        if section_has_folders "$section"; then
             status=done; detail='The section already lists the installed folders.'
         else
             status=update; detail='Replace the existing Zazzles section with the section below.'
         fi
     elif [ "$1" = CLAUDE.md ] && [ -f "$1" ] && [ -n "$agents_status" ] &&
-        [ "$(awk 'NF {print}' "$1")" = @AGENTS.md ]; then
+        [ "$(awk '{$1=$1; if (NF) print}' "$1")" = @AGENTS.md ]; then
         return
     else
         stale=
@@ -270,12 +279,15 @@ prepare_guides() {
     while IFS= read -r id; do
         folder="$(harness_dir "$id")"
         label="$(awk -F'|' -v id="$id" '$1==id {print $2}' "$script/harnesses.conf")"
+        example=
         case "$id" in
             claude) claude_native="$folder" ;;
-            *) agents_native="$(lines "$agents_native" "$folder")" ;;
+            *)
+                agents_native="$(lines "$agents_native" "$folder")"
+                if [ "$id" = agents ]; then example=' (for example, Codex)'; fi ;;
         esac
         checks="$checks
-For **$label**, open a new session at the repository root and paste:
+For **$label**$example, open a new session at the repository root and paste:
 
 \`\`\`text
 List the available skill names that start with zazzles-.
@@ -489,7 +501,7 @@ $aliases
 ALIASES
     version="$(cat "$script/../VERSION")"
     case "$version" in ''|*[!a-zA-Z0-9_.-]*) fail 1 'Invalid installer version.' ;; esac
-    commit="$(git -C "$script" rev-parse --verify HEAD 2>/dev/null || printf unknown)"
+    commit="$(GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -C "$script" rev-parse --verify HEAD 2>/dev/null || printf unknown)"
     while IFS= read -r source; do
         name="${source#skills/}"; name="${name%%/*}"
         has "$name" "$skills" || fail 1 "Missing skill header: $name"

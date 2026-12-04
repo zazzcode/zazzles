@@ -427,7 +427,7 @@ func TestSetupGuide(t *testing.T) {
 	files := tree(t, target)
 	guide := files[".zazzles/SETUP.md"]
 	contains(t, guide, "git add -- .agents/skills .claude/skills .zazzles",
-		"For **Agent Skills**", "For **Claude Code**", "Look for 2 installed skills",
+		"For **Agent Skills** (for example, Codex)", "For **Claude Code**", "Look for 2 installed skills",
 		"- `zazzles-extra`", "- `"+skill+"`")
 	if count := strings.Count(guide, "List the available skill names that start with zazzles-."); count != 2 {
 		t.Errorf("want one skill-check prompt per tool, got %d", count)
@@ -438,7 +438,7 @@ func TestSetupGuide(t *testing.T) {
 		if strings.HasPrefix(line, "```") {
 			inFence = !inFence
 		}
-		for _, prompt := range []string{"git add ", "audit run ", "List the available ", "Read .zazzles/", "Use zazzles-", "Continue from "} {
+		for _, prompt := range []string{"git add ", "git diff ", "git commit ", "audit run ", "cp path/to/", "List the available ", "Read .zazzles/", "Use zazzles-", "Continue from "} {
 			if strings.HasPrefix(line, prompt) && !inFence {
 				t.Errorf("unfenced prompt or command: %s", line)
 			}
@@ -499,7 +499,7 @@ func TestAgentRules(t *testing.T) {
 		{"create agents", "", "", "recommended", "AGENTS.md", []string{"--harness", "agents"}, []string{"Create the file"}},
 		{"create claude import", "# Rules\n", "", "recommended", "CLAUDE.md", []string{"--harness", "agents,claude"}, []string{"`@AGENTS.md`"}},
 		{"create claude section", "", "", "recommended", "CLAUDE.md", []string{"--harness", "claude"}, []string{"Create the file with the section"}},
-		{"done", agentsSection, "", "done", "AGENTS.md", []string{"--harness", "agents"}, nil},
+		{"done", heading + "\n\nUse the project skills at `.agents/skills/`.\n", "", "done", "AGENTS.md", []string{"--harness", "agents"}, nil},
 		{"update", strings.Replace(agentsSection, ".agents/skills", "custom/skills", 1), "", "update", "AGENTS.md", []string{"--harness", "agents"}, nil},
 	} {
 		t.Run(test.name, func(t *testing.T) {

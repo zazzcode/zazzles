@@ -51,10 +51,11 @@ func TestSkillStructure(t *testing.T) {
 }
 
 var (
-	companionPath = regexp.MustCompile("\x60(zazzles-[a-z0-9-]+)\x60[ \\t\\n]+skill(?:'s|’s)[ \\t\\n]+\x60([^\x60]+)\x60")
-	fileReference = regexp.MustCompile("\x60([^\x60\\n]+)\x60|\\]\\(<?([^>#()\\s]+)(?:#[^>()\\s]*)?>?(?:[ \\t]+\"[^\"]*\")?\\)|(?m:^[ \\t]{0,3}\\[[^\\]\\n]+\\]:[ \\t]+<?([^>#()\\s]+))")
-	windowsDrive  = regexp.MustCompile(`^[A-Za-z]:`)
-	harnessPath   = regexp.MustCompile(`(^|/)(\.agents|\.claude|\.codex|\.cursor|\.zazz)(/|$)`)
+	companionPath  = regexp.MustCompile("\x60(zazzles-[a-z0-9-]+)\x60[ \\t\\n]+skill(?:'s|’s)[ \\t\\n]+\x60([^\x60]+)\x60")
+	fileReference  = regexp.MustCompile("\x60([^\x60\\n]+)\x60|\\]\\(<?([^>#()\\s]+)(?:#[^>()\\s]*)?>?(?:[ \\t]+\"[^\"]*\")?\\)|(?m:^[ \\t]{0,3}\\[[^\\]\\n]+\\]:[ \\t]+<?([^>#()\\s]+))")
+	windowsDrive   = regexp.MustCompile(`^[A-Za-z]:`)
+	plainForbidden = regexp.MustCompile("(?m)(?:^|[ \t\x60\"'(=<])((?:/|~/|[A-Za-z]:[\\\\/]|\\.\\./)[A-Za-z0-9_.-][^ \t\n\x60\"')]*)")
+	harnessPath    = regexp.MustCompile(`(^|/)(\.agents|\.claude|\.codex|\.cursor|\.zazz)(/|$)`)
 )
 
 func TestSkillReferences(t *testing.T) {
@@ -104,6 +105,9 @@ func TestSkillReferences(t *testing.T) {
 		{"missing reference link", "[guide]: guides/missing.md#first", false},
 		{"missing companion", "The `zazzles-example` skill's `templates/missing.md`.", false},
 		{"parent", "Read `../x.md`.", false},
+		{"fenced parent", "```sh\ncat ../x.md\n```", false},
+		{"file URL", "Read [local file](file:///tmp/x.md).", false},
+		{"missing local data", "Read `guides/x.json`.", false},
 		{"parent in target", "Read `.zazzles/runs/../plan.md`.", false},
 		{"absolute", "Read `/tmp/plan.md`.", false},
 		{"absolute JSON", "Read `/tmp/config.json`.", false},
@@ -123,6 +127,9 @@ func TestSkillReferences(t *testing.T) {
 
 func referenceProblems(assets fs.FS, skill, contents string) []string {
 	var problems []string
+	for _, match := range plainForbidden.FindAllStringSubmatch(contents, -1) {
+		problems = append(problems, "forbidden path "+match[1])
+	}
 	companions := make(map[int]string)
 	for _, match := range companionPath.FindAllStringSubmatchIndex(contents, -1) {
 		companions[match[4]] = contents[match[2]:match[3]]
@@ -147,8 +154,12 @@ func referenceProblems(assets fs.FS, skill, contents string) []string {
 
 func referenceProblem(assets fs.FS, skill, token string) string {
 	file, _, _ := strings.Cut(strings.Trim(token, "\"'(),;"), "#")
-	if strings.Contains(file, "://") {
-		return ""
+	scheme, _, hasScheme := strings.Cut(file, "://")
+	if hasScheme {
+		if scheme == "https" || scheme == "http" {
+			return ""
+		}
+		return "forbidden path " + file
 	}
 	file = strings.ReplaceAll(file, "\\", "/")
 	if strings.HasPrefix(file, "/") || strings.HasPrefix(file, "~") || windowsDrive.MatchString(file) ||
@@ -159,7 +170,7 @@ func referenceProblem(assets fs.FS, skill, token string) string {
 		file == "AGENTS.md" || file == "CLAUDE.md" || file == "CONTRIBUTING.md" {
 		return ""
 	}
-	if path.Ext(file) == ".md" {
+	if path.Ext(file) == ".md" || (strings.Contains(file, "/") && path.Ext(file) != "") {
 		if info, err := fs.Stat(assets, path.Join(skill, file)); err != nil || !info.Mode().IsRegular() {
 			return "missing file " + path.Join(skill, file)
 		}

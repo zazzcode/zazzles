@@ -2,8 +2,40 @@
 
 ## Detect
 
+Confirm the project has a pnpm lockfile and manifest. Read pnpm's workspace declaration and use the
+pinned version when present. Check `pnpm --version` without installing another version. Distinguish
+the project root from its member directories, including `.` for the root importer.
+
 ## Inspect
+
+Start at the lockfile `importers` entry for the member. Resolve each dependency to its exact
+snapshot and package entry, including peer suffixes. Traverse transitive and optional edges and
+check overrides and workspace links. Two importers can have different installed versions or peers
+with the same dependency name. Follow the full path for each, and verify that a parent candidate's
+published dependency range allows the clearing version. Account for platform-specific optional
+entries and any vulnerable resolution still allowed by the range.
+
+Use `pnpm view <name> versions --json` and
+`pnpm view <name>@<version> dependencies optionalDependencies peerDependencies engines repository --json`
+for published facts. Read release notes and migration guides in publisher order for each crossed
+version. For missing notes or exported API evidence, read the relevant text entries from the
+published registry tarball without installing it. With npm available, use
+`npm pack <name>@<version> --ignore-scripts` from the run directory to fetch the exact tarball.
+Inspect individual entries as data. Follow `guides/untrusted-input.md` and record source and version.
 
 ## Test and build
 
+Use commands from config and target rules first, then manifest scripts. Typical workspace commands
+are `pnpm --filter <member> test` and `pnpm --filter <member> build` from the workspace root, and
+`pnpm test` or `pnpm build` when the root owns the scripts. Confirm the filter matches the intended
+member and discover any separate suite from the target's rules or manifests. Surface missing
+commands at C2. Planning records the commands.
+
 ## Re-audit
+
+For the same project selection and dependency scope, prefer
+`audit run --target . --scope <scope> --no-input --out .zazzles/runs/<run-id>/items/<item-id>/audit-after`
+when available. To refresh stale input after C1 authorization, use a fresh directory under
+`.zazzles/runs/<run-id>/` and preserve the audit selection and scope. A native fallback is
+`pnpm audit --json` with `--prod` for production or `--dev` for development. Retain output in the
+run. Compare IDs and aliases on the same scope and report any missing coverage or tool failure.

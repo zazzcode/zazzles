@@ -3,9 +3,9 @@
 [Series index](README.md) · [Remediation Skills module](../../../agent/README.md) ·
 [Findings schema](../../../docs/audit/findings-schema.md) · [Remediation philosophy](../../../docs/philosophy.md)
 
-**Drafted:** 2026-12-04, revised the same day for separate agents and test work items (see the
-[series change log](README.md#change-log)). **State:** draft for owner review. Nothing here is
-implemented.
+**Drafted:** 2026-12-04, revised the same day for separate agents, test work items and target-side
+folders (see the [series change log](README.md#change-log)). **State:** draft for owner review.
+Nothing here is implemented.
 
 This contract holds the rules every specification in the series shares: the scope, the tiers, the
 remediation process the skills teach, the roles of the agents that carry it out, the files the skills
@@ -295,10 +295,11 @@ PR local, the reviewer reviews the local branch and saved PR body the same way.
 
 ### 7.5 Where specifications live and commit order
 
-If the target repository declares a specification process and location (in its agent rules,
-contributing guide, or an existing folder such as `.zazz/specifications/`, `docs/specs/` or
-`specs/`), the specifications go there and map onto the target's template. Else they go to
-`.zazzles/specs/<run-id>-<item-id>-<slug>.md`. Each specification is the PR's first commit, so
+If the target repository already declares a specification process and location (in its agent rules,
+its contributing guide, or an existing folder such as `docs/specs/` or `specs/`), the specifications
+go there and map onto the target's template. Else they go to
+`.zazzles/specs/<run-id>-<item-id>-<slug>.md`. The skills never create a specification folder outside
+`.zazzles/`. Each specification is the PR's first commit, so
 reviewers read the contract with the change.
 
 | Work item | Commits, in order |
@@ -421,6 +422,13 @@ each step.
 
 ### 10.2 Installed in the target repository
 
+The **target repository** is the repository that needs remediation and gets the skills installed. It
+is never this repository. In the target, everything Zazzles-specific (config, docs, specifications
+when the target has no process of its own, and run files) lives in `.zazzles/`. The only other
+folders written are the skill folders the installer chose. Nothing creates a `.zazz/` folder there.
+`.zazz/` is this repository's own documentation root. This repository holds the installed content as
+source under `agent/assets/` and has no `.zazzles/` folder of its own.
+
 ```text
 <target>/
 ├── .zazzles/
@@ -432,15 +440,18 @@ each step.
 │   └── runs/              findings copies, plans, run logs, prompts, review reports, audit output (ignored)
 │       └── .gitignore     ignores everything in runs/ except itself
 │
-│   the skill set, in the repository's own skill folder:
-├── .agents/skills/zazzles-*/              full copies of the five skills, when .agents/ is the primary
-└── .claude/skills/zazzles-*/SKILL.md      one pointer per skill, when Claude Code is also selected
+│   the skill set, beside the target's own skills (example: .agents/skills/ chosen as primary):
+├── .agents/skills/zazzles-*/              full copies of the five skills
+└── .claude/skills/zazzles-*/SKILL.md      one pointer per skill, when Claude Code is also chosen
 ```
 
-The installer writes **one full copy** of each skill in the primary skill folder and a short
-**pointer** `SKILL.md` per skill in each other selected harness folder. The pointer has the same front
-matter and tells the agent to read the full copy. Harness detection and the primary choice are owned
-by [02](02-install.md).
+The installer inspects the target for folders that already hold skills, skill folders its rule
+files name, and the coding-agent tools it is set up for. It proposes a primary folder and asks the
+committer when the evidence does not settle it. It writes **one full copy** of each skill in the
+primary folder and a short **pointer** `SKILL.md` per skill in each other chosen folder. The pointer
+has the same front matter and tells the agent to read the full copy. A skill folder that is a
+symbolic link to the primary gets nothing. Inspection, the proposal and the choice are owned by
+[02](02-install.md).
 
 ### 10.3 A run
 

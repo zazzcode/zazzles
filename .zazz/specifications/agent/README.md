@@ -28,7 +28,7 @@ script puts the skill set in the target's own skill folder and Zazzles' files un
 | Order | Specification | Delivers | Depends on | State |
 | ---: | --- | --- | --- | --- |
 | 01 | [Skill foundation and planning](01-skill-and-plan.md) | The Lead skill's router, intake, triage, usage inventory, target resolution, provisional tiers, readiness, work items and `plan.md`; checkpoints C1 and C2; `zazzles-spec-builder` with the remediation specification template; npm and pnpm inspection; answer keys for Juice Shop and `vuln-nextjs`; asset checks | Audit 01 and 02 (merged) | Draft |
-| 02 | [Install script](02-install.md) | `agent/install/install.sh`: harness detection, the skill set in the primary skill folder with pointers, `.zazzles/`, manifest, dry run, update, verify, uninstall; whole-file lint of shipped assets in CI | 01 | Draft |
+| 02 | [Install script](02-install.md) | `agent/install/install.sh`: inspects the target for its skill folders and asks, the skill set beside the target's own skills with pointers, `.zazzles/` for everything Zazzles-specific, manifest, dry run, update, verify, uninstall; whole-file lint of shipped assets in CI | 01 | Draft |
 | 03 | [Tier 1 and the agent loop](03-tier-1-minor-bumps.md) | The loop with separate agents: spec review, implementer handoff, verification and re-audit, batch bisection, escalation, PR body, PR review, rework, C3 to C6; `zazzles-spec-driven`, `zazzles-pr-builder`, `zazzles-pr-review` and spec review mode; the Tier 1 playbook; npm and pnpm change commands | 01, 02 | Draft |
 | 04 | [Tier 2 and test work items](04-tier-2-major-bumps.md) | The Tier 2 playbook, changelog and migration review against the usage inventory; test work items with the test specification, readiness grading, the 5-test bound, test PRs and their review; overrides for transitive majors | 03 | Draft |
 | 05 | [Tier 3 and replacement](05-tier-3-and-replacement.md) | The Tier 3 playbook (approach choice, test item first, refactor, deprecation warnings, review of changed calls) and the no-upgrade playbook that writes a replacement specification | 04 | Draft |
@@ -117,3 +117,12 @@ items (§6), roles, spec review and PR review (§7.2 to §7.4), checkpoint C6, a
 (§10.1) with companion skills adapted from this repository's `spec-builder`, `spec-driven`,
 `pr-builder` and `pr-review`. Creating a minimal test setup is now possible as a test item the
 committer chooses. 01 to 06 are updated to match; 03 and 04 are renamed.
+
+### 2026-12-04 — Target-side folders
+
+Owner steer: the skills and their support files install into a target repository that needs
+remediation. There, Zazzles-specific config, docs, specifications (when the target has no process of
+its own) and run files go in `.zazzles/`, and nothing creates a `.zazz/` folder. The installer
+inspects the target for folders that already hold skills, skill folders its rule files name, and
+harness markers, proposes where the skill set goes, and asks when that is not settled. Contract §7.5
+and §10.2 and specification 02 are updated.

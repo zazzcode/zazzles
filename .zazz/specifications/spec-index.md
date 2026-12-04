@@ -110,11 +110,11 @@ Specifications live in [`audit/`](audit/README.md).
 
 ## 3. Remediation Skills (`agent/`)
 
-Specifications will live in `agent/`.
+Specifications live in [`agent/`](agent/README.md), with a shared [contract](agent/contract.md).
 
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
-| 62 | Remediation Skills (`agent/`) | Installed skills that a coding agent follows to fix every finding through reviewed PRs. [Transitive remediation workflow](../project/user-agent-skills.md#transitive-dependency-remediation) | Not written | Plan order 3, after Dependency Audit 01 merges |
+| 62 | [Dependency remediation MVP: series index](agent/README.md): [01 skill and plan](agent/01-skill-and-plan.md), [02 install script](agent/02-install.md), [03 Tier 1 minor bumps](agent/03-tier-1-minor-bumps.md), [04 Tier 2 major bumps](agent/04-tier-2-major-bumps.md), [05 Tier 3 and replacement](agent/05-tier-3-and-replacement.md), [06 Python, Composer and closure](agent/06-python-composer-closure.md) | The `zazzles-dependency-remediation` skill and its install script: a coding agent reads Audit's `findings.json`, plans every vulnerable library into three upgrade tiers or a replacement specification when no upgrade exists, and carries out each through a spec-driven remediation with safety tests first and a draft PR the committer approves | 2026-12-04 | Plan order 3. Drafted for owner review in the `remediation-agent-sca-mvp` worktree |
 
 ## 4. Endpoint Probe (`probe/`)
 

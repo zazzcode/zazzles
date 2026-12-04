@@ -413,3 +413,279 @@ func TestUnwritablePointerRefusesPlacement(t *testing.T) {
 		t.Fatal("failed placement changed the target")
 	}
 }
+
+func TestSetupGuide(t *testing.T) {
+	root, assets := t.TempDir(), fixtureAssets(t)
+	target, custom := filepath.Join(root, "standard"), filepath.Join(root, "custom")
+	for _, dir := range []string{target, custom} {
+		if err := os.Mkdir(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put(t, assets, "skills/zazzles-extra/SKILL.md", strings.Replace(header, skill, "zazzles-extra", 1))
+	install(t, target, assets, "--harness", "agents,claude")
+	files := tree(t, target)
+	guide := files[".zazzles/SETUP.md"]
+	contains(t, guide, "git add -- .agents/skills .claude/skills .zazzles",
+		"For **Agent Skills**", "For **Claude Code**", "Look for 2 installed skills",
+		"- `zazzles-extra`", "- `"+skill+"`")
+	if count := strings.Count(guide, "List the available skill names that start with zazzles-."); count != 2 {
+		t.Errorf("want one skill-check prompt per tool, got %d", count)
+	}
+	inFence := false
+	for _, line := range strings.Split(guide, "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "```") {
+			inFence = !inFence
+		}
+		for _, prompt := range []string{"git add ", "audit run ", "List the available ", "Read .zazzles/", "Use zazzles-", "Continue from "} {
+			if strings.HasPrefix(line, prompt) && !inFence {
+				t.Errorf("unfenced prompt or command: %s", line)
+			}
+		}
+	}
+	if inFence {
+		t.Error("unclosed fence")
+	}
+	var settings map[string]any
+	if err := json.Unmarshal([]byte(files[".zazzles/config.json"]), &settings); err != nil {
+		t.Fatal(err)
+	}
+	var keys []string
+	for key, value := range settings {
+		if nested, ok := value.(map[string]any); ok {
+			for child := range nested {
+				keys = append(keys, key+"."+child)
+			}
+		} else {
+			keys = append(keys, key)
+		}
+	}
+	var documented []string
+	for _, line := range strings.Split(guide, "\n") {
+		if key, _, ok := strings.Cut(strings.TrimPrefix(line, "| `"), "`"); ok && strings.HasPrefix(line, "| `") {
+			documented = append(documented, key)
+		}
+	}
+	slices.Sort(keys)
+	slices.Sort(documented)
+	if !slices.Equal(keys, documented) {
+		t.Errorf("documented settings = %v, want %v", documented, keys)
+	}
+	install(t, custom, assets, "--skills-dir", "tools/agent-skills", "--pointer-dir", "none")
+	guide = tree(t, custom)[".zazzles/SETUP.md"]
+	contains(t, guide, "This step is required", "tools/agent-skills")
+	if first, rules, commit := strings.Index(guide, "## 1."), strings.Index(guide, "## 4."), strings.Index(guide, "## 2."); !(first >= 0 && first < rules && rules < commit) {
+		t.Errorf("required rule step must follow step 1 and precede step 2:\n%s", guide)
+	}
+	lint := exec.Command("go", "run", "./tools/mdlint", "-all", root)
+	lint.Dir = "../.."
+	if output, err := lint.CombinedOutput(); err != nil {
+		t.Fatalf("rendered Markdown lint failed: %v\n%s", err, output)
+	}
+}
+
+func TestAgentRules(t *testing.T) {
+	const heading = "## Dependency remediation (Zazzles)"
+	const agentsSection = heading + "\n\nZazzles skills are in `.agents/skills`.\n"
+	for _, test := range []struct {
+		name, agents, claude, status, file string
+		args, extra                        []string
+	}{
+		{"custom", "", "", "required", "AGENTS.md", []string{"--skills-dir", "tools/agent-skills", "--pointer-dir", "none"}, []string{"tools/agent-skills"}},
+		{"other folder", "Skills live in `tools/skills`.\n", "", "required", "AGENTS.md", []string{"--harness", "agents"}, []string{"tools/skills", ".agents/skills"}},
+		{"existing without section", "# Rules\n", "", "recommended", "AGENTS.md", []string{"--harness", "agents"}, nil},
+		{"import", "# Rules\n", "@AGENTS.md\n", "recommended", "AGENTS.md", []string{"--harness", "agents,claude"}, nil},
+		{"create agents", "", "", "recommended", "AGENTS.md", []string{"--harness", "agents"}, []string{"Create the file"}},
+		{"create claude import", "# Rules\n", "", "recommended", "CLAUDE.md", []string{"--harness", "agents,claude"}, []string{"`@AGENTS.md`"}},
+		{"create claude section", "", "", "recommended", "CLAUDE.md", []string{"--harness", "claude"}, []string{"Create the file with the section"}},
+		{"done", agentsSection, "", "done", "AGENTS.md", []string{"--harness", "agents"}, nil},
+		{"update", strings.Replace(agentsSection, ".agents/skills", "custom/skills", 1), "", "update", "AGENTS.md", []string{"--harness", "agents"}, nil},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			target := t.TempDir()
+			if test.agents != "" {
+				put(t, target, "AGENTS.md", test.agents)
+			}
+			if test.claude != "" {
+				put(t, target, "CLAUDE.md", test.claude)
+			}
+			out := install(t, target, fixtureAssets(t), test.args...)
+			contains(t, out, test.file+" — "+test.status)
+			files := tree(t, target)
+			rules := files[".zazzles/agent-rules.md"]
+			contains(t, rules, "`"+test.file+"` — **"+test.status+"**", heading,
+				"zazzles-dependency-remediation", ".zazzles/runs/", "committer's answer")
+			contains(t, rules, test.extra...)
+			if test.name == "import" && strings.Contains(rules, "`CLAUDE.md` —") {
+				t.Error("CLAUDE.md only imports AGENTS.md")
+			}
+			if test.status == "done" && strings.Contains(files[".zazzles/SETUP.md"], "## 4.") {
+				t.Error("setup includes rules step even though all rules are done")
+			}
+		})
+	}
+	intake, err := os.ReadFile("../assets/skills/zazzles-dependency-remediation/process/01-intake.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	contains(t, string(intake), ".zazzles/agent-rules.md", "unapplied `required` item", "once at C1")
+}
+
+func TestUpdate(t *testing.T) {
+	target, assets := t.TempDir(), fixtureAssets(t)
+	const primary = "engineering/agent-skills"
+	const pointer = ".claude/skills"
+	const source = "skills/" + skill + "/"
+	put(t, assets, source+"edited.md", "Original.\n")
+	put(t, assets, source+"retired.md", "Remove me.\n")
+	install(t, target, assets, "--skills-dir", primary, "--pointer-dir", pointer)
+	put(t, target, primary+"/"+skill+"/edited.md", "Team edit.\n")
+	put(t, target, ".zazzles/config.json", "{ \"team\": true }\n")
+	put(t, assets, source+"edited.md", "New upstream.\n")
+	put(t, assets, source+"more.md", "New contents.\n")
+	if err := os.Remove(filepath.Join(assets, source+"retired.md")); err != nil {
+		t.Fatal(err)
+	}
+
+	out := install(t, target, assets, "--detected")
+	contains(t, out, "keep locally modified "+primary+"/"+skill+"/edited.md",
+		"keep locally modified .zazzles/config.json", "remove "+primary+"/"+skill+"/retired.md")
+	got := readManifest(t, target)
+	if got.Primary != primary || !slices.Equal(got.PointerDirs, []string{pointer}) {
+		t.Fatalf("changed folders on update: %+v", got)
+	}
+	files := tree(t, target)
+	if files[primary+"/"+skill+"/edited.md"] != "Team edit.\n" ||
+		files[primary+"/"+skill+"/more.md"] != "New contents.\n" ||
+		files[".zazzles/config.json"] != "{ \"team\": true }\n" {
+		t.Fatal("update did not keep local settings/edits or copy new contents")
+	}
+	if _, exists := files[primary+"/"+skill+"/retired.md"]; exists {
+		t.Fatal("obsolete unmodified file was not removed")
+	}
+	install(t, target, assets, "--detected")
+	if tree(t, target)[primary+"/"+skill+"/edited.md"] != "Team edit.\n" {
+		t.Fatal("a subsequent update overwrote a local edit")
+	}
+	out = install(t, target, assets, "--skills-dir", ".agents/skills")
+	contains(t, out, "keep locally modified "+primary+"/"+skill+"/edited.md")
+	if files := tree(t, target); files[primary+"/"+skill+"/edited.md"] != "Team edit.\n" ||
+		files[".agents/skills/"+skill+"/more.md"] != "New contents.\n" {
+		t.Fatal("folder migration did not preserve the local edit or move the installed skill")
+	}
+	invoke(t, target, "", 0, "--verify")
+}
+
+func TestVerify(t *testing.T) {
+	target := t.TempDir()
+	install(t, target, fixtureAssets(t), "--harness", "agents,claude")
+	const primary = ".agents/skills/" + skill + "/"
+	const pointer = ".claude/skills/" + skill + "/SKILL.md"
+	put(t, target, ".zazzles/config.json", "{}\n")
+	put(t, target, primary+"extra.md", "A local file.\n")
+	out := invoke(t, target, "", 0, "--verify")
+	contains(t, out, "match "+primary+"SKILL.md", "modified .zazzles/config.json", "unknown "+primary+"extra.md")
+	if err := os.Remove(filepath.Join(target, pointer)); err != nil {
+		t.Fatal(err)
+	}
+	put(t, target, primary+"more.md", "Edited.\n")
+	out = invoke(t, target, "", 1, "--verify")
+	contains(t, out, "modified "+primary+"more.md", "missing "+pointer)
+}
+
+func TestUninstall(t *testing.T) {
+	target, assets := t.TempDir(), fixtureAssets(t)
+	put(t, target, ".agents/pre-existing", "")
+	install(t, target, assets, "--harness", "agents,claude")
+	const edited = ".agents/skills/" + skill + "/more.md"
+	put(t, target, edited, "Local.\n")
+	put(t, target, ".zazzles/config.json", "{}\n")
+	put(t, target, ".zazzles/runs/plan.md", "Plan.\n")
+	put(t, target, ".zazzles/specs/example.md", "Spec.\n")
+	before := tree(t, target)
+	contains(t, invoke(t, target, "", 0, "--uninstall", "--dry-run"), "remove .zazzles/manifest.json",
+		"keep locally modified "+edited, "keep locally modified .zazzles/config.json")
+	if !reflect.DeepEqual(before, tree(t, target)) {
+		t.Fatal("uninstall dry run changed the target")
+	}
+	invoke(t, target, "", 0, "--uninstall", "--yes")
+	after := tree(t, target)
+	for path, contents := range after {
+		if path == "./" || strings.HasPrefix(path, ".zazzles/runs/") || strings.HasPrefix(path, ".zazzles/specs/") {
+			if before[path] != contents {
+				t.Errorf("changed %s", path)
+			}
+			continue
+		}
+		switch path {
+		case ".agents/", ".agents/pre-existing", ".agents/skills/", ".agents/skills/" + skill + "/",
+			edited, ".zazzles/", ".zazzles/config.json":
+		default:
+			t.Errorf("unexpected retained path: %s", path)
+		}
+	}
+	for _, path := range []string{edited, ".zazzles/config.json", ".agents/pre-existing",
+		".zazzles/runs/.gitignore", ".zazzles/runs/plan.md", ".zazzles/specs/example.md"} {
+		if contents, ok := after[path]; !ok || contents != before[path] {
+			t.Errorf("uninstall removed or changed %s", path)
+		}
+	}
+}
+
+func TestManifestPathScope(t *testing.T) {
+	target := t.TempDir()
+	install(t, target, fixtureAssets(t), "--harness", "agents")
+	put(t, target, "AGENTS.md", "Keep these rules.\n")
+	manifestPath := ".zazzles/manifest.json"
+	altered := strings.Replace(tree(t, target)[manifestPath], ".agents/skills/"+skill+"/SKILL.md", "AGENTS.md", 1)
+	put(t, target, manifestPath, altered)
+	before := tree(t, target)
+	contains(t, invoke(t, target, "", 1, "--uninstall", "--yes"), "Invalid installation manifest")
+	if !reflect.DeepEqual(before, tree(t, target)) {
+		t.Fatal("invalid manifest changed the target")
+	}
+}
+
+func TestCaseOverlapRefusedBeforeWrite(t *testing.T) {
+	target := t.TempDir()
+	put(t, target, "casecheck", "")
+	if _, err := os.Stat(filepath.Join(target, "CASECHECK")); os.IsNotExist(err) {
+		t.Skip("temporary filesystem distinguishes path case")
+	} else if err != nil {
+		t.Fatal(err)
+	}
+	before := tree(t, target)
+	contains(t, invoke(t, target, "", 1, "--from", fixtureAssets(t), "--harness", "agents", "--pointer-dir", ".AGENTS/skills", "--yes"),
+		"Overlapping install paths")
+	if !reflect.DeepEqual(before, tree(t, target)) {
+		t.Fatal("overlapping install plan changed the target")
+	}
+}
+
+func TestFailedWriteRollsBack(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("requires POSIX sh")
+	}
+	realMove, err := exec.LookPath("mv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin := t.TempDir()
+	put(t, bin, "mv", "#!/bin/sh\nfor last do :; done\n"+
+		"case \"$last\" in ./.claude/skills/*/SKILL.md) exit 1 ;; esac\n"+
+		"exec \"$ZAZZLES_TEST_REAL_MV\" \"$@\"\n")
+	if err := os.Chmod(filepath.Join(bin, "mv"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("ZAZZLES_TEST_REAL_MV", realMove)
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	target := t.TempDir()
+	path := ".agents/skills/" + skill + "/SKILL.md"
+	put(t, target, path, "Existing rules.\n")
+	before := tree(t, target)
+	invoke(t, target, "", 1, "--from", fixtureAssets(t), "--harness", "agents,claude", "--force", path, "--yes")
+	if !reflect.DeepEqual(before, tree(t, target)) {
+		t.Fatal("failed write did not restore the original tree")
+	}
+}

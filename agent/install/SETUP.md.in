@@ -2,9 +2,8 @@
 
 ## 1. What you need
 
-Open this repository in @HARNESSES@. Have your project's usual build and test tools
-available. Use an existing Dependency Audit `findings.json`, or get the `audit` command to
-create one. If your team uses GitHub cloud agents, use the same coding tool locally and in
+Use one of the coding-agent choices in step 3. Have your project's usual build and test tools
+available. Use an existing Dependency Audit `findings.json`, or use the `audit` command to create one. See step 9 for the command. If your team uses GitHub cloud agents, use the same coding tool locally and in
 the cloud so each session looks in the same skills folder.
 
 @REQUIRED_RULES@
@@ -18,8 +17,19 @@ same skills. The ignore file keeps local reports, plans, and logs in `.zazzles/r
 git add -- @ADD_PATHS@
 ```
 
-Review the staged files before committing. Follow your repository's normal process for
-sharing the commit.
+Review the staged files and confirm they are the install you intend to share:
+
+```sh
+git diff --cached --stat
+```
+
+Commit the installation:
+
+```sh
+git commit -m "Install Zazzles remediation skills"
+```
+
+Follow your repository's normal process for sharing the commit.
 
 ## 3. Check that your coding agent sees the skills
 
@@ -102,3 +112,17 @@ defaults. A value of `null` means the agent asks you. C3 through C6 require an a
   Give the agent the resulting `.zazzles/runs/audit/findings.json` path or copy the file to
   `.zazzles/runs/findings.json`.
 - **The build or test command is missing.** Set it in [config.json](config.json).
+
+
+@RULE_STEP@
+## 4. Add the Zazzles section to your agent rules
+
+@RULE_NOTICE@
+
+Open [agent-rules.md](agent-rules.md). To apply an item by hand, copy the section or
+import line it describes to the named rule file. Keep the other sections in that file.
+If your coding agent can edit these files, open it at this repository's root and paste:
+
+```text
+Read .zazzles/agent-rules.md and apply its required and recommended items. Show me the proposed rule-file changes before saving.
+```

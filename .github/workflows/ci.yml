@@ -2,7 +2,6 @@ name: CI
 
 on:
   pull_request:
-    branches: [stage]
   push:
     branches: [stage, main]
 
@@ -33,6 +32,12 @@ jobs:
             base="${GITHUB_SHA}^1"
           fi
           go run ./tools/mdlint -base "$base" -head "$GITHUB_SHA"
+
+      - name: Lint shipped remediation skill Markdown
+        run: go run ./tools/mdlint -all agent/assets
+
+      - name: Check installer shell syntax
+        run: sh -n agent/install/install.sh
 
       # A format gate, not a formatter: CI never rewrites the tree.
       - name: Format

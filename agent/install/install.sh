@@ -13,6 +13,9 @@ usage() {
 }
 lines() { printf '%s\n' "$@" | awk 'NF && !seen[$0]++'; }
 has() { printf '%s\n' "$2" | grep -Fqx -e "$1"; }
+parent_dir() {
+    case "$1" in */*) printf '%s\n' "${1%/*}" ;; *) printf '.\n' ;; esac
+}
 normalize() {
     printf '%s\n' "$1" | awk -F/ '
         NR != 1 || /[^a-zA-Z0-9_.\/-]/ { invalid=1; next }
@@ -45,7 +48,7 @@ resolve_dir() (
     path="$1"
     hops=0
     while :; do
-        safe_dirs "$(dirname "$path")" || exit 1
+        safe_dirs "$(parent_dir "$path")" || exit 1
         [ -L "$path" ] || break
         hops="$((hops + 1))"
         [ "$hops" -le 20 ] || exit 1
@@ -54,10 +57,10 @@ resolve_dir() (
         case "$link" in
             /*) link="$(relative "$link")" || exit 1 ;;
             *)
-                base="$(dirname "$path")"
+                base="$(parent_dir "$path")"
                 while [ "${link#../}" != "$link" ]; do
                     [ "$base" != . ] || exit 1
-                    base="$(dirname "$base")"
+                    base="$(parent_dir "$base")"
                     link="${link#../}"
                 done
                 link="$base/$link" ;;
@@ -71,8 +74,8 @@ resolve_dir() (
 )
 rule_paths() {
     [ ! -L "$1" ] && [ -f "$1" ] || return 0
-    awk '{gsub(/[^a-zA-Z0-9_.\/-]+/," "); for (i=1;i<=NF;i++) {
-        sub(/[.]+$/,"",$i); if ($i ~ /(^|[\/-])skills\/?$/ && $i !~ /^\//) print $i }}' "$1" |
+    awk '{gsub(/`skills`/," skills/ "); gsub(/[^a-zA-Z0-9_.\/-]+/," "); for (i=1;i<=NF;i++) {
+        sub(/[.]+$/,"",$i); if (($i=="skills/" || $i ~ /[\/-]skills\/?$/) && $i !~ /^\//) print $i }}' "$1" |
     while IFS= read -r name; do
         normalize "$name" || :
     done | sort -u
@@ -126,7 +129,7 @@ inspect() {
         fi
         count=0
         for skill in "$real"/*/SKILL.md; do
-            if [ ! -L "$(dirname "$skill")" ] && [ ! -L "$skill" ] && [ -f "$skill" ]; then
+            if [ ! -L "$(parent_dir "$skill")" ] && [ ! -L "$skill" ] && [ -f "$skill" ]; then
                 count="$((count + 1))"
             fi
         done
@@ -135,7 +138,7 @@ inspect() {
             found="$(lines "$found" "$real")"
         fi
     done <<PATHS
-$(lines "$names" "$folders" "$(cut -d'|' -f4 "$script/harnesses.conf")")
+$(lines "$names" "$folders" "$(cut -d'|' -f4 "$script/harnesses.conf")" "$(manifest_values linked_dirs)")
 PATHS
     candidates="$(lines "$found" "$named" "$defaults")"
     proposed=
@@ -149,16 +152,17 @@ PATHS
     esac
     case "$proposed" in *'
 '*) proposed= ;; esac
+    if [ -n "$installed_primary" ]; then proposed="$installed_primary"; fi
     printf 'Primary proposal: %s\nCandidates:\n%s\n' "${proposed:-choose a folder}" "$candidates"
 }
 
 # Write paths are validated before checking existence or opening a file.
 safe_file() {
-    safe_dirs "$(dirname "$1")" && [ ! -L "$1" ] && { [ ! -e "$1" ] || [ -f "$1" ]; } ||
+    safe_dirs "$(parent_dir "$1")" && [ ! -L "$1" ] && { [ ! -e "$1" ] || [ -f "$1" ]; } ||
         fail 1 "Unsafe file path: $1"
 }
 writable_parent() {
-    while [ ! -d "$1" ]; do set -- "$(dirname "$1")"; done
+    while [ ! -d "$1" ]; do set -- "$(parent_dir "$1")"; done
     [ -w "$1" ] && [ -x "$1" ] || fail 1 "Unwritable directory: $1"
 }
 sha() {
@@ -181,13 +185,138 @@ asset_files() (
             if [ -f "$path" ]; then printf "%s\n" "$path"; fi
         done' sh {} +
 )
+# Use literal substitution so Markdown, paths and multiline values are data.
+template() {
+    awk '{
+        out=""
+        while (match($0, /@[A-Z_]+@/)) {
+            key=substr($0,RSTART+1,RLENGTH-2)
+            out=out substr($0,1,RSTART-1) ENVIRON[key]
+            $0=substr($0,RSTART+RLENGTH)
+        }
+        print out $0
+    }' "$@"
+}
+format_folders() {
+    printf '%s\n' "$1" | awk 'NF {printf "%s`%s`", sep, $0; sep=", "} END {print ""}'
+}
+active_harnesses() {
+    if [ -n "$selected" ]; then return; fi
+    while IFS='|' read -r id label markers folder status; do
+        if [ "$id" = codex ] && has agents "$selected"; then continue; fi
+        if has "$folder" "$visible_folders"; then selected="$(lines "$selected" "$id")"; fi
+    done < "$script/harnesses.conf"
+    selected="${selected:-agents}"
+}
+rule_item() {
+    # An existing non-regular rule path supplies no readable rules. The
+    # installer leaves it alone, and a recommendation never follows it.
+    [ ! -L "$1" ] || return 0
+    if [ -z "$2" ] && [ ! -f "$1" ]; then return 0; fi
+    status=recommended
+    detail='Add the section below.'
+    section=
+    if [ -f "$1" ]; then
+        section="$(awk '/^## Dependency remediation \(Zazzles\)$/ {show=1; print; next}
+            show && /^#{1,2} / {exit} show {print}' "$1")"
+    else
+        detail='Create the file with the section below.'
+    fi
+    if [ -n "$section" ]; then
+        if [ "$section" = "$rule_section" ] || has "Zazzles skills are in $folder_names." "$section"; then
+            status=done; detail='The section already lists the installed folders.'
+        else
+            status=update; detail='Replace the existing Zazzles section with the section below.'
+        fi
+    elif [ "$1" = CLAUDE.md ] && [ -f "$1" ] && [ -n "$agents_status" ] &&
+        [ "$(awk 'NF {print}' "$1")" = @AGENTS.md ]; then
+        return
+    else
+        stale=
+        while IFS= read -r folder; do
+            if [ -n "$folder" ] && ! has "$folder" "$visible_folders"; then stale="$(lines "$stale" "$folder")"; fi
+        done <<RULE_PATHS
+$(rule_paths "$1")
+RULE_PATHS
+        if [ -n "$stale" ]; then
+            status=required
+            detail="The rules list $(format_folders "$stale"). Add the section below to identify the Zazzles folders too."
+        elif [ -n "$2" ]; then
+            while IFS= read -r folder; do
+                if ! has "$folder" "$visible_folders"; then
+                    status=required
+                    detail='Add the section below so the coding agent can find the skills.'
+                fi
+            done <<HARNESS_PATHS
+$2
+HARNESS_PATHS
+        fi
+        if [ "$status" = recommended ] && [ "$1" = CLAUDE.md ] && [ ! -f "$1" ] && [ -n "$agents_status" ]; then
+            detail='Create the file with this import on its own line: `@AGENTS.md`.'
+        fi
+    fi
+    if [ "$1" = AGENTS.md ]; then agents_status="$status"; fi
+    recommendations="$(lines "$recommendations" "- \`$1\` — **$status**. $detail")"
+    printf '%s — %s\n' "$1" "$status"
+    case "$status" in required) required_rules=1 ;; recommended) recommended_rules=1 ;; esac
+}
+prepare_guides() {
+    visible_folders="$(lines "$primary" "$pointer_dirs" "$linked")"
+    active_harnesses
+    folder_names="$(format_folders "$visible_folders")"
+    rule_section="$(FOLDERS="$folder_names" template "$script/rules-section.md.in")"
+    agents_native= claude_native= agents_status= recommendations= required_rules= recommended_rules=
+    checks= skill_list=
+    while IFS= read -r id; do
+        folder="$(harness_dir "$id")"
+        label="$(awk -F'|' -v id="$id" '$1==id {print $2}' "$script/harnesses.conf")"
+        case "$id" in
+            claude) claude_native="$folder" ;;
+            *) agents_native="$(lines "$agents_native" "$folder")" ;;
+        esac
+        checks="$checks
+For **$label**, open a new session at the repository root and paste:
+
+\`\`\`text
+List the available skill names that start with zazzles-.
+\`\`\`
+"
+    done <<HARNESSES
+$selected
+HARNESSES
+    rule_item AGENTS.md "$agents_native"
+    rule_item CLAUDE.md "$claude_native"
+    # A project with a nonstandard primary has at least one actionable item.
+    recommendations="${recommendations:-No changes to the repository rules are needed.}"
+    while IFS= read -r skill; do skill_list="$(lines "$skill_list" "- \`$skill\`")"; done <<SKILLS
+$skills
+SKILLS
+    rule_early= rule_late=
+    if [ -n "$required_rules" ]; then
+        rule_early="$(rule_step 'This step is required before checking skill discovery.')"
+    elif [ -n "$recommended_rules" ]; then
+        rule_late="$(rule_step 'This step is recommended to help your agent find the right skill.')"
+    fi
+}
+rule_step() {
+    sed -n '/^@RULE_STEP@$/,$p' "$script/SETUP.md.in" | sed '1d' |
+        RULE_NOTICE="$1" template
+}
 render() {
     case "$1" in
-        skill|docs|config|ignore) cat "$assets/$3" ;;
+        skill|docs|config|ignore)
+            [ ! -L "$assets/$3" ] && [ -f "$assets/$3" ] && cat "$assets/$3" ;;
         pointer)
             awk 'NR==1 && $0!="---" {exit 1} NR>1 && $0=="---" {print; closed=1; exit}
                 {print} END {if (!closed) exit 1}' "$assets/$3" || return 1
             sed -e "s|@PRIMARY@|$primary|g" -e "s|@SKILL@|${3#skills/}|g" "$script/pointer-SKILL.md.in" ;;
+        rules)
+            RECOMMENDATIONS="$recommendations" RULE_SECTION="$rule_section" template "$script/agent-rules.md.in" ;;
+        setup)
+            sed '/^@RULE_STEP@$/,$d' "$script/SETUP.md.in" |
+                ADD_PATHS="$(printf '%s\n' "$visible_folders" .zazzles | paste -sd' ' -)" \
+                REQUIRED_RULES="$rule_early" RECOMMENDED_RULES="$rule_late" SKILL_CHECKS="$checks" \
+                SKILL_COUNT="$(printf '%s\n' "$skills" | awk 'END {print NR}')" SKILL_LIST="$skill_list" template ;;
         readme)
             sed -e "s|@PRIMARY@|$primary|g" -e "s|@POINTERS@|$(printf '%s\n' "$pointer_dirs" | paste -sd, -)|g" \
                 -e "s|@LINKED@|$(printf '%s\n' "$linked" | paste -sd, -)|g" -e "s|@VERSION@|$version|g" \
@@ -196,6 +325,13 @@ render() {
 }
 plan_file() {
     hash="$(file_state "$2")" || exit 1
+    recorded="$(old_hash "$2")"
+    if [ "$hash" != missing ] && [ -n "$recorded" ] && { [ "$hash" != "$recorded" ] || [ "$1" = config ]; }; then
+        action=keep
+        if [ "$hash" != "$recorded" ]; then action='keep locally modified'; fi
+        add_plan "$2" "$1" "$recorded" "$action" "$3" "$hash"
+        return
+    fi
     content="$(render "$1" "$2" "$3" && printf '.')" || fail 1 "Cannot render: $2"
     content="${content%.}"
     next="$(printf '%s' "$content" | sha)" || exit 1
@@ -203,13 +339,118 @@ plan_file() {
     action=write
     if [ "$hash" = "$next" ]; then
         action=adopt
-    elif [ "$hash" != missing ] && ! has "$2" "$forced"; then
+    elif [ "$hash" != missing ] && [ -z "$recorded" ] && ! has "$2" "$forced"; then
         fail 1 "Conflict at $2. To replace it, pass --force $2."
     fi
-    if [ "$action" = write ]; then writable_parent "$(dirname "$2")"; fi
-    printf '%s %s\n' "$action" "$2"
+    add_plan "$2" "$1" "$next" "$action" "$3" "$hash"
+}
+add_plan() {
+    case "$4" in write|remove) writable_parent "$(parent_dir "$1")" ;; esac
+    printf '%s %s\n' "$4" "$1"
     plan="$plan
-$2|$1|$next|$action|$3|$hash"
+$1|$2|$3|$4|$5|$6"
+}
+old_hash() { printf '%s\n' "$old_files" | awk -F'|' -v path="$1" '$1==path {print $2}'; }
+manifest_values() { printf '%s\n' "$manifest_data" | awk -F'|' -v key="$1" '$1==key {print $2}'; }
+read_manifest() {
+    # The manifest schema uses ASCII strings, arrays, and file records. Tokenize
+    # that subset of JSON without evaluating any data or accepting escaped paths.
+    awk '
+        function bad() {exit 1}
+        function space() {sub(/^[[:space:]]+/, "", data)}
+        function take(c) {space(); if (substr(data,1,1)!=c) bad(); data=substr(data,2)}
+        function str(  s) {
+            space()
+            if (!match(data,/^"[a-zA-Z0-9_.\/+: -]*"/)) bad()
+            s=substr(data,2,RLENGTH-2); data=substr(data,RLENGTH+1)
+            if (s ~ / /) bad()
+            return s
+        }
+        function extra(end) {
+            space()
+            if (substr(data,1,1)==end) {take(end); return 0}
+            take(","); return 1
+        }
+        function path_ok(p) {
+            return p ~ /^[a-zA-Z0-9_.\/-]+$/ && p !~ /(^|\/)\.{1,2}(\/|$)|^\/|\/$|\/\//
+        }
+        function skill_root(p,  a) {
+            split(tolower(p),a,"/")
+            return path_ok(p) && a[1] !~ /^(\.git|\.zazz|\.zazzles|agents\.md|claude\.md|contributing\.md|\.cursorrules)$/
+        }
+        function file_ok(path,kind,  folder,p,s) {
+            if (!path_ok(path)) return 0
+            if (kind=="config") return path==".zazzles/config.json"
+            if (kind=="docs") return index(path,".zazzles/docs/")==1
+            if (kind=="zazzles") return path ~ /^\.zazzles\/(README\.md|SETUP\.md|agent-rules\.md|runs\/\.gitignore)$/
+            for (folder in folders) {
+                if (folders[folder]!=kind || index(path,folder "/")!=1) continue
+                p=substr(path,length(folder)+2); split(p,s,"/")
+                if ((s[1] in skills) && p!=s[1] && (kind=="skill" || p==s[1] "/SKILL.md")) return 1
+            }
+            return 0
+        }
+        function record(  key,fields) {
+            take("{")
+            do {
+                key=str(); take(":")
+                if (key !~ /^(path|sha256|kind)$/ || key in fields) bad()
+                fields[key]=str()
+            } while (extra("}"))
+            if (length(fields["sha256"])!=64 || fields["sha256"] ~ /[^a-f0-9]/ ||
+                fields["path"] in hashes) bad()
+            hashes[fields["path"]]=fields["sha256"]; kinds[fields["path"]]=fields["kind"]
+        }
+        function array(key,  s) {
+            take("["); space()
+            if (substr(data,1,1)=="]") {take("]"); return}
+            do {
+                if (key=="files") {record(); continue}
+                s=str()
+                if ((key SUBSEP s) in values) bad()
+                values[key,s]=1
+                print key "|" s
+            } while (extra("]"))
+        }
+        {data=data $0 "\n"}
+        END {
+            take("{")
+            do {
+                key=str(); take(":")
+                if (key in seen) bad()
+                seen[key]=1
+                if (key ~ /^(pointer_dirs|linked_dirs|skills|harnesses|created_dirs|files)$/) array(key)
+                else if (key ~ /^(schema|version|source_commit|installed_at|primary)$/) meta[key]=str()
+                else bad()
+            } while (extra("}"))
+            space()
+            if (length(data) || meta["schema"]!="zazzles.agent.manifest/v1" || !skill_root(meta["primary"]) ||
+                !meta["version"] || !meta["source_commit"] || !meta["installed_at"] || !seen["files"]) bad()
+            print "primary|" meta["primary"]
+            folders[meta["primary"]]="skill"
+            for (v in values) {
+                split(v,a,SUBSEP)
+                if (a[1]=="pointer_dirs" || a[1]=="linked_dirs") {
+                    if (!skill_root(a[2]) || a[2] in folders) bad()
+                    if (a[1]=="pointer_dirs") folders[a[2]]="pointer"
+                }
+                if (a[1]=="skills") {
+                    if (a[2] !~ /^[a-z0-9]+(-[a-z0-9]+)*$/) bad()
+                    skills[a[2]]=1
+                }
+                if (a[1]=="harnesses" && a[2] !~ /^[a-z][a-z0-9-]*$/) bad()
+                if (a[1]=="created_dirs" && !path_ok(a[2])) bad()
+            }
+            for (path in hashes) {
+                if (!file_ok(path,kinds[path])) bad()
+                print "file|" path "|" hashes[path] "|" kinds[path]
+                while (sub(/\/[^\/]+$/, "", path)) parents[path]=1
+            }
+            for (v in values) {
+                split(v,a,SUBSEP)
+                if (a[1]=="created_dirs" && !(a[2] in parents) && a[2]!=".zazzles") bad()
+            }
+        }' "$1"
 }
 json_array() {
     printf '%s\n' "$1" | awk 'BEGIN {printf "["} NF {printf "%s\"%s\"", sep, $0; sep=", "}
@@ -221,9 +462,9 @@ write_manifest() {
         "$commit" "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" "$primary"
     printf '  "pointer_dirs": %s,\n  "linked_dirs": %s,\n  "skills": %s,\n  "harnesses": %s,\n' \
         "$(json_array "$pointer_dirs")" "$(json_array "$linked")" "$(json_array "$skills")" "$(json_array "$selected")"
-    printf '  "files": [\n'
-    printf '%s\n' "$plan" | sort | awk -F'|' 'NF {
-        kind=$2; if (kind=="readme" || kind=="ignore") kind="zazzles"
+    printf '  "created_dirs": %s,\n  "files": [\n' "$(json_array "$owned_dirs")"
+    printf '%s\n' "$plan" | sort | awk -F'|' 'NF && $4!="remove" {
+        kind=$2; if (kind=="readme" || kind=="ignore" || kind=="setup" || kind=="rules") kind="zazzles"
         printf "%s    {\"path\": \"%s\", \"sha256\": \"%s\", \"kind\": \"%s\"}", sep, $1, $3, kind
         sep=",\n" } END {print "\n  ]\n}"}'
 }
@@ -234,6 +475,7 @@ prepare_install() {
         case "$source" in skills/*/SKILL.md)
             name="${source#skills/}"; name="${name%/SKILL.md}"
             case "$name" in */*) continue ;; esac
+            printf '%s\n' "$name" | grep -Eq '^[a-z0-9]+(-[a-z0-9]+)*$' || fail 1 "Invalid skill name: $name"
             skills="$(lines "$skills" "$name")" ;; esac
     done <<PATHS
 $paths
@@ -265,12 +507,17 @@ SKILLS
     done <<POINTERS
 $pointer_dirs
 POINTERS
+    [ ! -L "$assets/zazzles" ] || fail 1 'Unsafe asset directory.'
+    prepare_guides
     plan_file readme .zazzles/README.md ''
+    plan_file setup .zazzles/SETUP.md ''
+    plan_file rules .zazzles/agent-rules.md ''
     safe_file .zazzles/config.json
-    if [ ! -f .zazzles/config.json ]; then
+    if [ ! -f .zazzles/config.json ] || [ -n "$(old_hash .zazzles/config.json)" ]; then
         plan_file config .zazzles/config.json zazzles/config.json
     fi
     plan_file ignore .zazzles/runs/.gitignore zazzles/runs.gitignore
+    [ ! -L "$assets/zazzles/docs" ] || fail 1 'Unsafe documentation asset directory.'
     if [ -d "$assets/zazzles/docs" ]; then
         docs="$(asset_files zazzles/docs)" || fail 1 'Invalid documentation asset path.'
         while IFS= read -r source; do
@@ -279,6 +526,164 @@ POINTERS
 $docs
 DOCS
     fi
+}
+
+plan_removal() {
+    while IFS='|' read -r path recorded kind; do
+        [ -n "$path" ] || continue
+        case "$path" in .zazzles/runs/*|.zazzles/specs/*) continue ;; esac
+        if [ "$mode" = install ] && printf '%s\n' "$plan" | cut -d'|' -f1 | grep -Fxq -e "$path"; then continue; fi
+        hash="$(file_state "$path")" || exit 1
+        if [ "$hash" = "$recorded" ]; then
+            add_plan "$path" "$kind" "$recorded" remove '' "$hash"
+        elif [ "$hash" != missing ]; then
+            printf 'keep locally modified %s\n' "$path"
+        fi
+    done <<OLD_FILES
+$old_files
+OLD_FILES
+}
+verify() {
+    result=0
+    while IFS='|' read -r path recorded kind; do
+        [ -n "$path" ] || continue
+        hash="$(file_state "$path")" || exit 1
+        if [ "$hash" = "$recorded" ]; then status=match
+        elif [ "$hash" = missing ]; then status=missing
+        else status=modified; fi
+        printf '%s %s\n' "$status" "$path"
+        if [ "$status" != match ] && [ "$kind" != config ]; then result=1; fi
+    done <<OLD_FILES
+$old_files
+OLD_FILES
+    while IFS= read -r folder; do
+        [ -n "$folder" ] || continue
+        while IFS= read -r name; do
+            [ -n "$name" ] || continue
+            safe_dirs "$folder/$name" || fail 1 "Unsafe skill folder: $folder/$name"
+            if [ ! -d "$folder/$name" ]; then continue; fi
+            find "./$folder/$name" ! -type d -exec sh -c '
+                known="$1"; shift
+                for path do
+                    if ! printf "%s\n" "$known" | grep -Fqx -e "${path#./}"; then
+                        printf "unknown %s\n" "${path#./}"
+                    fi
+                done' sh "$known" {} +
+        done <<SKILLS
+$(manifest_values skills)
+SKILLS
+    done <<FOLDERS
+$(lines "$installed_primary" "$installed_pointers")
+FOLDERS
+    return "$result"
+}
+plan_dirs() {
+    new_dirs= owned_dirs= obsolete_dirs=
+    while IFS='|' read -r path kind expected action source previous; do
+        [ -n "$path" ] && [ "$action" != remove ] || continue
+        dir="$(parent_dir "$path")"
+        while [ "$dir" != . ]; do
+            if [ ! -d "$dir" ] && [ "$action" = write ]; then new_dirs="$(lines "$new_dirs" "$dir")"; fi
+            if has "$dir" "$prior_dirs" || has "$dir" "$new_dirs"; then owned_dirs="$(lines "$owned_dirs" "$dir")"; fi
+            dir="$(parent_dir "$dir")"
+        done
+    done <<PLAN
+$plan
+PLAN
+    while IFS= read -r dir; do
+        case "$dir" in ''|.zazzles/runs|.zazzles/runs/*|.zazzles/specs|.zazzles/specs/*) continue ;; esac
+        if ! has "$dir" "$owned_dirs"; then obsolete_dirs="$(lines "$obsolete_dirs" "$dir")"; fi
+    done <<PRIOR
+$prior_dirs
+PRIOR
+}
+prune_dirs() {
+    printf '%s\n' "$1" | sort -r | while IFS= read -r dir; do
+        [ -n "$dir" ] && safe_dirs "$dir" || continue
+        rmdir "./$dir" 2>/dev/null || :
+    done
+}
+cleanup() {
+    code="$?"
+    trap - 0
+    if [ -z "$committed" ]; then
+        while IFS='|' read -r path previous after; do
+            [ -n "$path" ] || continue
+            current="$(file_state "$path")" || current=unsafe
+            [ "$current" != "$previous" ] || continue
+            if [ "$current" != "$after" ]; then
+                printf 'Changed during rollback: %s. Backups remain in %s.\n' "$path" "$stage" >&2
+                exit 1
+            elif [ "$previous" = missing ]; then
+                rm -f "./$path" || code=1
+            elif ! mv -f "$stage/before/$path" "./$path"; then
+                printf 'Could not restore %s. Backups remain in %s.\n' "$path" "$stage" >&2
+                exit 1
+            fi
+        done <<APPLIED
+$applied
+APPLIED
+    fi
+    if safe_dirs "$stage"; then rm -rf "$stage" || code=1; fi
+    if [ -n "$committed" ]; then prune_dirs "$obsolete_dirs"; else prune_dirs "$new_dirs"; fi
+    exit "$code"
+}
+apply_plan() {
+    safe_dirs .zazzles || fail 1 'Unsafe staging directory.'
+    mkdir -p .zazzles
+    stage=.zazzles/.install-lock
+    mkdir "$stage" || fail 1 'Another installation is active.'
+    applied= committed=
+    trap cleanup 0
+    trap 'exit 1' HUP INT TERM
+    [ "$(file_state .zazzles/manifest.json)" = "$manifest_before" ] || fail 1 'Manifest changed since planning.'
+    while IFS='|' read -r path kind expected action source previous; do
+        [ -n "$path" ] || continue
+        [ "$(file_state "$path")" = "$previous" ] || fail 1 "Target changed: $path"
+        # Mirror the whole plan here to catch file/dir and case collisions before writes.
+        draft="$stage/next/$path"
+        [ ! -e "$draft" ] || fail 1 "Overlapping install paths: $path"
+        mkdir -p "$(parent_dir "$draft")"
+        if [ "$action" = write ]; then
+            render "$kind" "$path" "$source" > "$draft"
+            hash="$(sha < "$draft")"
+            [ "${hash%% *}" = "$expected" ] || fail 1 "Assets changed: $path"
+        else
+            : > "$draft"
+        fi
+        case "$action" in write|remove)
+            if [ "$previous" != missing ]; then
+                mkdir -p "$stage/before/$(parent_dir "$path")"
+                cp -p "./$path" "$stage/before/$path"
+            fi ;;
+        esac
+    done <<PLAN
+$plan
+PLAN
+    if [ "$mode" = install ]; then write_manifest > "$stage/manifest.json"; fi
+    while IFS='|' read -r path kind expected action source previous; do
+        case "$action" in write|remove) ;; *) continue ;; esac
+        [ "$(file_state "$path")" = "$previous" ] || fail 1 "Target changed: $path"
+        after="$expected"
+        if [ "$action" = remove ]; then after=missing; fi
+        applied="$path|$previous|$after
+$applied"
+        if [ "$action" = write ]; then
+            mkdir -p "./$(parent_dir "$path")"
+            mv -f "$stage/next/$path" "./$path"
+        else
+            rm "./$path"
+        fi
+    done <<PLAN
+$plan
+PLAN
+    [ "$(file_state .zazzles/manifest.json)" = "$manifest_before" ] || fail 1 'Manifest changed since planning.'
+    if [ "$mode" = install ]; then
+        mv -f "$stage/manifest.json" .zazzles/manifest.json
+    else
+        rm .zazzles/manifest.json
+    fi
+    committed=1
 }
 
 target= mode=install choice= flags= pointers_flag= forced= dry= yes=
@@ -306,21 +711,46 @@ while [ "$#" -gt 0 ]; do
     shift
 done
 [ -n "$target" ] || usage
-assets="$(cd -P "$assets" && pwd)" || fail 2 'Asset folder is unavailable.'
+if [ "$mode" = install ]; then
+    case "$assets" in /*) ;; *) assets="./$assets" ;; esac
+    assets="$(cd -P "$assets" && pwd)" || fail 2 'Asset folder is unavailable.'
+elif [ -n "$choice$pointers_flag$forced" ] || { [ "$mode" = verify ] && [ -n "$dry$yes" ]; }; then
+    usage
+fi
 case "$target" in /*) ;; *) target="./$target" ;; esac
 cd -P "$target" || fail 2 'Target must be an existing directory.'
 root="$(pwd -P)"
 tty=
 if [ -t 0 ] || [ "${ZAZZLES_INSTALL_ASSUME_TTY:-0}" = 1 ]; then tty=1; fi
+manifest_before="$(file_state .zazzles/manifest.json)" || exit 1
+manifest_data=
+if [ "$manifest_before" != missing ]; then
+    manifest_data="$(read_manifest .zazzles/manifest.json)" || fail 1 'Invalid installation manifest.'
+elif [ "$mode" != install ]; then
+    fail 1 'No installation manifest.'
+fi
+old_files="$(printf '%s\n' "$manifest_data" | sed -n 's/^file|//p' | sort)"
+known="$(printf '%s\n' "$old_files" | cut -d'|' -f1)"
+installed_primary="$(manifest_values primary)"
+installed_pointers="$(manifest_values pointer_dirs)"
+prior_dirs="$(manifest_values created_dirs)"
+if [ "$mode" = verify ]; then verify; exit "$?"; fi
+
+plan=
 if [ "$mode" = install ]; then
     inspect
-    selected="$detected"
-    pointers="$(lines "$found" "$defaults")"
+    if [ -n "$installed_primary" ]; then
+        selected="$(manifest_values harnesses)"
+        pointers="$installed_pointers"
+    else
+        selected="$detected"
+        pointers="$(lines "$found" "$defaults")"
+    fi
     primary=
     case "$choice" in
         --detected) primary="$proposed" ;;
         --harness) choose_harnesses "$flags" ;;
-        --skills-dir) primary="$flags"; pointers= ;;
+        --skills-dir) primary="$flags"; pointers="$installed_pointers" ;;
         *)
             [ -n "$tty" ] || usage
             if [ -z "$candidates" ]; then
@@ -355,12 +785,11 @@ if [ "$mode" = install ]; then
 $pointers
 PATHS
     printf 'Primary: %s\nPointer folders:\n%s\n' "$primary" "$pointer_dirs"
-    manifest_before="$(file_state .zazzles/manifest.json)" || exit 1
-    if [ "$manifest_before" != missing ]; then fail 1 'Existing manifest requires update.'; fi
-    plan=
     prepare_install
-    printf 'write .zazzles/manifest.json\n'
 fi
+plan_removal
+plan_dirs
+printf '%s .zazzles/manifest.json\n' "$(if [ "$mode" = install ]; then printf write; else printf remove; fi)"
 if [ -n "$dry" ]; then exit 0; fi
 if [ -z "$yes" ]; then
     [ -n "$tty" ] || fail 2 'Confirm the plan with --yes.'
@@ -369,33 +798,4 @@ if [ -z "$yes" ]; then
     case "$answer" in y|Y|yes|YES) ;; *) exit 2 ;; esac
 fi
 
-[ "$mode" = install ] || fail 2 'Expected install mode.'
-safe_dirs .zazzles || fail 1 'Unsafe staging directory.'
-mkdir -p .zazzles
-stage=.zazzles/.install-lock
-mkdir "$stage" || fail 1 'Another installation is active.'
-trap 'rm -rf "$stage"' 0
-trap 'exit 1' HUP INT TERM
-[ "$(file_state .zazzles/manifest.json)" = "$manifest_before" ] || fail 1 'Manifest changed since planning.'
-while IFS='|' read -r path kind expected action source previous; do
-    [ -n "$path" ] || continue
-    [ "$(file_state "$path")" = "$previous" ] || fail 1 "Target changed: $path"
-    [ "$action" = write ] || continue
-    mkdir -p "$stage/${path%/*}"
-    render "$kind" "$path" "$source" > "$stage/$path"
-    hash="$(sha < "$stage/$path")"
-    [ "${hash%% *}" = "$expected" ] || fail 1 "Assets changed: $path"
-done <<PLAN
-$plan
-PLAN
-write_manifest > "$stage/manifest.json"
-while IFS='|' read -r path kind expected action source previous; do
-    [ "$action" = write ] || continue
-    [ "$(file_state "$path")" = "$previous" ] || fail 1 "Target changed: $path"
-    mkdir -p "${path%/*}"
-    mv -f "$stage/$path" "$path"
-done <<PLAN
-$plan
-PLAN
-safe_file .zazzles/manifest.json
-mv -f "$stage/manifest.json" .zazzles/manifest.json
+apply_plan

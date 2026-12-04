@@ -37,6 +37,10 @@ using `templates/plan.md`.
   reported hash, current hash and status. Different hashes mean stale. A missing, unsafe or
   unreadable path or missing hash leaves freshness unverified. Surface it at C1 with the same
   choice as stale inputs. Record the reason for each affected project.
+- At C1, offer two choices for each stale or unverified project. Recommend re-running the same
+  audit when the `audit` command is installed. The other choice is to plan from the supplied
+  findings with a freshness warning on every affected unit and replacement. Record the answer
+  and the choice's effect. With no committer answer, keep the freshness question open.
 - Count only audited projects as audited coverage. Record every other status and reason, all
   top-level and project limits, discovery incompleteness, and the input audit's scope. An empty
   library list with a non-audited status represents a coverage gap. Preserve any partial findings

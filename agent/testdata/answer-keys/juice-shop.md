@@ -20,7 +20,7 @@ the notes below.
 | J03 | `pdfkit` 0.11.0 → 0.17.0 candidate | `crypto-js@3.3.0` | 2, a 0.x minor crosses fontkit and crypto dependency changes. The invoice path uses public document methods | Parent raise, target needs review against the audit proposal 0.21.0 | `none`: invoice PDF generation in `routes/order.ts` | No, subject to invoice build and output evidence |
 | J04 | `proxy-addr` 2.0.7 → 2.0.8 | `proxy-addr@2.0.7` | 1, targeted patch | Override across the Express and IP filter paths | `partial`: Express request/IP handling is indirect | No |
 | J05 | `express-jwt` 0.1.3 → 8.5.1 candidate | `express-jwt@0.1.3`, `jsonwebtoken@0.1.0`, `moment@2.0.0` | 3, middleware export and claim placement changed. 8.5.1 admits a fixed JWT release | Direct raise and parent raise for the nested records | `partial`: `lib/insecurity.ts` middleware and `test/api/basket.test.ts` | No |
-| J06 | `jsonwebtoken` 0.4.0 → 9.0.3 | `jsonwebtoken@0.4.0`, `jws@0.2.6`, `base64url@0.0.6` | 3, changed key validation and token-expiry behavior touch signing and verification | Direct raise and nested dependency removal/raise. Coordinate with J05 | `partial`: `lib/insecurity.ts`, `routes/passkey.ts`, `routes/verify.ts` and their API/unit checks | No |
+| J06 | `jsonwebtoken` 0.4.0 → 9.0.3 | `jsonwebtoken@0.4.0` | 3, changed key validation and token-expiry behavior touch signing and verification | Direct raise | `partial`: `lib/insecurity.ts`, `routes/passkey.ts`, `routes/verify.ts` and their API/unit checks | No |
 | J07 | `sqlite3` 5.1.7 → 6.0.1 | `tar@6.2.1`, `@tootallnate/once@1.1.2` | 3, installed `node-gyp` peer moves from major 8 to 12. Tar must resolve to the fully fixed 7.x release | Parent raise. Confirm both resolved branches | `partial`: database startup and app integration tests. Native-build matrix is incomplete | No |
 | J08 | `@cyclonedx/cyclonedx-npm` 4.2.1 → 6.0.0 | `@cyclonedx/cyclonedx-npm@4.2.1` | 2, development CLI major and both fixed boundaries checked | Direct raise. Resolve the invalid 2.0.0 proposal from OSV | `none`: root `sbom` script invokes the CLI | Yes if the actual CLI needs an application change. Confirm flags and output first |
 | J09 | `basic-ftp` 5.3.1 → 6.2.4 | `basic-ftp@5.3.1` | 2, major via `get-uri` on the proxy path, no direct app use | Scoped override candidate. Confirm `get-uri` compatibility or resolve a parent route | `none`: indirect proxy transport | No on current evidence |
@@ -36,14 +36,15 @@ the notes below.
 | J19 | `uuid` 8.3.2 → 11.1.1 candidate | `uuid@8.3.2` | 2, transitive major under Sequelize and coverage tooling, both CJS consumers | Override. Audit's Sequelize 3.30.0 target is below installed 6.37.8 | `partial`: model/coverage boundary, no dedicated assertion for all paths | No on current evidence |
 | J20 | `fast-uri` 3.1.5 → 3.1.9 | `fast-uri@3.1.5` | 1, tool-chain patch | Override under Ajv. J08 does not prove removal | `none`: SBOM validation tooling | No |
 | J21 | `zod` 4.4.3 → 4.6.6 | `zod@4.4.3` | 1 provisionally, current v4 schema API | Direct raise and compatible peer resolution | `partial`: `routes/chat.ts`, `lib/config.schema.ts` | No |
-| J22 | `minimatch` 9.0.9 → 11.0.1 | `minimatch@9.0.9` | 2, transitive tooling major. The listed SQLite parent is on a different path | Scoped override candidate under the CycloneDX path | `none`: native-build tooling | No on current evidence |
-| J23 | `minimatch` 10.2.6 → 11.0.1 | `minimatch@10.2.6` | 2, transitive tooling major. The listed SQLite parent is on a different path | Scoped override candidate under lint tooling | `none`: TypeScript lint tooling | No on current evidence |
+| J22 | `minimatch` 9.0.9 → 11.0.1 | `minimatch@9.0.9`, `minimatch@10.2.6` | 2, transitive tooling major. The listed SQLite parent is on a different path | One package override candidate covers both affected selectors in the same manifest | `none`: native-build and TypeScript lint tooling | No on current evidence |
 | J24 | `ip-address` 10.4.0 → 10.7.4 | `ip-address@10.4.0` | 1 provisionally, minor across three SOCKS paths | Override across matching SOCKS paths | `none`: indirect network and native-build paths | No |
 | J25 | `glob` 10.5.0 → 14.0.2 | `glob@10.5.0` | 2, transitive build-tool major. Listed SQLite target is on a different path | Scoped override candidate under the CycloneDX graph | `none`: native-build tooling | No on current evidence |
 | J26 | `moment` 2.30.1 → 2.31.0 | `moment@2.30.1` | 1, targeted minor on ORM / REST date paths | Override. JWT upgrade does not affect these paths | `partial`: API database date handling is indirect | No |
 | J27 | `file-type` 16.5.4 → 21.3.1 | `file-type@16.5.4` | 3, ESM and named `fileTypeFromBuffer` replace the used API | Direct raise. First published clearing version in the advisory | `partial`: `routes/profileImageFileUpload.ts` and `test/api/profile-image-upload.test.ts` | No |
 | J28 | `qs` 6.15.3 → 6.16.1 | `qs@6.15.3` | 1 provisionally, current minor on parsers and HTTP tooling | Override across matching paths. J17 does not cover all paths | `partial`: server request handling plus test clients | No |
 | J29 | `morgan` 1.11.0 → 1.12.1 | `morgan@1.11.0` | 1 provisionally, current middleware API | Direct raise | `none`: `server.ts` writes the access-log stream. No matching log assertion found | No |
+| J35 | `jws` 0.2.6 → target to resolve | `jws@0.2.6` | 2 provisionally, shared transitive major through both JWT versions | Scoped override candidate, or reconsider when both parent changes clear the paths | `partial`: J05 and J06 cover portions of the JWT behavior | Needs C1 resolution |
+| J36 | `base64url` 0.0.6 → target to resolve | `base64url@0.0.6` | 2 provisionally, indirect major under JWS through both JWT versions | Scoped override candidate, or merge into J35 if one compatible JWS change clears both paths | `partial`: J05 and J06 cover portions of the JWT behavior | Needs C1 resolution |
 
 ## Frontend npm project
 
@@ -63,9 +64,9 @@ the notes below.
 | R2 | `hbs@4.2.1` | `server.ts` registers the Express view engine. Preserve rendering and helpers. No published fix for the affected range. Track Handlebars separately as J01 until removal. | Replacement specification → test → refactor |
 | R3 | `notevil@1.3.3` | `routes/b2bOrder.ts` calls the library during order parsing. Preserve accepted order data and rejection behavior. No published fixed release. | Replacement specification → test → refactor |
 
-The three replacement work item chains cover three records. The 34 upgrade rows cover the other
-42 records. J02, J05–J10, J19, J22–J23, J25, J27 and J31–J32 each need a preceding test item at
-current readiness. A shared test item can serve multiple units only where their call sites overlap.
+The three replacement work item chains cover three records. The 35 upgrade or unresolved rows cover the other
+42 records. J02, J05–J10, J19, J22, J25, J27 and J31–J32 each need a preceding test item at
+current readiness. J35 and J36 need prerequisite test items if advanced as Tier 2 overrides. A shared test item can serve multiple units only where their call sites overlap.
 Batch Tier 1 by project and ecosystem in groups of at most ten. Show all decisions at C1 and C2.
 
 ## Merge and release evidence for review
@@ -78,8 +79,10 @@ Batch Tier 1 by project and ecosystem in groups of at most ten. Show all decisio
   intervening changes before locking J03.
   [PDFKit 0.17.0 manifest](https://registry.npmjs.org/pdfkit/0.17.0) · [PDFKit 0.21.0 manifest](https://registry.npmjs.org/pdfkit/0.21.0) · [PDFKit release history](https://github.com/foliojs/pdfkit/releases)
 - The direct JWT update cannot clear the copy pinned under `express-jwt@0.1.3`. Compare JWT at
-  both paths. The shared JWS/base64url record also appears on both paths. Allocate it once to
-  J06 and record that the remaining nested occurrence clears only after J05. `moment@2.30.1`
+  both paths. JWS and base64url both appear on the two paths in the
+  same workspace. Keep J35 and J36 explicit at C1 while evaluating one-change fixes. Joint
+  clearance from J05 and J06 needs an owner-approved scoring rule before assigning either record
+  to a single parent unit. `moment@2.30.1`
   has independent ORM paths and remains J26.
   [Express JWT migration](https://github.com/auth0/express-jwt#migration-from-v6) · [JWT v9 migration](https://github.com/auth0/node-jsonwebtoken/wiki/Migration-Notes:-v8-to-v9) · [JWT 9.0.3 manifest](https://registry.npmjs.org/jsonwebtoken/9.0.3) · [Moment changelog](https://github.com/moment/moment/blob/develop/CHANGELOG.md)
 - The published fixes mix parent suggestions with independent paths. Validate J07's tar and

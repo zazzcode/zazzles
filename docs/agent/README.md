@@ -24,6 +24,14 @@ workspace member in the plan.
   The companion spec-builder skill provides the remediation specification template.
 
 At **C1**, choose scope and settle any stale findings, unresolved targets and deferrals. At **C2**,
-review the plan, grouping, order and verification commands. The skill asks for explicit plan
-approval, including when grouping is preset. If nobody can answer, the skill records the pending
-questions and recommended answers in `.zazzles/runs/<run-id>/plan.md` and stops.
+the skill recommends addressing critical, high, moderate and low findings in that order. A test or
+replacement design goes first when it unblocks a higher-priority fix. You can choose ready Tier 1
+upgrades first for quick wins.
+
+C2 shows what would share a PR and what would stand alone. Tier 1 can batch up to ten eligible units
+per project and ecosystem. Tier 2 stands alone by default, with eligible severity grouping on
+request. Tier 3 upgrades and replacement refactors each get their own planned PR.
+
+The skill asks for explicit plan approval, including when grouping is preset. If nobody can answer,
+it records the pending questions and recommended answers in `.zazzles/runs/<run-id>/plan.md` and
+stops.

@@ -98,7 +98,7 @@ and each raise is a contract change (§7, C4).
 | Entry | Patch or minor change of the package to change, not a `0.x` minor (semver treats those as breaking); the changelog for the versions crossed lists no breaking change in an API the application uses, or the application does not import the package; no peer dependency moves a major version; the change is the lockfile and at most a manifest range |
 | Specification | A short specification per PR (template sections marked Tier 1) |
 | Safety tests | None by default. Uncovered call sites are listed in the PR as a known gap. The committer can ask for tests at C2 or C3, which adds a test work item before the batch (§6) |
-| Grouping | Batchable: by default one PR per project and ecosystem, at most 10 units |
+| Grouping | Batch eligible units from one project and ecosystem, up to 10 per PR. C2 may split batches, plan one PR per unit or group eligible units by severity (§3.5). |
 | Verification | Build, existing suite, re-audit (§8) |
 | Escalation | A failure fixed by a peer dependency or configuration change, with no application or test change, moves that unit to Tier 2. A failure that needs an application change moves it to Tier 3. A failure that would need a test changed is a C4 question: accept a baseline, add a test work item, or defer. A failed batch is split by bisection and the rest stays in the batch |
 
@@ -109,7 +109,7 @@ and each raise is a contract change (§7, C4).
 | Entry | A major change, a `0.x` minor, or a minor with a documented breaking change; the changelog and migration guide, read against the usage inventory, show that no application code needs to change. A transitive major fixed by a parent bump or an override, with no application change, is Tier 2 |
 | Specification | One per PR |
 | Safety tests | Required for call sites the change touches that no adequate test reaches: a test work item (§6) precedes the upgrade item unless readiness is `covered` |
-| Grouping | One PR per unit by default; `per-severity` on request |
+| Grouping | One PR per unit by default. On request, `per-severity` may group compatible Tier 2 units of the same severity, project and ecosystem (§3.5). |
 | Verification | Safety tests (from the test work item or existing) pass before and after, the suite passes, the build passes, re-audit |
 | Escalation | Any needed application change moves the unit to Tier 3 |
 
@@ -134,6 +134,25 @@ and each raise is a contract change (§7, C4).
 
 Juice Shop's `marsdb`, `hbs` and `notevil` have `fix.available: false` and no target in the published
 sample. They are the series' replacement examples.
+
+### 3.5 Default order and PR grouping
+
+At C2, recommend addressing critical, high, moderate and low findings in that order. Rank an
+upgrade or replacement by the highest effective severity among the audit records it clears, including
+transitive members. Use the lowest Audit `rank` to break ties within a severity. Preserve
+informational and unknown-severity items after the ranked severities. A test or design prerequisite
+inherits the priority of the highest-priority item it unblocks. Keep prerequisites ahead of
+dependents. Continue with
+independent ready work when an urgent item is blocked, and show what blocks it.
+
+Show the planned PR boundary and priority for each work item. Recommend Tier 1 batches of up to ten
+eligible units within each project and ecosystem. Split a batch when waiting for it would delay a
+higher-severity fix. Recommend standalone Tier 2 upgrades and keep Tier 3 upgrades and replacement
+refactors standalone. Offer `per-library` or `per-severity` grouping where it fits those tier limits.
+Do not mix tiers in one upgrade PR. Any prerequisite test work has its own planned PR.
+
+The committer can choose another order, such as ready Tier 1 upgrades first for quick wins, then the
+remaining items by severity and rank. Every order respects the selected scope and dependencies.
 
 ## 4. Usage inventory
 
@@ -345,7 +364,7 @@ scripts, and the committer at C2.
 | # | When | The skill shows | The committer decides |
 | --- | --- | --- | --- |
 | C1 | After intake and triage | Counts by severity, scope and tier; coverage gaps; unresolved targets; replacement candidates; test readiness | What to address now (all, production only, a severity floor); deferrals with reasons |
-| C2 | Plan review | Units, tiers, merges; work items with kind (`test`, `upgrade`, `replacement`, `refactor`), dependencies and order; build and test commands | Grouping (`batch`, `per-library`, `per-severity`); order; moving units; tests on a Tier 1 batch; manual check list or minimal test setup for `no test setup` units; separate spec review for Tier 1; reviewing all Tier 1 batch specifications together at one C3; stacking on or waiting for test PRs; approving the plan |
+| C2 | Plan review | Units, tiers, merges; work items with kind (`test`, `upgrade`, `replacement`, `refactor`), dependencies, severity-first order and planned PR boundaries (§3.5); build and test commands | Grouping (`batch`, `per-library`, `per-severity`); recommended order or an alternative such as Tier 1 first; moving units; tests on a Tier 1 batch; manual check list or minimal test setup for `no test setup` units; separate spec review for Tier 1; reviewing all Tier 1 batch specifications together at one C3; stacking on or waiting for test PRs; approving the plan |
 | C3 | Per work item, after spec review | The specification, the spec review report and the Lead's answers; for a test item the tests planned and the bound; for Tier 3 the approach options; for replacement the design options | Greenlight, ask for changes (the Lead revises and asks again), or defer the item |
 | C4 | A contract change during implementation or review rework | What happened (a failure, an escalation, a larger refactor, a test that cannot be written, a failing baseline, a contract-changing review finding) and the options | Split, escalate, change approach, accept a baseline, or stop |
 | C5 | Before the first push | Branch, PR title and body, files changed, evidence | Push and open a draft PR, or keep it local |

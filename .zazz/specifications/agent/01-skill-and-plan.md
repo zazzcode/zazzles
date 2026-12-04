@@ -196,13 +196,15 @@ more.
 Markdown with fixed sections, in order: **Run** (input path, schema, generated time, target revision,
 lockfile hashes and freshness result); **Coverage** (projects not audited, limits); **Decisions**
 (question, answer, time, checkpoint); **Open questions**; **Units** (one table); **Replacement
-items**; **Deferred**; **Work items** (PRs in order). Units table columns: `ID` (`U1`…), `Project`,
+items**; **Deferred**; **Work items** (ordered work and planned PR boundaries). Units table columns: `ID` (`U1`…), `Project`,
 `Workspace`, `Change` (package `from → to`), `Size`, `Tier`, `Members` (libraries cleared), `Worst
 severity`, `Scope`, `Usage`, `Readiness` (contract §6), `Work items`. Work items table columns: `ID`
 (`W1`…), `Kind` (`test`, `upgrade`, `replacement`, `refactor`), `Units`, `Depends on`,
 `Specification`, `Branch`, `PR`, `State` (`planned`, `specifying`, `spec-review`, `greenlit`,
 `implementing`, `verified`, `pr-open`, `in-review`, `review-closed`, `deferred`, `blocked`). The
-template is `templates/plan.md`.
+template is `templates/plan.md`. The work-item notes give each planned PR its clearing priority
+and explain whether it is a batch or a standalone change. The notes show blocked items and
+prerequisites.
 
 ### D-6 — Run directory
 
@@ -253,8 +255,10 @@ items: one per group of upgrade units (contract §3 grouping); three per replace
 item, a `test` item for the behavior to preserve, and a `refactor` item, contract §3.4); and one
 `test` item before every Tier 2 or Tier 3 upgrade item whose readiness is `partial` or `none`. A
 `no test setup` unit's two options (contract §6) are offered at C2; choosing the minimal setup adds
-a test item. The work items table records each dependency and the order; items are implemented one
-at a time (contract §7.2).
+a test item. The work items table records each dependency and proposed PR boundary. Apply the
+severity-first ordering and grouping rules in contract §3.5. At C2 show what would be handled first,
+why a change stands alone or shares a PR, which prerequisites affect order, and the effect of the
+committer's alternatives. Items are implemented one at a time (contract §7.2).
 
 ### D-12 — Intake inputs and settings
 
@@ -335,7 +339,9 @@ file, test helper names, the exact plan template layout that keeps D-5's section
 - **AC6 — Read-only.** After AC4 and AC5, `git status --porcelain` in each copy lists only
   `.zazzles/runs/`. Recorded.
 - **AC7 — Checkpoints.** Each trial transcript shows C1 and C2, grouped, each question with a
-  recommended answer and its effect; `plan.md` Decisions holds every answer. Recorded.
+  recommended answer and its effect. `plan.md` Decisions holds every answer. Check the severity-first
+  recommendation, Tier 1 first alternative and planned PR boundaries against contract §3.5. The
+  recorded §3.5 walkthrough verifies this order and grouping guidance.
 - **AC8 — Unattended stop.** A trial told it has no one to ask stops at C1, writes the open questions
   with recommendations to `plan.md`, and changes nothing else. Recorded.
 - **AC9 — Stale findings.** With one byte of the copy's lockfile changed, the trial reports the
@@ -483,3 +489,19 @@ requires `8.5.23`. The selected release accepts React 18 for the root Pages Rout
 merges and the root application's provisional Tier 3 requirement.
 
 **Verification impact.** Score the Next.js trial against the approved five-unit answer key.
+
+### 2026-12-04 — Severity-first sequencing and planned PR boundaries
+
+**Source.** Deliverable Owner asked for severity-first options and explicit batch versus standalone
+PR choices in the planning skill.
+
+**Changed sections.** D-5, D-11, AC7 and shared contract §3.5 and §9.
+
+**Rationale.** The highest-severity clearing work should drive the default sequence. Prerequisite
+work and compatibility risk determine what is ready and what can share a PR.
+
+**Summary.** C2 recommends severity-first ordering, explains PR grouping and offers Tier 1 first
+and other valid order and grouping choices. The plan records its proposed PR boundaries and priorities.
+
+**Verification impact.** Screen a worked C2 example against the shipped instructions. Existing
+trial transcripts record the earlier checkpoint behavior.

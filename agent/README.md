@@ -19,8 +19,10 @@ provisional tiering from a patch or minor with low compatibility risk through a 
 application edits. Unfixable dependencies get replacement items. Test readiness determines which
 upgrade items need prerequisite test work.
 
-C1 confirms scope and unresolved inputs. C2 confirms the units, work items, commands and order.
-The plan and answers are saved under the target's `.zazzles/runs/`. Planning ends at C2.
+C1 confirms scope and unresolved inputs. C2 recommends severity-first ordering with prerequisites
+first and explains which upgrades can share a PR. The committer can choose a different order or
+eligible grouping and approve the plan. The plan and answers are saved under the target's
+`.zazzles/runs/`. Planning ends at C2.
 
 [Design](../.zazz/architecture/remediation-skills.md) ·
 [Delivery series](../.zazz/specifications/agent/README.md) ·

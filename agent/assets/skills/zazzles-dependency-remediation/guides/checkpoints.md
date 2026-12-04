@@ -12,7 +12,7 @@ A preset is an answer only to its own question. An unrelated answer or silence i
 | Checkpoint | Decision |
 | --- | --- |
 | C1 · Scope | Reviewed coverage, freshness, unresolved targets, replacements and readiness. Choose scope, stale-input handling and any deferrals with reasons. |
-| C2 · Plan | Reviewed units, groups and ordered work items, verification commands, test choices and review preferences. Explicitly approve the resulting plan. |
+| C2 · Plan | Review the severity-first order, planned PR boundaries, grouping and order alternatives, prerequisites, verification commands, test choices and review preferences. Explicitly approve the resulting plan. |
 | C3 · Specification greenlight | A later per-item decision on the specification and its approach, test bound or replacement design. |
 | C4 · Contract change | A later decision on splitting, escalation, a revised approach, baseline evidence or stopping. |
 | C5 · First delivery | A later decision to authorize draft delivery or keep the work local. |

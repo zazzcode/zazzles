@@ -152,8 +152,9 @@ The run log records each check.
 
 ### D-6 — Grouping
 
-One PR per Tier 2 unit by default. `per-severity` groups Tier 2 units of one severity in one project
-into one PR on request, with one specification covering them. One test item may serve several upgrade
+One PR per Tier 2 unit by default. At C2, `per-severity` may group compatible Tier 2 units with the
+same severity, project and ecosystem into one PR on request, with one specification covering them
+([contract §3.5](contract.md#35-default-order-and-pr-grouping)). One test item may serve several upgrade
 items of one project when they share call sites.
 
 ### D-7 — The test specification

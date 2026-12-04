@@ -43,7 +43,7 @@ readiness. Coverage counts and severity come from the audit evidence.
 | Provisional outcome | Conditions | Plan treatment |
 | --- | --- | --- |
 | Tier 1 | Low-risk patch or minor with compatible APIs and peers | Batch up to ten per project and ecosystem. Add test work when the committer asks. |
-| Tier 2 | Major or breaking change with no expected application edits. A `0.x` minor is treated as major. | One unit per upgrade item by default. Plan a prerequisite test item for `partial` or `none` readiness. |
+| Tier 2 | Major or breaking change with no expected application edits. A `0.x` minor is treated as major. | One unit per upgrade item by default. Eligible units can group by severity on request. Plan a prerequisite test item for `partial` or `none` readiness. |
 | Tier 3 | Application compatibility requires changes or remains uncertain at higher risk | Own upgrade item. Plan a prerequisite test item when existing coverage is inadequate. |
 | Replacement | No suitable maintained fixing version | Three linked items for replacement design, tests, and refactor. |
 
@@ -54,8 +54,11 @@ case, C2 offers a manual checklist or a separate minimal-setup item.
 ## Checkpoints and plan
 
 C1 groups scope, coverage, freshness, readiness, replacement candidates and unresolved target
-questions. C2 presents units, tier reasons, work items, grouping, dependencies, order and command
-sources. Record the questions, replies, effects and unresolved choices in the plan. Scope and
+questions. C2 shows units, tier reasons, planned PR boundaries, dependencies and commands. The
+recommended order uses the highest effective severity a change clears, including transitive members.
+Prerequisites inherit the priority of the work they unblock. Audit rank breaks ties. The committer
+can choose a different order and eligible grouping. Record questions, replies, effects and unresolved
+choices in the plan. Scope and
 grouping can use configured presets. C2 plan approval always requires an explicit reply. An
 unattended run records recommendations and stops at the first unanswered checkpoint.
 

@@ -98,3 +98,19 @@ The independent reviewer checked `b14ca49` against the specification and the ret
 AC1–AC3 and AC5–AC12 passed. AC4 failed on the three differences recorded above. Skill front
 matter, static asset tests, the agent build and vet, Go formatting, Markdown lint, documentation
 links, and all 32 diff paths were checked. The verifier made no edits and started no trials.
+
+### C2 severity-first and grouping walkthrough
+
+The five trial transcripts precede the severity-first C2 update. The following offline walkthrough
+checks the revised contract and shipped planning instructions.
+
+- A Tier 3 parent upgrade clears a high advisory and a critical transitive advisory. Give its
+  prerequisite test critical priority. Show the test first and the critical standalone upgrade
+  after it. If the test is blocked, show the blocker and proceed with the next ready item.
+- Two ready high Tier 1 units in the same npm project can share a PR. A lower-severity unit whose
+  prerequisite would delay that PR goes in a separate batch. Order ready moderate and low work
+  after high work, using the lowest Audit rank within each band.
+- Two compatible moderate Tier 2 units in the same project and ecosystem remain standalone by
+  default. They can share a PR if the committer chooses `per-severity`. Tier 3 remains separate.
+  If the committer chooses the Tier 1 first alternative, show which higher-severity work moves
+  later. Explicit C2 approval still applies.

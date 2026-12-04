@@ -20,7 +20,7 @@ specification below.
 
 | Tier | Work | Typical PR |
 | --- | --- | --- |
-| 1 | Patch or minor bump with no breaking change for this application, confirmed by the existing tests | One batch of up to 10 bumps per project |
+| 1 | Patch or minor bump with no breaking change for this application, confirmed by the existing tests | Batches of up to 10 eligible units per project and ecosystem |
 | 2 | Major bump that needs no application change, confirmed by safety tests written first | A test PR when tests are missing or weak, then one upgrade PR per library stacked on it |
 | 3 | Major bump that needs refactoring, safety tests first, then the refactor | A test PR unless covered, then one upgrade PR per library, always alone |
 | None available | A replacement specification: refactor so the library is no longer needed | Three work items: the replacement specification (no PR of its own), a test PR, then the refactor PR, which starts with the specification |
@@ -84,9 +84,9 @@ is scored against it. Juice Shop and `vuln-nextjs` are deliberately vulnerable; 
 
 - **OQ-1 — Stack or one branch.** Recommended: the six-branch stack, so each PR is reviewable on its
   own. Alternative: one branch and one PR.
-- **OQ-2 — Default order.** Recommended: Tier 1 batches first (quick, low risk, often clears critical
-  advisories such as Juice Shop's `handlebars`), then Tier 2 and Tier 3 by Audit `rank`. Alternative:
-  strict `rank` order across tiers.
+- **OQ-2 — Default order (resolved).** C2 recommends critical, high, moderate, then low with
+  prerequisites first and Audit `rank` within each severity. The committer can choose ready Tier 1
+  upgrades first for quick wins. [Contract §3.5](contract.md#35-default-order-and-pr-grouping).
 - **OQ-3 — Plan tracking.** Recommended: `plan.md` stays in the ignored run directory; each tracked
   remediation specification carries its own decisions, so parallel PRs never conflict on one file.
   Alternative: track `plan.md` too.
@@ -162,3 +162,9 @@ answers:
 The owner approved both 01 answer keys and the five Phase 4 trials. AC5 scores two separate
 PostCSS units because `next@15.5.29` still pins an affected version. The cross-major root upgrade
 keeps its conservative Tier 3 planning grade. The manifest accepts React 18.
+
+### 2026-12-04 — Severity-first plans and PR grouping
+
+C2 recommends severity-first planning and shows which units can share a PR, which need standalone
+work and which tests or design decisions come first. Tier 1 first remains an option. See
+[contract §3.5](contract.md#35-default-order-and-pr-grouping).

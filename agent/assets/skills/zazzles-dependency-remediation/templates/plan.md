@@ -54,3 +54,7 @@ units visible and mark each unit based on stale inputs.
 
 | ID | Kind | Units | Depends on | Specification | Branch | PR | State |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+
+After the table, explain each planned PR boundary, its highest cleared severity and the reason it
+is a batch or stands alone. Link priorities carried by test and design prerequisites to the work
+they unblock. List blockers and the independent work that can proceed.

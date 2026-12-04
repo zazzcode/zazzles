@@ -70,7 +70,7 @@ Shared execution rules:
 | Sample | Ecosystem | Why it is in the series | Answer key from |
 | --- | --- | --- | --- |
 | OWASP Juice Shop at `bbcf269` | npm, two projects | Every tier and the replacement case: `handlebars` 4.7.9 to 4.7.10 (patch, critical); `jsonwebtoken` 0.4.0 to 9.0.3 and `express-jwt` 0.1.3 to 8.5.1 (major, used directly); parent fixes such as `crypto-js` through `pdfkit`; no upgrade for `marsdb`, `hbs` and `notevil`; a fix target below the installed version | 01 |
-| `vuln-nextjs` at `335a717` | pnpm | Unit merging (`next` clears `postcss`, `sharp`, `zod`); the same package as a minor in one app and a major across React 18 to 19 in the other | 01 |
+| `vuln-nextjs` at `335a717` | pnpm | Unit merging (`next` clears `sharp` and `zod`), separate PostCSS units, and a minor and a major Next.js change in distinct workspaces | 01 |
 | ThreatByte at `ede28f2` | pip-audit | `flask` 2.2.5 to 3.1.3 (major) and three minors | 06 |
 | Capital at `70c0bfd` | pip-audit | `fastapi` 0.79.0 to 0.109.1, a `0.x` minor that the tier rules treat as major | 06 |
 | VulnerableSymfony at `086f81f` | Composer | Many patches in one batch, and unresolved targets (`fix.change: unknown`) that need target resolution | 06 |
@@ -156,3 +156,9 @@ answers:
 - Items are implemented one at a time, and the Lead pushes after C5 and C6.
 - A non-interactive install without `--yes` writes nothing.
 - `SETUP.md` puts a required rule-file step first and says where the findings go.
+
+### 2026-12-04 — PostCSS trial scoring
+
+The owner approved both 01 answer keys and the five Phase 4 trials. AC5 scores two separate
+PostCSS units because `next@15.5.29` still pins an affected version. The cross-major root upgrade
+keeps its conservative Tier 3 planning grade. The manifest accepts React 18.

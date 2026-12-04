@@ -1,13 +1,13 @@
 # vuln-nextjs planning answer key
 
-Owner review pending. Pin `335a717c9ac43b47595a4c78fdb44c80b9ee2fba`. The root pnpm lockfile SHA-256
+Approved by the Deliverable Owner on 2026-12-04. Pin `335a717c9ac43b47595a4c78fdb44c80b9ee2fba`. The root pnpm lockfile SHA-256
 matches the saved audit. One audited project (`.`), two workspace members, seven library records
 and seven record/member pairs. No coverage gaps or replacement candidates. The root scripts name
 `pnpm test` and `pnpm build`. The child has a separate build and no local `test` script. Root suite
 coverage and the existence of a child scenario check do not establish coverage of its ordinary
 rendering behavior. [Published findings](../../../docs/samples/dependency-audit/vuln-nextjs/findings.json)
 
-## Draft empirical expectation at the audit's Next.js target
+## Approved expectation at the audit's Next.js target
 
 | Unit | Workspace | Change | Size and tier | Members | Mechanism | Readiness and evidence | Escalation expected |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -28,11 +28,10 @@ with the custom build hook. A required React 19 cascade needs evidence from the 
 
 N3 and N4 stay separate when using these targets. `next@15.5.29` still pins `postcss@8.4.31`.
 The audit requires at least `8.5.23`. `16.3.0` is the first stable release in the December 4 registry
-snapshot that declares `postcss@8.5.23`. Selecting that parent version can yield the two-unit
-merge described by AC5, but it changes the child from a minor to a major and picks a Next.js target
-above the audit's individual clearing target. Its Sharp range allows `0.35.3` and `0.35.4`, so
+snapshot that declares `postcss@8.5.23`. Selecting that parent version could merge more members. It would also turn the child
+change into a major and pick a Next.js version above the individual clearing target. Its Sharp range allows `0.35.3` and `0.35.4`, so
 clearing Sharp also requires verifying the selected resolution. Ask at C1 before choosing a
-higher target. AC5 needs an owner ruling on which plan to score.
+higher target. The owner approved scoring the two separate PostCSS units for AC5.
 [Next.js 16.3.0 manifest](https://registry.npmjs.org/next/16.3.0) · [Next.js 16 migration guide](https://nextjs.org/docs/app/guides/upgrading/version-16)
 
 ## Work-item expectations

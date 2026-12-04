@@ -1,6 +1,6 @@
 # Juice Shop planning answer key
 
-Owner review pending. Pin `bbcf269708853b5b0456566e66f812e9104117cc`. Both lockfile digests match the
+Approved by the Deliverable Owner on 2026-12-04. Pin `bbcf269708853b5b0456566e66f812e9104117cc`. Both lockfile digests match the
 published findings. There are 39 root and six frontend records, for 45 record/member pairs. Each
 project uses its own root workspace (`.`). Map the records by installed version as well as package
 name. Both projects have test and build scripts. [Published findings](../../../docs/samples/dependency-audit/juice-shop/findings.json) · [Pinned source](https://github.com/juice-shop/juice-shop/tree/bbcf269708853b5b0456566e66f812e9104117cc)

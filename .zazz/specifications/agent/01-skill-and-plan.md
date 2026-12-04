@@ -328,8 +328,10 @@ file, test helper names, the exact plan template layout that keeps D-5's section
   upgrade whose readiness the key grades `partial` or `none`, with the dependency recorded.
   Over-tiering is allowed when the row's reason cites evidence. Recorded in the evaluation file.
 - **AC5 — `vuln-nextjs` plan.** A trial in a copy at `335a717` produces two `next` units, one per app,
-  with `postcss`, `sharp` and `zod` merged into the units that clear them, and the 13.4.19 app's unit
-  at Tier 3. `minimatch` (development, through `eslint-config-next`) is its own unit. Recorded.
+  with `sharp` merged into the child app's unit and `zod` merged into the root app's unit. The
+  13.4.19 app's unit is Tier 3. Score the two `postcss` records as separate workspace units.
+  The selected `next@15.5.29` still pins a vulnerable PostCSS version. `minimatch` (development,
+  through `eslint-config-next`) is its own unit. Recorded.
 - **AC6 — Read-only.** After AC4 and AC5, `git status --porcelain` in each copy lists only
   `.zazzles/runs/`. Recorded.
 - **AC7 — Checkpoints.** Each trial transcript shows C1 and C2, grouped, each question with a
@@ -467,3 +469,17 @@ findings file (D-12, AC12); the breaking-change review moved here from 04 (D-4a)
 named and allowed by `TestSkillReferences` (INVARIANT 3, AC2); units count (record, workspace member)
 pairs; a replacement is three work items, with the new kind `refactor`; answer keys gain the fix
 mechanism and escalation fields; trials run in five planned sessions.
+
+### 2026-12-04 — Owner approved both trial keys and separate PostCSS units
+
+**Source.** Deliverable Owner review and approval of both answer keys and the five Phase 4 trials.
+
+**Changed sections.** §6 AC5 and the sample examples in the series README and contract §3.
+
+**Rationale.** The npm manifest for `next@15.5.29` pins PostCSS `8.4.31`. The published audit
+requires `8.5.23`. The selected release accepts React 18 for the root Pages Router.
+
+**Summary.** Score the two PostCSS records as separate workspace units. Keep the Sharp and Zod
+merges and the root application's provisional Tier 3 requirement.
+
+**Verification impact.** Score the Next.js trial against the approved five-unit answer key.

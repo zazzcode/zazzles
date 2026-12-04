@@ -84,8 +84,9 @@ holds `next` 15.0.4 and 13.4.19 in two apps, a minor change in one and a major i
 that brings fixed transitive versions), the cleared library joins the parent's unit and is not handled
 twice. When two units' changes would both clear it, it joins the one whose change is lower risk (lower
 tier, then the smaller version jump), and the other unit's row notes it. The unit's tier is the
-highest tier among its members. Example: in `vuln-nextjs`, raising `next` clears the `postcss`,
-`sharp` and `zod` advisories that arrive through it.
+highest tier among its members. Example: in `vuln-nextjs`, the `next@15.5.29` target can clear the `sharp` and `zod` advisories
+that arrive through it. Its exact PostCSS dependency remains affected, so each PostCSS record
+retains a separate workspace unit.
 
 The skill assigns a **provisional tier** at planning time. Execution may raise it, never lower it,
 and each raise is a contract change (§7, C4).

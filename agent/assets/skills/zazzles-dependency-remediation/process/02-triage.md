@@ -59,11 +59,18 @@ parent raise or scoped override. Keep an unresolved candidate in the units with 
 5. **Tier 3.** Application changes are needed for a removed or changed API, a peer major cascade,
    an ESM-only switch, changed configuration format or a raised runtime minimum that affects the
    project. Record the specific edits or compatibility questions implied by the evidence.
-6. Merge only when a single change clears the member. Verify all its paths in that workspace.
-   Prefer the lower provisional tier and then the smaller version jump if two changes clear it.
-   Note the overlap on the other row. Use the highest member tier for the merged unit. Recheck
-   the selected target against the combined advisories. Preserve worst severity, scope and each
-   member's usage evidence. A change in one workspace cannot stand in for another.
+6. Merge only when a single change can clear the member across all its paths in that workspace.
+   Treat the lockfile resolution that follows a parent change as part of that change. If the new
+   parent range excludes the installed child and permits a published clearing release, merge the
+   member when the plan selects that release as a required re-resolution result. Record the exact
+   resolution to verify when the range also admits other affected versions. An affected exact pin
+   or a resolution that requires a separate manifest override calls for its own unit.
+7. Prefer the lower provisional tier and then the smaller version jump if two changes clear the
+   member. Note the overlap on the other row. If two changes would both be required for one pair,
+   keep one accountable entry and name the prerequisite changes. Keep an unresolved pair separate
+   until that relationship is established. Give a merged unit its highest member tier and recheck
+   that the chosen targets cover the combined advisories. Preserve worst severity, scope and
+   usage evidence. Verify clearance in each affected workspace.
 
 ## Grade readiness
 

@@ -56,7 +56,7 @@ artifacts under `.zazz/ephemeral/remediation-skills-01-trials/`.
 
 ### Results and follow-up
 
-- **AC4 — FAIL against the approved exact key.** The original and focused recheck both cover 45
+- **AC4 — historical FAIL under exact matching.** The original and focused recheck both cover 45
   unique record/member pairs and preserve the three required replacement chains. The recheck resolves
   the invalid CycloneDX downgrade to `6.0.0`, isolates JWS and base64url as separately accountable
   records, and gives the File Type upgrade a prerequisite upload-persistence test. These partition
@@ -69,7 +69,8 @@ artifacts under `.zazz/ephemeral/remediation-skills-01-trials/`.
   | J31 groups ws and elliptic under an ethers major at Tier 3 | U16 keeps a smaller Tier 1 ws fix. R04 covers elliptic through a separate design item and its test and refactor. | The vulnerable WebSocket path has a scoped patch. Ethers 6 removes the signing-key path, while the Wagmi connector still needs compatibility evidence. This result differs from the approved partition and tier. |
 
   The focused check uses the same approved session and retains the original transcript and plan.
-  Both published answer keys and AC4's exact-match rule remain the scoring contract.
+  This result used the earlier exact-match rule. The owner-approved rule and current result are
+  recorded below.
 - **AC5 — PASS on recheck.** The first Next.js plan covered all seven pairs but made a sixth
   unit for Sharp. The triage instructions now distinguish ordinary child re-resolution under a
   widened parent range from an independently required override. In the original session's
@@ -114,3 +115,29 @@ checks the revised contract and shipped planning instructions.
   default. They can share a PR if the committer chooses `per-severity`. Tier 3 remains separate.
   If the committer chooses the Tier 1 first alternative, show which higher-severity work moves
   later. Explicit C2 approval still applies.
+
+### AC4 evidence-backed recheck
+
+**PASS under the owner-approved AC4 rule.** The same Juice Shop session
+`01a24311-0175-7941-b267-a2e631951382` resumed on its detached `bbcf269` copy. It applied the revised
+triage guidance in `juice-shop.ac4-final.jsonl` and wrote `juice-shop.ac4-final.plan.md` and
+`juice-shop.ac4-final.rationale.md`. The original plans were preserved. Expanded Git status and
+matching file digests confirm the trial wrote only in `.zazzles/runs/`.
+
+| Difference from the approved baseline key | Evidence and scored outcome |
+| --- | --- |
+| SQLite3 and Once | U08 uses Tier 3. The audited graph resolves SQLite3's node-gyp peer to `8.4.1`. SQLite3 `6.0.1` declares `12.x` and the manifest's current script permission is exact to `sqlite3@5.1.7`. The new tar range admits the `7.5.21` floor. U45 separately accounts for Once and remains blocked pending proof of clearance or compatible scoped resolution. W12 precedes W13, and W52 depends on both. |
+| Glob and Minimatch | U30 accounts for the Glob path to `minimatch@9.0.9` using the published Glob `14.0.2` range, which admits `11.0.1`. U31 accounts for the distinct lint paths to `minimatch@10.2.6`. Both upgrades retain test prerequisites. |
+| ethers, ws and elliptic | U16 scopes `ws@8.21.0` to the shared provider reached by both recorded paths. It can clear them independently of the major migration. R04 retains the Tier 3 replacement chain for elliptic and blocks the refactor until the app and Wagmi paths are covered. |
+
+The plan covers 39 root and six frontend record/member pairs once each. The three required
+replacement chains remain ordered. CycloneDX is `6.0.0`. Every Tier 2 or Tier 3 upgrade with a
+partial or missing test has a recorded test dependency, including W12 for SQLite3 and W58 for
+File Type. The local scoring output is `juice-shop.ac4-final.scoring.txt`. This evaluates the
+read-only plan. Package, native build, and compatibility verification remain future work items.
+
+
+An independent verifier returned **PASS for revised AC4**. The verifier reconstructed the record
+coverage, confirmed the tier and test dependencies, checked the three alternative groupings against
+the saved package and path evidence, and compared the pinned lockfiles and outside-run file digests.
+The earlier AC results are recorded above.

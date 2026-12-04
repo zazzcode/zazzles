@@ -58,7 +58,11 @@ parent raise or scoped override. Keep an unresolved candidate in the units with 
    application change is Tier 2.
 5. **Tier 3.** Application changes are needed for a removed or changed API, a peer major cascade,
    an ESM-only switch, changed configuration format or a raised runtime minimum that affects the
-   project. Record the specific edits or compatibility questions implied by the evidence.
+   project. This includes a native-build peer major when the peer is present in an audited install
+   path and the target version also requires review of an exact install permission or it is unclear
+   whether the target still uses that path. Record the peer versions, the applicable install policy,
+   and the missing evidence for prebuilt and source-build paths. Preserve existing install-script
+   protections and keep any required policy change subject to explicit approval.
 6. Merge only when a single change can clear the member across all its paths in that workspace.
    Treat the lockfile resolution that follows a parent change as part of that change. If the new
    parent range excludes the installed child and permits a published clearing release, merge the

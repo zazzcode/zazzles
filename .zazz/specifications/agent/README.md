@@ -168,3 +168,9 @@ keeps its conservative Tier 3 planning grade. The manifest accepts React 18.
 C2 recommends severity-first planning and shows which units can share a PR, which need standalone
 work and which tests or design decisions come first. Tier 1 first remains an option. See
 [contract §3.5](contract.md#35-default-order-and-pr-grouping).
+
+### 2026-12-04 — Evidence-backed Juice Shop scoring
+
+The owner approved alternate Juice Shop groupings when lockfile paths and release metadata support
+them, with the existing coverage, replacement, tier and test requirements. The answer key remains
+the baseline. See [01 AC4](01-skill-and-plan.md#6-acceptance-criteria).

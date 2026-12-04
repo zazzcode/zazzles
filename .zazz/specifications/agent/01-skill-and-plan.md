@@ -324,13 +324,19 @@ file, test helper names, the exact plan template layout that keeps D-5's section
   `templates/remediation-spec.md` has the D-8 sections; ecosystem files have the sections §3 assigns.
   Verified by `TestTemplateSections` and `TestEcosystemSections`.
 - **AC4 — Juice Shop plan.** A trial in a copy of Juice Shop at `bbcf269`, with the published findings
-  and the skill copied by hand into the copy's skill folder, produces `plan.md` that: lists all 45
-  library records across the root and `frontend` projects; matches the answer key's units and merges
-  exactly; puts `marsdb`, `hbs` and `notevil` in replacement items, each with its three work items;
-  resolves or raises the `@cyclonedx/cyclonedx-npm` target that is below the installed version; plans
-  no unit the key rates Tier 3 at Tier 1 or 2; and puts a test work item before each Tier 2 or Tier 3
-  upgrade whose readiness the key grades `partial` or `none`, with the dependency recorded.
-  Over-tiering is allowed when the row's reason cites evidence. Recorded in the evaluation file.
+  and the skill copied by hand into the copy's skill folder, produces `plan.md` with all 45 library
+  record/member pairs across the root and `frontend` projects, each accounted for exactly once.
+  Compare units with the answer key. Accept an alternate grouping only when the recorded lockfile
+  paths and published package evidence show which change owns each pair and how every affected path
+  would clear. Keep unverified clearance explicit and blocked, with the evidence needed to unblock it.
+  Keep `marsdb`, `hbs` and `notevil` as replacements with three ordered work items each. Resolve or
+  raise the `@cyclonedx/cyclonedx-npm` target that is below the installed version. Keep every Tier 3
+  change identified by the key at Tier 3, including the SQLite3 native-build migration. An independent
+  fix split from a Tier 3 group can use its own tier when it clears every relevant path without relying
+  on the Tier 3 change. Keep the remaining migration explicitly Tier 3, whether upgrade or replacement
+  refactor. Put a test work item before each Tier 2 or Tier 3 upgrade with `partial` or `none` readiness,
+  including where the key identifies those gaps, and record the dependency. Allow a higher tier when
+  its reason cites evidence. Record the result and justify each difference in the evaluation file.
 - **AC5 — `vuln-nextjs` plan.** A trial in a copy at `335a717` produces two `next` units, one per app,
   with `sharp` merged into the child app's unit and `zod` merged into the root app's unit. The
   13.4.19 app's unit is Tier 3. Score the two `postcss` records as separate workspace units.
@@ -505,3 +511,19 @@ and other valid order and grouping choices. The plan records its proposed PR bou
 
 **Verification impact.** Screen a worked C2 example against the shipped instructions. Existing
 trial transcripts record the earlier checkpoint behavior.
+
+### 2026-12-04 — Evidence-backed Juice Shop groupings
+
+**Source.** Deliverable Owner approved the AC4 fix and its focused verification.
+
+**Changed sections.** §6 AC4 and the Tier 3 triage guidance corresponding to D-4 and D-4a.
+
+**Rationale.** The published dependency graph can support a different partition than the key.
+The optional SQLite3 native toolchain crosses a peer major and needs an exact install-policy check.
+
+**Summary.** Compare alternate units against all audited paths, keep unverified clearance blocked,
+and preserve coverage, the replacement chains, Tier 3 migrations, and test dependencies. Carry the
+Tier 3 SQLite3 grade into the recheck.
+
+**Verification impact.** Recheck AC4 using the original pinned copy and session. Compare the new
+plan to the key and retain the earlier plans and results.

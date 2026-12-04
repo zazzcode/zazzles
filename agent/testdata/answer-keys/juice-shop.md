@@ -5,6 +5,11 @@ published findings. There are 39 root and six frontend records, for 45 record/me
 project uses its own root workspace (`.`). Map the records by installed version as well as package
 name. Both projects have test and build scripts. [Published findings](../../../docs/samples/dependency-audit/juice-shop/findings.json) · [Pinned source](https://github.com/juice-shop/juice-shop/tree/bbcf269708853b5b0456566e66f812e9104117cc)
 
+Use the unit table as the baseline for AC4. The approved criterion also accepts alternate units
+when their lockfile and release evidence accounts for each record and supports clearance across all
+its paths. Keep the required replacements, Tier 3 migrations and test prerequisites. A standalone
+lower-risk split must have a clearing path independent of any Tier 3 migration.
+
 The tiers are provisional. A scoped override below is a planning candidate and needs confirmation
 that the resolved graph clears every affected path. A grade of `none` on a tooling-only unit means
 no test was found that would fail specifically when the affected behavior breaks. Existing builds

@@ -1,0 +1,104 @@
+# Set up Zazzles Remediation Skills
+
+## 1. What you need
+
+Open this repository in @HARNESSES@. Have your project's usual build and test tools
+available. Use an existing Dependency Audit `findings.json`, or get the `audit` command to
+create one. If your team uses GitHub cloud agents, use the same coding tool locally and in
+the cloud so each session looks in the same skills folder.
+
+@REQUIRED_RULES@
+
+## 2. Commit the install
+
+From this repository's root, stage the install so teammates and cloud sessions can use the
+same skills. The ignore file keeps local reports, plans, and logs in `.zazzles/runs/` out of Git.
+
+```sh
+git add -- @ADD_PATHS@
+```
+
+Review the staged files before committing. Follow your repository's normal process for
+sharing the commit.
+
+## 3. Check that your coding agent sees the skills
+
+@SKILL_CHECKS@
+
+Look for @SKILL_COUNT@ installed skills:
+
+@SKILL_LIST@
+
+If a name is missing, see step 9.
+
+@RECOMMENDED_RULES@
+
+## 5. Your first run is a plan
+
+Copy your Dependency Audit findings file to `.zazzles/runs/findings.json`. That is where the
+Lead skill looks when you give it no other path. Open a coding-agent session from the
+repository root and paste this:
+
+```text
+Use zazzles-dependency-remediation to plan from .zazzles/runs/findings.json. Write the plan and stop at C2 before changing dependencies or application files.
+```
+
+The plan is saved as `.zazzles/runs/<run-id>/plan.md`. The agent tells you the run ID.
+
+## 6. What the agent will ask you
+
+| Checkpoint | What you see | A usual answer |
+| --- | --- | --- |
+| C1 | Findings, coverage, and what the agent proposes to fix | Choose all findings or a narrower scope |
+| C2 | The plan and how the work would be grouped | Review the order and approve the grouping |
+| C3 | A specification for the next work item and its review | Say yes when you are ready for implementation |
+| C4 | A test failure or other change that needs a decision | Choose how to adjust the scope or put the item aside |
+| C5 | The branch, draft pull request, and evidence before publishing | Say yes if you want the agent to push and open the draft |
+| C6 | Review comments and evidence after fixes | Say whether to publish the readied updates |
+
+The agent waits for your answer at C5 before pushing or opening a pull request.
+
+## 7. Carry out an approved plan
+
+In your planning session, paste:
+
+```text
+Continue from the approved Zazzles plan. Start with the first ready work item and stop at each checkpoint for my answer.
+```
+
+When your coding tool cannot start another agent itself, open a separate session in this
+checkout for each prompt saved in `.zazzles/runs/<run-id>/items/<item-id>/prompts/`.
+In a cloud session that cannot see this folder, paste the prompt from your local copy and
+save the answer to the result file named by the prompt.
+
+## 8. Settings
+
+Edit [config.json](config.json) at the repository root's `.zazzles/` folder to set team
+defaults. A value of `null` means the agent asks you. C3 through C6 require an answer.
+
+| Key | Default | Effect |
+| --- | --- | --- |
+| `schema` | `zazzles.agent.config/v1` | Identifies the settings format. Keep this value. |
+| `commands.build` | `null` | Supply the build command the agent should use. |
+| `commands.test` | `null` | Supply the test command the agent should use. |
+| `checkpoints.c1_scope` | `null` | Set the C1 scope to `all`, `production`, `critical`, `high`, or `moderate`. |
+| `checkpoints.c2_grouping` | `null` | Suggest `batch`, `per-library`, or `per-severity` at C2. You still approve the plan. |
+| `checkpoints.tier1_specs_together` | `false` | Show eligible Tier 1 batch specifications together for one explicit C3 answer. |
+| `tests.max_per_unit` | `5` | Set the maximum number of new tests to propose per unit. |
+| `spec_review.tier1_separate` | `false` | Use a separate reviewer for Tier 1 batch specifications. |
+
+## 9. If something goes wrong
+
+- **Skills are missing.** Check that the coding-agent session starts in this repository's
+  root. Open a new session after installing the skills and applying any required rule items.
+- **The agent ignores the skills.** Check the recommendations in [agent-rules.md](agent-rules.md).
+- **The agent wants to push early.** Answer no at C5.
+- **You need findings.** From the project root, run this with Dependency Audit installed.
+
+  ```sh
+  audit run --target . --out .zazzles/runs/audit
+  ```
+
+  Give the agent the resulting `.zazzles/runs/audit/findings.json` path or copy the file to
+  `.zazzles/runs/findings.json`.
+- **The build or test command is missing.** Set it in [config.json](config.json).

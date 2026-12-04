@@ -71,8 +71,8 @@ resolve_dir() (
 )
 rule_paths() {
     [ ! -L "$1" ] && [ -f "$1" ] || return 0
-    awk '{gsub(/[^a-zA-Z0-9_.\/-]+/," "); for (i=1;i<=NF;i++)
-        if ($i ~ /(^|[\/-])skills\/?$/ && $i !~ /^\//) print $i}' "$1" |
+    awk '{gsub(/[^a-zA-Z0-9_.\/-]+/," "); for (i=1;i<=NF;i++) {
+        sub(/[.]+$/,"",$i); if ($i ~ /(^|[\/-])skills\/?$/ && $i !~ /^\//) print $i }}' "$1" |
     while IFS= read -r name; do
         normalize "$name" || :
     done | sort -u
@@ -81,17 +81,19 @@ harness_dir() { awk -F'|' -v id="$1" '$1==id { print $4 }' "$script/harnesses.co
 choose_harnesses() {
     ids="$1"
     selected=
-    selected_dirs=
+    pointers=
     while [ -n "$ids" ]; do
         id="${ids%%,*}"
         folder="$(harness_dir "$id")"
         [ -n "$folder" ] || fail 2 "Unknown harness: $id"
         selected="$(lines "$selected" "$id")"
-        selected_dirs="$(lines "$selected_dirs" "$folder")"
+        pointers="$(lines "$pointers" "$folder")"
         [ "$ids" != "$id" ] || break
         ids="${ids#*,}"
         [ -n "$ids" ] || fail 2 'Expected a harness after comma.'
     done
+    primary="$(printf '%s\n' "$pointers" | sed -n '1p')"
+    if has .agents/skills "$pointers"; then primary=.agents/skills; fi
 }
 register_dir() {
     dir="$(relative "$1")" && dir="$(normalize "$dir")" && skill_path "$dir" || fail 2 "Invalid skill folder: $1"
@@ -114,7 +116,7 @@ inspect() {
     names="$(lines "$(rule_paths AGENTS.md)" "$(rule_paths CLAUDE.md)")"
     folders="$(find . \( -name .git -o -name .zazzles -o -name node_modules -o -name vendor \
         -o -name .venv -o -name venv -o -path './*/*/*/*' \) -prune \
-        -o -name skills \( -type d -o -type l \) -print | sort)"
+        -o -name skills \( -type d -o -type l \) -print | sed 's|^./||' | sort)"
     while IFS= read -r candidate; do
         [ -n "$candidate" ] || continue
         register_dir "$candidate"
@@ -138,7 +140,7 @@ PATHS
     candidates="$(lines "$found" "$named" "$defaults")"
     proposed=
     case "$found" in
-        '') proposed="$(lines "$named" "$defaults" | sed -n '1p')" ;;
+        '') proposed="${named:-$(printf '%s\n' "$defaults" | sed -n '1p')}" ;;
         *'
 '*) proposed="$(printf '%s\n' "$found" | while IFS= read -r folder; do
             if has "$folder" "$named"; then printf '%s\n' "$folder"; fi
@@ -155,23 +157,20 @@ safe_file() {
     safe_dirs "$(dirname "$1")" && [ ! -L "$1" ] && { [ ! -e "$1" ] || [ -f "$1" ]; } ||
         fail 1 "Unsafe file path: $1"
 }
+writable_parent() {
+    while [ ! -d "$1" ]; do set -- "$(dirname "$1")"; done
+    [ -w "$1" ] && [ -x "$1" ] || fail 1 "Unwritable directory: $1"
+}
 sha() {
-    if command -v sha256sum >/dev/null 2>&1; then
-        sha256sum
-    elif command -v shasum >/dev/null 2>&1; then
-        shasum -a 256
-    else
-        fail 1 'Install sha256sum or shasum to calculate file hashes.'
-    fi
+    if command -v sha256sum >/dev/null 2>&1; then sha256sum; return; fi
+    command -v shasum >/dev/null 2>&1 || fail 1 'Install sha256sum or shasum to calculate file hashes.'
+    shasum -a 256
 }
 file_state() {
     safe_file "$1"
-    if [ -f "$1" ]; then
-        result="$(sha < "$1")" || return 1
-        printf '%s\n' "${result%% *}"
-    else
-        printf 'missing\n'
-    fi
+    if [ ! -f "$1" ]; then printf 'missing\n'; return; fi
+    result="$(sha < "$1")" || return 1
+    printf '%s\n' "${result%% *}"
 }
 asset_files() (
     cd "$assets"
@@ -190,8 +189,8 @@ render() {
                 {print} END {if (!closed) exit 1}' "$assets/$3" || return 1
             sed -e "s|@PRIMARY@|$primary|g" -e "s|@SKILL@|${3#skills/}|g" "$script/pointer-SKILL.md.in" ;;
         readme)
-            sed -e "s|@PRIMARY@|$primary|g" -e "s|@POINTERS@|$pointer_label|g" \
-                -e "s|@LINKED@|$linked_label|g" -e "s|@VERSION@|$version|g" \
+            sed -e "s|@PRIMARY@|$primary|g" -e "s|@POINTERS@|$(printf '%s\n' "$pointer_dirs" | paste -sd, -)|g" \
+                -e "s|@LINKED@|$(printf '%s\n' "$linked" | paste -sd, -)|g" -e "s|@VERSION@|$version|g" \
                 -e "s|@COMMIT@|$commit|g" "$script/zazzles-README.md.in" ;;
     esac
 }
@@ -207,6 +206,7 @@ plan_file() {
     elif [ "$hash" != missing ] && ! has "$2" "$forced"; then
         fail 1 "Conflict at $2. To replace it, pass --force $2."
     fi
+    if [ "$action" = write ]; then writable_parent "$(dirname "$2")"; fi
     printf '%s %s\n' "$action" "$2"
     plan="$plan
 $2|$1|$next|$action|$3|$hash"
@@ -245,8 +245,6 @@ PATHS
     done <<ALIASES
 $aliases
 ALIASES
-    pointer_label="$(printf '%s\n' "$pointer_dirs" | paste -sd, -)"
-    linked_label="$(printf '%s\n' "$linked" | paste -sd, -)"
     version="$(cat "$script/../VERSION")"
     case "$version" in ''|*[!a-zA-Z0-9_.-]*) fail 1 'Invalid installer version.' ;; esac
     commit="$(git -C "$script" rev-parse --verify HEAD 2>/dev/null || printf unknown)"
@@ -318,19 +316,26 @@ if [ "$mode" = install ]; then
     inspect
     selected="$detected"
     pointers="$(lines "$found" "$defaults")"
+    primary=
     case "$choice" in
         --detected) primary="$proposed" ;;
-        --harness)
-            choose_harnesses "$flags"
-            pointers="$selected_dirs"
-            primary="$(printf '%s\n' "$selected_dirs" | sed -n '1p')"
-            if has .agents/skills "$selected_dirs"; then primary=.agents/skills; fi ;;
+        --harness) choose_harnesses "$flags" ;;
         --skills-dir) primary="$flags"; pointers= ;;
         *)
             [ -n "$tty" ] || usage
-            printf 'Primary skill folder [%s]: ' "${proposed:-.agents/skills}"
-            IFS= read -r answer || fail 2 'No folder confirmed.'
-            primary="${answer:-${proposed:-.agents/skills}}"
+            if [ -z "$candidates" ]; then
+                printf 'Available harnesses (agents recommended):\n'
+                awk -F'|' '{printf "[ ] %s (%s)\n", $1, $2}' "$script/harnesses.conf"
+                printf 'Enter comma-separated harness IDs, or press Enter to type a folder: '
+                IFS= read -r answer || fail 2 'No harness choice confirmed.'
+                if [ -n "$answer" ]; then choose_harnesses "$answer"; fi
+            fi
+            if [ -z "$primary" ]; then
+                printf 'Primary skill folder [%s]: ' "${proposed:-choose a folder}"
+                IFS= read -r answer || fail 2 'No folder confirmed.'
+                primary="${answer:-$proposed}"
+            fi
+            [ -n "$primary" ] || usage
             printf 'Pointer folders (comma separated, or none) [%s]: ' "$(printf '%s\n' "$pointers" | paste -sd, -)"
             IFS= read -r answer || fail 2 'No pointer choice confirmed.'
             if [ -n "$answer" ]; then pointers_flag="$(printf '%s\n' "$answer" | tr ',' '\n')"; fi ;;
@@ -364,8 +369,8 @@ if [ -z "$yes" ]; then
     case "$answer" in y|Y|yes|YES) ;; *) exit 2 ;; esac
 fi
 
-
 [ "$mode" = install ] || fail 2 'Expected install mode.'
+safe_dirs .zazzles || fail 1 'Unsafe staging directory.'
 mkdir -p .zazzles
 stage=.zazzles/.install-lock
 mkdir "$stage" || fail 1 'Another installation is active.'
@@ -373,9 +378,9 @@ trap 'rm -rf "$stage"' 0
 trap 'exit 1' HUP INT TERM
 [ "$(file_state .zazzles/manifest.json)" = "$manifest_before" ] || fail 1 'Manifest changed since planning.'
 while IFS='|' read -r path kind expected action source previous; do
-    [ "$action" = write ] || continue
-    safe_file "$path"
+    [ -n "$path" ] || continue
     [ "$(file_state "$path")" = "$previous" ] || fail 1 "Target changed: $path"
+    [ "$action" = write ] || continue
     mkdir -p "$stage/${path%/*}"
     render "$kind" "$path" "$source" > "$stage/$path"
     hash="$(sha < "$stage/$path")"
@@ -386,7 +391,7 @@ PLAN
 write_manifest > "$stage/manifest.json"
 while IFS='|' read -r path kind expected action source previous; do
     [ "$action" = write ] || continue
-    safe_file "$path"
+    [ "$(file_state "$path")" = "$previous" ] || fail 1 "Target changed: $path"
     mkdir -p "${path%/*}"
     mv -f "$stage/$path" "$path"
 done <<PLAN

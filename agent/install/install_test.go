@@ -177,10 +177,13 @@ func TestDetect(t *testing.T) {
 		{"cursor", map[string]string{".cursor/marker": ""}, []string{"Detected cursor", "Primary: .cursor/skills"}, 0},
 		{"two harnesses", map[string]string{".agents/marker": "", "CLAUDE.md": ""}, []string{"Detected agents", "Detected claude", "Primary: .agents/skills"}, 0},
 		{"existing claude", map[string]string{".claude/skills/existing/SKILL.md": "", "AGENTS.md": ""}, []string{"Skills in .claude/skills: 1", "Primary: .claude/skills"}, 0},
-		{"named custom", map[string]string{"tools/agent-skills/existing/SKILL.md": "", "AGENTS.md": "Skills live in `tools/agent-skills/`.\n"}, []string{"Named in repository rules: tools/agent-skills", "Primary: tools/agent-skills"}, 0},
+		{"named custom", map[string]string{"tools/agent-skills/existing/SKILL.md": "", "AGENTS.md": "Skills live in tools/agent-skills.\n"}, []string{"Named in repository rules: tools/agent-skills", "Primary: tools/agent-skills"}, 0},
 		{"named breaks tie", map[string]string{".agents/skills/existing/SKILL.md": "", ".claude/skills/existing/SKILL.md": "", "AGENTS.md": "Skills live in `.claude/skills/`.\n"}, []string{"Primary: .claude/skills"}, 0},
 		{"ambiguous", map[string]string{".agents/skills/existing/SKILL.md": "", ".claude/skills/existing/SKILL.md": ""}, []string{"Skills in .agents/skills: 1", "Skills in .claude/skills: 1", "--skills-dir"}, 2},
 		{"ignored", map[string]string{"node_modules/x/skills/existing/SKILL.md": ""}, []string{"Primary proposal: choose a folder"}, 2},
+		{"two empty named folders", map[string]string{
+			"foo/skills/marker": "", "bar/skills/marker": "", "AGENTS.md": "Candidates are foo/skills and bar/skills.\n",
+		}, []string{"Primary proposal: choose a folder", "Named in repository rules: foo/skills", "Named in repository rules: bar/skills"}, 2},
 		{"empty", nil, []string{"Primary proposal: choose a folder"}, 2},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -368,5 +371,45 @@ func TestRuleFilesUntouched(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestInteractiveChoice(t *testing.T) {
+	target, assets := t.TempDir(), fixtureAssets(t)
+	original := tree(t, target)
+	out := invoke(t, target, "\n\n", 2, "--from", assets)
+	contains(t, out, "agents recommended", "[ ] agents", "[ ] claude", "[ ] codex", "[ ] cursor")
+	if !reflect.DeepEqual(original, tree(t, target)) {
+		t.Fatal("empty input changed the target")
+	}
+	contains(t, invoke(t, target, "claude,agents\nnone\ny\n", 0, "--from", assets), "Primary: .agents/skills")
+	got := readManifest(t, target)
+	if got.Primary != ".agents/skills" || len(got.PointerDirs) != 0 || !slices.Equal(got.Harnesses, []string{"claude", "agents"}) {
+		t.Fatalf("unexpected interactive choice: %+v", got)
+	}
+}
+
+func TestUnwritablePointerRefusesPlacement(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("requires enforced POSIX directory permissions")
+	}
+	target := t.TempDir()
+	blocked := filepath.Join(target, ".claude", "skills")
+	if err := os.MkdirAll(filepath.Dir(blocked), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(blocked, 0555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.Chmod(blocked, 0755); err != nil {
+			t.Error(err)
+		}
+	})
+	before := tree(t, target)
+	contains(t, invoke(t, target, "", 1, "--from", fixtureAssets(t), "--harness", "agents,claude", "--yes"),
+		"Unwritable directory: .claude/skills")
+	if !reflect.DeepEqual(before, tree(t, target)) {
+		t.Fatal("failed placement changed the target")
 	}
 }

@@ -1,25 +1,29 @@
 # Remediation Skills
 
-[Zazzles modules](../README.md#modules) · [Remediation Skills user docs](../docs/agent/README.md) · [Remediation philosophy](../docs/philosophy.md)
+[Zazzles modules](../README.md#modules) · [User documentation](../docs/agent/README.md) ·
+[Remediation philosophy](../docs/philosophy.md)
 
-**Remediation Skills** (`agent/`) are skills, playbooks, guides and agent definitions
-installed into a repository. The user's own coding agent follows them to fix security findings,
-ending in draft pull requests a person reviews. They are not a separate agent and run no model
-of their own. This module was previously planned as Zazzles Agent, and before that as Fix.
+Remediation Skills are Markdown instructions your coding agent uses in a target repository.
+The dependency remediation MVP starts with a read-only plan for npm and pnpm findings from
+[Dependency Audit](../audit/README.md).
 
-The skills work with findings from any source: [Code Scan](../scan/README.md),
-[Dependency Audit](../audit/README.md) and [Endpoint Probe](../probe/README.md) reports, other
-scanners' SARIF files, or a SAST tool's API. With them installed,
-the coding agent:
+| Skill | Responsibility |
+| --- | --- |
+| [`zazzles-dependency-remediation`](assets/skills/zazzles-dependency-remediation/SKILL.md) | Intake, freshness and coverage, target resolution, triage, and plan approval. The entry point loads the matching process, guides, ecosystem reference and templates. |
+| [`zazzles-spec-builder`](assets/skills/zazzles-spec-builder/SKILL.md) | Maps an approved work item into a remediation specification outline using the template. |
 
-- fixes every finding: it upgrades every dependency with a known vulnerability, or replaces it with
-  built-in features or in-app code when that is simpler, and fixes every reported vulnerability and
-  poor practice, investigating Review items rather than guessing;
-- splits the work into pull requests that suit the user, for example one per CVE severity level;
-- writes tests on the current version before changing code, where the affected code has none;
-- asks the committer at fixed checkpoints and records the answers in the plan.
+The planner groups vulnerable library records by project, workspace member, package to change and
+target version. A parent upgrade can clear several records when its published dependencies support
+the merge. The usage inventory records calling code, framework features and tooling. It guides
+provisional tiering from a patch or minor with low compatibility risk through a major requiring
+application edits. Unfixable dependencies get replacement items. Test readiness determines which
+upgrade items need prerequisite test work.
 
-The remediation follows the [remediation philosophy](../docs/philosophy.md): connect each change
-to its finding, preserve intended behavior and existing protections, and verify.
+C1 confirms scope and unresolved inputs. C2 recommends severity-first ordering with prerequisites
+first and explains which upgrades can share a PR. The committer can choose a different order or
+eligible grouping and approve the plan. The plan and answers are saved under the target's
+`.zazzles/runs/`. Planning ends at C2.
 
-**Status:** in work. [Implementation plan](../.zazz/project/implementation-plan.md#next-up)
+[Design](../.zazz/architecture/remediation-skills.md) ·
+[Delivery series](../.zazz/specifications/agent/README.md) ·
+[Trial results](../.zazz/evaluation/remediation-skills-results.md)

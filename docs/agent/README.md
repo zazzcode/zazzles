@@ -1,38 +1,37 @@
 # Remediation Skills user documentation
 
-[Zazzles documentation](../README.md) · [Remediation Skills module](../../agent/README.md) · [Remediation philosophy](../philosophy.md) · [Project introduction](../../README.md)
+[Zazzles documentation](../README.md) · [Remediation Skills module](../../agent/README.md) ·
+[Remediation philosophy](../philosophy.md)
 
-**Status:** In work.
+**Status** · The npm and pnpm planning skills and the remediation specification template are in the
+first MVP increment. The installation script and work-item execution are later increments.
 
-Remediation Skills are skills, playbooks, guides and agent definitions you install in your
-repository. They are not a separate agent and run no model of their own. Your coding agent
-follows them to fix security findings through pull requests you review. The module was previously
-planned as Zazzles Agent, and before that as Fix.
+## What planning gives you
 
-## Scope
+Point your coding agent at a [Dependency Audit](../audit/README.md) `findings.json` and ask it to
+plan dependency remediation using the `zazzles-dependency-remediation` skill. It checks the audit
+against the current lockfiles, reports coverage gaps and records each vulnerable library and
+workspace member in the plan.
 
-- Work with findings from any source: Code Scan, Dependency Audit and Endpoint Probe reports,
-  other scanners' SARIF files, or a SAST tool's API.
-- Fix every finding. Upgrade every dependency with a known vulnerability, or replace it with
-  built-in features or in-app code when that is simpler, and fix every reported vulnerability and
-  poor practice. Investigate Review items, where the evidence is incomplete, rather than guess.
-- Split the work into pull requests that suit you. For example, open one pull request each for
-  critical, high, medium and low CVEs so the most urgent changes merge first.
-- Write tests on the current version first, where the code a change touches has none, so the
-  change can be shown to keep behavior.
-- Ask you before the decisions that are yours: how to split the pull requests, which tests to add,
-  and before anything is pushed.
-- Install under `.zazzles/` in your repository, with entry files for the coding agent tools found
-  there.
+- **Units** group records cleared by one package change in one project and workspace. The usage
+  inventory names imports, called APIs, framework behavior and build-only use. It guides the tier
+  and test-readiness grade while preserving every recorded library.
+- **Tiers** describe the expected size and compatibility risk. Tier 1 is a low-risk patch or minor.
+  Tier 2 covers major changes without expected application edits. Tier 3 calls for edits or has
+  unresolved compatibility evidence. A dependency without a maintained fixing version gets a
+  replacement plan.
+- **Work items** show upgrade batches, prerequisites for safety tests and the replacement sequence.
+  The companion spec-builder skill provides the remediation specification template.
 
-Reachability analysis is often used to argue that a vulnerable dependency can wait because the
-vulnerable code is never called. Security teams rarely accept that argument, and when a coding
-agent does the work there is no reason to make it, so the skills upgrade every vulnerable
-dependency instead.
+At **C1**, choose scope and settle any stale findings, unresolved targets and deferrals. At **C2**,
+the skill recommends addressing critical, high, moderate and low findings in that order. A test or
+replacement design goes first when it unblocks a higher-priority fix. You can choose ready Tier 1
+upgrades first for quick wins.
 
-## Related documentation
+C2 shows what would share a PR and what would stand alone. Tier 1 can batch up to ten eligible units
+per project and ecosystem. Tier 2 stands alone by default, with eligible severity grouping on
+request. Tier 3 upgrades and replacement refactors each get their own planned PR.
 
-- [Remediation Skills module landing page](../../agent/README.md)
-- [Dependency Audit user documentation](../audit/README.md)
-- [Code Scan user documentation](../scan/README.md)
-- [Implementation plan](../../.zazz/project/implementation-plan.md#product-goals-and-capability-boundaries)
+The skill asks for explicit plan approval, including when grouping is preset. If nobody can answer,
+it records the pending questions and recommended answers in `.zazzles/runs/<run-id>/plan.md` and
+stops.

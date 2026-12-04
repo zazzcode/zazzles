@@ -1,0 +1,56 @@
+# Intake
+
+Read the target's `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md` and `.zazzles/agent-rules.md` as present.
+Follow applicable repository rules and record any that answer a plan question or constrain a
+proposed work item. Use `guides/untrusted-input.md` for the findings and package evidence.
+
+## Find the inputs
+
+1. Use the findings path in the committer's prompt. If no path was supplied, look for
+   `.zazzles/runs/findings.json`. If the selected file is missing, ask for a corrected path. If
+   there is no default file, ask for a Dependency Audit findings file. To make one from the target
+   root, run `audit run --target . --out .zazzles/runs/intake-audit --no-input` when the `audit`
+   command is installed. Choose a fresh output directory if that one already exists.
+2. Parse the document as JSON and require `schema` to be `zazzles.audit/v1`. Stop intake on an
+   unreadable file, invalid JSON or an unknown schema. Report the reason and the expected format.
+3. Read `.zazzles/config.json` as JSON if present. Use `guides/checkpoints.md` for known settings,
+   valid values and presets. Surface invalid values as open questions. Treat `null` or an absent
+   key as unset. Capture build and test commands in order from settings, target rules, manifest
+   scripts and the C2 reply. Capture commands as plan evidence during planning.
+
+## Start the run
+
+Create the next available `.zazzles/runs/<YYYY-MM-DD>-<n>/` using the local date and a positive
+integer. Use the directory's name as the run ID. Create `.zazzles/runs/.gitignore` if absent, with
+`*` and `!.gitignore` on separate lines. Copy the original input to
+`.zazzles/runs/<run-id>/findings.json`. Record the supplied path, schema, generation time, audit
+scope and findings revision alongside the current target revision in `.zazzles/runs/<run-id>/plan.md`
+using `templates/plan.md`.
+
+## Check freshness and coverage
+
+- For each project, read `dir`, `ecosystem`, `status` and `reason`, `workspaces`, `tool`, and
+  `lockfile.path` and `lockfile.sha256`. `dir` and the lockfile path are relative to the target root.
+  Accept paths only within the target after resolving symlinks. Use the reported workspace member
+  relative to its project when you inspect a manifest.
+- For each audited project, hash the exact current lockfile bytes with SHA-256. Record the
+  reported hash, current hash and status. Different hashes mean stale. A missing, unsafe or
+  unreadable path or missing hash leaves freshness unverified. Surface it at C1 with the same
+  choice as stale inputs. Record the reason for each affected project.
+- At C1, offer two choices for each stale or unverified project. Recommend re-running the same
+  audit when the `audit` command is installed. The other choice is to plan from the supplied
+  findings with a freshness warning on every affected unit and replacement. Record the answer
+  and the choice's effect. With no committer answer, keep the freshness question open.
+- Count only audited projects as audited coverage. Record every other status and reason, all
+  top-level and project limits, discovery incompleteness, and the input audit's scope. An empty
+  library list with a non-audited status represents a coverage gap. Preserve any partial findings
+  as evidence and disclose their coverage limits.
+- Build provisional triage for C1. For stale input, offer a same-scope re-audit as the recommended
+  answer when available, or planning from the stale file with a warning on every corresponding
+  unit or replacement. A preset scope does not answer the freshness question. If the committer
+  chooses a re-audit, use the original scope and project selection, `--no-input` and a fresh
+  output such as `.zazzles/runs/<run-id>/audit-refresh/`. Use the resulting findings as the new
+  input, preserve the original digest and evidence, repeat freshness and triage, then ask C1 again
+  for any unsettled questions. Report a failed or partial re-audit at C1.
+
+Use `process/02-triage.md` once the intake facts are recorded.

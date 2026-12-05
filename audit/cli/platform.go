@@ -93,6 +93,7 @@ func refreshPlatform(f *model.Findings, now time.Time) {
 		return
 	}
 	p.AsOf, p.TableSHA256 = now.UTC().Format(time.DateOnly), platform.CompatibilityDataSHA256()
+	platform.RefreshImageLifecycle(p.ImageOS, now)
 	for i := range p.Drivers {
 		driver := &p.Drivers[i]
 		driver.ReleaseAgeDays, driver.OldLockedRelease = nil, false
@@ -137,6 +138,16 @@ func (b *bundle) recordPlatform(f *model.Findings) error {
 	data, err := json.Marshal(f.Platform)
 	if err != nil {
 		return err
+	}
+	if len(data) > platformEvidenceLimit && f.Platform.ImageOS != nil {
+		f.Platform.ImageOS = nil
+		f.Platform.Limits = append(f.Platform.Limits, "image_os_evidence_limit")
+		slices.Sort(f.Platform.Limits)
+		f.Platform.Limits = slices.Compact(f.Platform.Limits)
+		data, err = json.Marshal(f.Platform)
+		if err != nil {
+			return err
+		}
 	}
 	if len(data) > platformEvidenceLimit {
 		f.Platform = &model.Platform{

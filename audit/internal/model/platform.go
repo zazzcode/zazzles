@@ -5,6 +5,7 @@ type Platform struct {
 	AsOf          string                  `json:"as_of"`
 	TableSHA256   string                  `json:"table_sha256"`
 	Images        []PlatformImage         `json:"images"`
+	ImageOS       *ImageOSReport          `json:"image_os,omitempty"`
 	Drivers       []PlatformDriver        `json:"drivers"`
 	Services      []PlatformService       `json:"services"`
 	Compatibility []PlatformCompatibility `json:"compatibility"`

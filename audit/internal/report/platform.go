@@ -85,7 +85,7 @@ func validPlatform(p *model.Platform) bool {
 			return false
 		}
 	}
-	return true
+	return validImageOS(p.ImageOS, p.Images)
 }
 
 func summarizePlatform(b *strings.Builder, p *model.Platform) {
@@ -126,4 +126,5 @@ func summarizePlatform(b *strings.Builder, p *model.Platform) {
 		fmt.Fprintf(b, "\n- %s", markdown(limit))
 	}
 	b.WriteString("\n")
+	summarizeImageOS(b, p.ImageOS, p.Images)
 }

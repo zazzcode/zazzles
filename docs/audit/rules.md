@@ -346,6 +346,16 @@ Keep `packageManager` aligned with the lockfile. Provision the requested pnpm us
 
 The pin can affect how the lockfile is read and which report fields the tool emits.
 
+## Container OS coverage
+
+Image declarations carry source locations, repository references and any declared platform. A
+concrete manifest and platform become eligible for observed OS findings when a caller supplies a
+matching, hash-checked Trivy v2 report. An index digest needs the original index and a matching
+child manifest descriptor. Audit imports OS package revisions from supported Debian and Alpine
+results. The image assessment uses its own lifecycle and coverage states. A missing, invalid or
+incomplete report provides a coverage reason. Application advisory totals and exit codes continue
+to use application dependency evidence. [Container OS evidence](image-os-evidence.md)
+
 ## What audit never does
 
 ### What audit does

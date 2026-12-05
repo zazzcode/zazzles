@@ -1,0 +1,49 @@
+{
+  "SchemaVersion": 2,
+  "Trivy": {
+    "Version": "0.77.0"
+  },
+  "CreatedAt": "2026-12-05T15:09:27.422594-05:00",
+  "ArtifactName": "debian@FIXTURE_REPO_DIGEST",
+  "ArtifactType": "container_image",
+  "Metadata": {
+    "OS": {
+      "Family": "debian",
+      "Name": "12.7"
+    },
+    "ImageID": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "RepoDigests": [
+      "debian@FIXTURE_REPO_DIGEST"
+    ],
+    "Reference": "debian@FIXTURE_REPO_DIGEST",
+    "ImageConfig": {
+      "architecture": "amd64",
+      "os": "linux"
+    }
+  },
+  "Results": [
+    {
+      "Target": "debian@FIXTURE_REPO_DIGEST (debian 12.7)",
+      "Class": "os-pkgs",
+      "Type": "debian",
+      "Packages": [
+        {
+          "ID": "bsdutils@1:2.38.1-5+deb12u1",
+          "Name": "bsdutils",
+          "Version": "2.38.1",
+          "Release": "5+deb12u1",
+          "Epoch": 1,
+          "Arch": "amd64"
+        },
+        {
+          "ID": "libgnutls30@3.7.9-2+deb12u3",
+          "Name": "libgnutls30",
+          "Version": "3.7.9",
+          "Release": "2+deb12u3",
+          "Arch": "amd64"
+        }
+      ],
+      "Vulnerabilities": []
+    }
+  ]
+}

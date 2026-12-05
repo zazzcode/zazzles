@@ -113,6 +113,17 @@ environment. A Composer platform override is a declared input to dependency reso
 The audit retains that declaration separately from native extension evidence.
 [Database and image declaration fields](findings-schema.md#database-and-image-declarations)
 
+## Container OS packages
+
+Supply a Trivy v2 image report for a discovered image with `audit run --image-report`. Audit
+checks the report hash, concrete manifest digest and OCI platform. For a multi-platform image,
+the original index bytes establish which child descriptor was scanned. A tag without a binding
+has unknown observed OS coverage. [Binding format](image-os-evidence.md)
+
+For Debian and Alpine, Audit reports lifecycle and coverage separately from OS package findings.
+It preserves Trivy's installed and fixed distribution revisions and retains validated findings
+from an incomplete scan. The saved run contains normalized image evidence for offline replay.
+
 ## Commands
 
 - `audit tools` checks the default local package managers.

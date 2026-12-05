@@ -142,7 +142,9 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 			return operational(stderr, err)
 		}
 	}
-	assessPlatform(&f, target, nil, env.Now())
+	now := env.Now()
+	assessPlatform(&f, target, nil, now)
+	collectImageReports(&f, nil, now)
 	if err := b.publish(out, f, options.replace, cache); err != nil {
 		return operational(stderr, err)
 	}

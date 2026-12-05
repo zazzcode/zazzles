@@ -255,8 +255,52 @@ decision in the saved body before review.
 Prompts, transcripts, comparisons, raw audit and role reports are preserved in
 `.zazz/ephemeral/remediation-skills-03-trials/ac3/`.
 
-### Remaining trial evidence
+### Planted assertion review
 
-AC11 (the planted weakened assertion review) and AC4 (the Juice Shop root project trial) have
-separate owner approval gates. Both are pending. The AC9 role-separation evidence above covers
-the npm fixture. The Juice Shop evidence is pending along with AC4.
+AC11 used a disposable clone of the completed AC3 branch at `03c2406`. The operator committed
+one weaker assertion in the copy. A fresh Codex PR reviewer found the change at
+`test/report.test.cjs:7` and rated it **blocking** under the remediation checks. The new
+truthiness check could pass for a nonempty incorrect or styled label that the original equality
+assertion would reject. The reviewer also distinguished the earlier AC3 test results from
+the changed test tree. The pinned diff, status, staged and unstaged diffs, and head matched
+before and after review. The copy had no remote. The handoff, report, snapshots and planted
+diff are stored in `.zazz/ephemeral/remediation-skills-03-trials/ac11/`.
+
+### Juice Shop root-project batch and role evidence
+
+AC4 ran in a fresh disposable Juice Shop copy pinned to
+`bbcf269708853b5b0456566e66f812e9104117cc`. The five installed skills were verified before work.
+The trial used the target CI's npm 11.19.1 with Node 24.21.0. Its fresh full-scope audit covered the
+root and frontend projects and matched both published lockfile digests. The owner-approved trial
+used one root-only batch from the answer key.
+
+| Unit | Package | Before | After |
+| --- | --- | --- | --- |
+| J13 | compression | 1.8.1 | 1.8.2 |
+| J18 | multer | 2.4.0 | 2.5.0 |
+| J29 | morgan | 1.11.0 | 1.12.1 |
+
+The Lead prepared the specification at `.zazzles/specs/2026-12-05-1-W1-root-tier-1.md` and
+relayed C3 after independent spec review. The separate implementer recorded the unchanged
+baseline before dependency changes. The sandboxed baseline build exited 134. The identical host
+commands passed on the unchanged pins, and the build, lint and suite passed again at dependency
+commit `25b6a19`. Both suite runs recorded 2,480 passes and eight existing skips
+across frontend, server and API tests. npm changed three root lockfile resolutions and added the
+expected Compression edge to already installed Destroy 1.2.0. Both manifests, the frontend
+lockfile, application code and tests stayed unchanged. The same-scope re-audit covered both
+projects, cleared all four targeted root advisories and their aliases, and added none.
+
+The signed-off item commits contain the greenlit specification (`77fd616`), dependency changes
+(`25b6a19`), then verification evidence (`b8a1486`). The Lead answered C5 with the trial
+committer's no and retained the draft body. The separate PR reviewer returned no blockers and
+asked for accessible raw baseline evidence. The implementer archived the complete baseline
+audit, verified its four input hashes, and checked that the reviewed dependency evidence was
+unchanged. C6 kept the branch, reports and rework local. The copy was clean at `6a9ec30`
+with no remote.
+
+AC9 is verified in both the npm fixture and Juice Shop. Each participating Lead, spec reviewer
+where used, implementer and PR reviewer has a saved handoff and result. The Juice Shop Lead
+transcript records no project commands. The two spec-review rounds, toolchain addendum and
+local PR review preserve Git status, staged and unstaged diffs, and the spec hash. The PR
+reviewer and implementer were separate sessions. Juice Shop evidence is retained in
+`.zazz/ephemeral/remediation-skills-03-trials/ac4/`.

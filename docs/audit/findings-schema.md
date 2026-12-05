@@ -24,6 +24,7 @@ status and discovery coverage before interpreting counts.
 | `run` | Effective options, producer and tool provenance, and subsequent enrichment steps |
 | `totals` | Repository counts with each unit identified |
 | `remediation` | Installed copy assessment states and the optional companion reference |
+| `platform` | Database driver, server and container image evidence when present |
 
 The `run` and `totals` fields are optional for older bundles. Older audit binaries that
 strictly validate fields may reject newer bundles.
@@ -97,6 +98,31 @@ minimum. Each group identifies covered and uncovered copy locations.
 When the raw manifest records `candidate_inputs`, it binds the normalized registry and
 artifact evidence used by this evaluation to its digest. Raw replay reads that evidence
 without reaching the registry. The candidate metadata cache is separate from package freshness.
+
+### Database and image declarations
+
+`platform` records the assessment date (`as_of`) and compatibility table digest
+(`table_sha256`). Its `images` list keeps each declaration's `id`, `file`, `line`, `source`,
+`environment`, `role`, image `reference`, repository, tag, digest, platform and evidence state.
+A floating or unresolved declaration supplies a coverage reason.
+
+`services` links a database `product`, declared version and lifecycle evidence to its `image_id`.
+The `checked` date records when the vendor table was verified. The `drivers` list holds locked
+package evidence with project, ecosystem, scope, role, version constraints and a
+repository-relative input. When publication evidence exists, `release_age_days` and
+`old_locked_release` show release age independently of vendor support. Composer overrides are declared solver inputs
+(`runtime_override` and `extension_override`). `php_runtimes` holds validated caller-supplied
+`php` and `ext_mongodb` versions bound to a project, environment and digest.
+
+`compatibility` compares a known `driver_version` against the declared database server.
+`candidate` identifies a proposed version. `association` distinguishes a linked configuration
+from a possible association.
+`runtime_status` and `extension_status` are assessed separately from the server `status`,
+with separate `runtime_source` and `extension_source` evidence where available.
+`runtime_basis` distinguishes a repository declaration from a supplied environment version.
+`connections` preserves sanitized association evidence. `platform_evidence` in the raw
+manifest binds the sanitized platform assessment for replay. Platform results have their
+own count units.
 
 ### Projects
 

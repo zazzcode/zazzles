@@ -480,5 +480,16 @@
         ]
       }
     ]
+  },
+  "platform": {
+    "as_of": "2026-11-29",
+    "table_sha256": "065f194574da55fadd48dfa978136396ff4a17b2bf7907c54f513ae230015b2e",
+    "images": [],
+    "drivers": [],
+    "services": [],
+    "compatibility": [],
+    "limits": [
+      "driver_inventory_incomplete: services/ml (python)"
+    ]
   }
 }

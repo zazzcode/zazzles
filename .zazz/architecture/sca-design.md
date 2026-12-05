@@ -132,6 +132,10 @@ steps. Replay reproduces the evidence snapshot and preserves that provenance.
 
 ## Network
 
+Database and container declaration assessment uses bounded static source reads and copies
+only normalized evidence into the run bundle. Driver and server compatibility uses
+versioned tables. It does not connect to a database or start a container.
+
 The tools contact their own advisory services with package names and versions, as each tool does
 when run by hand. Audit enrichment sends advisory and CVE identifiers to the four advisory
 hosts specified in [Audit 02](../specifications/audit/02-enrichment.md#2-invariants). The opt-in

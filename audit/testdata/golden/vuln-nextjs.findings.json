@@ -1890,5 +1890,63 @@
         "copies": "computed"
       }
     ]
+  },
+  "platform": {
+    "as_of": "2026-11-29",
+    "table_sha256": "065f194574da55fadd48dfa978136396ff4a17b2bf7907c54f513ae230015b2e",
+    "images": [],
+    "drivers": [
+      {
+        "project": ".",
+        "ecosystem": "pnpm",
+        "product": "mongodb",
+        "package": "mongodb",
+        "version": "7.5.0",
+        "scope": "prod",
+        "input": "pnpm-lock.yaml",
+        "role": "driver",
+        "runtime": "node"
+      },
+      {
+        "project": ".",
+        "ecosystem": "pnpm",
+        "product": "mongodb",
+        "package": "mongodb",
+        "version": "7.9.1",
+        "scope": "prod",
+        "input": "pnpm-lock.yaml",
+        "role": "driver",
+        "runtime": "node"
+      }
+    ],
+    "services": [],
+    "compatibility": [
+      {
+        "project": ".",
+        "package": "mongodb",
+        "driver_version": "7.5.0",
+        "candidate": false,
+        "image_id": "",
+        "environment": "",
+        "association": "unresolved",
+        "status": "unknown",
+        "runtime_status": "unknown",
+        "reason": "server_declaration_unavailable",
+        "checked": "2026-12-05"
+      },
+      {
+        "project": ".",
+        "package": "mongodb",
+        "driver_version": "7.9.1",
+        "candidate": false,
+        "image_id": "",
+        "environment": "",
+        "association": "unresolved",
+        "status": "unknown",
+        "runtime_status": "unknown",
+        "reason": "server_declaration_unavailable",
+        "checked": "2026-12-05"
+      }
+    ]
   }
 }

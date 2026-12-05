@@ -49,6 +49,9 @@ under `audit/testdata/platform/`. Document supported declarations and statuses u
 compatibility adapters in the matrix below. Base OS and OS package advisories are covered by 07B.
 Server probing, shell execution and image pulls are outside this slice.
 
+Use the pinned Go TOML decoder only for bounded static Python lockfile inventory. This keeps
+Python parsing aligned with actual TOML field and string semantics across the supported formats.
+
 ## 4. Decisions
 
 - **Discovery.** Read Compose image declarations, Dockerfile `FROM` stages, GitHub Actions job
@@ -157,9 +160,10 @@ pass. The PR includes the static declaration example and the documented driver/s
 
 ## 10. Open questions
 
-Confirm which vendor support policy applies to the image editions in scope. Decide whether
-drivers with documented availability but no lifecycle statement should
-show age in the maintenance headline or only in detail.
+Use the official MongoDB Server lifecycle table for the recognized release lines and its
+documented compatibility matrices. Unknown editions and unverified pairs retain unknown status.
+Show old locked releases in the report when publication evidence is at least 365 days old.
+Use source-backed lifecycle and publisher statuses independently of this age signal.
 
 ## 11. Run log protocol
 
@@ -175,3 +179,6 @@ Use the `07A` section of the shared [run log](08a-run-record-and-totals.md#11-ru
 
 - 2026-12-05. Independent spec review clarified clean-driver inventory, PHP extension evidence,
   and CLI acceptance across the agreed language and framework coverage.
+- 2026-12-05. Independent implementation review confirmed safe Composer references, bounded
+  lockfile identity checks, heredoc filtering and sanitized Python marker evidence. Runtime
+  findings label declared repository defaults separately from caller-supplied versions.

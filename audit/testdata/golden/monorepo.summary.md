@@ -11,6 +11,12 @@ Layout: monorepo · Scope: all · 2026-11-29T12&#58;00&#58;00Z
 | services&#47;ml | services&#47;ml | Python | pip-audit | failed | — | — |
 | tools&#47;gen | tools&#47;gen | Go |  | unsupported | — | — |
 
+## Database and image declarations
+
+0 image declarations · 0 database service declarations · 0 locked driver records.
+
+- driver&#95;inventory&#95;incomplete&#58; services&#47;ml &#40;python&#41;
+
 ## Findings
 
 4 distinct advisory IDs · 1 critical · 1 high · 2 moderate · 0 low · 0 info · 0 unknown.

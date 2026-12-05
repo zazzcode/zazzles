@@ -98,6 +98,21 @@ the run's effective options and tool provenance. `report.html` is a standalone r
 `summary.md` is a compact overview for CI. The `raw/` directory holds tool stdout, captured
 input bytes, and the replay manifest. [Run folder rules](rules.md#run-folders)
 
+## Database and container declarations
+
+The audit reads Dockerfile stages, Compose services, and supported CI and package-script image
+declarations as text. It records each reference with its environment and source location.
+MongoDB driver reporting reads locked packages across Node.js, Python and PHP, including
+Symfony's Doctrine MongoDB integrations. The server version comes from a database declaration.
+The locked driver version and any version the audit proposes are evaluated separately against
+vendor compatibility evidence.
+
+Use `--php-runtime-evidence` with a JSON file containing the project directory relative to the
+audit target, an environment, and an exact `php` or `ext_mongodb` version observed for that
+environment. A Composer platform override is a declared input to dependency resolution.
+The audit retains that declaration separately from native extension evidence.
+[Database and image declaration fields](findings-schema.md#database-and-image-declarations)
+
 ## Commands
 
 - `audit tools` checks the default local package managers.

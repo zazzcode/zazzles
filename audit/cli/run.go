@@ -25,6 +25,8 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	packageFreshness.bind(fs)
 	noInput := fs.Bool("no-input", false, "never prompt to generate a lockfile")
 	timeout := fs.Duration("timeout", defaultTimeout, "timeout per package-manager command")
+	var phpSources []string
+	bindPHPRuntimes(fs, &phpSources)
 	if fs.Parse(args) != nil {
 		return exitUsage
 	}
@@ -49,6 +51,10 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		return usage(stderr, err.Error())
 	}
 	d := run.Detect(target, out)
+	phpRuntimes, err := readPHPRuntimes(phpSources, d.Projects)
+	if err != nil {
+		return usage(stderr, err.Error())
+	}
 	b := newBundle(target, options, d, env.Now(), "run")
 	_, ci := os.LookupEnv("CI")
 	canPrompt := !ci && !*noInput && env.IsTerminal != nil && env.IsTerminal()
@@ -71,6 +77,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 			return operational(stderr, err)
 		}
 	}
+	assessPlatform(&f, target, phpRuntimes, env.Now())
 	if err := b.publish(out, f, options.replace, cache); err != nil {
 		return operational(stderr, err)
 	}

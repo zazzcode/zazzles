@@ -91,7 +91,7 @@ func validFindings(f model.Findings) bool {
 			return false
 		}
 	}
-	return f.Run.MatchesProjectTools(f.Projects) && validRemediation(f) &&
+	return f.Run.MatchesProjectTools(f.Projects) && validRemediation(f) && validPlatform(f.Platform) &&
 		(f.Totals == nil || reflect.DeepEqual(*f.Totals, model.ComputeTotals(f)))
 }
 

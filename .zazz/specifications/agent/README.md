@@ -38,6 +38,9 @@ specification below.
 
 ## Delivery
 
+The [prioritized NodeGoat pilot follow-up](../../project/nodegoat-remediation-pilot.md) assigns
+service lifecycle, upgrade qualification, verification and PR topology work to the owning layers.
+
 The series runs in the `remediation-agent-sca-mvp` worktree as one branch stack, with one draft PR per
 specification. The worktree's branch, `remediation-agent-sca-mvp`, is the bottom branch: it carries
 these specification documents as its first commit, then 01, and targets `stage`. Each higher branch

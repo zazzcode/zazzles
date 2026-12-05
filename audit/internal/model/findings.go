@@ -12,19 +12,25 @@ const Schema = "zazzles.audit/v1"
 
 // Findings describes a completed audit bundle, including gaps in coverage.
 type Findings struct {
-	Schema              string    `json:"schema"`
-	GeneratedAt         string    `json:"generated_at"`
-	AuditVersion        string    `json:"audit_version"`
-	Target              string    `json:"target"`
-	TargetRevision      string    `json:"target_revision,omitempty"`
-	Scope               string    `json:"scope"`
-	FailOn              string    `json:"fail_on,omitempty"`
-	DiscoveryIncomplete bool      `json:"discovery_incomplete,omitempty"`
-	Layout              string    `json:"layout"`
-	Ecosystems          []string  `json:"ecosystems"`
-	Projects            []Project `json:"projects"`
-	Limits              []string  `json:"limits"`
-	AdvisoryDetails     string    `json:"advisory_details,omitempty"`
+	Schema              string       `json:"schema"`
+	GeneratedAt         string       `json:"generated_at"`
+	AuditVersion        string       `json:"audit_version"`
+	Target              string       `json:"target"`
+	TargetRevision      string       `json:"target_revision,omitempty"`
+	Scope               string       `json:"scope"`
+	FailOn              string       `json:"fail_on,omitempty"`
+	DiscoveryIncomplete bool         `json:"discovery_incomplete,omitempty"`
+	Layout              string       `json:"layout"`
+	Ecosystems          []string     `json:"ecosystems"`
+	Projects            []Project    `json:"projects"`
+	Limits              []string     `json:"limits"`
+	AdvisoryDetails     string       `json:"advisory_details,omitempty"`
+	Run                 *RunRecord   `json:"run,omitempty"`
+	Totals              *Totals      `json:"totals,omitempty"`
+	Remediation         *Remediation `json:"remediation,omitempty"`
+
+	CopyDetailsUnavailable bool               `json:"-"`
+	CandidateReport        *CandidateOverview `json:"-"`
 }
 
 // Project describes coverage and findings for one ecosystem at a directory.
@@ -103,17 +109,18 @@ func (c Counts) Advisories() int {
 
 // Library represents one installed package version.
 type Library struct {
-	Name       string     `json:"name"`
-	Version    string     `json:"version"`
-	Scope      string     `json:"scope"`
-	Direct     bool       `json:"direct"`
-	Paths      []Path     `json:"paths"`
-	PathCount  int        `json:"path_count"`
-	Advisories []Advisory `json:"advisories"`
-	Fix        Fix        `json:"fix"`
-	Rank       int        `json:"rank,omitempty"`
-	Abandoned  *Abandoned `json:"abandoned,omitempty"`
-	ToolFix    *Fix       `json:"tool_fix,omitempty"`
+	Name           string     `json:"name"`
+	Version        string     `json:"version"`
+	Scope          string     `json:"scope"`
+	Direct         bool       `json:"direct"`
+	Paths          []Path     `json:"paths"`
+	PathCount      int        `json:"path_count"`
+	Advisories     []Advisory `json:"advisories"`
+	Fix            Fix        `json:"fix"`
+	Rank           int        `json:"rank,omitempty"`
+	Abandoned      *Abandoned `json:"abandoned,omitempty"`
+	ToolFix        *Fix       `json:"tool_fix,omitempty"`
+	AffectedCopies *int       `json:"affected_copies,omitempty"`
 
 	DirectnessUnknown bool `json:"directness_unknown,omitempty"`
 	// ObservedDev preserves tool evidence until the scope passes are reconciled.
@@ -197,17 +204,10 @@ func CountByBand(libraries []Library) Counts {
 }
 
 func countBy(libraries []Library, severity func(Advisory) string, strongest bool) Counts {
-	counts := Counts{Libraries: len(libraries)}
 	seen := make(map[string]string)
 	for _, library := range libraries {
 		for _, advisory := range library.Advisories {
-			key := advisory.IDs[0]
-			for _, id := range advisory.IDs {
-				if strings.HasPrefix(id, "npm-advisory:") {
-					key = id
-					break
-				}
-			}
+			key := advisoryIdentity(advisory.IDs)
 			band := severity(advisory)
 			prior, ok := seen[key]
 			if !ok || strongest && displayRank(band) > displayRank(prior) {
@@ -215,23 +215,28 @@ func countBy(libraries []Library, severity func(Advisory) string, strongest bool
 			}
 		}
 	}
+	var bands SeverityCounts
 	for _, band := range seen {
-		switch band {
-		case "critical":
-			counts.Critical++
-		case "high":
-			counts.High++
-		case "medium", "moderate":
-			counts.Moderate++
-		case "low":
-			counts.Low++
-		case "info":
-			counts.Info++
-		default:
-			counts.Unknown++
+		bands.add(band)
+	}
+	return Counts{
+		Critical: bands.Critical, High: bands.High, Moderate: bands.Moderate,
+		Low: bands.Low, Info: bands.Info, Unknown: bands.Unknown,
+		Libraries: len(libraries),
+	}
+}
+
+// advisoryIdentity is based on the tool's IDs and stays stable across enrichment.
+func advisoryIdentity(ids []string) string {
+	for _, id := range ids {
+		if strings.HasPrefix(id, "npm-advisory:") {
+			return id
 		}
 	}
-	return counts
+	if len(ids) != 0 {
+		return ids[0]
+	}
+	return ""
 }
 
 // SortLibraries orders records by package and version and advisories by first ID.

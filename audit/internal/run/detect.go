@@ -16,10 +16,8 @@ import (
 
 var skippedDirs = []string{"node_modules", "vendor", ".git", ".venv", "venv", "site-packages", ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache", "dist", "build", "out", "coverage"}
 
-var knownEcosystems = []string{"npm", "pnpm", "yarn", "bun", "python", "php", "go", "rust", "ruby", "jvm", "dotnet"}
-
 // EcosystemKnown reports whether the repository walker recognizes the ecosystem.
-func EcosystemKnown(s string) bool { return slices.Contains(knownEcosystems, s) }
+func EcosystemKnown(s string) bool { return model.AuditEcosystemKnown(s) }
 
 // LockName returns the lockfile name for a supported audit tool.
 func LockName(tool string) string {
@@ -82,7 +80,7 @@ func Detect(root, output string) Discovery {
 		}
 		relative = filepath.ToSlash(relative)
 		if entry.IsDir() {
-			if relative != "." && (abs == output || slices.Contains(skippedDirs, entry.Name())) {
+			if relative != "." && (abs == output || relative == ".zazzles/ephemeral" || slices.Contains(skippedDirs, entry.Name())) {
 				skips++
 				return filepath.SkipDir
 			}

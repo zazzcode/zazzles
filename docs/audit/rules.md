@@ -200,20 +200,25 @@ edges reach that package.
 
 ### What audit does
 
-[Counts](findings-schema.md#projects) deduplicate an advisory across installed versions using
-its registry number, or its first ID when no registry number is supplied. Package-version
-records are counted separately. The pinned Next.js example has 67 production advisories
-across six records, with 6 critical, 24 high, 30 moderate and 7 low. The all-dependencies report
-adds four development-only advisories to reach 71 across seven records.
+The repository headline counts distinct advisory IDs across projects and uses the strongest
+observed severity for each ID. The report also gives the affected package-version record count
+and the number of record-and-advisory occurrences. Project rows report their own counts. The
+same advisory can occur in both production and development-only scope totals.
+[Repository totals](findings-schema.md#repository-totals)
+
+An affected installed copy is one lockfile location or snapshot. Several copies can share a
+package-version record. Audit publishes a repository copy total when that unit is fully
+covered. [Installed copy evidence](findings-schema.md#installed-copy-evidence)
 
 ### What we recommend
 
-Compare the distinct totals with the tool metadata and review any count limit.
+Compare like units and severity sources between runs. Review any coverage limit before
+interpreting a change in totals.
 
 ### Why
 
-An advisory affecting several versions appears in each record. pnpm count discrepancies can
-reflect differences between exposed advisory records and the tool's metadata.
+One advisory can affect several versions and appear in multiple projects. The exposed advisory
+records in a tool's output can also differ from its own metadata totals.
 
 ## Fix target and change size
 
@@ -373,6 +378,10 @@ scope, gate, limits, advisory enrichment and coverage outcome. For separately ca
 come from the caller, and the target revision describes the current checkout. Report redraws
 HTML and Markdown from findings alone and reproduces the saved exit outcome. Raw files retain
 exact bytes and can contain private paths or registry data.
+
+New bundles record effective options, observed or supplied tool versions and enrichment steps.
+Raw replay preserves that record. A fresh run using the equivalent flags can pick up updated
+advisory data. [Run provenance](findings-schema.md#run-provenance)
 
 ### What we recommend
 

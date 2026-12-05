@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
@@ -58,8 +59,12 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	for i := range b.Manifest.Projects {
 		b.runProject(i, target, env, stdin, stderr, *timeout)
 	}
+	b.recordOrigin("run", options, detail, packageFreshness, *timeout, noInput, &canPrompt, env)
 	f := b.normalize()
 	b.recordOutcomes(f)
+	b.captureCopyDeclarations(target)
+	f.Remediation = &model.Remediation{}
+	b.candidates = newCandidateEvidence(out, detail, env)
 	cache := enrichFindings(&f, out, detail, env)
 	if packageFreshness.enabled {
 		if err := b.checkMaintenance(&f, target, out, detail, packageFreshness, env); err != nil {

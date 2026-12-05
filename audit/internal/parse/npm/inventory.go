@@ -40,10 +40,7 @@ func Inventory(data []byte, members []string, scope string) ([]model.LockedPacka
 		if entry == nil || entry.Link || !model.IsVersion(entry.Version) {
 			continue
 		}
-		name, packageLocation := strings.CutPrefix(location, "node_modules/")
-		if i := strings.LastIndex(location, "/node_modules/"); i >= 0 {
-			name, packageLocation = location[i+len("/node_modules/"):], true
-		}
+		_, name, packageLocation := installation(location)
 		if !packageLocation {
 			continue
 		}

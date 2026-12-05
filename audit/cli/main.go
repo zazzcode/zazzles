@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"time"
@@ -40,6 +41,7 @@ type Env struct {
 	packageTransport  http.RoundTripper
 	advisoryClock     func() time.Time
 	advisoryWait      func(context.Context, time.Duration) error
+	buildInfo         func() (*debug.BuildInfo, bool)
 }
 
 // Run handles one audit command and returns its process exit status.
@@ -52,6 +54,9 @@ func Run(args []string, env Env, stdout, stderr io.Writer) int {
 	}
 	if env.Context == nil {
 		env.Context = context.Background()
+	}
+	if env.buildInfo == nil {
+		env.buildInfo = debug.ReadBuildInfo
 	}
 	if len(args) == 0 {
 		return usage(stderr, "usage: audit <run|ingest|enrich|report|tools|version>")

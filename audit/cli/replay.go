@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"slices"
 
 	"github.com/zazzcode/zazzles/audit/internal/enrich"
@@ -38,14 +39,17 @@ func (b *bundle) replay() (model.Findings, error) {
 		}
 	}
 	if b.Manifest.AdvisoryEvidence == nil {
-		return f, nil
+		return b.restoreCopies(f)
 	}
 	data := b.Raw[enrichmentEvidencePath]
 	base, err := report.ReadFindings(data)
 	if err != nil || base.AdvisoryDetails != f.AdvisoryDetails ||
-		hasMaintenance(base) != b.Manifest.PackageFreshness {
+		hasMaintenance(base) != b.Manifest.PackageFreshness || !reflect.DeepEqual(base.Run, f.Run) {
 		return model.Findings{}, errors.New("invalid enrichment replay evidence")
 	}
+	base.Totals = nil
+	base.Remediation = nil
+	stripCopyCounts(&base)
 	enrich.Clear(&base)
 	for i := range base.Projects {
 		base.Projects[i].Maintenance = nil
@@ -55,7 +59,14 @@ func (b *bundle) replay() (model.Findings, error) {
 	if !bytes.Equal(want, got) {
 		return model.Findings{}, errors.New("enrichment replay evidence does not match the tool evidence")
 	}
-	return report.ReadFindings(data)
+	final, err := report.ReadFindings(data)
+	if err != nil {
+		return model.Findings{}, err
+	}
+	if !reflect.DeepEqual(final.Remediation, b.Manifest.Remediation) {
+		return model.Findings{}, errors.New("remediation references differ between the manifest and findings")
+	}
+	return b.restoreCopies(final)
 }
 
 func hasMaintenance(f model.Findings) bool {

@@ -1486,5 +1486,106 @@
     }
   ],
   "limits": [],
-  "advisory_details": "offline"
+  "advisory_details": "offline",
+  "run": {
+    "command": "run",
+    "options": {
+      "scope": "all",
+      "ecosystems": [
+        "php"
+      ],
+      "fail_on": "",
+      "sources": [
+        "osv",
+        "nvd",
+        "kev",
+        "epss"
+      ],
+      "offline": true,
+      "max_age": "24h0m0s",
+      "remediation_facts": false,
+      "inspect_artifacts": false,
+      "package_freshness": false,
+      "package_freshness_include": [],
+      "timeout": "5m0s",
+      "no_input": true
+    },
+    "args": [
+      "--scope=all",
+      "--ecosystems=php",
+      "--sources=osv,nvd,kev,epss",
+      "--offline=true",
+      "--max-age=24h0m0s",
+      "--remediation-facts=false",
+      "--inspect-artifacts=false",
+      "--package-freshness=false",
+      "--timeout=5m0s",
+      "--no-input=true"
+    ],
+    "build": {
+      "audit_version": "dev"
+    },
+    "tools": [
+      {
+        "name": "composer",
+        "version": "2.11.3",
+        "origin": "observed"
+      }
+    ],
+    "prompt_allowed": false
+  },
+  "totals": {
+    "records": 24,
+    "records_prod": 22,
+    "records_dev": 2,
+    "records_with_fix": 0,
+    "records_without_fix": 24,
+    "advisories": {
+      "critical": 1,
+      "high": 12,
+      "moderate": 14,
+      "low": 9,
+      "info": 0,
+      "unknown": 39
+    },
+    "advisories_prod": 73,
+    "advisories_dev": 2,
+    "advisories_by_tool_severity": {
+      "critical": 1,
+      "high": 12,
+      "moderate": 14,
+      "low": 9,
+      "info": 0,
+      "unknown": 39
+    },
+    "occurrences": {
+      "critical": 1,
+      "high": 12,
+      "moderate": 14,
+      "low": 9,
+      "info": 0,
+      "unknown": 39
+    },
+    "project_advisory_sum": {
+      "critical": 1,
+      "high": 12,
+      "moderate": 14,
+      "low": 9,
+      "info": 0,
+      "unknown": 39
+    },
+    "band_source": "tool"
+  },
+  "remediation": {
+    "projects": [
+      {
+        "dir": ".",
+        "ecosystem": "php",
+        "copies": "unsupported",
+        "reasons": [
+          "ecosystem"
+        ]
+      }
+    ]
+  }
 }

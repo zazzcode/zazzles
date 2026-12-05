@@ -13,7 +13,17 @@ Layout: monorepo · Scope: all · 2026-11-29T12&#58;00&#58;00Z
 
 ## Findings
 
-1 critical · 2 high · 2 moderate · 0 low · 0 info · 0 unknown. Production records: 3. Development-only records: 1.
+4 distinct advisory IDs · 1 critical · 1 high · 2 moderate · 0 low · 0 info · 0 unknown.
+
+4 affected package-version records · 5 advisory occurrences.
+
+4 affected installed copies.
+
+[Installed copy evidence](remediation.json)
+
+Production records: 3 (4 distinct advisory IDs). Development-only records: 1 (1 distinct advisory ID).
+
+Records with a fix: 4. Records without a fix: 0.
 
 Advisory detail was not fetched (offline).
 

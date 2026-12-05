@@ -180,7 +180,8 @@
             "change": "major",
             "source": "tool",
             "unresolved": []
-          }
+          },
+          "affected_copies": 1
         },
         {
           "name": "next",
@@ -795,7 +796,8 @@
             "change": "major",
             "source": "tool",
             "unresolved": []
-          }
+          },
+          "affected_copies": 1
         },
         {
           "name": "next",
@@ -1458,7 +1460,8 @@
             "change": "minor",
             "source": "tool",
             "unresolved": []
-          }
+          },
+          "affected_copies": 1
         },
         {
           "name": "postcss",
@@ -1562,7 +1565,8 @@
             "change": "minor",
             "source": "tool",
             "unresolved": []
-          }
+          },
+          "affected_copies": 1
         },
         {
           "name": "postcss",
@@ -1650,7 +1654,8 @@
             "change": "minor",
             "source": "tool",
             "unresolved": []
-          }
+          },
+          "affected_copies": 1
         },
         {
           "name": "sharp",
@@ -1722,7 +1727,8 @@
             "change": "major",
             "source": "tool",
             "unresolved": []
-          }
+          },
+          "affected_copies": 1
         },
         {
           "name": "zod",
@@ -1778,11 +1784,111 @@
             "change": "major",
             "source": "tool",
             "unresolved": []
-          }
+          },
+          "affected_copies": 1
         }
       ]
     }
   ],
   "limits": [],
-  "advisory_details": "offline"
+  "advisory_details": "offline",
+  "run": {
+    "command": "run",
+    "options": {
+      "scope": "all",
+      "ecosystems": [],
+      "fail_on": "",
+      "sources": [
+        "osv",
+        "nvd",
+        "kev",
+        "epss"
+      ],
+      "offline": true,
+      "max_age": "24h0m0s",
+      "remediation_facts": false,
+      "inspect_artifacts": false,
+      "package_freshness": false,
+      "package_freshness_include": [],
+      "timeout": "5m0s",
+      "no_input": false
+    },
+    "args": [
+      "--scope=all",
+      "--sources=osv,nvd,kev,epss",
+      "--offline=true",
+      "--max-age=24h0m0s",
+      "--remediation-facts=false",
+      "--inspect-artifacts=false",
+      "--package-freshness=false",
+      "--timeout=5m0s",
+      "--no-input=false"
+    ],
+    "build": {
+      "audit_version": "dev"
+    },
+    "tools": [
+      {
+        "name": "pnpm",
+        "version": "11.25.0",
+        "origin": "observed"
+      }
+    ],
+    "prompt_allowed": false
+  },
+  "totals": {
+    "records": 7,
+    "records_prod": 6,
+    "records_dev": 1,
+    "records_with_fix": 7,
+    "records_without_fix": 0,
+    "copies": 7,
+    "advisories": {
+      "critical": 6,
+      "high": 27,
+      "moderate": 31,
+      "low": 7,
+      "info": 0,
+      "unknown": 0
+    },
+    "advisories_prod": 67,
+    "advisories_dev": 4,
+    "advisories_by_tool_severity": {
+      "critical": 6,
+      "high": 27,
+      "moderate": 31,
+      "low": 7,
+      "info": 0,
+      "unknown": 0
+    },
+    "occurrences": {
+      "critical": 9,
+      "high": 37,
+      "moderate": 44,
+      "low": 9,
+      "info": 0,
+      "unknown": 0
+    },
+    "project_advisory_sum": {
+      "critical": 6,
+      "high": 27,
+      "moderate": 31,
+      "low": 7,
+      "info": 0,
+      "unknown": 0
+    },
+    "band_source": "tool"
+  },
+  "remediation": {
+    "path": "remediation.json",
+    "sha256": "83f67d197f4f89950960129199c8e1d35fca4db773becd1410e97634cec39f7c",
+    "schema": "zazzles.audit.remediation/v1",
+    "projects": [
+      {
+        "dir": ".",
+        "ecosystem": "pnpm",
+        "copies": "computed"
+      }
+    ]
+  }
 }

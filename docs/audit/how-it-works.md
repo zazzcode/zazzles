@@ -93,9 +93,10 @@ registries. Saved evidence can contain private registry names, paths or other se
 
 ## Files in a run
 
-`findings.json` holds project status, normalized advisories, scope and fixes. `report.html` is a
-standalone report and `summary.md` is a compact overview for CI. The `raw/` directory holds
-tool stdout, captured input bytes, and the replay manifest. [Run folder rules](rules.md#run-folders)
+`findings.json` holds project status, normalized advisories, scope, fixes, repository totals and
+the run's effective options and tool provenance. `report.html` is a standalone report and
+`summary.md` is a compact overview for CI. The `raw/` directory holds tool stdout, captured
+input bytes, and the replay manifest. [Run folder rules](rules.md#run-folders)
 
 ## Commands
 

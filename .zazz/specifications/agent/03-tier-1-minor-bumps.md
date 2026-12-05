@@ -99,7 +99,8 @@ found.
 - `zazzles-dependency-remediation`: `process/04-specify.md`, `process/05-implement.md`,
   `process/06-verify.md`, `process/07-pull-request.md`, `process/08-review.md`,
   `playbooks/tier-1-minor-bump.md`, `guides/roles.md`, `templates/handoff-prompt.md`; the **Change**
-  sections of `ecosystems/npm.md` and `ecosystems/pnpm.md`; router entries in `SKILL.md`.
+  sections of `ecosystems/npm.md` and `ecosystems/pnpm.md`; router entries in `SKILL.md`; and refreshed
+  C3–C6 guidance in the existing `guides/checkpoints.md`.
 - `zazzles-spec-builder`: review mode in `SKILL.md`, `review-checklist.md` (contract §7.3),
   `templates/spec-review-report.md`.
 - `zazzles-spec-driven/SKILL.md`: the implementer's loop (D-1), adapted from this repository's
@@ -377,3 +378,18 @@ Owner accepted the series review's recommendations. D-2: Tier 1 specifications r
 need one explicit yes. D-4: a Tier 1 failure moves to Tier 2 only for a peer or configuration fix; a
 test change is a C4 question. D-6: the Lead pushes after C5 and C6 (contract invariant 12). Items are
 implemented one at a time.
+
+### 2026-12-04 — Align the installed checkpoint guide
+
+**Source.** The AC3 Lead encountered conflicting installed guidance. The independent verifier
+identified the supporting guide as an omitted scope path.
+
+**Changed sections.** §3 lists the existing checkpoint guide under the Lead skill.
+
+**Rationale.** The guide described C3 through C6 as future work while the new process files carry
+out those same checkpoints.
+
+**Summary.** Bring the guide into line with the shipped workflow and record the supporting file
+in scope. The checkpoint decisions and acceptance criteria remain as specified.
+
+**Verification impact.** Recheck Markdown, router references and the parent-to-child file list.

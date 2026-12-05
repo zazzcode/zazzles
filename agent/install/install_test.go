@@ -119,6 +119,7 @@ func fixtureAssets(t *testing.T) string {
 	}
 	put(t, assets, "zazzles/config.json", string(config))
 	put(t, assets, "zazzles/runs.gitignore", "*\n!.gitignore\n")
+	put(t, assets, "zazzles/ephemeral.gitignore", "*\n!.gitignore\n")
 	return assets
 }
 
@@ -257,6 +258,52 @@ func TestDryRun(t *testing.T) {
 		if !strings.HasSuffix(path, "/") {
 			contains(t, out, "write "+path)
 		}
+	}
+}
+
+func TestDryRunNamesSettledPrimary(t *testing.T) {
+	target := t.TempDir()
+	before := tree(t, target)
+	out := invoke(t, target, "", 0, "--from", fixtureAssets(t), "--harness", "codex", "--dry-run")
+	if first, _, _ := strings.Cut(out, "\n"); first != "Primary proposal: .agents/skills (from --harness codex)" {
+		t.Errorf("unexpected first line %q", first)
+	}
+	contains(t, out, "Primary: .agents/skills", "write .zazzles/manifest.json")
+	if after := tree(t, target); !reflect.DeepEqual(after, before) {
+		t.Fatal("dry run changed the target")
+	}
+}
+
+func TestGeneratedWhitespace(t *testing.T) {
+	for _, harness := range []string{"codex", "agents,claude"} {
+		t.Run(harness, func(t *testing.T) {
+			target := t.TempDir()
+			if output, err := exec.Command("git", "-C", target, "init", "-q").CombinedOutput(); err != nil {
+				t.Skipf("git unavailable: %v\n%s", err, output)
+			}
+			install(t, target, fixtureAssets(t), "--harness", harness)
+			checked := 0
+			for path, content := range tree(t, target) {
+				if !strings.HasPrefix(path, ".zazzles/") || !strings.HasSuffix(path, ".md") {
+					continue
+				}
+				checked++
+				if !strings.HasSuffix(content, "\n") || strings.HasSuffix(content, "\n\n") {
+					t.Errorf("%s must end with exactly one newline", path)
+				}
+				for number, line := range strings.Split(content, "\n") {
+					if strings.TrimRight(line, " \t") != line {
+						t.Errorf("%s:%d has trailing whitespace: %q", path, number+1, line)
+					}
+				}
+			}
+			if checked < 3 {
+				t.Fatalf("checked only %d generated guides", checked)
+			}
+			if output, err := exec.Command("git", "-C", target, "diff", "--check", "--no-index", "/dev/null", ".zazzles/README.md").CombinedOutput(); err != nil && len(output) > 0 {
+				t.Errorf("git diff --check: %s", output)
+			}
+		})
 	}
 }
 
@@ -591,6 +638,10 @@ func TestUpdate(t *testing.T) {
 func TestVerify(t *testing.T) {
 	target := t.TempDir()
 	install(t, target, fixtureAssets(t), "--harness", "agents,claude")
+	if got := tree(t, target)[".zazzles/ephemeral/.gitignore"]; got != "*\n!.gitignore\n" {
+		t.Fatalf("unexpected ephemeral ignore file %q", got)
+	}
+	contains(t, invoke(t, target, "", 0, "--verify"), "match .zazzles/ephemeral/.gitignore", "match .zazzles/runs/.gitignore")
 	const primary = ".agents/skills/" + skill + "/"
 	const pointer = ".claude/skills/" + skill + "/SKILL.md"
 	put(t, target, ".zazzles/config.json", "{}\n")
@@ -613,6 +664,7 @@ func TestUninstall(t *testing.T) {
 	put(t, target, edited, "Local.\n")
 	put(t, target, ".zazzles/config.json", "{}\n")
 	put(t, target, ".zazzles/runs/plan.md", "Plan.\n")
+	put(t, target, ".zazzles/ephemeral/export.json", "{}\n")
 	put(t, target, ".zazzles/specs/example.md", "Spec.\n")
 	before := tree(t, target)
 	contains(t, invoke(t, target, "", 0, "--uninstall", "--dry-run"), "remove .zazzles/manifest.json",
@@ -623,7 +675,8 @@ func TestUninstall(t *testing.T) {
 	invoke(t, target, "", 0, "--uninstall", "--yes")
 	after := tree(t, target)
 	for path, contents := range after {
-		if path == "./" || strings.HasPrefix(path, ".zazzles/runs/") || strings.HasPrefix(path, ".zazzles/specs/") {
+		if path == "./" || strings.HasPrefix(path, ".zazzles/runs/") ||
+			strings.HasPrefix(path, ".zazzles/ephemeral/") || strings.HasPrefix(path, ".zazzles/specs/") {
 			if before[path] != contents {
 				t.Errorf("changed %s", path)
 			}
@@ -637,7 +690,8 @@ func TestUninstall(t *testing.T) {
 		}
 	}
 	for _, path := range []string{edited, ".zazzles/config.json", ".agents/pre-existing",
-		".zazzles/runs/.gitignore", ".zazzles/runs/plan.md", ".zazzles/specs/example.md"} {
+		".zazzles/runs/.gitignore", ".zazzles/runs/plan.md", ".zazzles/ephemeral/.gitignore",
+		".zazzles/ephemeral/export.json", ".zazzles/specs/example.md"} {
 		if contents, ok := after[path]; !ok || contents != before[path] {
 			t.Errorf("uninstall removed or changed %s", path)
 		}

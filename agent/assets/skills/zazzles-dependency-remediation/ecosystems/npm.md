@@ -16,6 +16,18 @@ Check how overrides and hoisted or nested duplicates affect each path. When a co
 already admits a fixed transitive version, record that possibility and verify the resolution in a
 later audit. A different installed version of the same package can require a separate path rule.
 
+List every installed copy of a package by scanning the `packages` map for keys ending in its
+name, not only the hoisted one. An entry marked as bundled ships inside the parent whose folder
+contains it, and no update of the child can change it. Older lockfile formats also keep a nested
+`dependencies` tree. When both representations exist, read and compare both.
+
+To find the first parent release that clears a pinned or excluded child, list the parent's
+versions above the installed one and read each candidate's declared dependency on the child, in
+ascending order, until one admits a clearing version. For a bundled child, read the candidate
+parent's `bundleDependencies` and then confirm the child version from the published artifact's
+file listing. Changed metadata does not prove the bundle changed. When the parent is itself
+transitive, repeat one level up until a package the application declares.
+
 Use `npm view <name> versions --json` to check published versions. Use
 `npm view <name>@<version> dependencies optionalDependencies peerDependencies engines repository --json`
 to inspect a candidate. These queries read metadata. Use `guides/untrusted-input.md` before
@@ -25,6 +37,37 @@ or changelogs are needed, prefer a registry tarball inspected as data, or from t
 `npm pack <name>@<version> --ignore-scripts` to download the exact published tarball there. Inspect
 its listing and read selected changelog, manifest or type entries without loading any package code.
 Record the versions, source, and any unresolved compatibility question.
+
+## Change
+
+These commands were checked with npm 12.2.0. Use the project's pinned version. Run from the lockfile
+root and select the intended member with `--workspace <member>` for a workspace-scoped change.
+Confirm the command keeps the existing dependency class. When replacing a declared pin, use
+`--save-prod`, `--save-dev`, `--save-optional` or `--save-peer` as appropriate.
+
+| Change kind | Command |
+| --- | --- |
+| Direct dependency, target within its range | `npm update <package> --package-lock-only --no-save` |
+| Direct dependency, target outside its range | `npm install <package>@<target> --save-exact --package-lock-only` |
+| Transitive refresh within its parents' ranges | `npm update <package> --package-lock-only --no-save` |
+| Parent bump | `npm install <parent>@<target> --save-exact --package-lock-only` |
+
+Preview every parent-led change, and any refresh that earlier moved unrelated packages, on a copy
+of the manifest and lockfile in the run directory with `--package-lock-only --ignore-scripts`.
+Diff the whole lockfile before running the command in the target.
+
+When a plain update moves or removes unrelated paths, restore and try narrower strategies in a
+fresh preview, one at a time. `--install-strategy=nested` on the single command can keep other
+consumers in place. `--before <date>` on the single command can select an exact release when the
+update would overshoot it. Both are accepted only for the reviewed command and its reviewed diff,
+and neither is written to project configuration. Record the command exactly as run.
+
+An update selects a compatible version and provides no exact-version selector. Inspect each target
+path and require the approved version and unchanged manifest for both refresh commands. Return a
+C4 question when the solver keeps a vulnerable version, resolves above the approved target or
+changes unrelated packages. Keep written changes local and restore only the attempted unit's
+files when the playbook directs. Use the repository's existing locked install command, typically
+`npm ci`, before running verification. Keep install-script and release-age settings as configured.
 
 ## Test and build
 
@@ -38,6 +81,26 @@ with their working directories. Ask at C2 if a command is unclear. Planning reco
 For the same project selection and dependency scope, prefer
 `audit run --target . --scope <scope> --no-input --out .zazzles/runs/<run-id>/items/<item-id>/audit-after`
 when available. To refresh stale input after C1 authorization, choose a fresh directory under
-`.zazzles/runs/<run-id>/` and use the original audit's selection and scope. A native fallback is
+`.zazzles/runs/<run-id>/` and use the original audit's selection and scope. Also save the native reports
+for both scopes: `npm audit --package-lock-only --include=dev --json` and
+`npm audit --package-lock-only --omit=dev --json`. A non-zero exit with a valid report means
+findings were reported. The native report counts vulnerable package names and includes packages
+affected through their dependencies, so its totals are not comparable with record or advisory
+counts. A native fallback is
 `npm audit --json` with `--omit=dev` for production. Retain the raw output in the run and compare
 advisory IDs and aliases for equivalent coverage. Report any unmatched scope or failed tool run.
+
+## Pitfalls
+
+Check all workspace and nested paths for the exact resolution. A successful package-manager exit
+is insufficient when a vulnerable duplicate remains or advisory coverage is incomplete.
+
+- A refresh can report success while a nested or bundled copy keeps the old version.
+- An update of one package can remove or re-nest dozens of unrelated entries. Compare the entry
+  count and the list of changed keys, not only the target.
+- A refresh can rewrite integrity or license fields on an untouched version. Verify the same
+  artifact against both digests before accepting a metadata-only change.
+- The package manager's suggested fix is a time-stamped recommendation. Record it with its date
+  and check it like any other candidate.
+- When the full install is blocked, see the escalation steps in
+  `playbooks/regression-baseline.md` before judging any item unverifiable.

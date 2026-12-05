@@ -154,7 +154,14 @@ PATHS
     case "$proposed" in *'
 '*) proposed= ;; esac
     if [ -n "$installed_primary" ]; then proposed="$installed_primary"; fi
-    printf 'Primary proposal: %s\nCandidates:\n%s\n' "${proposed:-choose a folder}" "$candidates"
+    # An explicit folder choice settles the primary before any detection.
+    note=
+    case "$choice" in
+        --harness) proposed="$(choose_harnesses "$flags" >/dev/null && printf '%s\n' "$primary")" || exit 2
+            note=" (from --harness $flags)" ;;
+        --skills-dir) proposed="$flags"; note=' (from --skills-dir)' ;;
+    esac
+    printf 'Primary proposal: %s%s\nCandidates:\n%s\n' "${proposed:-choose a folder}" "$note" "$candidates"
 }
 
 # Write paths are validated before checking existence or opening a file.
@@ -328,14 +335,15 @@ render() {
         rules)
             RECOMMENDATIONS="$recommendations" RULE_SECTION="$rule_section" template "$script/agent-rules.md.in" ;;
         setup)
-            sed '/^@RULE_STEP@$/,$d' "$script/SETUP.md.in" |
+            # Drop blank lines left at the end of the file by the template.
+            sed '/^@RULE_STEP@$/,$d' "$script/SETUP.md.in" | awk 'NF {for (; blank > 0; blank--) print ""; print; next} {blank++}' |
                 ADD_PATHS="$(printf '%s\n' "$visible_folders" .zazzles | paste -sd' ' -)" \
                 REQUIRED_RULES="$rule_early" RECOMMENDED_RULES="$rule_late" SKILL_CHECKS="$checks" \
                 SKILL_COUNT="$(printf '%s\n' "$skills" | awk 'END {print NR}')" SKILL_LIST="$skill_list" template ;;
         readme)
             sed -e "s|@PRIMARY@|$primary|g" -e "s|@POINTERS@|$(printf '%s\n' "$pointer_dirs" | paste -sd, -)|g" \
                 -e "s|@LINKED@|$(printf '%s\n' "$linked" | paste -sd, -)|g" -e "s|@VERSION@|$version|g" \
-                -e "s|@COMMIT@|$commit|g" "$script/zazzles-README.md.in" ;;
+                -e "s|@COMMIT@|$commit|g" "$script/zazzles-README.md.in" | sed 's/[[:space:]]*$//' ;;
     esac
 }
 plan_file() {
@@ -397,7 +405,7 @@ read_manifest() {
             if (!path_ok(path)) return 0
             if (kind=="config") return path==".zazzles/config.json"
             if (kind=="docs") return index(path,".zazzles/docs/")==1
-            if (kind=="zazzles") return path ~ /^\.zazzles\/(README\.md|SETUP\.md|agent-rules\.md|runs\/\.gitignore)$/
+            if (kind=="zazzles") return path ~ /^\.zazzles\/(README\.md|SETUP\.md|agent-rules\.md|runs\/\.gitignore|ephemeral\/\.gitignore)$/
             for (folder in folders) {
                 if (folders[folder]!=kind || index(path,folder "/")!=1) continue
                 p=substr(path,length(folder)+2); split(p,s,"/")
@@ -532,6 +540,7 @@ POINTERS
         plan_file config .zazzles/config.json zazzles/config.json
     fi
     plan_file ignore .zazzles/runs/.gitignore zazzles/runs.gitignore
+    plan_file ignore .zazzles/ephemeral/.gitignore zazzles/ephemeral.gitignore
     [ ! -L "$assets/zazzles/docs" ] || fail 1 'Unsafe documentation asset directory.'
     if [ -d "$assets/zazzles/docs" ]; then
         docs="$(asset_files zazzles/docs)" || fail 1 'Invalid documentation asset path.'
@@ -546,7 +555,7 @@ DOCS
 plan_removal() {
     while IFS='|' read -r path recorded kind; do
         [ -n "$path" ] || continue
-        case "$path" in .zazzles/runs/*|.zazzles/specs/*) continue ;; esac
+        case "$path" in .zazzles/runs/*|.zazzles/ephemeral/*|.zazzles/specs/*) continue ;; esac
         if [ "$mode" = install ] && printf '%s\n' "$plan" | cut -d'|' -f1 | grep -Fxq -e "$path"; then continue; fi
         hash="$(file_state "$path")" || exit 1
         if [ "$hash" = "$recorded" ]; then
@@ -606,7 +615,7 @@ plan_dirs() {
 $plan
 PLAN
     while IFS= read -r dir; do
-        case "$dir" in ''|.zazzles/runs|.zazzles/runs/*|.zazzles/specs|.zazzles/specs/*) continue ;; esac
+        case "$dir" in ''|.zazzles/runs|.zazzles/runs/*|.zazzles/ephemeral|.zazzles/ephemeral/*|.zazzles/specs|.zazzles/specs/*) continue ;; esac
         if ! has "$dir" "$owned_dirs"; then obsolete_dirs="$(lines "$obsolete_dirs" "$dir")"; fi
     done <<PRIOR
 $prior_dirs

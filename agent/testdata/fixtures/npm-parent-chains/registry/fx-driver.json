@@ -1,0 +1,20 @@
+{
+  "name": "fx-driver",
+  "versions": {
+    "2.2.36": {
+      "dependencies": {
+        "fx-core": "2.1.20"
+      }
+    },
+    "3.0.0": {
+      "dependencies": {
+        "fx-core": "^3.0.0"
+      }
+    },
+    "3.1.13": {
+      "dependencies": {
+        "fx-core": "^3.2.0"
+      }
+    }
+  }
+}

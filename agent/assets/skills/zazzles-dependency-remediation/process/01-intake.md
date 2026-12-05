@@ -11,6 +11,13 @@ Show the committer the prompt from the setup guide:
 Read .zazzles/agent-rules.md and apply its required and recommended items. Show me the proposed rule-file changes before saving.
 ```
 
+## Record the objective and authority
+
+Read the committer's request for the objective, the scope, any answers given in advance and any
+delegation grant, as `guides/checkpoints.md` defines them. Quote them in the plan's **Objective**
+section. Without a stated objective, recommend clearing every reported finding in production and
+development scope with a draft pull request per fix, and confirm it at C1.
+
 ## Find the inputs
 
 1. Use the findings path in the committer's prompt. If no path was supplied, look for
@@ -59,5 +66,18 @@ using `templates/plan.md`.
   output such as `.zazzles/runs/<run-id>/audit-refresh/`. Use the resulting findings as the new
   input, preserve the original digest and evidence, repeat freshness and triage, then ask C1 again
   for any unsettled questions. Report a failed or partial re-audit at C1.
+
+## Check runtime, service and image coverage
+
+Record whether the findings report runtime lifecycle, service lifecycle and container image or
+operating-system results. A findings file without those results has `coverage unknown` for that
+surface. It is not evidence that the surface is clean.
+
+Whatever the findings contain, read the repository's own declarations without running them:
+Compose files, CI workflow service definitions and container commands, container build files and
+package scripts. Record each runtime, service and base image with its file, environment and
+declared version, and mark floating or variable tags unresolved. Show differences between
+environments at C1. A proposed runtime, driver or client change is checked against these versions
+during triage.
 
 Use `process/02-triage.md` once the intake facts are recorded.

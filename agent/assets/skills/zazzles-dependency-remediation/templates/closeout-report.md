@@ -1,0 +1,61 @@
+# Run closeout
+
+## Result
+
+| Question | Answer |
+| --- | --- |
+| Objective and success condition | `<as recorded at C1>` |
+| Objective verdict | `met`, `partial` or `unmet` |
+| Inventory coverage | `<records with a disposition>` of `<original records>`, `<open>` open |
+| Verified work items | `<item IDs that met their acceptance criteria>` |
+| Draft PRs | `<links, or local branches when C5 was no>` |
+
+State in one sentence why the verdict is what it is. A run whose approved items all passed and
+whose objective is not met says so here.
+
+| Surface | Start | Final | Coverage |
+| --- | --- | --- | --- |
+| Application dependencies, production | | | |
+| Application dependencies, development | | | |
+| Runtime lifecycle | | | |
+| Service lifecycle | | | |
+| Container image and operating system | | | |
+
+Use `coverage unknown` for a surface the audit did not report.
+
+## Evidence
+
+Record the starting and final revisions and lockfile SHA-256, tool versions, the two native audit
+commands and the enriched audit command with exit results and output locations, and the baseline
+harness checksum with the checks repeated on the final head.
+
+## Counts
+
+| Measure and unit | Start | Final |
+| --- | --- | --- |
+
+Give each measure its unit: package and version records, installed paths, distinct advisories,
+advisory occurrences, or native vulnerable package entries. Keep native and enriched severity in
+separate rows.
+
+## Dispositions
+
+| Record | Scope | Worst severity | Disposition | Remaining paths and controlling parents | Evidence | Owner and next action |
+| --- | --- | --- | --- | --- | --- | --- |
+
+One row for every original record and every newly introduced finding. Use `fixed`,
+`partially fixed`, `blocked with evidence`, `open`, `deferred by scope` or `newly introduced`.
+
+## Residual families
+
+| Advisory family | Versions and paths still installed | Controlling parent | Candidates examined | Not examined | Owning item or missing decision |
+| --- | --- | --- | --- | --- | --- |
+
+## Decisions and authority
+
+List who decided each checkpoint, the delegation grant if any, and every C4 decision.
+
+## Review
+
+Record the closeout review report, each finding's disposition and any disagreement sent to the
+committer.

@@ -1,0 +1,102 @@
+# Run a remediation from objective to closeout
+
+[Zazzles Remediation Agent Framework](README.md) · [Tiers](remediation-tiers.md) ·
+[Checkpoints](checkpoints.md) · [Agents and reviews](agents-and-reviews.md)
+
+This page follows one run in the order it happens. Your coding agent does the work by following
+the installed skills. You decide at the checkpoints.
+
+## 1. State the objective
+
+Tell the agent what you want. If you say nothing, it proposes to clear every reported finding in
+production and development dependencies and to prepare a draft pull request for each fix. You
+confirm this at C1. You can also say in advance whether drafts may be opened (C5) and whether
+review rework may be pushed (C6), and you can [delegate C1 through C4](checkpoints.md#letting-the-agent-decide-for-one-run)
+for the run.
+
+## 2. Review the plan
+
+The plan in `.zazzles/runs/<run-id>/plan.md` lists every vulnerable library. For each installed
+copy it shows the package you control that decides its version. It also shows:
+
+- **Baseline checks.** How your project is installed, built and tested, which services the tests
+  need, and which ordinary operation exercises each dependency being changed.
+- **Parent groups.** Copies that only a change to a parent can clear, with the releases an
+  investigator examined, rejected and has not yet examined.
+- **Coverage.** Whether the audit reported runtime, database service and container image
+  results. When it did not, the plan says `coverage unknown` and lists the versions declared in
+  your Compose, CI and container files. A proposed driver or runtime upgrade is checked against
+  them.
+- **Planned pull requests.** What each would carry and what it would be based on.
+
+The first plan shown to you is saved unchanged as `plan-first.md`, so you can later compare what
+was planned with what was done.
+
+## 3. Capture the regression baseline
+
+Before any dependency changes, a separate agent installs from your unchanged lockfile, runs your
+build and tests, exercises the ordinary operations and saves the results under
+`.zazzles/runs/<run-id>/baseline/`. It records test names and counts, service versions and the
+seed check. A suite that finds no tests or continues past a failed seed is recorded as a gap, not
+as a pass. The helper scripts are frozen with checksums and reused unchanged after every change.
+
+If the install or a service cannot run, the agent records the exact failure and asks you at C4.
+When you fix the environment, ask it to recheck blocked work.
+
+## 4. Fix one item at a time
+
+For each item the Lead writes a specification, has it reviewed, and asks for your greenlight at
+C3. A separate implementer makes the change with the package manager, repeats the baseline checks
+and re-audits. A separate reviewer checks the result. See [tiers](remediation-tiers.md) for Tier 1
+batches and parent-led upgrades.
+
+## 5. Draft pull requests and stacks
+
+Each fix becomes its own draft pull request against your integration branch whenever it builds
+and passes there on its own. Two fixes that touch the same lockfile can still be independent.
+
+A pull request is stacked on another only when it needs something that has not merged yet, such
+as safety tests or a qualified runtime. The plan and the pull request body then name the parent
+branch, its commit and the reason, and the evidence says it was tested on top of that parent. If
+the GitHub CLI stack extension (`gh stack`) is installed, the `zazzles-stacked-prs` skill uses it
+to manage the layers. Otherwise it sets each pull request's base to its parent branch. Install
+the extension yourself with `gh extension install github/gh-stack`. The agent never installs it.
+The `pull_requests.stacking` setting in `.zazzles/config.json` selects `gh-stack`,
+`explicit-bases` or `off`, and the run keeps a stack map in `.zazzles/runs/<run-id>/stack.md`. When a lower layer
+changes, the layers above are rebuilt and re-verified. Your C5 and C6 answers apply to each layer.
+
+The agent opens drafts only. It never marks a pull request ready and never merges.
+
+## 6. Read the closeout
+
+Every run that changed something ends with `.zazzles/runs/<run-id>/closeout.md`. Its first page
+answers three separate questions:
+
+| Question | Answer |
+| --- | --- |
+| Was your objective met? | `met`, `partial` or `unmet`, measured on a fresh audit of the final lockfile in both production and all-dependency scope |
+| Is every original finding accounted for? | Each has one of: `fixed`, `partially fixed`, `blocked with evidence`, `open`, `deferred by scope` |
+| Which work items passed? | The items that met their own acceptance checks |
+
+A run in which every approved item passed can still be `partial`. The report lists each remaining
+package copy, the parent that controls it, what was tried, and the next step or the decision that
+is missing. Findings that appeared during the run are listed as `newly introduced`. Counts are
+labeled with what they count, because the package manager's audit and Dependency Audit count
+different things.
+
+A separate closeout reviewer rechecks the report against your original findings and objective and
+writes `closeout-review-<n>.md`. If it disagrees with the verdict, you see both positions.
+
+## Run it again later
+
+Keep the installed framework committed. When a later audit or scan reports new findings, start a
+new run from the new `findings.json`. It gets its own run folder, baseline and closeout, and the
+specifications from earlier runs stay in the repository as the history of each change.
+
+## Where your files go
+
+| Folder | Contents | In Git |
+| --- | --- | --- |
+| `.zazzles/runs/` | Plans, baseline, investigations, prompts, logs, audits, closeout | Ignored |
+| `.zazzles/ephemeral/` | Your own audit exports and notes | Ignored |
+| `.zazzles/specs/` | Work-item specifications, unless your repository has its own place | Tracked |

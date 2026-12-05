@@ -1,6 +1,7 @@
-# Remediation Skills specifications: dependency remediation MVP
+# Zazzles Remediation Agent Framework specifications: dependency remediation MVP
 
-Remediation Skills (`agent/`) are skills, playbooks, guides and templates installed into a target
+The Zazzles Remediation Agent Framework (`agent/`) is the deliverable name. Its installed
+Remediation Skills are skills, playbooks, guides and templates installed into a target
 repository. The user's own coding agent follows them to fix security findings through draft pull
 requests a person reviews. They run no model of their own. The [implementation plan](../../project/implementation-plan.md#next-up)
 owns the roadmap position (next up, order 3).
@@ -32,11 +33,15 @@ specification below.
 | 01 | [Skill foundation and planning](01-skill-and-plan.md) | The Lead skill's router, intake, triage, usage inventory, target resolution, provisional tiers, readiness, work items and `plan.md`; checkpoints C1 and C2; `zazzles-spec-builder` with the remediation specification template; npm and pnpm inspection; answer keys for Juice Shop and `vuln-nextjs`; asset checks | Audit 01 and 02 (merged) | Draft |
 | 02 | [Install script](02-install.md) | `agent/install/install.sh`: inspects the target for its skill folders and asks, the skill set beside the target's own skills with pointers, `.zazzles/` for everything Zazzles-specific (a setup guide for first-time users, rule-file recommendations, settings), manifest, dry run, update, verify, uninstall; whole-file lint of shipped assets in CI | 01 | Draft |
 | 03 | [Tier 1 and the agent loop](03-tier-1-minor-bumps.md) | The loop with separate agents: spec review, implementer handoff, verification and re-audit, batch bisection, escalation, PR body, PR review, rework, C3 to C6; `zazzles-spec-driven`, `zazzles-pr-builder`, `zazzles-pr-review` and spec review mode; the Tier 1 playbook; npm and pnpm change commands | 01, 02 | Draft |
+| 03.1 | [Regression baseline, parent-led upgrades and closeout](03-1-parent-upgrades-and-closeout.md) | Run objective and run-scoped delegation; the regression-baseline and parent-upgrade playbooks; parent groups with investigator agents; PR topology and the optional `zazzles-stacked-prs` skill; closeout with an independent review; installer fixes from the pilot; the parent-chain fixture | 03 | Draft, implemented through Phase 6, trials pending |
 | 04 | [Tier 2 and test work items](04-tier-2-major-bumps.md) | The Tier 2 playbook, changelog and migration review against the usage inventory; test work items with the test specification, readiness grading, the 5-test bound, test PRs and their review; overrides for transitive majors | 03 | Draft |
 | 05 | [Tier 3 and replacement](05-tier-3-and-replacement.md) | The Tier 3 playbook (approach choice, test item first, refactor, deprecation warnings, review of changed calls) and the no-upgrade playbook that writes a replacement specification | 04 | Draft |
 | 06 | [Python, Composer and closure](06-python-composer-closure.md) | Python and Composer ecosystem files, user documentation in `docs/agent/`, answer keys for the Python and PHP samples, and the closing trial across every sample | 05 | Draft |
 
 ## Delivery
+
+The [prioritized NodeGoat pilot follow-up](../../project/nodegoat-remediation-pilot.md) assigns
+service lifecycle, upgrade qualification, verification and PR topology work to the owning layers.
 
 The series runs in the `remediation-agent-sca-mvp` worktree as one branch stack, with one draft PR per
 specification. The worktree's branch, `remediation-agent-sca-mvp`, is the bottom branch: it carries
@@ -174,3 +179,18 @@ work and which tests or design decisions come first. Tier 1 first remains an opt
 The owner approved alternate Juice Shop groupings when lockfile paths and release metadata support
 them, with the existing coverage, replacement, tier and test requirements. The answer key remains
 the baseline. See [01 AC4](01-skill-and-plan.md#6-acceptance-criteria).
+
+### 2026-12-05 — NodeGoat pilot follow-up: 03.1 and contract changes
+
+Owner steer after the first NodeGoat pilot: improve planning, execution and review of completion
+before a clean rerun, follow the spec-driven process, add a baseline playbook, aim at every finding
+in production and development scope with draft PRs, and use stacks where appropriate.
+[03.1](03-1-parent-upgrades-and-closeout.md) is added between 03 and 04. The contract gains the
+path-level meaning of fixed (§2.6), the investigator, baseline implementer and closeout reviewer
+roles (§7.2), the objective, run-scoped delegation of C1 to C4 and advance C5 and C6 answers (§2.3,
+§9), the `pull_requests.stacking` setting, the optional sixth skill `zazzles-stacked-prs`, and the
+new files and run folders (§10). Delegation amends invariant 3 and awaits the owner's confirmation
+([03.1 OQ-2](03-1-parent-upgrades-and-closeout.md#10-open-questions)). The deliverable name is
+Zazzles Remediation Agent Framework; skill identifiers and paths are unchanged. Service, image and
+operating-system coverage is specified for Dependency Audit in
+[Audit 05](../audit/05-services-images-os.md).

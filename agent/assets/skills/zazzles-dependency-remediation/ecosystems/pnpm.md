@@ -23,6 +23,28 @@ published registry tarball without installing it. With npm available, use
 `npm pack <name>@<version> --ignore-scripts` from the run directory to fetch the exact tarball.
 Inspect individual entries as data. Follow `guides/untrusted-input.md` and record source and version.
 
+## Change
+
+These commands were checked with pnpm 12.23.0. The two lockfile-only update forms require a pnpm
+version that supports `update --no-save` for lockfile refreshes. Verify this in the installed
+version's help and a scratch change before use. From the lockfile root, use `--filter <member>` for
+the intended workspace member or `--workspace-root` for a workspace-root add where required.
+Confirm the dependency class and use `--save-prod`, `--save-dev`, `--save-optional` or `--save-peer`
+for an exact declaration as appropriate.
+
+| Change kind | Command |
+| --- | --- |
+| Direct dependency, target within its range | `pnpm update <package>@<target> --no-save --lockfile-only` |
+| Direct dependency, target outside its range | `pnpm add <package>@<target> --save-exact --lockfile-only` |
+| Transitive refresh within its parents' ranges | `pnpm update <package> --depth Infinity --no-save --lockfile-only` |
+| Parent bump | `pnpm add <parent>@<target> --save-exact --lockfile-only` |
+
+Pass only a package name for a transitive refresh. Check every affected path since the solver
+chooses the compatible version itself. Check the intended direct target and require unchanged
+manifests for refreshes. Return a C4 question when the result cannot meet the approved target and
+scope. Use the repository's existing locked install command, typically `pnpm install --frozen-lockfile`,
+and keep its lifecycle, build allowlist and release-age settings as configured.
+
 ## Test and build
 
 Use commands from config and target rules first, then manifest scripts. Typical workspace commands
@@ -39,3 +61,14 @@ when available. To refresh stale input after C1 authorization, use a fresh direc
 `.zazzles/runs/<run-id>/` and preserve the audit selection and scope. A native fallback is
 `pnpm audit --json` with `--prod` for production or `--dev` for development. Retain output in the
 run. Compare IDs and aliases on the same scope and report any missing coverage or tool failure.
+
+## Pitfalls
+
+Check all workspace and nested paths for the exact resolution. A successful package-manager exit
+is insufficient when a vulnerable duplicate remains or advisory coverage is incomplete.
+
+List every resolved version of a package in the lockfile and the importer or parent that selects
+each. Preview a parent-led change on a copy of the manifests and lockfile in the run directory
+with `--lockfile-only --ignore-scripts`, and diff the whole lockfile before running it in the
+target. Save the native audit for both scopes at baseline and after each item. Follow
+`playbooks/parent-upgrade.md` for pinned, excluded and shared-parent copies.

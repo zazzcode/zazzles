@@ -27,6 +27,7 @@ supersedes the branch examples in the subsequent drafts.
 | 04 | [PHP](04-php.md) | `composer audit` on `composer.lock` with plugins off; development split from the lockfile; abandoned packages | 01, 02, 03 | Implemented on `audit-04-php`. Verification and review in progress |
 | 05 | Documentation and sample report | The rest of `docs/audit/`, including a CI guide with a tested GitHub Actions workflow, and a published sample report of `vuln-nextjs` | 02, 03, 04 | Not written |
 | 06 | Yarn and Bun | `yarn.lock` and `bun.lock` audited through OSV-Scanner, reusing 03's reader; scope, paths and the lockfile prompt for both; their sections in `rules.md` and `install-tools.md` | 01, 03 | Not written. Its first decision: how to read the lockfiles for scope and paths, chosen by measurement (below) |
+| — | [Services, images and base OS](05-services-images-os.md) | Static discovery of service and image declarations; MongoDB Server lifecycle per environment; Dockerfile stage and base OS inventory; OS package advisories from a supplied SBOM; an additive `platform` object with explicit unknown coverage | 01, 02 | Drafted 2026-12-05 for owner review; not implemented. Three slices outside the numbered stack; its file number overlaps the planned documentation specification until the owner decides (its OQ-1) |
 
 ## Where OSV is used
 

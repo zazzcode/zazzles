@@ -194,10 +194,37 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{if .Images}}
 <h3>Container images</h3>
 <div class="scroll"><table><thead><tr><th>Declaration</th><th>Image</th><th>Environment and role</th><th>Platform</th><th>Evidence</th></tr></thead>
-<tbody>{{range .Images}}<tr><td><code>{{.File}}:{{.Line}}</code></td><td>{{if .Reference}}<code>{{.Reference}}</code>{{else}}Unresolved{{end}}</td><td>{{.Environment}} · {{.Role}}</td><td>{{if .Platform}}<code>{{.Platform}}</code>{{else}}Unspecified{{end}}</td><td>{{statusLabel .State}}{{if .Reason}} · {{statusLabel .Reason}}{{end}}</td></tr>{{end}}</tbody></table></div>
+<tbody>{{range .Images}}<tr id="{{.ID}}"><td><code>{{.File}}:{{.Line}}</code><br><small>{{.ID}}</small></td><td>{{if .Reference}}<code>{{.Reference}}</code>{{else}}Unresolved{{end}}</td><td>{{.Environment}} · {{.Role}}</td><td>{{if .Platform}}<code>{{.Platform}}</code>{{else}}Unspecified{{end}}</td><td>{{statusLabel .State}}{{if .Reason}} · {{statusLabel .Reason}}{{end}}</td></tr>{{end}}</tbody></table></div>
 {{end}}
-{{if .Limits}}<ul>{{range .Limits}}<li>{{.}}</li>{{end}}</ul>{{end}}
+{{with .ImageOS}}{{template "imageOS" .}}
+{{end}}{{if .Limits}}<ul>{{range .Limits}}<li>{{.}}</li>{{end}}</ul>{{end}}
 </section>
+{{end -}}
+{{define "imageOS"}}
+<h3>Image OS and packages</h3>
+<p>{{quantity (len .Subjects) "digest- and platform-bound image assessment"}} · Lifecycle sources checked <time>{{.TableChecked}}</time></p>
+{{if .Declarations}}
+<div class="scroll"><table><thead><tr><th>Image declaration</th><th>Declared OS</th><th>Observed coverage</th></tr></thead>
+<tbody>{{range .Declarations}}<tr><td><a href="#{{.ImageID}}">{{.ImageID}}</a></td><td>{{with .Declared}}{{template "imageOSVersion" .}}{{else}}Unknown{{end}}</td><td>{{if .Status}}<strong>{{.Status}}</strong> · {{statusLabel .Reason}}{{else}}See bound assessment{{end}}</td></tr>{{end}}</tbody></table></div>
+{{end}}
+{{range .Subjects}}
+<details><summary><code>{{.ManifestDigest}}</code> · <code>{{.Platform}}</code> · <strong>{{.Status}}</strong>{{if ne .FindingCount nil}} · {{quantity .FindingCount "OS package finding"}}{{end}}</summary>
+<p>Observed OS {{with .Observed}}{{template "imageOSVersion" .}}{{else}}unknown{{end}}</p>
+<p>Trivy {{.Report.ScannerVersion}} · Scan <time>{{.Report.ScannedAt}}</time> · Advisory database {{if .Report.DatabaseUpdatedAt}}updated <time>{{.Report.DatabaseUpdatedAt}}</time>{{else}}age unknown{{end}} · Report SHA-256 <code>{{.Report.SHA256}}</code></p>
+{{if .Reasons}}<ul>{{range .Reasons}}<li>{{statusLabel .}}</li>{{end}}</ul>{{end}}
+<ul>{{range .Associations}}<li><a href="#{{.ImageID}}">{{.ImageID}}</a> · {{range $index, $check := .Checks}}{{if $index}}, {{end}}{{statusLabel $check}}{{end}}{{if .IndexDigest}} · Index <code>{{.IndexDigest}}</code>{{end}}</li>{{end}}</ul>
+{{if .Packages}}<p>{{quantity (len .Packages) "inventoried OS package"}}</p>{{end}}
+{{if .Findings}}
+<div class="scroll"><table><thead><tr><th>OS package</th><th>Installed revision</th><th>Advisory</th><th>Fixed revision</th><th>Source</th></tr></thead><tbody>
+{{range .Findings}}<tr><td><code>{{.Package.Name}}</code>{{if .Package.Architecture}} · {{.Package.Architecture}}{{end}}</td><td><code>{{.Package.Revision}}</code></td><td>{{.AdvisoryID}}{{if .Severity}} · {{.Severity}}{{end}}</td><td>{{if .FixedRevision}}<code>{{.FixedRevision}}</code>{{else}}Unspecified{{end}}</td><td>{{if .SourceURL}}<a href="{{.SourceURL}}">{{.Source}}</a>{{else}}{{.Source}}{{end}}</td></tr>{{end}}
+</tbody></table></div>
+{{end}}
+</details>
+{{end}}
+{{if .Issues}}<ul>{{range .Issues}}<li>{{if .ImageID}}<a href="#{{.ImageID}}">{{.ImageID}}</a> · {{end}}{{.Status}} · {{statusLabel .Reason}}</li>{{end}}</ul>{{end}}
+{{end -}}
+{{define "imageOSVersion"}}
+<code>{{.Distribution}} {{.Release}}</code> · {{.Lifecycle.Status}}{{if .Lifecycle.SupportEnds}} · Support through <time>{{.Lifecycle.SupportEnds}}</time>{{end}}{{if .Lifecycle.Source}} · <a href="{{.Lifecycle.Source}}">Vendor lifecycle</a>{{end}}{{if .Lifecycle.Reason}} · {{statusLabel .Lifecycle.Reason}}{{end}}
 {{end -}}
 {{define "fixTarget"}}
 {{with .Fix}}

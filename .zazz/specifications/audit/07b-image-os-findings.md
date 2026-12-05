@@ -137,9 +137,13 @@ final PR. Keep raw evidence and private caches out of the published samples.
 
 ## 10. Open questions
 
-Record the pinned Trivy release and captured database timestamp used for the two distro
-controls. Reopen the report format decision only if the captured exports cannot support the
-required subject binding or distribution evidence.
+The distro controls use [Trivy 0.77.0](https://github.com/aquasecurity/trivy/releases/tag/v0.77.0)
+with vulnerability database update time `2026-12-05T19:07:50.970129189Z`. Public Docker Official
+Image captures use the `linux/amd64` children of Debian `12.5-slim` and `12.7-slim` and Alpine
+`3.19.1` and `3.19.6`. Full scanner exports and exact index and manifest bytes are local evidence.
+The Debian export stores package `Epoch`, `Version` and `Release` separately. Its advisory
+`InstalledVersion` uses the full distribution revision. The binding establishes the manifest
+type with matching manifest bytes or a verified index child descriptor.
 
 ## 11. Run log protocol
 
@@ -155,3 +159,8 @@ Use the `07B` section of the shared [run log](08a-run-record-and-totals.md#11-ru
 
 - 2026-12-05. Independent spec review fixed the initial Trivy import contract and required
   separate Debian, Alpine and language-independent coverage controls.
+- 2026-12-05. Implemented and independently verified in [draft PR #73](https://github.com/zazzcode/zazzles/pull/73).
+  The named acceptance tests cover exact subject and platform checks, OS revisions, explicit
+  coverage gaps, cross-stack associations and deterministic offline replay. The four complete
+  Trivy controls reproduced the captured finding counts and named backport changes. Audit tests,
+  vet, Go 1.27.2 pure-Go build, Markdown lint and the code-only GitHub CI run passed.

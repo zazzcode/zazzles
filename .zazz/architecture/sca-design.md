@@ -136,6 +136,14 @@ Database and container declaration assessment uses bounded static source reads a
 only normalized evidence into the run bundle. Driver and server compatibility uses
 versioned tables. It does not connect to a database or start a container.
 
+Container OS assessment imports caller-supplied Trivy v2 image reports. It binds each report hash
+to an inventoried declaration, concrete manifest digest and OCI platform. If a declared or reported
+digest names an index, the index bytes must match that digest and its descriptor must name the
+child manifest and platform. OS inventory and vendor revision matches remain scoped to that
+subject. The run bundle keeps normalized evidence and hashes for offline replay. Audit treats
+missing or partial image evidence as a coverage gap. OS assessment uses separate counts and leaves
+application dependency gates unchanged.
+
 The tools contact their own advisory services with package names and versions, as each tool does
 when run by hand. Audit enrichment sends advisory and CVE identifiers to the four advisory
 hosts specified in [Audit 02](../specifications/audit/02-enrichment.md#2-invariants). The opt-in

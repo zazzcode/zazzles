@@ -1,0 +1,1447 @@
+{
+  "schema": "zazzles.audit.remediation/v1",
+  "projects": [
+    {
+      "dir": ".",
+      "ecosystem": "pnpm",
+      "status": "computed",
+      "copies": [
+        {
+          "location": "cross-spawn@7.0.6",
+          "name": "cross-spawn",
+          "version": "7.0.6",
+          "scope": "dev",
+          "status": "affected",
+          "advisory_ids": [
+            "npm-advisory:1250823",
+            "npm-advisory:1251546",
+            "npm-advisory:1251581"
+          ],
+          "record": {
+            "name": "cross-spawn",
+            "version": "7.0.6"
+          },
+          "dependents": [
+            {
+              "from": "eslint@8.48.0(supports-color@7.2.0)",
+              "to": "cross-spawn@7.0.6",
+              "name": "cross-spawn",
+              "kind": "prod"
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "package.json",
+              "name": "eslint-config-next",
+              "range": "13.4.19",
+              "kind": "dev",
+              "scope": "dev",
+              "locations": [
+                "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
+                "eslint@8.48.0(supports-color@7.2.0)",
+                "cross-spawn@7.0.6"
+              ]
+            },
+            {
+              "manifest": "package.json",
+              "name": "eslint",
+              "range": "8.48.0",
+              "kind": "dev",
+              "scope": "dev",
+              "locations": [
+                "eslint@8.48.0(supports-color@7.2.0)",
+                "cross-spawn@7.0.6"
+              ]
+            }
+          ],
+          "public": false
+        },
+        {
+          "location": "dompurify@3.4.18",
+          "name": "dompurify",
+          "version": "3.4.18",
+          "scope": "prod",
+          "status": "affected",
+          "advisory_ids": [
+            "npm-advisory:1251537"
+          ],
+          "record": {
+            "name": "dompurify",
+            "version": "3.4.18"
+          },
+          "dependents": [
+            {
+              "from": "isomorphic-dompurify@4.7.0",
+              "to": "dompurify@3.4.18",
+              "name": "dompurify",
+              "kind": "prod"
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "package.json",
+              "name": "isomorphic-dompurify",
+              "range": "4.7.0",
+              "kind": "prod",
+              "scope": "prod",
+              "locations": [
+                "isomorphic-dompurify@4.7.0",
+                "dompurify@3.4.18"
+              ]
+            }
+          ],
+          "public": false
+        },
+        {
+          "location": "glob@7.1.7",
+          "name": "glob",
+          "version": "7.1.7",
+          "scope": "dev",
+          "status": "affected",
+          "advisory_ids": [
+            "npm-advisory:1251594"
+          ],
+          "record": {
+            "name": "glob",
+            "version": "7.1.7"
+          },
+          "dependents": [
+            {
+              "from": "@next/eslint-plugin-next@13.4.19",
+              "to": "glob@7.1.7",
+              "name": "glob",
+              "kind": "prod"
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "package.json",
+              "name": "eslint-config-next",
+              "range": "13.4.19",
+              "kind": "dev",
+              "scope": "dev",
+              "locations": [
+                "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
+                "@next/eslint-plugin-next@13.4.19",
+                "glob@7.1.7"
+              ]
+            }
+          ],
+          "public": false
+        },
+        {
+          "location": "glob@7.2.3",
+          "name": "glob",
+          "version": "7.2.3",
+          "scope": "dev",
+          "status": "affected",
+          "advisory_ids": [
+            "npm-advisory:1251594"
+          ],
+          "record": {
+            "name": "glob",
+            "version": "7.2.3"
+          },
+          "dependents": [
+            {
+              "from": "rimraf@3.0.2",
+              "to": "glob@7.2.3",
+              "name": "glob",
+              "kind": "prod"
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "package.json",
+              "name": "eslint-config-next",
+              "range": "13.4.19",
+              "kind": "dev",
+              "scope": "dev",
+              "locations": [
+                "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
+                "eslint@8.48.0(supports-color@7.2.0)",
+                "file-entry-cache@6.0.1",
+                "flat-cache@3.2.0",
+                "rimraf@3.0.2",
+                "glob@7.2.3"
+              ]
+            },
+            {
+              "manifest": "package.json",
+              "name": "eslint",
+              "range": "8.48.0",
+              "kind": "dev",
+              "scope": "dev",
+              "locations": [
+                "eslint@8.48.0(supports-color@7.2.0)",
+                "file-entry-cache@6.0.1",
+                "flat-cache@3.2.0",
+                "rimraf@3.0.2",
+                "glob@7.2.3"
+              ]
+            }
+          ],
+          "public": false
+        },
+        {
+          "location": "minimatch@3.1.5",
+          "name": "minimatch",
+          "version": "3.1.5",
+          "scope": "dev",
+          "status": "clear",
+          "dependents": [
+            {
+              "from": "@eslint/eslintrc@2.1.4(supports-color@7.2.0)",
+              "to": "minimatch@3.1.5",
+              "name": "minimatch",
+              "kind": "prod"
+            },
+            {
+              "from": "@humanwhocodes/config-array@0.11.14(supports-color@7.2.0)",
+              "to": "minimatch@3.1.5",
+              "name": "minimatch",
+              "kind": "prod"
+            },
+            {
+              "from": "eslint-plugin-import@2.32.0(@typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(eslint-import-resolver-typescript@3.10.1)(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)",
+              "to": "minimatch@3.1.5",
+              "name": "minimatch",
+              "kind": "prod"
+            },
+            {
+              "from": "eslint-plugin-jsx-a11y@6.10.2(eslint@8.48.0(supports-color@7.2.0))",
+              "to": "minimatch@3.1.5",
+              "name": "minimatch",
+              "kind": "prod"
+            },
+            {
+              "from": "eslint-plugin-react@7.37.5(eslint@8.48.0(supports-color@7.2.0))",
+              "to": "minimatch@3.1.5",
+              "name": "minimatch",
+              "kind": "prod"
+            },
+            {
+              "from": "eslint@8.48.0(supports-color@7.2.0)",
+              "to": "minimatch@3.1.5",
+              "name": "minimatch",
+              "kind": "prod"
+            },
+            {
+              "from": "glob@7.1.7",
+              "to": "minimatch@3.1.5",
+              "name": "minimatch",
+              "kind": "prod"
+            },
+            {
+              "from": "glob@7.2.3",
+              "to": "minimatch@3.1.5",
+              "name": "minimatch",
+              "kind": "prod"
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "package.json",
+              "name": "eslint-config-next",
+              "range": "13.4.19",
+              "kind": "dev",
+              "scope": "dev",
+              "locations": [
+                "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
+                "eslint-plugin-import@2.32.0(@typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(eslint-import-resolver-typescript@3.10.1)(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)",
+                "minimatch@3.1.5"
+              ]
+            },
+            {
+              "manifest": "package.json",
+              "name": "eslint",
+              "range": "8.48.0",
+              "kind": "dev",
+              "scope": "dev",
+              "locations": [
+                "eslint@8.48.0(supports-color@7.2.0)",
+                "minimatch@3.1.5"
+              ]
+            }
+          ],
+          "public": false
+        },
+        {
+          "location": "minimatch@9.0.3",
+          "name": "minimatch",
+          "version": "9.0.3",
+          "scope": "dev",
+          "status": "affected",
+          "advisory_ids": [
+            "npm-advisory:1113465",
+            "npm-advisory:1113544",
+            "npm-advisory:1113552",
+            "npm-advisory:1244623",
+            "npm-advisory:1251034"
+          ],
+          "record": {
+            "name": "minimatch",
+            "version": "9.0.3"
+          },
+          "dependents": [
+            {
+              "from": "@typescript-eslint/typescript-estree@6.21.0(supports-color@7.2.0)(typescript@7.0.2)",
+              "to": "minimatch@9.0.3",
+              "name": "minimatch",
+              "kind": "prod"
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "package.json",
+              "name": "eslint-config-next",
+              "range": "13.4.19",
+              "kind": "dev",
+              "scope": "dev",
+              "locations": [
+                "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
+                "@typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
+                "@typescript-eslint/typescript-estree@6.21.0(supports-color@7.2.0)(typescript@7.0.2)",
+                "minimatch@9.0.3"
+              ]
+            }
+          ],
+          "public": false
+        },
+        {
+          "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+          "name": "next",
+          "version": "13.4.19",
+          "scope": "prod",
+          "status": "affected",
+          "advisory_ids": [
+            "npm-advisory:1094729",
+            "npm-advisory:1097295",
+            "npm-advisory:1098118",
+            "npm-advisory:1100393",
+            "npm-advisory:1100421",
+            "npm-advisory:1101439",
+            "npm-advisory:1105461",
+            "npm-advisory:1107226",
+            "npm-advisory:1107420",
+            "npm-advisory:1107512",
+            "npm-advisory:1107513",
+            "npm-advisory:1108291",
+            "npm-advisory:1111391",
+            "npm-advisory:1112182",
+            "npm-advisory:1112593",
+            "npm-advisory:1112653",
+            "npm-advisory:1113690",
+            "npm-advisory:1114897",
+            "npm-advisory:1114940",
+            "npm-advisory:1116376",
+            "npm-advisory:1117931",
+            "npm-advisory:1118942",
+            "npm-advisory:1118944",
+            "npm-advisory:1118946",
+            "npm-advisory:1118948",
+            "npm-advisory:1118952",
+            "npm-advisory:1118954",
+            "npm-advisory:1118962",
+            "npm-advisory:1124172",
+            "npm-advisory:1124187",
+            "npm-advisory:1124189",
+            "npm-advisory:1124191",
+            "npm-advisory:1124193",
+            "npm-advisory:1124197",
+            "npm-advisory:1193677",
+            "npm-advisory:1193733",
+            "npm-advisory:1242817",
+            "npm-advisory:1242819",
+            "npm-advisory:1248082"
+          ],
+          "record": {
+            "name": "next",
+            "version": "13.4.19"
+          },
+          "dependents": [
+            {
+              "to": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+              "manifest": "package.json",
+              "name": "next",
+              "range": "13.4.19",
+              "kind": "prod",
+              "pin": true
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "package.json",
+              "name": "next",
+              "range": "13.4.19",
+              "kind": "prod",
+              "scope": "prod",
+              "locations": [
+                "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)"
+              ]
+            }
+          ],
+          "public": false
+        },
+        {
+          "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+          "name": "next",
+          "version": "15.0.4",
+          "scope": "prod",
+          "status": "affected",
+          "advisory_ids": [
+            "npm-advisory:1101437",
+            "npm-advisory:1105462",
+            "npm-advisory:1105948",
+            "npm-advisory:1107228",
+            "npm-advisory:1107514",
+            "npm-advisory:1107515",
+            "npm-advisory:1108410",
+            "npm-advisory:1111372",
+            "npm-advisory:1111381",
+            "npm-advisory:1111390",
+            "npm-advisory:1112593",
+            "npm-advisory:1112653",
+            "npm-advisory:1113688",
+            "npm-advisory:1114897",
+            "npm-advisory:1114940",
+            "npm-advisory:1116376",
+            "npm-advisory:1117931",
+            "npm-advisory:1118942",
+            "npm-advisory:1118944",
+            "npm-advisory:1118946",
+            "npm-advisory:1118948",
+            "npm-advisory:1118950",
+            "npm-advisory:1118952",
+            "npm-advisory:1118954",
+            "npm-advisory:1118958",
+            "npm-advisory:1118962",
+            "npm-advisory:1124172",
+            "npm-advisory:1124185",
+            "npm-advisory:1124187",
+            "npm-advisory:1124189",
+            "npm-advisory:1124191",
+            "npm-advisory:1124193",
+            "npm-advisory:1124197",
+            "npm-advisory:1193677",
+            "npm-advisory:1193733",
+            "npm-advisory:1241491",
+            "npm-advisory:1241494",
+            "npm-advisory:1242817",
+            "npm-advisory:1242819",
+            "npm-advisory:1248079",
+            "npm-advisory:1248081",
+            "npm-advisory:1248082"
+          ],
+          "record": {
+            "name": "next",
+            "version": "15.0.4"
+          },
+          "dependents": [
+            {
+              "to": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+              "manifest": "targets/react2shell/package.json",
+              "name": "next",
+              "range": "15.0.4",
+              "kind": "prod",
+              "pin": true
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "targets/react2shell/package.json",
+              "name": "next",
+              "range": "15.0.4",
+              "kind": "prod",
+              "scope": "prod",
+              "locations": [
+                "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)"
+              ]
+            }
+          ],
+          "public": false
+        },
+        {
+          "location": "postcss@8.4.14",
+          "name": "postcss",
+          "version": "8.4.14",
+          "scope": "prod",
+          "status": "affected",
+          "advisory_ids": [
+            "npm-advisory:1109574",
+            "npm-advisory:1117015",
+            "npm-advisory:1124252",
+            "npm-advisory:1130709",
+            "npm-advisory:1139510"
+          ],
+          "record": {
+            "name": "postcss",
+            "version": "8.4.14"
+          },
+          "dependents": [
+            {
+              "from": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+              "to": "postcss@8.4.14",
+              "name": "postcss",
+              "kind": "prod"
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "package.json",
+              "name": "next",
+              "range": "13.4.19",
+              "kind": "prod",
+              "scope": "prod",
+              "locations": [
+                "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+                "postcss@8.4.14"
+              ]
+            }
+          ],
+          "public": false
+        },
+        {
+          "location": "postcss@8.4.31",
+          "name": "postcss",
+          "version": "8.4.31",
+          "scope": "prod",
+          "status": "affected",
+          "advisory_ids": [
+            "npm-advisory:1117015",
+            "npm-advisory:1124252",
+            "npm-advisory:1130709",
+            "npm-advisory:1139510"
+          ],
+          "record": {
+            "name": "postcss",
+            "version": "8.4.31"
+          },
+          "dependents": [
+            {
+              "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+              "to": "postcss@8.4.31",
+              "name": "postcss",
+              "kind": "prod"
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "targets/react2shell/package.json",
+              "name": "next",
+              "range": "15.0.4",
+              "kind": "prod",
+              "scope": "prod",
+              "locations": [
+                "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+                "postcss@8.4.31"
+              ]
+            }
+          ],
+          "public": false
+        },
+        {
+          "location": "postcss@8.5.33",
+          "name": "postcss",
+          "version": "8.5.33",
+          "scope": "dev",
+          "status": "clear",
+          "dependents": [
+            {
+              "from": "vite@8.3.8",
+              "to": "postcss@8.5.33",
+              "name": "postcss",
+              "kind": "prod"
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "package.json",
+              "name": "vitest",
+              "range": "5.1.0",
+              "kind": "dev",
+              "scope": "dev",
+              "locations": [
+                "vitest@5.1.0(jsdom@31.0.1)(vite@8.3.8)",
+                "vite@8.3.8",
+                "postcss@8.5.33"
+              ]
+            }
+          ],
+          "public": false
+        },
+        {
+          "location": "sharp@0.33.5",
+          "name": "sharp",
+          "version": "0.33.5",
+          "scope": "prod",
+          "status": "affected",
+          "advisory_ids": [
+            "npm-advisory:1124066",
+            "npm-advisory:1193725",
+            "npm-advisory:1241331"
+          ],
+          "record": {
+            "name": "sharp",
+            "version": "0.33.5"
+          },
+          "dependents": [
+            {
+              "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+              "to": "sharp@0.33.5",
+              "name": "sharp",
+              "kind": "optional"
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "targets/react2shell/package.json",
+              "name": "next",
+              "range": "15.0.4",
+              "kind": "prod",
+              "scope": "prod",
+              "locations": [
+                "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+                "sharp@0.33.5"
+              ]
+            }
+          ],
+          "public": false
+        },
+        {
+          "location": "zod@3.21.4",
+          "name": "zod",
+          "version": "3.21.4",
+          "scope": "prod",
+          "status": "affected",
+          "advisory_ids": [
+            "npm-advisory:1099462",
+            "npm-advisory:1243066"
+          ],
+          "record": {
+            "name": "zod",
+            "version": "3.21.4"
+          },
+          "dependents": [
+            {
+              "from": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+              "to": "zod@3.21.4",
+              "name": "zod",
+              "kind": "prod"
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "package.json",
+              "name": "next",
+              "range": "13.4.19",
+              "kind": "prod",
+              "scope": "prod",
+              "locations": [
+                "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+                "zod@3.21.4"
+              ]
+            }
+          ],
+          "public": false
+        },
+        {
+          "location": "zod@4.6.7",
+          "name": "zod",
+          "version": "4.6.7",
+          "scope": "prod",
+          "status": "clear",
+          "dependents": [
+            {
+              "to": "zod@4.6.7",
+              "manifest": "package.json",
+              "name": "zod",
+              "range": "4.6.7",
+              "kind": "prod",
+              "pin": true
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "package.json",
+              "name": "zod",
+              "range": "4.6.7",
+              "kind": "prod",
+              "scope": "prod",
+              "locations": [
+                "zod@4.6.7"
+              ]
+            }
+          ],
+          "public": false
+        }
+      ],
+      "records": [
+        {
+          "record": {
+            "name": "cross-spawn",
+            "version": "7.0.6"
+          },
+          "affected": 1,
+          "complete": true
+        },
+        {
+          "record": {
+            "name": "dompurify",
+            "version": "3.4.18"
+          },
+          "affected": 1,
+          "complete": true
+        },
+        {
+          "record": {
+            "name": "glob",
+            "version": "7.1.7"
+          },
+          "affected": 1,
+          "complete": true
+        },
+        {
+          "record": {
+            "name": "glob",
+            "version": "7.2.3"
+          },
+          "affected": 1,
+          "complete": true
+        },
+        {
+          "record": {
+            "name": "minimatch",
+            "version": "9.0.3"
+          },
+          "affected": 1,
+          "complete": true
+        },
+        {
+          "record": {
+            "name": "next",
+            "version": "13.4.19"
+          },
+          "affected": 1,
+          "complete": true
+        },
+        {
+          "record": {
+            "name": "next",
+            "version": "15.0.4"
+          },
+          "affected": 1,
+          "complete": true
+        },
+        {
+          "record": {
+            "name": "postcss",
+            "version": "8.4.14"
+          },
+          "affected": 1,
+          "complete": true
+        },
+        {
+          "record": {
+            "name": "postcss",
+            "version": "8.4.31"
+          },
+          "affected": 1,
+          "complete": true
+        },
+        {
+          "record": {
+            "name": "sharp",
+            "version": "0.33.5"
+          },
+          "affected": 1,
+          "complete": true
+        },
+        {
+          "record": {
+            "name": "zod",
+            "version": "3.21.4"
+          },
+          "affected": 1,
+          "complete": true
+        }
+      ],
+      "complete": true
+    }
+  ],
+  "candidates": [
+    {
+      "dir": ".",
+      "ecosystem": "pnpm",
+      "status": "partial",
+      "reasons": [
+        "action_evidence_incomplete",
+        "alternate_route",
+        "registry_ineligible"
+      ],
+      "assessments": [
+        {
+          "location": "cross-spawn@7.0.6",
+          "record": {
+            "name": "cross-spawn",
+            "version": "7.0.6"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "range-refresh",
+              "package": "cross-spawn",
+              "location": "cross-spawn@7.0.6",
+              "current": "7.0.6",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "parent-upgrade",
+              "package": "eslint",
+              "location": "eslint@8.48.0(supports-color@7.2.0)",
+              "current": "8.48.0",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": true,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "@eslint-community/eslint-utils",
+              "location": "@eslint-community/eslint-utils@4.10.1(eslint@8.48.0(supports-color@7.2.0))",
+              "current": "4.10.1",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "@typescript-eslint/parser",
+              "location": "@typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
+              "current": "6.21.0",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "eslint-config-next",
+              "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
+              "current": "13.4.19",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": true,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "eslint-import-resolver-typescript",
+              "location": "eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0)(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)",
+              "current": "3.10.1",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "eslint-module-utils",
+              "location": "eslint-module-utils@2.14.0(@typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(eslint-import-resolver-node@0.3.10(supports-color@7.2.0))(eslint-import-resolver-typescript@3.10.1)(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)",
+              "current": "2.14.0",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "eslint-plugin-import",
+              "location": "eslint-plugin-import@2.32.0(@typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(eslint-import-resolver-typescript@3.10.1)(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)",
+              "current": "2.32.0",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "eslint-plugin-jsx-a11y",
+              "location": "eslint-plugin-jsx-a11y@6.10.2(eslint@8.48.0(supports-color@7.2.0))",
+              "current": "6.10.2",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "eslint-plugin-react-hooks",
+              "location": "eslint-plugin-react-hooks@5.0.0-canary-7118f5dd7-20230705(eslint@8.48.0(supports-color@7.2.0))",
+              "current": "5.0.0-canary-7118f5dd7-20230705",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "eslint-plugin-react",
+              "location": "eslint-plugin-react@7.37.5(eslint@8.48.0(supports-color@7.2.0))",
+              "current": "7.37.5",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            }
+          ]
+        },
+        {
+          "location": "dompurify@3.4.18",
+          "record": {
+            "name": "dompurify",
+            "version": "3.4.18"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "range-refresh",
+              "package": "dompurify",
+              "location": "dompurify@3.4.18",
+              "current": "3.4.18",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "parent-upgrade",
+              "package": "isomorphic-dompurify",
+              "location": "isomorphic-dompurify@4.7.0",
+              "current": "4.7.0",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": true,
+              "minimum_known": false,
+              "ledger": []
+            }
+          ]
+        },
+        {
+          "location": "glob@7.1.7",
+          "record": {
+            "name": "glob",
+            "version": "7.1.7"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "range-refresh",
+              "package": "glob",
+              "location": "glob@7.1.7",
+              "current": "7.1.7",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "parent-upgrade",
+              "package": "@next/eslint-plugin-next",
+              "location": "@next/eslint-plugin-next@13.4.19",
+              "current": "13.4.19",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "eslint-config-next",
+              "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
+              "current": "13.4.19",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": true,
+              "minimum_known": false,
+              "ledger": []
+            }
+          ]
+        },
+        {
+          "location": "glob@7.2.3",
+          "record": {
+            "name": "glob",
+            "version": "7.2.3"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "range-refresh",
+              "package": "glob",
+              "location": "glob@7.2.3",
+              "current": "7.2.3",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "parent-upgrade",
+              "package": "rimraf",
+              "location": "rimraf@3.0.2",
+              "current": "3.0.2",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "flat-cache",
+              "location": "flat-cache@3.2.0",
+              "current": "3.2.0",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "file-entry-cache",
+              "location": "file-entry-cache@6.0.1",
+              "current": "6.0.1",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "eslint",
+              "location": "eslint@8.48.0(supports-color@7.2.0)",
+              "current": "8.48.0",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": true,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "@eslint-community/eslint-utils",
+              "location": "@eslint-community/eslint-utils@4.10.1(eslint@8.48.0(supports-color@7.2.0))",
+              "current": "4.10.1",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "@typescript-eslint/parser",
+              "location": "@typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
+              "current": "6.21.0",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "eslint-config-next",
+              "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
+              "current": "13.4.19",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": true,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "eslint-import-resolver-typescript",
+              "location": "eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0)(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)",
+              "current": "3.10.1",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "eslint-module-utils",
+              "location": "eslint-module-utils@2.14.0(@typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(eslint-import-resolver-node@0.3.10(supports-color@7.2.0))(eslint-import-resolver-typescript@3.10.1)(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)",
+              "current": "2.14.0",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "eslint-plugin-import",
+              "location": "eslint-plugin-import@2.32.0(@typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(eslint-import-resolver-typescript@3.10.1)(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)",
+              "current": "2.32.0",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "eslint-plugin-jsx-a11y",
+              "location": "eslint-plugin-jsx-a11y@6.10.2(eslint@8.48.0(supports-color@7.2.0))",
+              "current": "6.10.2",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "eslint-plugin-react-hooks",
+              "location": "eslint-plugin-react-hooks@5.0.0-canary-7118f5dd7-20230705(eslint@8.48.0(supports-color@7.2.0))",
+              "current": "5.0.0-canary-7118f5dd7-20230705",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "eslint-plugin-react",
+              "location": "eslint-plugin-react@7.37.5(eslint@8.48.0(supports-color@7.2.0))",
+              "current": "7.37.5",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            }
+          ]
+        },
+        {
+          "location": "minimatch@9.0.3",
+          "record": {
+            "name": "minimatch",
+            "version": "9.0.3"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "range-refresh",
+              "package": "minimatch",
+              "location": "minimatch@9.0.3",
+              "current": "9.0.3",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "parent-upgrade",
+              "package": "@typescript-eslint/typescript-estree",
+              "location": "@typescript-eslint/typescript-estree@6.21.0(supports-color@7.2.0)(typescript@7.0.2)",
+              "current": "6.21.0",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "@typescript-eslint/parser",
+              "location": "@typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
+              "current": "6.21.0",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "eslint-config-next",
+              "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
+              "current": "13.4.19",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": true,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "eslint-module-utils",
+              "location": "eslint-module-utils@2.14.0(@typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(eslint-import-resolver-node@0.3.10(supports-color@7.2.0))(eslint-import-resolver-typescript@3.10.1)(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)",
+              "current": "2.14.0",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "eslint-plugin-import",
+              "location": "eslint-plugin-import@2.32.0(@typescript-eslint/parser@6.21.0(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2))(eslint-import-resolver-typescript@3.10.1)(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)",
+              "current": "2.32.0",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "ancestor-upgrade",
+              "package": "eslint-import-resolver-typescript",
+              "location": "eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0)(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)",
+              "current": "3.10.1",
+              "status": "unknown",
+              "reason": "alternate_route",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            }
+          ]
+        },
+        {
+          "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+          "record": {
+            "name": "next",
+            "version": "13.4.19"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "range-refresh",
+              "package": "next",
+              "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+              "current": "13.4.19",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": true,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "direct-upgrade",
+              "package": "next",
+              "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+              "current": "13.4.19",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": true,
+              "minimum_known": false,
+              "ledger": []
+            }
+          ]
+        },
+        {
+          "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+          "record": {
+            "name": "next",
+            "version": "15.0.4"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "range-refresh",
+              "package": "next",
+              "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+              "current": "15.0.4",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": true,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "direct-upgrade",
+              "package": "next",
+              "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+              "current": "15.0.4",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": true,
+              "minimum_known": false,
+              "ledger": []
+            }
+          ]
+        },
+        {
+          "location": "postcss@8.4.14",
+          "record": {
+            "name": "postcss",
+            "version": "8.4.14"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "range-refresh",
+              "package": "postcss",
+              "location": "postcss@8.4.14",
+              "current": "8.4.14",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "parent-upgrade",
+              "package": "next",
+              "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+              "current": "13.4.19",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": true,
+              "minimum_known": false,
+              "ledger": []
+            }
+          ]
+        },
+        {
+          "location": "postcss@8.4.31",
+          "record": {
+            "name": "postcss",
+            "version": "8.4.31"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "range-refresh",
+              "package": "postcss",
+              "location": "postcss@8.4.31",
+              "current": "8.4.31",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "parent-upgrade",
+              "package": "next",
+              "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+              "current": "15.0.4",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": true,
+              "minimum_known": false,
+              "ledger": []
+            }
+          ]
+        },
+        {
+          "location": "sharp@0.33.5",
+          "record": {
+            "name": "sharp",
+            "version": "0.33.5"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "range-refresh",
+              "package": "sharp",
+              "location": "sharp@0.33.5",
+              "current": "0.33.5",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "parent-upgrade",
+              "package": "next",
+              "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+              "current": "15.0.4",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": true,
+              "minimum_known": false,
+              "ledger": []
+            }
+          ]
+        },
+        {
+          "location": "zod@3.21.4",
+          "record": {
+            "name": "zod",
+            "version": "3.21.4"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "range-refresh",
+              "package": "zod",
+              "location": "zod@3.21.4",
+              "current": "3.21.4",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            },
+            {
+              "action": "parent-upgrade",
+              "package": "next",
+              "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+              "current": "13.4.19",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": true,
+              "minimum_known": false,
+              "ledger": []
+            }
+          ]
+        }
+      ],
+      "groups": []
+    }
+  ]
+}

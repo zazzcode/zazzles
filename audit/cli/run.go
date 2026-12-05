@@ -25,8 +25,9 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	packageFreshness.bind(fs)
 	noInput := fs.Bool("no-input", false, "never prompt to generate a lockfile")
 	timeout := fs.Duration("timeout", defaultTimeout, "timeout per package-manager command")
-	var phpSources []string
+	var phpSources, imageReports []string
 	bindPHPRuntimes(fs, &phpSources)
+	bindImageReports(fs, &imageReports)
 	if fs.Parse(args) != nil {
 		return exitUsage
 	}
@@ -77,7 +78,9 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 			return operational(stderr, err)
 		}
 	}
-	assessPlatform(&f, target, phpRuntimes, env.Now())
+	now := env.Now()
+	assessPlatform(&f, target, phpRuntimes, now)
+	collectImageReports(&f, imageReports, now)
 	if err := b.publish(out, f, options.replace, cache); err != nil {
 		return operational(stderr, err)
 	}

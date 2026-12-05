@@ -1,0 +1,76 @@
+{
+  "SchemaVersion": 2,
+  "Trivy": {
+    "Version": "0.77.0"
+  },
+  "CreatedAt": "2026-12-05T15:09:25.987503-05:00",
+  "ArtifactName": "debian@FIXTURE_REPO_DIGEST",
+  "ArtifactType": "container_image",
+  "Metadata": {
+    "OS": {
+      "Family": "debian",
+      "Name": "12.5"
+    },
+    "ImageID": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "RepoDigests": [
+      "debian@FIXTURE_REPO_DIGEST"
+    ],
+    "Reference": "debian@FIXTURE_REPO_DIGEST",
+    "ImageConfig": {
+      "architecture": "amd64",
+      "os": "linux"
+    }
+  },
+  "Results": [
+    {
+      "Target": "debian@FIXTURE_REPO_DIGEST (debian 12.5)",
+      "Class": "os-pkgs",
+      "Type": "debian",
+      "Packages": [
+        {
+          "ID": "bsdutils@1:2.38.1-5+deb12u1",
+          "Name": "bsdutils",
+          "Version": "2.38.1",
+          "Release": "5+deb12u1",
+          "Epoch": 1,
+          "Arch": "amd64"
+        },
+        {
+          "ID": "libgnutls30@3.7.9-2+deb12u2",
+          "Name": "libgnutls30",
+          "Version": "3.7.9",
+          "Release": "2+deb12u2",
+          "Arch": "amd64"
+        }
+      ],
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2024-28834",
+          "PkgID": "libgnutls30@3.7.9-2+deb12u2",
+          "PkgName": "libgnutls30",
+          "InstalledVersion": "3.7.9-2+deb12u2",
+          "FixedVersion": "3.7.9-2+deb12u3",
+          "Severity": "MEDIUM",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        },
+        {
+          "VulnerabilityID": "CVE-2024-28835",
+          "PkgID": "libgnutls30@3.7.9-2+deb12u2",
+          "PkgName": "libgnutls30",
+          "InstalledVersion": "3.7.9-2+deb12u2",
+          "FixedVersion": "3.7.9-2+deb12u3",
+          "Severity": "MEDIUM",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          }
+        }
+      ]
+    }
+  ]
+}

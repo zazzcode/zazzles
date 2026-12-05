@@ -1,0 +1,23 @@
+{
+  "checked": "2026-12-05",
+  "debian": {
+    "8":  {"name":"jessie", "start":"2015-04-25", "standard_ends":"2018-06-17", "extended_ends":"2020-06-30", "paid_ends":"2025-06-30"},
+    "9":  {"name":"stretch", "start":"2017-06-17", "standard_ends":"2020-07-18", "extended_ends":"2022-07-01", "paid_ends":"2027-06-30"},
+    "10": {"name":"buster", "start":"2019-07-06", "standard_ends":"2022-09-10", "extended_ends":"2024-06-30", "paid_ends":"2029-06-30"},
+    "11": {"name":"bullseye", "start":"2021-08-14", "standard_ends":"2024-08-14", "extended_ends":"2026-08-31", "paid_ends":"2031-06-30"},
+    "12": {"name":"bookworm", "start":"2023-06-10", "standard_ends":"2026-07-11", "extended_ends":"2028-06-30", "paid_ends":"2033-06-30"},
+    "13": {"name":"trixie", "start":"2025-08-09", "standard_ends":"2028-08-09", "extended_ends":"2030-06-30", "paid_ends":"2035-06-30"}
+  },
+  "alpine": {
+    "3.16": {"start":"2022-05-23", "community_ends":"2022-11-22", "standard_ends":"2024-05-23", "after":"on-request"},
+    "3.17": {"start":"2022-11-22", "community_ends":"2023-05-09", "standard_ends":"2024-11-22", "after":"on-request"},
+    "3.18": {"start":"2023-05-09", "community_ends":"2023-12-07", "standard_ends":"2025-05-09", "after":"on-request"},
+    "3.19": {"start":"2023-12-07", "community_ends":"2024-05-22", "standard_ends":"2025-11-01", "after":"on-request"},
+    "3.20": {"start":"2024-05-22", "community_ends":"2024-12-05", "standard_ends":"2026-04-01", "after":"on-request"},
+    "3.21": {"start":"2024-12-05", "community_ends":"2025-05-30", "standard_ends":"2026-11-01", "after":"on-request"},
+    "3.22": {"start":"2025-05-30", "community_ends":"2025-12-03", "standard_ends":"2027-05-01"},
+    "3.23": {"start":"2025-12-03", "community_ends":"2026-06-09", "standard_ends":"2027-11-01"},
+    "3.24": {"start":"2026-06-09", "community_ends":"2026-12-03", "standard_ends":"2028-06-01"},
+    "3.25": {"start":"2026-12-03", "standard_ends":"2028-11-01"}
+  }
+}

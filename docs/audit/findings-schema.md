@@ -24,7 +24,7 @@ status and discovery coverage before interpreting counts.
 | `run` | Effective options, producer and tool provenance, and subsequent enrichment steps |
 | `totals` | Repository counts with each unit identified |
 | `remediation` | Installed copy assessment states and the optional companion reference |
-| `platform` | Database driver, server and container image evidence when present |
+| `platform` | Database driver, server, container declarations and bound image OS evidence when present |
 
 The `run` and `totals` fields are optional for older bundles. Older audit binaries that
 strictly validate fields may reject newer bundles.
@@ -123,6 +123,28 @@ with separate `runtime_source` and `extension_source` evidence where available.
 `connections` preserves sanitized association evidence. `platform_evidence` in the raw
 manifest binds the sanitized platform assessment for replay. Platform results have their
 own count units.
+
+### Container OS evidence
+
+`platform.image_os` holds the vendor lifecycle table digest and check date, image declarations,
+bound image subjects, and any association issues. Each entry in `declarations` references an
+existing `platform.images[].id`. `declared` records the lifecycle and release when an image tag
+includes an explicit distro version. `no-report` means observed coverage is unknown.
+
+`subjects` is keyed by `manifest_digest` and `platform`. The `associations` array references every
+verified declaration and captures the binding hash, checks performed, and index digest when
+present. `observed` holds the distribution, release and lifecycle independently of the declared
+hint. `report` records the Trivy export hash, scanner version, scan time, optional database
+update time and the producer's completeness assertion. `packages` keeps the inventoried name,
+revision and architecture. `findings` keeps the exact installed package, advisory ID, available
+fixed revision, severity and source. `finding_count` can be zero only when the supported result
+was assessed with matching complete evidence. An incomplete result may still retain validated
+positive findings. Invalid associations, unsupported distributions and missing or incomplete
+evidence are explicit coverage states.
+
+The image assessment is part of the digest-bound `platform_evidence` replay snapshot. Raw
+Trivy inputs and their image configuration are excluded from the run bundle. The repository
+`totals` and CI gate still measure application dependencies. [Image report binding](image-os-evidence.md)
 
 ### Projects
 

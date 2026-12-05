@@ -13,15 +13,15 @@ Audit report uses a later upstream revision with committed lockfiles.
 
 | Application | Input and coverage | Reports |
 | --- | --- | --- |
-| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop/tree/bbcf269708853b5b0456566e66f812e9104117cc) · Node.js | npm 12.2.0 on the root and Angular frontend `package-lock.json` files, including production and development packages. | [Audit HTML](https://zazzcode.github.io/zazzles/dependency-audit/juice-shop/report.html) · [Audit JSON](juice-shop/findings.json) · [Code Scan](https://zazzcode.github.io/zazzles/juice-shop/findings.html) |
+| [OWASP Juice Shop](https://github.com/juice-shop/juice-shop/tree/bbcf269708853b5b0456566e66f812e9104117cc) · Node.js | npm 12.2.0 on the root and Angular frontend `package-lock.json` files, including production and development packages. | [Audit HTML](https://zazzcode.github.io/zazzles/dependency-audit/juice-shop/report.html) · [Audit JSON](juice-shop/findings.json) · [Copy and candidate evidence](juice-shop/remediation.json) · [Code Scan](https://zazzcode.github.io/zazzles/juice-shop/findings.html) |
 | [ThreatByte](https://github.com/anotherik/ThreatByte/tree/ede28f27e7e5061866a67b19b6088df4dd11c569) · Python | pip-audit 2.10.1 on the packages pinned in `requirements.txt`. | [Audit HTML](https://zazzcode.github.io/zazzles/dependency-audit/threatbyte/report.html) · [Audit JSON](threatbyte/findings.json) · [Code Scan](https://zazzcode.github.io/zazzles/ThreatByte/findings.html) |
-| [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony/tree/086f81f941501bd1170b249e01107ba99beb2962) · PHP | Composer 2.11.3 on `composer.lock`. Covers 96 production and 35 development packages, including transitive packages. The report records 75 advisories and one abandoned package. | [Audit HTML](https://zazzcode.github.io/zazzles/dependency-audit/vulnerable-symfony/report.html) · [Audit JSON](vulnerable-symfony/findings.json) · [Code Scan](https://zazzcode.github.io/zazzles/vuln-symfony/findings.html) |
+| [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony/tree/086f81f941501bd1170b249e01107ba99beb2962) · PHP | Composer 2.11.3 on `composer.lock`. Covers 96 production and 35 development packages, including transitive packages. | [Audit HTML](https://zazzcode.github.io/zazzles/dependency-audit/vulnerable-symfony/report.html) · [Audit JSON](vulnerable-symfony/findings.json) · [Code Scan](https://zazzcode.github.io/zazzles/vuln-symfony/findings.html) |
 
 ## Additional Audit examples
 
 | Sample | Input and coverage | Reports |
 | --- | --- | --- |
-| vuln-nextjs | pnpm 11.25.0 on `pnpm-lock.yaml`. Production and development, direct and transitive dependencies. | [HTML](https://zazzcode.github.io/zazzles/dependency-audit/vuln-nextjs/report.html) · [JSON](vuln-nextjs/findings.json) |
+| vuln-nextjs | pnpm 11.25.0 on `pnpm-lock.yaml`. Production and development, direct and transitive dependencies. | [HTML](https://zazzcode.github.io/zazzles/dependency-audit/vuln-nextjs/report.html) · [JSON](vuln-nextjs/findings.json) · [Copy and candidate evidence](vuln-nextjs/remediation.json) |
 | Capital | pip-audit 2.10.1 on `requirements.txt`. The Yarn frontend is outside this Python-only run. | [HTML](https://zazzcode.github.io/zazzles/dependency-audit/capital/report.html) · [JSON](capital/findings.json) |
 | Python lockfile fixtures | OSV-Scanner 2.7.1 on uv, Poetry, Pipenv, PDM and `pylock.toml` fixtures. The Pipenv input shows development scope. | [HTML](https://zazzcode.github.io/zazzles/dependency-audit/python-lockfiles/report.html) · [JSON](python-lockfiles/findings.json) |
 
@@ -30,22 +30,55 @@ Audit report uses a later upstream revision with committed lockfiles.
 - Juice Shop uses upstream revision `bbcf269` (20.5.0), with lockfiles for the
   [root](https://github.com/juice-shop/juice-shop/blob/bbcf269708853b5b0456566e66f812e9104117cc/package-lock.json)
   and [frontend](https://github.com/juice-shop/juice-shop/blob/bbcf269708853b5b0456566e66f812e9104117cc/frontend/package-lock.json).
-  npm queried the public registry. The root and frontend audits completed with 112 and 15
-  advisories, respectively. Some dependency paths and one upgrade's change size could
-  not be established. Enrichment used OSV, KEV and EPSS. The [Code Scan sample](../juice-shop/README.md) uses the earlier revision `f189f52`.
+  npm queried the public registry. The root and frontend audits completed with 142 and 20
+  advisories, respectively, with 152 distinct IDs across the repository. The companion
+  records partial copy and candidate coverage. Enrichment used OSV, KEV and EPSS.
+  The [Code Scan sample](../juice-shop/README.md) uses the earlier revision `f189f52`.
 - VulnerableSymfony ran with `--ecosystems php --no-input` on a disposable copy, using PHP 8.6.0
   and public Packagist. Advisory enrichment used OSV, NVD, KEV and EPSS. The report link credits
   [Secureaks](https://github.com/Secureaks/VulnerableSymfony).
 
-- The pnpm report uses the saved Dependency Audit 02 run against the public
+- The pnpm report uses the public
   [vuln-nextjs revision](https://github.com/zazzcode/vuln-nextjs/commit/335a717c9ac43b47595a4c78fdb44c80b9ee2fba).
 - The Python requirements runs used Python 3.12.16 on Darwin arm64. The inputs were copied
   from these public revisions. [ThreatByte](https://github.com/anotherik/ThreatByte/commit/ede28f27e7e5061866a67b19b6088df4dd11c569) ·
   [Capital](https://github.com/Checkmarx/capital/commit/70c0bfd93d83b266f8e85fb7b21509718b657ac0)
+  Capital's extracted source has no Git metadata. Its recorded requirements hash matches the
+  original capture.
 - The synthetic lockfile run used the [OSV-Scanner fixtures](../../../audit/testdata/osv-scanner/README.md).
 - The Python reports were enriched using OSV, KEV and EPSS. The findings files preserve
   per-source status, including the skipped NVD lookups. The reports show the advisory
   data available at capture time.
+
+## December 2026 refresh
+
+The six reports use the same target revisions, locks and pinned audit tools as the archived
+examples. Offline replay of all six archives reproduced their normalized dependency records,
+advisory occurrences and fixes. The live reports record the advisory source data available on
+2026-12-05. The KEV catalog moved from `2026.11.27` to `2026.12.04`, and EPSS moved from
+`2026-11-29` to `2026-12-04`.
+
+| Sample | Affected package-version records | Distinct advisory IDs | Record-advisory occurrences |
+| --- | ---: | ---: | ---: |
+| Juice Shop | 45 → 53 | 122 → 152 | 132 → 181 |
+| ThreatByte | 4 → 4 | 22 → 22 | 22 → 22 |
+| VulnerableSymfony | 24 → 24 | 75 → 75 | 75 → 75 |
+| vuln-nextjs | 7 → 11 | 71 → 77 | 99 → 106 |
+| Capital | 3 → 3 | 16 → 16 | 16 → 16 |
+| Python lockfiles | 10 → 10 | 25 → 25 | 31 → 31 |
+
+The npm registry returned more Juice Shop advisories for the same locks and replaced a registry
+ID on an existing `glob` advisory. The pnpm pass reported four additional vuln-nextjs
+package-version records and an updated `minimatch` fix target. Packagist added ten GitHub
+advisory aliases to existing VulnerableSymfony advisories, and updated OSV evidence changed
+seven fix records. ThreatByte and Capital retained their normalized findings and fix targets.
+The Python lockfile inputs retained the same counts. OSV-Scanner added a CVE alias to a
+`certifi` advisory.
+
+The examples show 26 image declarations with missing observed OS coverage. The pinned application
+inputs have no matching supplied Trivy reports. Separate
+[Debian and Alpine controls](../../../audit/testdata/platform/README.md) demonstrate verified
+OS findings and backport revisions.
 
 The Python samples include old pinned releases with known advisories. ThreatByte pins Flask
 2.2.5, released in May 2023, and the lockfile fixtures include Requests 2.19.1, released in

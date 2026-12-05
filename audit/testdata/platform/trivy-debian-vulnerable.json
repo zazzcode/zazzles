@@ -1,0 +1,29 @@
+{
+  "SchemaVersion": 2,
+  "ArtifactName": "debian:12",
+  "ArtifactType": "container_image",
+  "Metadata": {
+    "OS": {"Family": "debian", "Name": "12.8"},
+    "ImageID": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "RepoDigests": ["debian@FIXTURE_REPO_DIGEST"],
+    "ImageConfig": {
+      "architecture": "amd64", "os": "linux",
+      "config": {"Env": ["PASSWORD=private-frozen-env"]},
+      "history": [{"created_by": "private-frozen-history"}]
+    }
+  },
+  "Results": [
+    {
+      "Target": "debian:12 (debian 12.8)", "Class": "os-pkgs", "Type": "debian",
+      "Packages": [{"ID":"libexample@1:2.0-1+deb12u1", "Name":"libexample", "Version":"2.0", "Epoch":1, "Release":"1+deb12u1", "Arch":"amd64"}],
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID":"CVE-2099-0001", "PkgID":"libexample@1:2.0-1+deb12u1", "PkgName":"libexample",
+          "InstalledVersion":"1:2.0-1+deb12u1", "FixedVersion":"1:2.0-1+deb12u2", "Severity":"CRITICAL", "Status":"fixed",
+          "DataSource": {"ID":"debian", "Name":"Debian Security Tracker", "URL":"https://security-tracker.debian.org/tracker/"}
+        }
+      ]
+    },
+    {"Target":"private-other-result", "Class":"lang-pkgs", "Type":"npm", "Vulnerabilities":[{"VulnerabilityID":"private-other-finding"}]}
+  ]
+}

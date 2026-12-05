@@ -17,10 +17,13 @@ changing the contract.
 
 When the specification requires a fresh audit, use `audit run --target <repo> --out
 .zazzles/runs/<run-id>/items/<item-id>/audit-after` with the initial ecosystem, project selection,
-workspace and dependency scope. Use the ecosystem's native audit when Dependency Audit is absent
-and save the raw evidence in the item directory. Inspect structured status and coverage and the
-package manager's exit convention. Distinguish a report containing advisories from a failed or
-partial audit.
+workspace and dependency scope. Before a repeat run, preserve earlier audit bundles as archives
+in the run directory or keep the expanded bundles outside the audited target. Copied manifests and
+lockfiles in expanded bundles can be discovered as additional projects. Confirm the resulting
+project list matches the intended selection. Use the ecosystem's native audit when Dependency Audit
+is absent and save the raw evidence in the item directory. Inspect structured status and coverage
+and the package manager's exit convention. Distinguish a report containing advisories from a failed
+or partial audit.
 
 Map each targeted advisory's IDs and aliases to its package, project and affected workspace or
 resolution. Record each target as `cleared` or `remaining` from comparable results. List every

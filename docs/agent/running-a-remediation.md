@@ -87,6 +87,12 @@ different things.
 A separate closeout reviewer rechecks the report against your original findings and objective and
 writes `closeout-review-<n>.md`. If it disagrees with the verdict, you see both positions.
 
+## Run it again later
+
+Keep the installed framework committed. When a later audit or scan reports new findings, start a
+new run from the new `findings.json`. It gets its own run folder, baseline and closeout, and the
+specifications from earlier runs stay in the repository as the history of each change.
+
 ## Where your files go
 
 | Folder | Contents | In Git |

@@ -58,6 +58,12 @@ git commit -m "Install Zazzles remediation skills"
 
 Follow your repository's normal process for sharing the commit.
 
+Keep the install in the repository. New vulnerabilities are reported against dependencies you
+already use, so you will run Dependency Audit and Code Scan again over the life of the project.
+Each new report starts a new run with these same committed skills, your settings in
+`config.json` and the specifications from earlier runs. Update the install when you take a new
+Zazzles revision.
+
 ## 3. Check that your coding agent sees the skills
 
 @SKILL_CHECKS@

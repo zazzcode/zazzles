@@ -10,6 +10,23 @@ upgrades for production and development dependencies, captures a regression base
 change, carries each fix through a greenlit specification, verification and independent review
 into a draft pull request, and closes the run with a report of what was and was not cleared.
 
+## Install once, commit, and keep it
+
+The framework is meant to live in your repository. Install it, commit it and leave it in place.
+Vulnerabilities are published against dependencies you already have, and code changes, so
+Dependency Audit and Code Scan are run again and again over the life of a project. Each new report
+starts a new remediation run with the same committed skills.
+
+| Committed and kept | Local and ignored |
+| --- | --- |
+| The skill folders, `.zazzles/README.md`, `SETUP.md`, `agent-rules.md`, `manifest.json`, your team's `config.json`, and work-item specifications in `.zazzles/specs/` | Each run's plan, baseline, logs and audit output in `.zazzles/runs/`, and your own exports in `.zazzles/ephemeral/` |
+
+Committing the install gives every teammate, cloud session and CI check the same version.
+[Update it](installing.md#update) when you take a new Zazzles revision and
+[verify it in CI](installing.md#verify-including-in-ci). The specifications that stay in the
+repository are the record of why each dependency changed. Uninstall only if you stop using
+Zazzles for remediation.
+
 - [Run a remediation from objective to closeout](running-a-remediation.md)
 - [Remediation tiers, Tier 1 and parent-led upgrades](remediation-tiers.md)
 - [Review a remediation specification](remediation-specs.md)

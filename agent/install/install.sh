@@ -87,6 +87,7 @@ choose_harnesses() {
     pointers=
     while [ -n "$ids" ]; do
         id="${ids%%,*}"
+        case "$id" in ''|[!a-z]*|*[!a-z0-9-]*) fail 2 "Invalid harness ID: $id" ;; esac
         folder="$(harness_dir "$id")"
         [ -n "$folder" ] || fail 2 "Unknown harness: $id"
         selected="$(lines "$selected" "$id")"

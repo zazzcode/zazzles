@@ -98,6 +98,7 @@ func TestNonInteractiveRefusal(t *testing.T) {
 	out := invoke(t, target, "", 2)
 	contains(t, out, "agents", "claude", "Primary", "--skills-dir")
 	invoke(t, target, "", 2, "--skills-dir", "../elsewhere")
+	contains(t, invoke(t, target, "", 2, "--harness", "invalid/id", "--yes"), "Invalid harness ID")
 	contains(t, invoke(t, target, "", 2, "--harness", "agents"), "write .zazzles/manifest.json")
 	if after := tree(t, target); !reflect.DeepEqual(after, before) {
 		t.Fatalf("target changed: %v", after)

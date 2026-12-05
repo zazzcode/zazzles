@@ -21,8 +21,10 @@ finds the `audit` command, checks that it really is Zazzles Dependency Audit, an
 production and development dependencies. The report goes to
 `.zazzles/ephemeral/dependency-audit-<date>/baseline/`, which Git ignores, with the exact command
 saved beside it. Every later audit in the run reuses that command, so before and after results
-are comparable. If you supply your own report, the agent checks it against the current lockfile
-first and tells you when it is stale.
+are comparable. For a supplied report, give the path to the original `findings.json` and retain
+its referenced companion at the same relative path. The agent checks the current lockfile, the
+companion's schema and digest, and records any missing evidence. It reuses verified audit facts
+and investigates gaps that affect a decision.
 
 ## 3. Review the plan
 
@@ -122,6 +124,19 @@ writes `closeout-review-<n>.md`. If it disagrees with the verdict, you see both 
 Keep the installed framework committed. When a later audit or scan reports new findings, start a
 new run from the new `findings.json`. It gets its own run folder, baseline and closeout, and the
 specifications from earlier runs stay in the repository as the history of each change.
+
+### Test a framework update in a fresh round
+
+Keep a pilot on its installed revision until the first approved fix has been verified and
+re-audited, or until a reproducible framework blocker is documented. A new round is useful when
+a reviewed and tested framework change addresses that observation. Record which result should
+improve, such as audit coverage reconciled, elapsed time to the first reviewable plan and fix,
+review rework, or the time spent on an investigation the audit already covered.
+
+Start the next round from a pristine app baseline and install the exact new framework revision.
+Reuse the same audit only when it still matches the lockfile and supports the same comparison.
+Preserve both runs and compare the same checkpoints and evidence. Use a different app or
+ecosystem to test portability after the revised workflow works on the original baseline.
 
 ## Where your files go
 

@@ -147,7 +147,21 @@ allows them. The separate major-upgrade workflow in [05](05-tier-3-and-replaceme
 future deliverable. The fresh npm pilot uses the supplied audit, stops at unanswered checkpoints,
 and records friction for a later iteration.
 
+### D-11 — Preserve audit evidence and verify discovery by layer
+
+The fresh NodeGoat pilot confirmed that useful copy facts live in a digest-linked companion and
+that a live coding-agent catalog can lag a verified install. Keep the companion with its
+findings, validate its path, SHA-256 and schema at intake, and record raw evidence gaps. Use the
+verified skill files for planning while catalog discovery is pending. Ask for targeted research
+only when a recorded decision depends on missing or conflicting evidence. Apply this to the
+installer setup template, Lead intake and guardrails, plan template and run guide.
+
 ## 6. Acceptance Criteria
+
+- **AC8 — Reusable intake evidence.** The generated setup guide covers preserving a report and
+  companion and planning from verified skill files while catalog discovery is pending.
+  `TestSetupGuide` covers generated content. Check the Lead intake cases for matching, omitted
+  and mismatched companion evidence and the audit-first limits against the pilot record.
 
 - **AC7 — Ordering, batching and replacement.** Plan a ready compatible batch before heavy
   migration or replacement, show the evidence for splitting it, and give each residual a named

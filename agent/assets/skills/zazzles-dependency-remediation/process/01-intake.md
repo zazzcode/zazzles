@@ -41,9 +41,9 @@ findings, or asks for a fresh audit, make one before anything else:
    `--out`.
 5. Confirm the audit left the working tree unchanged, then use its findings file as the input.
 
-When the committer supplied findings, look beside them for the recorded command. When there is
-none, infer the scope and options from the report, record them in the plan as inferred, and tell
-the committer at C1 that comparisons depend on that inference.
+When the committer supplied findings, use the command record or effective options reported in
+`run.args` when available. Identify inferred options separately and tell the committer at C1
+which comparison assumptions remain. Record missing raw artifacts as evidence gaps.
 
 ## Find the inputs
 
@@ -52,7 +52,13 @@ the committer at C1 that comparisons depend on that inference.
    corrected path.
 2. Parse the document as JSON and require `schema` to be `zazzles.audit/v1`. Stop intake on an
    unreadable file, invalid JSON or an unknown schema. Report the reason and the expected format.
-3. Read `.zazzles/config.json` as JSON if present. Use `guides/checkpoints.md` for known settings,
+3. If the top-level `remediation` object references a companion, resolve its `path` relative to
+   the findings directory. Require a regular file within that directory after resolving symlinks.
+   Compare the original bytes with `sha256` and require the companion's schema to match the
+   declared supported `zazzles.audit.remediation/v1` identifier. Record missing, unsafe, invalid
+   or mismatched evidence at C1 and leave those facts unverified. Where the findings legitimately
+   omit a companion, use the findings and repository evidence that are available.
+4. Read `.zazzles/config.json` as JSON if present. Use `guides/checkpoints.md` for known settings,
    valid values and presets. Surface invalid values as open questions. Treat `null` or an absent
    key as unset. Capture build and test commands in order from settings, target rules, manifest
    scripts and the C2 reply. Capture commands as plan evidence during planning.
@@ -64,7 +70,10 @@ integer. Use the directory's name as the run ID. Create `.zazzles/runs/.gitignor
 `*` and `!.gitignore` on separate lines. Copy the original input to
 `.zazzles/runs/<run-id>/findings.json`. Record the supplied path, schema, generation time, audit
 scope and findings revision alongside the current target revision in `.zazzles/runs/<run-id>/plan.md`
-using `templates/plan.md`.
+using `templates/plan.md`. Keep a byte-for-byte copy of the verified companion at the same
+relative path beside the saved findings. Record the input and companion digests and verification
+state. Keep any raw evidence references with their provenance. Reject paths outside the
+applicable input or run directory and paths that would overwrite a run artifact.
 
 ## Check freshness and coverage
 

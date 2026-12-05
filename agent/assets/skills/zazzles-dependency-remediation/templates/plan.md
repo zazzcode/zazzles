@@ -6,7 +6,8 @@
 | --- | --- |
 | Run ID | `<run-id>` |
 | Input path | `<findings location>` |
-| Input copy | `.zazzles/runs/<run-id>/findings.json` |
+| Input copy and SHA-256 | `.zazzles/runs/<run-id>/findings.json`, `<digest>` |
+| Companion | `<relative path, digest and verification state or omitted>` |
 | Schema | `zazzles.audit/v1` |
 | Generated at | `<findings timestamp>` |
 | Target revision | `<current revision and findings revision>` |
@@ -30,7 +31,9 @@ C5 and C6 answers given in advance if any, and any delegation grant quoted with 
 List audited project and record/member counts, non-audited projects with status and reason,
 and discovery or audit limits. State each count with its unit. Record whether the findings report
 runtime lifecycle, service lifecycle and container image results, or `coverage unknown`, and the
-service and image declarations found in the repository per environment.
+service and image declarations found in the repository per environment. Cite the audit and
+prior investigations for reused facts. List only the missing or conflicting facts requiring
+further work, with the affected decision and evidence needed.
 
 ## Baseline
 

@@ -6,7 +6,7 @@ Audit findings path handy if you already have a report.
 ```text
 Set up Zazzles Remediation Skills and help me make my first plan in this repository.
 
-Read .zazzles/agent-rules.md. Show me the proposed rule-file changes before saving, apply the required items, and summarize optional recommendations. Check that you can load the installed skills listed in this guide. If discovery needs a fresh session, tell me what to paste there.
+Read .zazzles/agent-rules.md. Show me the proposed rule-file changes before saving, apply the required items, and summarize optional recommendations. Check that you can load the installed skills listed in this guide. If discovery needs a fresh session, tell me what to paste there. If you can read the verified installed files, use them for planning while the catalog check is pending.
 
 Use the Dependency Audit findings I supply or the report already at .zazzles/runs/findings.json. If the Zazzles audit command is available and there is no report, create one using step 9. Ask me for a report if you cannot find or generate one. Then use zazzles-dependency-remediation for a planning run, ask for my decisions at C1 and C2, and stop after C2. Show me the plan path and the setup files ready for review.
 ```
@@ -72,7 +72,10 @@ Look for @SKILL_COUNT@ installed skills:
 
 @SKILL_LIST@
 
-If a name is missing, see step 9.
+Record which entries the tool lists and which verified skill files the current session can read.
+When the catalog needs a fresh session, use the verified files directly for planning if they are
+readable and record catalog discovery as pending. Surface any required rule changes separately.
+If the files are absent or cannot be verified, see step 9.
 
 @RECOMMENDED_RULES@
 
@@ -84,12 +87,11 @@ you when the Zazzles `audit` command is available, saves the report under
 the same run are comparable. Put the `audit` program on your path or at
 `.zazzles/ephemeral/bin/audit`.
 
-If you already have a report for this exact lockfile, copy it in and the agent uses it. In a
-terminal at the repository root, replace `path/to/findings.json` with the path to your report:
-
-```sh
-cp path/to/findings.json .zazzles/runs/findings.json
-```
+If you already have a report for this exact lockfile, give the agent the path to `findings.json` in
+its original output directory. Keep a referenced remediation companion beside the findings at
+the reported relative path. Keep the recorded command and raw reports with the same output when
+available. The agent checks the companion's SHA-256 and schema before using it. If you copy the
+report, preserve that directory layout inside an ignored evidence directory.
 
 Open a coding-agent session from the repository root and paste this:
 
@@ -193,8 +195,8 @@ dependent fix should wait for its prerequisite to merge instead.
   audit run --target . --out .zazzles/runs/audit
   ```
 
-  Give the agent the resulting `.zazzles/runs/audit/findings.json` path or copy the file to
-  `.zazzles/runs/findings.json`.
+  Give the agent the resulting `.zazzles/runs/audit/findings.json` path. Keep the referenced
+  companion and any raw reports in that output directory.
 - **The build or test command is missing.** Set it in [config.json](config.json).
 
 

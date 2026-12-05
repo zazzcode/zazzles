@@ -48,8 +48,11 @@ these facts, compute them once, keep the output with the plan and reuse it.
 - Preview, apply, verify and re-audit each change, and recover when something fails.
 - Report where the audit's facts and your observations disagree, with the evidence.
 
-**Do not** re-walk the lockfile, re-search the registry, re-derive counts or re-read release
-notes for a fact you already have. Do not override an audit fact without recording the evidence.
+Use the verified audit and existing investigation results first. Reuse sufficient facts after
+the intake cross-check. Before assigning more research, record the decision it will inform and the
+missing, stale or conflicting field. Restrict lookups to that gap. Keep required baseline,
+package-manager previews and before-and-after audits as separate verification evidence. Record any
+evidence that changes an audit fact.
 
 ## Where judgment is expected
 

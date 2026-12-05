@@ -85,9 +85,12 @@ including transitive members. Prefer the advisory ordering band and fall back to
 An item that groups several units takes their highest severity. A test or design prerequisite inherits
 priority from the highest-priority item it unblocks. Record that link beside the work item.
 
-Schedule `W00` first. Recommend ready compatible refreshes and patch or minor upgrades, including
-eligible parent-led changes, before major upgrades and migrations. Schedule substantial
-replacements and refactors last. Size removal from observed usage and required file changes.
+Schedule `W00` first. The first delivery wave aims to clear copies with proven compatible
+refreshes and published patch or minor upgrades, including eligible parent-led changes. Plan
+major upgrades, prerequisite migrations and substantial replacements in later waves. Keep each
+no-upgrade path visible with its controlling dependency, behavior to preserve and next decision.
+Expand the replacement design when that wave is in scope. Size removal from observed usage and
+required file changes.
 Within each wave, order ready items by critical, high, moderate, then low, using the lowest
 Audit `rank` at that severity to break ties. Keep informational and unknown-severity items after
 those four bands within their wave. Put prerequisites before their dependents. Show urgent work

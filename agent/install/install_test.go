@@ -488,7 +488,9 @@ func TestSetupGuide(t *testing.T) {
 	contains(t, guide, "git add -- .agents/skills .claude/skills .zazzles",
 		"For **Agent Skills** (for example, Codex)", "For **Claude Code**", "Look for 2 installed skills",
 		"git add -- AGENTS.md", "git add -- CLAUDE.md",
-		"- `zazzles-extra`", "- `"+skill+"`")
+		"- `zazzles-extra`", "- `"+skill+"`",
+		"use the verified files directly for planning", "record catalog discovery as pending",
+		"Keep a referenced remediation companion", "checks the companion's SHA-256 and schema")
 	if count := strings.Count(guide, "List the available skill names that start with zazzles-."); count != 2 {
 		t.Errorf("want one skill-check prompt per tool, got %d", count)
 	}

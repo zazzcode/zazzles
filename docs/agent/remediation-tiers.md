@@ -18,6 +18,10 @@ work can be planned for a later execution increment.
 
 ## Choose and verify a Tier 1 batch
 
+Owners and agents follow the same [Tier 1 playbook](../../agent/assets/skills/zazzles-dependency-remediation/playbooks/tier-1-minor-bump.md)
+from audit and plan review through verification. The installed copy is under the Lead skill's
+`playbooks/` directory.
+
 At C2, choose the grouping and whether any unit needs tests first. A low-risk unit has a patch or
 minor release that clears the advisories, no incompatible change in an API the application uses,
 and no peer major change. Its change fits the lockfile and at most the package manifest. The

@@ -1,5 +1,19 @@
 # Tier 1 patch and minor upgrades
 
+The application owner starts with an audit of their checkout and a reviewable plan. Use this
+sequence for each batch:
+
+1. Review audit coverage and scope at C1, then review the plan at C2. The agent writes the active
+   plan and checkpoint records in `.zazzles/runs/<run-id>/`. The owner can keep audit exports,
+   test output and scratch notes under a gitignored `.zazzles/ephemeral/` and copy the plan there
+   after C2. Archive audit bundles that contain copied manifests or lockfiles before the next scan.
+2. Select a ready Tier 1 batch and obtain explicit C3 approval for its specification.
+3. Capture the functional baseline, apply the approved bumps, then repeat the checks and audit
+   described below. Bring unexpected changes or new failures back to the owner at C4.
+4. Put the owner decisions, rationale, before-and-after results, remaining findings and limits in
+   the draft PR package and committed work-item specification. Make the package understandable
+   without local files. Follow C5 and C6 for draft delivery and independent review.
+
 ## Entry criteria
 
 Use for a patch or minor bump, excluding a `0.x` minor, when release evidence shows no breaking
@@ -23,11 +37,12 @@ show every eligible batch specification with its review and ask one explicit C3 
 
 ## TDD entry point
 
-On the clean item branch, run the recorded build and existing suite before the first dependency
-command. Record the unchanged revision, manifest and lockfile, commands, exact results and evidence
-in the specification and item run log. Use an approved manual checklist when there is no suite
-and record that verification is limited to build and audit. Return a C4 question when the baseline
-fails. Wait for approval before using a failing baseline.
+On the clean item branch, install from the unchanged lockfile if needed and run the recorded build
+and existing functional checks before changing dependencies. Record the starting revision, manifest
+and lockfile, Node.js and package-manager versions, test commands, required services or fixtures,
+and exact results in the specification and item run log. Use an approved manual checklist when
+there is no suite and record the verification limits. Return a C4 question when the baseline fails.
+Wait for approval before using a failing baseline.
 
 ## Change
 
@@ -43,9 +58,12 @@ unapproved version or scope change. Preserve unexpected diffs and command result
 Review the manifest and lockfile before running the declared build and suite on the batch. Inventory
 additional packages or state `none`. Then follow `process/06-verify.md` to compare advisory IDs and
 aliases on a complete same-scope re-audit. Require clearing all target advisories and adding none.
-Run the existing checks as recorded and preserve all assertions. Record any unverified condition
-in the specification and PR. Treat new build or test failures as batch failures and investigate
-using the escalation steps.
+Repeat the baseline checks with the same Node.js and package-manager versions, services and
+fixtures. Preserve all assertions. If the batch needs a different runtime, return a C4 question
+through the Lead for the owner to approve the runtime prerequisite as a separate change. Once it
+is verified, record a new baseline for the unchanged dependencies on that runtime. Record any
+unverified condition in the specification and PR. Investigate new build or test failures using the
+escalation steps.
 
 ## Escalation
 

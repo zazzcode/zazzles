@@ -82,9 +82,9 @@ If the files are absent or cannot be verified, see step 9.
 ## 5. Your first run is an audit and a plan
 
 Every remediation starts from a Dependency Audit of the current checkout. The agent runs it for
-you when the Zazzles `audit` command is available, saves the report under
-`.zazzles/ephemeral/dependency-audit-<date>/` and records the exact command so later audits of
-the same run are comparable. Put the `audit` program on your path or at
+you when the Zazzles `audit` command is available. It writes the raw audit outside the audited
+checkout and retains the report, companion, archive and exact command under
+`.zazzles/ephemeral/dependency-audit-<date>/` so later audits remain comparable. Put the `audit` program on your path or at
 `.zazzles/ephemeral/bin/audit`.
 
 If you already have a report for this exact lockfile, give the agent the path to `findings.json` in
@@ -192,10 +192,11 @@ dependent fix should wait for its prerequisite to merge instead.
 - **You need findings.** From the project root, run this with Dependency Audit installed.
 
   ```sh
-  audit run --target . --out .zazzles/runs/audit
+  audit_output="$(mktemp -d)"
+  audit run --target . --out "$audit_output"
   ```
 
-  Give the agent the resulting `.zazzles/runs/audit/findings.json` path. Keep the referenced
+  Give the agent the resulting `findings.json` path in `"$audit_output"`. Keep the referenced
   companion and any raw reports in that output directory.
 - **The build or test command is missing.** Set it in [config.json](config.json).
 

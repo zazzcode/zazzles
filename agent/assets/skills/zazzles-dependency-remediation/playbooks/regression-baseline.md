@@ -46,6 +46,9 @@ The implementer writes only under `.zazzles/runs/<run-id>/baseline/`. It saves:
 - Test names and counts for each suite, and the observable result of each ordinary operation.
 - For each command, the exit result of the test process itself and of any wrapper around it.
   A wrapper that fails during cleanup after the tests passed is recorded as both facts.
+- For each named check or case, record suite, case or hook, outcome, failure text and the
+  evidence location. Distinguish an assertion failure, setup failure, skip, empty suite and
+  unavailable runner. Keep overall totals beside the case ledger.
 - The native audit output in both scopes, all dependencies and production only, for the starting
   lockfile.
 
@@ -67,7 +70,16 @@ dependency and has a recorded result. Check that:
   folders and run evidence, and the image's installed package inventory matches the lockfile.
 
 The Lead reads the baseline record, marks each unit's readiness from what actually ran, and
-shows any gap before the first specification is greenlit.
+shows any gap before the first specification is greenlit. A narrower baseline approved at C4
+names item-specific required checks and comparison-only checks. A full suite can stay in the
+comparison even when a reproduced fixture failure prevents a full pass. Preserve the original
+tests and timeouts. Match named outcomes and failure text, carry gaps forward, and record
+recoveries to pass.
+
+If the project's contribution check runs a formatter or generator, run it in a disposable
+export of the exact reviewed revision. Record changed paths and exit results there. Keep those
+incidental changes out of the work-item diff and archive or remove the disposable export after
+retaining the evidence.
 
 ## Escalation
 

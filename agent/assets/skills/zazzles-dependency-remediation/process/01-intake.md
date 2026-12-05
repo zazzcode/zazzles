@@ -27,19 +27,20 @@ findings, or asks for a fresh audit, make one before anything else:
    `.zazzles/ephemeral/bin/audit`, then `audit` on the search path. Confirm it is Dependency Audit
    by checking that `audit run -h` lists `-target` and `-scope`. Another program can share the
    name. When none is found, ask the committer for a findings file or the command's location.
-2. Confirm `.zazzles/ephemeral/` exists with its ignore file, so audit output stays out of Git.
+2. Read `playbooks/audit-evidence.md`. Choose a fresh output directory outside the audited
+   target and confirm `.zazzles/ephemeral/` is ignored for retained evidence.
 3. Record the target revision, a clean `git status`, and the SHA-256 of each manifest and
-   lockfile. Then run, from the target root:
+   lockfile. Then run from the target root with `audit_output` set to the external directory:
 
-   `audit run --target . --scope all --package-freshness --no-input --out .zazzles/ephemeral/dependency-audit-<YYYY-MM-DD>/baseline`
+   `audit run --target . --scope all --package-freshness --no-input --out "$audit_output"`
 
-   Use a new dated directory when one exists. Add `--ecosystems` or `--sources` only when the
-   committer or target rules say so.
-4. Save the exact command line, the tool's location and the exit result beside the output as
+   Add `--ecosystems` or `--sources` when the committer or target rules say so.
+4. Save the exact command line, tool location and exit result as
    `.zazzles/ephemeral/dependency-audit-<YYYY-MM-DD>/command.txt`, and copy the command into the
    plan's **Run** section. Every later audit of this run reuses these options and changes only
    `--out`.
-5. Confirm the audit left the working tree unchanged, then use its findings file as the input.
+5. Verify project selection, preserve evidence according to the playbook and confirm the audit
+   left the working tree unchanged. Use its findings file as the input.
 
 When the committer supplied findings, use the command record or effective options reported in
 `run.args` when available. Identify inferred options separately and tell the committer at C1
@@ -97,7 +98,7 @@ applicable input or run directory and paths that would overwrite a run artifact.
   answer when available, or planning from the stale file with a warning on every corresponding
   unit or replacement. A preset scope does not answer the freshness question. If the committer
   chooses a re-audit, use the original scope and project selection, `--no-input` and a fresh
-  output such as `.zazzles/runs/<run-id>/audit-refresh/`. Use the resulting findings as the new
+  output outside the audited target as `playbooks/audit-evidence.md` describes. Use the resulting findings as the new
   input, preserve the original digest and evidence, repeat freshness and triage, then ask C1 again
   for any unsettled questions. Report a failed or partial re-audit at C1.
 

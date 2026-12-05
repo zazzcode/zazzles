@@ -14,6 +14,7 @@
 | Audit scope | `<scope>` |
 | Audit command | `<exact command line, or inferred options marked as inferred>` |
 | First plan | `.zazzles/runs/<run-id>/plan-first.md`, SHA-256 `<digest>` |
+| Comparison run | `<prior framework and app revisions, audit digest, milestones and evidence>` |
 
 | Project | Lockfile | Input SHA-256 | Current SHA-256 | Freshness |
 | --- | --- | --- | --- | --- |
@@ -90,7 +91,10 @@ cannot. Use `open` until an investigation report exists, then `candidate`, `need
 After the table, explain each planned PR boundary, its base and whether it is independent or
 stacked with the reason, its highest cleared severity and the reason it is a batch or stands
 alone. Show the execution waves and the first ready batch. Link test and design prerequisites to
-the work they unblock. List urgent blockers, evidence needed and independent work that can proceed.
+the work they unblock. List urgent blockers, evidence needed and independent work that can proceed. When comparing
+runs, record elapsed times from a named start event to the same checkpoints. Compare audit
+coverage, first ready unit, baseline outcomes, audit deltas and review rework. Mark milestones
+without evidence pending and carry the comparison forward as each is reached.
 
 ## Agents
 

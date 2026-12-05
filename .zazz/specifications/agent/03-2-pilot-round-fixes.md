@@ -164,7 +164,23 @@ wave. Each later route has an accountable work item. A draft or tracked specific
 the remediation route, grouping, base and residual ownership. Closeout records the delivery
 status of each planned PR when draft PRs are part of the objective.
 
+### D-13 — Close gaps observed through the first draft
+
+The first published work item exposed three general gaps. An audit can emit an extra project
+input into its own output. A repeat can match totals while cases or setup errors change. A
+public fork can have identical app inputs and a different framework-only base. Own audit output
+placement and evidence retention in one playbook. Compare named runtime outcomes and capture
+incidental formatter writes in a disposable export. Require exact app and patch parity when
+moving an independent item to its integration base and verify both remote publication steps.
+Measure the next fresh pilot on the same app and audit before switching projects.
+
 ## 6. Acceptance Criteria
+
+- **AC10 — W01 follow-up.** Installed intake and verification route to the same external-output
+  playbook, the baseline keeps named outcomes and comparison limits, and C5 requires
+  base-equivalence evidence and separate push and draft read-back checks. Verify documentation,
+  references and installer output with `go test ./agent/...` and the repository Markdown lint.
+  Start a new round on the same pinned app and audit and compare like-for-like checkpoints.
 
 - **AC9 — Reviewable draft delivery.** The generated PR guidance requires rationale for the
   route, grouping and base, plus residual ownership. The review and closeout guides carry those

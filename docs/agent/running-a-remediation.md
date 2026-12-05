@@ -18,9 +18,9 @@ for the run.
 
 A run starts from a [Dependency Audit](../audit/README.md) of the code as it is now. The agent
 finds the `audit` command, checks that it really is Zazzles Dependency Audit, and runs it over
-production and development dependencies. The report goes to
-`.zazzles/ephemeral/dependency-audit-<date>/baseline/`, which Git ignores, with the exact command
-saved beside it. Every later audit in the run reuses that command, so before and after results
+production and development dependencies. The raw output goes outside the audited checkout.
+The agent keeps a verified archive, readable reports and the exact command under the ignored
+`.zazzles/ephemeral/dependency-audit-<date>/baseline/`. Every later audit in the run reuses that command, so before and after results
 are comparable. For a supplied report, give the path to the original `findings.json` and retain
 its referenced companion at the same relative path. The agent checks the current lockfile, the
 companion's schema and digest, and records any missing evidence. It reuses verified audit facts
@@ -138,7 +138,9 @@ review rework, or the time spent on an investigation the audit already covered.
 
 Start the next round from a pristine app baseline and install the exact new framework revision.
 Reuse the same audit only when it still matches the lockfile and supports the same comparison.
-Preserve both runs and compare the same checkpoints and evidence. Use a different app or
+Preserve both runs. Record timestamps and compare the same checkpoints, audit coverage,
+candidate and preview scope, named test outcomes, audit delta and review rework. Identify
+milestones that a round has yet to reach. Use a different app or
 ecosystem to test portability after the revised workflow works on the original baseline.
 
 ## Where your files go

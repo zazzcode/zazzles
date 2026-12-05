@@ -33,7 +33,7 @@ func TestSkillStructure(t *testing.T) {
 			"process/04-specify.md", "process/05-implement.md", "process/06-verify.md",
 			"process/07-pull-request.md", "process/08-review.md", "process/09-closeout.md",
 			"playbooks/regression-baseline.md", "playbooks/tier-1-minor-bump.md", "playbooks/parent-upgrade.md",
-			"playbooks/no-upgrade-replacement.md",
+			"playbooks/no-upgrade-replacement.md", "playbooks/audit-evidence.md",
 			"guides/usage-inventory.md", "guides/checkpoints.md", "guides/untrusted-input.md", "guides/roles.md", "guides/pr-topology.md",
 			"guides/guardrails.md",
 			"ecosystems/npm.md", "ecosystems/pnpm.md", "templates/plan.md", "templates/run-log.md", "templates/handoff-prompt.md",
@@ -329,6 +329,14 @@ func TestStartingAudit(t *testing.T) {
 		text := readAsset(t, leadSkill, file)
 		if !strings.Contains(text, "recorded command") || strings.Contains(text, "audit run --target") {
 			t.Errorf("%s must refer to the recorded audit command and give no second command shape", file)
+		}
+	}
+}
+
+func TestPilotEvidenceRoutes(t *testing.T) {
+	for _, file := range []string{"process/01-intake.md", "process/06-verify.md"} {
+		if !strings.Contains(readAsset(t, leadSkill, file), "`playbooks/audit-evidence.md`") {
+			t.Errorf("%s must use the shared audit evidence playbook", file)
 		}
 	}
 }

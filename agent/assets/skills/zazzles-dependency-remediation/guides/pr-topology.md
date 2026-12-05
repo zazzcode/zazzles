@@ -12,6 +12,21 @@ passes alone on the common base. Expect a lockfile conflict on the second merge 
 regenerate that item's lockfile change with the package manager after the first merges, then
 repeat its verification.
 
+## Independent delivery from a different framework setup
+
+Record both the tested base and intended integration base when a pilot has a different
+framework-only setup commit. Check the live integration ref and inspect the three-dot diff
+before offering it at C5. If it would include setup work outside the item, preserve the tested
+branch and replay only the approved item commits on the pinned integration base in disposable
+local staging.
+
+Compare the exact `git diff --binary` for each base and head and record both digests, merge
+bases and allowed paths. Compare application input paths, file modes and blob IDs between
+the tested and staged heads, including relevant configuration, fixtures and test files. Reuse
+verification only when the approved delta and all executed inputs match. Reverify any changed
+input and review the final staged head before offering it. This remains independent when the
+base already supplies everything the item needs.
+
 ## Stack only on a real prerequisite
 
 Stack an item on another item's branch only when a named, unmerged parent supplies something the

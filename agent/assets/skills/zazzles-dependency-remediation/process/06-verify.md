@@ -4,8 +4,9 @@ The implementer follows the specification and playbook. Record each command, wor
 exit result, output location and affected acceptance criterion, with both the baseline and the
 final checked revision. Run the declared build and tests or the approved manual checks. Use the
 command sources in order of target config, target rules, manifest scripts and the committer's C2
-decision. For an accepted failing baseline, compare the individual failures and outputs to the
-recorded baseline. A changed or additional failure requires a C4 decision through the Lead.
+decision. Use the frozen per-check comparison and accepted exceptions from
+`playbooks/regression-baseline.md`. A new failure, new skip, changed failure class or incomparable
+result requires C4 through the Lead. Record a recovery to pass with its evidence.
 
 Compare changed files to permitted paths and inspect generated manifest and lockfile changes against
 approved resolutions. List packages beyond the targets, versions and affected paths, or record
@@ -19,14 +20,10 @@ unchanged assertions, and record the test process and wrapper exit results separ
 ## Audit comparison for dependency changes
 
 When the specification requires a fresh audit, rerun the starting audit's recorded command from
-the plan's **Run** section, changing only `--out` to
-`.zazzles/runs/<run-id>/items/<item-id>/audit-after`. That keeps the ecosystem, project selection,
-workspace, dependency scope and advisory sources the same. Keep expanded audit bundles and all
-disposable previews outside the audited target. Store reports, diffs or archives in the run
-directory. This also applies to retained copies of preview manifests and lockfiles. Archive them
-with a hash of the original bytes, or keep them outside the audited target. Before using any
-re-audit evidence, confirm the reported project list matches the intended selection. Use the ecosystem's native audit when Dependency Audit
-is absent and save the raw evidence in the item directory. Inspect structured status and coverage
+the plan's **Run** section, changing only `--out` to a fresh location outside the audited
+target. Follow `playbooks/audit-evidence.md` for isolation, selection checks and retention.
+Keep readable reports and checked archives under `.zazzles/runs/<run-id>/items/<item-id>/`.
+Use the ecosystem's native audit when Dependency Audit is absent and save the raw evidence. Inspect structured status and coverage
 and the package manager's exit convention. Distinguish a report containing advisories from a failed
 or partial audit.
 

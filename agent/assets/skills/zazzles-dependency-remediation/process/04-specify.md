@@ -1,6 +1,8 @@
 # Specify the work item
 
-After C2, select the next item with satisfied prerequisites. Read its playbook for entry criteria,
+After C2, start the baseline item `W00` with `playbooks/regression-baseline.md` and read its
+record before greenlighting any other item. Then select the next item with satisfied
+prerequisites. The Lead may write and review later specifications while an item is implemented. Read its playbook for entry criteria,
 specification sections and exit conditions. Use the `zazzles-spec-builder` skill's `SKILL.md` to
 write a specification per item from its plan row. Follow the target's declared location and
 template, or use `.zazzles/specs/<run-id>-<item-id>-<slug>.md`. Set the plan state to `specifying`
@@ -14,6 +16,8 @@ committer preferences. In a separate review, use `guides/roles.md` and `template
 to start a spec reviewer. Use the `zazzles-spec-builder` skill's `review-checklist.md` in either
 mode. The Lead resolves or answers each finding. Run a second round if a blocking finding remained
 from the first review. Ask the committer how to proceed if a blocker remains after two rounds.
+
+A parent-led or migration item always gets a separate spec reviewer.
 
 At C3, show the specification, review report and answers, and any playbook-specific choice. Ask for
 an explicit greenlight, changes or deferral, with the recommendation and its effect. Group C3

@@ -13,6 +13,9 @@ approved resolutions. List packages beyond the targets, versions and affected pa
 predict. Stop and return a C4 question before continuing verification when a deviation requires
 changing the contract.
 
+Repeat the baseline checks from `playbooks/regression-baseline.md` on the frozen harness with
+unchanged assertions, and record the test process and wrapper exit results separately.
+
 ## Audit comparison for dependency changes
 
 When the specification requires a fresh audit, use `audit run --target <repo> --out
@@ -24,6 +27,16 @@ project list matches the intended selection. Use the ecosystem's native audit wh
 is absent and save the raw evidence in the item directory. Inspect structured status and coverage
 and the package manager's exit convention. Distinguish a report containing advisories from a failed
 or partial audit.
+
+Also run the ecosystem's native audit in both scopes, all dependencies and production only, and
+save the raw output beside the enriched audit. Native and enriched results count different
+things. Report each with its unit and keep their severity counts in separate rows.
+
+For every targeted package list each installed path with its version before and after. A finding
+is cleared only when no installed path remains affected in the audited scope. When a fixed copy
+sits beside an affected copy, record the finding as partially fixed and name the remaining path
+and its controlling parent. Treat a missing or null alias list as empty, and keep records that
+have no fix target in the comparison.
 
 Map each targeted advisory's IDs and aliases to its package, project and affected workspace or
 resolution. Record each target as `cleared` or `remaining` from comparable results. List every

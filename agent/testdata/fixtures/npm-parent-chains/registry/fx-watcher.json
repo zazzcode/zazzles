@@ -1,0 +1,11 @@
+{
+  "name": "fx-watcher",
+  "versions": {
+    "1.2.0": {
+      "dependencies": {},
+      "optionalDependencies": {
+        "fx-native": "^1.2.7"
+      }
+    }
+  }
+}

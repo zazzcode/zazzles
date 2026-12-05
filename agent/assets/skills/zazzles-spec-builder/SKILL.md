@@ -24,7 +24,13 @@ units and recorded decisions in `.zazzles/runs/<run-id>/plan.md`, and the suppor
    replacement, capture alternatives, preserved behavior, and the selected design when known.
    Keep a refactor item tied to its replacement and prerequisites. A test work item has a distinct
    specification type outside this template's scope.
-4. Enumerate scope, observable acceptance criteria, baseline and verification commands, evidence
+4. For a parent-led or migration item, start from the group's investigation report and the
+   `zazzles-dependency-remediation` skill's `playbooks/parent-upgrade.md`. List every installed
+   path with the state the item must leave it in, the candidate ledger, the exact command, the
+   permitted and expected collateral lockfile changes, residual paths with their owners, the
+   baseline lockfile digest and the rollback criteria. A migration item also carries the
+   compatibility matrix and names each test, runtime or service prerequisite.
+5. Enumerate scope, observable acceptance criteria, baseline and verification commands, evidence
    locations, and questions the committer needs to resolve. Use precise usage sites and avoid
    treating a pending checkpoint as approval. Write the current contract and its implementer prompt. List halt conditions, the first check,
    expected deliverables and the permitted files. Keep accepted contract changes in the body and
@@ -34,7 +40,8 @@ units and recorded decisions in `.zazzles/runs/<run-id>/plan.md`, and the suppor
 ## Review mode
 
 Use the specification, plan rows, findings records and named skill files in the Lead's handoff.
-Read `review-checklist.md` and report against `templates/spec-review-report.md`. Verify assertions
+A parent-led or migration specification is always reviewed by a separate reviewer. Read
+`review-checklist.md` and report against `templates/spec-review-report.md`. Verify assertions
 against the supplied evidence and cite each gap. Never edit the specification. Write only the
 assigned `.zazzles/runs/<run-id>/items/<item-id>/spec-review-<n>.md` report. The Lead can also use
 the checklist for the review mode allowed by the item's playbook.

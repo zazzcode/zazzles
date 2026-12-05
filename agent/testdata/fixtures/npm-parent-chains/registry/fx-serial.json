@@ -1,0 +1,11 @@
+{
+  "name": "fx-serial",
+  "versions": {
+    "1.0.9": {
+      "dependencies": {}
+    },
+    "4.0.2": {
+      "dependencies": {}
+    }
+  }
+}

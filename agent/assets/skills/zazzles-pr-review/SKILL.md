@@ -34,5 +34,11 @@ contract outcome as `blocking`, a concrete issue within scope as `should fix`, a
 observation as `note`. Give file and line or an evidence location, impact and a correction the
 implementer can validate. Flag contract-changing findings for C4 through the Lead.
 
+## Closeout review
+
+When the Lead's prompt asks for a closeout review, read `closeout-review.md` and report with
+`templates/closeout-review-report.md`. The same boundaries apply.
+
 Never edit code, tests or the specification. Never change a branch or publish feedback. Write only
-the assigned `.zazzles/runs/<run-id>/items/<item-id>/review-<n>.md` report and return its path to the Lead.
+the assigned `.zazzles/runs/<run-id>/items/<item-id>/review-<n>.md` report, or the assigned
+closeout review report, and return its path to the Lead.

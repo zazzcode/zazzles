@@ -1,0 +1,98 @@
+# Regression baseline
+
+An audit reads the resolved packages. Only a functional check shows that the application still
+works. Understand how the application is tested during planning, capture the baseline once on the
+original lockfile before any change, freeze how it is run, and repeat it unchanged after every
+work item.
+
+## Entry criteria
+
+Every run that will change a dependency has one baseline item, `W00`, kind `baseline`, ahead of
+every other work item. Planning fills in what it will run:
+
+- Read the package scripts, CI workflow, container and deployment files together. Record the
+  install command and policy, build and test commands with their working directories, runtime and
+  package-manager versions, and each service the tests need with its declared version in every
+  environment. Note where CI and deployment declare different versions.
+- Pick ordinary operations that reach the dependencies being changed: sign in with a seeded
+  account, save a record and read it back in a fresh session, or run a build tool's real command
+  on a small fixture. Map each planned unit or parent group to the operation that exercises it,
+  or record that none does.
+- Record which checks reach a real service and which use test doubles.
+
+Show this at C2 as part of the plan. The committer approves the baseline commands there.
+
+## Specification
+
+The baseline changes no tracked file, so it needs no work-item specification. Its contract is the
+**Baseline** section of the plan approved at C2. Adding or improving tracked tests is a separate
+`test` work item with its own specification and PR.
+
+## TDD entry point
+
+After C2, start a fresh implementer for `W00` with `templates/handoff-prompt.md`. On a clean
+checkout of the starting revision it installs from the unchanged lockfile with the project's own
+locked install command and policies, starts required services with disposable data, and confirms
+the seed worked through a known fixture before running any suite.
+
+## Change
+
+The implementer writes only under `.zazzles/runs/<run-id>/baseline/`. It saves:
+
+- Target revision, manifest and lockfile SHA-256, runtime and package-manager versions.
+- Each command with its working directory, and the install policy in effect.
+- Service images with their digests, the fixture directory, the seed command and a seed assertion
+  such as a known record count.
+- Test names and counts for each suite, and the observable result of each ordinary operation.
+- For each command, the exit result of the test process itself and of any wrapper around it.
+  A wrapper that fails during cleanup after the tests passed is recorded as both facts.
+- The native audit output in both scopes, all dependencies and production only, for the starting
+  lockfile.
+
+Helper scripts, fixtures and assertions live in one harness directory with a checksum list. That
+exact snapshot is used for every later before and after run. A harness change is its own recorded
+step, followed by a new baseline run before any comparison.
+
+## Verification
+
+The baseline is usable when each planned unit maps to at least one check that ran, reached the
+dependency and has a recorded result. Check that:
+
+- No suite counted as coverage found zero tests or continued past a failed seed. Such a command
+  is recorded as a gap and another check is chosen.
+- A repeat run of the frozen harness gives the same results. Run resource-heavy suites one at a
+  time. A timeout under parallel load is a harness finding to retry serially with the original
+  limits.
+- When the application ships as an image, its normal build context excludes local dependency
+  folders and run evidence, and the image's installed package inventory matches the lockfile.
+
+The Lead reads the baseline record, marks each unit's readiness from what actually ran, and
+shows any gap before the first specification is greenlit.
+
+## Escalation
+
+- **Normal install blocked.** Record the exact failure and keep the project's install
+  protections. A filtered or offline materialization may stand in only when every installed
+  package is checked against the lockfile by path, version, source URL and integrity, and the
+  record states how many lockfile entries were matched and which were left out. Fetch a missing
+  cached artifact as the exact locked artifact, verify its integrity value and repeat the
+  offline step. Confirm the working directory holds the installed tool before judging a tool
+  failure.
+- **Failing or empty baseline.** Return a C4 question with the individual failures. A failure is
+  accepted as pre-existing only when reproduced on the unchanged starting tree, and each accepted
+  failure is listed by name.
+- **Missing service, binary, fixture or permission.** Record the behavior left unverified and
+  the smallest step that would restore the check. Recheck every blocked check when the
+  environment changes, for example when a container runtime becomes available, and return the
+  affected items to verification.
+- **Runtime or service change needed.** It is its own work item. Run the unchanged dependency
+  tree on the new runtime or service first and record a separate baseline there before upgrading
+  packages.
+
+Never change a timeout, a retry or an assertion to make a later run pass.
+
+## PR
+
+The baseline opens no PR. Its record stays in the run directory, and each work item's
+specification and PR body cite the baseline revision, lockfile digest, harness checksum and the
+checks they repeated.

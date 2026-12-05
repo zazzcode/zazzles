@@ -1,0 +1,10 @@
+{
+  "name": "fx-consumer",
+  "versions": {
+    "2.0.0": {
+      "dependencies": {
+        "fx-leaf": "~1.2.0"
+      }
+    }
+  }
+}

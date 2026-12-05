@@ -2,15 +2,23 @@
 
 ## Specification and work items
 
-Link the specification in this branch. Name the work item, kind, tier, units, and stack prerequisites
-if applicable. Summarize the spec review and resolutions. State the change's purpose.
+Link the specification in this branch. Name the work item, kind, tier and units. State whether the
+PR is independent on the integration branch or stacked, and for a stacked PR name the parent
+branch and commit, the reason, and that its checks ran on top of that parent. Summarize the spec review and resolutions. State the change's purpose.
 
 ## Advisories and versions
 
 | Unit | Package and workspace | Version before and after | Advisory IDs and aliases cleared or remaining |
 | --- | --- | --- | --- |
 
-List genuinely new advisories and the comparison scope. Describe outstanding work or verification
+| Package | Installed path | Version before | Version after | State | Controlling parent of any remaining copy |
+| --- | --- | --- | --- | --- | --- |
+
+List every installed copy of each targeted package, so a fixed copy and a still-affected copy are
+both visible. Say plainly when a finding is only partially fixed and which item owns the rest.
+
+List genuinely new advisories and the comparison scope. Give each count with its unit and keep
+native and enriched audit results apart. Describe outstanding work or verification
 limits next to any advisory whose clearance could not be established.
 
 ## Usage and test coverage
@@ -20,13 +28,16 @@ Summarize relevant call sites and behavior. List untested call sites as known ga
 ## Lockfile changes
 
 State what changed beyond the targeted packages, with the reason, or explicitly record `none`.
+For a parent-led change, state that the lockfile equals the reviewed preview and summarize the
+candidates examined and rejected.
 
 ## Verification
 
 | Acceptance check | Command and scope | Baseline result | After result | Evidence |
 | --- | --- | --- | --- | --- |
 
-Include the build, test or manual checks, and re-audit that actually ran. State any accepted
+Cite the baseline revision, lockfile digest and harness checksum. Include the build, test or
+manual checks, and re-audit that actually ran. State any accepted
 baseline and what is not verified. Name missing build, tests, audit coverage or evidence explicitly.
 
 ## Draft review and reviewer notes

@@ -16,6 +16,10 @@ specification conventions you found, and any required checks. Read the playbook 
 named by the specification and the `zazzles-dependency-remediation` skill's `guides/untrusted-input.md`.
 Use the item branch and commit order from the `zazzles-pr-builder` skill's `SKILL.md`.
 
+For the baseline item, follow the `zazzles-dependency-remediation` skill's
+`playbooks/regression-baseline.md`, write only under the run's baseline directory and change no
+tracked file.
+
 Never change the contract without C4. Never push or review your own work. Return questions to the
 Lead, who obtains the committer's decision. The committer controls sign-off and merge.
 
@@ -24,10 +28,16 @@ Lead, who obtains the committer's decision. The committer controls sign-off and 
 1. Map each acceptance criterion to its named command or observable check. Confirm the baseline
    on a clean branch from the selected base. Record the command, working directory, result and
    evidence location in the specification and append to `.zazzles/runs/<run-id>/items/<item-id>/run-log.md`.
-2. Run the playbook's TDD entry point before changing the project. Follow the playbook's scoped
+2. Confirm the run's baseline record matches the starting lockfile digest, and repeat its frozen
+   harness when the base has moved. Use the harness snapshot unchanged for before and after runs.
+   Record the test process and wrapper exit results separately, with test names and counts.
+3. Run the playbook's TDD entry point before changing the project. For a parent-led item, preview
+   the change on a disposable copy first and apply it only when the preview matches the
+   specification. Follow the playbook's scoped
    change steps and run the verification checks using the `zazzles-dependency-remediation` skill's
    `process/06-verify.md` and the specification's commands. Review the diff against allowed files.
-3. Record results after each step, including failures and recoveries. Keep the run log append-only.
+4. Record results after each step, including failures and recoveries. Keep the run log append-only.
+   List every installed path of each targeted package with its version before and after.
    Fill the specification's evidence table and return acceptance results and limits to the Lead.
    Use the `zazzles-pr-builder` skill's `SKILL.md` to prepare local commits and save the draft body.
 

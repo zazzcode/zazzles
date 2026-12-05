@@ -20,5 +20,10 @@ record the local C6 decision before pushing the selected commits. Check the remo
 an approved push. If C5 kept the item local, keep the report, dispositions, updated body and branch
 local at C6. A first publication would require a new explicit C5 decision.
 
+When a reviewed item is the parent of a stacked item and its head changed, restack the child
+locally, review the new parent-to-child diff and have the child's affected checks rerun before its
+evidence is used. A restack, sync or submit that can push needs its own C6 yes.
+
 An unanswered choice authorizes no publication. After the committer closes review, mark the item
-`review-closed` and move to the next ready item. The committer retains approval and merge authority.
+`review-closed` and move to the next ready item. When no ready item remains, or the run stops,
+continue with `process/09-closeout.md`. The committer retains approval and merge authority.

@@ -3,5 +3,6 @@
   "commands": {"build": null, "test": null},
   "checkpoints": {"c1_scope": null, "c2_grouping": null, "tier1_specs_together": false},
   "tests": {"max_per_unit": 5},
-  "spec_review": {"tier1_separate": false}
+  "spec_review": {"tier1_separate": false},
+  "pull_requests": {"stacking": null}
 }

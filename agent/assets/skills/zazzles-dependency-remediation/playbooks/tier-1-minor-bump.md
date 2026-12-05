@@ -8,7 +8,7 @@ sequence for each batch:
    test output and scratch notes under a gitignored `.zazzles/ephemeral/` and copy the plan there
    after C2. Archive audit bundles that contain copied manifests or lockfiles before the next scan.
 2. Select a ready Tier 1 batch and obtain explicit C3 approval for its specification.
-3. Capture the functional baseline, apply the approved bumps, then repeat the checks and audit
+3. Use the run's baseline from `playbooks/regression-baseline.md`, apply the approved bumps, then repeat the checks and audit
    described below. Bring unexpected changes or new failures back to the owner at C4.
 4. Put the owner decisions, rationale, before-and-after results, remaining findings and limits in
    the draft PR package and committed work-item specification. Make the package understandable
@@ -22,6 +22,10 @@ at most the manifest. Resolve the lowest published stable version clearing all o
 advisories. At most ten eligible units from one project and ecosystem share a batch. Respect
 workspace paths, scope, prerequisites and C2 grouping. Put any requested test work in its own item
 before the batch. Carry untested call sites into the specification and PR body.
+
+A unit belongs here only when every installed path of its package can be cleared by the batch's
+commands. Paths held by a pin, an excluding range or a bundle go to `playbooks/parent-upgrade.md`,
+and the unit is listed in the batch as partially covered with those paths named.
 
 ## Specification
 
@@ -37,8 +41,10 @@ show every eligible batch specification with its review and ask one explicit C3 
 
 ## TDD entry point
 
-On the clean item branch, install from the unchanged lockfile if needed and run the recorded build
-and existing functional checks before changing dependencies. Record the starting revision, manifest
+Confirm the run's baseline record matches this item's starting lockfile digest. When the base has
+moved, rerun the frozen baseline harness on the item branch first. On the clean item branch,
+install from the unchanged lockfile if needed and run the recorded build and existing functional
+checks before changing dependencies. Record the starting revision, manifest
 and lockfile, Node.js and package-manager versions, test commands, required services or fixtures,
 and exact results in the specification and item run log. Use an approved manual checklist when
 there is no suite and record the verification limits. Return a C4 question when the baseline fails.
@@ -79,6 +85,10 @@ failures from a combined failure. Halve a failing group until one failing unit r
 independent failure among `n` units takes at most `ceil(log2(n))` levels of splitting. Keep
 subsets and outcomes in the run log. If neither half fails in isolation or the result is unstable,
 return the smallest reproduced combination and evidence to C4. Keep unproven units blocked.
+
+When a refresh keeps a vulnerable copy, overshoots the target or moves unrelated packages, restore
+it, keep its diff and move the unit to a parent group for investigation. Do not retry it with
+broader commands.
 
 For each isolated failure, return a C4 question to the Lead with the evidence and a recommendation.
 Offer Tier 2 when a peer or configuration adjustment works with application and test files

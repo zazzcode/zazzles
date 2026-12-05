@@ -23,6 +23,7 @@ const (
 	implementerSkill = "zazzles-spec-driven"
 	prBuilderSkill   = "zazzles-pr-builder"
 	prReviewSkill    = "zazzles-pr-review"
+	stackSkill       = "zazzles-stacked-prs"
 )
 
 func TestSkillStructure(t *testing.T) {
@@ -30,14 +31,20 @@ func TestSkillStructure(t *testing.T) {
 		leadSkill: {
 			"SKILL.md", "process/01-intake.md", "process/02-triage.md", "process/03-plan.md",
 			"process/04-specify.md", "process/05-implement.md", "process/06-verify.md",
-			"process/07-pull-request.md", "process/08-review.md", "playbooks/tier-1-minor-bump.md",
-			"guides/usage-inventory.md", "guides/checkpoints.md", "guides/untrusted-input.md", "guides/roles.md",
+			"process/07-pull-request.md", "process/08-review.md", "process/09-closeout.md",
+			"playbooks/regression-baseline.md", "playbooks/tier-1-minor-bump.md", "playbooks/parent-upgrade.md",
+			"guides/usage-inventory.md", "guides/checkpoints.md", "guides/untrusted-input.md", "guides/roles.md", "guides/pr-topology.md",
 			"ecosystems/npm.md", "ecosystems/pnpm.md", "templates/plan.md", "templates/run-log.md", "templates/handoff-prompt.md",
+			"templates/investigation-report.md", "templates/closeout-report.md",
 		},
 		builderSkill:     {"SKILL.md", "templates/remediation-spec.md", "review-checklist.md", "templates/spec-review-report.md"},
 		implementerSkill: {"SKILL.md"},
+		stackSkill:       {"SKILL.md", "templates/stack-map.md"},
 		prBuilderSkill:   {"SKILL.md", "templates/pr-body.md"},
-		prReviewSkill:    {"SKILL.md", "standards-axis.md", "spec-axis.md", "remediation-checks.md", "templates/review-report.md"},
+		prReviewSkill: {
+			"SKILL.md", "standards-axis.md", "spec-axis.md", "remediation-checks.md", "closeout-review.md",
+			"templates/review-report.md", "templates/closeout-review-report.md",
+		},
 	} {
 		t.Run(skill, func(t *testing.T) {
 			for _, file := range files {
@@ -199,8 +206,10 @@ func TestTemplateSections(t *testing.T) {
 	t.Run("plan", func(t *testing.T) {
 		plan := readAsset(t, leadSkill, "templates/plan.md")
 		checkHeadings(t, plan, []string{
-			"Run", "Coverage", "Decisions", "Open questions", "Units", "Replacement items", "Deferred", "Work items",
+			"Run", "Objective", "Coverage", "Baseline", "Decisions", "Open questions", "Units", "Parent groups",
+			"Replacement items", "Deferred", "Work items", "Agents", "Revisions",
 		})
+		checkColumns(t, plan, "Decisions", "Checkpoint | Question | Answer | Decided by | Time")
 		checkColumns(t, plan, "Units", "ID | Project | Workspace | Change | Size | Tier | Members | Worst severity | Scope | Usage | Readiness | Work items")
 		checkColumns(t, plan, "Work items", "ID | Kind | Units | Depends on | Specification | Branch | PR | State")
 	})
@@ -219,12 +228,13 @@ func TestTemplateSections(t *testing.T) {
 	})
 	t.Run("handoff prompt", func(t *testing.T) {
 		prompt := readAsset(t, leadSkill, "templates/handoff-prompt.md")
-		roles := []string{"Spec reviewer", "Implementer", "PR reviewer"}
+		roles := []string{"Investigator", "Baseline implementer", "Spec reviewer", "Implementer", "PR reviewer", "Closeout reviewer"}
 		checkHeadings(t, prompt, roles)
-		for i, result := range []string{"spec-review-<n>.md", "run-log.md", "review-<n>.md"} {
+		inputs := []string{"plan rows for the group>", "plan Baseline section>", "specification>", "specification>", "specification>", "closeout report>"}
+		for i, result := range []string{"investigations/<group-id>/report.md", "items/W00/run-log.md", "spec-review-<n>.md", "run-log.md", "review-<n>.md", "closeout-review-<n>.md"} {
 			_, section, _ := strings.Cut(prompt, "\n## "+roles[i]+"\n")
 			section, _, _ = strings.Cut(section, "\n## ")
-			for _, part := range []string{"**Role and boundary.**", "**Read.**", "specification>", "playbook, ecosystem and guides", "**Return.**", result, "**Stop.**"} {
+			for _, part := range []string{"**Role and boundary.**", "**Read.**", inputs[i], "playbook, ecosystem and guides", "**Return.**", result, "**Stop.**"} {
 				if !strings.Contains(section, part) {
 					t.Errorf("%s prompt is missing %s", roles[i], part)
 				}
@@ -281,9 +291,32 @@ func checkColumns(t *testing.T, text, heading, columns string) {
 }
 
 func TestPlaybookSections(t *testing.T) {
-	checkHeadings(t, readAsset(t, leadSkill, "playbooks/tier-1-minor-bump.md"), []string{
-		"Entry criteria", "Specification", "TDD entry point", "Change", "Verification", "Escalation", "PR",
-	})
+	for _, playbook := range []string{"regression-baseline", "tier-1-minor-bump", "parent-upgrade"} {
+		t.Run(playbook, func(t *testing.T) {
+			checkHeadings(t, readAsset(t, leadSkill, "playbooks/"+playbook+".md"), []string{
+				"Entry criteria", "Specification", "TDD entry point", "Change", "Verification", "Escalation", "PR",
+			})
+		})
+	}
+}
+
+// The Lead's closeout and the independent closeout review must use the same words.
+func TestCloseoutVocabulary(t *testing.T) {
+	terms := []string{
+		"`fixed`", "`partially fixed`", "`blocked with evidence`", "`open`", "`deferred by scope`",
+		"`newly introduced`", "`met`", "`partial`", "`unmet`", "`coverage unknown`",
+	}
+	for _, file := range [][2]string{
+		{leadSkill, "process/09-closeout.md"}, {leadSkill, "templates/closeout-report.md"},
+		{prReviewSkill, "closeout-review.md"}, {prReviewSkill, "templates/closeout-review-report.md"},
+	} {
+		text := strings.Join(strings.Fields(readAsset(t, file[0], file[1])), " ")
+		for _, term := range terms {
+			if !strings.Contains(text, term) {
+				t.Errorf("%s/%s is missing %s", file[0], file[1], term)
+			}
+		}
+	}
 }
 
 func TestFixtureNpmBatch(t *testing.T) {
@@ -402,11 +435,20 @@ func TestCompanionPortable(t *testing.T) {
 
 func TestRoleBoundaries(t *testing.T) {
 	for skill, want := range map[string][]string{
-		leadSkill:        {"never implement a specification or run its dependency commands as the lead"},
+		leadSkill: {
+			"never implement a specification or run its dependency commands as the lead",
+			"never push or open a pull request without the committer's own c5 or c6 answer",
+			"never report a run as complete from passing work items alone",
+		},
 		builderSkill:     {"never implement a specification as the lead", "never edit the specification", "write only the assigned"},
 		implementerSkill: {"never change the contract without c4", "never push or review your own work"},
 		prBuilderSkill:   {"never push", "never change the contract without c4", "or review your own work"},
 		prReviewSkill:    {"never edit code, tests or the specification", "write only the assigned"},
+		stackSkill: {
+			"never push, submit, sync or link a stack without the committer's own c5 or c6 answer",
+			"never install the extension, mark a pull request ready, or merge",
+			"never stack for convenience",
+		},
 	} {
 		t.Run(skill, func(t *testing.T) {
 			router := strings.ToLower(strings.Join(strings.Fields(readAsset(t, skill, "SKILL.md")), " "))

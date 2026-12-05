@@ -1,0 +1,60 @@
+# Focused tests before a dependency change
+
+Use a separate test item when a planned upgrade or replacement has an identified behavior gap.
+Start from the usage inventory and the approved baseline. Reuse existing tests or frozen checks
+that already establish the relevant behavior.
+
+## Entry criteria
+
+Name the gap and the work item it would unblock. Use the narrowest test that exercises the real
+behavior on the original dependency.
+
+| Behavior to prove | Usual boundary |
+| --- | --- |
+| Pure transformations, configuration decisions or error handling | Unit test with the project’s existing runner |
+| Request handling, sessions, persistence or service interoperability | Direct API, HTTP or other integration test against disposable fixtures |
+| Rendering, navigation or interaction that only a browser can observe | Focused browser test within the project’s normal suite |
+
+Include representative normal and error behavior that the change can affect. Treat a mocked
+dependency as supporting evidence if the actual dependency boundary still lacks a check.
+Keep the original broader suite at the existing comparison boundary.
+
+## Specification
+
+Use the repository's test conventions and the `zazzles-spec-builder` skill's `templates/remediation-spec.md`.
+Name the missing behavior, the dependency path it exercises, exact commands, assertions,
+fixtures, allowed files and configured test bound. Define how to show that each new assertion
+detects a representative wrong outcome without weakening existing tests. Obtain independent
+specification review and C3 before adding tests.
+
+## TDD entry point
+
+Start an isolated test branch from the approved base. Prove the original dependency can be
+materialized under existing policies and that the frozen baseline checks still fit the
+new test's environment.
+
+## Change
+
+Add the approved tests against the original dependency. Keep dependency files and production
+behavior unchanged. Use disposable local test effects and normal application operations.
+Changes to existing tests or policies go through the committer's checkpoint.
+
+## Verification
+
+Run each new test against the original dependency and record pass results by name. Demonstrate
+its ability to detect a wrong ordinary result using a temporary controlled fault in a disposable
+copy. Restore the copy and verify the proposed diff contains only approved test changes. Then
+run the agreed checks and record test process, wrapper and fixture outcomes.
+
+## Escalation
+
+If the check cannot reach the expected behavior or needs a broader fixture, runner or
+behavior change, save the named result and bring the actual gap to C4. Preserve prior
+assertions and installation settings.
+
+## PR
+
+Prepare a test-only draft through C5. If the remediation depends on those tests and they are
+still unmerged, use `guides/pr-topology.md` to target the test branch. Run the same tests on
+that layer before and after the dependency change and record the parent commit. When the
+tests are already on the integration branch, verify the remediation there.

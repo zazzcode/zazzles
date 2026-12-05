@@ -61,7 +61,11 @@ the result from the baseline record after `W00` runs.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
 For each unit, include its fix mechanism, tier reason, release evidence, affected call sites and
-readiness rationale. Identify members by library, installed version and workspace. Keep unresolved
+readiness rationale. Keep the decision record for each item current when a scope or approach
+changes. Record what changes, why, the effect on the verification, and the owner of any
+residual path. For each proposed item, record the audit candidate and which installed
+paths it applies to. Cite the controlling declaration or advisory evidence when changing the
+recommendation. Identify members by library, installed version and workspace. Keep unresolved
 units visible and mark each unit based on stale inputs.
 
 ## Parent groups

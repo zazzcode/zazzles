@@ -191,7 +191,56 @@ peers and services are compatible. Reuse the baseline and work-item review gates
 behavior changes and missing prerequisites to their own items. This covers already
 testable major candidates; the broader test-item deliverable remains in [04](04-tier-2-major-bumps.md).
 
+### D-16 — Explain advisory recommendations and speed up feedback
+
+The same native fix hint appeared on a direct production path and a separately controlled
+development path. The proposed parent did not control the production path and the proposed
+parent release was below installed. Require a trace from audit suggestion to installed path
+and selected action. Use fast behavior checks at the relevant boundary first so agents and
+reviewers can isolate failures before the broader required suite. Track the separate costs
+to choose future verification improvements.
+
+### D-17 — Make missing test proof an explicit prerequisite
+
+Use a focused test-only work item when a dependency change needs coverage that the existing
+suite and frozen harness lack. Choose unit, API or integration, or browser scope according
+to the observed boundary. Prove the checks on the original dependency. Stack the subsequent
+change only when it requires the still-unmerged test item.
+
+### D-18 — Sequence unsupported platforms beside compatible upgrades
+
+Keep quick independent package changes moving. Qualify end-of-life or incompatible runtime,
+driver and service candidates early, and sequence deployment changes by verified combinations.
+Treat temporary disposable service proof and persistent-data migration evidence separately.
+
+### D-19 — Preserve decision rationale in unattended work
+
+The active plan and tracked specification capture material scope, approach and evidence.
+Drafts carry the decision trail. An unattended run records permitted actions, explicit
+delegation and advance delivery instructions at dispatch. A missing authority blocks the
+affected item with evidence while eligible independent items continue.
+
 ## 6. Acceptance Criteria
+
+- **AC16 — Plan-to-PR decision trail.** Installed plan and PR templates connect material
+  changes and accompanying verification to the work item. Checkpoint guidance supports
+  upfront bounded delegation and exact advance publication decisions. Verify installed assets,
+  Markdown lint and the existing PR template structure test.
+
+- **AC15 — Platform migration sequencing.** The installed triage guidance requires evidence
+  for each intermediate configuration, and supports one bounded coupled migration where no
+  viable intermediate exists. Compare active and waiting phases through the installed timing
+  template. Verify installed asset references and Markdown lint.
+
+- **AC14 — Focused test prerequisites.** Installed planning routes to the test work-item
+  playbook. Its specification, evidence and delivery stages preserve the starting dependency
+  and verify the same test on the remediation layer. Verify asset routing and structure with
+  `go test ./agent/...`.
+
+- **AC13 — Recommendations and focused verification.** Plans record which paths an audit
+  candidate covers and evidence for a different target. Baseline guidance prioritizes
+  applicable focused behavior checks while retaining agreed wider comparisons. Verify the
+  installed asset routes and test suite with `go test ./agent/...`.
 
 - **AC12 — Compatible major playbook.** The installed Lead routes compatible major and
   parent-led versions through the same preview, frozen checks and re-audit discipline.

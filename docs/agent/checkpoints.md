@@ -29,6 +29,10 @@ The objective decides what the closeout report calls `met`, `partial` or `unmet`
 ## Letting the agent decide for one run
 
 In your own request you can delegate C1 through C4 for one run, and answer C5 and C6 in advance.
+To run unattended, give the objective, scope, permitted changes and verification limits
+up front. Grant draft publication for the intended destination if desired. The agent records
+reviewed decisions and can keep authorized items moving when another item needs evidence or
+an owner decision.
 The Lead then prepares the same evidence, decides, and records each decision as its own. It still
 stops and asks before an override, a version above the lowest fixing release, any change to a
 test or install policy, a deferral, or work outside your objective. It never decides C5 or C6

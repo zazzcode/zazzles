@@ -12,7 +12,9 @@ Use `pending` for an unreached milestone.
 | Replacements and refactors | | | | | | | | |
 
 Record verification and publication timestamps from their actual results. Track active execution
-and known time awaiting owner decisions, environment recovery or prerequisites separately. Report
+and known time awaiting owner decisions, environment recovery or prerequisites separately.
+Record the time spent resolving the candidate, installing dependencies, and running focused
+behavior checks and broader suites when it affects the choice of a faster verification flow. Report
 overlapping intervals as overlap when comparing clocks. Keep a disposition or partial closeout
 milestone separate from verified clearance. For an all-findings objective, the overall clearance
 clock ends when comparable audits verify that the required paths and advisory associations cleared

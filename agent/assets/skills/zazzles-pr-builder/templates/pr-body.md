@@ -11,6 +11,10 @@ branch and commit, the reason, and that its checks ran on top of that parent. Su
 - **Remediation route.** Identify the dependency or parent that controls the affected path.
   Cite the audit and release, preview or behavior evidence behind the selected upgrade,
   replacement or refactor. Explain why other viable candidates were set aside.
+- **Approved changes.** Map each material change to its plan item, reason and verification.
+  Include unexpected-looking lockfile metadata, new tests, configuration changes and
+  any accepted contract revision that affects the diff. Keep the complete reasoning in
+  the public body and linked tracked specification.
 - **Scope and grouping.** Explain what the item can clear, why it is batched or standalone,
   and what owns each remaining path. Connect this item to the approved plan and evidence.
 - **Base.** Explain why this work verifies on the integration branch or requires an unmerged

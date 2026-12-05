@@ -85,6 +85,13 @@ for every run. Preserve other keys and existing values.
 
 ## Unattended runs
 
+At dispatch, use the committer's recorded objective, scope, permitted actions and delegation
+for C1 through C4. Record any explicit advance delivery answer with the destination and limits.
+Use independent reviews for delegated execution and keep each decision and rationale in the
+plan and specification. If a needed decision falls outside the grant, leave the affected
+item blocked with evidence and keep other authorized items moving. Keep draft packages local
+where publication authority is pending.
+
 Without a delegation grant, continue past C1 only when every required answer is supplied by a
 valid preset or settled by the committer or the target's rules. A C1 scope preset cannot decide stale inputs, unresolved targets
 or reasons that still need a choice. Apply a valid C2 grouping preset and render the plan when

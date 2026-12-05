@@ -16,7 +16,10 @@ published release evidence. Each affected library and workspace member remains v
 After approving the plan, you can run Tier 1 batches and parent-led upgrades for npm and pnpm.
 Use the [compatible major playbook](../../agent/assets/skills/zazzles-dependency-remediation/playbooks/compatible-major-upgrade.md)
 when supported runtime and used behavior are unchanged. Plan major upgrades with runtime,
-service or application prerequisites as standalone migrations. Follow the
+service or application prerequisites as standalone migrations. Qualify unsupported runtime
+and service combinations early while independent dependency fixes continue. Use verified
+intermediate configurations to decide the order. A coupled change can share a migration item
+when no usable intermediate combination exists and the target behavior is covered by tests. Follow the
 [replacement strategy](dependency-replacement.md) for dependencies without a suitable upgrade.
 Start with compatible work and schedule substantial migrations and refactors behind it.
 

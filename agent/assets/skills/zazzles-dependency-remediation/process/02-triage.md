@@ -66,9 +66,13 @@ their order.
 
 ## Resolve targets
 
-1. Start with `fix.target` and `fix.change`. Resolve again if `fix.available` is false, `fix.change`
-   is `unknown` or `none`, the proposed version is at or below installed, or the suspected parent
-   cannot clear all the paths in the pair.
+1. Start from the audit's candidate for each affected installed path. Record the source and
+   proposed package/version alongside the controlling declaration and installed version.
+   Reuse a proven applicable candidate. Resolve only the affected paths when `fix.available`
+   is false, `fix.change` is `unknown` or `none`, the version is at or below installed, or the
+   candidate package does not control the path. A package-level tool hint can apply to a nested
+   copy while a direct copy of the same library needs its own upgrade. Preserve a rejected
+   hint and cite the evidence for the target selected in its place.
 2. Check OSV fixed events for the affected package and applicable branches. Use exact fixed
    releases and advisory ranges to cross-check candidates. Then check registry publication and
    package metadata. For a parent change, establish that its graph can select clearing child
@@ -139,8 +143,13 @@ compatibility and upgrade notes for each version crossed. A candidate that drops
 service or runtime version, or removes an API the application calls, is not a drop-in change. Keep
 the findings it would clear visible, mark the direct change blocked, and plan a migration item with
 a matrix of current, intermediate and proposed runtime, package and service versions. Keep wire
-compatibility and vendor support status as separate facts. Leave the order of the steps open until
-each intermediate combination has evidence.
+compatibility and vendor support status as separate facts. Qualify unsupported platform
+prerequisites early while independent compatible upgrades proceed. Keep the current lockfile
+for a runtime-only baseline when the combination is viable. For a persisted service, record
+the publisher's upgrade and data compatibility requirements; for a disposable test service,
+record the new fixture and what its behavior verifies. Order separate migration changes only
+when each intermediate combination has evidence. When no supported intermediate exists,
+propose one bounded migration covering the coupled changes and their target behavior proof.
 
 ## Grade readiness
 

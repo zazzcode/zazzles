@@ -39,6 +39,7 @@ manager. Use `guides/checkpoints.md` for decisions. Write the plan from `templat
 | --- | --- |
 | Starting or comparing an audit and retaining its evidence | `playbooks/audit-evidence.md` |
 | Planning the checks, and before the first change | `playbooks/regression-baseline.md` |
+| Missing behavior proof for an upgrade or replacement | `playbooks/test-work-item.md` |
 | An eligible patch or minor upgrade | `playbooks/tier-1-minor-bump.md` |
 | A major or breaking version change with compatible app behavior and existing runtime | `playbooks/compatible-major-upgrade.md` |
 | A pinned, bundled, nested or shared-parent copy that a plain refresh cannot clear | `playbooks/parent-upgrade.md` |

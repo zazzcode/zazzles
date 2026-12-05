@@ -18,7 +18,11 @@ every other work item. Planning fills in what it will run:
   account, save a record and read it back in a fresh session, or run a build tool's real command
   on a small fixture. Map each planned unit or parent group to the operation that exercises it,
   or record that none does.
-- Record which checks reach a real service and which use test doubles.
+- Record which checks reach a real service and which use test doubles. Prefer a fast check
+  at the dependency's ordinary application boundary, such as a direct HTTP request, command
+  invocation or persisted read-back. Reuse existing checks that reach the relevant behavior.
+  Plan a separate test item only for the remaining behavior gaps. Run the focused checks
+  first and retain the broader agreed suites for the comparisons they cover.
 
 Show this at C2 as part of the plan. The committer approves the baseline commands there.
 

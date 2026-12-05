@@ -53,7 +53,12 @@ seed check. A suite that finds no tests or continues past a failed seed is recor
 as a pass. The helper scripts are frozen with checksums and reused unchanged after every change.
 
 If the install or a service cannot run, the agent records the exact failure and asks you at C4.
-When you fix the environment, ask it to recheck blocked work.
+When you fix the environment, ask it to recheck blocked work. Start with ordinary checks at
+the affected boundary, such as a direct HTTP or command check. Add focused coverage for
+unverified behavior before a larger upgrade or replacement, and keep the approved broader
+suite in the before-and-after comparison. Add a tests-only item when the upgrade needs
+those uncovered checks. A dependency item can stack on the tests while they are unmerged;
+after they land, qualify the upgrade on the integration branch.
 
 ## How fast it goes
 

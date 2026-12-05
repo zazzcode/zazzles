@@ -57,7 +57,8 @@ readiness rationale beside the units table. Record deferred members and the comm
 - **Readiness and test items.** A check in the run's frozen baseline harness counts toward
   readiness when it reaches the affected call site or boundary and asserts observable behavior,
   even though the harness is not a tracked test. Plan a `test` item only where no existing test
-  and no baseline check does that. A `test` item adds new test files through its own
+  and no baseline check does that. Follow `playbooks/test-work-item.md` for test selection,
+  proof and any PR prerequisite. A `test` item adds new test files through its own
   specification and review. That is ordinary planned work. It is different from changing an
   existing test or assertion, which always needs the committer's own answer.
 - For `no test setup`, offer the manual checklist by default with verification limited to build

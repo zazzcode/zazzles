@@ -34,6 +34,7 @@ func TestSkillStructure(t *testing.T) {
 			"process/07-pull-request.md", "process/08-review.md", "process/09-closeout.md",
 			"playbooks/regression-baseline.md", "playbooks/tier-1-minor-bump.md", "playbooks/parent-upgrade.md",
 			"playbooks/no-upgrade-replacement.md", "playbooks/audit-evidence.md", "playbooks/compatible-major-upgrade.md",
+			"playbooks/test-work-item.md",
 			"guides/usage-inventory.md", "guides/checkpoints.md", "guides/untrusted-input.md", "guides/roles.md", "guides/pr-topology.md",
 			"guides/guardrails.md",
 			"ecosystems/npm.md", "ecosystems/pnpm.md", "templates/plan.md", "templates/run-log.md", "templates/handoff-prompt.md",
@@ -293,7 +294,7 @@ func checkColumns(t *testing.T, text, heading, columns string) {
 }
 
 func TestPlaybookSections(t *testing.T) {
-	for _, playbook := range []string{"regression-baseline", "tier-1-minor-bump", "compatible-major-upgrade", "parent-upgrade"} {
+	for _, playbook := range []string{"regression-baseline", "tier-1-minor-bump", "compatible-major-upgrade", "parent-upgrade", "test-work-item"} {
 		t.Run(playbook, func(t *testing.T) {
 			checkHeadings(t, readAsset(t, leadSkill, "playbooks/"+playbook+".md"), []string{
 				"Entry criteria", "Specification", "TDD entry point", "Change", "Verification", "Escalation", "PR",

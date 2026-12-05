@@ -85,5 +85,7 @@ Remediation should produce its first reviewable fix early, then work through har
 4. **Bounded effort.** When an item has failed twice for different reasons, or its verification
    cannot run, mark it `blocked with evidence`, name the next step and move on. Return to blocked
    items only when something they named has changed.
-5. **Time record.** Note the start and end time of each item in its run log, and the time spent
-   in planning, baseline, each item and closeout in the closeout report.
+5. **Time record.** Record the active and waiting intervals using `templates/phase-timing.md`.
+   Compare candidate resolution, install, focused checks and broader suite time to find
+   duplication or the next constraint. Reuse eligible evidence and keep the approved required
+   checks in the verification contract.

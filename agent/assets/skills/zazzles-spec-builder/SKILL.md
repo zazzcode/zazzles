@@ -1,11 +1,15 @@
 ---
 name: zazzles-spec-builder
-description: "Prepare a remediation specification outline from an approved Zazzles plan row. Use to map a dependency upgrade, refactor or replacement to the remediation specification template."
+description: "Write or review a work-item specification from an approved remediation plan row. Use to draft acceptance checks, review the contract before greenlight, or revise the specification after an approved change."
 ---
 
-# Remediation specification outline
+# Write or review a work-item specification
 
-Use when the Lead needs the template for one approved work item. Start with its row, relevant
+Adapted from `spec-builder` at commit `e527fe0e9d1ed383187df72de001f2e3b99b5306`.
+
+## Author mode for the Lead
+
+Use for one approved work item. Start with its row, relevant
 units and recorded decisions in `.zazzles/runs/<run-id>/plan.md`, and the supporting records in
 `.zazzles/runs/<run-id>/findings.json`. Read `templates/remediation-spec.md` for the output shape.
 
@@ -22,4 +26,19 @@ units and recorded decisions in `.zazzles/runs/<run-id>/plan.md`, and the suppor
    specification type outside this template's scope.
 4. Enumerate scope, observable acceptance criteria, baseline and verification commands, evidence
    locations, and questions the committer needs to resolve. Use precise usage sites and avoid
-   treating a pending checkpoint as approval. Plan and outline only at this stage.
+   treating a pending checkpoint as approval. Write the current contract and its implementer prompt. List halt conditions, the first check,
+   expected deliverables and the permitted files. Keep accepted contract changes in the body and
+   record their dates, sources and verification impact in the change log. Never implement a
+   specification as the Lead.
+
+## Review mode
+
+Use the specification, plan rows, findings records and named skill files in the Lead's handoff.
+Read `review-checklist.md` and report against `templates/spec-review-report.md`. Verify assertions
+against the supplied evidence and cite each gap. Never edit the specification. Write only the
+assigned `.zazzles/runs/<run-id>/items/<item-id>/spec-review-<n>.md` report. The Lead can also use
+the checklist for the review mode allowed by the item's playbook.
+
+The Lead fixes or answers every finding and requests a second round if a blocking finding remains
+from round one. After two rounds, return any unresolved blockers to the committer for a decision.
+Show the report and the Lead's answers at C3. Require an explicit greenlight before implementation.

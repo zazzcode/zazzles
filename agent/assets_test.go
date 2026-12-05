@@ -1,8 +1,12 @@
 package agent
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -13,19 +17,27 @@ import (
 )
 
 const (
-	assetRoot    = "assets/skills"
-	leadSkill    = "zazzles-dependency-remediation"
-	builderSkill = "zazzles-spec-builder"
+	assetRoot        = "assets/skills"
+	leadSkill        = "zazzles-dependency-remediation"
+	builderSkill     = "zazzles-spec-builder"
+	implementerSkill = "zazzles-spec-driven"
+	prBuilderSkill   = "zazzles-pr-builder"
+	prReviewSkill    = "zazzles-pr-review"
 )
 
 func TestSkillStructure(t *testing.T) {
 	for skill, files := range map[string][]string{
 		leadSkill: {
 			"SKILL.md", "process/01-intake.md", "process/02-triage.md", "process/03-plan.md",
-			"guides/usage-inventory.md", "guides/checkpoints.md", "guides/untrusted-input.md",
-			"ecosystems/npm.md", "ecosystems/pnpm.md", "templates/plan.md", "templates/run-log.md",
+			"process/04-specify.md", "process/05-implement.md", "process/06-verify.md",
+			"process/07-pull-request.md", "process/08-review.md", "playbooks/tier-1-minor-bump.md",
+			"guides/usage-inventory.md", "guides/checkpoints.md", "guides/untrusted-input.md", "guides/roles.md",
+			"ecosystems/npm.md", "ecosystems/pnpm.md", "templates/plan.md", "templates/run-log.md", "templates/handoff-prompt.md",
 		},
-		builderSkill: {"SKILL.md", "templates/remediation-spec.md"},
+		builderSkill:     {"SKILL.md", "templates/remediation-spec.md", "review-checklist.md", "templates/spec-review-report.md"},
+		implementerSkill: {"SKILL.md"},
+		prBuilderSkill:   {"SKILL.md", "templates/pr-body.md"},
+		prReviewSkill:    {"SKILL.md", "standards-axis.md", "spec-axis.md", "remediation-checks.md", "templates/review-report.md"},
 	} {
 		t.Run(skill, func(t *testing.T) {
 			for _, file := range files {
@@ -35,6 +47,11 @@ func TestSkillStructure(t *testing.T) {
 				}
 			}
 			router := readAsset(t, skill, "SKILL.md")
+			for _, file := range files {
+				if file != "SKILL.md" && !strings.Contains(router, "`"+file+"`") {
+					t.Errorf("router does not name %s", file)
+				}
+			}
 			if lines := strings.Count(strings.TrimSuffix(router, "\n"), "\n") + 1; lines >= 150 {
 				t.Errorf("router is %d lines, want fewer than 150", lines)
 			}
@@ -194,13 +211,33 @@ func TestTemplateSections(t *testing.T) {
 			"9 Evidence", "10 Halt conditions", "11 Implementer prompt", "12 Change log",
 		})
 	})
+	t.Run("PR body", func(t *testing.T) {
+		checkHeadings(t, readAsset(t, prBuilderSkill, "templates/pr-body.md"), []string{
+			"Specification and work items", "Advisories and versions", "Usage and test coverage",
+			"Lockfile changes", "Verification", "Draft review and reviewer notes",
+		})
+	})
+	t.Run("handoff prompt", func(t *testing.T) {
+		prompt := readAsset(t, leadSkill, "templates/handoff-prompt.md")
+		roles := []string{"Spec reviewer", "Implementer", "PR reviewer"}
+		checkHeadings(t, prompt, roles)
+		for i, result := range []string{"spec-review-<n>.md", "run-log.md", "review-<n>.md"} {
+			_, section, _ := strings.Cut(prompt, "\n## "+roles[i]+"\n")
+			section, _, _ = strings.Cut(section, "\n## ")
+			for _, part := range []string{"**Role and boundary.**", "**Read.**", "specification>", "playbook, ecosystem and guides", "**Return.**", result, "**Stop.**"} {
+				if !strings.Contains(section, part) {
+					t.Errorf("%s prompt is missing %s", roles[i], part)
+				}
+			}
+		}
+	})
 }
 
 func TestEcosystemSections(t *testing.T) {
 	for _, manager := range []string{"npm", "pnpm"} {
 		t.Run(manager, func(t *testing.T) {
 			checkHeadings(t, readAsset(t, leadSkill, "ecosystems/"+manager+".md"), []string{
-				"Detect", "Inspect", "Test and build", "Re-audit",
+				"Detect", "Inspect", "Change", "Test and build", "Re-audit", "Pitfalls",
 			})
 		})
 	}
@@ -241,4 +278,143 @@ func checkColumns(t *testing.T, text, heading, columns string) {
 		}
 	}
 	t.Errorf("missing table under %s", heading)
+}
+
+func TestPlaybookSections(t *testing.T) {
+	checkHeadings(t, readAsset(t, leadSkill, "playbooks/tier-1-minor-bump.md"), []string{
+		"Entry criteria", "Specification", "TDD entry point", "Change", "Verification", "Escalation", "PR",
+	})
+}
+
+func TestFixtureNpmBatch(t *testing.T) {
+	const fixture = "testdata/fixtures/npm-batch"
+	var findings struct {
+		Schema   string
+		Scope    string
+		Projects []struct {
+			Dir, Status, Ecosystem string
+			Lockfile               struct{ SHA256 string }
+			Libraries              []struct {
+				Name, Version string
+				Advisories    []struct{ IDs []string }
+			}
+		}
+	}
+	contents, err := os.ReadFile(filepath.Join(fixture, "findings.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(contents, &findings); err != nil {
+		t.Fatal(err)
+	}
+	if findings.Schema != "zazzles.audit/v1" || findings.Scope != "all" || len(findings.Projects) != 1 {
+		t.Fatal("fixture should cover one project at full scope in Audit v1")
+	}
+	project := findings.Projects[0]
+	lockfile, err := os.ReadFile(filepath.Join(fixture, "package-lock.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	digest := sha256.Sum256(lockfile)
+	if project.Dir != "." || project.Status != "audited" || project.Ecosystem != "npm" || project.Lockfile.SHA256 != hex.EncodeToString(digest[:]) {
+		t.Fatal("saved findings must cover the current root npm lockfile")
+	}
+	want := []string{"ansi-regex@5.0.0", "json5@2.2.1", "minimist@1.2.5", "nanoid@3.3.7", "semver@6.3.0"}
+	var got []string
+	for _, library := range project.Libraries {
+		got = append(got, library.Name+"@"+library.Version)
+		if len(library.Advisories) == 0 {
+			t.Errorf("%s is missing advisory evidence", library.Name)
+		}
+		for _, advisory := range library.Advisories {
+			if len(advisory.IDs) == 0 {
+				t.Errorf("%s has an advisory without IDs", library.Name)
+			}
+		}
+	}
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		t.Errorf("fixture findings = %v, want %v", got, want)
+	}
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Log("saved findings verified")
+		t.Skip("node is unavailable for the offline build and suite")
+	}
+	checkFixtureBuild(t, fixture)
+}
+
+func checkFixtureBuild(t *testing.T, fixture string) {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.CopyFS(dir, os.DirFS(fixture)); err != nil {
+		t.Fatal(err)
+	}
+	cache := t.TempDir()
+	run := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("npm", append(args, "--offline", "--cache", cache, "--userconfig", filepath.Join(cache, "npmrc"))...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("npm %s: %v\n%s", strings.Join(args, " "), err, out)
+		}
+	}
+	archives, err := filepath.Glob(filepath.Join(dir, "vendor", "*.tgz"))
+	if err != nil || len(archives) != 5 {
+		t.Fatalf("want five offline archives, got %v (%v)", archives, err)
+	}
+	for _, archive := range archives {
+		run("cache", "add", archive)
+	}
+	run("ci", "--no-audit")
+	run("run", "build")
+	run("test")
+}
+
+func TestCompanionPortable(t *testing.T) {
+	forbidden := regexp.MustCompile(`(?i)\.zazz(?:/|\b)|zazz\s+board|gh-stack|\bstage\b|\bzazzcode\b|spec-hygiene\.md|pr-process\.md|agent-execution-discipline\.md`)
+	for _, skill := range []string{builderSkill, implementerSkill, prBuilderSkill, prReviewSkill} {
+		t.Run(skill, func(t *testing.T) {
+			root := filepath.Join(assetRoot, skill)
+			err := filepath.WalkDir(root, func(file string, entry fs.DirEntry, err error) error {
+				if err != nil || entry.IsDir() {
+					return err
+				}
+				contents, err := os.ReadFile(file)
+				if err != nil {
+					return err
+				}
+				if match := forbidden.Find(contents); match != nil {
+					t.Errorf("%s contains repository-specific text %q", file, match)
+				}
+				return nil
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			source := strings.TrimPrefix(skill, "zazzles-")
+			provenance := regexp.MustCompile("(?s)Adapted from \\x60" + source + "\\x60[^.]*commit\\s+\\x60[0-9a-f]{40}\\x60")
+			if !provenance.MatchString(readAsset(t, skill, "SKILL.md")) {
+				t.Errorf("want provenance naming source skill %s and its full commit ID", source)
+			}
+		})
+	}
+}
+
+func TestRoleBoundaries(t *testing.T) {
+	for skill, want := range map[string][]string{
+		leadSkill:        {"never implement a specification or run its dependency commands as the lead"},
+		builderSkill:     {"never implement a specification as the lead", "never edit the specification", "write only the assigned"},
+		implementerSkill: {"never change the contract without c4", "never push or review your own work"},
+		prBuilderSkill:   {"never push", "never change the contract without c4", "or review your own work"},
+		prReviewSkill:    {"never edit code, tests or the specification", "write only the assigned"},
+	} {
+		t.Run(skill, func(t *testing.T) {
+			router := strings.ToLower(strings.Join(strings.Fields(readAsset(t, skill, "SKILL.md")), " "))
+			for _, boundary := range want {
+				if !strings.Contains(router, boundary) {
+					t.Errorf("router must state %q", boundary)
+				}
+			}
+		})
+	}
 }

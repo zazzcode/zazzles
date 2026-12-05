@@ -26,6 +26,27 @@ or changelogs are needed, prefer a registry tarball inspected as data, or from t
 its listing and read selected changelog, manifest or type entries without loading any package code.
 Record the versions, source, and any unresolved compatibility question.
 
+## Change
+
+These commands were checked with npm 12.2.0. Use the project's pinned version. Run from the lockfile
+root and select the intended member with `--workspace <member>` for a workspace-scoped change.
+Confirm the command keeps the existing dependency class. When replacing a declared pin, use
+`--save-prod`, `--save-dev`, `--save-optional` or `--save-peer` as appropriate.
+
+| Change kind | Command |
+| --- | --- |
+| Direct dependency, target within its range | `npm update <package> --package-lock-only --no-save` |
+| Direct dependency, target outside its range | `npm install <package>@<target> --save-exact --package-lock-only` |
+| Transitive refresh within its parents' ranges | `npm update <package> --package-lock-only --no-save` |
+| Parent bump | `npm install <parent>@<target> --save-exact --package-lock-only` |
+
+An update selects a compatible version and provides no exact-version selector. Inspect each target
+path and require the approved version and unchanged manifest for both refresh commands. Return a
+C4 question when the solver keeps a vulnerable version, resolves above the approved target or
+changes unrelated packages. Keep written changes local and restore only the attempted unit's
+files when the playbook directs. Use the repository's existing locked install command, typically
+`npm ci`, before running verification. Keep install-script and release-age settings as configured.
+
 ## Test and build
 
 Record configuration or target-rule commands first. Otherwise use the declared scripts. Typical
@@ -41,3 +62,8 @@ when available. To refresh stale input after C1 authorization, choose a fresh di
 `.zazzles/runs/<run-id>/` and use the original audit's selection and scope. A native fallback is
 `npm audit --json` with `--omit=dev` for production. Retain the raw output in the run and compare
 advisory IDs and aliases for equivalent coverage. Report any unmatched scope or failed tool run.
+
+## Pitfalls
+
+Check all workspace and nested paths for the exact resolution. A successful package-manager exit
+is insufficient when a vulnerable duplicate remains or advisory coverage is incomplete.

@@ -26,36 +26,39 @@ import (
 const manifestSchema = "zazzles.audit.run/v1"
 
 type manifest struct {
-	Schema              string           `json:"schema"`
-	AuditVersion        string           `json:"audit_version"`
-	GeneratedAt         string           `json:"generated_at"`
-	Target              string           `json:"target"`
-	TargetRevision      string           `json:"target_revision,omitempty"`
-	Mode                string           `json:"mode"`
-	AdvisoryDetails     string           `json:"advisory_details,omitempty"`
-	AdvisoryEvidence    *model.File      `json:"advisory_evidence,omitempty"`
-	PackageFreshness    bool             `json:"package_freshness,omitempty"`
-	Scope               string           `json:"scope"`
-	FailOn              string           `json:"fail_on,omitempty"`
-	DiscoveryIncomplete bool             `json:"discovery_incomplete,omitempty"`
-	Layout              string           `json:"layout"`
-	Ecosystems          []string         `json:"ecosystems"`
-	EcosystemFilter     []string         `json:"ecosystem_filter"`
-	Run                 *model.RunRecord `json:"run,omitempty"`
-	Limits              []string         `json:"limits"`
-	Projects            []projectRun     `json:"projects"`
+	Schema              string             `json:"schema"`
+	AuditVersion        string             `json:"audit_version"`
+	GeneratedAt         string             `json:"generated_at"`
+	Target              string             `json:"target"`
+	TargetRevision      string             `json:"target_revision,omitempty"`
+	Mode                string             `json:"mode"`
+	AdvisoryDetails     string             `json:"advisory_details,omitempty"`
+	AdvisoryEvidence    *model.File        `json:"advisory_evidence,omitempty"`
+	PackageFreshness    bool               `json:"package_freshness,omitempty"`
+	Scope               string             `json:"scope"`
+	FailOn              string             `json:"fail_on,omitempty"`
+	DiscoveryIncomplete bool               `json:"discovery_incomplete,omitempty"`
+	Layout              string             `json:"layout"`
+	Ecosystems          []string           `json:"ecosystems"`
+	EcosystemFilter     []string           `json:"ecosystem_filter"`
+	Run                 *model.RunRecord   `json:"run,omitempty"`
+	Remediation         *model.Remediation `json:"remediation,omitempty"`
+	CandidateInputs     *model.File        `json:"candidate_inputs,omitempty"`
+	Limits              []string           `json:"limits"`
+	Projects            []projectRun       `json:"projects"`
 }
 
 type projectRun struct {
-	Project       model.Project `json:"project"`
-	Outcome       string        `json:"outcome"`
-	OutcomeReason string        `json:"outcome_reason,omitempty"`
-	Lock          *model.Input  `json:"lock_evidence,omitempty"`
-	Composer      *model.Input  `json:"composer_manifest,omitempty"`
-	Passes        []passRun     `json:"passes"`
-	Python        []pythonRun   `json:"python,omitempty"`
-	Consent       string        `json:"lockfile_consent,omitempty"`
-	Action        string        `json:"lockfile_action,omitempty"`
+	Project          model.Project `json:"project"`
+	Outcome          string        `json:"outcome"`
+	OutcomeReason    string        `json:"outcome_reason,omitempty"`
+	Lock             *model.Input  `json:"lock_evidence,omitempty"`
+	Composer         *model.Input  `json:"composer_manifest,omitempty"`
+	CopyDeclarations *model.Input  `json:"copy_declarations,omitempty"`
+	Passes           []passRun     `json:"passes"`
+	Python           []pythonRun   `json:"python,omitempty"`
+	Consent          string        `json:"lockfile_consent,omitempty"`
+	Action           string        `json:"lockfile_action,omitempty"`
 }
 
 type passRun struct {
@@ -70,6 +73,7 @@ type bundle struct {
 	Manifest        manifest
 	Raw             map[string][]byte
 	PackageMetadata []byte
+	candidates      *candidateEvidence
 }
 
 func newBundle(target string, options commonFlags, d run.Discovery, now time.Time, mode string) bundle {
@@ -247,6 +251,42 @@ func (b bundle) publish(out string, findings model.Findings, replace bool, cache
 
 func (b bundle) publishWith(out string, findings model.Findings, replace bool, cache *enrich.Cache, names []string) error {
 	b.Manifest.Run = findings.Run
+	delete(b.Raw, rawCompanion)
+	delete(b.Raw, candidateInputsPath)
+	b.Manifest.CandidateInputs = nil
+	var companion []byte
+	var candidateCache []byte
+	if findings.Remediation != nil {
+		var err error
+		companion, err = b.deriveCopies(&findings)
+		if err != nil {
+			return err
+		}
+		if b.candidates != nil {
+			inputs, encodeErr := b.candidates.encode()
+			if encodeErr != nil {
+				b.candidates.useLimitedSnapshot()
+				companion, err = b.deriveCopies(&findings)
+				if err != nil {
+					return err
+				}
+				inputs, encodeErr = b.candidates.encode()
+			}
+			if encodeErr != nil {
+				return encodeErr
+			}
+			b.Raw[candidateInputsPath] = inputs
+			b.Manifest.CandidateInputs = &model.File{Path: candidateInputsPath, SHA256: digest(inputs)}
+			if b.candidates.live != nil {
+				candidateCache = inputs
+				names = append([]string{freshness.CandidateCacheFile}, names...)
+			}
+		}
+		if companion != nil {
+			b.Raw[rawCompanion] = companion
+		}
+	}
+	b.Manifest.Remediation = findings.Remediation
 	computeTotals(&findings)
 	if err := b.recordAdvisories(findings); err != nil {
 		return err
@@ -273,6 +313,16 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, c
 		}
 		if b.PackageMetadata != nil {
 			if err := os.WriteFile(filepath.Join(stage, freshness.CacheFile), b.PackageMetadata, 0644); err != nil {
+				return err
+			}
+		}
+		if companion != nil {
+			if err := os.WriteFile(filepath.Join(stage, companionName), companion, 0644); err != nil {
+				return err
+			}
+		}
+		if candidateCache != nil {
+			if err := os.WriteFile(filepath.Join(stage, freshness.CandidateCacheFile), candidateCache, 0644); err != nil {
 				return err
 			}
 		}

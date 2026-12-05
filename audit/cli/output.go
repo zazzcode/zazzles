@@ -16,7 +16,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
-var managed = []string{"raw", "advisories", "report.html", "summary.md", "findings.json"}
+var managed = []string{"raw", "advisories", companionName, "report.html", "summary.md", "findings.json"}
 
 func safeRelative(p string) bool {
 	return p != "" && !path.IsAbs(p) && path.Clean(p) == p && p != ".." && !strings.HasPrefix(p, "../") &&
@@ -204,7 +204,7 @@ func publish(out string, names []string, replacing bool, prepare func(string) er
 	}
 	for _, name := range names {
 		err := os.Rename(filepath.Join(next, name), filepath.Join(out, name))
-		if name == "advisories" && errors.Is(err, os.ErrNotExist) {
+		if (name == "advisories" || name == companionName) && errors.Is(err, os.ErrNotExist) {
 			continue
 		}
 		if err != nil {
@@ -231,16 +231,45 @@ func renderAt(dir string, f model.Findings, sourceURL string) error {
 }
 
 func rawFile(root, item string) ([]byte, error) {
+	file, err := rawFilePath(root, item)
+	if err != nil {
+		return nil, err
+	}
+	return run.ReadRegular(file)
+}
+
+func boundedRawFile(root, item string, limit int64) ([]byte, error) {
+	file, err := rawFilePath(root, item)
+	if err != nil {
+		return nil, err
+	}
+	f, err := os.Open(file)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil || !info.Mode().IsRegular() || info.Size() > limit {
+		return nil, errors.New("evidence must be a regular file within its size limit")
+	}
+	data, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if int64(len(data)) > limit {
+		return nil, errors.New("evidence exceeds its size limit")
+	}
+	return data, err
+}
+
+func rawFilePath(root, item string) (string, error) {
 	if !safeRelative(item) || item == "." {
-		return nil, errors.New("invalid evidence path")
+		return "", errors.New("invalid evidence path")
 	}
 	name := root
 	for _, component := range strings.Split(item, "/") {
 		name = filepath.Join(name, component)
 		stat, err := os.Lstat(name)
 		if err != nil || stat.Mode()&os.ModeSymlink != 0 {
-			return nil, fmt.Errorf("unreadable or symlinked evidence %q", item)
+			return "", fmt.Errorf("unreadable or symlinked evidence %q", item)
 		}
 	}
-	return run.ReadRegular(name)
+	return name, nil
 }

@@ -129,6 +129,12 @@ controls. Finish with optional data ingestion, replay and rendering tests.
 Named acceptance checks and [08A verification](08a-run-record-and-totals.md#9-definition-of-done)
 pass. The review shows one fully assessed image and a second image with a precise coverage gap.
 
+Rerun the [six published Dependency Audit examples](../../../docs/samples/dependency-audit/README.md)
+after the entire audit stack is implemented. Use their documented inputs and tool versions, compare
+normalized records with the existing reports and record any source changes or coverage gaps.
+Publish the verified HTML, findings JSON and referenced remediation companion changes through the
+final PR. Keep raw evidence and private caches out of the published samples.
+
 ## 10. Open questions
 
 Record the pinned Trivy release and captured database timestamp used for the two distro

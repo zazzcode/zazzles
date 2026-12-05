@@ -14,6 +14,10 @@ Layout: workspace · Scope: all · 2026-11-29T12&#58;00&#58;00Z
 
 7 affected package-version records · 99 advisory occurrences.
 
+7 affected installed copies.
+
+[Installed copy evidence](remediation.json)
+
 Production records: 6 (67 distinct advisory IDs). Development-only records: 1 (4 distinct advisory IDs).
 
 Records with a fix: 7. Records without a fix: 0.

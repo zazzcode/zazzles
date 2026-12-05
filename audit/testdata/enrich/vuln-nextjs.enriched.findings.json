@@ -7856,7 +7856,8 @@
             "source": "tool",
             "unresolved": []
           },
-          "rank": 1
+          "rank": 1,
+          "affected_copies": 1
         },
         {
           "name": "next",
@@ -14946,7 +14947,8 @@
             "source": "tool",
             "unresolved": []
           },
-          "rank": 2
+          "rank": 2,
+          "affected_copies": 1
         },
         {
           "name": "postcss",
@@ -15828,7 +15830,8 @@
             "source": "tool",
             "unresolved": []
           },
-          "rank": 3
+          "rank": 3,
+          "affected_copies": 1
         },
         {
           "name": "postcss",
@@ -16505,7 +16508,8 @@
             "source": "tool",
             "unresolved": []
           },
-          "rank": 4
+          "rank": 4,
+          "affected_copies": 1
         },
         {
           "name": "sharp",
@@ -16983,7 +16987,8 @@
             "source": "tool",
             "unresolved": []
           },
-          "rank": 5
+          "rank": 5,
+          "affected_copies": 1
         },
         {
           "name": "zod",
@@ -17332,7 +17337,8 @@
             "source": "tool",
             "unresolved": []
           },
-          "rank": 6
+          "rank": 6,
+          "affected_copies": 1
         },
         {
           "name": "minimatch",
@@ -18379,7 +18385,8 @@
             "source": "tool",
             "unresolved": []
           },
-          "rank": 7
+          "rank": 7,
+          "affected_copies": 1
         }
       ]
     }
@@ -18400,6 +18407,8 @@
       ],
       "offline": false,
       "max_age": "24h0m0s",
+      "remediation_facts": false,
+      "inspect_artifacts": false,
       "package_freshness": false,
       "package_freshness_include": [],
       "timeout": "5m0s",
@@ -18410,6 +18419,8 @@
       "--sources=osv,nvd,kev,epss",
       "--offline=false",
       "--max-age=24h0m0s",
+      "--remediation-facts=false",
+      "--inspect-artifacts=false",
       "--package-freshness=false",
       "--timeout=5m0s",
       "--no-input=false"
@@ -18432,6 +18443,7 @@
     "records_dev": 1,
     "records_with_fix": 7,
     "records_without_fix": 0,
+    "copies": 7,
     "advisories": {
       "critical": 7,
       "high": 31,
@@ -18467,5 +18479,17 @@
       "unknown": 0
     },
     "band_source": "ordering"
+  },
+  "remediation": {
+    "path": "remediation.json",
+    "sha256": "83f67d197f4f89950960129199c8e1d35fca4db773becd1410e97634cec39f7c",
+    "schema": "zazzles.audit.remediation/v1",
+    "projects": [
+      {
+        "dir": ".",
+        "ecosystem": "pnpm",
+        "copies": "computed"
+      }
+    ]
   }
 }

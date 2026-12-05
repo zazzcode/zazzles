@@ -29,7 +29,8 @@ func TestRunRecord(t *testing.T) {
 	}
 	wantArgs := []string{
 		"--scope=prod", "--ecosystems=npm,pnpm", "--sources=kev,osv", "--offline=true",
-		"--max-age=1h0m0s", "--package-freshness=true", "--package-freshness-include=a-package",
+		"--max-age=1h0m0s", "--remediation-facts=false", "--inspect-artifacts=false",
+		"--package-freshness=true", "--package-freshness-include=a-package",
 		"--package-freshness-include=z-package", "--timeout=37s", "--no-input=false",
 	}
 	if !slices.Equal(record.Args, wantArgs) {

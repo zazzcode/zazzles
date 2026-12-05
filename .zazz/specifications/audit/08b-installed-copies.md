@@ -107,8 +107,10 @@ Keep graph values independent of individual parser packages.
 
 Read npm v2/v3 locations from the `packages` map. Use exact node locations from raw npm
 pass evidence where available. Workspace links establish edges to local targets. A link and
-its target represent one installation. Attach bundle markers, bundle owners and applied
-overrides only when captured evidence identifies them. For npm v1 mark the copy part
+its target represent one installation. Attach bundle markers and bundle owners only when
+captured evidence identifies them. Preserve a supported manifest override as a declared
+constraint with `verified: false` when the audit cannot establish that it produced the saved
+lockfile. For npm v1 mark the copy part
 unsupported with `lockfile_v1`. Read pnpm v9 from the captured `importers`, `packages`
 and `snapshots` documents. Use snapshot keys so peer variants stay distinct. A pnpm audit
 name-and-version match or displayed package-name chain alone does not identify a snapshot.
@@ -175,3 +177,5 @@ Use the `08B` section of the shared log in [08A §11](08a-run-record-and-totals.
 
 - 2026-12-05 independent specification review clarified copy identity, complete graph evidence,
   scope and advisory joins, and companion publication and replay.
+- 2026-12-05 independent implementation review identified the distinction between a declared
+  override and proof it produced a locked installation. The contract now records that distinction.

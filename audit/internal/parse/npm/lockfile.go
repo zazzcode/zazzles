@@ -20,6 +20,8 @@ type packageEntry struct {
 	Name         string            `json:"name"`
 	Version      string            `json:"version"`
 	Dev          bool              `json:"dev"`
+	Extraneous   bool              `json:"extraneous"`
+	InBundle     bool              `json:"inBundle"`
 	Link         bool              `json:"link"`
 	Resolved     string            `json:"resolved"`
 	Dependencies map[string]string `json:"dependencies"`
@@ -106,6 +108,15 @@ func dependencyNames(entry *packageEntry, includeDev bool) []string {
 		maps.Copy(names, entry.Development)
 	}
 	return slices.Sorted(maps.Keys(names))
+}
+
+func installation(location string) (parent, name string, ok bool) {
+	const separator = "/node_modules/"
+	if index := strings.LastIndex(location, separator); index >= 0 {
+		return location[:index], location[index+len(separator):], true
+	}
+	name, ok = strings.CutPrefix(location, "node_modules/")
+	return "", name, ok
 }
 
 func resolve(lock lockfile, from, name string) string {

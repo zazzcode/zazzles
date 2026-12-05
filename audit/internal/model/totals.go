@@ -39,6 +39,7 @@ type Totals struct {
 	RecordsDev               int            `json:"records_dev"`
 	RecordsWithFix           int            `json:"records_with_fix"`
 	RecordsWithoutFix        int            `json:"records_without_fix"`
+	Copies                   *int           `json:"copies,omitempty"`
 	Advisories               SeverityCounts `json:"advisories"`
 	AdvisoriesProd           int            `json:"advisories_prod"`
 	AdvisoriesDev            int            `json:"advisories_dev"`
@@ -59,7 +60,11 @@ func ComputeTotals(f Findings) Totals {
 	toolBands := make(map[string]string)
 	prodIDs := make(map[string]struct{})
 	devIDs := make(map[string]struct{})
-	for _, project := range f.Projects {
+	copyCount, copiesComplete := 0, f.Remediation != nil && f.Remediation.Path != ""
+	for i, project := range f.Projects {
+		if f.Remediation != nil && i < len(f.Remediation.Projects) && f.Remediation.Projects[i].Copies == "partial" {
+			copiesComplete = false
+		}
 		projectBands := make(map[string]string)
 		for _, library := range project.Libraries {
 			if len(library.Advisories) == 0 {
@@ -75,6 +80,11 @@ func ComputeTotals(f Findings) Totals {
 			}
 			if library.Fix.Available {
 				totals.RecordsWithFix++
+			}
+			if library.AffectedCopies == nil {
+				copiesComplete = false
+			} else {
+				copyCount += *library.AffectedCopies
 			}
 			recordBands := make(map[string]string, len(library.Advisories))
 			for _, advisory := range library.Advisories {
@@ -98,6 +108,9 @@ func ComputeTotals(f Findings) Totals {
 		}
 	}
 	totals.RecordsWithoutFix = totals.Records - totals.RecordsWithFix
+	if copiesComplete {
+		totals.Copies = &copyCount
+	}
 	totals.AdvisoriesProd = len(prodIDs)
 	totals.AdvisoriesDev = len(devIDs)
 	for _, band := range repositoryBands {

@@ -417,6 +417,8 @@
       ],
       "offline": true,
       "max_age": "24h0m0s",
+      "remediation_facts": false,
+      "inspect_artifacts": false,
       "package_freshness": false,
       "package_freshness_include": []
     },
@@ -425,6 +427,8 @@
       "--sources=osv,nvd,kev,epss",
       "--offline=true",
       "--max-age=24h0m0s",
+      "--remediation-facts=false",
+      "--inspect-artifacts=false",
       "--package-freshness=false"
     ],
     "build": {
@@ -479,5 +483,17 @@
       "unknown": 22
     },
     "band_source": "tool"
+  },
+  "remediation": {
+    "projects": [
+      {
+        "dir": ".",
+        "ecosystem": "python",
+        "copies": "unsupported",
+        "reasons": [
+          "ecosystem"
+        ]
+      }
+    ]
   }
 }

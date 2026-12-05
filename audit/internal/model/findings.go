@@ -12,21 +12,25 @@ const Schema = "zazzles.audit/v1"
 
 // Findings describes a completed audit bundle, including gaps in coverage.
 type Findings struct {
-	Schema              string     `json:"schema"`
-	GeneratedAt         string     `json:"generated_at"`
-	AuditVersion        string     `json:"audit_version"`
-	Target              string     `json:"target"`
-	TargetRevision      string     `json:"target_revision,omitempty"`
-	Scope               string     `json:"scope"`
-	FailOn              string     `json:"fail_on,omitempty"`
-	DiscoveryIncomplete bool       `json:"discovery_incomplete,omitempty"`
-	Layout              string     `json:"layout"`
-	Ecosystems          []string   `json:"ecosystems"`
-	Projects            []Project  `json:"projects"`
-	Limits              []string   `json:"limits"`
-	AdvisoryDetails     string     `json:"advisory_details,omitempty"`
-	Run                 *RunRecord `json:"run,omitempty"`
-	Totals              *Totals    `json:"totals,omitempty"`
+	Schema              string       `json:"schema"`
+	GeneratedAt         string       `json:"generated_at"`
+	AuditVersion        string       `json:"audit_version"`
+	Target              string       `json:"target"`
+	TargetRevision      string       `json:"target_revision,omitempty"`
+	Scope               string       `json:"scope"`
+	FailOn              string       `json:"fail_on,omitempty"`
+	DiscoveryIncomplete bool         `json:"discovery_incomplete,omitempty"`
+	Layout              string       `json:"layout"`
+	Ecosystems          []string     `json:"ecosystems"`
+	Projects            []Project    `json:"projects"`
+	Limits              []string     `json:"limits"`
+	AdvisoryDetails     string       `json:"advisory_details,omitempty"`
+	Run                 *RunRecord   `json:"run,omitempty"`
+	Totals              *Totals      `json:"totals,omitempty"`
+	Remediation         *Remediation `json:"remediation,omitempty"`
+
+	CopyDetailsUnavailable bool               `json:"-"`
+	CandidateReport        *CandidateOverview `json:"-"`
 }
 
 // Project describes coverage and findings for one ecosystem at a directory.
@@ -105,17 +109,18 @@ func (c Counts) Advisories() int {
 
 // Library represents one installed package version.
 type Library struct {
-	Name       string     `json:"name"`
-	Version    string     `json:"version"`
-	Scope      string     `json:"scope"`
-	Direct     bool       `json:"direct"`
-	Paths      []Path     `json:"paths"`
-	PathCount  int        `json:"path_count"`
-	Advisories []Advisory `json:"advisories"`
-	Fix        Fix        `json:"fix"`
-	Rank       int        `json:"rank,omitempty"`
-	Abandoned  *Abandoned `json:"abandoned,omitempty"`
-	ToolFix    *Fix       `json:"tool_fix,omitempty"`
+	Name           string     `json:"name"`
+	Version        string     `json:"version"`
+	Scope          string     `json:"scope"`
+	Direct         bool       `json:"direct"`
+	Paths          []Path     `json:"paths"`
+	PathCount      int        `json:"path_count"`
+	Advisories     []Advisory `json:"advisories"`
+	Fix            Fix        `json:"fix"`
+	Rank           int        `json:"rank,omitempty"`
+	Abandoned      *Abandoned `json:"abandoned,omitempty"`
+	ToolFix        *Fix       `json:"tool_fix,omitempty"`
+	AffectedCopies *int       `json:"affected_copies,omitempty"`
 
 	DirectnessUnknown bool `json:"directness_unknown,omitempty"`
 	// ObservedDev preserves tool evidence until the scope passes are reconciled.

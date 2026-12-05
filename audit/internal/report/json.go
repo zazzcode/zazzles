@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"path"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -75,7 +76,9 @@ func validFindings(f model.Findings) bool {
 		for _, l := range p.Libraries {
 			if l.Name == "" || l.Scope != "prod" && l.Scope != "dev" ||
 				len(l.Advisories) == 0 && (l.Abandoned == nil || l.Fix.Available || len(l.Fix.Unresolved) > 0 || l.Rank != 0) ||
-				l.Abandoned != nil && p.Ecosystem != "php" || !safeLibrary(l) {
+				l.Abandoned != nil && p.Ecosystem != "php" || !safeLibrary(l) ||
+				l.AffectedCopies != nil && (*l.AffectedCopies < 1 || len(l.Advisories) == 0 ||
+					f.Remediation == nil || f.Remediation.Path == "") {
 				return false
 			}
 			for _, a := range l.Advisories {
@@ -88,8 +91,36 @@ func validFindings(f model.Findings) bool {
 			return false
 		}
 	}
-	return f.Run.MatchesProjectTools(f.Projects) &&
-		(f.Totals == nil || *f.Totals == model.ComputeTotals(f))
+	return f.Run.MatchesProjectTools(f.Projects) && validRemediation(f) &&
+		(f.Totals == nil || reflect.DeepEqual(*f.Totals, model.ComputeTotals(f)))
+}
+
+func validRemediation(f model.Findings) bool {
+	r := f.Remediation
+	if r == nil {
+		return true
+	}
+	if r.Path == "" {
+		if r.Schema != "" || r.SHA256 != "" {
+			return false
+		}
+	} else if r.Path != "remediation.json" || r.Schema != model.RemediationSchema ||
+		!digestPattern.MatchString(r.SHA256) {
+		return false
+	}
+	if r.Projects == nil || len(r.Projects) != len(f.Projects) {
+		return false
+	}
+	for i, status := range r.Projects {
+		if status.Dir != f.Projects[i].Dir || status.Ecosystem != f.Projects[i].Ecosystem ||
+			!slices.Contains([]string{"computed", "partial", "unsupported", "not_requested"}, status.Copies) ||
+			!slices.Contains([]string{"", "computed", "partial", "unsupported", "not_requested"}, status.Candidates) ||
+			slices.ContainsFunc(status.Reasons, model.HasFilePath) ||
+			status.Copies == "computed" && r.Path == "" {
+			return false
+		}
+	}
+	return true
 }
 
 func legacyToolCounts(p model.Project) model.Counts {

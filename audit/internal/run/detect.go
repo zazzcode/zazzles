@@ -80,7 +80,7 @@ func Detect(root, output string) Discovery {
 		}
 		relative = filepath.ToSlash(relative)
 		if entry.IsDir() {
-			if relative != "." && (abs == output || slices.Contains(skippedDirs, entry.Name())) {
+			if relative != "." && (abs == output || relative == ".zazzles/ephemeral" || slices.Contains(skippedDirs, entry.Name())) {
 				skips++
 				return filepath.SkipDir
 			}

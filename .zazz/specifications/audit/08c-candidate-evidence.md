@@ -101,9 +101,15 @@ the assessed action. Use `none-available` for a conclusive exhaustion of eligibl
 releases and `unknown` when evidence or a limit prevents a conclusion. Omit the action
 and change size if the audit cannot establish those fields.
 
-Prioritize refresh within the current range, then the smallest evidenced change to an immediate
-or intermediate owner, then a controlling-package major. Keep conclusions per edge where the
-results differ. A complete reachable graph may support a conclusive assessment under the
+When a complete evaluation finds no clearing release, the audit reports `none-available`
+and the supporting evidence. The remediation agent owns the follow-up decision, including
+workarounds, application changes and package replacement.
+
+Prioritize a refresh within the current ranges when it clears the copy. For a pinned or bundled
+subdependency requiring a version bump, prefer the smallest evidenced upgrade to an upstream
+package the application already declares. Report the exact parent or ancestor that must move
+and the affected copies it covers. Keep conclusions per edge where the results differ. A
+complete reachable graph may support a conclusive assessment under the
 recorded candidate action and documented assumptions. Highest-admitted-version simulation
 is an optional explanatory basis for multi-hop hypotheses. If the simulation is the only
 evidence of clearance, the result remains `unknown` and the copy stays outside group
@@ -171,6 +177,8 @@ resource ceilings.
 | AC-3 | A parent release clears exactly two evidenced records in one group. A different target has distinct coverage and identity. An alternate or newly introduced route that remains vulnerable, an unresolved route, and a copy supported only by the highest-admitted-version heuristic stay outside the group coverage. | `TestCandidateGroups` |
 | AC-4 | With the feature disabled, no candidate request runs. Enabled results are byte-identical for the same inputs. Offline and raw replay make zero requests. A private or unproven copy remains unknown even with an eligible public copy with the same name and version. Freshness-only cache entries and missing metadata fields yield unknown when evidence is unavailable. | `TestCandidateReplayAndNetwork`, `TestCandidateCacheEvidence` |
 | AC-5 | HTML and summary present identical group order, action, coverage and unknown reasons. Repository advisory totals and gates agree with the same audit without the opt-ins. Findings-only refresh clears stale references atomically, and legacy raw-backed enrichment uses an explicit missing eligibility reason. | `TestCandidateReports`, `TestCandidateEnrichInputs` |
+| AC-6 | A complete candidate search with no clearing release renders `none-available` and the search reason. The audit emits no workaround or replacement recommendation. | `TestNoCandidateOutcome` |
+| AC-7 | When an eligible declared parent upgrade clears a pinned subdependency, the audit leads with that parent action. A separate case with a clearing version inside the current ranges leads with a refresh. Both identify the specific copies covered. | `TestPreferDeclaredParentUpgrade` |
 
 ## 7. Test strategy
 
@@ -216,3 +224,7 @@ Use the `08C` section of the shared [08A run log](08a-run-record-and-totals.md#1
 - 2026-12-05 independent specification review clarified conclusive and heuristic coverage,
   cache provenance, replay data, archive validation and measurable resource ceilings.
 - 2026-12-05 Deliverable Owner adopted separate action, change size and candidate status fields in §4.
+- 2026-12-05 Deliverable Owner assigned workaround and replacement decisions to the
+  remediation agent when no clearing release exists.
+- 2026-12-05 Deliverable Owner chose an upgrade of an existing upstream dependency when
+  a pinned subdependency requires a version bump and the upgrade clears the affected copies.

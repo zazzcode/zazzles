@@ -108,7 +108,8 @@
             "change": "patch",
             "source": "tool",
             "unresolved": []
-          }
+          },
+          "affected_copies": 1
         },
         {
           "name": "semver",
@@ -151,7 +152,8 @@
             "change": "minor",
             "source": "tool",
             "unresolved": []
-          }
+          },
+          "affected_copies": 1
         },
         {
           "name": "yargs-parser",
@@ -196,7 +198,8 @@
             "change": "major",
             "source": "tool",
             "unresolved": []
-          }
+          },
+          "affected_copies": 1
         }
       ]
     }
@@ -217,6 +220,8 @@
       ],
       "offline": true,
       "max_age": "24h0m0s",
+      "remediation_facts": false,
+      "inspect_artifacts": false,
       "package_freshness": false,
       "package_freshness_include": [],
       "timeout": "5m0s",
@@ -227,6 +232,8 @@
       "--sources=osv,nvd,kev,epss",
       "--offline=true",
       "--max-age=24h0m0s",
+      "--remediation-facts=false",
+      "--inspect-artifacts=false",
       "--package-freshness=false",
       "--timeout=5m0s",
       "--no-input=false"
@@ -249,6 +256,7 @@
     "records_dev": 1,
     "records_with_fix": 3,
     "records_without_fix": 0,
+    "copies": 3,
     "advisories": {
       "critical": 1,
       "high": 1,
@@ -284,5 +292,17 @@
       "unknown": 0
     },
     "band_source": "tool"
+  },
+  "remediation": {
+    "path": "remediation.json",
+    "sha256": "703e7888285009403ef57b9c8641f1575aae0b43eff9756e492ffeb64e749f17",
+    "schema": "zazzles.audit.remediation/v1",
+    "projects": [
+      {
+        "dir": ".",
+        "ecosystem": "npm",
+        "copies": "computed"
+      }
+    ]
   }
 }

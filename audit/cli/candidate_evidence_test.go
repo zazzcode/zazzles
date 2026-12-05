@@ -1,0 +1,88 @@
+package cli
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestCandidateReplayAndNetwork(t *testing.T) {
+	fakeTools(t, "npm")
+	dir := t.TempDir()
+	target := cloneFixture(t, dir, "npm/mixed")
+	env := testEnv()
+	env.advisoryTransport = adviceTransport(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: 404, Body: http.NoBody}, nil
+	})
+	calls := 0
+	env.packageTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
+		calls++
+		if req.URL.Host != "registry.npmjs.org" {
+			t.Fatalf("unexpected package source: %s", req.URL.Host)
+		}
+		name := strings.TrimPrefix(req.URL.Path, "/")
+		body := fmt.Sprintf(`{"name":%q,"versions":{"99.0.0":{"name":%q,"version":"99.0.0"}}}`, name, name)
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})
+	base := filepath.Join(dir, "base")
+	expect(t, 0, env, "run", "--target", target, "--out", base, "--sources", "osv")
+	if calls != 0 {
+		t.Fatal("candidate metadata was requested by default")
+	}
+	out := filepath.Join(dir, "candidates")
+	expect(t, 2, env, "run", "--target", target, "--out", out, "--inspect-artifacts")
+	expect(t, 0, env, "run", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts")
+	data := get(t, filepath.Join(out, companionName))
+	if calls == 0 || !bytes.Contains(data, []byte(`"candidates"`)) {
+		t.Fatal("opt-in candidate results did not use registry evidence")
+	}
+	f := findings(t, out)
+	enabled, inspect := f.Run.CandidateOptions()
+	if !enabled || inspect || f.Remediation.Projects[0].Candidates == "" {
+		t.Fatal("missing effective candidate mode")
+	}
+	captured := calls
+	replay := filepath.Join(dir, "replay")
+	expect(t, 0, env, "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
+	if calls != captured || !bytes.Equal(data, get(t, filepath.Join(replay, companionName))) {
+		t.Fatal("replay made requests or changed candidate evidence")
+	}
+	for _, name := range []string{"report.html", "summary.md"} {
+		if !bytes.Contains(get(t, filepath.Join(replay, name)), []byte("Remediation candidates")) {
+			t.Errorf("%s lost saved candidate assessment", name)
+		}
+	}
+	expect(t, 0, env, "enrich", "--out", out, "--offline", "--remediation-facts")
+	if calls != captured || !bytes.Contains(get(t, filepath.Join(out, companionName)), []byte(`"candidates"`)) {
+		t.Fatal("offline enrichment made requests or lost candidate coverage")
+	}
+}
+
+func TestCandidateEnrichInputs(t *testing.T) {
+	fakeTools(t, "npm")
+	dir := t.TempDir()
+	target := cloneFixture(t, dir, "npm/mixed")
+	out := filepath.Join(dir, "out")
+	env := testEnv()
+	expect(t, 0, env, "run", "--target", target, "--out", out, "--remediation-facts")
+	original := get(t, filepath.Join(out, "findings.json"))
+	if err := os.RemoveAll(filepath.Join(out, "raw")); err != nil {
+		t.Fatal(err)
+	}
+	expect(t, 3, env, "enrich", "--out", out, "--offline", "--remediation-facts")
+	if !bytes.Equal(original, get(t, filepath.Join(out, "findings.json"))) {
+		t.Fatal("failed refresh modified findings")
+	}
+	expect(t, 0, env, "enrich", "--out", out, "--offline")
+	if f := findings(t, out); f.Remediation != nil || f.Totals.Copies != nil {
+		t.Fatal("findings-only upgrade retained stale copy evidence")
+	}
+	if _, err := os.Lstat(filepath.Join(out, companionName)); !os.IsNotExist(err) {
+		t.Fatal("findings-only upgrade retained stale companion")
+	}
+}

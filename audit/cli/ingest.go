@@ -132,6 +132,9 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	b.recordOrigin("ingest", options, detail, packageFreshness, 0, nil, nil, env)
 	f := b.normalize()
 	b.recordOutcomes(f)
+	b.captureCopyDeclarations(target)
+	f.Remediation = &model.Remediation{}
+	b.candidates = newCandidateEvidence(out, detail, env)
 	cache := enrichFindings(&f, out, detail, env)
 	if packageFreshness.enabled {
 		if err := b.checkMaintenance(&f, target, out, detail, packageFreshness, env); err != nil {
@@ -262,8 +265,15 @@ func readBundle(source string) (bundle, error) {
 	if err := b.validateManifest(); err != nil {
 		return bundle{}, err
 	}
-	read := func(path, sha256 string) error {
-		data, err := rawFile(source, strings.TrimPrefix(path, "raw/"))
+	readEvidence := func(path, sha256 string, limit int64) error {
+		item := strings.TrimPrefix(path, "raw/")
+		var data []byte
+		var err error
+		if limit == 0 {
+			data, err = rawFile(source, item)
+		} else {
+			data, err = boundedRawFile(source, item, limit)
+		}
 		if err != nil {
 			return err
 		}
@@ -273,6 +283,7 @@ func readBundle(source string) (bundle, error) {
 		b.Raw[path] = data
 		return nil
 	}
+	read := func(path, sha256 string) error { return readEvidence(path, sha256, 0) }
 	for _, p := range b.Manifest.Projects {
 		for _, entry := range p.Python {
 			for _, input := range pythonRaw(entry) {
@@ -288,6 +299,14 @@ func readBundle(source string) (bundle, error) {
 				}
 			}
 		}
+		if input := p.CopyDeclarations; input != nil {
+			if err := readEvidence(input.Path, input.SHA256, copyFileLimit); err != nil {
+				return bundle{}, err
+			}
+			if _, valid := loadCopyDeclarations(b.Raw[input.Path]); !valid {
+				return bundle{}, errors.New("invalid saved dependency declarations")
+			}
+		}
 		for _, pass := range p.Passes {
 			if err := read(pass.Input.Path, pass.Input.SHA256); err != nil {
 				return bundle{}, err
@@ -301,6 +320,19 @@ func readBundle(source string) (bundle, error) {
 	}
 	if e := b.Manifest.AdvisoryEvidence; e != nil {
 		if err := read(e.Path, e.SHA256); err != nil {
+			return bundle{}, err
+		}
+	}
+	if r := b.Manifest.Remediation; r != nil && r.Path != "" {
+		if err := readEvidence(rawCompanion, r.SHA256, copyByteLimit); err != nil {
+			return bundle{}, err
+		}
+	}
+	if input := b.Manifest.CandidateInputs; input != nil {
+		if err := readEvidence(input.Path, input.SHA256, candidateInputLimit); err != nil {
+			return bundle{}, err
+		}
+		if err := b.restoreCandidateInputs(); err != nil {
 			return bundle{}, err
 		}
 	}
@@ -341,8 +373,29 @@ func (b bundle) validateManifest() error {
 	if !m.Run.ValidFor(m.AuditVersion, m.Scope, m.FailOn, m.AdvisoryDetails) || !b.validRunOrigin() {
 		return invalid
 	}
+	if r := m.Remediation; r != nil {
+		if r.Projects == nil || len(r.Projects) != len(m.Projects) ||
+			r.Path == "" && (r.Schema != "" || r.SHA256 != "") ||
+			r.Path != "" && (r.Path != companionName || r.Schema != model.RemediationSchema ||
+				!sha256Pattern.MatchString(r.SHA256)) {
+			return invalid
+		}
+	}
+	enabled, _ := m.Run.CandidateOptions()
+	if enabled != (m.CandidateInputs != nil) {
+		return invalid
+	}
+	if input := m.CandidateInputs; input != nil &&
+		(m.Remediation == nil || input.Path != candidateInputsPath || !sha256Pattern.MatchString(input.SHA256)) {
+		return invalid
+	}
 	for i, entry := range m.Projects {
 		if !validDeclaration(i, entry, m) {
+			return invalid
+		}
+		if input := entry.CopyDeclarations; input != nil &&
+			(m.Remediation == nil || entry.Lock == nil || !nodeCopies(entry.Project.Ecosystem) ||
+				!validEvidence(i, *input, copySource, copyRole)) {
 			return invalid
 		}
 	}

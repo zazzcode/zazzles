@@ -22,9 +22,11 @@ type RunRecord struct {
 
 // AdvisoryOptions records the effective options shared with enrich.
 type AdvisoryOptions struct {
-	Sources []string `json:"sources"`
-	Offline bool     `json:"offline"`
-	MaxAge  string   `json:"max_age"`
+	Sources          []string `json:"sources"`
+	Offline          bool     `json:"offline"`
+	MaxAge           string   `json:"max_age"`
+	RemediationFacts *bool    `json:"remediation_facts,omitempty"`
+	InspectArtifacts *bool    `json:"inspect_artifacts,omitempty"`
 }
 
 // RunOptions records the effective audit and external-ingest options.
@@ -103,11 +105,18 @@ type EnrichStep struct {
 }
 
 func (o AdvisoryOptions) Arguments() []string {
-	return []string{
+	args := []string{
 		"--sources=" + strings.Join(o.Sources, ","),
 		"--offline=" + strconv.FormatBool(o.Offline),
 		"--max-age=" + o.MaxAge,
 	}
+	if o.RemediationFacts != nil {
+		args = append(args, "--remediation-facts="+strconv.FormatBool(*o.RemediationFacts))
+	}
+	if o.InspectArtifacts != nil {
+		args = append(args, "--inspect-artifacts="+strconv.FormatBool(*o.InspectArtifacts))
+	}
+	return args
 }
 
 func (o RunOptions) Arguments() []string {
@@ -142,7 +151,8 @@ func (b RunBuild) Valid() bool {
 
 func (o AdvisoryOptions) valid() bool {
 	age, err := time.ParseDuration(o.MaxAge)
-	if err != nil || age < 0 || age.String() != o.MaxAge || len(o.Sources) == 0 {
+	if err != nil || age < 0 || age.String() != o.MaxAge || len(o.Sources) == 0 ||
+		o.InspectArtifacts != nil && *o.InspectArtifacts && (o.RemediationFacts == nil || !*o.RemediationFacts) {
 		return false
 	}
 	seen := map[string]bool{}
@@ -153,6 +163,21 @@ func (o AdvisoryOptions) valid() bool {
 		seen[source] = true
 	}
 	return true
+}
+
+// CandidateOptions returns the flags that selected the current candidate assessment.
+func (r *RunRecord) CandidateOptions() (enabled, inspect bool) {
+	if r == nil {
+		return false, false
+	}
+	var selected AdvisoryOptions
+	if len(r.Steps) > 0 {
+		selected = r.Steps[len(r.Steps)-1].Options
+	} else if r.Options != nil {
+		selected = r.Options.AdvisoryOptions
+	}
+	return selected.RemediationFacts != nil && *selected.RemediationFacts,
+		selected.InspectArtifacts != nil && *selected.InspectArtifacts
 }
 
 func sortedUnique(entries []string, valid func(string) bool) bool {

@@ -3,6 +3,8 @@ package report
 import (
 	"fmt"
 	"io"
+	"maps"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -35,9 +37,20 @@ func WriteSummary(w io.Writer, f model.Findings) error {
 	fmt.Fprintf(&b, "\n## Findings\n\n%s · %s.\n\n%s · %s.\n",
 		quantity(a.Total(), "distinct advisory ID"), countText(a.Critical, a.High, a.Moderate, a.Low, a.Info, a.Unknown),
 		quantity(totals.Records, "affected package-version record"), quantity(totals.Occurrences.Total(), "advisory occurrence"))
+	if totals.Copies != nil {
+		fmt.Fprintf(&b, "\n%d affected installed copies.\n", *totals.Copies)
+	}
+	if f.CopyDetailsUnavailable {
+		b.WriteString("\nInstalled copy details are unavailable.\n")
+	} else if f.Remediation != nil && f.Remediation.Path == "remediation.json" {
+		b.WriteString("\n[Installed copy evidence](remediation.json)\n")
+	}
 	fmt.Fprintf(&b, "\nProduction records: %d (%s). Development-only records: %d (%s).\n",
 		totals.RecordsProd, quantity(totals.AdvisoriesProd, "distinct advisory ID"), totals.RecordsDev, quantity(totals.AdvisoriesDev, "distinct advisory ID"))
 	fmt.Fprintf(&b, "\nRecords with a fix: %d. Records without a fix: %d.\n", totals.RecordsWithFix, totals.RecordsWithoutFix)
+	if candidates := f.CandidateReport; candidates != nil {
+		summarizeCandidates(&b, candidates)
+	}
 	if f.AdvisoryDetails == "offline" {
 		b.WriteString("\nAdvisory detail was not fetched (offline).\n")
 	}
@@ -77,6 +90,40 @@ func WriteSummary(w io.Writer, f model.Findings) error {
 	fmt.Fprintf(&b, "\nSee [report.html](report.html) for details and [Dependency Audit rules](%s) for how to read the results.\n", rulesURL)
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+func summarizeCandidates(b *strings.Builder, candidates *model.CandidateOverview) {
+	fmt.Fprintf(b, "\n### Remediation candidates\n\nCopies without an available candidate: %d. Copies with unknown candidate coverage: %d.\n",
+		candidates.NoneAvailable, candidates.Unknown)
+	for _, p := range candidates.Projects {
+		if p.Candidates != "computed" {
+			fmt.Fprintf(b, "\n- %s (%s) · Candidate coverage %s", markdown(p.Dir), markdown(p.Ecosystem), markdown(statusLabel(p.Candidates)))
+			if len(p.Reasons) != 0 {
+				fmt.Fprintf(b, " · %s", markdown(strings.Join(p.Reasons, ", ")))
+			}
+			b.WriteString("\n")
+		}
+	}
+	for _, reasons := range []map[string]int{candidates.UnknownReasons, candidates.NoCandidateReasons} {
+		for _, reason := range slices.Sorted(maps.Keys(reasons)) {
+			fmt.Fprintf(b, "\n- %s · %d", markdown(statusLabel(reason)), reasons[reason])
+		}
+		if len(reasons) > 0 {
+			b.WriteString("\n")
+		}
+	}
+	for _, group := range candidates.Groups {
+		declared := ""
+		if group.Declared {
+			declared = " · Application-declared package"
+		}
+		fmt.Fprintf(b, "\n- %s · %s · %s %s → %s · %s · %d covered · %d uncovered%s",
+			markdown(group.Project), markdown(group.Action), markdown(group.Package), markdown(group.Current),
+			markdown(group.Target), markdown(group.ChangeSize), group.Covered, group.Uncovered, declared)
+	}
+	if len(candidates.Groups) > 0 {
+		b.WriteString("\n")
+	}
 }
 
 func summarizeAbandoned(b *strings.Builder, f model.Findings) {

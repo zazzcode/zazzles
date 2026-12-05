@@ -23,6 +23,7 @@ status and discovery coverage before interpreting counts.
 | `projects` | Sorted by target-relative directory, then ecosystem |
 | `run` | Effective options, producer and tool provenance, and subsequent enrichment steps |
 | `totals` | Repository counts with each unit identified |
+| `remediation` | Installed copy assessment states and the optional companion reference |
 
 The `run` and `totals` fields are optional for older bundles. Older audit binaries that
 strictly validate fields may reject newer bundles.
@@ -34,7 +35,7 @@ strictly validate fields may reject newer bundles.
 | Key | Meaning |
 |---|---|
 | `command` | Original `run` or external-file `ingest` command |
-| `options` | Effective `scope`, `ecosystems` filter, `fail_on`, `sources`, `offline`, `max_age`, `package_freshness`, and `package_freshness_include`. Live runs also record `timeout` and `no_input`. Durations use Go duration syntax. |
+| `options` | Effective `scope`, `ecosystems` filter, `fail_on`, `sources`, `offline`, `max_age`, `remediation_facts`, `inspect_artifacts`, `package_freshness`, and `package_freshness_include`. Live runs also record `timeout` and `no_input`. Durations use Go duration syntax. |
 | `args` | Equivalent normalized option tokens. Supply target, output and external input arguments separately. The same options can produce updated results when sources change. |
 | `build` | Binary `audit_version`, and `vcs_revision` and `vcs_modified` when carried by the build |
 | `tools` | Version evidence for tools with captured passes. `origin` is `observed` or `supplied`. Optional `runtime` has a `name` and `version` when the audit has existing runtime evidence. |
@@ -51,6 +52,7 @@ saved provenance and rebuilds totals from the applicable evidence.
 |---|---|
 | `records`, `records_prod`, `records_dev` | Project-specific affected package-version records and their scope |
 | `records_with_fix`, `records_without_fix` | Affected records partitioned by `fix.available` |
+| `copies` | Count of affected installed copies when the selected findings have complete copy evidence |
 | `advisories` | Repository-distinct advisory IDs by display severity |
 | `advisories_prod`, `advisories_dev` | Distinct IDs within each scope. The same ID can occur in both scopes. |
 | `advisories_by_tool_severity` | Repository-distinct IDs by tool label |
@@ -63,6 +65,38 @@ counts. Duplicate IDs use the strongest band for the unit being counted. The ID 
 registry advisory ID when present or the first original tool ID. Enrichment aliases do not merge
 IDs. The per-project `counts` field retains the tool labels. Abandoned-only package records
 appear in maintenance reporting.
+
+### Installed copy evidence
+
+For supported npm and pnpm lockfiles, the `remediation.json` companion can enumerate all
+locked instances of flagged package names. The findings `remediation` record uses a fixed
+`path`, `sha256` and `schema` when the companion exists. Each entry under `projects` records
+the `dir`, `ecosystem`, copy coverage in `copies` and, when applicable, `reasons`.
+Coverage is `computed`, `partial`, `unsupported` or `not_requested`. A package-version
+record has `affected_copies` when its affected copy count is established.
+
+The `zazzles.audit.remediation/v1` companion preserves `location`, `scope`, version and
+assessment (`affected`, `clear`, or `unknown`). A `record` links an affected copy to its
+library, `dependents` describe resolving edges, and `paths` show short routes from controlling
+manifests. Unresolved or excluded copies include a reason. The optional `bundle_owner` and
+`override` properties carry only supported evidence. A declared override's `verified` flag
+distinguishes a projected constraint from evidence it produced the lockfile. The raw manifest
+references a bounded `copy_declarations` projection when captured. Raw replay checks the
+companion digest and the original evidence used to produce the copy assessment.
+
+### Candidate evidence
+
+With `--remediation-facts`, project coverage includes `candidates`. The companion can
+include one assessment per affected copy and groups keyed to an exact proposed release.
+The `action` describes what changes, `change_size` describes the version difference, and
+`status` describes the availability of evidence. A `none-available` result means the
+eligible releases were exhausted with evidence. An `unknown` result identifies a gap through
+its `reason`. The ordered candidate `ledger` distinguishes a known target from a proven
+minimum. Each group identifies covered and uncovered copy locations.
+
+When the raw manifest records `candidate_inputs`, it binds the normalized registry and
+artifact evidence used by this evaluation to its digest. Raw replay reads that evidence
+without reaching the registry. The candidate metadata cache is separate from package freshness.
 
 ### Projects
 

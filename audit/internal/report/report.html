@@ -91,9 +91,24 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{with .RepositoryTotals}}
 <p><strong>{{quantity .Advisories.Total "distinct advisory ID"}}</strong> · {{template "counts" .Advisories}}</p>
 <p>{{quantity .Records "affected package-version record"}} · {{quantity .Occurrences.Total "advisory occurrence"}}</p>
+{{with .Copies}}<p>{{quantity . "affected installed copy"}}</p>{{end}}
+{{if $.CopyDetailsUnavailable}}<p>Installed copy details are unavailable.</p>{{else if $.Remediation}}{{with $.Remediation.Path}}<p><a href="{{.}}">Installed copy evidence</a></p>{{end}}{{end}}
 <div class="stats"><div class="stat"><strong>{{.RecordsProd}}</strong>Production records · {{quantity .AdvisoriesProd "distinct advisory ID"}}</div><div class="stat"><strong>{{.RecordsDev}}</strong>Development-only records · {{quantity .AdvisoriesDev "distinct advisory ID"}}</div><div class="stat"><strong>{{.RecordsWithFix}}</strong>Records with a fix</div><div class="stat"><strong>{{.RecordsWithoutFix}}</strong>Records without a fix</div></div>
 {{end}}
 </section>
+{{with .CandidateReport}}
+<section class="scope" aria-label="Remediation candidates">
+<h2>Remediation candidates</h2>
+<p>{{quantity .NoneAvailable "copy without an available candidate"}} · {{quantity .Unknown "copy with unknown candidate coverage"}}</p>
+{{range .Projects}}{{if ne .Candidates "computed"}}<p>{{.Dir}} ({{.Ecosystem}}) · Candidate coverage {{statusLabel .Candidates}}{{if .Reasons}} · {{join .Reasons ", "}}{{end}}</p>{{end}}{{end}}
+{{if .UnknownReasons}}<ul>{{range $reason, $count := .UnknownReasons}}<li>{{statusLabel $reason}} · {{$count}}</li>{{end}}</ul>{{end}}
+{{if .NoCandidateReasons}}<ul>{{range $reason, $count := .NoCandidateReasons}}<li>{{statusLabel $reason}} · {{$count}}</li>{{end}}</ul>{{end}}
+{{if .Groups}}
+<div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
+<tbody>{{range .Groups}}<tr><td>{{.Project}}</td><td>{{.Action}}{{if .Declared}} <small>Application-declared package</small>{{end}}</td><td><code>{{.Package}}</code></td><td><code>{{.Current}} → {{.Target}}</code></td><td>{{.ChangeSize}}</td><td>{{.Covered}} covered · {{.Uncovered}} uncovered</td></tr>{{end}}</tbody></table></div>
+{{end}}
+</section>
+{{end}}
 {{range $i, $p := .Projects}}<section class="scope" id="project-{{$i}}-{{$p.Ecosystem}}">
 <h2>{{$p.Name}} <small>{{$p.Dir}} · {{$p.Ecosystem}}</small></h2>
 <p>Members: {{join $p.Workspaces ", "}} · Status: {{$p.Status}}{{if $p.Reason}} · {{$p.Reason}}{{end}}</p>{{if $p.ScopeRule}}

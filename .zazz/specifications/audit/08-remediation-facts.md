@@ -46,6 +46,7 @@ alongside the parity comparison.
 
 Keep both runs, the offline replay and a short comparison under the isolated NodeGoat checkout's
 `.zazzles/ephemeral/` directory. Record the exact baseline and result paths in the local run log.
+The auditor excludes this reserved evidence subtree from project discovery on subsequent runs.
 The saved previous run has 138 affected package-version records and 231 distinct tool advisory IDs.
 Treat the frozen bundle as the parity reference and the live run as a separate observation.
 
@@ -79,7 +80,7 @@ Include platform evidence in the improvement initiative. Use three review units 
 | Review unit | Scope | PR base |
 | --- | --- | --- |
 | 1. Dependency reporting | 08A–C through provenance, copy evidence and candidate coverage. | `stage` |
-| 2. Database and image declarations | [07A](07a-service-driver-and-image-declarations.md) adds driver maintenance, declared server versions and compatibility across Node.js JavaScript and TypeScript, Python, PHP and Symfony. It also adds language-independent image inventory. | `stage` after 08 lands |
+| 2. Database and image declarations | [07A](07a-service-driver-and-image-declarations.md) adds driver maintenance, declared server versions and compatibility across Node.js JavaScript and TypeScript, Python, PHP and Symfony. It also adds language-independent image inventory. | The reviewed 08 branch if the first PR remains open, otherwise `stage` |
 | 3. Image OS and package findings | [07B](07b-image-os-findings.md) adds image-bound inventory, OS lifecycle and distribution package advisories. | The 07A branch while open, then `stage`. |
 
 The required interface is between 07A's image inventory and 07B's per-digest, per-platform
@@ -113,6 +114,9 @@ log, and carry accepted contract changes into the affected specifications.
 - Verify the new binary on unfixed NodeGoat against the saved 2026-12-05 audit.
 - Publish the action, change size and candidate status fields defined in 08C for the
   remediation framework to adopt.
+- Advance the stack after independent review and verification at each layer. Refresh the six
+  published audit examples from the final platform branch so GitHub shows the complete behavior
+  after the stack lands.
 
 ## Decisions for discussion
 

@@ -35,7 +35,8 @@ func (o enrichmentFlags) savedOptions() model.AdvisoryOptions {
 	for _, source := range o.selected {
 		sources = append(sources, string(source))
 	}
-	return model.AdvisoryOptions{Sources: sources, Offline: o.offline, MaxAge: o.maxAge.String()}
+	return model.AdvisoryOptions{Sources: sources, Offline: o.offline, MaxAge: o.maxAge.String(),
+		RemediationFacts: &o.remediationFacts, InspectArtifacts: &o.inspectArtifacts}
 }
 
 func (b *bundle) recordOrigin(command string, common commonFlags, detail enrichmentFlags, freshness freshnessFlags,

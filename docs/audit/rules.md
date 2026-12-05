@@ -206,6 +206,10 @@ and the number of record-and-advisory occurrences. Project rows report their own
 same advisory can occur in both production and development-only scope totals.
 [Repository totals](findings-schema.md#repository-totals)
 
+An affected installed copy is one lockfile location or snapshot. Several copies can share a
+package-version record. Audit publishes a repository copy total when that unit is fully
+covered. [Installed copy evidence](findings-schema.md#installed-copy-evidence)
+
 ### What we recommend
 
 Compare like units and severity sources between runs. Review any coverage limit before

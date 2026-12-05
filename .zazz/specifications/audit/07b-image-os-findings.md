@@ -159,3 +159,8 @@ Use the `07B` section of the shared [run log](08a-run-record-and-totals.md#11-ru
 
 - 2026-12-05. Independent spec review fixed the initial Trivy import contract and required
   separate Debian, Alpine and language-independent coverage controls.
+- 2026-12-05. Implemented and independently verified in [draft PR #73](https://github.com/zazzcode/zazzles/pull/73).
+  The named acceptance tests cover exact subject and platform checks, OS revisions, explicit
+  coverage gaps, cross-stack associations and deterministic offline replay. The four complete
+  Trivy controls reproduced the captured finding counts and named backport changes. Audit tests,
+  vet, Go 1.27.2 pure-Go build, Markdown lint and the code-only GitHub CI run passed.

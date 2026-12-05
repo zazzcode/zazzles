@@ -1,9 +1,8 @@
 {
   "schema": "zazzles.audit/v1",
-  "generated_at": "2026-11-29T22:40:35.011093Z",
+  "generated_at": "2026-12-05T20:25:31.933769Z",
   "audit_version": "dev",
   "target": "capital",
-  "target_revision": "70c0bfd93d83b266f8e85fb7b21509718b657ac0",
   "scope": "all",
   "layout": "monorepo",
   "ecosystems": [
@@ -27,7 +26,7 @@
       "inputs": [
         {
           "path": "raw/projects/1/python/1/stdout.json",
-          "sha256": "6e68e4ca273e9a06ee8fe1293db3630735d961111849ff8a5b75b12186340ae0",
+          "sha256": "13de92eb56231622e33057044627f1c8be144d433228e6185b73237e96113d05",
           "scope": "prod"
         }
       ],
@@ -184,15 +183,15 @@
                   {
                     "cve": "CVE-2026-102268",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-102268",
-                    "score": 0.00325,
-                    "percentile": 0.18,
-                    "date": "2026-11-29"
+                    "score": 0.00266,
+                    "percentile": 0.19971,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -352,15 +351,15 @@
                   {
                     "cve": "CVE-2026-32597",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-32597",
-                    "score": 0.00327,
-                    "percentile": 0.183,
-                    "date": "2026-11-29"
+                    "score": 0.00299,
+                    "percentile": 0.24263,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -518,15 +517,15 @@
                   {
                     "cve": "CVE-2026-48526",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-48526",
                     "score": 0.00427,
-                    "percentile": 0.28647,
-                    "date": "2026-11-29"
+                    "percentile": 0.38877,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -645,15 +644,15 @@
                   {
                     "cve": "CVE-2026-102271",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-102271",
-                    "score": 0.00287,
-                    "percentile": 0.13867,
-                    "date": "2026-11-29"
+                    "score": 0.00215,
+                    "percentile": 0.12586,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -817,15 +816,15 @@
                   {
                     "cve": "CVE-2026-102267",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-102267",
-                    "score": 0.00238,
-                    "percentile": 0.08964,
-                    "date": "2026-11-29"
+                    "score": 0.00159,
+                    "percentile": 0.05256,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -1043,15 +1042,15 @@
                   {
                     "cve": "CVE-2025-45768",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-45768",
-                    "score": 0.00322,
-                    "percentile": 0.17722,
-                    "date": "2026-11-29"
+                    "score": 0.00195,
+                    "percentile": 0.09618,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -1172,15 +1171,15 @@
                   {
                     "cve": "CVE-2026-102275",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-102275",
-                    "score": 0.00215,
-                    "percentile": 0.06734,
-                    "date": "2026-11-29"
+                    "score": 0.00167,
+                    "percentile": 0.06203,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -1342,15 +1341,15 @@
                   {
                     "cve": "CVE-2026-101917",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-101917",
-                    "score": 0.00644,
-                    "percentile": 0.45499,
-                    "date": "2026-11-29"
+                    "score": 0.00428,
+                    "percentile": 0.38939,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -1477,15 +1476,15 @@
                   {
                     "cve": "CVE-2026-101918",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-101918",
-                    "score": 0.00644,
-                    "percentile": 0.45494,
-                    "date": "2026-11-29"
+                    "score": 0.00354,
+                    "percentile": 0.3106,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -1647,15 +1646,15 @@
                   {
                     "cve": "CVE-2026-102269",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-102269",
-                    "score": 0.00327,
-                    "percentile": 0.183,
-                    "date": "2026-11-29"
+                    "score": 0.00224,
+                    "percentile": 0.13824,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -1817,15 +1816,15 @@
                   {
                     "cve": "CVE-2026-102270",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-102270",
-                    "score": 0.00366,
-                    "percentile": 0.22647,
-                    "date": "2026-11-29"
+                    "score": 0.00212,
+                    "percentile": 0.12145,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -1949,15 +1948,15 @@
                   {
                     "cve": "CVE-2026-48522",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-48522",
-                    "score": 0.0022,
-                    "percentile": 0.07407,
-                    "date": "2026-11-29"
+                    "score": 0.00214,
+                    "percentile": 0.12373,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -2081,15 +2080,15 @@
                   {
                     "cve": "CVE-2026-48524",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-48524",
-                    "score": 0.00321,
-                    "percentile": 0.17535,
-                    "date": "2026-11-29"
+                    "score": 0.004,
+                    "percentile": 0.36355,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -2433,15 +2432,15 @@
                   {
                     "cve": "CVE-2024-24762",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-24762",
-                    "score": 0.01519,
-                    "percentile": 0.74902,
-                    "date": "2026-11-29"
+                    "score": 0.01523,
+                    "percentile": 0.75499,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -2703,15 +2702,15 @@
                   {
                     "cve": "CVE-2024-3772",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-3772",
-                    "score": 0.01259,
-                    "percentile": 0.69658,
-                    "date": "2026-11-29"
+                    "score": 0.00957,
+                    "percentile": 0.62634,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -2770,7 +2769,7 @@
           },
           "output": {
             "path": "raw/projects/1/python/1/stdout.json",
-            "sha256": "6e68e4ca273e9a06ee8fe1293db3630735d961111849ff8a5b75b12186340ae0",
+            "sha256": "13de92eb56231622e33057044627f1c8be144d433228e6185b73237e96113d05",
             "scope": "prod"
           }
         }
@@ -2807,5 +2806,299 @@
     ". (python): only listed packages were audited; transitive dependencies not listed are outside coverage",
     ". (python): directness is unknown from flattened requirements pins"
   ],
-  "advisory_details": "enabled"
+  "advisory_details": "enabled",
+  "run": {
+    "command": "run",
+    "options": {
+      "scope": "all",
+      "ecosystems": [
+        "python"
+      ],
+      "fail_on": "",
+      "sources": [
+        "osv",
+        "kev",
+        "epss"
+      ],
+      "offline": false,
+      "max_age": "24h0m0s",
+      "remediation_facts": false,
+      "inspect_artifacts": false,
+      "package_freshness": false,
+      "package_freshness_include": [],
+      "timeout": "5m0s",
+      "no_input": true
+    },
+    "args": [
+      "--scope=all",
+      "--ecosystems=python",
+      "--sources=osv,kev,epss",
+      "--offline=false",
+      "--max-age=24h0m0s",
+      "--remediation-facts=false",
+      "--inspect-artifacts=false",
+      "--package-freshness=false",
+      "--timeout=5m0s",
+      "--no-input=true"
+    ],
+    "build": {
+      "audit_version": "dev",
+      "vcs_revision": "cea95071f85675dbd4a1a7d41f8cba9893edec2a",
+      "vcs_modified": false
+    },
+    "tools": [
+      {
+        "name": "pip-audit",
+        "version": "2.10.1",
+        "origin": "observed",
+        "runtime": {
+          "name": "python",
+          "version": "3.12.16"
+        }
+      }
+    ],
+    "prompt_allowed": false
+  },
+  "totals": {
+    "records": 3,
+    "records_prod": 3,
+    "records_dev": 0,
+    "records_with_fix": 3,
+    "records_without_fix": 0,
+    "advisories": {
+      "critical": 1,
+      "high": 7,
+      "moderate": 7,
+      "low": 1,
+      "info": 0,
+      "unknown": 0
+    },
+    "advisories_prod": 16,
+    "advisories_dev": 0,
+    "advisories_by_tool_severity": {
+      "critical": 0,
+      "high": 0,
+      "moderate": 0,
+      "low": 0,
+      "info": 0,
+      "unknown": 16
+    },
+    "occurrences": {
+      "critical": 1,
+      "high": 7,
+      "moderate": 7,
+      "low": 1,
+      "info": 0,
+      "unknown": 0
+    },
+    "project_advisory_sum": {
+      "critical": 1,
+      "high": 7,
+      "moderate": 7,
+      "low": 1,
+      "info": 0,
+      "unknown": 0
+    },
+    "band_source": "ordering"
+  },
+  "remediation": {
+    "projects": [
+      {
+        "dir": ".",
+        "ecosystem": "python",
+        "copies": "unsupported",
+        "reasons": [
+          "ecosystem"
+        ]
+      },
+      {
+        "dir": "frontend",
+        "ecosystem": "yarn",
+        "copies": "not_requested"
+      }
+    ]
+  },
+  "platform": {
+    "as_of": "2026-12-05",
+    "table_sha256": "065f194574da55fadd48dfa978136396ff4a17b2bf7907c54f513ae230015b2e",
+    "images": [
+      {
+        "id": "image-47331341061a0fc2",
+        "file": ".github/workflows/conduit.yml",
+        "line": 20,
+        "source": "github_actions",
+        "environment": "ci",
+        "name": "api-spec:postgres",
+        "role": "service",
+        "reference": "docker.io/library/postgres:11.5-alpine",
+        "repository": "docker.io/library/postgres",
+        "tag": "11.5-alpine",
+        "state": "literal",
+        "reason": "mutable_image_tag"
+      },
+      {
+        "id": "image-c2a5704363ad3325",
+        "file": ".github/workflows/tests.yml",
+        "line": 20,
+        "source": "github_actions",
+        "environment": "ci",
+        "name": "lint:postgres",
+        "role": "service",
+        "reference": "docker.io/library/postgres:11.5-alpine",
+        "repository": "docker.io/library/postgres",
+        "tag": "11.5-alpine",
+        "state": "literal",
+        "reason": "mutable_image_tag"
+      },
+      {
+        "id": "image-760245417bd0d191",
+        "file": "Dockerfile",
+        "line": 1,
+        "source": "dockerfile",
+        "environment": "build",
+        "role": "final",
+        "reference": "docker.io/library/python:3.9.10-slim",
+        "repository": "docker.io/library/python",
+        "tag": "3.9.10-slim",
+        "state": "literal",
+        "reason": "mutable_image_tag"
+      },
+      {
+        "id": "image-36b07d1bc2b5e45e",
+        "file": "docker-compose.yml",
+        "line": 4,
+        "source": "compose",
+        "environment": "local",
+        "name": "backend",
+        "role": "service",
+        "reference": "docker.io/capitalapp/backend:latest",
+        "repository": "docker.io/capitalapp/backend",
+        "tag": "latest",
+        "state": "floating",
+        "reason": "floating_image_tag"
+      },
+      {
+        "id": "image-9a49f012194782c7",
+        "file": "docker-compose.yml",
+        "line": 15,
+        "source": "compose",
+        "environment": "local",
+        "name": "db",
+        "role": "service",
+        "reference": "docker.io/library/postgres:11.5-alpine",
+        "repository": "docker.io/library/postgres",
+        "tag": "11.5-alpine",
+        "state": "literal",
+        "reason": "mutable_image_tag"
+      },
+      {
+        "id": "image-c3fa5fdd788f5aef",
+        "file": "docker-compose.yml",
+        "line": 27,
+        "source": "compose",
+        "environment": "local",
+        "name": "redis",
+        "role": "service",
+        "reference": "docker.io/capitalapp/redis:latest",
+        "repository": "docker.io/capitalapp/redis",
+        "tag": "latest",
+        "state": "floating",
+        "reason": "floating_image_tag"
+      },
+      {
+        "id": "image-e140f2a1a7a5d0d1",
+        "file": "docker-compose.yml",
+        "line": 31,
+        "source": "compose",
+        "environment": "local",
+        "name": "frontend",
+        "role": "service",
+        "reference": "docker.io/capitalapp/frontend:latest",
+        "repository": "docker.io/capitalapp/frontend",
+        "tag": "latest",
+        "state": "floating",
+        "reason": "floating_image_tag"
+      },
+      {
+        "id": "image-1a5ed73bd12ae315",
+        "file": "frontend/dockerfile",
+        "line": 1,
+        "source": "dockerfile",
+        "environment": "build",
+        "role": "final",
+        "reference": "docker.io/library/node:18.5.0-slim",
+        "repository": "docker.io/library/node",
+        "tag": "18.5.0-slim",
+        "state": "literal",
+        "reason": "mutable_image_tag"
+      },
+      {
+        "id": "image-418a729296406054",
+        "file": "redis/Dockerfile",
+        "line": 1,
+        "source": "dockerfile",
+        "environment": "build",
+        "role": "final",
+        "reference": "docker.io/library/redis:7.0.3",
+        "repository": "docker.io/library/redis",
+        "tag": "7.0.3",
+        "state": "literal",
+        "reason": "mutable_image_tag"
+      }
+    ],
+    "image_os": {
+      "lifecycle_table_sha256": "2cafa51981c779f4206fa39f5a026135f37671993df9e9ede683a8206bdd01e4",
+      "lifecycle_table_checked": "2026-12-05",
+      "declarations": [
+        {
+          "image_id": "image-47331341061a0fc2",
+          "status": "no-report",
+          "reason": "report_not_supplied"
+        },
+        {
+          "image_id": "image-c2a5704363ad3325",
+          "status": "no-report",
+          "reason": "report_not_supplied"
+        },
+        {
+          "image_id": "image-760245417bd0d191",
+          "status": "no-report",
+          "reason": "report_not_supplied"
+        },
+        {
+          "image_id": "image-36b07d1bc2b5e45e",
+          "status": "no-report",
+          "reason": "report_not_supplied"
+        },
+        {
+          "image_id": "image-9a49f012194782c7",
+          "status": "no-report",
+          "reason": "report_not_supplied"
+        },
+        {
+          "image_id": "image-c3fa5fdd788f5aef",
+          "status": "no-report",
+          "reason": "report_not_supplied"
+        },
+        {
+          "image_id": "image-e140f2a1a7a5d0d1",
+          "status": "no-report",
+          "reason": "report_not_supplied"
+        },
+        {
+          "image_id": "image-1a5ed73bd12ae315",
+          "status": "no-report",
+          "reason": "report_not_supplied"
+        },
+        {
+          "image_id": "image-418a729296406054",
+          "status": "no-report",
+          "reason": "report_not_supplied"
+        }
+      ]
+    },
+    "drivers": [],
+    "services": [],
+    "compatibility": []
+  }
 }

@@ -71,6 +71,16 @@ shows any gap before the first specification is greenlit.
 
 ## Escalation
 
+- **Host tool stricter than the project.** When the package manager or runtime available to the
+  run refuses the project's normal install because of a default the project never set, for
+  example a newer major that blocks remote sources or install scripts, do not add flags to get
+  past it. Prefer running the install and checks in the runtime the project declares in its CI or
+  container files, in a disposable container, with the project's own defaults. When only part of
+  the dependency set is blocked, a narrower install the project already uses, such as a
+  production-only install, may verify items in that scope, with the remaining checks recorded as
+  gaps. Any change of install policy, even for one command, needs the committer's own answer.
+  State in the specification and pull request which tool wrote the lockfile and which tool
+  installed and tested it when they differ.
 - **Normal install blocked.** Record the exact failure and keep the project's install
   protections. A filtered or offline materialization may stand in only when every installed
   package is checked against the lockfile by path, version, source URL and integrity, and the

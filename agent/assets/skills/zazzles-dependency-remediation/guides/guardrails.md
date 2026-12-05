@@ -24,6 +24,33 @@ own judgment.
   the objective holds breaking changes.
 - Edit files a finding does not require, including documentation that describes a dependency.
 
+## Use the audit's facts, spend effort on the application
+
+Dependency Audit is deterministic, fast and costs nothing to rerun. The remediating agent is the
+slowest and most expensive part of a run. Do each piece of work at the cheapest level that can do
+it correctly.
+
+**Take from the audit, after verifying a sample:** what is vulnerable and how severe, every
+installed copy and the package the application controls, how each copy can be cleared, the first
+release that clears it, which change clears several findings, the size of each change, declared
+runtime and service versions, and the command the audit ran. Say in the plan which facts came from
+the audit and what you sampled.
+
+**Research only what the audit marks unknown or does not report.** For an older report without
+these facts, compute them once, keep the output with the plan and reuse it.
+
+**Spend your own effort on what only you can do:**
+
+- Read the application: where each package is used, which breaking changes touch real call
+  sites, which tests exercise them.
+- Understand and capture the regression baseline, and judge whether it is enough.
+- Decide grouping, order and pull request boundaries with the committer.
+- Preview, apply, verify and re-audit each change, and recover when something fails.
+- Report where the audit's facts and your observations disagree, with the evidence.
+
+**Do not** re-walk the lockfile, re-search the registry, re-derive counts or re-read release
+notes for a fact you already have. Do not override an audit fact without recording the evidence.
+
 ## Where judgment is expected
 
 The process files state goals and the evidence required. They do not script every case. Decide

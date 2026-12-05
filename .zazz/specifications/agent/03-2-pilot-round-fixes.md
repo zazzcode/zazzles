@@ -112,7 +112,29 @@ The [remediation facts specification](../audit/08-remediation-facts.md) (draft, 
 defines them. Triage uses those facts and verifies a sample when the findings carry them, and
 computes them itself for older reports. No decision model is added to the audit.
 
+### D-8 — Cheapest level first, and structured signals before prose
+
+Owner decision, 2026-12-05. The guardrails guide tells the remediating agent to take the audit's
+facts after verifying a sample, research only what is unknown, spend its effort on the application,
+and not repeat work the audit did. Triage checks structured breaking-change signals (runtime and
+peer requirements, module format, removed or renamed exports) before reading release notes.
+**Why:** the audit is deterministic and free to rerun, and the agent is the most expensive part of
+a run. No decision model is added to the audit; no gap was found that needs one.
+
+### D-9 — A host tool stricter than the project
+
+Round 1 discrepancy. When the run's package manager or runtime refuses the project's normal
+install because of a default the project never set, the baseline prefers the project's declared
+runtime in a disposable container over any policy flag, allows a narrower install the project
+already uses for items in that scope, and records which tool wrote the lockfile and which tested
+it. A policy change always needs the committer. **Why:** round 1's host package manager blocked a
+remote source and install scripts that the project's own CI runtime allows, and the agent
+correctly stopped to ask.
+
 ## 6. Acceptance Criteria
+
+- **AC6 — Division of work.** `guides/guardrails.md` has the section on using the audit's facts,
+  and the baseline playbook has the stricter-host rule. `TestGuardrails`.
 
 - **AC3 — Guardrails.** `guides/guardrails.md` has its four sections and the router names it;
   triage lists the six mechanisms. `TestGuardrails`.

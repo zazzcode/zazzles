@@ -64,6 +64,15 @@ harder groups later. The closeout report records the time each phase and item to
 If you set the objective to everything that needs no breaking change, each major upgrade, runtime
 change or database migration is planned and held with its evidence and next step, not attempted.
 
+## What the audit does and what the agent does
+
+Dependency Audit is deterministic, fast and free to rerun. It supplies the facts: what is
+vulnerable, where every copy is installed, which package you control for each, and which release
+clears it. The agent verifies a sample of those facts and then spends its effort on what only it
+can do: reading how your application uses each package, checking your tests, agreeing the grouping
+with you, and making and verifying each change. It researches only what the audit could not
+establish.
+
 ## 5. Fix one item at a time
 
 For each item the Lead writes a specification, has it reviewed, and asks for your greenlight at

@@ -91,9 +91,13 @@ their order.
 ## Review changelogs and assign provisional tiers
 
 1. Determine patch, minor or major from the actual package to change. Treat a `0.x` minor as a
-   major for tiering. Check peer versions, runtime and module-format requirements. Read changelogs
-   and release notes for each version crossed, then migration guides. When those are missing,
-   compare the exported API or type definitions across the versions.
+   major for tiering. Check the structured signals first, comparing the installed and target
+   releases' published metadata: runtime requirement, peer requirements, module format and entry
+   points, and exported names or type declarations that were removed or renamed. These are facts
+   and are often more complete than prose. Then read changelogs, release notes and migration
+   guides for each version crossed, for changes that leave no structural trace, such as a changed
+   default or dropped support for a runtime or service version. Use what the findings already
+   report before looking anything up.
 2. Build the usage inventory for the package to change and each member. Match every documented
    breaking change to `touches <call sites>` or `does not touch`. Cite its source and the relevant
    usage facts. Assign the higher applicable tier when evidence is incomplete and record the gap.

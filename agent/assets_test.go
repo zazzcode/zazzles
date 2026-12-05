@@ -303,8 +303,12 @@ func TestPlaybookSections(t *testing.T) {
 
 func TestGuardrails(t *testing.T) {
 	checkHeadings(t, readAsset(t, leadSkill, "guides/guardrails.md"), []string{
-		"Always", "Never without the committer's own answer", "Where judgment is expected", "Pace",
+		"Always", "Never without the committer's own answer", "Use the audit's facts, spend effort on the application",
+		"Where judgment is expected", "Pace",
 	})
+	if !strings.Contains(readAsset(t, leadSkill, "playbooks/regression-baseline.md"), "**Host tool stricter than the project.**") {
+		t.Error("baseline playbook is missing the stricter-host rule")
+	}
 	triage := readAsset(t, leadSkill, "process/02-triage.md")
 	for _, mechanism := range []string{"`range-refresh`", "`intermediate-refresh`", "`parent-bump`", "`bundled-parent`", "`parent-major`", "`none-available`"} {
 		if !strings.Contains(triage, mechanism) {

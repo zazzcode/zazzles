@@ -300,6 +300,16 @@ func TestPlaybookSections(t *testing.T) {
 	}
 }
 
+func TestModelGuidance(t *testing.T) {
+	roles := readAsset(t, leadSkill, "guides/roles.md")
+	for _, part := range []string{"## Choosing a model for each role", "Most capable available", "Lower-cost", "does not improvise"} {
+		if !strings.Contains(roles, part) {
+			t.Errorf("roles guide is missing %q", part)
+		}
+	}
+	checkColumns(t, readAsset(t, leadSkill, "templates/plan.md"), "Agents", "Role | Item or group | Model | Prompt | Result | State")
+}
+
 // The Lead's closeout and the independent closeout review must use the same words.
 func TestCloseoutVocabulary(t *testing.T) {
 	terms := []string{

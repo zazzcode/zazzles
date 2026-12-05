@@ -90,8 +90,8 @@ blockers and the independent work that can proceed.
 
 ## Agents
 
-| Role | Item or group | Prompt | Result | State |
-| --- | --- | --- | --- | --- |
+| Role | Item or group | Model | Prompt | Result | State |
+| --- | --- | --- | --- | --- | --- |
 
 ## Revisions
 

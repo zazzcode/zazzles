@@ -17,6 +17,18 @@ A run usually uses several agents. Agents that only read, such as investigators 
 can run at the same time. Agents that change files or install packages run one at a time in a
 checkout, and two changes to the same lockfile are never made in parallel.
 
+## Which model does what
+
+Planning and specification decide everything that follows, so run the Lead on the most capable
+model you have, for example Claude Opus or Fable, or GPT Sol. Reviews also belong on a capable
+model, ideally a different one from the model that wrote the work. Implementation of a greenlit
+specification can usually go to a lower-cost model such as Claude Sonnet or Grok, because the
+specification already names the commands, files, checks and stop conditions. Move an implementer
+up a tier for migrations, application code changes, or an item it could not resolve. A lower-cost
+implementer that meets something the specification does not cover stops and asks. The Lead
+records which model each agent used. If your tool cannot pick a model per agent, start the
+sessions yourself with the models you prefer. Your instruction wins.
+
 The Lead stays out of implementation. The implementer stays out of specification and PR review.
 Reviewers write their own report and preserve the project files and specification. A Tier 1 batch
 can use the Lead's checklist pass for spec review. A parent-led or migration specification, every

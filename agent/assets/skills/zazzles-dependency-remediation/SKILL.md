@@ -65,6 +65,8 @@ answers and the process file for what each execution checkpoint requires.
   retains C1–C6 decisions and merge authority. Never push or open a pull request without the
   committer's own C5 or C6 answer.
 - Start separate agents for investigation, baseline, implementation and review. Run read-only
-  agents in parallel and writers one at a time.
+  agents in parallel and writers one at a time. Plan, specify and review with the most capable
+  model available, and give greenlit implementation to a lower-cost model, as `guides/roles.md`
+  sets out.
 - Never report a run as complete from passing work items alone. The closeout verdict is measured
   against the objective.

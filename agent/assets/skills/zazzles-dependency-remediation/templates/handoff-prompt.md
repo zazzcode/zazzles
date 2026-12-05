@@ -1,6 +1,7 @@
 # Work item handoff prompts
 
-Replace each placeholder with the actual path, role, scope or commit. Record the item and run IDs,
+Replace each placeholder with the actual path, role, scope or commit. Choose the model for each
+agent from `guides/roles.md` and record it. Record the item and run IDs,
 working directory, base and applicable head. Put the exact skill file names and project commands
 in the rendered prompt. Give a fresh reviewer only the named inputs. Save each prompt and result
 for the item at `.zazzles/runs/<run-id>/items/<item-id>/`.

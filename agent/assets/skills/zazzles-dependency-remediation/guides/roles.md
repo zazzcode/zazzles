@@ -26,6 +26,27 @@ A run usually needs several agents. Use them like this:
 - **The Lead integrates.** It records each agent in the plan's **Agents** table, reads each
   result file, checks claims against saved evidence, and only then updates states.
 
+## Choosing a model for each role
+
+Match the model to the judgment the role needs. The work that decides what will be done needs the
+most capable model available. Work that carries out a reviewed, explicit specification can usually
+go to a lower-cost model.
+
+| Work | Model tier | Why |
+| --- | --- | --- |
+| Lead: intake, triage, planning, writing specifications, checkpoint decisions, closeout | Most capable available | Errors here are carried into every later step |
+| Investigator on a pinned, bundled or migration group | Most capable available, or mid-tier for a plain range question | Reads release history and judges compatibility evidence |
+| Spec reviewer, PR reviewer, closeout reviewer | Most capable available, and where possible a different model from the one that wrote the work | An independent check is worth more than a cheap one |
+| Baseline implementer and item implementer for a greenlit specification | Lower-cost | The specification names the commands, files, checks and stop conditions |
+
+Use the more capable tier for an implementer when the item is a migration, changes application
+code, or has already returned a C4 question that the lower-cost model could not resolve. A
+lower-cost implementer that meets something the specification does not cover stops and returns a
+C4 question. It does not improvise. When the tool cannot choose a model per agent, or the
+committer starts sessions by hand, show this table's recommendation with the prompt. Record the
+model each agent used in the plan's **Agents** table. The committer's own instruction about models
+takes precedence.
+
 Render the role's section of `templates/handoff-prompt.md`. Save each numbered prompt in
 `.zazzles/runs/<run-id>/items/<item-id>/prompts/` with the role and round. Include the report or
 run-log path, then read the result file into the Lead context. Record agent identity, pinned

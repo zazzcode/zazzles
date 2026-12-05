@@ -1,7 +1,6 @@
 # Zazzles Remediation Agent Framework 03.1: regression baseline, parent-led upgrades and run closeout — Deliverable Specification
 
-**Worktree / branch:** `remediation-agent-sca-mvp` / `agent-03-tier-1` (owner choice at commit time:
-keep on this branch, or a new stack layer `agent-03-1-parent-closeout` on top of it; see OQ-1)
+**Worktree / branch:** `remediation-agent-sca-mvp` / `agent-03-tier-1` (owner decision, OQ-1)
 **Feature:** Zazzles Remediation Agent Framework (`agent/`); the five installed Remediation Skills
 are its components
 **Milestone:** [Dependency remediation MVP](README.md), specification 03.1, between 03 and 04
@@ -12,8 +11,7 @@ reviewer checks against the objective
 **Project Owner:** zazzles owner
 **Deliverable Owner:** zazzles owner
 **Delivery topology:** stacked branch
-**Review artifact:** one draft PR (into `agent-02-install` if kept on `agent-03-tier-1`, otherwise
-into `agent-03-tier-1`)
+**Review artifact:** draft PR #69 into `agent-02-install`, shared with 03
 **Approved review shape:** one PR
 **Decomposition rationale:** The [NodeGoat pilot](../../project/nodegoat-remediation-pilot.md) showed
 that the Tier 1 loop executes approved batches correctly and still leaves most findings in place,
@@ -316,9 +314,8 @@ AC1 to AC10 with evidence, OQ-2 answered by the owner, one draft PR.
 
 ## 10. Open Questions
 
-- **OQ-1 — Review shape.** Recommended: a new stack layer `agent-03-1-parent-closeout` on
-  `agent-03-tier-1`, so draft PR #69 stays the Tier 1 review. Alternative: add to
-  `agent-03-tier-1`.
+- **OQ-1 — Review shape (resolved 2026-12-05).** The owner chose to add 03.1 to
+  `agent-03-tier-1`, so draft PR #69 carries both 03 and 03.1.
 - **OQ-2 — Delegation changes a contract invariant.** Recommended: accept D-4 as written.
   Alternative: keep C3 always asked and allow delegation of C1, C2 and C4 only.
 - **OQ-3 — Migration items before 04 and 05.** Recommended: allow a committer to greenlight a

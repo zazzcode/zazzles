@@ -1,5 +1,18 @@
 # Set up Zazzles Remediation Skills
 
+Open this repository in your coding agent and paste this prompt. Have your Dependency
+Audit findings path handy if you already have a report.
+
+```text
+Set up Zazzles Remediation Skills and help me make my first plan in this repository.
+
+Read .zazzles/agent-rules.md. Show me the proposed rule-file changes before saving, apply the required items, and summarize optional recommendations. Check that you can load the installed skills listed in this guide. If discovery needs a fresh session, tell me what to paste there.
+
+Use the Dependency Audit findings I supply or the report already at .zazzles/runs/findings.json. If the Zazzles audit command is available and there is no report, create one using step 9. Ask me for a report if you cannot find or generate one. Then use zazzles-dependency-remediation for a planning run, ask for my decisions at C1 and C2, and stop after C2. Show me the plan path and the setup files ready for review.
+```
+
+Use the steps below if you need to work through setup by hand.
+
 ## 1. What you need
 
 Use one of the coding-agent choices in step 3. Have your project's usual build and test

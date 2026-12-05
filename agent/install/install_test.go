@@ -427,6 +427,12 @@ func TestSetupGuide(t *testing.T) {
 	install(t, target, assets, "--harness", "agents,claude")
 	files := tree(t, target)
 	guide := files[".zazzles/SETUP.md"]
+	quickStart, _, ok := strings.Cut(guide, "## 1. What you need")
+	if !ok {
+		t.Fatal("setup guide must include the manual steps")
+	}
+	contains(t, quickStart, "```text\nSet up Zazzles Remediation Skills", "Read .zazzles/agent-rules.md.",
+		"apply the required items", ".zazzles/runs/findings.json", "ask for my decisions at C1 and C2")
 	contains(t, guide, "git add -- .agents/skills .claude/skills .zazzles",
 		"For **Agent Skills** (for example, Codex)", "For **Claude Code**", "Look for 2 installed skills",
 		"git add -- AGENTS.md", "git add -- CLAUDE.md",

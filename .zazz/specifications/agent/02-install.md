@@ -253,6 +253,11 @@ have no key, because they are always asked.
 
 ### D-10 — The setup guide
 
+Lead with one prompt a first-time user can hand to their coding agent. It asks the agent to
+apply required rule recommendations after showing the edits, check discovery, find or
+generate the audit report, and launch the planning-only first run. The installation guide
+also gives one prompt covering inspection, dry-run approval, install, verification, and setup.
+
 `SETUP.md` is written for someone who has not used a coding agent with skills before. It uses plain
 words, one action per step, and a fenced block for every prompt or command to copy. It is rendered
 for this install, so it names the actual folders and tools, not every possibility. Its steps, in
@@ -622,3 +627,17 @@ with an added skill. Preserve the shell syntax, temporary test targets and insta
 The pinned Juice Shop tree has an `AGENTS.md` and tracked files under `.claude/` and `.cursor/`.
 AC13 uses that tree as pinned and exercises the interactive proposal and choice. The empty-target
 case remains covered by AC1 and its temporary fixtures.
+
+
+### 2026-12-04 — Agent-assisted setup
+
+**Source.** The Deliverable Owner asked for setup the coding agent can perform with minimal
+manual work.
+
+**Changed sections.** §4 D-10.
+
+**Summary.** Lead the installation and setup guides with copyable prompts that let the coding
+agent handle the workflow. Retain the written steps and the installer confirmations.
+
+**Verification impact.** Check the rendered prompt in the setup test and exercise the install
+and verification sequence in a new disposable Juice Shop copy.

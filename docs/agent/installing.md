@@ -1,5 +1,20 @@
 # Install Zazzles Remediation Skills
 
+## Have your coding agent do the setup
+
+Open the repository you want to remediate in your coding agent and paste this prompt.
+Give the agent the location of your Zazzles checkout if it needs it.
+
+```text
+Install Zazzles Remediation Skills in this repository. Find my Zazzles checkout or ask me for its path.
+
+From the Zazzles checkout, run sh agent/install/install.sh --target TARGET --detected --dry-run with TARGET set to this repository's path. Ask me if folder placement is unclear and show me the file plan for approval. Once I approve it, rerun the same plan with --yes in place of --dry-run, then verify with --target TARGET --verify.
+
+Follow the opening setup prompt in .zazzles/SETUP.md and help me reach my first remediation plan.
+```
+
+## Run the installer yourself
+
 Run the installer from a Zazzles checkout. Use a shell with `sh` and either `sha256sum`
 or `shasum`. On Windows, open WSL or Git Bash and use paths from that shell.
 
@@ -46,14 +61,15 @@ target-relative path in the conflict message if you intend to replace it.
 
 ## Set up the coding agent
 
-Open `.zazzles/SETUP.md` in the target and follow its steps. It contains prompts for
-checking skill discovery and starting a planning run. It also explains each setting.
+The installed `.zazzles/SETUP.md` leads with one prompt for handing the remaining
+setup and first planning run to your coding agent. It also includes commands for
+each step and explains the settings.
 The installer writes any rule-file recommendations to `.zazzles/agent-rules.md` and
 leaves your rule files untouched. Apply required items before checking discovery.
 
 Commit the full skills, pointers, any linked folders they use, the `.zazzles/`
-support files, and the rule-file additions you applied. Keep local findings, plans, prompts and run logs under `.zazzles/runs/`.
-Its committed `.gitignore` keeps those files local. Teammates and cloud sessions see the
+support files, and the rule-file additions you applied. Keep local findings, plans,
+prompts, and run logs under `.zazzles/runs/`. Its committed `.gitignore` keeps those files local. Teammates and cloud sessions see the
 skills after they check out the commit and open the repository in a supported tool.
 
 The installer discovers the skill directories present in the checkout. The planning

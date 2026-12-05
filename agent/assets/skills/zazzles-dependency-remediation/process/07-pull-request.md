@@ -11,6 +11,6 @@ opens a draft targeting its approved base with the target's code host CLI, if av
 actual draft, base and head, and record the link and `pr-open` state. If the CLI is unavailable,
 show the exact commands for the approved branch and base. Record publication failures as pending.
 
-On no, keep the branch and body local and proceed to `process/08-review.md` with the pinned branch
-and saved body. A missing decision stays pending and authorizes no publication. Leave merging to
+On no, keep the branch and body local. Update the saved body to record the C5 decision and review
+of the local branch, then proceed to `process/08-review.md` with the pinned branch and saved body. A missing decision stays pending and authorizes no publication. Leave merging to
 the committer.

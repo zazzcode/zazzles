@@ -641,3 +641,14 @@ agent handle the workflow. Retain the written steps and the installer confirmati
 
 **Verification impact.** Check the rendered prompt in the setup test and exercise the install
 and verification sequence in a new disposable Juice Shop copy.
+
+### 2026-12-05 — Pilot follow-up owned by 03.1
+
+[03.1](03-1-parent-upgrades-and-closeout.md) changes the installer after the NodeGoat pilot: it also
+writes `.zazzles/ephemeral/.gitignore` from `agent/assets/zazzles/ephemeral.gitignore`, records it
+under manifest kind `zazzles`, and leaves `.zazzles/ephemeral/` alone on uninstall, exactly as it
+treats `runs/`. A dry run settled by `--harness` or `--skills-dir` names the resolved folder on its
+first line. Generated guides have no trailing whitespace. The install now carries a sixth,
+optional skill, `zazzles-stacked-prs`, and `config.json` gains `pull_requests.stacking`. Statements
+above that name only `runs/` or five skills are read with this entry. Carrying an archived
+source's revision into the manifest remains open.

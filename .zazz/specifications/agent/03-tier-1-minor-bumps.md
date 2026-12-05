@@ -415,3 +415,10 @@ storage. The Tier 1 playbook provides the sequence, linked from the maintainer g
 
 **Verification impact.** Check the packaged playbook headings, documentation links and Markdown.
 Evaluate whether planning independently identifies an outdated runtime in the application pilot.
+
+### 2026-12-05 — Introduce verification setup before remediation
+
+The application owner requested a testing introduction in the user guide and generated
+setup page. Document how to identify an ordinary operation, prepare its fixtures and
+services, and compare the original and updated lockfiles using the same assertions.
+Verify that a fresh Codex install renders the guidance and passes installer verification.

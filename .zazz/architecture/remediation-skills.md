@@ -20,6 +20,13 @@ packages. The target's rules take precedence throughout the workflow.
 | PR reviewer | [`zazzles-pr-review`](../../agent/assets/skills/zazzles-pr-review/SKILL.md) | Reviews the pinned draft or local branch and writes its report. |
 | Committer | C1 through C6 | Chooses scope, approves the plan and each specification, resolves changes and controls publication and merge. |
 
+A run adds three short-lived roles: read-only investigators that establish which parent release
+clears a pinned, bundled or nested copy, a baseline implementer that captures the regression
+baseline before any change, and a closeout reviewer that checks the final reconciliation against
+the objective. An optional sixth skill, `zazzles-stacked-prs`, holds the mechanics of dependent
+pull requests. The [03.1 specification](../specifications/agent/03-1-parent-upgrades-and-closeout.md)
+owns these additions.
+
 Each skill's references resolve from its own skill directory or through an explicitly named
 companion. Target rules, settings and run artifacts use target paths. The planning agent writes
 under `.zazzles/runs/`. It updates `.zazzles/config.json` only when the committer asks at C1 or C2

@@ -174,8 +174,6 @@ the report at the default path. The independent review found that applied rule e
 their own staging commands. The guide now names the rule files to stage and explains when
 to commit them. The setup test validates the rendered Markdown and fenced commands.
 
-The owner first-time read of the rendered guide is pending.
-
 ### Agent-assisted setup practice
 
 After the owner asked for less manual setup, the installation guide and rendered SETUP.md
@@ -186,6 +184,9 @@ and pointers in `.agents/skills`, `.claude/skills`, and `.cursor/skills`. All 24
 matched. The agent placed the published findings at the ignored default path. The target's
 tracked files and repository rules remained unchanged. The separate planning trial recorded
 above provides the first-plan evidence.
+
+The owner reviewed the rendered agent-assisted guide and confirmed it was clear on
+December 4, 2026. This completes the AC13 owner read.
 
 ### Installed Next.js planning trial
 

@@ -176,6 +176,17 @@ to commit them. The setup test validates the rendered Markdown and fenced comman
 
 The owner first-time read of the rendered guide is pending.
 
+### Agent-assisted setup practice
+
+After the owner asked for less manual setup, the installation guide and rendered SETUP.md
+were updated with copyable prompts for the coding agent. A fresh disposable Juice Shop copy
+at `bbcf269` exercised the agent-facing commands using installer commit `5e3d817f`. The dry
+run left the target unchanged. The confirmed plan used the detected `.ai/skills` primary
+and pointers in `.agents/skills`, `.claude/skills`, and `.cursor/skills`. All 24 manifest entries
+matched. The agent placed the published findings at the ignored default path. The target's
+tracked files and repository rules remained unchanged. The separate planning trial recorded
+above provides the first-plan evidence.
+
 ### Installed Next.js planning trial
 
 Codex CLI session `01a24378-d353-75e3-8c46-92ca1fa55a13` used the installed skills and cached

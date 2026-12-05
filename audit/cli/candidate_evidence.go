@@ -152,7 +152,7 @@ func displayCandidates(f *model.Findings, candidates []facts.ProjectCandidates) 
 		}
 		for _, group := range entry.Groups {
 			overview.Groups = append(overview.Groups, model.CandidateGroupSummary{
-				Project: entry.Dir, Action: group.Action, Package: group.Package, Current: group.Current,
+				Project: entry.Dir, Ecosystem: entry.Ecosystem, Action: group.Action, Package: group.Package, Current: group.Current,
 				Target: group.Target, ChangeSize: group.ChangeSize, Declared: group.Declared,
 				Covered: len(group.Covered), Uncovered: len(group.Uncovered),
 			})

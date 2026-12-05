@@ -30,7 +30,7 @@ type CandidateOverview struct {
 }
 
 type CandidateGroupSummary struct {
-	Project, Action, Package, Current, Target, ChangeSize string
-	Declared                                              bool
-	Covered, Uncovered                                    int
+	Project, Ecosystem, Action, Package, Current, Target, ChangeSize string
+	Declared                                                         bool
+	Covered, Uncovered                                               int
 }

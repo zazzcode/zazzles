@@ -44,6 +44,7 @@ type manifest struct {
 	Run                 *model.RunRecord   `json:"run,omitempty"`
 	Remediation         *model.Remediation `json:"remediation,omitempty"`
 	CandidateInputs     *model.File        `json:"candidate_inputs,omitempty"`
+	PlatformEvidence    *model.File        `json:"platform_evidence,omitempty"`
 	Limits              []string           `json:"limits"`
 	Projects            []projectRun       `json:"projects"`
 }
@@ -74,6 +75,7 @@ type bundle struct {
 	Raw             map[string][]byte
 	PackageMetadata []byte
 	candidates      *candidateEvidence
+	platformReplay  bool
 }
 
 func newBundle(target string, options commonFlags, d run.Discovery, now time.Time, mode string) bundle {
@@ -288,6 +290,14 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, c
 	}
 	b.Manifest.Remediation = findings.Remediation
 	computeTotals(&findings)
+	if !b.platformReplay && findings.Platform != nil && findings.CandidateReport != nil && len(findings.CandidateReport.Groups) > 0 {
+		if asOf, err := time.Parse(time.DateOnly, findings.Platform.AsOf); err == nil {
+			evaluatePlatformCompatibility(&findings, asOf)
+		}
+	}
+	if err := b.recordPlatform(&findings); err != nil {
+		return err
+	}
 	if err := b.recordAdvisories(findings); err != nil {
 		return err
 	}

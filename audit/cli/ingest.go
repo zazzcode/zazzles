@@ -101,6 +101,7 @@ func ingestRaw(fs *flag.FlagSet, raw string, options commonFlags, env Env, stdou
 	}
 	f.GeneratedAt = env.Now().UTC().Format(time.RFC3339Nano)
 	b.Manifest.GeneratedAt = f.GeneratedAt
+	b.platformReplay = true
 	if err := b.publish(out, f, options.replace, nil); err != nil {
 		return operational(stderr, err)
 	}
@@ -141,6 +142,7 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 			return operational(stderr, err)
 		}
 	}
+	assessPlatform(&f, target, nil, env.Now())
 	if err := b.publish(out, f, options.replace, cache); err != nil {
 		return operational(stderr, err)
 	}
@@ -336,6 +338,11 @@ func readBundle(source string) (bundle, error) {
 			return bundle{}, err
 		}
 	}
+	if input := b.Manifest.PlatformEvidence; input != nil {
+		if err := readEvidence(input.Path, input.SHA256, platformEvidenceLimit); err != nil {
+			return bundle{}, err
+		}
+	}
 
 	return b, nil
 }
@@ -387,6 +394,10 @@ func (b bundle) validateManifest() error {
 	}
 	if input := m.CandidateInputs; input != nil &&
 		(m.Remediation == nil || input.Path != candidateInputsPath || !sha256Pattern.MatchString(input.SHA256)) {
+		return invalid
+	}
+	if input := m.PlatformEvidence; input != nil &&
+		(input.Path != platformEvidencePath || !sha256Pattern.MatchString(input.SHA256)) {
 		return invalid
 	}
 	for i, entry := range m.Projects {

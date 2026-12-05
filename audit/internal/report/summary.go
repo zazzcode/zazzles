@@ -33,6 +33,7 @@ func WriteSummary(w io.Writer, f model.Findings) error {
 			markdown(p.Name), markdown(p.Language), markdown(strings.TrimSpace(p.Tool.Name+" "+p.Tool.Version)), markdown(p.Status), counts, fixes)
 	}
 	summarizeMaintenance(&b, f)
+	summarizePlatform(&b, f.Platform)
 	a := totals.Advisories
 	fmt.Fprintf(&b, "\n## Findings\n\n%s · %s.\n\n%s · %s.\n",
 		quantity(a.Total(), "distinct advisory ID"), countText(a.Critical, a.High, a.Moderate, a.Low, a.Info, a.Unknown),

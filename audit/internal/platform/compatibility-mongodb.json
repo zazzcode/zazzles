@@ -1,0 +1,77 @@
+{
+  "checked": "2026-12-05",
+  "lifecycle_source": "https://www.mongodb.com/legal/support-policy/lifecycles#enterprise-advanced",
+  "end_of_life": {
+    "3.0": "2018-02-28",
+    "3.2": "2018-09-30",
+    "3.4": "2020-01-31",
+    "3.6": "2021-04-30",
+    "4.0": "2022-04-30",
+    "4.2": "2023-04-30",
+    "4.4": "2024-02-29",
+    "5.0": "2024-10-31",
+    "6.0": "2025-07-31",
+    "7.0": "2027-08-31",
+    "8.0": "2029-10-31",
+    "8.2": "2026-07-31",
+    "8.3": "2029-10-31",
+    "9.0": "2031-10-31"
+  },
+  "server_rules": {
+    "mongodb": [
+      {"min": "7.6", "max": "7.10", "supported": ["4.4", "5.0", "6.0", "7.0", "8.0", "9.0"], "minimum_peer": "4.4", "minimum_source": "https://www.mongodb.com/docs/drivers/node/current/reference/upgrade/#version-7-6-server-release-support-changes", "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=nodejs"},
+      {"min": "7.3", "max": "7.5", "supported": ["4.2", "4.4", "5.0", "6.0", "7.0", "8.0"], "partial": ["9.0"], "source": "https://www.mongodb.com/docs/drivers/compatibility/?all-languages=nodejs&interface=driver"},
+      {"min": "6.9", "max": "7.2", "supported": ["4.2", "4.4", "5.0", "6.0", "7.0", "8.0"], "source": "https://www.mongodb.com/docs/drivers/compatibility/?all-languages=nodejs&interface=driver"},
+      {"min": "5.7", "max": "6.8", "supported": ["4.2", "4.4", "5.0", "6.0", "7.0"], "partial": ["8.0"], "source": "https://www.mongodb.com/docs/drivers/compatibility/?all-languages=nodejs&interface=driver"},
+      {"min": "5.0", "max": "5.6", "supported": ["4.2", "4.4", "5.0", "6.0"], "partial": ["7.0", "8.0"], "source": "https://www.mongodb.com/docs/drivers/compatibility/?all-languages=nodejs&interface=driver"},
+      {"min": "4.8", "max": "4.17", "supported": ["4.2", "4.4", "5.0", "6.0"], "partial": ["7.0"], "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=nodejs"},
+      {"min": "4.0", "max": "4.7", "supported": ["4.2", "4.4", "5.0"], "partial": ["6.0", "7.0"], "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=nodejs"},
+      {"min": "3.7", "max": "3.7", "supported": ["4.2", "4.4", "5.0"], "partial": ["6.0"], "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=nodejs"},
+      {"min": "3.6", "max": "3.6", "supported": ["4.2", "4.4"], "partial": ["5.0", "6.0"], "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=nodejs"}
+    ],
+    "pymongo": [
+      {"min": "4.18", "max": "4.20", "supported": ["4.4", "5.0", "6.0", "7.0", "8.0", "9.0"], "minimum_peer": "4.4", "minimum_source": "https://www.mongodb.com/docs/languages/python/pymongo-driver/current/reference/upgrade/#version-4-18-breaking-changes", "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=python&python-driver-framework=pymongo"},
+      {"min": "4.17", "max": "4.17", "supported": ["4.2", "4.4", "5.0", "6.0", "7.0", "8.0"], "partial": ["9.0"], "minimum_peer": "4.2", "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=python&python-driver-framework=pymongo"},
+      {"min": "4.14", "max": "4.16", "supported": ["4.2", "4.4", "5.0", "6.0", "7.0", "8.0"], "minimum_peer": "4.2", "minimum_source": "https://www.mongodb.com/docs/languages/python/pymongo-driver/current/reference/upgrade/#version-4-14-breaking-changes", "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=python&python-driver-framework=pymongo"},
+      {"min": "4.9", "max": "4.13", "supported": ["4.0", "4.2", "4.4", "5.0", "6.0", "7.0", "8.0"], "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=python&python-driver-framework=pymongo"},
+      {"min": "4.4", "max": "4.8", "supported": ["4.0", "4.2", "4.4", "5.0", "6.0", "7.0"], "partial": ["8.0"], "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=python&python-driver-framework=pymongo"},
+      {"min": "4.2", "max": "4.3", "supported": ["4.0", "4.2", "4.4", "5.0", "6.0"], "partial": ["7.0", "8.0"], "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=python&python-driver-framework=pymongo"},
+      {"min": "3.7", "max": "4.1", "supported": ["4.0", "4.2", "4.4", "5.0"], "partial": ["6.0", "7.0", "8.0"], "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=python&python-driver-framework=pymongo"}
+    ],
+    "mongodb/mongodb": [
+      {"min": "2.1", "max": "2.5", "supported": ["4.2"], "minimum_peer": "4.2", "source": "https://www.mongodb.com/docs/php-library/current/references/release-notes/#what-s-new-in-2-1"},
+      {"min": "2.0", "max": "2.0", "minimum_peer": "4.0", "source": "https://www.mongodb.com/docs/php-library/current/references/release-notes/#what-s-new-in-2-0"},
+      {"min": "1.20", "max": "1.21", "supported": ["8.0"], "minimum_peer": "4.0", "source": "https://www.mongodb.com/docs/php-library/current/references/release-notes/#what-s-new-in-1-20"}
+    ],
+    "ext-mongodb": [
+      {"min": "2.1", "max": "2.1", "supported": ["8.0"], "minimum_peer": "4.2", "source": "https://github.com/mongodb/mongo-php-driver/releases/tag/2.1.0"}
+    ]
+  },
+  "php_joint_server_rules": [
+    {"min": "2.5", "max": "2.5", "supported": ["4.2", "4.4", "5.0", "6.0", "7.0", "8.0", "9.0"], "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=php&php-driver-framework=php-driver"},
+    {"min": "2.3", "max": "2.4", "supported": ["4.2", "4.4", "5.0", "6.0", "7.0", "8.0"], "partial": ["9.0"], "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=php&php-driver-framework=php-driver"},
+    {"min": "1.20", "max": "2.2", "supported": ["4.2", "4.4", "5.0", "6.0", "7.0", "8.0"], "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=php&php-driver-framework=php-driver"},
+    {"min": "1.16", "max": "1.19", "supported": ["4.2", "4.4", "5.0", "6.0", "7.0"], "partial": ["8.0"], "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=php&php-driver-framework=php-driver"}
+  ],
+  "runtime_rules": {
+    "mongodb": [
+      {"min": "7.0", "max": "7.10", "supported": ["20", "22", "24"], "minimum_peer": "20.19.0", "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=nodejs"},
+      {"min": "6.11", "max": "6.21", "supported": ["16", "18", "20", "22"], "minimum_peer": "16.20.1", "source": "https://www.mongodb.com/docs/drivers/compatibility/?all-languages=nodejs&interface=driver"},
+      {"min": "6.0", "max": "6.10", "supported": ["16", "18", "20"], "minimum_peer": "16.20.1", "source": "https://www.mongodb.com/docs/drivers/compatibility/?all-languages=nodejs&interface=driver"},
+      {"min": "5.6", "max": "5.9", "supported": ["14", "16", "18", "20"], "source": "https://www.mongodb.com/docs/drivers/compatibility/?all-languages=nodejs&interface=driver"},
+      {"min": "5.0", "max": "5.5", "supported": ["14", "16", "18"], "source": "https://www.mongodb.com/docs/drivers/compatibility/?all-languages=nodejs&interface=driver"},
+      {"min": "4.0", "max": "4.17", "supported": ["12", "14", "16", "18"], "source": "https://www.mongodb.com/docs/drivers/compatibility/?all-languages=nodejs&interface=driver"}
+    ],
+    "pymongo": [
+      {"min": "4.19", "max": "4.20", "supported": ["3.11", "3.12", "3.13", "3.14", "3.15"], "minimum_peer": "3.11", "minimum_source": "https://www.mongodb.com/docs/languages/python/pymongo-driver/current/reference/upgrade/#version-4-19-breaking-changes", "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=python&python-driver-framework=pymongo"},
+      {"min": "4.14", "max": "4.18", "supported": ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"], "minimum_peer": "3.9", "minimum_source": "https://www.mongodb.com/docs/languages/python/pymongo-driver/current/reference/upgrade/#version-4-11-breaking-changes", "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=python&python-driver-framework=pymongo"},
+      {"min": "4.11", "max": "4.13", "supported": ["3.9", "3.10", "3.11", "3.12", "3.13"], "minimum_peer": "3.9", "minimum_source": "https://www.mongodb.com/docs/languages/python/pymongo-driver/current/reference/upgrade/#version-4-11-breaking-changes", "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=python&python-driver-framework=pymongo"},
+      {"min": "4.9", "max": "4.10", "supported": ["3.8", "3.9", "3.10", "3.11", "3.12", "3.13"], "source": "https://www.mongodb.com/docs/drivers/compatibility/?driver-language=python&python-driver-framework=pymongo"}
+    ]
+  },
+  "php_requirements": {
+    "1.21.3": {"runtime": "^8.1", "extension": "^1.21.0", "source": "https://github.com/mongodb/mongo-php-library/blob/1.21.3/composer.json"},
+    "2.1.0": {"runtime": "^8.1", "extension": "^2.1", "source": "https://github.com/mongodb/mongo-php-library/blob/2.1.0/composer.json"},
+    "2.5.1": {"runtime": "^8.1", "extension": "^2.5", "source": "https://github.com/mongodb/mongo-php-library/blob/2.5.1/composer.json"}
+  }
+}

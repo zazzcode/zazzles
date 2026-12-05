@@ -98,6 +98,8 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 			return operational(stderr, err)
 		}
 		cache := enrichFindings(&f, out, options, env)
+		f.CandidateReport = nil
+		refreshPlatform(&f, env.Now())
 		recordEnrichStep(&f, options, env)
 		if options.remediationFacts && f.Remediation == nil {
 			f.Remediation = &model.Remediation{}
@@ -116,6 +118,7 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		}
 		// A findings-only bundle can be refreshed on its own, like report.
 		cache := enrichFindings(&f, out, options, env)
+		refreshPlatform(&f, env.Now())
 		recordEnrichStep(&f, options, env)
 		f.Remediation = nil
 		stripCopyCounts(&f)

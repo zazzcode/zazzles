@@ -132,6 +132,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <div class="table-wrap"><table><thead><tr><th>Package</th><th>Version</th><th>Scope</th><th>Publisher status</th><th>Replacement</th></tr></thead>
 <tbody>{{range .}}<tr><td><code>{{clean .Name}}</code></td><td>{{.Version}}</td><td>{{.Scope}}</td><td>Abandoned</td><td>{{with .Abandoned.Replacement}}{{.}}{{else}}—{{end}}</td></tr>{{end}}</tbody></table></div></section>
 {{end}}{{end}}</section>{{end}}
+{{with .Platform}}{{template "platform" .}}{{end}}
 <section class="scope"><h2>No fix available</h2>
 {{range .UnfixedGroups}}
 <section class="dependency-group {{.Scope}}" aria-labelledby="no-fix-{{.Scope}}">
@@ -170,6 +171,33 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <ul>{{range .Paths}}<li><code>{{.Workspace}} · {{join .Chain " > "}}</code></li>{{end}}</ul></section>{{end}}
 {{if .Fix.Unresolved}}<p>Unresolved: {{join .Fix.Unresolved ", "}}</p>{{end}}
 </details></td></tr></tbody>{{end}}</table></div>
+{{end -}}
+{{- define "platform"}}
+<section class="scope" aria-label="Database and image declarations">
+<h2>Database and image declarations</h2>
+<p>Assessment date <time>{{.AsOf}}</time> · {{quantity (len .Images) "image declaration"}} · {{quantity (len .Drivers) "locked driver record"}}</p>
+{{if .Services}}
+<h3>Database server lifecycle</h3>
+<div class="scroll"><table><thead><tr><th>Database</th><th>Environment</th><th>Declared version</th><th>Lifecycle</th><th>Evidence</th></tr></thead>
+<tbody>{{range .Services}}<tr><td>{{.Product}}</td><td>{{.Environment}}</td><td>{{if .Version}}<code>{{.Version}}</code>{{else}}Unknown{{end}}</td><td>{{statusLabel .Status}}{{if .EndOfLife}} · End of life {{.EndOfLife}}{{end}}</td><td>{{if .Reason}}{{statusLabel .Reason}} · {{end}}{{if .Source}}<a href="{{.Source}}">Vendor lifecycle</a>{{if .Checked}} · Checked {{.Checked}}{{end}}{{end}}</td></tr>{{end}}</tbody></table></div>
+{{end}}
+{{if .Drivers}}
+<h3>Locked database drivers</h3>
+<div class="scroll"><table><thead><tr><th>Project</th><th>Driver or integration</th><th>Locked version</th><th>Declared constraints</th><th>Evidence</th></tr></thead>
+<tbody>{{range .Drivers}}<tr><td>{{.Project}}</td><td><code>{{.Package}}</code> · {{.Role}}</td><td>{{if .Version}}<code>{{.Version}}</code>{{else}}Unknown{{end}}{{if .PublisherStatus}} · {{statusLabel .PublisherStatus}}{{end}}{{if .Published}} · Published {{maintenanceDate .Published}}{{end}}{{if .OldLockedRelease}} · <strong>Old locked release</strong>{{end}}</td><td>{{if .RuntimeConstraint}}{{.Runtime}} <code>{{.RuntimeConstraint}}</code>{{end}}{{if .ExtensionConstraint}} · ext-mongodb <code>{{.ExtensionConstraint}}</code>{{end}}{{if .ExtensionOverride}} · Composer override <code>{{.ExtensionOverride}}</code>{{end}}</td><td><code>{{.Input}}</code>{{if .RuntimeInput}} · Runtime declaration <code>{{.RuntimeInput}}</code>{{end}}{{if .Reason}} · {{statusLabel .Reason}}{{end}}</td></tr>{{end}}</tbody></table></div>
+{{end}}
+{{if .Compatibility}}
+<h3>Driver compatibility</h3>
+<div class="scroll"><table><thead><tr><th>Driver</th><th>Environment</th><th>Server version</th><th>Compatibility</th><th>Evidence</th></tr></thead>
+<tbody>{{range .Compatibility}}<tr><td>{{.Project}} · <code>{{.Package}} {{.DriverVersion}}</code>{{if .Candidate}} · Candidate{{end}}</td><td>{{.Environment}} · {{.Association}}</td><td>{{if .Server}}<code>{{.Server}}</code>{{else}}Unknown{{end}}</td><td><strong>{{statusLabel .Status}}</strong>{{if .RuntimeStatus}} · Runtime {{statusLabel .RuntimeStatus}}{{if .RuntimeBasis}} ({{statusLabel .RuntimeBasis}}){{end}}{{end}}{{if .ExtensionStatus}} · Extension {{statusLabel .ExtensionStatus}}{{end}}</td><td>{{if .Reason}}{{statusLabel .Reason}} · {{end}}{{if .Source}}<a href="{{.Source}}">Server compatibility</a>{{end}}{{if .RuntimeSource}} · {{if platformLink .RuntimeSource}}<a href="{{.RuntimeSource}}">Runtime compatibility</a>{{else}}<code>{{.RuntimeSource}}</code>{{end}}{{end}}{{if .ExtensionSource}} · {{if platformLink .ExtensionSource}}<a href="{{.ExtensionSource}}">Extension compatibility</a>{{else}}<code>{{.ExtensionSource}}</code>{{end}}{{end}}{{if .Checked}} · Checked {{.Checked}}{{end}}</td></tr>{{end}}</tbody></table></div>
+{{end}}
+{{if .Images}}
+<h3>Container images</h3>
+<div class="scroll"><table><thead><tr><th>Declaration</th><th>Image</th><th>Environment and role</th><th>Platform</th><th>Evidence</th></tr></thead>
+<tbody>{{range .Images}}<tr><td><code>{{.File}}:{{.Line}}</code></td><td>{{if .Reference}}<code>{{.Reference}}</code>{{else}}Unresolved{{end}}</td><td>{{.Environment}} · {{.Role}}</td><td>{{if .Platform}}<code>{{.Platform}}</code>{{else}}Unspecified{{end}}</td><td>{{statusLabel .State}}{{if .Reason}} · {{statusLabel .Reason}}{{end}}</td></tr>{{end}}</tbody></table></div>
+{{end}}
+{{if .Limits}}<ul>{{range .Limits}}<li>{{.}}</li>{{end}}</ul>{{end}}
+</section>
 {{end -}}
 {{define "fixTarget"}}
 {{with .Fix}}

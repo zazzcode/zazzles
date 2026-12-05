@@ -28,6 +28,7 @@ type Findings struct {
 	Run                 *RunRecord   `json:"run,omitempty"`
 	Totals              *Totals      `json:"totals,omitempty"`
 	Remediation         *Remediation `json:"remediation,omitempty"`
+	Platform            *Platform    `json:"platform,omitempty"`
 
 	CopyDetailsUnavailable bool               `json:"-"`
 	CandidateReport        *CandidateOverview `json:"-"`

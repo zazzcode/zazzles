@@ -67,6 +67,10 @@
       }
     ]
   },
+  "platform_evidence": {
+    "path": "raw/platform.json",
+    "sha256": "54bd89fa8adc69cd48af7b8aca01bc59d924758522857d0f4028e313847a7ea6"
+  },
   "limits": [],
   "projects": [
     {

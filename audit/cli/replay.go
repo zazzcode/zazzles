@@ -39,6 +39,10 @@ func (b *bundle) replay() (model.Findings, error) {
 		}
 	}
 	if b.Manifest.AdvisoryEvidence == nil {
+		f, err := b.restorePlatform(f)
+		if err != nil {
+			return model.Findings{}, err
+		}
 		return b.restoreCopies(f)
 	}
 	data := b.Raw[enrichmentEvidencePath]
@@ -49,6 +53,7 @@ func (b *bundle) replay() (model.Findings, error) {
 	}
 	base.Totals = nil
 	base.Remediation = nil
+	base.Platform = nil
 	stripCopyCounts(&base)
 	enrich.Clear(&base)
 	for i := range base.Projects {
@@ -65,6 +70,10 @@ func (b *bundle) replay() (model.Findings, error) {
 	}
 	if !reflect.DeepEqual(final.Remediation, b.Manifest.Remediation) {
 		return model.Findings{}, errors.New("remediation references differ between the manifest and findings")
+	}
+	final, err = b.restorePlatform(final)
+	if err != nil {
+		return model.Findings{}, err
 	}
 	return b.restoreCopies(final)
 }

@@ -141,3 +141,53 @@ An independent verifier returned **PASS for revised AC4**. The verifier reconstr
 coverage, confirmed the tier and test dependencies, checked the three alternative groupings against
 the saved package and path evidence, and compared the pinned lockfiles and outside-run file digests.
 The earlier AC results are recorded above.
+
+## 02 Install
+
+The installer at `4ce51d63` verified all managed paths after installing into three disposable
+copies on December 4, 2026. The source commits and published lockfile hashes matched before
+installation. The copies had no Git remotes. Local evidence is under
+`.zazz/ephemeral/remediation-skills-02-trials/`.
+
+| Copy | Placement and verification |
+| --- | --- |
+| Juice Shop `bbcf269708853b5b0456566e66f812e9104117cc` | The pinned tree's eight skills in `.ai/skills` made it the proposal. The interactive operator chose `.agents/skills`, kept the pointers for `.ai/skills`, `.claude/skills`, and `.cursor/skills`, and confirmed the file plan. All 24 manifest entries matched. |
+| `vuln-nextjs` `335a717c9ac43b47595a4c78fdb44c80b9ee2fba` | The existing `AGENTS.md` selected `.agents/skills`. All 18 manifest entries matched. |
+| Same Next.js pin with one local Claude skill | The existing local skill selected `.claude/skills` as primary. The installer kept the local skill, wrote pointers into `.agents/skills` and verified all 20 manifest entries. |
+
+### Juice Shop first run
+
+The operator followed rendered SETUP.md steps 1 through 5. A local commit staged the installed
+folders and support files. A fresh Codex CLI session using `gpt-6.2-sol` returned
+`zazzles-dependency-remediation` and `zazzles-spec-builder` to the guide's discovery prompt.
+The operator applied the rule recommendations by hand and put the published findings at the
+guide's default path.
+
+Planning session `01a2437a-0d37-7360-a26c-54b70f97de38` used the guide's exact plan prompt.
+C1 confirmed all 45 findings and kept unresolved targets or compatibility questions as blockers.
+C2 recorded approval of the severity-first order and provisional grouping for planning.
+The pre- and post-session digests and Git status matched outside `.zazzles/runs/`.
+
+The operator had to map the generic Agent Skills label to Codex and know how to copy into the
+hidden run directory. The updated template names Codex and includes a copy command that places
+the report at the default path. The independent review found that applied rule edits needed
+their own staging commands. The guide now names the rule files to stage and explains when
+to commit them. The setup test validates the rendered Markdown and fenced commands.
+
+The owner first-time read of the rendered guide is pending.
+
+### Installed Next.js planning trial
+
+Codex CLI session `01a24378-d353-75e3-8c46-92ca1fa55a13` used the installed skills and cached
+publisher and registry data. C1 selected all seven package/workspace pairs, the `15.5.29` Next.js
+target, separate PostCSS changes, and a conditional minimatch override. The C2 discussion asked for
+more evidence about the root custom Webpack externals, native dependency policy, and the exact
+PostCSS parent pins. The agent raised the root unit to provisional Tier 3 and put independent
+tests ahead of each PostCSS unit. The fixture Next.js unit also remained conservatively at Tier 3
+because native prebuild compatibility still needs verification.
+
+The final plan matched 01 AC5. It merged Zod into the root Next.js unit and Sharp into the child
+Next.js unit, kept the two PostCSS units separate, and planned minimatch independently.
+C2 approved the hypothetical plan and stopped. The checkout pin, lockfile hash, Git status and
+pre/post digests outside `.zazzles/runs/` matched. The evidence includes the plan, score,
+checkpoint transcripts and digests.

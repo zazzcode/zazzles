@@ -428,6 +428,7 @@ func TestSetupGuide(t *testing.T) {
 	guide := files[".zazzles/SETUP.md"]
 	contains(t, guide, "git add -- .agents/skills .claude/skills .zazzles",
 		"For **Agent Skills** (for example, Codex)", "For **Claude Code**", "Look for 2 installed skills",
+		"git add -- AGENTS.md", "git add -- CLAUDE.md",
 		"- `zazzles-extra`", "- `"+skill+"`")
 	if count := strings.Count(guide, "List the available skill names that start with zazzles-."); count != 2 {
 		t.Errorf("want one skill-check prompt per tool, got %d", count)
@@ -474,7 +475,10 @@ func TestSetupGuide(t *testing.T) {
 	}
 	install(t, custom, assets, "--skills-dir", "tools/agent-skills", "--pointer-dir", "none")
 	guide = tree(t, custom)[".zazzles/SETUP.md"]
-	contains(t, guide, "This step is required", "tools/agent-skills")
+	contains(t, guide, "This step is required", "tools/agent-skills", "git add -- AGENTS.md")
+	if strings.Contains(guide, "git add -- CLAUDE.md") {
+		t.Error("setup lists an unselected rule file to stage")
+	}
 	if first, rules, commit := strings.Index(guide, "## 1."), strings.Index(guide, "## 4."), strings.Index(guide, "## 2."); !(first >= 0 && first < rules && rules < commit) {
 		t.Errorf("required rule step must follow step 1 and precede step 2:\n%s", guide)
 	}

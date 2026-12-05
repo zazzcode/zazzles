@@ -267,6 +267,7 @@ HARNESS_PATHS
     if [ "$1" = AGENTS.md ]; then agents_status="$status"; fi
     recommendations="$(lines "$recommendations" "- \`$1\` — **$status**. $detail")"
     printf '%s — %s\n' "$1" "$status"
+    case "$status" in required|recommended) rule_files="$(lines "$rule_files" "$1")" ;; esac
     case "$status" in required) required_rules=1 ;; recommended) recommended_rules=1 ;; esac
 }
 prepare_guides() {
@@ -275,7 +276,7 @@ prepare_guides() {
     folder_names="$(format_folders "$visible_folders")"
     rule_section="$(FOLDERS="$folder_names" template "$script/rules-section.md.in")"
     agents_native= claude_native= agents_status= recommendations= required_rules= recommended_rules=
-    checks= skill_list=
+    checks= skill_list= rule_files=
     while IFS= read -r id; do
         folder="$(harness_dir "$id")"
         label="$(awk -F'|' -v id="$id" '$1==id {print $2}' "$script/harnesses.conf")"
@@ -311,8 +312,9 @@ SKILLS
     fi
 }
 rule_step() {
+    staging="$(printf '%s\n' "$rule_files" | awk 'NF {printf "%s```sh\ngit add -- %s\n```\n", sep, $0; sep="\n"}')"
     sed -n '/^@RULE_STEP@$/,$p' "$script/SETUP.md.in" | sed '1d' |
-        RULE_NOTICE="$1" template
+        RULE_NOTICE="$1" RULE_STAGING="$staging" template
 }
 render() {
     case "$1" in

@@ -133,3 +133,14 @@ If your coding agent can edit these files, open it at this repository's root and
 ```text
 Read .zazzles/agent-rules.md and apply its required and recommended items. Show me the proposed rule-file changes before saving.
 ```
+
+Stage each rule file you changed. Use the command for that file:
+
+@RULE_STAGING@
+
+If you already committed the installation in step 2, review the staged rule changes
+and commit them too:
+
+```sh
+git commit -m "Apply Zazzles agent rules"
+```

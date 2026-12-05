@@ -51,8 +51,8 @@ checking skill discovery and starting a planning run. It also explains each sett
 The installer writes any rule-file recommendations to `.zazzles/agent-rules.md` and
 leaves your rule files untouched. Apply required items before checking discovery.
 
-Commit the full skills, pointers, any linked folders they use, and the `.zazzles/`
-support files. Keep local findings, plans, prompts and run logs under `.zazzles/runs/`.
+Commit the full skills, pointers, any linked folders they use, the `.zazzles/`
+support files, and the rule-file additions you applied. Keep local findings, plans, prompts and run logs under `.zazzles/runs/`.
 Its committed `.gitignore` keeps those files local. Teammates and cloud sessions see the
 skills after they check out the commit and open the repository in a supported tool.
 

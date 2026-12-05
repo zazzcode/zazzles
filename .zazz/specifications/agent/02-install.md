@@ -652,3 +652,11 @@ first line. Generated guides have no trailing whitespace. The install now carrie
 optional skill, `zazzles-stacked-prs`, and `config.json` gains `pull_requests.stacking`. Statements
 above that name only `runs/` or five skills are read with this entry. Carrying an archived
 source's revision into the manifest remains open.
+
+### 2026-12-05 — Source revision for archive installs (03.2 D-5)
+
+The installer resolves `source_commit` from `--source-commit <7 to 40 hex>`, then the checkout
+containing the script, then the first line of `agent/SOURCE_COMMIT`, then `unknown`. `--verify`
+prints `Installed: <version> from <source_commit>` first. Empty list lines are omitted from the
+generated README. Statements above that give only the checkout or `unknown` are read with this
+entry.

@@ -8,8 +8,27 @@ fail() { printf '%s\n' "$2" >&2; exit "$1"; }
 usage() {
     fail 2 'Usage: install.sh --target DIR [--detected | --harness ID[,ID…] | --skills-dir DIR]
        [--pointer-dir DIR|none]… [--dry-run] [--yes] [--force PATH]…
+       [--source-commit HEX]   (7-40 lowercase hex digits; otherwise the script'"'"'s Git
+                                checkout, then agent/SOURCE_COMMIT, then "unknown")
        install.sh --target DIR --verify
        install.sh --target DIR --uninstall [--dry-run] [--yes]'
+}
+valid_commit() {
+    case "$1" in ''|*[!0-9a-f]*) return 1 ;; esac
+    [ "${#1}" -ge 7 ] && [ "${#1}" -le 40 ]
+}
+source_commit() {
+    if [ -n "$source_flag" ]; then printf '%s\n' "$source_flag"; return; fi
+    if value="$(GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -C "$script" rev-parse --verify HEAD 2>/dev/null)" &&
+        valid_commit "$value"; then
+        printf '%s\n' "$value"; return
+    fi
+    if [ ! -L "$script/../SOURCE_COMMIT" ] && [ -f "$script/../SOURCE_COMMIT" ]; then
+        value="$(sed -n '1p' "$script/../SOURCE_COMMIT" | tr -d '\r')"
+        valid_commit "$value" || fail 1 'Invalid agent/SOURCE_COMMIT.'
+        printf '%s\n' "$value"; return
+    fi
+    printf 'unknown\n'
 }
 lines() { printf '%s\n' "$@" | awk 'NF && !seen[$0]++'; }
 has() { printf '%s\n' "$2" | grep -Fqx -e "$1"; }
@@ -343,7 +362,7 @@ render() {
         readme)
             sed -e "s|@PRIMARY@|$primary|g" -e "s|@POINTERS@|$(printf '%s\n' "$pointer_dirs" | paste -sd, -)|g" \
                 -e "s|@LINKED@|$(printf '%s\n' "$linked" | paste -sd, -)|g" -e "s|@VERSION@|$version|g" \
-                -e "s|@COMMIT@|$commit|g" "$script/zazzles-README.md.in" | sed 's/[[:space:]]*$//' ;;
+                -e "s|@COMMIT@|$commit|g" "$script/zazzles-README.md.in" | sed -e 's/[[:space:]]*$//' -e '/^- [A-Za-z][A-Za-z ]*:$/d' ;;
     esac
 }
 plan_file() {
@@ -450,6 +469,8 @@ read_manifest() {
             if (length(data) || meta["schema"]!="zazzles.agent.manifest/v1" || !skill_root(meta["primary"]) ||
                 !meta["version"] || !meta["source_commit"] || !meta["installed_at"] || !seen["files"]) bad()
             print "primary|" meta["primary"]
+            print "version|" meta["version"]
+            print "source_commit|" meta["source_commit"]
             folders[meta["primary"]]="skill"
             for (v in values) {
                 split(v,a,SUBSEP)
@@ -512,7 +533,7 @@ $aliases
 ALIASES
     version="$(cat "$script/../VERSION")"
     case "$version" in ''|*[!a-zA-Z0-9_.-]*) fail 1 'Invalid installer version.' ;; esac
-    commit="$(GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -C "$script" rev-parse --verify HEAD 2>/dev/null || printf unknown)"
+    commit="$(source_commit)" || exit 1
     while IFS= read -r source; do
         name="${source#skills/}"; name="${name%%/*}"
         has "$name" "$skills" || fail 1 "Missing skill header: $name"
@@ -569,6 +590,7 @@ OLD_FILES
 }
 verify() {
     result=0
+    printf 'Installed: %s from %s\n' "$(manifest_values version)" "$(manifest_values source_commit)"
     while IFS='|' read -r path recorded kind; do
         [ -n "$path" ] || continue
         hash="$(file_state "$path")" || exit 1
@@ -710,12 +732,12 @@ PLAN
     committed=1
 }
 
-target= mode=install choice= flags= pointers_flag= forced= dry= yes=
+target= mode=install choice= flags= pointers_flag= forced= dry= yes= source_flag=
 script="$(cd -P "$(dirname "$0")" && pwd)"
 assets="$script/../assets"
 while [ "$#" -gt 0 ]; do
     case "$1" in
-        --target|--from|--harness|--skills-dir|--pointer-dir|--force)
+        --target|--from|--harness|--skills-dir|--pointer-dir|--force|--source-commit)
             [ "$#" -ge 2 ] && [ -n "$2" ] || usage ;;
     esac
     case "$1" in
@@ -726,6 +748,8 @@ while [ "$#" -gt 0 ]; do
             choice="$1"
             if [ "$1" != --detected ]; then flags="$2"; shift; fi ;;
         --pointer-dir) pointers_flag="$(lines "$pointers_flag" "$2")"; shift ;;
+        --source-commit) valid_commit "$2" || fail 2 "Invalid --source-commit: expected 7-40 lowercase hex digits."
+            source_flag="$2"; shift ;;
         --force) forced="$(lines "$forced" "$2")"; shift ;;
         --verify|--uninstall) [ "$mode" = install ] || usage; mode="${1#--}" ;;
         --dry-run) dry=1 ;;
@@ -738,7 +762,7 @@ done
 if [ "$mode" = install ]; then
     case "$assets" in /*) ;; *) assets="./$assets" ;; esac
     assets="$(cd -P "$assets" && pwd)" || fail 2 'Asset folder is unavailable.'
-elif [ -n "$choice$pointers_flag$forced" ] || { [ "$mode" = verify ] && [ -n "$dry$yes" ]; }; then
+elif [ -n "$choice$pointers_flag$forced$source_flag" ] || { [ "$mode" = verify ] && [ -n "$dry$yes" ]; }; then
     usage
 fi
 case "$target" in /*) ;; *) target="./$target" ;; esac

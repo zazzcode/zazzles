@@ -88,6 +88,19 @@ adds the other three companion skills.
 | `zazzles-pr-review` | The independent reviewer uses it to review the draft, and the closeout reviewer to check the whole run. |
 | `zazzles-stacked-prs` | Optional. Used only when the plan stacks a pull request on an unmerged prerequisite. See [stacked pull requests](running-a-remediation.md#6-draft-pull-requests-and-stacks). |
 
+## Install a pinned revision
+
+To install an exact Zazzles revision without checking it out, export it and tell the installer
+which revision it is, so the manifest and `.zazzles/README.md` record it:
+
+```sh
+src=$(mktemp -d)
+git -C path/to/zazzles archive COMMIT agent/assets agent/install agent/VERSION | tar -x -C "$src"
+sh "$src/agent/install/install.sh" --target ../my-app --detected --source-commit COMMIT --dry-run
+```
+
+`--verify` prints the installed version and source revision on its first line.
+
 ## Update
 
 From the desired Zazzles revision, preview an update before applying it:

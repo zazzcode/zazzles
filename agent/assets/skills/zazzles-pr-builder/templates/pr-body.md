@@ -6,6 +6,20 @@ Link the specification in this branch. Name the work item, kind, tier and units.
 PR is independent on the integration branch or stacked, and for a stacked PR name the parent
 branch and commit, the reason, and that its checks ran on top of that parent. Summarize the spec review and resolutions. State the change's purpose.
 
+## Decision rationale
+
+- **Remediation route.** Identify the dependency or parent that controls the affected path.
+  Cite the audit and release, preview or behavior evidence behind the selected upgrade,
+  replacement or refactor. Explain why other viable candidates were set aside.
+- **Scope and grouping.** Explain what the item can clear, why it is batched or standalone,
+  and what owns each remaining path. Connect this item to the approved plan and evidence.
+- **Base.** Explain why this work verifies on the integration branch or requires an unmerged
+  parent. For a stack cite the prerequisite, checked parent commit and re-verification needed
+  when the base changes.
+
+Make the rationale understandable from the PR and its tracked specification. Link to evidence
+the reviewer can access and summarize any local-only checks.
+
 ## Advisories and versions
 
 | Unit | Package and workspace | Version before and after | Advisory IDs and aliases cleared or remaining |

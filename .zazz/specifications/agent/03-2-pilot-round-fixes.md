@@ -156,7 +156,20 @@ verified skill files for planning while catalog discovery is pending. Ask for ta
 only when a recorded decision depends on missing or conflicting evidence. Apply this to the
 installer setup template, Lead intake and guardrails, plan template and run guide.
 
+### D-12 — Full remediation and reviewable delivery
+
+The owner defined the program goal as clearing every in-scope dependency issue and delivering
+draft PRs with enough evidence to explain decisions. Compatible fixes are the first delivery
+wave. Each later route has an accountable work item. A draft or tracked specification explains
+the remediation route, grouping, base and residual ownership. Closeout records the delivery
+status of each planned PR when draft PRs are part of the objective.
+
 ## 6. Acceptance Criteria
+
+- **AC9 — Reviewable draft delivery.** The generated PR guidance requires rationale for the
+  route, grouping and base, plus residual ownership. The review and closeout guides carry those
+  requirements through each approved item. Verify installed asset structure and references with
+  `go test ./agent/...`. Review actual draft evidence after the pilot reaches C5.
 
 - **AC8 — Reusable intake evidence.** The generated setup guide covers preserving a report and
   companion and planning from verified skill files while catalog discovery is pending.

@@ -8,7 +8,7 @@
 | Objective verdict | `met`, `partial` or `unmet` |
 | Inventory coverage | `<records with a disposition>` of `<original records>`, `<open>` open |
 | Verified work items | `<item IDs that met their acceptance criteria>` |
-| Draft PRs | `<links, or local branches when C5 was no>` |
+| Draft PRs | `<links by item, approved local branches, and pending delivery decisions>` |
 
 State in one sentence why the verdict is what it is. A run whose approved items all passed and
 whose objective is not met says so here.

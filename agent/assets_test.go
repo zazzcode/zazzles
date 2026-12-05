@@ -224,7 +224,7 @@ func TestTemplateSections(t *testing.T) {
 	})
 	t.Run("PR body", func(t *testing.T) {
 		checkHeadings(t, readAsset(t, prBuilderSkill, "templates/pr-body.md"), []string{
-			"Specification and work items", "Advisories and versions", "Usage and test coverage",
+			"Specification and work items", "Decision rationale", "Advisories and versions", "Usage and test coverage",
 			"Lockfile changes", "Verification", "Draft review and reviewer notes",
 		})
 	})

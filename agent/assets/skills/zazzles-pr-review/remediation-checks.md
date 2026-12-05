@@ -15,6 +15,8 @@
 - For a stacked PR, read the `zazzles-stacked-prs` skill's `templates/stack-map.md` record for
   the run, review the parent-to-child diff only, confirm the evidence names the parent
   commit it ran on, and report any claim that presents it as verified on the integration branch.
+- Check that the draft and tracked specification explain the chosen route, tested base and PR
+  boundary. Compare the rationale with the approved plan, original audit and actual preview.
 - Compare the manifest and resolved dependency graph to the named units, target versions and lockfile
   policy. Check expected transitive changes and any declaration or removal outside the contract.
 - Check for changes to upgrade tests and for skipped, weakened or replaced assertions. A weakened

@@ -23,8 +23,9 @@ the plan's **Run** section, changing only `--out` to
 `.zazzles/runs/<run-id>/items/<item-id>/audit-after`. That keeps the ecosystem, project selection,
 workspace, dependency scope and advisory sources the same. Keep expanded audit bundles and all
 disposable previews outside the audited target. Store reports, diffs or archives in the run
-directory. Copied manifests and lockfiles can be discovered as additional projects. Confirm the resulting
-project list matches the intended selection. Use the ecosystem's native audit when Dependency Audit
+directory. This also applies to retained copies of preview manifests and lockfiles. Archive them
+with a hash of the original bytes, or keep them outside the audited target. Before using any
+re-audit evidence, confirm the reported project list matches the intended selection. Use the ecosystem's native audit when Dependency Audit
 is absent and save the raw evidence in the item directory. Inspect structured status and coverage
 and the package manager's exit convention. Distinguish a report containing advisories from a failed
 or partial audit.

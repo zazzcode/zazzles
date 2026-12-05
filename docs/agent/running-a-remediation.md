@@ -84,8 +84,11 @@ batches and parent-led upgrades.
 
 ## 6. Draft pull requests and stacks
 
-Each fix becomes its own draft pull request against your integration branch whenever it builds
-and passes there on its own. Two fixes that touch the same lockfile can still be independent.
+Each approved work item can become a draft pull request. Compatible changes can share an item
+when the combined preview and verification support the batch. An item targets the integration
+branch when it builds and passes there on its own. Two items that touch the same lockfile can
+still be independent. Each draft explains why the remediation route and grouping were chosen,
+which base was verified, and what work owns any remaining affected paths.
 
 A pull request is stacked on another only when it needs something that has not merged yet, such
 as safety tests or a qualified runtime. The plan and the pull request body then name the parent

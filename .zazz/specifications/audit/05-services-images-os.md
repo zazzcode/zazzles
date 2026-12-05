@@ -6,8 +6,8 @@ from the fetched `origin/stage` tip once [04 PHP](04-php.md) has merged.
 **Feature:** Dependency Audit (`audit/`)
 **Milestone:** [Dependency Audit series](README.md), an addition outside the numbered branch stack
 **Deliverable:** static discovery of service and container image declarations, lifecycle evidence
-for services and base operating systems, and image/OS package advisories, in `findings.json`,
-`report.html` and `summary.md`
+for services and base operating systems, image/OS package advisories, and an upgrade
+recommendation for each, in `findings.json`, `report.html` and `summary.md`
 **Project Owner:** zazzles owner
 **Deliverable Owner:** zazzles owner
 **Delivery topology:** three slices in order (A, B, C), one branch and one draft PR per slice
@@ -41,12 +41,22 @@ digest, `audit` also identifies the distribution release and matches installed O
 distribution's advisories. Results are additive to `zazzles.audit/v1` and are counted apart from
 npm, Python and Composer findings.
 
+`audit` also recommends what to move to, as it gives a fix target for a vulnerable library. Each
+service declaration and image stage gets a recommended supported release, the ordered steps to
+reach it when the vendor does not support skipping releases, and the constraints the project's
+own dependencies put on those steps: the installed database driver, the runtime range the project
+declares, and locked packages whose `engines` exclude the recommended runtime. A recommendation is
+dated, names the facts it rests on, and is not a tested change. The Remediation Agent Framework
+decides, tests and carries it out.
+
 **What was observed and what is proposed.** The requirement comes from the
 [NodeGoat remediation pilot](../../project/nodegoat-remediation-pilot.md#p0--detect-the-service-and-qualify-the-driver)
 (item 1). The pilot observed one gap: the audit recommended a MongoDB driver upgrade and said
 nothing about the end-of-life MongoDB Server the project runs. Slice A closes that gap. The pilot
 did not establish an Alpine release or any base-OS CVE; base OS lifecycle (Slice B) and OS package
-advisories (Slice C) are proposed coverage with no pilot evidence behind them.
+advisories (Slice C) are proposed coverage with no pilot evidence behind them. Recommendations
+are likewise proposed: the pilot produced none, and its driver and server facts enter here only
+after phase 1 confirms them from vendor pages.
 
 ---
 
@@ -55,7 +65,8 @@ advisories (Slice C) are proposed coverage with no pilot evidence behind them.
 ### 1.a This Specification
 
 Read this specification end to end first. An implementor of one slice reads §2, §3, the slice's
-decisions and criteria, and the cross-cutting decisions D-1 to D-5.
+decisions and criteria, the cross-cutting decisions D-1 to D-5 and the recommendation decisions
+D-14 to D-19.
 
 ### 1.b Feature / Milestone Context
 
@@ -73,9 +84,9 @@ decisions and criteria, and the cross-cutting decisions D-1 to D-5.
   client, cache and `--offline` behavior Slice C reuses.
 - [04 PHP, D-3](04-php.md#d-3--abandoned-packages-are-recorded-not-counted-as-vulnerabilities) —
   the pattern for an additive record that stays out of advisory counts.
-- Consumer: `.zazz/specifications/agent/03-1-parent-upgrades-and-closeout.md` (unmerged draft,
-  written in parallel on `agent-03-tier-1`; no PR yet). It reads the D-4 fields to qualify driver
-  and runtime upgrades.
+- Consumer: [Remediation Skills 03-1, D-7](../agent/03-1-parent-upgrades-and-closeout.md#d-7--service-and-image-coverage-fallback)
+  (not yet merged to `stage`; no PR yet). It reads the D-4 fields, including each record's
+  `recommendation`, to qualify driver and runtime upgrades.
 
 ### 1.d Standards
 
@@ -88,7 +99,10 @@ The same as [01 §1.d](01-node.md#1d-standards).
   `.node-version`, `FROM node:` lines of the project's root `Dockerfile`, and `actions/setup-node`
   inputs, and compares them with an embedded release schedule pinned to an upstream commit. It
   records the file but no line, stage or environment. There is no PHP or other runtime lifecycle
-  check.
+  check. The schedule holds each line's start and end dates and no LTS marker. The file imports
+  `gopkg.in/yaml.v3` to read workflows (OQ-9).
+- `audit/internal/model/findings.go` (`Fix`) and `audit/internal/parse/npm/` — the library fix
+  target and the lockfile reader that D-16 joins to a recommendation.
 - `audit/internal/model/maintenance.go` (`RuntimeHealth`) and `audit/internal/report/maintenance.go`
   — the `supported`, `eol`, `unknown` vocabulary and its rendering.
 - [Findings schema: runtime and package maintenance](../../../docs/audit/findings-schema.md#runtime-and-package-maintenance).
@@ -130,7 +144,16 @@ Records are never merged into a single "project version".
 End of life, tag mutability and advisory applicability are separate fields with separate counts.
 None changes another, and no combined score is computed.
 
-### INVARIANTs 6 to 11
+### INVARIANT 6 — A recommendation is dated evidence, not a verified change
+
+Every recommendation is derived only from recorded facts: a declaration, an embedded table row
+with its source and date checked, supplied evidence, or the library audit's own records. It
+carries `basis`, `confidence`, `as_of` and `verified: false`. `audit` never states that a
+recommended change is compatible with the application, never tests one and never applies one. A
+fact it lacks leaves the affected part `unknown`; nothing is guessed. Upgrade paths and
+compatibility ranges are table data, never rules written in code.
+
+### INVARIANTs 7 to 12
 
 Invariants 2 to 7 of [01 §2](01-node.md#2-invariants) apply unchanged.
 
@@ -144,14 +167,19 @@ Three PRs, one per slice, pending OQ-1. Stop for owner sign-off if a different s
 
 ### Strict Scope Constraint
 
-Code changes live under `audit/`. Documentation changes are limited to the files below.
+Code changes live under `audit/`. Documentation changes are limited to the files below. YAML
+declaration files are parsed with `gopkg.in/yaml.v3`, which `audit` already requires; no other
+module is added (OQ-9).
 
 ### In Scope
 
 | Path | New / Modified | Slice | Reason |
 | --- | --- | --- | --- |
 | `audit/internal/platform/` (`discover.go`, `compose.go`, `ci.go`, `scripts.go`, `imageref.go`, tests) | New | A | Declaration discovery and image-reference parsing |
-| `audit/internal/platform/lifecycle/` (`services.json`, `lifecycle.go`, tests) | New | A | Embedded service lifecycle table and its evaluation |
+| `audit/internal/platform/lifecycle/` (`services.json`, `lifecycle.go`, tests) | New | A | Embedded service lifecycle table with upgrade-path rules, and its evaluation |
+| `audit/internal/platform/lifecycle/drivers.json`, `audit/internal/platform/recommend.go`, `constraints.go`, tests | New | A, B, C | Driver compatibility table; recommended target, path, constraints and rank (D-14 to D-19) |
+| `audit/internal/freshness/node-schedule.json`, `runtime.go` | Modified | B | Add each line's LTS date from the same pinned upstream schedule; expose the schedule to `recommend.go` |
+| `audit/internal/parse/npm/`, `audit/internal/parse/pnpm/` | Modified | B | Read each locked package's `engines` for D-16 |
 | `audit/internal/platform/` (`dockerfile.go`, `sbom.go`), `lifecycle/distros.json` | New | B | Stage inventory, SBOM reader, distribution lifecycle table |
 | `audit/internal/platform/` (`osadvisory.go`, `apkver.go`, `dpkgver.go`, tests) | New | C | OS package advisory matching and distribution version ordering |
 | `audit/internal/model/` | Modified | A, B, C | The optional top-level `platform` object (D-3) |
@@ -161,15 +189,18 @@ Code changes live under `audit/`. Documentation changes are limited to the files
 | `audit/testdata/platform/`, `audit/testdata/golden/` | New / Modified | A, B, C | §7 fixtures; existing goldens gain `platform` |
 | `docs/audit/findings-schema.md`, `docs/audit/rules.md`, `docs/audit/how-it-works.md`, `docs/audit/README.md` | Modified | A, B, C | The `platform` fields, the rules in the [01 D-13](01-node.md#d-13--the-rules-are-documented-for-users-what-is-recommended-and-why) form, and the workflow |
 | `.zazz/architecture/sca-design.md` | Modified | A, B | Record the new evidence boundary |
-| `.zazz/specifications/audit/05-services-images-os.md`, `.zazz/specifications/audit/README.md`, `.zazz/specifications/spec-index.md`, `.zazz/project/implementation-plan.md` | Modified | A, B, C | Contract, change log and state |
+| `.zazz/specifications/audit/05-services-images-os.md`, `.zazz/specifications/audit/README.md`, `.zazz/specifications/spec-index.md`, `.zazz/project/implementation-plan.md` | Modified | A, B, C | Contract, change log, state, and the shared-rule wording for YAML (OQ-9) |
 
 ### Out Of Scope
 
-- Proposing a compatible driver, runtime, image or OS change, and the tests that qualify one. That
-  belongs to the Remediation Agent Framework (§1.c consumer). Dependency Audit owns discovery,
-  normalized observations, lifecycle evidence, applicable advisories and rendering.
-- Driver-to-server compatibility judgments. `audit` shows the declared server beside the driver
-  finding (D-9) and states no verdict.
+- Deciding on, testing or applying a change, and editing any target file. Dependency Audit owns
+  discovery, normalized observations, lifecycle evidence, applicable advisories, rendering and the
+  recommendation (target, path, constraints). The Remediation Agent Framework (§1.c consumer)
+  chooses among recommendations, qualifies each step with tests and carries it out.
+- Any statement that a recommended change works with the application. `audit` reports what the
+  vendor tables document for a driver and server pair (D-16); source-level API changes between
+  driver or runtime versions are not assessed.
+- Data migration steps, backup advice and downtime planning for a service upgrade.
 - Running or pulling an image, reading a local Docker daemon, and generating an SBOM.
 - Kubernetes manifests, Helm charts, Terraform and cloud-managed databases.
 - Services other than MongoDB in the first delivery of Slice A, and distributions other than
@@ -214,9 +245,10 @@ needs credentials `audit` must not hold. A supplied SBOM keeps the run offline a
 | `as_of` | Evaluation date, the same date rule as `maintenance.as_of` |
 | `evidence_mode` | `static`, `sbom` or `registry` (D-2) |
 | `coverage` | `services`, `images` and `os_packages`, each one of the D-4 coverage states, with an optional `reasons` list |
-| `services` | Slice A records (D-6) |
-| `images`, `runners` | Slice B records (D-10, D-12) |
-| `os_advisories`, `counts` | Slice C records and their own severity counts (D-13) |
+| `services` | Slice A records (D-6), each with a `recommendation` (D-14) |
+| `images`, `runners` | Slice B records (D-10, D-12); each image has a `recommendation` |
+| `os_advisories`, `counts` | Slice C records and their own severity counts (D-13); each advisory has a `recommendation` (D-18) |
+| `tables` | For each embedded table used: `name`, `source`, `checked` |
 
 Records sort by file, line, then image reference. The run manifest and raw replay carry the read
 declaration files and supplied SBOMs as digested evidence, as other inputs are.
@@ -239,17 +271,24 @@ one key to test.
 A findings file with no `platform` key was written before this feature. A consumer MUST treat it
 as coverage `unknown` for all three, and MUST treat an absent field inside `platform` the same
 way. The fields the framework reads to qualify a driver or runtime upgrade are `coverage.services`
-and, per service record, `service`, `declared_version`, `environment`, `status`, `eol`, `file`
-and `line`.
+and `coverage.images`; per service or image record, `service` or `repository`, `declared_version`,
+`environment`, `status`, `eol`, `file` and `line`; and from the record's `recommendation`,
+`action`, `rank`, `recommended`, `newest`, `path` (with each step's `line` and `status`),
+`path_rule`, `constraints`, `basis`, `confidence`, `as_of` and `verified`. A record with no
+`recommendation` field was written by a producer that did not compute one; the consumer MUST read
+that as "no recommendation available", not as "no change needed". A consumer MUST NOT treat a
+recommendation as qualified: `verified` is always `false` from `audit`, and every `unknown`
+constraint is a check the framework still owes.
 **Why.** The framework must stop and inspect the repository when the audit did not look. Absence
-therefore has to mean unknown, and "looked and found nothing" needs its own state.
+therefore has to mean unknown, and "looked and found nothing" needs its own state. The same holds
+for a recommendation, which is an input to the framework's plan and never its result.
 
 #### D-5 — Lifecycle results stay outside the advisory gate
 
 **Decision.** Service and distribution lifecycle results do not change `--fail-on`, advisory
 counts, `rank`, a project's `status` or the exit code. Coverage `partial` or `unknown` adds a
 `limits` entry and a summary line. Slice C advisories have their own counts and do not gate in
-the first delivery (OQ-3).
+the first delivery (OQ-3). Recommendations never gate.
 **Why.** This is the rule for `maintenance` today. Many repositories use floating tags, and
 exit 3 on each would make the existing gate unusable.
 
@@ -289,13 +328,16 @@ INVARIANT 1.
 service entry has a display name, its image repositories (`mongo`, `docker.io/library/mongo`,
 `mongodb/mongodb-community-server`), the rule that maps a tag to a release line (`major.minor` for
 MongoDB), the vendor `source` URL, the `checked` date, client package names per ecosystem (D-9),
-and one end-of-life date per release line. MongoDB's source is the
+one end-of-life date per release line, and an `upgrade_path` rule with its own `source` URL and
+`checked` date (D-15). MongoDB's lifecycle source is the
 [MongoDB Software Lifecycle Schedules](https://www.mongodb.com/legal/support-policy/lifecycles).
 `audit` never fetches the table. A maintainer updates it by PR against the vendor page and changes
 `checked`. A release line absent from the table is `unknown` with reason `unlisted_release`. When
 `as_of` is more than 180 days after `checked`, the run adds a `limits` entry naming the table's age.
 PostgreSQL, MySQL and Redis are each added as one table entry plus fixture rows, with no new code
-unless the tag rule differs (`major` for PostgreSQL).
+unless the tag rule differs (`major` for PostgreSQL). The same file rules, staleness limit and
+`checked` date apply to `drivers.json` and `distros.json`; `platform.tables` records the source and
+date of each table a run used. Table upkeep is OQ-8.
 **Why.** An embedded table makes the result the same offline, in CI and in replay, which is how the
 Node.js schedule already behaves. A vendor page has no commit to pin, so the table records the date
 it was checked instead.
@@ -304,20 +346,25 @@ it was checked instead.
 
 **Decision.** `report.html` gains a **Service maintenance** section after the project sections: one
 sortable row per declaration with service, environment, file and line, image, declared version,
-status, end-of-life date, source link and date checked. `eol` and `unknown` rows sort first.
-`summary.md` gains one line with counts of `eol`, `unknown` and `supported` declarations. Labels
+status, end-of-life date, source link, date checked and the recommended target. `eol` and
+`unknown` rows sort first. `summary.md` gains one line with counts of `eol`, `unknown` and
+`supported` declarations. The ranked recommendation list is D-19. Labels
 follow the [shared maintenance terminology](../../../docs/audit/rules.md#shared-maintenance-terminology).
 **Why.** A reader must see that CI and development run different end-of-life servers.
 
-#### D-9 — The declared server is shown beside its driver finding
+#### D-9 — The declared server and the documented driver range are shown beside the driver finding
 
 **Decision.** A library record whose `name` or `fix.package` is a client package of a service in
 the table (for MongoDB on npm: `mongodb`, `mongoose`) gains `related_services`, a list of service
 names. The report row for that library lists each matching service declaration with its
-environment, declared version and status. `audit` adds no compatibility statement.
-**Why.** The pilot's audit proposed `mongodb` 7.10.0 while CI ran MongoDB 4.0, and driver 7.6
-dropped Server 4.2 and earlier. Showing the server beside the finding is the audit's part; judging
-the pair is the framework's.
+environment, declared version and status, and, from D-16, whether the driver table documents the
+installed version and the audit's fix target as `supported`, `unsupported` or `unknown` for that
+server, with the table row's source link. Where the fix target is `unsupported` for a declared
+server, the row names the first path step that the fix target supports.
+**Why.** The pilot's audit proposed `mongodb` 7.10.0 while CI ran MongoDB 4.0; the pilot records
+that driver 7.6 dropped Server 4.2 and earlier. A fix target that cannot connect to the declared
+server is a fact the vendor documents, so the audit reports it with its source. Whether the
+application's code works with that driver remains the framework's question.
 
 ### Slice B — container images and base OS
 
@@ -378,6 +425,127 @@ no cached answer, and a cache older than `--max-age`, are `unknown` with reason
 distribution's fixed version and ordering give a true answer. Two digests under one tag can hold
 different packages, so the match is per digest.
 
+### Recommendations (all slices)
+
+#### D-14 — Every service declaration and image stage gets a recommendation
+
+**Decision.** Each service record (Slice A) and image record (Slice B) carries a `recommendation`
+object, computed offline from the tables and the run's own records:
+
+| Field | Meaning |
+| --- | --- |
+| `action` | `upgrade`, `pin_tag`, `supply_evidence`, `rebuild` (D-18) or `none` (supported, pinned, nothing newer required) |
+| `recommended` | The lowest release line that is supported on `as_of` and at or above the declared line: `line`, `eol`, `lifecycle_source`, `tag`, `tag_verified` |
+| `newest` | The newest supported line, same fields; equal to `recommended` when they coincide |
+| `pin_digest` | `true` with a `pin_note` when the declared or suggested reference is a tag with no digest |
+| `path`, `path_rule` | D-15 |
+| `constraints` | D-16 |
+| `basis` | The facts used, each as `kind` (`declaration`, `lifecycle_table`, `path_table`, `driver_table`, `lockfile`, `manifest`, `sbom`, `library_finding`) with `file` and `line` or table `source` and `checked` |
+| `confidence` | The weakest basis: `observed`, `declared`, `default` or `none`; `constraints_complete` is `false` when any constraint is `unknown` |
+| `as_of`, `verified` | The evaluation date; always `false` |
+| `rank` | D-19 |
+
+`tag` keeps the declared repository and variant suffix and replaces only the version
+(`mongo:<line>`, `node:<line>-alpine`). `tag_verified` is `false` unless D-2 registry evidence
+confirmed the tag exists. A declaration that is `unknown` for `floating_tag` or `no_tag` gets
+`action: pin_tag`, with `recommended` set to the newest supported line as the tag to pin and no
+`path`, because the running version is not known. `variable` and `unreadable` get
+`action: supply_evidence` naming what to resolve. A declaration that is `unknown` for `unlisted_release`
+gets no target and keeps that reason. For a language runtime image, `recommended` is
+the lowest supported LTS line at or above the declared one, from the Node.js schedule with its LTS
+dates.
+**Why.** The owner set the rule on 2026-12-05: the audit gives a target for a service or image as
+it does for a library. The lowest supported line is the smallest move that leaves end of life; the
+newest shows how far the vendor has moved. Without registry evidence a suggested tag is a naming
+pattern, and the record says so.
+
+#### D-15 — The upgrade path is table data
+
+**Decision.** Each product's `upgrade_path` in `services.json` holds a `rule`, an optional
+`step_note`, a `source` URL and a `checked` date:
+
+| `rule` | Data | Path produced |
+| --- | --- | --- |
+| `sequential` | `sequence`: the ordered release lines | Every line in `sequence` after the declared line, up to `recommended` |
+| `direct` | none | One step, declared line to `recommended` |
+| `direct_from` | `ranges`: for each target line, the oldest line the vendor supports upgrading from | The fewest steps the ranges allow |
+| `unknown` | none | No steps; `path_rule.rule` is `unknown` |
+
+Each `path` step has `order`, `line`, `status` and `eol` of that line, `tag`, and `note` (the
+row's `step_note`). `path_rule` copies `rule`, `source` and `checked`. `recommend.go` contains no
+product name and no version number. MongoDB is the first row. Its rule, sequence and step note
+(the pilot handoff expects one release line at a time, with the feature compatibility version
+raised at each) are written only after phase 1 confirms them in MongoDB's upgrade documentation
+(§5 halt condition 9). A PostgreSQL row would use `direct` if its documentation supports upgrading
+across major versions in one step, and MySQL or Redis rows would use `sequential` or `direct_from`
+according to theirs; each is confirmed from the vendor page when its row is added, not here. The
+same path is computed to `newest` and stored as `path_to_newest` only when it differs.
+**Why.** Whether a release may be skipped is a vendor policy that changes per product and over
+time. As data with a source and date it can be reviewed, corrected and extended without code.
+
+#### D-16 — Constraints join the recommendation to the project's own dependencies
+
+**Decision.** `constraints` holds facts the library audit already has, joined to the path. Nothing
+here is a compatibility verdict on application code.
+
+*Database service.* `lifecycle/drivers.json` rows give `ecosystem`, `package`, a driver version
+range, the server lines that range documents as supported, `source` and `checked`. For every
+audited library that is a client package of the service (D-9), `constraints.clients` records
+`project`, `ecosystem`, `package`, `installed_version`, `fix_target` (the library's `fix.target`
+when present), and for the declared line and each `path` step: `line`, `installed` and
+`fix_target`, each `supported`, `unsupported` or `unknown`, with the matched row's `source` and
+`checked`. `first_step_supporting_fix_target` names the earliest path step, or the declared line,
+that the fix target supports; it is absent when none does or any earlier answer is `unknown`. A
+driver version or server line outside every row is `unknown`.
+
+*Runtime base image.* `constraints.runtime` records `declared_range` (the project's `engines`
+value or version-file content, with `file`), `declared_range_allows` (`yes`, `no`, `unknown`) for
+the recommended line, and from the project's lockfile `engines_excluding` (`count`, and up to 20
+`packages` as name, version and `engines` range, ordered by name) and `engines_unknown` (`count`
+of locked packages with no readable `engines`). A lockfile format that records no `engines`
+yields `engines_excluding: null` and a reason. The project is the nearest audited project at or
+above the Dockerfile's directory; with none, the constraint is `unknown`.
+**Why.** A server upgrade and a driver upgrade block each other, and a runtime upgrade can break a
+locked package. The audit already holds the installed versions, so it can show the documented
+conflict; testing the pair is the framework's work.
+
+#### D-17 — Base OS recommendation needs a known release
+
+**Decision.** When an image's `os.release` or `declared_release` is known, the recommendation
+names the lowest supported and the newest release of the same distribution from `distros.json`,
+and a `tag` that keeps the image family and variant (`-alpine`, `-slim`, a named Debian release
+suffix) when the declared tag names the release. When the release is unknown, `action` is
+`supply_evidence` and `needs` lists what would settle it (`sbom` for the digest, or
+`registry` where D-2 allows). `pin_digest` follows D-14.
+**Why.** Recommending a distribution release for an image whose release is unknown would be a
+guess; the useful next step is the evidence.
+
+#### D-18 — OS advisory recommendation
+
+**Decision.** Each `os_advisories` record's `recommendation` gives `fixed_version` from the
+distribution advisory. When the supplied inventories include another digest of the same tag, or a
+newer tag of the same repository, whose installed version is at or above `fixed_version`, it
+names that digest or tag with `evidence: sbom` and `action: upgrade`. Otherwise `action` is
+`rebuild` with `unverified: true` and the text "rebuild on a current base", and `basis` holds only
+the advisory.
+**Why.** Only a supplied inventory shows that a given image carries the fix. Without one the
+honest recommendation is generic and must be labelled as unverified.
+
+#### D-19 — Recommendations are ranked and listed together
+
+**Decision.** `rank` orders recommendations across services and images, 1 first: status `eol`
+before `unknown` before `supported`; within a status, `deploy` declarations and `final` image
+stages, then `ci`, `dev`, `build` stages, `helper`; then the earliest `eol` date; then file and
+line. `action: none` is unranked. `report.html` gains a **Recommended platform upgrades** section
+in rank order: what is declared and where, the recommended and newest targets with end-of-life
+dates and sources, the path as a numbered list with each step's status, the constraints with
+their `supported`, `unsupported` or `unknown` labels, the basis, the date, and the fixed sentence
+"Recommendation as of DATE from the sources shown; not a tested change." `summary.md` lists the
+same items in the same order, one line each. OS advisory recommendations appear with their
+advisories, not in this list.
+**Why.** An end-of-life service in a deployed environment is the first thing an owner should see;
+a helper script's floating tag is the last.
+
 ---
 
 ## 5. Agent Implementation Rules
@@ -395,6 +563,10 @@ As [01 §5](01-node.md#5-agent-implementation-rules), with these changes:
   7. A lifecycle date in §7 differs from the vendor page on the day the table is written.
   8. Slice C phase 1 finds that OSV does not return distribution-fixed versions for the fixture
      packages. Record the evidence and stop Slice C for a revised decision.
+  9. MongoDB's upgrade documentation does not confirm the D-15 rule the fixture expects (one
+     release line at a time, feature compatibility version raised at each step), or the driver
+     compatibility page does not give server ranges for the fixture's driver versions. Record what
+     the page says and stop the affected criteria; never write a path or range from memory.
 
 ---
 
@@ -432,14 +604,48 @@ Every test runs with no network; registry and OSV cases use captured files or a 
   `TestReportServiceMaintenance`.
 - **AC-A7 — Driver row.** With a findings fixture holding an npm `mongodb` library whose fix target
   is 7.10.0, the record has `related_services: ["mongodb"]` and its report row lists the three
-  environments with their declared versions and statuses, with no compatibility wording. Verified
-  by `TestRelatedServiceOnDriverFinding`.
+  environments with their declared versions and statuses. With no driver table row for the
+  versions, each compatibility status reads `unknown`; no wording claims the application works
+  or fails with a driver. Verified by `TestRelatedServiceOnDriverFinding`.
 - **AC-A8 — Stale table.** With `as_of` 181 days after `checked`, `limits` names the table's age;
   at 180 days it does not. Verified by `TestLifecycleTableAge`.
 - **AC-A9 — Replay and documentation.** Raw replay restores `platform` without the checkout and
   rejects altered declaration evidence. `docs/audit/findings-schema.md` documents every D-3, D-4
   and D-6 field, and `docs/audit/rules.md` has the service rules in the three-heading form.
   Verified by `TestReplayPlatform` and the new rows of `TestRulesDocumented`.
+- **AC-A10 — Recommended target.** With `as_of` 2026-12-05 and the phase 1 table, the `mongo:4.0`
+  (both CI records) and `mongo:4.4` records each have `action: upgrade`, a `recommended` line that
+  is the lowest table line with an end-of-life date after `as_of`, a `newest` line, each with its
+  `eol` and `lifecycle_source`, `tag` `mongo:<line>`, `tag_verified: false`, `pin_digest: true`,
+  `verified: false`, `as_of`, and a `basis` naming the declaration's file and line and the table's
+  source and `checked`. The supported control has `action: none` and no rank. Moving `as_of` past
+  the recommended line's date changes `recommended` to the next line. Verified by
+  `TestServiceRecommendation` against `expected.json` (§7).
+- **AC-A11 — Path from data.** For `mongo:4.0` the `path` equals, in order, every line of the
+  table's `sequence` after 4.0 up to `recommended`, each with `status`, `eol` and the table's
+  `step_note`; for `mongo:4.4` it starts one line later. With a test table whose rule is `direct`
+  the path is one step; with `direct_from` it is the fewest steps the ranges allow; with `unknown`
+  it is empty and `path_rule.rule` is `unknown`. `path_rule` carries the rule's `source` and
+  `checked`. A source scan finds no product name or version literal in `recommend.go`. Verified by
+  the table-driven `TestUpgradePathRules` and `TestRecommendHasNoProductLogic`.
+- **AC-A12 — Pin, not jump.** `mongo:latest` has `action: pin_tag`, a suggested tag for the newest
+  supported line, no `path`, `confidence: none` and reason `floating_tag`. `mongo:${MONGO_TAG}` has
+  `action: supply_evidence`. An unlisted release line has no `recommended` target and reason
+  `unlisted_release`. Verified by `TestRecommendationForUnknown`.
+- **AC-A13 — Driver constraints.** With the fixture findings (npm `mongodb` 2.2.36, fix target
+  7.10.0) and the phase 1 driver table, each MongoDB service record's `constraints.clients` has one
+  entry with `installed_version`, `fix_target`, and a status for the declared line and each path
+  step for both versions, each citing the matched row's `source` and `checked`. For the CI record,
+  the fix target is `unsupported` at the declared 4.0 line and `first_step_supporting_fix_target`
+  equals the value in `expected.json`. A driver version outside every table row is `unknown` and
+  sets `constraints_complete: false`. The library's report row shows the same statuses and the
+  source link (D-9). Verified by `TestDriverConstraints` and `TestRelatedServiceOnDriverFinding`.
+- **AC-A14 — Ranked list.** With one fixture holding an `eol` `deploy` declaration, the two `eol`
+  `ci` declarations, the `eol` `dev` declaration, the `helper` floating tag and the supported
+  control, ranks follow D-19 in that order, the control is unranked, and `report.html` and
+  `summary.md` list the items in rank order with the fixed "not a tested change" sentence and the
+  date. Advisory totals, `--fail-on` and the exit code are unchanged. Verified by
+  `TestRecommendationRanking`.
 
 ### Slice B
 
@@ -466,6 +672,24 @@ Every test runs with no network; registry and OSV cases use captured files or a 
   that only static evidence was used; with `--image-sbom` it records `sbom`. If `--image-registry`
   is built, a local stub proves that only manifest requests are sent, with no credentials. Verified
   by `TestEvidenceMode`.
+- **AC-B7 — Runtime image recommendation.** Both `node:12-alpine` stage records have
+  `action: upgrade`, a `recommended` line that is the lowest LTS line supported on `as_of`
+  2026-12-05 in the embedded schedule, `tag` `node:<line>-alpine`, `tag_verified: false` and
+  `pin_digest: true`; the `final` stage outranks the `build` stage. Verified by
+  `TestRuntimeImageRecommendation` against `expected.json`.
+- **AC-B8 — Runtime constraints.** With the fixture's `package.json` (no `engines`) and its
+  hand-written `package-lock.json` holding one package whose `engines` exclude the recommended
+  line, one that allows it and one with no `engines`, `constraints.runtime` has
+  `declared_range_allows: unknown`, `engines_excluding.count` 1 with that package listed, and
+  `engines_unknown.count` 1. A lockfile with 25 excluding packages lists 20, by name, with `count`
+  25. A lockfile format with no `engines` data gives `engines_excluding: null` and a reason. A
+  Dockerfile with no audited project above it gives an `unknown` constraint. Verified by
+  `TestRuntimeConstraints`.
+- **AC-B9 — Base OS recommendation.** The Alpine 3.12 SBOM record recommends the lowest supported
+  and newest Alpine releases from `distros.json` and a tag keeping the image's family and variant.
+  The `node:12-alpine` records, with no OS evidence, have an OS recommendation of
+  `action: supply_evidence` with `needs: ["sbom"]` and no release. Verified by
+  `TestBaseOSRecommendation`.
 
 ### Slice C
 
@@ -482,6 +706,11 @@ Every test runs with no network; registry and OSV cases use captured files or a 
 - **AC-C4 — Separate counts.** `platform.counts` and the report's image section count OS
   advisories; every project's `counts`, the library `rank` order and the `--fail-on` result are
   unchanged by them. Verified by `TestOSAdvisoryCountsSeparate`.
+- **AC-C5 — Advisory recommendation.** In the AC-C1 fixture the affected digest's advisory names
+  `fixed_version` and, because the other digest's inventory holds a version at or above it,
+  recommends that digest with `evidence: sbom`. With only the affected digest's SBOM supplied, the
+  recommendation is `action: rebuild`, `unverified: true`. Verified by
+  `TestOSAdvisoryRecommendation`.
 
 ### All slices
 
@@ -500,7 +729,15 @@ Fixtures live under `audit/testdata/platform/` and are written by hand, a few li
   step, with `runs-on: ubuntu-latest` on line 7; `.travis.yml` line 30 the same command under
   `before_script`, with `dist: xenial` on line 2; `package.json` line 36 script `docker-mongo`,
   `docker run -p 27017:27017 --name mongo  mongo:latest`; and `Dockerfile` lines 1 and 7, both
-  `FROM node:12-alpine`. The fixture keeps those line numbers.
+  `FROM node:12-alpine`. The fixture keeps those line numbers. It adds a small hand-written
+  `package-lock.json` (lockfile version 2, as the sample's is) for AC-B8, a findings fixture with
+  the `mongodb` 2.2.36 library and its 7.10.0 fix target, and `expected.json`.
+- `expected.json` holds every value that depends on a vendor page: the recommended and newest
+  MongoDB lines, the path sequence, the first step the 7.10.0 driver supports, and the recommended
+  Node.js LTS line. Phase 1 writes it from the confirmed tables with each source and date; tests
+  compare against it. This specification asserts none of those versions.
+- `tables/`: test-only path tables for the `direct`, `direct_from` and `unknown` rules, so rule
+  behavior is tested without claiming any vendor's policy.
 - `controls/`: a supported MongoDB pin declared under a workflow `services:` key, a Compose
   `${MONGO_TAG}` tag, a Compose tag with a default, and an unlisted release line. Phase 1 picks the
   supported line and records its date from the vendor page.
@@ -512,7 +749,7 @@ Fixtures live under `audit/testdata/platform/` and are written by hand, a few li
   Tag parsing for PostgreSQL, MySQL and Redis is not tested until their table entries exist.
 - The planner integration fixture — a plan that keeps the driver findings visible and blocks a
   direct bump against MongoDB 4.0 — belongs to the consumer specification (§1.c). This
-  specification owns only its input, AC-A7.
+  specification owns only its input: AC-A7, AC-A11 and AC-A13.
 
 ---
 
@@ -533,19 +770,25 @@ func TestServiceLifecycle(t *testing.T) {
 
 ### Prescriptive Execution Sequence
 
-**Slice A.** Phase 1: confirm each MongoDB date on the vendor page, write `services.json` with
-`checked`, and write the §7 fixtures. Phase 2: `imageref.go` and lifecycle (`TestServiceLifecycle`,
-`TestLifecycleTableAge`). Phase 3: readers and coverage (`TestDiscoverServices`,
-`TestDiscoveryExecutesNothing`, `TestPlatformCoverage`). Phase 4: model, report, replay, goldens
-and user pages (AC-A5 to AC-A9).
+**Slice A.** Phase 1: confirm each MongoDB date on the vendor lifecycle page, the upgrade-path
+rule in MongoDB's upgrade documentation, and the driver's server ranges on its compatibility
+page (halt conditions 7 and 9). Write `services.json`, `drivers.json` and `expected.json` with
+each `source` and `checked`, and the §7 fixtures. Phase 2: `imageref.go` and lifecycle
+(`TestServiceLifecycle`, `TestLifecycleTableAge`). Phase 3: readers and coverage
+(`TestDiscoverServices`, `TestDiscoveryExecutesNothing`, `TestPlatformCoverage`). Phase 4:
+recommendation, path and driver constraints (AC-A10 to AC-A13). Phase 5: model, report, ranking,
+replay, goldens and user pages (AC-A5 to AC-A9, AC-A14).
 
 **Slice B.** Phase 1: answer OQ-2 and OQ-4; write `distros.json`. Phase 2: `dockerfile.go`
 (`TestDockerfileStages`, `TestImageReference`). Phase 3: `sbom.go` and distribution results
-(`TestDistributionEvidence`, `TestImagePlatforms`). Phase 4: runners, evidence mode, report.
+(`TestDistributionEvidence`, `TestImagePlatforms`). Phase 4: add LTS dates to the Node.js schedule
+from its pinned upstream file, lockfile `engines`, and the runtime and base OS recommendations
+(AC-B7 to AC-B9). Phase 5: runners, evidence mode, report.
 
 **Slice C.** Phase 1: with owner approval for the requests, capture OSV answers for the fixture
 packages and confirm they carry distribution-fixed versions (halt condition 8). Phase 2: version
-ordering. Phase 3: matching, unknown states and counts. Phase 4: report and user pages.
+ordering. Phase 3: matching, unknown states, counts and the advisory recommendation. Phase 4:
+report and user pages.
 
 ### Skeleton: `audit/internal/platform/discover.go`
 
@@ -568,9 +811,11 @@ dates they were checked.
 ## 10. Open Questions
 
 - **OQ-1 — Worktree, numbering and review shape.** The series index already reserves 05 for
-  documentation and 06 for Yarn and Bun. **Recommended:** keep this file name, deliver it as three
-  PRs outside the numbered stack from a worktree cut from `stage` after 04 merges, and renumber
-  only if the owner wants it inside the stack.
+  documentation and 06 for Yarn and Bun, so this file's number collides. **Recommended:** rename
+  this file to `07-services-images-os.md` and title it "Dependency Audit 07" before
+  implementation starts, updating the series index row, `spec-index.md` and the link in the
+  consumer specification in the same commit. Deliver it as three PRs from a worktree cut from
+  `stage` after 04 merges. The file is not renamed until the owner agrees.
 - **OQ-2 — Registry access.** **Recommended:** ship Slice B with static evidence and supplied
   SBOMs only. Add `--image-registry` later, and only as unauthenticated manifest requests to
   public registries, off by default.
@@ -589,6 +834,25 @@ dates they were checked.
 - **OQ-7 — Deployed services.** Compose is the only deploy source in scope. **Recommended:** leave
   Kubernetes and Helm to a later specification and report nothing about them, so `none_found`
   means "none in the supported sources", which the user page must say.
+- **OQ-8 — Who keeps the tables current, and the staleness limit.** `services.json`,
+  `drivers.json`, `distros.json` and the Node.js schedule go stale as vendors publish.
+  **Recommended:** the Dependency Audit maintainer owns them; each release of `audit` re-checks
+  every table against its source and updates `checked`, recorded in the release checklist of the
+  first-release specification; any contributor may update a row by PR with the source link. Keep
+  the 180-day limit of D-7 for all tables: beyond it the run adds a `limits` entry, and
+  recommendations stay but show the table's age. Do not fetch tables at run time.
+- **OQ-9 — YAML and the "standard library only" rule.** The series index says `audit/` uses the
+  standard library only, yet `audit` already requires `gopkg.in/yaml.v3` for the Node.js workflow
+  check, and this specification reads more YAML. **Recommended:** state the exception in the
+  series index: `gopkg.in/yaml.v3`, pinned, is the one permitted module, for reading YAML
+  declaration files only; lockfile reading stays on the standard library. Slice A makes that
+  wording change (§3).
+- **OQ-10 — Which target leads.** D-14 reports both the lowest supported line and the newest.
+  **Recommended:** lead with the lowest supported line, since it is the shortest path out of end
+  of life, and show the newest beside it; let the framework choose with the owner.
+- **OQ-11 — Driver tables beyond the first.** **Recommended:** ship only the npm `mongodb` row
+  set in Slice A, and report `mongoose` and other clients as `unknown` until a row with a vendor
+  source exists; add rows with each new service.
 
 ---
 
@@ -613,17 +877,22 @@ Confirm the slice's open questions in §10 are answered; stop and ask if they ar
 the slice's phases in §8. Read declaration files as text only: never run a project script,
 docker, or a CI step, and make no network request in tests. Write the §7 fixtures by hand
 with the stated line numbers; do not copy a sample repository's source. Confirm each lifecycle
-date on its vendor page before writing it into a table and record the date checked. Slice C
+date, upgrade-path rule and driver server range on its vendor page before writing it into a
+table, record the source and date checked, and put the resulting expected values in the
+fixture's expected.json; stop the affected criteria if a page does not confirm what §5 halt
+conditions 7 and 9 describe. Keep product names and versions out of recommend.go. Slice C
 needs the owner's word before any live OSV request.
 
 Report an unresolved tag, a missing inventory or a stale source as unknown, never as clean.
-Keep lifecycle results out of advisory counts, rank, --fail-on and the exit code.
+Keep lifecycle results and recommendations out of advisory counts, library rank, --fail-on
+and the exit code. A recommendation always carries its basis, date and verified: false.
 
 Run every AC of the slice and AC-X1, then finish with the DoD. Ask an independent verifier:
 
 "Verify Dependency Audit 05 slice <A | B | C>. Read the specification and the run log. Run each
 AC's test. Confirm no process is started and no network is used. Load a findings file written
-before this feature and confirm the report states unknown coverage. Compare the diff with §3.
+before this feature and confirm the report states unknown coverage. Check each table row and
+each expected.json value against its cited source. Compare the diff with §3.
 Make no edits. Return PASS or FAIL per AC with reproducible evidence."
 
 Commit the verified work and prepare one draft PR for the slice. Do not merge.
@@ -642,3 +911,28 @@ Dependency Audit to services, images and base operating systems.
 answers the observed MongoDB Server end-of-life gap. Slices B and C are proposed coverage.
 
 **Verification Impact.** None yet. The open questions in §10 gate each slice's start.
+
+### 2026-12-05 — The audit recommends upgrade targets and paths
+
+**Source.** Deliverable Owner steer, 2026-12-05: Dependency Audit gives upgrade recommendations
+for container images and database services, as it gives a fix target for a vulnerable library.
+
+**Changed Sections.** Header, §0, §1.c, §1.e, INVARIANT 6 (new), §3 In Scope and Out Of Scope,
+D-3, D-4, D-5, D-7, D-8, D-9, D-14 to D-19 (new), §5 halt condition 9, AC-A10 to AC-A14, AC-B7 to
+AC-B9, AC-C5 (new), §7, §8, OQ-1, OQ-8 to OQ-11 (new), §12.
+
+**Rationale.** This reverses part of the first draft's boundary. The draft left every proposed
+change to the Remediation Agent Framework and had the audit state no driver-to-server
+compatibility. Now the audit recommends a target, an ordered path and the constraints from the
+project's own dependencies, each with its source, date and `verified: false`, and reports what
+vendor tables document for a driver and server pair. The framework still decides, tests and
+carries out every change.
+
+**Summary.** A `recommendation` on every service, image and OS advisory record; upgrade-path
+rules and driver server ranges as embedded, dated table data confirmed in phase 1; a ranked
+report and summary section. Recommended answers recorded for the file-number collision (OQ-1) and
+the existing YAML module (OQ-9).
+
+**Verification Impact.** Nine new criteria. Vendor-dependent values live in the fixture's
+`expected.json`, written in phase 1 from confirmed sources; a page that does not confirm the
+expected rule halts the affected criteria.

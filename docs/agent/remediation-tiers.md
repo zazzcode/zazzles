@@ -13,8 +13,26 @@ published release evidence. Each affected library and workspace member remains v
 | Tier 3 | Upgrade requiring application changes | One upgrade PR per unit, with safety tests first |
 | Replacement | No suitable upgrade | Design specification, then separate test and refactor work items |
 
-After approving the plan, you can run Tier 1 batches for npm and pnpm. Other tiers and replacement
-work can be planned for a later execution increment.
+After approving the plan, you can run Tier 1 batches and parent-led upgrades for npm and pnpm.
+Majors and replacements are planned as standalone migration items with their prerequisites named.
+
+## Parent-led upgrades
+
+Many findings are in packages you do not declare. A refresh cannot clear a copy that a parent
+pins to an exact version, excludes by its range, or ships inside its own bundle. The plan walks
+every installed copy to the nearest package you do declare and groups the copies one change would
+clear. A separate investigator then checks published releases of that package in order and
+records which is the first to clear the copy and why earlier ones do not.
+
+The [parent-upgrade playbook](../../agent/assets/skills/zazzles-dependency-remediation/playbooks/parent-upgrade.md)
+previews the change on a disposable copy of the lockfile, compares every moved package with the
+specification, and applies it to your branch only when they match. A finding counts as fixed only
+when no installed copy remains affected. A fixed copy beside an affected one is reported as
+partially fixed, with the remaining path and its controlling parent.
+
+When the only clearing release is a major, or needs a newer runtime or database server, the
+framework does not force it. It plans a migration item with a matrix of the current, intermediate
+and proposed versions, and holds it until the tests and decisions it needs exist.
 
 ## Choose and verify a Tier 1 batch
 

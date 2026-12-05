@@ -12,7 +12,7 @@ A preset is an answer only to its own question. An unrelated answer or silence i
 | Checkpoint | Decision |
 | --- | --- |
 | C1 · Scope | Confirm the objective and success condition. Reviewed coverage, freshness, unresolved targets, replacements and readiness. Choose scope, stale-input handling and any deferrals with reasons. |
-| C2 · Plan | Review the baseline checks, the parent groups and their investigation state, the independent or stacked base of each planned PR, the severity-first order, planned PR boundaries, grouping and order alternatives, prerequisites, verification commands, test choices and review preferences. Explicitly approve the resulting plan. |
+| C2 · Plan | Review the baseline checks, the parent groups and their investigation state, the independent or stacked base of each planned PR, the compatible-first order with severity within each work wave, planned PR boundaries, grouping and order alternatives, prerequisites, verification commands, test choices and review preferences. Explicitly approve the resulting plan. |
 | C3 · Specification greenlight | Review the specification, the checklist report and answers. Explicitly greenlight it, request revisions or defer. |
 | C4 · Contract change | Review implementation or review evidence before choosing a split, escalation, revised approach, accepted baseline or stop. |
 | C5 · First delivery | Review the prepared branch, title, body, diff and evidence. Authorize draft delivery or keep the branch local. |

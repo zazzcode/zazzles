@@ -2,9 +2,11 @@
 
 After C2, start the baseline item `W00` with `playbooks/regression-baseline.md` and read its
 record before greenlighting any other item. Then select the next item with satisfied
-prerequisites. The Lead may write and review later specifications while an item is implemented. Read its playbook for entry criteria,
-specification sections and exit conditions. Use the `zazzles-spec-builder` skill's `SKILL.md` to
-write a specification per item from its plan row. Follow the target's declared location and
+prerequisites. The Lead may draft later specifications while an item is implemented. Read the
+playbook for entry criteria, specification sections and exit conditions. A `replacement` design
+uses `playbooks/no-upgrade-replacement.md` and ends at C3. Send only the greenlit `refactor` item
+to a dependency implementer after its behavior proof is in place. Use the `zazzles-spec-builder`
+skill's `SKILL.md` to write a specification per item from its plan row. Follow the target's declared location and
 template, or use `.zazzles/specs/<run-id>-<item-id>-<slug>.md`. Keep the draft in
 `.zazzles/runs/<run-id>/specs-draft/` until it is greenlit, so the working tree stays clean for
 the baseline and for other items. The implementer copies the greenlit specification to its
@@ -12,11 +14,11 @@ tracked path as the first commit on the item branch. Set the plan state to `spec
 record both paths.
 
 When an item combines several commands, or commands taken from different investigations, the Lead
-runs the exact sequence once on a disposable copy in the item's run directory, with lockfile-only
+runs the exact sequence once on a disposable copy outside the audited target, with lockfile-only
 resolution and install scripts disabled, and writes the expected lockfile change into the
 specification from that preview. A spec reviewer may repeat the preview in its own directory.
-This is planning evidence. It never touches the working tree. Name the exact playbook, ecosystem file, allowed changes, commands, evidence
-and halt conditions. Keep deferred work and gaps visible.
+Keep the preview command, lockfile diff and acceptance evidence in the run directory. Name the
+exact playbook, ecosystem file, allowed changes, commands and halt conditions. Keep deferred work and gaps visible.
 
 ## Review and greenlight
 
@@ -26,7 +28,8 @@ to start a spec reviewer. Use the `zazzles-spec-builder` skill's `review-checkli
 mode. The Lead resolves or answers each finding. Run a second round if a blocking finding remained
 from the first review. Ask the committer how to proceed if a blocker remains after two rounds.
 
-A parent-led or migration item always gets a separate spec reviewer.
+A parent-led, migration, replacement design or replacement refactor item always gets a separate
+spec reviewer.
 
 At C3, show the specification, review report and answers, and any playbook-specific choice. Ask for
 an explicit greenlight, changes or deferral, with the recommendation and its effect. Group C3

@@ -71,8 +71,8 @@ cannot. Use `open` until an investigation report exists, then `candidate`, `need
 
 ## Replacement items
 
-| ID | Project | Workspace | Members | Worst severity | Scope | Usage and behavior to preserve | Work items |
-| --- | --- | --- | --- | --- | --- | --- | --- |
+| ID | Project | Workspace | Members and paths | Severity and scope | Upgrade evidence | Behavior to preserve | Options or design | Work items and next action |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
 ## Deferred
 
@@ -86,8 +86,8 @@ cannot. Use `open` until an investigation report exists, then `candidate`, `need
 
 After the table, explain each planned PR boundary, its base and whether it is independent or
 stacked with the reason, its highest cleared severity and the reason it is a batch or stands
-alone. Link priorities carried by test and design prerequisites to the work they unblock. List
-blockers and the independent work that can proceed.
+alone. Show the execution waves and the first ready batch. Link test and design prerequisites to
+the work they unblock. List urgent blockers, evidence needed and independent work that can proceed.
 
 ## Agents
 

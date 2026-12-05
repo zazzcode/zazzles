@@ -131,7 +131,30 @@ it. A policy change always needs the committer. **Why:** round 1's host package 
 remote source and install scripts that the project's own CI runtime allows, and the agent
 correctly stopped to ask.
 
+### D-10 — Ready compatible upgrades first, with a route for every residual
+
+The owner asked for a fresh, application-independent pilot. Use ready compatible changes first
+and batch independently verifiable upgrades only when their combined preview has a coherent
+scope, shared verification and a clear rollback. Preserve advisory severity within each wave and
+surface urgent work that needs a different order. Give incompatible upgrades a standalone
+migration plan. Use the no-upgrade playbook for removal, supported functionality, another library,
+or bounded application code. Approve the design, prove original behavior, then review the refactor
+separately. Hold execution outside the run objective and preserve the next decision.
+
+This slice updates the installed Lead, spec and review assets, the framework contract, and the
+agent user guides. It covers replacement design and execution rules where the run explicitly
+allows them. The separate major-upgrade workflow in [05](05-tier-3-and-replacement.md) remains a
+future deliverable. The fresh npm pilot uses the supplied audit, stops at unanswered checkpoints,
+and records friction for a later iteration.
+
 ## 6. Acceptance Criteria
+
+- **AC7 — Ordering, batching and replacement.** Plan a ready compatible batch before heavy
+  migration or replacement, show the evidence for splitting it, and give each residual a named
+  decision or next step. The installer must ship the replacement playbook and link its design,
+  behavior proof and refactor through the Lead, spec and reviewer stages. Verify asset structure
+  and references with `go test ./agent/...`. Check the ordering and residual disposition against
+  the fresh NodeGoat plan when C1 and C2 are reached.
 
 - **AC6 — Division of work.** `guides/guardrails.md` has the section on using the audit's facts,
   and the baseline playbook has the stricter-host rule. `TestGuardrails`.
@@ -156,3 +179,8 @@ correctly stopped to ask.
 ### 2026-12-05 — Started
 
 Opened with D-1. Round 1 discrepancies are batched after its first plan is saved.
+
+### 2026-12-05 — Fresh pilot scope
+
+Added D-10 and AC7 for the owner's compatible-first order, batch criteria and reusable no-upgrade
+workflow. The pilot will capture an evidence-based plan before changing dependencies.

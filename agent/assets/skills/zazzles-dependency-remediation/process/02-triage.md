@@ -83,10 +83,14 @@ their order.
    a version outside a declared range, or a higher version of a declared package on the
    committer's behalf. Cite the registry and advisory evidence. If the evidence cannot settle the
    target, offer a recommended next step at C1. Distinguish unresolved evidence from evidence that
-   no maintained clearing release exists.
-4. Propose replacement when no fixed version exists, when an abandoned or deprecated package has
-   no maintained clearing line, or when the committer rejects the available upgrade. Keep the
-   members, paths and usage evidence with the replacement.
+   no maintained clearing release exists. Exclude prereleases and publisher-deprecated releases
+   from the default target set and record why. The lowest-version rule applies to declared upgrade
+   targets. List collateral transitive changes in the preview with their ranges and advisory impact.
+4. Route a package with no suitable maintained clearing release, or a committer-rejected upgrade,
+   to `playbooks/no-upgrade-replacement.md`. A blank audit target or partial candidate coverage
+   keeps the search open. Preserve the members, installed copies, controlling package and usage
+   evidence. When a clearing release needs a compatible runtime, peer or service migration, carry
+   it as a migration option with named prerequisites.
 
 ## Review changelogs and assign provisional tiers
 

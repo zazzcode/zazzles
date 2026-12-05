@@ -140,7 +140,7 @@ and each raise is a contract change (§7, C4).
 | --- | --- |
 | Entry | No fixed version exists after target resolution (§5.3); or the package is abandoned or deprecated with no maintained line that clears the advisory; or the committer rejects the available upgrade |
 | Output | A **replacement specification**: a proposal to refactor the application so it no longer needs the library, by using a platform or framework built-in, a small piece of application code, or a maintained alternative. It names every call site, the behavior to preserve, the safety tests, and the options compared |
-| Work items | Three, planned at C2 in this order: a **replacement** item (kind `replacement`) that writes and reviews the replacement specification and ends at C3 with no PR of its own; a **test** item for the behavior to preserve, written against the current library; and a **refactor** item (kind `refactor`) that carries out the chosen option through the Tier 3 path, with its own remediation specification that cites the greenlit replacement specification. In the MVP the skill must produce the replacement specification; the test and refactor items are optional per trial |
+| Work items | Planned at C2 in this order: a **replacement** item (kind `replacement`) that writes and reviews the replacement specification and ends at C3 with no PR of its own; a **test** item for behavior the frozen baseline does not already prove, written against the current library; and a **refactor** item (kind `refactor`) that carries out the chosen option through the Tier 3 path, with its own remediation specification that cites the greenlit replacement specification. The run objective can hold test or refactor execution with a named next decision |
 | Interim | An override or pin, if one clears the advisory, may be offered for the meantime, recorded as debt with an expiry |
 
 Juice Shop's `marsdb`, `hbs` and `notevil` have `fix.available: false` and no target in the published
@@ -148,22 +148,23 @@ sample. They are the series' replacement examples.
 
 ### 3.5 Default order and PR grouping
 
-At C2, recommend addressing critical, high, moderate and low findings in that order. Rank an
-upgrade or replacement by the highest effective severity among the audit records it clears, including
-transitive members. Use the lowest Audit `rank` to break ties within a severity. Preserve
-informational and unknown-severity items after the ranked severities. A test or design prerequisite
-inherits the priority of the highest-priority item it unblocks. Keep prerequisites ahead of
-dependents. Continue with
-independent ready work when an urgent item is blocked, and show what blocks it.
+At C2, recommend ready compatible upgrades first, then major upgrades and migrations, then
+substantial replacements and refactors. Within each wave, rank work by the highest effective
+severity it clears, including transitive members, using the lowest Audit `rank` to break ties.
+Preserve informational and unknown-severity items after the ranked severities in each wave. A
+test or design prerequisite inherits the priority of the highest-priority item it unblocks.
+Keep prerequisites ahead of dependents. Show urgent blocked items, the evidence they need and
+independent ready work.
 
 Show the planned PR boundary and priority for each work item. Recommend Tier 1 batches of up to ten
-eligible units within each project and ecosystem. Split a batch when waiting for it would delay a
-higher-severity fix. Recommend standalone Tier 2 upgrades and keep Tier 3 upgrades and replacement
+eligible units within each project and ecosystem when the baseline, combined resolution diff
+and rollback support review as one change. Split work with incompatible checks, unresolved
+cross-unit resolution changes or a delay to a ready urgent fix. Recommend standalone Tier 2 upgrades and keep Tier 3 upgrades and replacement
 refactors standalone. Offer `per-library` or `per-severity` grouping where it fits those tier limits.
 Do not mix tiers in one upgrade PR. Any prerequisite test work has its own planned PR.
 
-The committer can choose another order, such as ready Tier 1 upgrades first for quick wins, then the
-remaining items by severity and rank. Every order respects the selected scope and dependencies.
+The committer can choose another order, such as advancing an urgent fix. Every order respects
+the selected scope and dependencies.
 
 ## 4. Usage inventory
 
@@ -379,7 +380,7 @@ scripts, and the committer at C2.
 | # | When | The skill shows | The committer decides |
 | --- | --- | --- | --- |
 | C1 | After intake and triage | Counts by severity, scope and tier; coverage gaps; unresolved targets; replacement candidates; test readiness | What to address now (all, production only, a severity floor); deferrals with reasons |
-| C2 | Plan review | Units, tiers, merges; work items with kind (`test`, `upgrade`, `replacement`, `refactor`), dependencies, severity-first order and planned PR boundaries (§3.5); build and test commands | Grouping (`batch`, `per-library`, `per-severity`); recommended order or an alternative such as Tier 1 first; moving units; tests on a Tier 1 batch; manual check list or minimal test setup for `no test setup` units; separate spec review for Tier 1; reviewing all Tier 1 batch specifications together at one C3; stacking on or waiting for test PRs; approving the plan |
+| C2 | Plan review | Units, tiers, merges; work items with kind (`test`, `upgrade`, `replacement`, `refactor`), dependencies, execution waves and planned PR boundaries (§3.5); build and test commands | Grouping (`batch`, `per-library`, `per-severity`); recommended order or an evidenced urgent exception; moving units; tests on a Tier 1 batch; manual check list or minimal test setup for `no test setup` units; separate spec review for Tier 1; reviewing all Tier 1 batch specifications together at one C3; stacking on or waiting for test PRs; approving the plan |
 | C3 | Per work item, after spec review | The specification, the spec review report and the Lead's answers; for a test item the tests planned and the bound; for Tier 3 the approach options; for replacement the design options | Greenlight, ask for changes (the Lead revises and asks again), or defer the item |
 | C4 | A contract change during implementation or review rework | What happened (a failure, an escalation, a larger refactor, a test that cannot be written, a failing baseline, a contract-changing review finding) and the options | Split, escalate, change approach, accept a baseline, or stop |
 | C5 | Before the first push | Branch, PR title and body, files changed, evidence | Push and open a draft PR, or keep it local |

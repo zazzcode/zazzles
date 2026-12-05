@@ -19,8 +19,8 @@ sequence for each batch:
 Use for a patch or minor bump, excluding a `0.x` minor, when release evidence shows no breaking
 change in an API the application uses, no peer needs a major bump and changes fit the lockfile and
 at most the manifest. Resolve the lowest published stable version clearing all of the unit's
-advisories. At most ten eligible units from one project and ecosystem share a batch. Respect
-workspace paths, scope, prerequisites and C2 grouping. Put any requested test work in its own item
+advisories. Apply the batching rules in `process/03-plan.md` and keep the assembled preview with
+the batch. Put any requested test work in its own item
 before the batch. Carry untested call sites into the specification and PR body.
 
 A unit belongs here only when every installed path of its package can be cleared by the batch's

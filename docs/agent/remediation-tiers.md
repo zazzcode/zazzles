@@ -11,10 +11,12 @@ published release evidence. Each affected library and workspace member remains v
 | Tier 1 | Patch or minor with compatible application APIs and peers | Up to ten eligible units from one project and ecosystem in a PR |
 | Tier 2 | Major, `0.x` minor, or breaking upgrade compatible with the current application code | Usually one upgrade PR per unit, with a test PR first when coverage is inadequate |
 | Tier 3 | Upgrade requiring application changes | One upgrade PR per unit, with safety tests first |
-| Replacement | No suitable upgrade | Design specification, then separate test and refactor work items |
+| Replacement | No suitable maintained upgrade | Design specification, behavior proof, then standalone refactor |
 
 After approving the plan, you can run Tier 1 batches and parent-led upgrades for npm and pnpm.
-Majors and replacements are planned as standalone migration items with their prerequisites named.
+Plan major upgrades as standalone migrations and name their prerequisites. Follow the
+[replacement strategy](dependency-replacement.md) for dependencies without a suitable upgrade.
+Start with compatible work and schedule substantial migrations and refactors behind it.
 
 ## Parent-led upgrades
 
@@ -42,8 +44,10 @@ from audit and plan review through verification. The installed copy is under the
 
 At C2, choose the grouping and whether any unit needs tests first. A low-risk unit has a patch or
 minor release that clears the advisories, no incompatible change in an API the application uses,
-and no peer major change. Its change fits the lockfile and at most the package manifest. The
-specification records each expected resolution, workspace, advisory, and untested call site. Review
+and no peer major change. Its change fits the lockfile and at most the package manifest. Batch
+units that can use the same baseline and verification, have a reviewable combined lockfile diff
+and can be isolated if a check fails. The specification records each expected resolution,
+workspace, advisory and untested call site. Review
 and explicitly greenlight the batch at C3.
 
 A separate implementer records build and test results on the clean starting branch. It applies

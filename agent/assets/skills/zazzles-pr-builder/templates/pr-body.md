@@ -23,7 +23,9 @@ limits next to any advisory whose clearance could not be established.
 
 ## Usage and test coverage
 
-Summarize relevant call sites and behavior. List untested call sites as known gaps.
+Summarize relevant call sites and behavior. List untested call sites as known gaps. For a
+replacement refactor, link the approved design, name the selected option, and summarize the
+observed before-and-after behavior, graph changes and rollback.
 
 ## Lockfile changes
 

@@ -33,6 +33,7 @@ func TestSkillStructure(t *testing.T) {
 			"process/04-specify.md", "process/05-implement.md", "process/06-verify.md",
 			"process/07-pull-request.md", "process/08-review.md", "process/09-closeout.md",
 			"playbooks/regression-baseline.md", "playbooks/tier-1-minor-bump.md", "playbooks/parent-upgrade.md",
+			"playbooks/no-upgrade-replacement.md",
 			"guides/usage-inventory.md", "guides/checkpoints.md", "guides/untrusted-input.md", "guides/roles.md", "guides/pr-topology.md",
 			"guides/guardrails.md",
 			"ecosystems/npm.md", "ecosystems/pnpm.md", "templates/plan.md", "templates/run-log.md", "templates/handoff-prompt.md",

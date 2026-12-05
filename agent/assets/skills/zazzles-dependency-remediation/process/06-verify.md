@@ -21,9 +21,9 @@ unchanged assertions, and record the test process and wrapper exit results separ
 When the specification requires a fresh audit, rerun the starting audit's recorded command from
 the plan's **Run** section, changing only `--out` to
 `.zazzles/runs/<run-id>/items/<item-id>/audit-after`. That keeps the ecosystem, project selection,
-workspace, dependency scope and advisory sources the same. Before a repeat run, preserve earlier audit bundles as archives
-in the run directory or keep the expanded bundles outside the audited target. Copied manifests and
-lockfiles in expanded bundles can be discovered as additional projects. Confirm the resulting
+workspace, dependency scope and advisory sources the same. Keep expanded audit bundles and all
+disposable previews outside the audited target. Store reports, diffs or archives in the run
+directory. Copied manifests and lockfiles can be discovered as additional projects. Confirm the resulting
 project list matches the intended selection. Use the ecosystem's native audit when Dependency Audit
 is absent and save the raw evidence in the item directory. Inspect structured status and coverage
 and the package manager's exit convention. Distinguish a report containing advisories from a failed

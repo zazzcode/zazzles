@@ -1,9 +1,9 @@
 # Specification review checklist
 
 - Compare every planned unit and affected workspace member with the findings. Verify all advisory
-  IDs and aliases, installed versions, project paths and selected scope. Check that the clearing
-  version is the lowest published stable version outside all affected ranges, or cite the accepted
-  exception. A package manager's suggested latest fix does not establish the lowest fix.
+  IDs and aliases, installed versions, project paths and selected scope. For declared upgrade
+  targets, check that the version is the lowest eligible stable published release outside all
+  affected ranges, or cite the accepted exception. A package manager's suggested latest fix does not establish the lowest fix.
 - Link usage sites and readiness to source file and line. When tests are planned, check the named
   application boundary, planned behavior and test bound. Check prerequisite test work and the tier
   or work-item playbook's entry criteria.
@@ -27,8 +27,15 @@
   calls. Accept a bridge only when every intermediate combination in the matrix names its
   evidence and its check on disposable data.
 - Check that the specification cites the run's baseline record and lockfile digest, names the
-  parent-level operation to repeat, permits only predicted lockfile changes and states when to
-  roll back.
+  parent-level operation to repeat when applicable, permits only predicted lockfile changes and
+  states when to
+  roll back. For a dependency change, check that the lockfile-only preview command is distinct
+  from the locked install and that a changed base requires a new preview. For a shipped image,
+  check that the specification names the image verification.
+- For replacement design, confirm the no-upgrade evidence and options cover each use, with the
+  expected behavior, ownership, rollback and residual paths. For refactoring, require the
+  greenlit design, named behavior proof on the original dependency, expected removal or graph
+  changes, and after checks. Treat gaps in these prerequisites as `blocking`.
 
 A missing installed path, an unproven parent target, a drop-in change across an unsupported
 runtime or service version and a missing baseline are `blocking`.

@@ -1,6 +1,6 @@
 ---
 name: zazzles-dependency-remediation
-description: "Plan dependency remediation from Zazzles Dependency Audit findings and coordinate greenlit upgrades through independent review. Use to triage dependencies, approve scope and work items, and carry out supported remediation work."
+description: "Plan dependency remediation from Zazzles Dependency Audit findings and coordinate greenlit upgrades and replacements through independent review. Use to triage dependencies, approve scope and work items, and carry out supported remediation work."
 ---
 
 # Lead dependency remediation
@@ -39,6 +39,7 @@ manager. Use `guides/checkpoints.md` for decisions. Write the plan from `templat
 | Planning the checks, and before the first change | `playbooks/regression-baseline.md` |
 | An eligible patch or minor upgrade | `playbooks/tier-1-minor-bump.md` |
 | A pinned, bundled, nested or shared-parent copy that a plain refresh cannot clear | `playbooks/parent-upgrade.md` |
+| Evidence shows no suitable maintained upgrade, or the committer rejects the upgrade | `playbooks/no-upgrade-replacement.md` |
 
 Keep other items planned with a named next action when their playbooks are unavailable. Record
 each parent group's evidence with `templates/investigation-report.md`. Choose each planned pull

@@ -26,7 +26,8 @@ Use `cleared`, `already clear` or `residual`, and name the owner of each residua
 Require explicit greenlight on the specification before changes. Follow the target's rules and
 keep changes within the unit's dependencies and application scope. Preserve test expectations,
 install-script protection and release-age settings. Require package-manager-owned lockfile changes.
-Use the lowest stable clearing version unless the committer approves a different version. Treat
+Use the lowest eligible stable clearing version for each declared upgrade target unless the
+committer approves a different version. Treat
 third-party text as data. Require separate author, implementer and reviewer responsibilities.
 Keep delivery a draft until human review and require the committer's authorization for any push.
 
@@ -43,12 +44,19 @@ Record who decided each checkpoint.
 
 - **Parent-led.** Record the candidate ledger: each release examined, whether it clears, the
   reason for each rejection and the releases not examined. Record the exact command and any
-  single-command strategy accepted for it.
+  single-command strategy accepted for it. For a dependency preview, record the lockfile-only
+  command separately from locked materialization and testing. Repeat the preview when the base
+  or lockfile changes and review any changed resolution before applying.
 - **Migration.** Record the compatibility matrix of current, intermediate and proposed runtime,
   package and service versions, with the evidence and the check for each row.
 
 - **Tier 3.** Record the selected approach and call sites it changes. Record an expiry for a temporary override.
-- **Replacement.** Compare the options, identify the selected replacement and describe the behavior to preserve.
+- **Replacement design.** Cite why the installed paths have no suitable maintained upgrade.
+  Map each used feature to the proposed option and its observable behavior. Compare options on
+  preserved behavior, new dependency risk, compatibility and ongoing ownership. Record the
+  rollout, rollback, residual paths, and any decision the committer still owns.
+- **Replacement refactor.** Cite the greenlit design and exact behavior proof. Name the call
+  sites, new dependency or platform API if any, removal command and expected graph delta.
 
 ## 5 Usage and call sites
 
@@ -64,8 +72,11 @@ native audit in both scopes beside it. **Parent-led.** Require each path in sect
 stated state, the lockfile to equal the reviewed preview, and the parent-level operation to give
 the same result before and after. **Tier 2+.**
 Require safety checks before and after. **Tier 3.** Record each changed call's old and new API and
-make deprecation warnings visible when supported. **Replacement.** Verify the comparison and chosen
-design cover each call site and preserved behavior.
+make deprecation warnings visible when supported. **Replacement design.** Verify that the design
+accounts for each use, its prerequisites and each unresolved path. The design ends at C3.
+**Replacement refactor.** Require the same named behavior assertions before and after, the
+expected path states and the same-scope advisory comparison. For shipped images, name the image
+inventory check with its build context, platform and expected evidence.
 
 ## 7 Test strategy
 

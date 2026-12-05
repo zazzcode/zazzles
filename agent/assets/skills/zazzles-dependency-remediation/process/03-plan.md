@@ -20,7 +20,7 @@ if intake repeats.
 ## Plan in two speeds
 
 Present the first plan as soon as the items that need no investigation are known, with the
-investigated groups listed as `open` and their investigators named. Save that version as the
+unfinished groups listed as `open` and their investigators named. Save that version as the
 first plan. Add each group to the plan as its report arrives, with a row in **Revisions**, and
 show the additions at the next checkpoint. Do not hold ready work for an unfinished investigation.
 
@@ -32,16 +32,20 @@ member and version, worst severity, scope, usage, readiness and work item IDs. K
 with each affected row. Include the one-line tier reason, fix mechanism, release sources and the
 readiness rationale beside the units table. Record deferred members and the committer's reasons.
 
-- **Tier 1** defaults to batches of up to 10 eligible units from one project and ecosystem. Split
-  a batch when waiting for it would delay a higher-severity fix. `per-library` splits the units.
-  `per-severity` groups eligible units of the same severity within the batch limits. Keep uncovered
-  sites visible. Add a prerequisite `test` item if the committer asks for tests on the batch.
+- **Tier 1** defaults to a batch of up to 10 eligible units in one project and ecosystem when they
+  share a compatible baseline and verification path, the combined preview has reviewable lockfile
+  changes, and each unit can be isolated if it fails. Split off work with a distinct blocker or
+  verification scope, conflicting resolutions, or collateral that obscures which change cleared a
+  path. Split when waiting would delay a ready urgent fix. `per-library` splits the units.
+  `per-severity` groups compatible units of the same severity within the batch limits. Keep
+  uncovered sites visible. Add a prerequisite `test` item if the committer asks for tests.
 - **Baseline.** Plan `W00`, kind `baseline`, ahead of every other item, from
   `playbooks/regression-baseline.md`. Every other item depends on it.
 - **Parent groups.** Give each `candidate` group an `upgrade` item that follows
   `playbooks/parent-upgrade.md`. It stands alone unless its preview shows no lockfile change
-  beyond its own paths. Give each `needs-migration` group a standalone migration item, `blocked`
-  on its named prerequisites, and each `none-available` group a replacement or removal item.
+  beyond its own paths and the combined batch meets the Tier 1 rules. Give each
+  `needs-migration` group a standalone `upgrade` item marked as a migration, `blocked` on
+  its named prerequisites. Give each `none-available` group a replacement or removal item.
   Every group has an accountable item or a named next action. None is left as a note.
 - **Tier 2** defaults to a standalone `upgrade` item per unit. If the committer chooses
   `per-severity`, compatible Tier 2 units of the same severity, project and ecosystem may share an
@@ -59,15 +63,18 @@ readiness rationale beside the units table. Record deferred members and the comm
   and audit, or a prerequisite test item for a minimal setup using the ecosystem's standard
   runner. Record the chosen option and build/test boundaries. Include the configured test bound
   in test item notes.
-- For each replacement, plan a `replacement` item for the design specification, then a `test`
-  item for existing behavior, then a `refactor` item depending on both. Record that the replacement
-  item has no PR of its own. Record the behavior each item is meant to preserve.
+- For each dependency with no suitable upgrade, follow `playbooks/no-upgrade-replacement.md`.
+  Plan a `replacement` design item with no PR, a `test` item for behavior that needs coverage,
+  and a standalone `refactor` item depending on the design and its behavior proof. If the frozen
+  baseline already proves all required behavior, cite those checks and omit the redundant test item.
+  Record an accountable next decision even when the run holds the refactor.
 
 Use the work item kinds `baseline`, `test`, `upgrade`, `replacement` or `refactor` and record
 dependencies by item ID. For each planned pull request choose an independent or stacked base with
-`guides/pr-topology.md` and record the reason. Record the tentative spec, branch and PR as unset unless the committer or target
-rules supply them. Use `planned` for work ready to schedule, `deferred` for authorized deferrals
-and `blocked` for unsettled prerequisites.
+`guides/pr-topology.md` and record the reason. Record the tentative spec, branch and PR as unset
+unless the committer or target rules supply them. Use `planned` for work ready to schedule,
+`blocked` for unsettled prerequisites, and `deferred` when the committer holds the work at C1,
+C2 or C4. Record the reason, the evidence and the condition for picking it back up.
 The plan's lifecycle states also include `specifying`, `spec-review`, `greenlit`, `implementing`,
 `verified`, `pr-open`, `in-review` and `review-closed`.
 
@@ -78,10 +85,14 @@ including transitive members. Prefer the advisory ordering band and fall back to
 An item that groups several units takes their highest severity. A test or design prerequisite inherits
 priority from the highest-priority item it unblocks. Record that link beside the work item.
 
-Choose among ready items in order of critical, high, moderate, then low. Use the lowest Audit `rank`
-for records at the item's highest severity to break ties. Keep informational and unknown-severity
-items after those four bands. Put prerequisites before dependent items. Show blocked urgent work,
-what would unblock it, and which independent items can proceed in the meantime.
+Schedule `W00` first. Recommend ready compatible refreshes and patch or minor upgrades, including
+eligible parent-led changes, before major upgrades and migrations. Schedule substantial
+replacements and refactors last. Size removal from observed usage and required file changes.
+Within each wave, order ready items by critical, high, moderate, then low, using the lowest
+Audit `rank` at that severity to break ties. Keep informational and unknown-severity items after
+those four bands within their wave. Put prerequisites before their dependents. Show urgent work
+whose severity warrants a different order, what blocks it, and which independent items can proceed.
+Investigate urgent paths early even when their implementation belongs in a later wave.
 
 ## C2 review
 
@@ -96,10 +107,10 @@ leave unresolved against the objective. For each planned PR show the units it
 would carry, the highest severity it would clear, and why it would be a batch or standalone. Show
 prerequisites and blockers alongside the affected items.
 
-Group only decisions left by the repository and presets. Recommend severity-first sequencing and
-the tier-based grouping above. Offer ready Tier 1 upgrades first as a quick-wins option and
-explain when it would push a higher-severity change later. Offer eligible changes of grouping and
-order while respecting prerequisites. Preserve relevant choices about Tier 1 tests and review,
+Group only decisions left by the repository and presets. Show the recommended waves and batch
+boundaries, with the reason for every split or standalone PR. Explain the effect on higher-severity
+work and offer a different order when the evidence warrants it. Respect prerequisites and the
+approved objective. Preserve relevant choices about Tier 1 tests and review,
 presenting Tier 1 specifications together, minimal test setup or manual checks, and stacking on or
 waiting for test PRs. Apply the choices, reconcile the record/member count and ask for explicit approval of the resulting
 plan. Record the reply or open question. A planning-only request stops after C2 and returns the

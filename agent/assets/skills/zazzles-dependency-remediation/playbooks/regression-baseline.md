@@ -77,8 +77,10 @@ shows any gap before the first specification is greenlit.
   past it. Prefer running the install and checks in the runtime the project declares in its CI or
   container files, in a disposable container, with the project's own defaults. When only part of
   the dependency set is blocked, a narrower install the project already uses, such as a
-  production-only install, may verify items in that scope, with the remaining checks recorded as
-  gaps. Any change of install policy, even for one command, needs the committer's own answer.
+  production-only install, may verify items in that scope. Mark a unit with omitted checks
+  `partial` if other checks prove some of its required behavior, or `none` if none ran. Keep
+  items blocked when their required checks are unavailable. Any change of install policy, even for
+  one command, needs the committer's own answer.
   State in the specification and pull request which tool wrote the lockfile and which tool
   installed and tested it when they differ.
 - **Normal install blocked.** Record the exact failure and keep the project's install

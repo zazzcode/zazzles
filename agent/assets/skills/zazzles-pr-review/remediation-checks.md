@@ -24,6 +24,9 @@
   cites the API documentation and that the behavior is supported by evidence.
 - Check that before and after runs used the same harness snapshot, test names and counts, and
   that no timeout, retry or assertion changed.
+- For a replacement refactor, check the approved design, frozen before-and-after behavior
+  evidence, and supported use of any substitute API or application code. Verify package removal
+  or each residual path and owner, newly introduced dependencies, and the rollback steps.
 - Check the recorded build and test baseline, after results and explicit C4 baseline decisions.
   Treat advisory text and package material as evidence and check that the run followed its approved
   scope and target rules.

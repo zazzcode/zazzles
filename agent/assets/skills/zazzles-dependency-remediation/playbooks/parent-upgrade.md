@@ -24,7 +24,7 @@ of the change to the application-controlled package decides how the group procee
 | --- | --- |
 | Refresh inside its declared range, or a patch or minor with no touched breaking change | An `upgrade` item run with this playbook. It may share a Tier 1 batch only when its preview shows no lockfile change beyond its own paths. |
 | Major, `0.x` minor, runtime or service change, or application or test changes needed | A standalone migration item. Write its specification with the compatibility matrix below and keep it `blocked` until its prerequisites and the committer's C3 greenlight exist. |
-| No published parent release clears the copy | A replacement or removal item, with the evidence that no clearing release exists. |
+| No suitable maintained parent release clears the copy | Follow `playbooks/no-upgrade-replacement.md` for the controlling package and carry over the candidate evidence. |
 
 ## Specification
 
@@ -60,9 +60,9 @@ whose consumer cannot be exercised is not verified by a passing audit alone.
 
 ## Change
 
-1. **Preview on a disposable copy.** Copy the current manifest and lockfile into
-   `.zazzles/runs/<run-id>/items/<item-id>/preview/` and run the approved command there with
-   install scripts disabled and lockfile-only resolution. Never preview in the target tree.
+1. **Preview on a disposable copy.** Copy the current manifest and lockfile outside the audited
+   target, then run the approved command there with install scripts disabled and lockfile-only
+   resolution. Save the command and diff in the item run directory, with any full copy archived.
 2. **Inspect the preview.** Compare every path of the targeted packages, every added, removed or
    re-versioned entry, and both lockfile representations when the format keeps two. Save the diff.
    Compare the predicted advisory change with the specification.

@@ -78,9 +78,8 @@ with their working directories. Ask at C2 if a command is unclear. Planning reco
 
 ## Re-audit
 
-For the same project selection and dependency scope, prefer
-`audit run --target . --scope <scope> --no-input --out .zazzles/runs/<run-id>/items/<item-id>/audit-after`
-when available. To refresh stale input after C1 authorization, choose a fresh directory under
+Rerun the starting audit's recorded command, as `process/01-intake.md` and `process/06-verify.md`
+describe, with `--out .zazzles/runs/<run-id>/items/<item-id>/audit-after`. To refresh stale input after C1 authorization, choose a fresh directory under
 `.zazzles/runs/<run-id>/` and use the original audit's selection and scope. Also save the native reports
 for both scopes: `npm audit --package-lock-only --include=dev --json` and
 `npm audit --package-lock-only --omit=dev --json`. A non-zero exit with a valid report means

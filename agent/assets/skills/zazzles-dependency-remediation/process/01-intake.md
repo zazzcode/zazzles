@@ -18,13 +18,38 @@ delegation grant, as `guides/checkpoints.md` defines them. Quote them in the pla
 section. Without a stated objective, recommend clearing every reported finding in production and
 development scope with a draft pull request per fix, and confirm it at C1.
 
+## Run or locate the starting audit
+
+A run starts from a Dependency Audit of the current checkout. When the committer supplied no
+findings, or asks for a fresh audit, make one before anything else:
+
+1. Find the Zazzles `audit` command: the path the committer or target rules give, then
+   `.zazzles/ephemeral/bin/audit`, then `audit` on the search path. Confirm it is Dependency Audit
+   by checking that `audit run -h` lists `-target` and `-scope`. Another program can share the
+   name. When none is found, ask the committer for a findings file or the command's location.
+2. Confirm `.zazzles/ephemeral/` exists with its ignore file, so audit output stays out of Git.
+3. Record the target revision, a clean `git status`, and the SHA-256 of each manifest and
+   lockfile. Then run, from the target root:
+
+   `audit run --target . --scope all --package-freshness --no-input --out .zazzles/ephemeral/dependency-audit-<YYYY-MM-DD>/baseline`
+
+   Use a new dated directory when one exists. Add `--ecosystems` or `--sources` only when the
+   committer or target rules say so.
+4. Save the exact command line, the tool's location and the exit result beside the output as
+   `.zazzles/ephemeral/dependency-audit-<YYYY-MM-DD>/command.txt`, and copy the command into the
+   plan's **Run** section. Every later audit of this run reuses these options and changes only
+   `--out`.
+5. Confirm the audit left the working tree unchanged, then use its findings file as the input.
+
+When the committer supplied findings, look beside them for the recorded command. When there is
+none, infer the scope and options from the report, record them in the plan as inferred, and tell
+the committer at C1 that comparisons depend on that inference.
+
 ## Find the inputs
 
-1. Use the findings path in the committer's prompt. If no path was supplied, look for
-   `.zazzles/runs/findings.json`. If the selected file is missing, ask for a corrected path. If
-   there is no default file, ask for a Dependency Audit findings file. To make one from the target
-   root, run `audit run --target . --out .zazzles/runs/intake-audit --no-input` when the `audit`
-   command is installed. Choose a fresh output directory if that one already exists.
+1. Use the findings path in the committer's prompt, or the starting audit made above. If neither
+   exists, look for `.zazzles/runs/findings.json`. If the selected file is missing, ask for a
+   corrected path.
 2. Parse the document as JSON and require `schema` to be `zazzles.audit/v1`. Stop intake on an
    unreadable file, invalid JSON or an unknown schema. Report the reason and the expected format.
 3. Read `.zazzles/config.json` as JSON if present. Use `guides/checkpoints.md` for known settings,

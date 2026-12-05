@@ -11,6 +11,7 @@
 | Generated at | `<findings timestamp>` |
 | Target revision | `<current revision and findings revision>` |
 | Audit scope | `<scope>` |
+| Audit command | `<exact command line, or inferred options marked as inferred>` |
 | First plan | `.zazzles/runs/<run-id>/plan-first.md`, SHA-256 `<digest>` |
 
 | Project | Lockfile | Input SHA-256 | Current SHA-256 | Freshness |

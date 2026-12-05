@@ -18,9 +18,10 @@ unchanged assertions, and record the test process and wrapper exit results separ
 
 ## Audit comparison for dependency changes
 
-When the specification requires a fresh audit, use `audit run --target <repo> --out
-.zazzles/runs/<run-id>/items/<item-id>/audit-after` with the initial ecosystem, project selection,
-workspace and dependency scope. Before a repeat run, preserve earlier audit bundles as archives
+When the specification requires a fresh audit, rerun the starting audit's recorded command from
+the plan's **Run** section, changing only `--out` to
+`.zazzles/runs/<run-id>/items/<item-id>/audit-after`. That keeps the ecosystem, project selection,
+workspace, dependency scope and advisory sources the same. Before a repeat run, preserve earlier audit bundles as archives
 in the run directory or keep the expanded bundles outside the audited target. Copied manifests and
 lockfiles in expanded bundles can be discovered as additional projects. Confirm the resulting
 project list matches the intended selection. Use the ecosystem's native audit when Dependency Audit

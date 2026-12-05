@@ -86,7 +86,7 @@ adds the other three companion skills.
 | `zazzles-spec-driven` | The implementer uses it in the execution increment to carry out approved work. |
 | `zazzles-pr-builder` | The implementer uses it in the execution increment to prepare a draft pull request. |
 | `zazzles-pr-review` | The independent reviewer uses it to review the draft, and the closeout reviewer to check the whole run. |
-| `zazzles-stacked-prs` | Optional. Used only when the plan stacks a pull request on an unmerged prerequisite. See [stacked pull requests](running-a-remediation.md#5-draft-pull-requests-and-stacks). |
+| `zazzles-stacked-prs` | Optional. Used only when the plan stacks a pull request on an unmerged prerequisite. See [stacked pull requests](running-a-remediation.md#6-draft-pull-requests-and-stacks). |
 
 ## Update
 

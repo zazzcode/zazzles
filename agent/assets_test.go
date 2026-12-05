@@ -300,6 +300,21 @@ func TestPlaybookSections(t *testing.T) {
 	}
 }
 
+func TestStartingAudit(t *testing.T) {
+	intake := readAsset(t, leadSkill, "process/01-intake.md")
+	for _, part := range []string{"## Run or locate the starting audit", "audit run -h", "--scope all", "command.txt", "changes only"} {
+		if !strings.Contains(intake, part) {
+			t.Errorf("intake is missing %q", part)
+		}
+	}
+	for _, file := range []string{"process/06-verify.md", "ecosystems/npm.md", "ecosystems/pnpm.md"} {
+		text := readAsset(t, leadSkill, file)
+		if !strings.Contains(text, "recorded command") || strings.Contains(text, "audit run --target") {
+			t.Errorf("%s must refer to the recorded audit command and give no second command shape", file)
+		}
+	}
+}
+
 func TestModelGuidance(t *testing.T) {
 	roles := readAsset(t, leadSkill, "guides/roles.md")
 	for _, part := range []string{"## Choosing a model for each role", "Most capable available", "Lower-cost", "does not improvise"} {

@@ -76,10 +76,16 @@ If a name is missing, see step 9.
 
 @RECOMMENDED_RULES@
 
-## 5. Your first run is a plan
+## 5. Your first run is an audit and a plan
 
-Copy your Dependency Audit findings file to `.zazzles/runs/findings.json`. In a terminal
-at the repository root, replace `path/to/findings.json` with the path to your report:
+Every remediation starts from a Dependency Audit of the current checkout. The agent runs it for
+you when the Zazzles `audit` command is available, saves the report under
+`.zazzles/ephemeral/dependency-audit-<date>/` and records the exact command so later audits of
+the same run are comparable. Put the `audit` program on your path or at
+`.zazzles/ephemeral/bin/audit`.
+
+If you already have a report for this exact lockfile, copy it in and the agent uses it. In a
+terminal at the repository root, replace `path/to/findings.json` with the path to your report:
 
 ```sh
 cp path/to/findings.json .zazzles/runs/findings.json
@@ -88,7 +94,7 @@ cp path/to/findings.json .zazzles/runs/findings.json
 Open a coding-agent session from the repository root and paste this:
 
 ```text
-Use zazzles-dependency-remediation to plan from .zazzles/runs/findings.json. Write the plan and stop at C2 before changing dependencies or application files.
+Use zazzles-dependency-remediation. Run a fresh Dependency Audit of this checkout, or use .zazzles/runs/findings.json if it is there, then plan from it. Write the plan and stop at C2 before changing dependencies or application files.
 ```
 
 The plan is saved as `.zazzles/runs/<run-id>/plan.md`. The agent tells you the run ID.

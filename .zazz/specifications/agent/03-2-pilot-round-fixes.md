@@ -41,7 +41,38 @@ Lead skill's `guides/roles.md` and names tiers, not vendors, so it stays portabl
 gives current examples. **Why:** errors in the plan and specification are carried into every
 later step, while a reviewed specification already bounds the implementer.
 
+### D-2 — The starting audit is the first step of a run
+
+Owner steer, 2026-12-05, and round 1 discrepancy D02. Intake runs Dependency Audit on the current
+checkout when no findings are supplied: it confirms the command is Zazzles Dependency Audit,
+writes the report under the ignored `.zazzles/ephemeral/dependency-audit-<date>/`, and saves the
+exact command line. Every later audit of the run reuses that command and changes only the output
+directory. Supplied findings without a recorded command have their options inferred and marked as
+inferred. **Why:** round 1 found four differing audit command shapes in the installed files and no
+record of the options behind the supplied report, so "same scope" comparisons could not be
+reproduced. A program of the same name on the search path was also not Dependency Audit.
+Recording the options inside `findings.json` is proposed for Dependency Audit separately.
+
+### D-3 — Majors are held until Dependency Audit surfaces what they depend on
+
+Owner decision, 2026-12-05. Major upgrades, runtime changes and service or driver migrations are
+not executed in these rounds. The framework keeps planning them as bounded migration items with
+their controlling package, compatibility questions and next step
+([03.1 D-3](03-1-parent-upgrades-and-closeout.md#d-3--the-parent-upgrade-playbook-and-the-migration-route)).
+They become executable after the Dependency Audit work on service, image and runtime lifecycle and
+upgrade recommendations ([audit specification](../audit/05-services-images-os.md)) ships, and the
+Tier 2 and Tier 3 playbooks ([04](04-tier-2-major-bumps.md), [05](05-tier-3-and-replacement.md))
+follow it. **Why:** a major's safety depends on facts the audit does not yet report, such as the
+database server and runtime versions each environment declares. **Effect on scoring a round:** a
+finding that only a major can clear counts as correctly handled when it is `blocked with evidence`
+in a migration item. A round is judged on everything a refresh, patch, minor or parent-led
+non-breaking change can clear.
+
 ## 6. Acceptance Criteria
+
+- **AC2 — One audit command.** `process/01-intake.md` has the starting-audit step with the
+  identity check and the recorded command; `process/06-verify.md` and both ecosystem files refer
+  to the recorded command and give no second command shape. `TestStartingAudit`.
 
 - **AC1 — Model guidance.** `guides/roles.md` has the tier table and the plan template's
   **Agents** table has a **Model** column. `TestModelGuidance`.

@@ -14,7 +14,17 @@ confirm this at C1. You can also say in advance whether drafts may be opened (C5
 review rework may be pushed (C6), and you can [delegate C1 through C4](checkpoints.md#letting-the-agent-decide-for-one-run)
 for the run.
 
-## 2. Review the plan
+## 2. Audit the checkout
+
+A run starts from a [Dependency Audit](../audit/README.md) of the code as it is now. The agent
+finds the `audit` command, checks that it really is Zazzles Dependency Audit, and runs it over
+production and development dependencies. The report goes to
+`.zazzles/ephemeral/dependency-audit-<date>/baseline/`, which Git ignores, with the exact command
+saved beside it. Every later audit in the run reuses that command, so before and after results
+are comparable. If you supply your own report, the agent checks it against the current lockfile
+first and tells you when it is stale.
+
+## 3. Review the plan
 
 The plan in `.zazzles/runs/<run-id>/plan.md` lists every vulnerable library. For each installed
 copy it shows the package you control that decides its version. It also shows:
@@ -32,7 +42,7 @@ copy it shows the package you control that decides its version. It also shows:
 The first plan shown to you is saved unchanged as `plan-first.md`, so you can later compare what
 was planned with what was done.
 
-## 3. Capture the regression baseline
+## 4. Capture the regression baseline
 
 Before any dependency changes, a separate agent installs from your unchanged lockfile, runs your
 build and tests, exercises the ordinary operations and saves the results under
@@ -43,14 +53,14 @@ as a pass. The helper scripts are frozen with checksums and reused unchanged aft
 If the install or a service cannot run, the agent records the exact failure and asks you at C4.
 When you fix the environment, ask it to recheck blocked work.
 
-## 4. Fix one item at a time
+## 5. Fix one item at a time
 
 For each item the Lead writes a specification, has it reviewed, and asks for your greenlight at
 C3. A separate implementer makes the change with the package manager, repeats the baseline checks
 and re-audits. A separate reviewer checks the result. See [tiers](remediation-tiers.md) for Tier 1
 batches and parent-led upgrades.
 
-## 5. Draft pull requests and stacks
+## 6. Draft pull requests and stacks
 
 Each fix becomes its own draft pull request against your integration branch whenever it builds
 and passes there on its own. Two fixes that touch the same lockfile can still be independent.
@@ -67,7 +77,7 @@ changes, the layers above are rebuilt and re-verified. Your C5 and C6 answers ap
 
 The agent opens drafts only. It never marks a pull request ready and never merges.
 
-## 6. Read the closeout
+## 7. Read the closeout
 
 Every run that changed something ends with `.zazzles/runs/<run-id>/closeout.md`. Its first page
 answers three separate questions:

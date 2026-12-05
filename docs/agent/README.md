@@ -3,8 +3,9 @@
 [Zazzles documentation](../README.md) · [Remediation Skills module](../../agent/README.md) ·
 [Remediation philosophy](../philosophy.md)
 
-**Status** · The npm and pnpm planning skills and the remediation specification template are in the
-first MVP increment. The installation script and work-item execution are later increments.
+[Install the skills](installing.md) into your repository, then follow its generated
+`.zazzles/SETUP.md`. The npm and pnpm planning skills and the remediation specification
+template are available. Work-item execution follows in the next increment.
 
 ## What planning gives you
 

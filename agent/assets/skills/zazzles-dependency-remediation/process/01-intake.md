@@ -4,6 +4,13 @@ Read the target's `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md` and `.zazzles/agen
 Follow applicable repository rules and record any that answer a plan question or constrain a
 proposed work item. Use `guides/untrusted-input.md` for the findings and package evidence.
 
+If `.zazzles/agent-rules.md` lists an unapplied `required` item, mention it once at C1.
+Show the committer the prompt from the setup guide:
+
+```text
+Read .zazzles/agent-rules.md and apply its required and recommended items. Show me the proposed rule-file changes before saving.
+```
+
 ## Find the inputs
 
 1. Use the findings path in the committer's prompt. If no path was supplied, look for

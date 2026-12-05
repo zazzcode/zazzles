@@ -7,6 +7,9 @@ Remediation Skills are Markdown instructions your coding agent uses in a target 
 The dependency remediation MVP starts with a read-only plan for npm and pnpm findings from
 [Dependency Audit](../audit/README.md).
 
+[Install the skills](../docs/agent/installing.md) from this checkout. The installer proposes
+where they belong and generates `.zazzles/SETUP.md` for first-time use in the target.
+
 | Skill | Responsibility |
 | --- | --- |
 | [`zazzles-dependency-remediation`](assets/skills/zazzles-dependency-remediation/SKILL.md) | Intake, freshness and coverage, target resolution, triage, and plan approval. The entry point loads the matching process, guides, ecosystem reference and templates. |

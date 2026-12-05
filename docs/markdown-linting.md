@@ -15,6 +15,16 @@ Use `origin/stage` if that is your integration ref. To compare two specific comm
 test merge commit. On pushes CI compares the previous tip with the pushed commit. Both
 commits must be available. Commit your changes before running the check locally.
 
+## Check a whole tree
+
+For assets shipped together, use whole-file mode to check every Markdown file in a
+directory with the same rules. This mode reads the working tree. CI uses it for the
+Remediation Skills assets.
+
+```sh
+go run ./tools/mdlint -all agent/assets
+```
+
 ## Checks
 
 - Case-insensitive `.md`, `.markdown`, `.mdx`, and `.mdc` files, plus `.cursorrules`, at any depth.

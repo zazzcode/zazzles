@@ -13,14 +13,14 @@ A preset is an answer only to its own question. An unrelated answer or silence i
 | --- | --- |
 | C1 · Scope | Reviewed coverage, freshness, unresolved targets, replacements and readiness. Choose scope, stale-input handling and any deferrals with reasons. |
 | C2 · Plan | Review the severity-first order, planned PR boundaries, grouping and order alternatives, prerequisites, verification commands, test choices and review preferences. Explicitly approve the resulting plan. |
-| C3 · Specification greenlight | A later per-item decision on the specification and its approach, test bound or replacement design. |
-| C4 · Contract change | A later decision on splitting, escalation, a revised approach, baseline evidence or stopping. |
-| C5 · First delivery | A later decision to authorize draft delivery or keep the work local. |
-| C6 · Review disposition | A later decision about publishing rework or its review report. |
+| C3 · Specification greenlight | Review the specification, the checklist report and answers. Explicitly greenlight it, request revisions or defer. |
+| C4 · Contract change | Review implementation or review evidence before choosing a split, escalation, revised approach, accepted baseline or stop. |
+| C5 · First delivery | Review the prepared branch, title, body, diff and evidence. Authorize draft delivery or keep the branch local. |
+| C6 · Review disposition | Review findings, dispositions and rerun evidence. Decide whether to publish rework and whether to post the report. |
 
-This version uses C1 and C2. C3 through C6 identify decision points for future work. An explicit
-approval applies only at the checkpoint that asked for it. For C3, C4 and C6, the future item
-specification also records the answer.
+Planning uses C1 and C2. For execution, follow the process files from `process/04-specify.md`
+through `process/08-review.md` and the item playbook. An explicit approval applies to the checkpoint
+that asked for it. Record C3, C4 and C6 answers in the item specification as well as the plan.
 
 ## Settings
 

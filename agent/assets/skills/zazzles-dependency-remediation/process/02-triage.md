@@ -33,9 +33,17 @@ nearest package a manifest in the audited project declares. Record for each path
 - The controlling package, the manifest and dependency class that declare it, its declared range
   and installed version.
 - Scope, and whether the copy ships inside a parent's bundle and which package owns the bundle.
-- The mechanism that could clear it: `range-refresh` when every range on the chain admits a
-  clearing version, `parent-bump` when a pin or range excludes it, `bundled-parent` when the copy
-  is bundled, `parent-major` when only a breaking parent release clears it, or `none-available`.
+- The mechanism that could clear it, judged at the nearest ancestor whose change clears the
+  copy: `range-refresh` when every range on the chain admits a clearing version,
+  `intermediate-refresh` when an ancestor above the immediate parent can itself be refreshed
+  inside its declared range to a release that admits a clearing version, `parent-bump` when a pin
+  or range must change, `bundled-parent` when the copy is bundled, `parent-major` when only a
+  breaking parent release clears it, or `none-available`.
+
+When the findings already carry these facts for every installed copy, verify a sample against the
+lockfile and use them. Otherwise compute them. The findings may list only some dependency chains.
+For a large lockfile write a small read-only helper in the run directory that walks the lockfile,
+and keep its output with the plan.
 
 A record can span paths with different mechanisms. Keep them as separate lines under the unit.
 Group the paths that one change to a controlling package would clear into a parent group with a
@@ -44,9 +52,12 @@ Group the paths that one change to a controlling package would clear into a pare
 
 ## Investigate parent groups
 
-Start one investigator per `open` group with `guides/roles.md` and the Investigator section of
-`templates/handoff-prompt.md`. Investigators are read-only and may run in parallel. Begin with
-groups carrying the highest severity in production scope. Each returns a report from
+Follow the pace rules in `guides/guardrails.md`: plan and start the items that need no
+investigation while investigators work. Start investigators with `guides/roles.md` and the
+Investigator section of `templates/handoff-prompt.md`. Give one investigator a cluster of groups
+when they share a dependency subtree or controlling package, and still require one report per
+group. Investigators are read-only and may run in parallel. Begin with groups carrying the
+highest severity in production scope. Each returns a report from
 `templates/investigation-report.md`. Read each report, check its cited evidence, and update the
 group to `candidate`, `needs-migration`, `none-available` or `rejected`. A group without a
 completed report stays `open` and is shown as uninvestigated at C2 and at closeout. When the
@@ -63,7 +74,13 @@ their order.
    package metadata. For a parent change, establish that its graph can select clearing child
    versions or drops the dependency. Check each affected path and record resolution conditions.
 3. Choose the lowest stable published version that clears every advisory assigned to the unit and
-   fits the change under consideration. Do not approve a higher version or a prerelease on the
+   fits the change under consideration. For a package the application declares, that exact
+   version is the target. For a transitive copy cleared by a refresh, the package manager chooses
+   inside the parents' declared ranges and may select a later patch or minor than the lowest
+   clearing one. That selection is an acceptable target when it stays inside every declared range
+   on the chain, crosses no major or `0.x` minor, is a stable release, and clears the advisories.
+   Record both the lowest clearing version and the version selected. Do not approve a prerelease,
+   a version outside a declared range, or a higher version of a declared package on the
    committer's behalf. Cite the registry and advisory evidence. If the evidence cannot settle the
    target, offer a recommended next step at C1. Distinguish unresolved evidence from evidence that
    no maintained clearing release exists.

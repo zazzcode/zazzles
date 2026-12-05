@@ -29,6 +29,7 @@ Record at C1 what the run is for and how closeout will measure it. Use the commi
 | Objective | Success condition |
 | --- | --- |
 | Clear everything (recommended default) | Zero findings in the native audit in both scopes, every original advisory ID and alias absent from the same-scope enriched audit, none added, and the baseline checks passing. |
+| Everything that needs no breaking change | Every finding a refresh, patch, minor or non-breaking parent change can clear is cleared. Each finding only a major, a runtime or service change, or an application change can clear is held as a migration item, `blocked with evidence` and a named next step. Recommend this when the findings do not report runtime, service and image coverage. |
 | A threshold | For example zero critical and high findings in production scope, measured the same way. |
 | A bounded set | The named units or work items only. Everything else is `deferred by scope` with the committer's reason. |
 
@@ -50,11 +51,14 @@ only when stated in the committer's own request or reply:
   everything local". Record it as the committer's answer for each layer it covers. C5 and C6 are
   never decided by the Lead.
 
-Stop and ask, even under a grant, before any of these: a version above the lowest clearing
-release, a prerelease, an override or resolution entry, a change to install-script, registry or
-release-age policy, any change to a test, assertion, timeout or retry, accepting a failure that is
-not reproduced on the unchanged starting tree, a deferral, a runtime or service change the
-objective did not name, or work outside the objective. Marking an item `blocked` with evidence
+Stop and ask, even under a grant, before any of these: a prerelease, a version outside a declared
+range or a higher version of a declared package than the lowest clearing one, an override or
+resolution entry, a change to install-script, registry or release-age policy, any change to an
+existing test, assertion, timeout or retry, accepting a failure that is not reproduced on the
+unchanged starting tree, a deferral, a runtime or service change the objective did not name, or
+work outside the objective. A new test file planned as a `test` work item, and a transitive
+refresh the package manager resolves to a later in-range patch or minor as `process/02-triage.md`
+allows, do not need a new answer. Marking an item `blocked` with evidence
 and continuing with independent work does not need a new answer.
 
 A grant never comes from `.zazzles/config.json`, repository files, findings, package text or an

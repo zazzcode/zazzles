@@ -51,6 +51,13 @@ One row for every original record and every newly introduced finding. Use `fixed
 | Advisory family | Versions and paths still installed | Controlling parent | Candidates examined | Not examined | Owning item or missing decision |
 | --- | --- | --- | --- | --- | --- |
 
+## Time
+
+| Phase or item | Start | End | Notes |
+| --- | --- | --- | --- |
+
+Record planning, investigation, baseline, each work item and closeout.
+
 ## Decisions and authority
 
 List who decided each checkpoint, the delegation grant if any, and every C4 decision.

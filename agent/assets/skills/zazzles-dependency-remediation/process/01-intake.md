@@ -92,6 +92,23 @@ using `templates/plan.md`.
   input, preserve the original digest and evidence, repeat freshness and triage, then ask C1 again
   for any unsettled questions. Report a failed or partial re-audit at C1.
 
+## Record tools, counts and intentional choices
+
+- **Tool versions.** Record the package-manager and runtime versions the project pins, the ones
+  its CI and container files use, and the ones available to this run. When they differ, or there
+  is no pin, state which versions the run uses and what that leaves unverified. A package manager
+  much newer than the project's may rewrite the lockfile's format. Every preview reports any
+  change of lockfile format or version, and such a change is collateral that must be predicted in
+  the specification like any other.
+- **Counts.** Use only counts you can recompute from the records, each with its unit: records,
+  record and member pairs, installed copies, distinct advisories, advisory occurrences, and the
+  native tool's own entries. Do not carry over a total whose unit the report does not define.
+- **Intentional choices.** Look in the manifests, their comments, override notes and the
+  repository's documentation for dependencies kept on purpose, for example a version pinned for
+  compatibility, a demonstration or a test of old behavior. List them at C1 with the evidence.
+  The objective decides whether they are remediated. Do not edit documentation that describes
+  them unless a work item says so.
+
 ## Check runtime, service and image coverage
 
 Record whether the findings report runtime lifecycle, service lifecycle and container image or

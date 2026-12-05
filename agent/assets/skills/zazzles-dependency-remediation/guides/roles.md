@@ -48,7 +48,15 @@ model each agent used in the plan's **Agents** table. The committer's own instru
 takes precedence.
 
 Render the role's section of `templates/handoff-prompt.md`. Save each numbered prompt in
-`.zazzles/runs/<run-id>/items/<item-id>/prompts/` with the role and round. Include the report or
+`.zazzles/runs/<run-id>/items/<item-id>/prompts/` with the role and round. Roles without an item
+keep their prompts beside their results: `.zazzles/runs/<run-id>/investigations/prompts/` for
+investigators and `.zazzles/runs/<run-id>/closeout-prompts/` for the closeout reviewer.
+
+Each agent keeps every helper script, copy and scratch file inside its own assigned directory.
+Agents running in parallel never share a scratch location. Some tools do not let a subagent write
+its result file. The agent then returns the full result as text, and the Lead saves it unchanged
+at the assigned path with a first line naming the agent, the time and that the Lead transcribed
+it. The Lead never edits a transcribed result. Include the report or
 run-log path, then read the result file into the Lead context. Record agent identity, pinned
 revision, evidence and the result path. Capture Git status and staged and unstaged diffs before and
 after each review to show the reviewed files stayed unchanged.

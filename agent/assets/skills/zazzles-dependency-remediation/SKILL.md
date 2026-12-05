@@ -26,7 +26,8 @@ reported finding in production and development scope and to prepare a draft pull
 | Review | `process/08-review.md` | Independent PR review, rework and C6 decision |
 | Closeout | `process/09-closeout.md` | Every original record reconciled, objective verdict, independent closeout review |
 
-Use `guides/untrusted-input.md` throughout the run. When collecting usage evidence read
+Read `guides/guardrails.md` first. It holds the limits and the pace every run follows. Use
+`guides/untrusted-input.md` throughout the run. When collecting usage evidence read
 `guides/usage-inventory.md`, and use `ecosystems/npm.md` or `ecosystems/pnpm.md` for the audited
 manager. Use `guides/checkpoints.md` for decisions. Write the plan from `templates/plan.md`.
 `templates/run-log.md` is the record format for an individual work item.

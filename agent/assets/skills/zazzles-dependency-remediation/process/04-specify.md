@@ -5,8 +5,17 @@ record before greenlighting any other item. Then select the next item with satis
 prerequisites. The Lead may write and review later specifications while an item is implemented. Read its playbook for entry criteria,
 specification sections and exit conditions. Use the `zazzles-spec-builder` skill's `SKILL.md` to
 write a specification per item from its plan row. Follow the target's declared location and
-template, or use `.zazzles/specs/<run-id>-<item-id>-<slug>.md`. Set the plan state to `specifying`
-and record the path. Name the exact playbook, ecosystem file, allowed changes, commands, evidence
+template, or use `.zazzles/specs/<run-id>-<item-id>-<slug>.md`. Keep the draft in
+`.zazzles/runs/<run-id>/specs-draft/` until it is greenlit, so the working tree stays clean for
+the baseline and for other items. The implementer copies the greenlit specification to its
+tracked path as the first commit on the item branch. Set the plan state to `specifying` and
+record both paths.
+
+When an item combines several commands, or commands taken from different investigations, the Lead
+runs the exact sequence once on a disposable copy in the item's run directory, with lockfile-only
+resolution and install scripts disabled, and writes the expected lockfile change into the
+specification from that preview. A spec reviewer may repeat the preview in its own directory.
+This is planning evidence. It never touches the working tree. Name the exact playbook, ecosystem file, allowed changes, commands, evidence
 and halt conditions. Keep deferred work and gaps visible.
 
 ## Review and greenlight

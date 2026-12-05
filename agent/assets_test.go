@@ -34,6 +34,7 @@ func TestSkillStructure(t *testing.T) {
 			"process/07-pull-request.md", "process/08-review.md", "process/09-closeout.md",
 			"playbooks/regression-baseline.md", "playbooks/tier-1-minor-bump.md", "playbooks/parent-upgrade.md",
 			"guides/usage-inventory.md", "guides/checkpoints.md", "guides/untrusted-input.md", "guides/roles.md", "guides/pr-topology.md",
+			"guides/guardrails.md",
 			"ecosystems/npm.md", "ecosystems/pnpm.md", "templates/plan.md", "templates/run-log.md", "templates/handoff-prompt.md",
 			"templates/investigation-report.md", "templates/closeout-report.md",
 		},
@@ -297,6 +298,18 @@ func TestPlaybookSections(t *testing.T) {
 				"Entry criteria", "Specification", "TDD entry point", "Change", "Verification", "Escalation", "PR",
 			})
 		})
+	}
+}
+
+func TestGuardrails(t *testing.T) {
+	checkHeadings(t, readAsset(t, leadSkill, "guides/guardrails.md"), []string{
+		"Always", "Never without the committer's own answer", "Where judgment is expected", "Pace",
+	})
+	triage := readAsset(t, leadSkill, "process/02-triage.md")
+	for _, mechanism := range []string{"`range-refresh`", "`intermediate-refresh`", "`parent-bump`", "`bundled-parent`", "`parent-major`", "`none-available`"} {
+		if !strings.Contains(triage, mechanism) {
+			t.Errorf("triage is missing mechanism %s", mechanism)
+		}
 	}
 }
 

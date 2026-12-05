@@ -3,7 +3,9 @@
 Replace each placeholder with the actual path, role, scope or commit. Choose the model for each
 agent from `guides/roles.md` and record it. Record the item and run IDs,
 working directory, base and applicable head. Put the exact skill file names and project commands
-in the rendered prompt. Give a fresh reviewer only the named inputs. Save each prompt and result
+in the rendered prompt. Give a fresh reviewer only the named inputs. Tell every
+agent to keep its helper files in its own directory, and to return its full result as text if it
+cannot write the result file. Save each prompt and result
 for the item at `.zazzles/runs/<run-id>/items/<item-id>/`.
 
 ## Investigator

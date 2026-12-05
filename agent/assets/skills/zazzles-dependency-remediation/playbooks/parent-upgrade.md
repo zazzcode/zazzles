@@ -66,6 +66,10 @@ whose consumer cannot be exercised is not verified by a passing audit alone.
 2. **Inspect the preview.** Compare every path of the targeted packages, every added, removed or
    re-versioned entry, and both lockfile representations when the format keeps two. Save the diff.
    Compare the predicted advisory change with the specification.
+   Entries removed because the package manager merged duplicates are acceptable collateral only
+   when a consumer check shows that every package that used a removed copy now resolves to the
+   same version as before, or to one that satisfies its declared range and is not affected.
+   Save that check with the preview and list the removals in the specification.
 3. **Stop on a mismatch.** A vulnerable copy that stays, a version above the approved target,
    removed or moved packages the specification did not predict, or a changed integrity value on
    an untouched version returns a C4 question with the saved diff. For a metadata-only change on

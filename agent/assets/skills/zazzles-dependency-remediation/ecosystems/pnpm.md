@@ -66,7 +66,8 @@ run. Compare IDs and aliases on the same scope and report any missing coverage o
 Check all workspace and nested paths for the exact resolution. A successful package-manager exit
 is insufficient when a vulnerable duplicate remains or advisory coverage is incomplete.
 
-List every resolved version of a package in the lockfile and the importer or parent that selects
+With no `packageManager` pin, a newer pnpm than the project's CI uses may change the lockfile
+format. Report it in every preview. List every resolved version of a package in the lockfile and the importer or parent that selects
 each. Preview a parent-led change on a copy of the manifests and lockfile in the run directory
 with `--lockfile-only --ignore-scripts`, and diff the whole lockfile before running it in the
 target. Save the native audit for both scopes at baseline and after each item. Follow

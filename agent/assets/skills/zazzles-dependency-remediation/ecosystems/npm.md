@@ -95,8 +95,13 @@ Check all workspace and nested paths for the exact resolution. A successful pack
 is insufficient when a vulnerable duplicate remains or advisory coverage is incomplete.
 
 - A refresh can report success while a nested or bundled copy keeps the old version.
-- An update of one package can remove or re-nest dozens of unrelated entries. Compare the entry
-  count and the list of changed keys, not only the target.
+- An update of one package can remove or re-nest dozens of unrelated entries, often by merging
+  duplicate copies. Compare the entry count and the list of changed keys, not only the target.
+  For each removed key, list the packages that depended on it and the version each resolves to
+  before and after. Removals that leave every consumer on the same version are a pure merge and
+  can be predicted in the specification. Anything else is a halt.
+- With no package-manager pin, a newer npm than the project's CI uses may change
+  `lockfileVersion` or drop the older nested tree. Report it in every preview.
 - A refresh can rewrite integrity or license fields on an untouched version. Verify the same
   artifact against both digests before accepting a metadata-only change.
 - The package manager's suggested fix is a time-stamped recommendation. Record it with its date

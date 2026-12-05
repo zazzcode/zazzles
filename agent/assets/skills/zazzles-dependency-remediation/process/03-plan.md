@@ -17,6 +17,13 @@ for units excluded by an explicit or configured scope choice. Leave unresolved u
 pending a decision. Apply freshness answers per `process/01-intake.md` and preserve prior decisions
 if intake repeats.
 
+## Plan in two speeds
+
+Present the first plan as soon as the items that need no investigation are known, with the
+investigated groups listed as `open` and their investigators named. Save that version as the
+first plan. Add each group to the plan as its report arrives, with a row in **Revisions**, and
+show the additions at the next checkpoint. Do not hold ready work for an unfinished investigation.
+
 ## Form work items
 
 Give each remediation unit a stable `U` ID and each work item a stable `W` ID. Use separate
@@ -42,6 +49,12 @@ readiness rationale beside the units table. Record deferred members and the comm
   within one tier. Place a `test` item with its own planned PR ahead of each Tier 2 or Tier 3 item
   containing a `partial` or `none` unit. Share a test item only for units in the same project with
   shared call sites.
+- **Readiness and test items.** A check in the run's frozen baseline harness counts toward
+  readiness when it reaches the affected call site or boundary and asserts observable behavior,
+  even though the harness is not a tracked test. Plan a `test` item only where no existing test
+  and no baseline check does that. A `test` item adds new test files through its own
+  specification and review. That is ordinary planned work. It is different from changing an
+  existing test or assertion, which always needs the committer's own answer.
 - For `no test setup`, offer the manual checklist by default with verification limited to build
   and audit, or a prerequisite test item for a minimal setup using the ecosystem's standard
   runner. Record the chosen option and build/test boundaries. Include the configured test bound

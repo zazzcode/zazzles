@@ -53,6 +53,17 @@ as a pass. The helper scripts are frozen with checksums and reused unchanged aft
 If the install or a service cannot run, the agent records the exact failure and asks you at C4.
 When you fix the environment, ask it to recheck blocked work.
 
+## How fast it goes
+
+The agent plans in two speeds. Fixes that need no research, such as refreshes inside your
+declared ranges and plain patch or minor batches, are planned and started first, right after the
+baseline. Copies that are pinned, bundled or need a breaking change are researched in parallel
+and added to the plan as their reports arrive. Expect the first draft pull request early and the
+harder groups later. The closeout report records the time each phase and item took.
+
+If you set the objective to everything that needs no breaking change, each major upgrade, runtime
+change or database migration is planned and held with its evidence and next step, not attempted.
+
 ## 5. Fix one item at a time
 
 For each item the Lead writes a specification, has it reviewed, and asks for your greenlight at

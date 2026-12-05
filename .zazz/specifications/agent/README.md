@@ -195,3 +195,11 @@ new files and run folders (§10). Delegation amends invariant 3 and awaits the o
 Zazzles Remediation Agent Framework; skill identifiers and paths are unchanged. Service, image and
 operating-system coverage is specified for Dependency Audit in
 [Audit 05](../audit/05-services-images-os.md).
+
+### 2026-12-05 — 03.2: round 1 fixes, guardrails and the audit split
+
+[03.2](03-2-pilot-round-fixes.md) records the owner's steers during the first measured round: the
+framework is general and modular by layer, a model tier is recommended per role, a run starts with
+its own audit, majors are held until Dependency Audit reports what they depend on, and
+deterministic remediation facts move to Dependency Audit. Contract §2.10 is amended for transitive
+refreshes. The Lead skill gains `guides/guardrails.md`.

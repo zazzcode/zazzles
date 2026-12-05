@@ -68,7 +68,59 @@ finding that only a major can clear counts as correctly handled when it is `bloc
 in a migration item. A round is judged on everything a refresh, patch, minor or parent-led
 non-breaking change can clear.
 
+### D-4 — Guardrails and pace in one guide
+
+Owner steer, 2026-12-05: the remediating agent needs guidelines and guardrails, and the first
+round took longer than expected to reach a fix. `guides/guardrails.md` gathers what always
+happens, what never happens without the committer's own answer, where the agent is expected to use
+judgment, and how to pace a run: plan and start the items that need no investigation while
+investigators work on harder groups, spend investigation effort by severity, keep items small, stop
+after two different failures, and record time per phase. `process/03-plan.md` presents the first
+plan in that two-speed form. **Why:** round 1 finished all 23 investigations before its first plan
+and its baseline, so the simplest fixes waited on the hardest questions.
+
+### D-5 — Round 1 discrepancies, as general rules
+
+Each row is a rule for any application. The round's log numbers are given for traceability.
+
+| Log | Rule | Where |
+| --- | --- | --- |
+| D01 | The installer records the source revision when installing from an archive, and omits empty list lines | `agent/install/install.sh` |
+| D02 | One recorded audit command per run (D-2) | `process/01-intake.md` |
+| D03 | Use only counts recomputable from records, each with its unit | `process/01-intake.md` |
+| D04 | Record pinned, CI and available tool versions; a preview reports any lockfile format change | `process/01-intake.md`, ecosystem files |
+| D05, D11 | One investigator may take a cluster of related groups, with one report per group; every agent keeps helper files in its own directory; prompts for roles without an item have their own path | `process/02-triage.md`, `guides/roles.md` |
+| D06 | The mechanism is judged at the nearest ancestor whose change clears the copy, adding `intermediate-refresh`; the agent may write a read-only lockfile walker when findings do not carry every path | `process/02-triage.md` |
+| D07 | Intentional dependency choices are surfaced at C1 with their evidence | `process/01-intake.md` |
+| D08 | An agent that cannot write its result file returns the text, and the Lead saves it unchanged with a provenance line | `guides/roles.md` |
+| D09 | A frozen baseline check that reaches the call site and asserts behavior counts toward readiness; a new test file through a `test` item is planned work, while changing an existing test always needs the committer | `process/03-plan.md`, `guides/checkpoints.md` |
+| D10 | For a transitive refresh, the package manager's in-range selection is an acceptable target under stated conditions; merged duplicates are acceptable collateral only with a consumer check (contract §2.10 amended) | `process/02-triage.md`, `playbooks/parent-upgrade.md`, `ecosystems/npm.md` |
+| D12 | The Lead previews a batch's combined commands on a disposable copy before writing the expected lockfile change | `process/04-specify.md` |
+| D13 | Draft specifications stay in the run directory until greenlit | `process/04-specify.md` |
+
+### D-6 — A non-breaking objective
+
+`guides/checkpoints.md` gains the objective "everything that needs no breaking change", which the
+Lead recommends when the findings lack runtime, service and image coverage. It is how D-3 is
+expressed to a remediating agent without naming any sample.
+
+### D-7 — Audit facts replace rediscovery when present
+
+Owner decision, 2026-12-05: facts computable from the lockfile, the registry and advisory data
+belong in Dependency Audit, and judgment about the application stays with the remediating agent.
+The [remediation facts specification](../audit/08-remediation-facts.md) (draft, same branch)
+defines them. Triage uses those facts and verifies a sample when the findings carry them, and
+computes them itself for older reports. No decision model is added to the audit.
+
 ## 6. Acceptance Criteria
+
+- **AC3 — Guardrails.** `guides/guardrails.md` has its four sections and the router names it;
+  triage lists the six mechanisms. `TestGuardrails`.
+- **AC4 — Installer provenance.** An archive install given a source revision records it in the
+  manifest and the generated README, and verification prints it. Installer tests.
+- **AC5 — Round 2.** A fresh run on the first sample, from a clean checkout with this build
+  installed, opens its first draft PR before its last investigation finishes, holds every breaking
+  change as a migration item, and logs no discrepancy that repeats one in the D-5 table. Recorded.
 
 - **AC2 — One audit command.** `process/01-intake.md` has the starting-audit step with the
   identity check and the recorded command; `process/06-verify.md` and both ecosystem files refer

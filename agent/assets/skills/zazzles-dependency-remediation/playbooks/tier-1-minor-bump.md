@@ -64,8 +64,8 @@ return the smallest reproduced combination and evidence to C4. Keep unproven uni
 
 For each isolated failure, return a C4 question to the Lead with the evidence and a recommendation.
 Offer Tier 2 when a peer or configuration adjustment works with application and test files
-untouched; offer Tier 3 when application behavior needs a code change; or offer deferral with a
-reason. When proceeding would require changing the test, offer an explicit baseline decision, a
+untouched. Offer Tier 3 when application behavior needs a code change. The committer can also
+defer the unit with a reason. When proceeding would require changing the test, offer an explicit baseline decision, a
 separate test work item or deferral. Update the plan and specification through the shared C4
 process before continuing. Restore the starting dependency state and reapply and verify the
 remaining approved units together as one batch, including a new same-scope re-audit.

@@ -4,8 +4,13 @@
 [Remediation philosophy](../philosophy.md)
 
 [Install the skills](installing.md) into your repository, then follow its generated
-`.zazzles/SETUP.md`. The npm and pnpm planning skills and the remediation specification
-template are available. Work-item execution follows in the next increment.
+`.zazzles/SETUP.md`. The installed skills plan npm and pnpm dependency upgrades and coordinate
+Tier 1 batches through a greenlit specification, local verification and independent review.
+
+- [Remediation tiers and Tier 1](remediation-tiers.md)
+- [Review a remediation specification](remediation-specs.md)
+- [Decisions at C1 through C6](checkpoints.md)
+- [Agents and reviews](agents-and-reviews.md)
 
 ## What planning gives you
 
@@ -36,3 +41,10 @@ request. Tier 3 upgrades and replacement refactors each get their own planned PR
 The skill asks for explicit plan approval, including when grouping is preset. If nobody can answer,
 it records the pending questions and recommended answers in `.zazzles/runs/<run-id>/plan.md` and
 stops.
+
+## Continue from an approved plan
+
+Ask the Lead to take the next ready Tier 1 item. Review the specification at C3 before a separate
+implementer changes dependencies. At C4, resolve any failure or change to the contract. At C5,
+choose whether the Lead opens a draft PR or keeps it local for independent review. At C6, choose
+whether to publish review rework and its report.

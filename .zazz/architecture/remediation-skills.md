@@ -2,20 +2,23 @@
 
 [Module](../../agent/README.md) · [User documentation](../../docs/agent/README.md) ·
 [Series contract](../specifications/agent/contract.md) ·
-[Planning specification](../specifications/agent/01-skill-and-plan.md)
+[Planning specification](../specifications/agent/01-skill-and-plan.md) ·
+[Tier 1 specification](../specifications/agent/03-tier-1-minor-bumps.md)
 
 ## Runtime boundary
 
 The user's coding agent reads the installed Markdown skills in the target repository. The first
 increment reads Dependency Audit `zazzles.audit/v1` output for npm and pnpm. It has no separate
 runtime or model. Offline Go tests validate the assets without importing the scanner or audit
-packages. The target's rules take precedence over the planning instructions.
+packages. The target's rules take precedence throughout the workflow.
 
 | Role | Shipped entry point | Responsibility |
 | --- | --- | --- |
-| Lead | [`zazzles-dependency-remediation`](../../agent/assets/skills/zazzles-dependency-remediation/SKILL.md) | Loads the process files for intake, triage and planning, the evidence guides, the npm or pnpm reference and the plan template when needed. |
-| Specification author | [`zazzles-spec-builder`](../../agent/assets/skills/zazzles-spec-builder/SKILL.md) | Maps an approved plan row to the remediation specification template and its applicable sections. |
-| Committer | C1 and C2 | Chooses scope, deferrals, grouping, prerequisites and approval. |
+| Lead | [`zazzles-dependency-remediation`](../../agent/assets/skills/zazzles-dependency-remediation/SKILL.md), [`zazzles-spec-builder`](../../agent/assets/skills/zazzles-spec-builder/SKILL.md) | Plans work, writes specifications, relays decisions and manages draft delivery. |
+| Spec reviewer | Spec builder review mode | Reviews the specification and returns the checklist report. |
+| Implementer | [`zazzles-spec-driven`](../../agent/assets/skills/zazzles-spec-driven/SKILL.md), [`zazzles-pr-builder`](../../agent/assets/skills/zazzles-pr-builder/SKILL.md) | Runs the greenlit item, verifies and records evidence, and packages local commits. |
+| PR reviewer | [`zazzles-pr-review`](../../agent/assets/skills/zazzles-pr-review/SKILL.md) | Reviews the pinned draft or local branch and writes its report. |
+| Committer | C1 through C6 | Chooses scope, approves the plan and each specification, resolves changes and controls publication and merge. |
 
 Each skill's references resolve from its own skill directory or through an explicitly named
 companion. Target rules, settings and run artifacts use target paths. The planning agent writes
@@ -78,6 +81,22 @@ unattended run records recommendations and stops at the first unanswered checkpo
 
 The plan gives each test prerequisite and dependent upgrade or refactor its own work item. The
 remediation specification template records units and advisories, usage, decisions, observable
-acceptance criteria and evidence. Later specifications in the series define work-item execution.
+acceptance criteria and evidence.
+
+## Work-item execution
+
+The shared process prepares the specification, starts the implementer after C3, verifies results,
+and stages delivery and review at C5 and C6. The item's playbook supplies its entry criteria,
+TDD entry point, change, verification and escalation. The Tier 1 playbook uses the existing build
+and suite for the baseline, checks package-manager-authored lockfile changes, and isolates failing
+units by bisection. The Lead relays C4 decisions and updates the plan and current specification,
+then the implementer verifies the surviving batch and compares advisory IDs and aliases against a
+same-scope re-audit.
+
+A fresh agent session receives the rendered role prompt and returns its result to the item's run
+directory. Reviewers may write only their reports. Tier 1 spec review can use the Lead's checklist
+pass when the committer allows it. A separate PR reviewer checks the pinned local or remote change
+against target standards, the item contract and remediation evidence. The implementer reworks
+findings, and publication stays gated on the corresponding committer decision.
 
 [Recorded trial evidence](../evaluation/remediation-skills-results.md)

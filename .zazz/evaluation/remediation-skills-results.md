@@ -203,3 +203,60 @@ Next.js unit, kept the two PostCSS units separate, and planned minimatch indepen
 C2 approved the hypothetical plan and stopped. The checkout pin, lockfile hash, Git status and
 pre/post digests outside `.zazzles/runs/` matched. The evidence includes the plan, score,
 checkpoint transcripts and digests.
+
+## 03 Tier 1
+
+### Specification review in the npm fixture
+
+Two fresh Codex reviewer agents used the installed specification builder in a disposable copy of
+the npm fixture from `642ca10d`. The copied target was at `c789c51`, with all managed files
+verified and no remote. Round one rated three planted defects blocking. The Nano ID advisory
+`GHSA-xwg4-73v4-xw9w` and its alias were absent, the Minimist target was above the first clearing
+version, and the performance criterion had no check. The reviewer also asked for a pinned
+implementer handoff. The revision corrected the advisory list and Minimist pin, removed the
+unmeasured criterion, and named the exact inputs and evidence paths. Round two confirmed those
+four resolutions. Both reviewers preserved the working status and diff, and round two preserved
+the revised specification bytes.
+
+Round two independently flagged that the fixture README named the expected failing bump, making
+that disclosed behavior a gate for a real C3. AC10 stopped before C3. The shipped fixture README
+now leaves the compatibility result to the existing suite. The two prompts, reports and Git
+comparisons are preserved under `.zazz/ephemeral/remediation-skills-03-trials/ac10/`.
+
+### npm batch implementation and local PR review
+
+AC3 used a fresh disposable fixture copy at `58e2ba29`. Separate Codex Lead, implementer and PR
+reviewer agents worked from installed skills. C1 selected all five direct packages and C2
+approved one batch. The simulated committer greenlit it at C3. Baseline build and both tests
+passed. The full batch built and failed the existing range-spacing assertion. Three levels of
+bisection isolated the SemVer 6.3.1 upgrade. The simulated C4 decision moved that unit into its
+own Tier 3 work item. The plan, scope, and change log record the split.
+
+The other four upgrades passed the build and both tests together. The full-scope root re-audit
+at dependency commit `5e0fca3` cleared all seven targeted advisories and aliases, added none,
+and retained the original SemVer finding for the new Tier 3 item. The lockfile changed only
+the four target resolutions and root pins. The item commits contain the greenlit specification,
+dependency changes, then split and verification evidence. Source and tests match the baseline.
+
+C5 kept the draft body and branch local. A separate reviewer checked the pinned branch,
+specification and audit evidence, with matching status and staged and unstaged diffs before and
+after review. Its only finding was that the saved body needed to reflect the C5 decision. The
+implementer corrected it and verified that seven evidence digests still matched. C6 kept the
+body, report and rework local, with the final decision recorded at `03c2406`. The copy was clean
+and had no Git remote.
+
+The trial exposed two gaps in the installed guidance. The checkpoint guide still described C3
+through C6 as future work, and a repeat audit could discover raw manifests from its prior
+expanded output as extra projects. The guide now reflects the execution checkpoints, and the
+verification step preserves previous audit bundles outside discovery. The retry with earlier
+bundles archived produced the expected single project. Local delivery now records the C5
+decision in the saved body before review.
+
+Prompts, transcripts, comparisons, raw audit and role reports are preserved in
+`.zazz/ephemeral/remediation-skills-03-trials/ac3/`.
+
+### Remaining trial evidence
+
+AC11 (the planted weakened assertion review) and AC4 (the Juice Shop root project trial) have
+separate owner approval gates. Both are pending. The AC9 role-separation evidence above covers
+the npm fixture. The Juice Shop evidence is pending along with AC4.

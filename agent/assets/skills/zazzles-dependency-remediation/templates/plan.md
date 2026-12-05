@@ -94,7 +94,8 @@ alone. Show the execution waves and the first ready batch. Link test and design 
 the work they unblock. List urgent blockers, evidence needed and independent work that can proceed. When comparing
 runs, record elapsed times from a named start event to the same checkpoints. Compare audit
 coverage, first ready unit, baseline outcomes, audit deltas and review rework. Mark milestones
-without evidence pending and carry the comparison forward as each is reached.
+without evidence pending and carry the comparison forward as each is reached. Set up the
+wave and clearance ledger using `templates/phase-timing.md`.
 
 ## Agents
 

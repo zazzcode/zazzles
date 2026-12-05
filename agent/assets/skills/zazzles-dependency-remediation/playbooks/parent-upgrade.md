@@ -23,7 +23,8 @@ of the change to the application-controlled package decides how the group procee
 | Change to the controlling package | Route |
 | --- | --- |
 | Refresh inside its declared range, or a patch or minor with no touched breaking change | An `upgrade` item run with this playbook. It may share a Tier 1 batch only when its preview shows no lockfile change beyond its own paths. |
-| Major, `0.x` minor, runtime or service change, or application or test changes needed | A standalone migration item. Write its specification with the compatibility matrix below and keep it `blocked` until its prerequisites and the committer's C3 greenlight exist. |
+| Major or `0.x` minor that preserves used behavior and declared runtime, peers and services | Use `playbooks/compatible-major-upgrade.md` with this parent ledger and preview. |
+| Needed runtime, service or application change | A standalone migration item with the compatibility matrix below. Name its prerequisites and obtain C3 before implementation. |
 | No suitable maintained parent release clears the copy | Follow `playbooks/no-upgrade-replacement.md` for the controlling package and carry over the candidate evidence. |
 
 ## Specification

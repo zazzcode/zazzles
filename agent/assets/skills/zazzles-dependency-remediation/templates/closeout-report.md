@@ -56,7 +56,9 @@ One row for every original record and every newly introduced finding. Use `fixed
 | Phase or item | Start | End | Notes |
 | --- | --- | --- | --- |
 
-Record planning, investigation, baseline, each work item and closeout.
+Record planning, investigation, baseline, each work item and closeout. Summarize
+`templates/phase-timing.md` evidence here, including owner or environment waits and whether
+the verified clearance milestone has been reached independently of the closeout date.
 
 ## Decisions and authority
 

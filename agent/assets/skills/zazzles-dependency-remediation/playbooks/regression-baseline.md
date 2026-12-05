@@ -42,7 +42,10 @@ The implementer writes only under `.zazzles/runs/<run-id>/baseline/`. It saves:
 - Target revision, manifest and lockfile SHA-256, runtime and package-manager versions.
 - Each command with its working directory, and the install policy in effect.
 - Service images with their digests, the fixture directory, the seed command and a seed assertion
-  such as a known record count.
+  such as a known record count. When platform or toolchain parity matters, capture the requested
+  platform separately from the running process's version and architecture. For a container,
+  record the selected image ID and a version or build report from the actual service instance.
+  If image metadata and running process evidence disagree, keep both and explain the discrepancy.
 - Test names and counts for each suite, and the observable result of each ordinary operation.
 - For each command, the exit result of the test process itself and of any wrapper around it.
   A wrapper that fails during cleanup after the tests passed is recorded as both facts.
@@ -63,7 +66,9 @@ dependency and has a recorded result. Check that:
 
 - No suite counted as coverage found zero tests or continued past a failed seed. Such a command
   is recorded as a gap and another check is chosen.
-- A repeat run of the frozen harness gives the same results. Run resource-heavy suites one at a
+- A repeat run uses the recorded inputs and gives the same results. Confirm versions and
+  platforms using actual runtime evidence before claiming equivalence. A shared image name,
+  requested platform or host metadata alone leaves actual service parity unverified. Run resource-heavy suites one at a
   time. A timeout under parallel load is a harness finding to retry serially with the original
   limits.
 - When the application ships as an image, its normal build context excludes local dependency

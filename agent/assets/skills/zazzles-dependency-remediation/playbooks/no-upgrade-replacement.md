@@ -9,9 +9,19 @@ clear the affected paths. Begin with `process/02-triage.md` and, for a pinned or
 - Record the project, scope, advisory IDs and aliases, all affected installed paths, and the
   manifest or parent that controls each path. Cite published releases, affected and patched
   ranges, deprecation and maintenance status, the candidate ledger and its coverage.
-- Keep incomplete metadata or unexamined releases open with a named next lookup. When a supported
-  clearing version requires a runtime, service or peer change, keep that migration in the options
-  and name its prerequisites. Record the committer's reason if they reject an available upgrade.
+- Record the candidate decision for each affected path. An empty audit suggestion, a stale
+  release, or an abandoned transitive leaf alone leaves the candidate unproven. Apply the
+  following decision before scheduling a replacement.
+
+| Candidate state | Evidence and next step |
+| --- | --- |
+| Evidence incomplete | Record uncovered candidates, unpublished metadata or ambiguous controlling paths and name the next targeted check. |
+| Clearing release with prerequisites | Record the support evidence and required runtime, service, peer or application migration. Keep the upgrade as a migration route. |
+| No suitable maintained release on the path | Cite the applicable release ledger and controlling constraints. Compare removal, a built-in, a maintained substitute, or bounded application code. |
+| Clearing route declined by the committer | Record the route and the reason it was declined. Carry the path and remaining risk into the chosen alternative. |
+
+- Keep distinct controlling paths visible when they require different changes. A replacement
+  can remove one affected path while another parent still installs a vulnerable copy.
 - Inventory every used part of the controlling dependency. Include indirect use from framework
   discovery, scripts, build or test tasks, deployment, and feature flags. Check dynamic use before
   proposing removal. For each boundary, capture inputs, outputs, defaults, errors, side effects,

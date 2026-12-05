@@ -14,7 +14,9 @@ published release evidence. Each affected library and workspace member remains v
 | Replacement | No suitable maintained upgrade | Design specification, behavior proof, then standalone refactor |
 
 After approving the plan, you can run Tier 1 batches and parent-led upgrades for npm and pnpm.
-Plan major upgrades as standalone migrations and name their prerequisites. Follow the
+Use the [compatible major playbook](../../agent/assets/skills/zazzles-dependency-remediation/playbooks/compatible-major-upgrade.md)
+when supported runtime and used behavior are unchanged. Plan major upgrades with runtime,
+service or application prerequisites as standalone migrations. Follow the
 [replacement strategy](dependency-replacement.md) for dependencies without a suitable upgrade.
 Start with compatible work and schedule substantial migrations and refactors behind it.
 
@@ -32,9 +34,9 @@ specification, and applies it to your branch only when they match. A finding cou
 when no installed copy remains affected. A fixed copy beside an affected one is reported as
 partially fixed, with the remaining path and its controlling parent.
 
-When the only clearing release is a major, or needs a newer runtime or database server, the
-framework does not force it. It plans a migration item with a matrix of the current, intermediate
-and proposed versions, and holds it until the tests and decisions it needs exist.
+When the clearing release needs a newer runtime or database server, plan a migration item with
+a matrix of current, intermediate and proposed versions. Proceed when the tests and decisions
+for those prerequisites exist.
 
 ## Choose and verify a Tier 1 batch
 

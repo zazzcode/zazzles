@@ -47,7 +47,8 @@ readiness rationale beside the units table. Record deferred members and the comm
   `needs-migration` group a standalone `upgrade` item marked as a migration, `blocked` on
   its named prerequisites. Give each `none-available` group a replacement or removal item.
   Every group has an accountable item or a named next action. None is left as a note.
-- **Tier 2** defaults to a standalone `upgrade` item per unit. If the committer chooses
+- **Tier 2** defaults to a standalone `upgrade` item per unit. Route evidenced compatible
+  majors through `playbooks/compatible-major-upgrade.md`. If the committer chooses
   `per-severity`, compatible Tier 2 units of the same severity, project and ecosystem may share an
   item. **Tier 3** upgrades and replacement refactors always stand alone. Keep each upgrade group
   within one tier. Place a `test` item with its own planned PR ahead of each Tier 2 or Tier 3 item
@@ -87,7 +88,8 @@ priority from the highest-priority item it unblocks. Record that link beside the
 
 Schedule `W00` first. The first delivery wave aims to clear copies with proven compatible
 refreshes and published patch or minor upgrades, including eligible parent-led changes. Plan
-major upgrades, prerequisite migrations and substantial replacements in later waves. Keep each
+straightforward compatible majors after ready patch or minor work, and schedule prerequisite
+migrations and substantial replacements in later waves. Keep each
 no-upgrade path visible with its controlling dependency, behavior to preserve and next decision.
 Expand the replacement design when that wave is in scope. Size removal from observed usage and
 required file changes.

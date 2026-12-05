@@ -33,11 +33,11 @@ func TestSkillStructure(t *testing.T) {
 			"process/04-specify.md", "process/05-implement.md", "process/06-verify.md",
 			"process/07-pull-request.md", "process/08-review.md", "process/09-closeout.md",
 			"playbooks/regression-baseline.md", "playbooks/tier-1-minor-bump.md", "playbooks/parent-upgrade.md",
-			"playbooks/no-upgrade-replacement.md", "playbooks/audit-evidence.md",
+			"playbooks/no-upgrade-replacement.md", "playbooks/audit-evidence.md", "playbooks/compatible-major-upgrade.md",
 			"guides/usage-inventory.md", "guides/checkpoints.md", "guides/untrusted-input.md", "guides/roles.md", "guides/pr-topology.md",
 			"guides/guardrails.md",
 			"ecosystems/npm.md", "ecosystems/pnpm.md", "templates/plan.md", "templates/run-log.md", "templates/handoff-prompt.md",
-			"templates/investigation-report.md", "templates/closeout-report.md",
+			"templates/investigation-report.md", "templates/closeout-report.md", "templates/phase-timing.md",
 		},
 		builderSkill:     {"SKILL.md", "templates/remediation-spec.md", "review-checklist.md", "templates/spec-review-report.md"},
 		implementerSkill: {"SKILL.md"},
@@ -293,7 +293,7 @@ func checkColumns(t *testing.T, text, heading, columns string) {
 }
 
 func TestPlaybookSections(t *testing.T) {
-	for _, playbook := range []string{"regression-baseline", "tier-1-minor-bump", "parent-upgrade"} {
+	for _, playbook := range []string{"regression-baseline", "tier-1-minor-bump", "compatible-major-upgrade", "parent-upgrade"} {
 		t.Run(playbook, func(t *testing.T) {
 			checkHeadings(t, readAsset(t, leadSkill, "playbooks/"+playbook+".md"), []string{
 				"Entry criteria", "Specification", "TDD entry point", "Change", "Verification", "Escalation", "PR",
@@ -337,6 +337,14 @@ func TestPilotEvidenceRoutes(t *testing.T) {
 	for _, file := range []string{"process/01-intake.md", "process/06-verify.md"} {
 		if !strings.Contains(readAsset(t, leadSkill, file), "`playbooks/audit-evidence.md`") {
 			t.Errorf("%s must use the shared audit evidence playbook", file)
+		}
+	}
+}
+
+func TestPhaseTimingRoutes(t *testing.T) {
+	for _, file := range []string{"templates/plan.md", "templates/closeout-report.md"} {
+		if !strings.Contains(readAsset(t, leadSkill, file), "`templates/phase-timing.md`") {
+			t.Errorf("%s must refer to the shared phase timing ledger", file)
 		}
 	}
 }

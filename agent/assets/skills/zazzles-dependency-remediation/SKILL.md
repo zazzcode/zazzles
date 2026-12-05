@@ -30,7 +30,8 @@ Read `guides/guardrails.md` first. It holds the limits and the pace every run fo
 `guides/untrusted-input.md` throughout the run. When collecting usage evidence read
 `guides/usage-inventory.md`, and use `ecosystems/npm.md` or `ecosystems/pnpm.md` for the audited
 manager. Use `guides/checkpoints.md` for decisions. Write the plan from `templates/plan.md`.
-`templates/run-log.md` is the record format for an individual work item.
+`templates/run-log.md` is the record format for an individual work item. Use
+`templates/phase-timing.md` to track the overall objective and wave milestones.
 
 ## Playbooks
 
@@ -39,6 +40,7 @@ manager. Use `guides/checkpoints.md` for decisions. Write the plan from `templat
 | Starting or comparing an audit and retaining its evidence | `playbooks/audit-evidence.md` |
 | Planning the checks, and before the first change | `playbooks/regression-baseline.md` |
 | An eligible patch or minor upgrade | `playbooks/tier-1-minor-bump.md` |
+| A major or breaking version change with compatible app behavior and existing runtime | `playbooks/compatible-major-upgrade.md` |
 | A pinned, bundled, nested or shared-parent copy that a plain refresh cannot clear | `playbooks/parent-upgrade.md` |
 | Evidence shows no suitable maintained upgrade, or the committer rejects the upgrade | `playbooks/no-upgrade-replacement.md` |
 

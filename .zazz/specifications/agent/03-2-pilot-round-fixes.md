@@ -174,7 +174,34 @@ incidental formatter writes in a disposable export. Require exact app and patch 
 moving an independent item to its integration base and verify both remote publication steps.
 Measure the next fresh pilot on the same app and audit before switching projects.
 
+### D-14 — Qualify the actual runner and track time to clearance
+
+During the fresh pilot preflight, the same pinned service reference reported a different
+architecture in image metadata than the executable startup evidence from the earlier run.
+Capture requested and observed platforms separately before accepting parity. Separate
+incomplete no-upgrade evidence, a supported migration and a proven replacement route. Track
+elapsed phases, owner or blocker waits and actual verified clearance separately from closeout.
+Keep the active comparison pinned while making these refinements for subsequent runs.
+
+### D-15 — Route test-backed compatible majors
+
+Keep ready patch and minor fixes first. A stable clearing major can use a standalone
+dependency-only workflow after evidence shows that the used APIs and declared runtime,
+peers and services are compatible. Reuse the baseline and work-item review gates. Route
+behavior changes and missing prerequisites to their own items. This covers already
+testable major candidates; the broader test-item deliverable remains in [04](04-tier-2-major-bumps.md).
+
 ## 6. Acceptance Criteria
+
+- **AC12 — Compatible major playbook.** The installed Lead routes compatible major and
+  parent-led versions through the same preview, frozen checks and re-audit discipline.
+  Verify installed routing and section structure with `go test ./agent/...`.
+
+- **AC11 — Comparable evidence for hard paths.** The installed baseline requires observed
+  service and runtime evidence where platform matters. The replacement playbook routes
+  incomplete candidates, migration and proven no-upgrade paths distinctly. The phase ledger
+  distinguishes verified clearance from completed dispositions. Verify that the assets route
+  correctly with `go test ./agent/...` and the repository Markdown lint.
 
 - **AC10 — W01 follow-up.** Installed intake and verification route to the same external-output
   playbook, the baseline keeps named outcomes and comparison limits, and C5 requires

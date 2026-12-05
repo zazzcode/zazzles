@@ -140,8 +140,10 @@ Start the next round from a pristine app baseline and install the exact new fram
 Reuse the same audit only when it still matches the lockfile and supports the same comparison.
 Preserve both runs. Record timestamps and compare the same checkpoints, audit coverage,
 candidate and preview scope, named test outcomes, audit delta and review rework. Identify
-milestones that a round has yet to reach. Use a different app or
-ecosystem to test portability after the revised workflow works on the original baseline.
+milestones that a round has yet to reach. Use a different app or ecosystem to test portability after the revised workflow works on
+the original baseline. When the first app exposes each route, record verified examples of
+a compatible upgrade, parent-led change and behavior-preserving replacement. Review the
+remaining record and path dispositions before choosing the next sample.
 
 ## Where your files go
 

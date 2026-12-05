@@ -17,9 +17,11 @@
 
 ## Coverage
 
-List audited project and record/member counts, non-audited projects with status and reason,
-and discovery or audit limits. Include the build and test commands, command working directories,
-and sources in the plan presented at C2.
+List audited npm and pnpm project and record/member counts, non-audited supported projects with
+status and reason, and discovery or audit limits. List other ecosystems separately with project
+directory, ecosystem, original audit status and reason, and supplied library count. These projects
+are visible at C1 and outside the current planner. Include the build and test commands, command
+working directories and sources in the plan presented at C2.
 
 ## Decisions
 

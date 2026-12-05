@@ -10,8 +10,9 @@ first MVP increment. The installation script and work-item execution are later i
 
 Point your coding agent at a [Dependency Audit](../audit/README.md) `findings.json` and ask it to
 plan dependency remediation using the `zazzles-dependency-remediation` skill. It checks the audit
-against the current lockfiles, reports coverage gaps and records each vulnerable library and
-workspace member in the plan.
+against the current lockfiles and tracks every vulnerable library and workspace member in audited
+npm and pnpm projects. C1 lists audited projects that use other ecosystems separately so their
+findings stay visible outside this plan.
 
 - **Units** group records cleared by one package change in one project and workspace. The usage
   inventory names imports, called APIs, framework behavior and build-only use. It guides the tier

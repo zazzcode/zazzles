@@ -141,3 +141,18 @@ An independent verifier returned **PASS for revised AC4**. The verifier reconstr
 coverage, confirmed the tier and test dependencies, checked the three alternative groupings against
 the saved package and path evidence, and compared the pinned lockfiles and outside-run file digests.
 The earlier AC results are recorded above.
+
+### AC7 mixed-report recheck
+
+A separate Codex verifier used the updated planning skills in a disposable fixture. Audit
+ingested saved npm, pnpm, Composer and Python package-manager evidence offline. The unfiltered
+input contained four audited projects. C1 and Coverage selected all three npm and seven pnpm
+record/member pairs. They listed the 25 PHP and four Python library records separately with their
+original audit status. The unsupported projects contributed no pairs, units or work items.
+Pending source, package metadata and test evidence kept the plan at C1.
+
+A second ingest with `--ecosystems npm,pnpm` audited the two Node projects and marked the
+other two excluded. The verifier checked that the findings copy matched the mixed input byte for
+byte, kept the Git revision and lockfiles unchanged, and wrote only the run's findings copy and
+plan. This focused check covers the ecosystem selection and disclosure in AC7. The earlier
+end-to-end planning trial results remain recorded above.

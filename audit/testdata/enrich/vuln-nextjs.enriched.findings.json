@@ -18385,5 +18385,87 @@
     }
   ],
   "limits": [],
-  "advisory_details": "enabled"
+  "advisory_details": "enabled",
+  "run": {
+    "command": "run",
+    "options": {
+      "scope": "all",
+      "ecosystems": [],
+      "fail_on": "",
+      "sources": [
+        "osv",
+        "nvd",
+        "kev",
+        "epss"
+      ],
+      "offline": false,
+      "max_age": "24h0m0s",
+      "package_freshness": false,
+      "package_freshness_include": [],
+      "timeout": "5m0s",
+      "no_input": false
+    },
+    "args": [
+      "--scope=all",
+      "--sources=osv,nvd,kev,epss",
+      "--offline=false",
+      "--max-age=24h0m0s",
+      "--package-freshness=false",
+      "--timeout=5m0s",
+      "--no-input=false"
+    ],
+    "build": {
+      "audit_version": "dev"
+    },
+    "tools": [
+      {
+        "name": "pnpm",
+        "version": "11.25.0",
+        "origin": "observed"
+      }
+    ],
+    "prompt_allowed": false
+  },
+  "totals": {
+    "records": 7,
+    "records_prod": 6,
+    "records_dev": 1,
+    "records_with_fix": 7,
+    "records_without_fix": 0,
+    "advisories": {
+      "critical": 7,
+      "high": 31,
+      "moderate": 30,
+      "low": 3,
+      "info": 0,
+      "unknown": 0
+    },
+    "advisories_prod": 67,
+    "advisories_dev": 4,
+    "advisories_by_tool_severity": {
+      "critical": 6,
+      "high": 27,
+      "moderate": 31,
+      "low": 7,
+      "info": 0,
+      "unknown": 0
+    },
+    "occurrences": {
+      "critical": 11,
+      "high": 41,
+      "moderate": 43,
+      "low": 4,
+      "info": 0,
+      "unknown": 0
+    },
+    "project_advisory_sum": {
+      "critical": 7,
+      "high": 31,
+      "moderate": 30,
+      "low": 3,
+      "info": 0,
+      "unknown": 0
+    },
+    "band_source": "ordering"
+  }
 }

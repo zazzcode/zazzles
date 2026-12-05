@@ -10,9 +10,13 @@ Layout: workspace · Scope: all · 2026-11-29T12&#58;00&#58;00Z
 
 ## Findings
 
-7 critical · 31 high · 30 moderate · 3 low · 0 info · 0 unknown. Production records: 6. Development-only records: 1.
+71 distinct advisory IDs · 7 critical · 31 high · 30 moderate · 3 low · 0 info · 0 unknown.
 
-CVSS severity: 7 critical · 31 high · 30 medium · 3 low · 0 info · 0 unknown.
+7 affected package-version records · 99 advisory occurrences.
+
+Production records: 6 (67 distinct advisory IDs). Development-only records: 1 (4 distinct advisory IDs).
+
+Records with a fix: 7. Records without a fix: 0.
 
 ### Critical and high advisories
 

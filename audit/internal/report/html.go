@@ -44,51 +44,37 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"maintenanceDate":   maintenanceDate,
 	"maintenanceLabel":  maintenanceLabel,
 	"projectCounts":     projectCounts,
+	"quantity":          quantity,
 }).Parse(htmlSource))
 
 type overview struct {
 	model.Findings
-	ProdAdvisories, DevAdvisories int
-	Counts                        model.Counts
-	Prod, Dev, Fixable, Unfixable int
-	ToolVersions                  []string
+	RepositoryTotals model.Totals
+	RunOptionsNotice string
+	ToolVersions     []string
+}
+
+func repositoryTotals(f model.Findings) model.Totals {
+	if f.Totals != nil {
+		return *f.Totals
+	}
+	return model.ComputeTotals(f)
+}
+
+func runOptionsNotice(f model.Findings) string {
+	if f.Run == nil || f.Run.Command == "" {
+		return "Original run options were unrecorded."
+	}
+	return ""
 }
 
 func summarize(f model.Findings) overview {
-	v := overview{Findings: f}
+	v := overview{Findings: f, RepositoryTotals: repositoryTotals(f), RunOptionsNotice: runOptionsNotice(f)}
 	versions := map[string]bool{}
 	for _, p := range f.Projects {
 		if p.Tool.Version != "" {
 			versions[p.Tool.Name+" "+p.Tool.Version] = true
 		}
-		counts := projectCounts(p)
-		v.Counts.Critical += counts.Critical
-		v.Counts.High += counts.High
-		v.Counts.Moderate += counts.Moderate
-		v.Counts.Low += counts.Low
-		v.Counts.Info += counts.Info
-		v.Counts.Unknown += counts.Unknown
-		v.Counts.Libraries += counts.Libraries
-		var production, development []model.Library
-		for _, library := range p.Libraries {
-			if len(library.Advisories) == 0 {
-				continue
-			}
-			if library.Scope == "prod" {
-				v.Prod++
-				production = append(production, library)
-			} else {
-				v.Dev++
-				development = append(development, library)
-			}
-			if library.Fix.Available {
-				v.Fixable++
-			} else {
-				v.Unfixable++
-			}
-		}
-		v.ProdAdvisories += model.Count(production).Advisories()
-		v.DevAdvisories += model.Count(development).Advisories()
 	}
 	for version := range versions {
 		v.ToolVersions = append(v.ToolVersions, version)

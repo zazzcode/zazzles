@@ -129,6 +129,7 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 			return operational(stderr, err)
 		}
 	}
+	b.recordOrigin("ingest", options, detail, packageFreshness, 0, nil, nil, env)
 	f := b.normalize()
 	b.recordOutcomes(f)
 	cache := enrichFindings(&f, out, detail, env)
@@ -335,6 +336,9 @@ func (b bundle) validateManifest() error {
 	}
 
 	if _, err := time.Parse(time.RFC3339Nano, m.GeneratedAt); err != nil {
+		return invalid
+	}
+	if !m.Run.ValidFor(m.AuditVersion, m.Scope, m.FailOn, m.AdvisoryDetails) || !b.validRunOrigin() {
 		return invalid
 	}
 	for i, entry := range m.Projects {

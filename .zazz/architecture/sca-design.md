@@ -100,8 +100,9 @@ not.
   `dev`), whether it is direct, and one fix.
 - **Scope** comes from the difference between an all-dependencies and a production-only audit, from
   the lockfile where it states the split, or is stated as unknown.
-- **Counts** are distinct advisory IDs by severity, checked against the tool's own totals where it
-  gives them.
+- **Counts** distinguish repository advisory IDs, affected package-version records, and
+  record-and-advisory occurrences. The saved repository totals drive both rendered overviews.
+  Existing project counts retain the audit tool's severity labels.
 - **Fix**: the target is the highest exact patched minimum among the record's advisories, the
   lowest version that clears them all. Advisories with no exact fix are listed in
   `fix.unresolved`. The change is `patch`, `minor` or `major`; a minor change below 1.0 is `major`.
@@ -126,6 +127,8 @@ any tool ([01 D-3](../specifications/audit/01-node.md#d-3----out-is-required-and
 `--out` is required and never defaults into the target. `--replace` validates input before replacing managed
 files. `ingest --raw` verifies and replays the saved evidence. `report` reads the findings
 alone. Raw evidence can contain paths and private registry URLs and should be reviewed before sharing.
+The raw manifest and findings carry the same original run options and subsequent enrichment
+steps. Replay reproduces the evidence snapshot and preserves that provenance.
 
 ## Network
 

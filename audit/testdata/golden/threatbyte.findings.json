@@ -402,5 +402,82 @@
     "external audit evidence provenance is supplied by the caller; target revision is checkout metadata",
     ". (python): historical interpreter marker environment is unknown"
   ],
-  "advisory_details": "offline"
+  "advisory_details": "offline",
+  "run": {
+    "command": "ingest",
+    "options": {
+      "scope": "all",
+      "ecosystems": [],
+      "fail_on": "",
+      "sources": [
+        "osv",
+        "nvd",
+        "kev",
+        "epss"
+      ],
+      "offline": true,
+      "max_age": "24h0m0s",
+      "package_freshness": false,
+      "package_freshness_include": []
+    },
+    "args": [
+      "--scope=all",
+      "--sources=osv,nvd,kev,epss",
+      "--offline=true",
+      "--max-age=24h0m0s",
+      "--package-freshness=false"
+    ],
+    "build": {
+      "audit_version": "dev"
+    },
+    "tools": [
+      {
+        "name": "pip-audit",
+        "version": "2.10.1",
+        "origin": "supplied"
+      }
+    ]
+  },
+  "totals": {
+    "records": 4,
+    "records_prod": 4,
+    "records_dev": 0,
+    "records_with_fix": 4,
+    "records_without_fix": 0,
+    "advisories": {
+      "critical": 0,
+      "high": 0,
+      "moderate": 0,
+      "low": 0,
+      "info": 0,
+      "unknown": 22
+    },
+    "advisories_prod": 22,
+    "advisories_dev": 0,
+    "advisories_by_tool_severity": {
+      "critical": 0,
+      "high": 0,
+      "moderate": 0,
+      "low": 0,
+      "info": 0,
+      "unknown": 22
+    },
+    "occurrences": {
+      "critical": 0,
+      "high": 0,
+      "moderate": 0,
+      "low": 0,
+      "info": 0,
+      "unknown": 22
+    },
+    "project_advisory_sum": {
+      "critical": 0,
+      "high": 0,
+      "moderate": 0,
+      "low": 0,
+      "info": 0,
+      "unknown": 22
+    },
+    "band_source": "tool"
+  }
 }

@@ -21,6 +21,48 @@ status and discovery coverage before interpreting counts.
 | `ecosystems` | Sorted ecosystems detected, including excluded projects |
 | `limits` | Run and project limitations |
 | `projects` | Sorted by target-relative directory, then ecosystem |
+| `run` | Effective options, producer and tool provenance, and subsequent enrichment steps |
+| `totals` | Repository counts with each unit identified |
+
+The `run` and `totals` fields are optional for older bundles. Older audit binaries that
+strictly validate fields may reject newer bundles.
+
+### Run provenance
+
+`findings.json` and `raw/run.json` carry the same `run` record when raw evidence exists.
+
+| Key | Meaning |
+|---|---|
+| `command` | Original `run` or external-file `ingest` command |
+| `options` | Effective `scope`, `ecosystems` filter, `fail_on`, `sources`, `offline`, `max_age`, `package_freshness`, and `package_freshness_include`. Live runs also record `timeout` and `no_input`. Durations use Go duration syntax. |
+| `args` | Equivalent normalized option tokens. Supply target, output and external input arguments separately. The same options can produce updated results when sources change. |
+| `build` | Binary `audit_version`, and `vcs_revision` and `vcs_modified` when carried by the build |
+| `tools` | Version evidence for tools with captured passes. `origin` is `observed` or `supplied`. Optional `runtime` has a `name` and `version` when the audit has existing runtime evidence. |
+| `prompt_allowed` | Whether the audit could offer the lockfile prompt after CLI and environment checks |
+| `steps` | Completed `enrich` operations in order. Each step records its own `build`, `args` and advisory `options`. |
+
+The provenance object excludes paths, raw command arguments and environment values. A record
+with enrichment steps only means the original settings are unknown. Raw replay preserves the
+saved provenance and rebuilds totals from the applicable evidence.
+
+### Repository totals
+
+| Key | Unit |
+|---|---|
+| `records`, `records_prod`, `records_dev` | Project-specific affected package-version records and their scope |
+| `records_with_fix`, `records_without_fix` | Affected records partitioned by `fix.available` |
+| `advisories` | Repository-distinct advisory IDs by display severity |
+| `advisories_prod`, `advisories_dev` | Distinct IDs within each scope. The same ID can occur in both scopes. |
+| `advisories_by_tool_severity` | Repository-distinct IDs by tool label |
+| `occurrences` | One count by display severity for each record and advisory ID pair |
+| `project_advisory_sum` | Sum of project-distinct advisory counts by display severity |
+| `band_source` | `ordering` when advisory details are enabled, with per-advisory tool fallback. Otherwise `tool`. |
+
+Severity groups have integer `critical`, `high`, `moderate`, `low`, `info` and `unknown`
+counts. Duplicate IDs use the strongest band for the unit being counted. The ID is the npm
+registry advisory ID when present or the first original tool ID. Enrichment aliases do not merge
+IDs. The per-project `counts` field retains the tool labels. Abandoned-only package records
+appear in maintenance reporting.
 
 ### Projects
 

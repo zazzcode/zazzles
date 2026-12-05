@@ -11,6 +11,46 @@
     "pnpm"
   ],
   "ecosystem_filter": [],
+  "run": {
+    "command": "run",
+    "options": {
+      "scope": "all",
+      "ecosystems": [],
+      "fail_on": "",
+      "sources": [
+        "osv",
+        "nvd",
+        "kev",
+        "epss"
+      ],
+      "offline": true,
+      "max_age": "24h0m0s",
+      "package_freshness": false,
+      "package_freshness_include": [],
+      "timeout": "5m0s",
+      "no_input": false
+    },
+    "args": [
+      "--scope=all",
+      "--sources=osv,nvd,kev,epss",
+      "--offline=true",
+      "--max-age=24h0m0s",
+      "--package-freshness=false",
+      "--timeout=5m0s",
+      "--no-input=false"
+    ],
+    "build": {
+      "audit_version": "dev"
+    },
+    "tools": [
+      {
+        "name": "pnpm",
+        "version": "11.25.0",
+        "origin": "observed"
+      }
+    ],
+    "prompt_allowed": false
+  },
   "limits": [],
   "projects": [
     {

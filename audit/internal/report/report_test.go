@@ -91,6 +91,116 @@ func TestReportOverview(t *testing.T) {
 	}
 }
 
+func TestReportTotalsMatch(t *testing.T) {
+	f := fixture()
+	f.Schema, f.AuditVersion = model.Schema, "dev"
+	f.Ecosystems, f.Limits = []string{"npm", "php"}, []string{}
+	f.AdvisoryDetails = "enabled"
+	shared := model.Advisory{IDs: []string{"shared"}, Severity: "low", Source: "npm", Ordering: &model.Ordering{Band: "high"}}
+	moderate := model.Advisory{IDs: []string{"separate"}, Severity: "moderate", Source: "npm"}
+	development := shared
+	development.Ordering = &model.Ordering{Band: "critical"}
+	secondProject := shared
+	secondProject.Severity = "high"
+	f.Projects = []model.Project{
+		{Dir: "client", Name: "client", Language: "javascript", Ecosystem: "npm", Status: "audited", Workspaces: []string{"."}, Inputs: []model.Input{}, Libraries: []model.Library{
+			{Name: "library", Version: "1.0.0", Scope: "prod", Advisories: []model.Advisory{shared, moderate}, Fix: model.Fix{Available: true}},
+			{Name: "library", Version: "2.0.0", Scope: "dev", Advisories: []model.Advisory{development}},
+		}},
+		{Dir: "service", Name: "service", Language: "javascript", Ecosystem: "npm", Status: "audited", Workspaces: []string{"."}, Inputs: []model.Input{}, Libraries: []model.Library{
+			{Name: "library", Version: "1.0.0", Scope: "prod", Advisories: []model.Advisory{secondProject}, Fix: model.Fix{Available: true}},
+		}},
+		{Dir: "php", Name: "php", Language: "php", Ecosystem: "php", Status: "audited", Workspaces: []string{"."}, Inputs: []model.Input{}, Libraries: []model.Library{
+			{Name: "old/package", Version: "1.0.0", Scope: "dev", Abandoned: &model.Abandoned{}},
+		}},
+	}
+	for i := range f.Projects {
+		f.Projects[i].Counts = model.Count(f.Projects[i].Libraries)
+	}
+	totals := model.ComputeTotals(f)
+	f.Totals = &totals
+	var data bytes.Buffer
+	if err := WriteFindings(&data, f); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := ReadFindings(data.Bytes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.Totals == nil || saved.Totals.Advisories.Total() != 2 || saved.Totals.Records != 3 || saved.Totals.Occurrences.Total() != 4 {
+		t.Fatalf("unexpected saved totals: %+v", saved.Totals)
+	}
+
+	for _, tc := range []struct {
+		name       string
+		totals     *model.Totals
+		run        *model.RunRecord
+		wantNotice bool
+	}{
+		{name: "legacy", wantNotice: true},
+		{name: "enrichment only", totals: saved.Totals, run: &model.RunRecord{Steps: []model.EnrichStep{{Command: "enrich"}}}, wantNotice: true},
+		{name: "known origin", totals: saved.Totals, run: &model.RunRecord{Command: "ingest"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rendered := saved
+			rendered.Totals, rendered.Run = tc.totals, tc.run
+			var summary bytes.Buffer
+			if err := WriteSummary(&summary, rendered); err != nil {
+				t.Fatal(err)
+			}
+			for name, report := range map[string]string{"HTML": htmlOutput(t, rendered), "summary": summary.String()} {
+				for _, text := range []string{"2 distinct advisory IDs", "1 critical · 0 high · 1 moderate",
+					"3 affected package-version records", "4 advisory occurrences", "Abandoned packages"} {
+					if !strings.Contains(report, text) {
+						t.Errorf("%s missing %q", name, text)
+					}
+				}
+				if strings.Contains(report, "Original run options were unrecorded.") != tc.wantNotice {
+					t.Errorf("%s did not distinguish recorded and missing original options", name)
+				}
+			}
+		})
+	}
+}
+
+func TestOrderedLegacyCounts(t *testing.T) {
+	f := fixture()
+	f.Schema, f.AuditVersion = model.Schema, "dev"
+	f.Ecosystems, f.Limits = []string{"npm"}, []string{}
+	f.AdvisoryDetails = "enabled"
+	f.Projects = f.Projects[:1]
+	project := &f.Projects[0]
+	project.Language, project.Inputs = "javascript", []model.Input{}
+	first := &project.Libraries[0]
+	first.Advisories[0].Severity = "low"
+	second := *first
+	second.Version = "2.0.0"
+	advisory := first.Advisories[0]
+	advisory.Severity = "critical"
+	second.Advisories = []model.Advisory{advisory}
+	project.Libraries = append(project.Libraries, second)
+	project.Counts = model.Count(project.Libraries)
+	model.RankFindings(&f)
+	if project.Libraries[0].Version != "2.0.0" {
+		t.Fatal("fixture did not exercise reordering")
+	}
+	totals := model.ComputeTotals(f)
+	f.Totals = &totals
+	var data bytes.Buffer
+	if err := WriteFindings(&data, f); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := ReadFindings(data.Bytes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.Projects[0].Counts.Low != 1 || saved.Projects[0].Counts.Critical != 0 ||
+		saved.Totals.AdvisoriesByToolSeverity.Critical != 1 ||
+		saved.Projects[0].Libraries[0].Version != "2.0.0" {
+		t.Fatal("legacy counts, repository totals, or order changed")
+	}
+}
+
 func TestReportSeparatesDependencyScopes(t *testing.T) {
 	f := fixture()
 	prod := f.Projects[0].Libraries[0]
@@ -123,7 +233,7 @@ func TestReportSeparatesDependencyScopes(t *testing.T) {
 		strings.Count(doc, `class="dependency-table" data-sortable`) != 2 {
 		t.Fatal("expected each scope to have its own independently sortable table")
 	}
-	if !strings.Contains(doc[:prodStart], "Repository severity totals · 0 critical · 1 high · 1 moderate") {
+	if !strings.Contains(doc[:prodStart], "2 distinct advisory IDs</strong> · 0 critical · 1 high · 1 moderate") {
 		t.Fatal("repository-wide severity counts should remain visible above the scope tables")
 	}
 	if !strings.Contains(prodTable, "Advisories by severity · 0 critical · 1 high · 0 moderate") ||
@@ -316,8 +426,8 @@ func TestReportAbandoned(t *testing.T) {
 	if p.Counts.Advisories() != 1 || p.Libraries[1].Rank != 0 {
 		t.Fatalf("abandonment counted as an advisory: %+v", p.Libraries)
 	}
-	if v := summarize(f); v.Dev != 0 || v.Unfixable != 1 {
-		t.Fatalf("abandonment affected vulnerability totals: %+v", v)
+	if totals := repositoryTotals(f); totals.RecordsDev != 0 || totals.RecordsWithoutFix != 1 {
+		t.Fatalf("abandonment affected vulnerability totals: %+v", totals)
 	}
 	h := htmlOutput(t, f)
 	var summary bytes.Buffer

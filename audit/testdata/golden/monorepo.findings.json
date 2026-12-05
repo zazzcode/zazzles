@@ -351,5 +351,92 @@
     "services/ml (python): only listed packages were audited; transitive dependencies not listed are outside coverage",
     "services/ml (python): directness is unknown from flattened requirements pins"
   ],
-  "advisory_details": "offline"
+  "advisory_details": "offline",
+  "run": {
+    "command": "run",
+    "options": {
+      "scope": "all",
+      "ecosystems": [],
+      "fail_on": "",
+      "sources": [
+        "osv",
+        "nvd",
+        "kev",
+        "epss"
+      ],
+      "offline": true,
+      "max_age": "24h0m0s",
+      "package_freshness": false,
+      "package_freshness_include": [],
+      "timeout": "5m0s",
+      "no_input": false
+    },
+    "args": [
+      "--scope=all",
+      "--sources=osv,nvd,kev,epss",
+      "--offline=true",
+      "--max-age=24h0m0s",
+      "--package-freshness=false",
+      "--timeout=5m0s",
+      "--no-input=false"
+    ],
+    "build": {
+      "audit_version": "dev"
+    },
+    "tools": [
+      {
+        "name": "npm",
+        "version": "12.2.0",
+        "origin": "observed"
+      },
+      {
+        "name": "pnpm",
+        "version": "11.25.0",
+        "origin": "observed"
+      }
+    ],
+    "prompt_allowed": false
+  },
+  "totals": {
+    "records": 4,
+    "records_prod": 3,
+    "records_dev": 1,
+    "records_with_fix": 4,
+    "records_without_fix": 0,
+    "advisories": {
+      "critical": 1,
+      "high": 1,
+      "moderate": 2,
+      "low": 0,
+      "info": 0,
+      "unknown": 0
+    },
+    "advisories_prod": 4,
+    "advisories_dev": 1,
+    "advisories_by_tool_severity": {
+      "critical": 1,
+      "high": 1,
+      "moderate": 2,
+      "low": 0,
+      "info": 0,
+      "unknown": 0
+    },
+    "occurrences": {
+      "critical": 1,
+      "high": 2,
+      "moderate": 2,
+      "low": 0,
+      "info": 0,
+      "unknown": 0
+    },
+    "project_advisory_sum": {
+      "critical": 1,
+      "high": 2,
+      "moderate": 2,
+      "low": 0,
+      "info": 0,
+      "unknown": 0
+    },
+    "band_source": "tool"
+  }
 }

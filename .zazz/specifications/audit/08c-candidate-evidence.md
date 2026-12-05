@@ -74,7 +74,7 @@ removes stale remediation references and companions if the inputs needed to reas
 absent. Use [08B publication and replay](08b-installed-copies.md#d-1-companion-and-completeness)
 for all replacements, including rollback behavior.
 
-### D-2 Mechanisms and candidate ledger
+### D-2 Actions, outcomes and candidate ledger
 
 For each affected copy, evaluate each selecting edge and its routes from controlling
 manifests in the full 08B graph. Use one supported semver interpretation for advisory and
@@ -83,18 +83,23 @@ advisory range cannot prove clearance. For a specific candidate action, a conclu
 `clears` result requires supported evidence excluding every relevant affected range or
 proving removal across all applicable routes. A release can add or retain an alternate
 dependency route. Evidence of removal requires complete relevant dependency, bundle,
-peer and override evidence and a bounded traversal that completed. Group mechanism names
-proposed for the consumer contract follow.
+peer and override evidence and a bounded traversal that completed. The shared consumer
+contract records an `action`, `change_size` and `status` independently.
 
-| Mechanism | Meaning |
+| `action` | Meaning |
 | --- | --- |
 | `range-refresh` | A permitted version clears the affected copy within the applicable range or override. |
-| `parent-bump` | An immediate dependent has an admissible release that clears the copy, or a controlling direct dependency can clear it with a non-major manifest bump. |
-| `intermediate-refresh` | An admissible intermediate ancestor release clears the copy across the assessed routes. |
-| `bundled-parent` | A verified bundle-owner release clears the embedded copy. |
-| `parent-major` | A clearing controlling-package release requires a major change, including a `0.x` minor. |
-| `none-available` | The eligible releases for a fully evidenced evaluation were exhausted without a clearing candidate. |
-| `unknown` | An unresolved edge, source, range, override, bundle or limit prevents a conclusion. |
+| `direct-upgrade` | Upgrade the affected package itself when the application's manifest declares it and that declaration must change. |
+| `parent-upgrade` | Upgrade the package that immediately depends on the affected copy. |
+| `ancestor-upgrade` | Upgrade a package farther up the dependency chain to clear the affected copy. |
+| `bundle-owner-upgrade` | Upgrade the package whose published archive contains the affected copy. |
+
+`change_size` is `patch`, `minor`, or `major` for the package being changed. A
+`0.x` minor counts as major. Preserve `manifest_edit` when established. A candidate
+has status `candidate-found` when a concrete version has evidence of clearance for
+the assessed action. Use `none-available` for a conclusive exhaustion of eligible
+releases and `unknown` when evidence or a limit prevents a conclusion. Omit the action
+and change size if the audit cannot establish those fields.
 
 Prioritize refresh within the current range, then the smallest evidenced change to an immediate
 or intermediate owner, then a controlling-package major. Keep conclusions per edge where the
@@ -130,7 +135,7 @@ Tests use local transport stubs with synthetic archives.
 ### D-4 Groups and presentation
 
 A group identifies a single concrete change by project, ecosystem, package to change, installed
-location, mechanism and candidate target. Include a stable ID, change size, scope, assessment
+location, action and candidate target. Include a stable ID, change size, scope, assessment
 basis, covered copy locations and uncovered affected copies for the same records. Include a
 copy in a group's coverage only when that exact target has evidence for it. Order groups by
 strongest covered advisory band, then best covered library rank, then ID. The companion file,
@@ -161,7 +166,7 @@ resource ceilings.
 
 | ID | Passing behavior | Verification |
 | --- | --- | --- |
-| AC-1 | For a fictional narrowed dependency range, ascending releases reject the pinned versions and identify the first clearing release. Unreadable evidence or a search bound yields unknown. Exhausting a complete snapshot with conclusive rejections yields no candidate. An earlier unknown suppresses a minimum. | `TestCandidateLedger` |
+| AC-1 | For a fictional narrowed dependency range, ascending releases reject the pinned versions and identify the first clearing release. Unreadable evidence or a search bound yields unknown. Exhausting a complete snapshot with conclusive rejections yields no candidate. An earlier unknown suppresses a minimum. The output records action, change size and status independently. | `TestCandidateLedger` |
 | AC-2 | Metadata alone leaves a bundle unknown. With a valid archive, an old bundled child rejects the candidate and a verified fixed child clears it. Failed integrity, unsafe or ambiguous paths, and all archive ceilings yield unknown. A cached repeat makes no archive request. | `TestBundledCandidateEvidence`, `TestCandidateLimits` |
 | AC-3 | A parent release clears exactly two evidenced records in one group. A different target has distinct coverage and identity. An alternate or newly introduced route that remains vulnerable, an unresolved route, and a copy supported only by the highest-admitted-version heuristic stay outside the group coverage. | `TestCandidateGroups` |
 | AC-4 | With the feature disabled, no candidate request runs. Enabled results are byte-identical for the same inputs. Offline and raw replay make zero requests. A private or unproven copy remains unknown even with an eligible public copy with the same name and version. Freshness-only cache entries and missing metadata fields yield unknown when evidence is unavailable. | `TestCandidateReplayAndNetwork`, `TestCandidateCacheEvidence` |
@@ -191,7 +196,7 @@ measurement and document the evidence available to the consumer.
 
 ## 10. Open questions
 
-- Confirm the seven mechanism names before publishing them as the consumer vocabulary.
+- The Deliverable Owner chose the action, change size and status fields in this contract.
 - Confirm whether pilot-scale measurements warrant changes to the starting ceilings before
   publishing. The Deliverable Owner approved archive verification behind a separate opt-in.
 
@@ -210,3 +215,4 @@ Use the `08C` section of the shared [08A run log](08a-run-record-and-totals.md#1
 
 - 2026-12-05 independent specification review clarified conclusive and heuristic coverage,
   cache provenance, replay data, archive validation and measurable resource ceilings.
+- 2026-12-05 Deliverable Owner adopted separate action, change size and candidate status fields in §4.

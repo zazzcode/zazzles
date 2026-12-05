@@ -41,7 +41,8 @@ func validFindings(f model.Findings) bool {
 		!relative(f.Target) || path.Base(f.Target) != f.Target || f.Target == "." ||
 		f.TargetRevision != "" && !revisionPattern.MatchString(f.TargetRevision) ||
 		slices.ContainsFunc(f.Limits, model.HasFilePath) || slices.ContainsFunc(f.Ecosystems, model.HasFilePath) ||
-		f.Projects == nil || f.Limits == nil || f.Ecosystems == nil || f.FailOn != "" && model.SeverityRank(f.FailOn) == 6 {
+		f.Projects == nil || f.Limits == nil || f.Ecosystems == nil || f.FailOn != "" && model.SeverityRank(f.FailOn) == 6 ||
+		!f.Run.ValidFor(f.AuditVersion, f.Scope, f.FailOn, f.AdvisoryDetails) {
 		return false
 	}
 	if _, err := time.Parse(time.RFC3339Nano, f.GeneratedAt); err != nil {
@@ -83,11 +84,25 @@ func validFindings(f model.Findings) bool {
 				}
 			}
 		}
-		if p.Counts != model.Count(p.Libraries) {
+		if p.Counts != legacyToolCounts(p) {
 			return false
 		}
 	}
-	return true
+	return f.Run.MatchesProjectTools(f.Projects) &&
+		(f.Totals == nil || *f.Totals == model.ComputeTotals(f))
+}
+
+func legacyToolCounts(p model.Project) model.Counts {
+	if !slices.ContainsFunc(p.Libraries, func(l model.Library) bool { return l.Rank != 0 }) {
+		return model.Count(p.Libraries)
+	}
+	libraries := slices.Clone(p.Libraries)
+	for i := range libraries {
+		libraries[i].Advisories = slices.Clone(libraries[i].Advisories)
+		libraries[i].PythonVersion = p.Ecosystem == "python"
+	}
+	model.SortLibraries(libraries)
+	return model.Count(libraries)
 }
 
 var revisionPattern = regexp.MustCompile(`^[0-9a-f]{40}([0-9a-f]{24})?$`)

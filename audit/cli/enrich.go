@@ -90,6 +90,7 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 			return operational(stderr, err)
 		}
 		cache := enrichFindings(&f, out, options, env)
+		recordEnrichStep(&f, options, env)
 		names := managed
 		if cache == nil {
 			names = []string{"raw", "report.html", "summary.md", "findings.json"}
@@ -100,6 +101,8 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	case errors.Is(err, os.ErrNotExist):
 		// A findings-only bundle can be refreshed on its own, like report.
 		cache := enrichFindings(&f, out, options, env)
+		recordEnrichStep(&f, options, env)
+		computeTotals(&f)
 		names := []string{"report.html", "summary.md", "findings.json"}
 		if cache != nil {
 			names = append([]string{"advisories"}, names...)

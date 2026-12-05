@@ -58,6 +58,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	for i := range b.Manifest.Projects {
 		b.runProject(i, target, env, stdin, stderr, *timeout)
 	}
+	b.recordOrigin("run", options, detail, packageFreshness, *timeout, noInput, &canPrompt, env)
 	f := b.normalize()
 	b.recordOutcomes(f)
 	cache := enrichFindings(&f, out, detail, env)

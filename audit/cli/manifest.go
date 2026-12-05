@@ -26,23 +26,24 @@ import (
 const manifestSchema = "zazzles.audit.run/v1"
 
 type manifest struct {
-	Schema              string       `json:"schema"`
-	AuditVersion        string       `json:"audit_version"`
-	GeneratedAt         string       `json:"generated_at"`
-	Target              string       `json:"target"`
-	TargetRevision      string       `json:"target_revision,omitempty"`
-	Mode                string       `json:"mode"`
-	AdvisoryDetails     string       `json:"advisory_details,omitempty"`
-	AdvisoryEvidence    *model.File  `json:"advisory_evidence,omitempty"`
-	PackageFreshness    bool         `json:"package_freshness,omitempty"`
-	Scope               string       `json:"scope"`
-	FailOn              string       `json:"fail_on,omitempty"`
-	DiscoveryIncomplete bool         `json:"discovery_incomplete,omitempty"`
-	Layout              string       `json:"layout"`
-	Ecosystems          []string     `json:"ecosystems"`
-	EcosystemFilter     []string     `json:"ecosystem_filter"`
-	Limits              []string     `json:"limits"`
-	Projects            []projectRun `json:"projects"`
+	Schema              string           `json:"schema"`
+	AuditVersion        string           `json:"audit_version"`
+	GeneratedAt         string           `json:"generated_at"`
+	Target              string           `json:"target"`
+	TargetRevision      string           `json:"target_revision,omitempty"`
+	Mode                string           `json:"mode"`
+	AdvisoryDetails     string           `json:"advisory_details,omitempty"`
+	AdvisoryEvidence    *model.File      `json:"advisory_evidence,omitempty"`
+	PackageFreshness    bool             `json:"package_freshness,omitempty"`
+	Scope               string           `json:"scope"`
+	FailOn              string           `json:"fail_on,omitempty"`
+	DiscoveryIncomplete bool             `json:"discovery_incomplete,omitempty"`
+	Layout              string           `json:"layout"`
+	Ecosystems          []string         `json:"ecosystems"`
+	EcosystemFilter     []string         `json:"ecosystem_filter"`
+	Run                 *model.RunRecord `json:"run,omitempty"`
+	Limits              []string         `json:"limits"`
+	Projects            []projectRun     `json:"projects"`
 }
 
 type projectRun struct {
@@ -143,7 +144,7 @@ func (b *bundle) normalize() model.Findings {
 	m := &b.Manifest
 	f := model.Findings{Schema: model.Schema, AuditVersion: m.AuditVersion, GeneratedAt: m.GeneratedAt, Target: m.Target,
 		TargetRevision: m.TargetRevision, AdvisoryDetails: m.AdvisoryDetails, Scope: m.Scope, FailOn: m.FailOn, DiscoveryIncomplete: m.DiscoveryIncomplete,
-		Layout: m.Layout, Ecosystems: m.Ecosystems, Projects: []model.Project{}, Limits: append([]string{}, m.Limits...)}
+		Layout: m.Layout, Ecosystems: m.Ecosystems, Projects: []model.Project{}, Limits: append([]string{}, m.Limits...), Run: m.Run}
 	for i := range m.Projects {
 		p := &m.Projects[i]
 		computed := p.Project
@@ -245,6 +246,8 @@ func (b bundle) publish(out string, findings model.Findings, replace bool, cache
 }
 
 func (b bundle) publishWith(out string, findings model.Findings, replace bool, cache *enrich.Cache, names []string) error {
+	b.Manifest.Run = findings.Run
+	computeTotals(&findings)
 	if err := b.recordAdvisories(findings); err != nil {
 		return err
 	}

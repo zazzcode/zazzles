@@ -12,28 +12,37 @@ import (
 // WriteSummary renders a CI-friendly overview using the same saved findings as HTML.
 func WriteSummary(w io.Writer, f model.Findings) error {
 	var b strings.Builder
-	v := summarize(f)
+	totals := repositoryTotals(f)
 	fmt.Fprintf(&b, "# Dependency audit · %s\n\n## Repository overview\n\nLayout: %s · Scope: %s · %s\n\n",
 		markdown(f.Target), markdown(f.Layout), markdown(f.Scope), markdown(f.GeneratedAt))
+	if notice := runOptionsNotice(f); notice != "" {
+		b.WriteString(notice + "\n\n")
+	}
 	fmt.Fprintln(&b, "| Directory | Project | Language | Tool | Status | Advisories | Fixes |")
 	fmt.Fprintln(&b, "| --- | --- | --- | --- | --- | --- | --- |")
 	for _, p := range f.Projects {
 		counts, fixes := "—", "—"
 		if p.Status == "audited" || len(p.Libraries) > 0 {
-			counts = countText(projectCounts(p))
+			c := projectCounts(p)
+			counts = countText(c.Critical, c.High, c.Moderate, c.Low, c.Info, c.Unknown)
 			fixes = fmt.Sprint(fixCount(p.Libraries))
 		}
 		fmt.Fprintf(&b, "| %s | %s | %s | %s | %s | %s | %s |\n", markdown(p.Dir),
 			markdown(p.Name), markdown(p.Language), markdown(strings.TrimSpace(p.Tool.Name+" "+p.Tool.Version)), markdown(p.Status), counts, fixes)
 	}
 	summarizeMaintenance(&b, f)
-	fmt.Fprintf(&b, "\n## Findings\n\n%s. Production records: %d. Development-only records: %d.\n",
-		countText(v.Counts), v.Prod, v.Dev)
+	a := totals.Advisories
+	fmt.Fprintf(&b, "\n## Findings\n\n%s · %s.\n\n%s · %s.\n",
+		quantity(a.Total(), "distinct advisory ID"), countText(a.Critical, a.High, a.Moderate, a.Low, a.Info, a.Unknown),
+		quantity(totals.Records, "affected package-version record"), quantity(totals.Occurrences.Total(), "advisory occurrence"))
+	fmt.Fprintf(&b, "\nProduction records: %d (%s). Development-only records: %d (%s).\n",
+		totals.RecordsProd, quantity(totals.AdvisoriesProd, "distinct advisory ID"), totals.RecordsDev, quantity(totals.AdvisoriesDev, "distinct advisory ID"))
+	fmt.Fprintf(&b, "\nRecords with a fix: %d. Records without a fix: %d.\n", totals.RecordsWithFix, totals.RecordsWithoutFix)
 	if f.AdvisoryDetails == "offline" {
 		b.WriteString("\nAdvisory detail was not fetched (offline).\n")
 	}
 	if f.AdvisoryDetails == "enabled" {
-		summarizeAdvisories(&b, f, v.Counts)
+		summarizeAdvisories(&b, f)
 	} else {
 		summarizeToolLibraries(&b, f)
 	}
@@ -111,9 +120,16 @@ func summarizeToolLibraries(b *strings.Builder, f model.Findings) {
 	}
 }
 
-func countText(c model.Counts) string {
+func countText(critical, high, moderate, low, info, unknown int) string {
 	return fmt.Sprintf("%d critical · %d high · %d moderate · %d low · %d info · %d unknown",
-		c.Critical, c.High, c.Moderate, c.Low, c.Info, c.Unknown)
+		critical, high, moderate, low, info, unknown)
+}
+
+func quantity(n int, unit string) string {
+	if n != 1 {
+		unit += "s"
+	}
+	return fmt.Sprintf("%d %s", n, unit)
 }
 
 func markdown(s string) string {
@@ -131,9 +147,7 @@ func markdown(s string) string {
 	return b.String()
 }
 
-func summarizeAdvisories(b *strings.Builder, f model.Findings, counts model.Counts) {
-	fmt.Fprintf(b, "\nCVSS severity: %d critical · %d high · %d medium · %d low · %d info · %d unknown.\n",
-		counts.Critical, counts.High, counts.Moderate, counts.Low, counts.Info, counts.Unknown)
+func summarizeAdvisories(b *strings.Builder, f model.Findings) {
 	b.WriteString("\n### Critical and high advisories\n")
 	for _, p := range f.Projects {
 		for _, l := range p.Libraries {

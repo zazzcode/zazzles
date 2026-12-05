@@ -65,7 +65,7 @@ Treat the frozen bundle as the parity reference and the live run as a separate o
   evidence-backed clearing release. An unresolved earlier candidate makes the minimum unknown.
   Group only copies covered by the same concrete change, including the same target release.
   Show partial coverage by copy and describe how shared parents and multiple paths were evaluated.
-  Review mechanism names with the framework before making them a shared contract.
+  Use the agreed action, change size and status fields as the shared consumer vocabulary.
 - **Verification and cost.** Use the pilot-scale inputs to measure runtime and artifact size.
   Keep resource ceilings explicit, including the result when the ceiling is reached. Review the
   measurements before fixing performance thresholds and compare time to the first remediation
@@ -111,10 +111,11 @@ log, and carry accepted contract changes into the affected specifications.
 - Use separate agents for specification review, bounded implementation and independent code
   review, coordinated by the lead.
 - Verify the new binary on unfixed NodeGoat against the saved 2026-12-05 audit.
+- Publish the action, change size and candidate status fields defined in 08C for the
+  remediation framework to adopt.
 
 ## Decisions for discussion
 
-Confirm the shared mechanism vocabulary in [08C](08c-candidate-evidence.md#10-open-questions)
-and review the platform evidence details in the 07 contracts.
+Review the platform evidence details in the 07 contracts.
 
 The [audit series](README.md#dependency-audit-specifications) tracks deliverable status.

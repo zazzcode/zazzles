@@ -41,7 +41,11 @@ failure route differs.
 | --- | --- | --- | --- | --- | --- | --- |
 
 Name the resource lane and disposable checkout for a preview, outside the audited target.
-Retain evidence under the run directory or the run's ignored audit evidence directory.
+For replay, resolve each input directory, including any cache or materialized tool. Pin the
+expected artifact identities and retained digests, or give a repeatable producer with its
+exact acquisition command or source, working directory, destination and identity check.
+Put acquisition before the consumers in the replay sequence. Retain evidence under the run
+directory or the run's ignored audit evidence directory.
 For a release-line support claim, identify the version line and a source that can establish
 the required status. If the planned source cannot establish it, hold that route or name an
 authorized alternative. Before freezing, trace every conditional item and decision back to

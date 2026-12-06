@@ -1,0 +1,202 @@
+{
+  "schema": "zazzles.audit.remediation/v1",
+  "projects": [
+    {
+      "dir": ".",
+      "ecosystem": "npm",
+      "status": "partial",
+      "reasons": [
+        "unresolved_dependency"
+      ],
+      "copies": [
+        {
+          "location": "node_modules/zazzles-fixture-child",
+          "name": "zazzles-fixture-child",
+          "version": "1.0.0",
+          "scope": "prod",
+          "status": "affected",
+          "advisory_ids": [
+            "npm-advisory:100"
+          ],
+          "record": {
+            "name": "zazzles-fixture-child",
+            "version": "1.0.0"
+          },
+          "dependents": [
+            {
+              "from": "node_modules/zazzles-fixture-parent",
+              "to": "node_modules/zazzles-fixture-child",
+              "name": "zazzles-fixture-child",
+              "range": "1.0.0",
+              "kind": "prod",
+              "pin": true
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "package.json",
+              "name": "zazzles-fixture-parent",
+              "range": "1.0.0",
+              "kind": "prod",
+              "scope": "prod",
+              "locations": [
+                "node_modules/zazzles-fixture-parent",
+                "node_modules/zazzles-fixture-child"
+              ]
+            }
+          ],
+          "public": true,
+          "bundled": false
+        },
+        {
+          "location": "node_modules/zazzles-fixture-direct",
+          "name": "zazzles-fixture-direct",
+          "version": "1.0.0",
+          "scope": "prod",
+          "status": "affected",
+          "advisory_ids": [
+            "npm-advisory:102"
+          ],
+          "record": {
+            "name": "zazzles-fixture-direct",
+            "version": "1.0.0"
+          },
+          "dependents": [
+            {
+              "to": "node_modules/zazzles-fixture-direct",
+              "manifest": "package.json",
+              "name": "zazzles-fixture-direct",
+              "range": "^1.0.0",
+              "kind": "prod",
+              "pin": false
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "package.json",
+              "name": "zazzles-fixture-direct",
+              "range": "^1.0.0",
+              "kind": "prod",
+              "scope": "prod",
+              "locations": [
+                "node_modules/zazzles-fixture-direct"
+              ]
+            }
+          ],
+          "public": true,
+          "bundled": false
+        },
+        {
+          "location": "node_modules/zazzles-fixture-second",
+          "name": "zazzles-fixture-second",
+          "version": "1.0.0",
+          "scope": "prod",
+          "status": "affected",
+          "advisory_ids": [
+            "npm-advisory:101"
+          ],
+          "record": {
+            "name": "zazzles-fixture-second",
+            "version": "1.0.0"
+          },
+          "dependents": [
+            {
+              "from": "node_modules/zazzles-fixture-parent",
+              "to": "node_modules/zazzles-fixture-second",
+              "name": "zazzles-fixture-second",
+              "range": "1.0.0",
+              "kind": "prod",
+              "pin": true
+            }
+          ],
+          "paths": [
+            {
+              "manifest": "package.json",
+              "name": "zazzles-fixture-parent",
+              "range": "1.0.0",
+              "kind": "prod",
+              "scope": "prod",
+              "locations": [
+                "node_modules/zazzles-fixture-parent",
+                "node_modules/zazzles-fixture-second"
+              ]
+            }
+          ],
+          "public": true,
+          "bundled": false
+        }
+      ],
+      "records": [
+        {
+          "record": {
+            "name": "zazzles-fixture-child",
+            "version": "1.0.0"
+          },
+          "affected": 1,
+          "complete": false
+        },
+        {
+          "record": {
+            "name": "zazzles-fixture-direct",
+            "version": "1.0.0"
+          },
+          "affected": 1,
+          "complete": false
+        },
+        {
+          "record": {
+            "name": "zazzles-fixture-second",
+            "version": "1.0.0"
+          },
+          "affected": 1,
+          "complete": false
+        }
+      ],
+      "complete": false
+    }
+  ],
+  "candidates": [
+    {
+      "dir": ".",
+      "ecosystem": "npm",
+      "status": "partial",
+      "reasons": [
+        "unresolved_dependency",
+        "unresolved_route"
+      ],
+      "assessments": [
+        {
+          "location": "node_modules/zazzles-fixture-child",
+          "record": {
+            "name": "zazzles-fixture-child",
+            "version": "1.0.0"
+          },
+          "status": "unknown",
+          "reason": "unresolved_route",
+          "results": []
+        },
+        {
+          "location": "node_modules/zazzles-fixture-direct",
+          "record": {
+            "name": "zazzles-fixture-direct",
+            "version": "1.0.0"
+          },
+          "status": "unknown",
+          "reason": "unresolved_route",
+          "results": []
+        },
+        {
+          "location": "node_modules/zazzles-fixture-second",
+          "record": {
+            "name": "zazzles-fixture-second",
+            "version": "1.0.0"
+          },
+          "status": "unknown",
+          "reason": "unresolved_route",
+          "results": []
+        }
+      ],
+      "groups": []
+    }
+  ]
+}

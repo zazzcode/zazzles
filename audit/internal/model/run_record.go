@@ -165,17 +165,23 @@ func (o AdvisoryOptions) valid() bool {
 	return true
 }
 
+// EffectiveAdvisoryOptions returns the settings that selected the current assessment.
+func (r *RunRecord) EffectiveAdvisoryOptions() AdvisoryOptions {
+	if r == nil {
+		return AdvisoryOptions{}
+	}
+	if len(r.Steps) > 0 {
+		return r.Steps[len(r.Steps)-1].Options
+	}
+	if r.Options != nil {
+		return r.Options.AdvisoryOptions
+	}
+	return AdvisoryOptions{}
+}
+
 // CandidateOptions returns the flags that selected the current candidate assessment.
 func (r *RunRecord) CandidateOptions() (enabled, inspect bool) {
-	if r == nil {
-		return false, false
-	}
-	var selected AdvisoryOptions
-	if len(r.Steps) > 0 {
-		selected = r.Steps[len(r.Steps)-1].Options
-	} else if r.Options != nil {
-		selected = r.Options.AdvisoryOptions
-	}
+	selected := r.EffectiveAdvisoryOptions()
 	return selected.RemediationFacts != nil && *selected.RemediationFacts,
 		selected.InspectArtifacts != nil && *selected.InspectArtifacts
 }

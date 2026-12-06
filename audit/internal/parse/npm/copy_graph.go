@@ -1,6 +1,7 @@
 package npm
 
 import (
+	"encoding/json"
 	"errors"
 	"maps"
 	"path"
@@ -59,6 +60,12 @@ func CopyGraph(data []byte, members []string) (facts.Graph, error) {
 			continue
 		}
 		node := facts.Node{Location: location, Name: name, Scope: "prod", Bundled: &entry.InBundle}
+		if json.Unmarshal(entry.OS, &node.Platforms) != nil {
+			node.Platforms = nil
+		}
+		if json.Unmarshal(entry.CPU, &node.Architectures) != nil {
+			node.Architectures = nil
+		}
 		switch {
 		case entry.Extraneous, !installed:
 			node.Scope = "unknown"

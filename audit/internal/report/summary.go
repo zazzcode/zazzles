@@ -125,6 +125,7 @@ func summarizeCandidates(b *strings.Builder, candidates *model.CandidateOverview
 	if len(candidates.Groups) > 0 {
 		b.WriteString("\n")
 	}
+	summarizeRecommendations(b, candidates)
 }
 
 func summarizeAbandoned(b *strings.Builder, f model.Findings) {

@@ -107,6 +107,18 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
 <tbody>{{range .Groups}}<tr><td>{{.Project}}</td><td>{{.Action}}{{if .Declared}} <small>Application-declared package</small>{{end}}</td><td><code>{{.Package}}</code></td><td><code>{{.Current}} → {{.Target}}</code></td><td>{{.ChangeSize}}</td><td>{{.Covered}} covered · {{.Uncovered}} uncovered</td></tr>{{end}}</tbody></table></div>
 {{end}}
+{{range .Sources}}<p>{{.Project}} ({{.Ecosystem}}) · {{.Tool}} · release evidence from {{.Registry}}{{range .Advisories}} · {{.Name}} {{.Status}}{{end}}</p>{{end}}
+{{range .Recommendations}}
+<details>
+<summary>{{.Project}} ({{.Ecosystem}}) · {{.Controller}} at {{.Location}} · {{.Status}} · {{.Coverage}} coverage · {{len .Covered}} covered · {{.ConditionalCopies}} require a named child resolution · {{len .Remaining}} remaining</summary>
+<p>{{.Manifest}} <code>{{.Declaration}}</code> · {{.Scope}} scope · Eligibility {{.Eligibility}} · Advisory evidence {{.AdvisoryScope}}{{if .Reason}} · {{statusLabel .Reason}}{{end}}{{if and (eq .Status "candidate-found") (not .MinimumKnown)}} · Minimum unknown{{end}}</p>
+{{if .Actions}}<ul>{{range .Actions}}<li>{{.Action}} <code>{{.Package}}</code> at <code>{{.Location}}</code>{{if .Target}} · <code>{{.Current}} → {{.Target}}</code>{{else if .Declaration}} · <code>{{.Declaration}}</code>{{end}}{{if .ManifestEdit}} · Manifest edit{{if .ManifestEdits}} · {{join .ManifestEdits ", "}}{{end}}{{end}}{{if .Selectors}} · {{join .Selectors ", "}}{{end}}</li>{{end}}</ul>{{end}}
+{{if .Covered}}<ul>{{range .Covered}}<li>Covered <code>{{.Location}}</code> · {{statusLabel .Reason}}{{if .Target}} · <code>{{.Target}}</code>{{end}}{{if .AdvisoryIDs}} · {{join .AdvisoryIDs ", "}}{{end}}{{if .Selectors}} · {{join .Selectors ", "}}{{end}}</li>{{end}}</ul>{{end}}
+{{if .Remaining}}<ul>{{range .Remaining}}<li>Remaining <code>{{.Location}}</code> · {{statusLabel .Reason}}{{if .Selectors}} · {{join .Selectors ", "}}{{end}}</li>{{end}}</ul>{{end}}
+{{if .GapIDs}}<p>Unresolved edges{{range .GapIDs}} · <a href="#candidate-gap-{{.}}">gap</a>{{end}}</p>{{end}}
+{{if .RequiresResolution}}<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>{{end}}
+</details>{{end}}
+{{if .EdgeGaps}}<ul>{{range .EdgeGaps}}<li id="candidate-gap-{{.ID}}">{{.Project}} ({{.Ecosystem}}) · {{statusLabel .Reason}} at <code>{{.Location}}</code>{{if .Package}} · <code>{{.Package}} {{.Selector}}</code>{{end}}{{if .Target}} → <code>{{.Target}}</code>{{end}}{{if .Kind}} · {{.Kind}} edge{{end}} · {{.Scope}} scope · {{statusLabel .NextStep}}</li>{{end}}</ul>{{end}}
 </section>
 {{end}}
 {{range $i, $p := .Projects}}<section class="scope" id="project-{{$i}}-{{$p.Ecosystem}}">

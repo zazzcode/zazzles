@@ -26,40 +26,43 @@ import (
 const manifestSchema = "zazzles.audit.run/v1"
 
 type manifest struct {
-	Schema              string             `json:"schema"`
-	AuditVersion        string             `json:"audit_version"`
-	GeneratedAt         string             `json:"generated_at"`
-	Target              string             `json:"target"`
-	TargetRevision      string             `json:"target_revision,omitempty"`
-	Mode                string             `json:"mode"`
-	AdvisoryDetails     string             `json:"advisory_details,omitempty"`
-	AdvisoryEvidence    *model.File        `json:"advisory_evidence,omitempty"`
-	PackageFreshness    bool               `json:"package_freshness,omitempty"`
-	Scope               string             `json:"scope"`
-	FailOn              string             `json:"fail_on,omitempty"`
-	DiscoveryIncomplete bool               `json:"discovery_incomplete,omitempty"`
-	Layout              string             `json:"layout"`
-	Ecosystems          []string           `json:"ecosystems"`
-	EcosystemFilter     []string           `json:"ecosystem_filter"`
-	Run                 *model.RunRecord   `json:"run,omitempty"`
-	Remediation         *model.Remediation `json:"remediation,omitempty"`
-	CandidateInputs     *model.File        `json:"candidate_inputs,omitempty"`
-	PlatformEvidence    *model.File        `json:"platform_evidence,omitempty"`
-	Limits              []string           `json:"limits"`
-	Projects            []projectRun       `json:"projects"`
+	Schema                     string             `json:"schema"`
+	AuditVersion               string             `json:"audit_version"`
+	GeneratedAt                string             `json:"generated_at"`
+	Target                     string             `json:"target"`
+	TargetRevision             string             `json:"target_revision,omitempty"`
+	Mode                       string             `json:"mode"`
+	AdvisoryDetails            string             `json:"advisory_details,omitempty"`
+	AdvisoryEvidence           *model.File        `json:"advisory_evidence,omitempty"`
+	PackageFreshness           bool               `json:"package_freshness,omitempty"`
+	Scope                      string             `json:"scope"`
+	FailOn                     string             `json:"fail_on,omitempty"`
+	DiscoveryIncomplete        bool               `json:"discovery_incomplete,omitempty"`
+	Layout                     string             `json:"layout"`
+	Ecosystems                 []string           `json:"ecosystems"`
+	EcosystemFilter            []string           `json:"ecosystem_filter"`
+	Run                        *model.RunRecord   `json:"run,omitempty"`
+	Remediation                *model.Remediation `json:"remediation,omitempty"`
+	CandidateAssessedAt        string             `json:"candidate_assessed_at,omitempty"`
+	CandidateEvaluationVersion *int               `json:"candidate_evaluation_version,omitempty"`
+	CandidateInputs            *model.File        `json:"candidate_inputs,omitempty"`
+	PlatformEvidence           *model.File        `json:"platform_evidence,omitempty"`
+	Limits                     []string           `json:"limits"`
+	Projects                   []projectRun       `json:"projects"`
 }
 
 type projectRun struct {
-	Project          model.Project `json:"project"`
-	Outcome          string        `json:"outcome"`
-	OutcomeReason    string        `json:"outcome_reason,omitempty"`
-	Lock             *model.Input  `json:"lock_evidence,omitempty"`
-	Composer         *model.Input  `json:"composer_manifest,omitempty"`
-	CopyDeclarations *model.Input  `json:"copy_declarations,omitempty"`
-	Passes           []passRun     `json:"passes"`
-	Python           []pythonRun   `json:"python,omitempty"`
-	Consent          string        `json:"lockfile_consent,omitempty"`
-	Action           string        `json:"lockfile_action,omitempty"`
+	Project            model.Project `json:"project"`
+	Outcome            string        `json:"outcome"`
+	OutcomeReason      string        `json:"outcome_reason,omitempty"`
+	Lock               *model.Input  `json:"lock_evidence,omitempty"`
+	Composer           *model.Input  `json:"composer_manifest,omitempty"`
+	PythonDeclarations *model.Input  `json:"python_declarations,omitempty"`
+	CopyDeclarations   *model.Input  `json:"copy_declarations,omitempty"`
+	Passes             []passRun     `json:"passes"`
+	Python             []pythonRun   `json:"python,omitempty"`
+	Consent            string        `json:"lockfile_consent,omitempty"`
+	Action             string        `json:"lockfile_action,omitempty"`
 }
 
 type passRun struct {
@@ -256,6 +259,12 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, c
 	delete(b.Raw, rawCompanion)
 	delete(b.Raw, candidateInputsPath)
 	b.Manifest.CandidateInputs = nil
+	b.Manifest.CandidateEvaluationVersion = nil
+	b.Manifest.CandidateAssessedAt = ""
+	if b.candidates != nil && b.candidates.evaluator == recommendationEvaluator {
+		b.Manifest.CandidateEvaluationVersion = new(recommendationEvaluator)
+		b.Manifest.CandidateAssessedAt = b.candidates.assessedAt.UTC().Format(time.RFC3339Nano)
+	}
 	var companion []byte
 	var candidateCache []byte
 	if findings.Remediation != nil {
@@ -351,6 +360,14 @@ func readManifest(data []byte) (manifest, error) {
 	r.DisallowUnknownFields()
 	if r.Decode(&m) != nil || r.Decode(new(any)) != io.EOF || m.Schema != manifestSchema {
 		return m, errors.New("invalid or unsupported run manifest")
+	}
+	if m.CandidateEvaluationVersion == nil {
+		var marker struct {
+			Version json.RawMessage `json:"candidate_evaluation_version"`
+		}
+		if json.Unmarshal(data, &marker) != nil || marker.Version != nil {
+			return m, errors.New("invalid candidate evaluator version")
+		}
 	}
 	return m, nil
 }

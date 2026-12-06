@@ -95,9 +95,38 @@ eligible releases were exhausted with evidence. An `unknown` result identifies a
 its `reason`. The ordered candidate `ledger` distinguishes a known target from a proven
 minimum. Each group identifies covered and uncovered copy locations.
 
-When the raw manifest records `candidate_inputs`, it binds the normalized registry and
-artifact evidence used by this evaluation to its digest. Raw replay reads that evidence
-without reaching the registry. The candidate metadata cache is separate from package freshness.
+Evaluator version 2 adds `edge_gaps` and `recommendations` to evaluated candidate sections.
+An absent field means the saved evaluator did not compute it. A gap identifies its
+declaration, scope, evidence reason, and next step. An optional edge with a proved platform
+or marker exclusion also carries `excluded_by`. Assessments and recommendations link
+applicable gaps by ID.
+
+A recommendation identifies the controller and its manifest declaration. The ordered
+`actions` include exact child and intermediate targets, the selectors those targets must
+satisfy, and any manifest edits. `covered` and `remaining` identify unique locked locations,
+applicable advisory IDs, and selecting edges. An observed copy whose finding record could
+not be matched can appear in `remaining` without a `record` reference. `conditional_copies`
+counts the covered locations that require a named child resolution. A complete path result
+describes known copies under the listed actions. Verify installed clearance in a
+package-manager preview and an audit of the resulting lockfile.
+
+`status`, `coverage`, `eligibility` and `advisory_scope` address different evidence.
+A published candidate can have partial path coverage. `evaluated` records held reasons
+for earlier controller releases, `minimum_known` describes the completeness of the
+minimum search, and `alternatives` describes evaluated higher releases on the same
+line. When the search is bounded or metadata is incomplete, the companion records the
+reason. Candidate release and advisory source status is separate from native finding totals.
+
+The raw manifest binds normalized release and artifact evidence through `candidate_inputs`.
+Version 2 captures `candidate_evaluation_version: 2` and `candidate_assessed_at`. Replay
+checks the saved options and evidence times, selects the recorded evaluator, and re-derives
+the companion before validating its bytes. An absent evaluator marker identifies the
+original evaluator. Replay and version 2 report regeneration use saved evidence and make
+no registry requests. Report regeneration needs the raw bundle to validate version 2
+recommendations. The candidate metadata cache is separate from package freshness.
+Legacy npm cache records carry npm public-registry identity through their original schema
+and still require proof of public provenance from the locked input. PyPI and Packagist
+records use distinct registry and package keys.
 
 ### Database and image declarations
 

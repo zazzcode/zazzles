@@ -418,6 +418,44 @@ Read coverage and limits before treating an empty report as evidence about the p
 
 The advisory result covers the dependencies and tool data available to that run.
 
+## Candidate recommendations
+
+Enable `--remediation-facts` to compare published releases with the selectors and
+advisories evidenced in the audit. Audit first checks whether the current declarations
+can clear the known copies with a refresh. It then checks exact controller releases.
+A shared-parent recommendation names the required child and intermediate resolutions,
+their selectors, and any manifest edits. A missing edge can hold a completeness claim
+while an independently evidenced candidate remains visible. The summary and HTML report
+show the covered and remaining locations and link the detailed remediation evidence.
+Use a verified package-manager preview and a new audit to establish installed clearance.
+
+| Input | Recommendation evidence |
+| --- | --- |
+| npm lockfile v2 and v3 | Manifest roots, nested and hoisted copies, known peer selectors, and public npm registry metadata. A single declared project OS or CPU can rule out an optional locked package with matching platform evidence. |
+| pnpm lockfile v9 | Importers and peer-qualified snapshots. When a snapshot omits a selector, Audit can recover it from the exact installed public release if it admits the locked resolution. |
+| `uv.lock` v1, revisions through 3 | Public registry source, a matching `pyproject.toml`, exact locked references, and captured marker bindings. Workspace members require their own matching declaration. [uv project configuration](https://docs.astral.sh/uv/concepts/projects/config/) |
+| `poetry.lock` 2.1 | Matching `pyproject.toml`, package groups, selectors, and captured marker bindings. |
+| `pdm.lock` 4.5.0 and 4.6.0 | Matching `pyproject.toml`, recorded groups, one recorded target, and dependency selectors. [PDM lock targets](https://pdm-project.org/latest/usage/lock-targets/) |
+| `Pipfile.lock` spec 6 | Published fixes on public pins in the default and develop groups. A flat pin keeps its parent and directness unknown. |
+| `pylock.toml` 1.0 | Published fixes and marker-aware inventory. Controller coverage requires captured roots and dependency references. A missing original selector can leave the minimum unknown. |
+| Flat Python requirements | Public pinned requirements and the saved pip-audit response establish published fixes with unknown parent and directness. |
+| Composer 2 lock with manifest | Production and development declarations, numeric stable releases and Composer constraints, Packagist release metadata, and evidenced PHP or extension versions. Symfony uses this adapter. Ambiguous aliases, virtual providers, or runtime bindings hold the affected paths. [Composer repository metadata](https://getcomposer.org/doc/05-repositories.md#metadata-url-available-packages-and-available-package-patterns) |
+
+Python uses normalized PyPI identities, PEP 440 versions and selectors, and the marker
+values the saved inputs establish. Unknown extras, groups, platform variants, and
+unbound markers hold the affected path. Yanked files are ineligible. Audit can use a
+public portable artifact to establish release availability. Clearance through new
+dependencies needs release metadata tied to the applicable artifact. A pip-audit
+fix list supplies its exact fixed versions. Captured OSV intervals can supply additional
+affected-version evidence.
+
+Public registry requests require evidence of the locked dependency's origin. Private,
+direct-URL, VCS, local, and ambiguous dependencies can leave candidate evidence unavailable.
+Offline evaluation uses eligible cached inputs. Raw replay uses only the evidence captured
+at the saved assessment time. OSV contributes affected-version evidence where captured.
+NVD, CISA KEV, and FIRST EPSS availability describes advisory enrichment and prioritization.
+Those sources do not supply package selectors or published dependency releases.
+
 ## Dependency maintenance
 
 ### What audit does

@@ -26,9 +26,10 @@ const CandidateCacheFile = "candidate-metadata.json"
 
 // CandidateSnapshot contains only evidence accessed during a candidate evaluation.
 type CandidateSnapshot struct {
-	Schema    string                      `json:"schema"`
-	Packages  map[string]CandidatePackage `json:"packages"`
-	Artifacts map[string]CandidateArchive `json:"artifacts"`
+	Schema     string                      `json:"schema"`
+	Packages   map[string]CandidatePackage `json:"packages"`
+	Artifacts  map[string]CandidateArchive `json:"artifacts"`
+	Registries map[string]CandidatePackage `json:"registries,omitempty"`
 }
 
 // CandidatePackage lists evidenced releases; incomplete documents cannot establish exhaustion.
@@ -41,6 +42,11 @@ type CandidatePackage struct {
 
 // CandidateRelease keeps nil fields distinct from evidenced empty maps or lists.
 type CandidateRelease struct {
+	Requirements         *[]string         `json:"requirements,omitempty"`
+	Artifact             string            `json:"artifact,omitempty"`
+	Ineligible           string            `json:"ineligible,omitempty"`
+	EligibilityUnknown   string            `json:"eligibility_unknown,omitempty"`
+	DependencyReason     string            `json:"dependency_reason,omitempty"`
 	Dependencies         map[string]string `json:"dependencies"`
 	OptionalDependencies map[string]string `json:"optional_dependencies"`
 	PeerDependencies     map[string]string `json:"peer_dependencies"`
@@ -144,6 +150,9 @@ func (c *CandidateClient) get(ctx context.Context, address, accept string, perOb
 	}
 	response, err := c.client.Do(req)
 	if err != nil {
+		if category == "metadata" && timeoutError(err) {
+			return nil, "metadata_timeout"
+		}
 		return nil, category + "_unavailable"
 	}
 	defer response.Body.Close()
@@ -196,11 +205,24 @@ func DecodeCandidateSnapshot(data []byte) (CandidateSnapshot, error) {
 	for name, pkg := range snapshot.Packages {
 		if !model.IsNPMPackageName(name) || pkg.Complete && (pkg.Releases == nil || pkg.Reason != "") ||
 			pkg.Releases != nil && pkg.Fetched.IsZero() ||
-			!slices.Contains([]string{"", "metadata_limit", "metadata_missing", "metadata_expired", "metadata_unavailable", "metadata_incomplete"}, pkg.Reason) {
+			!slices.Contains([]string{"", "metadata_limit", "metadata_missing", "metadata_expired", "metadata_unavailable", "metadata_incomplete", "metadata_timeout"}, pkg.Reason) {
 			return CandidateSnapshot{}, invalid
 		}
 		for version, release := range pkg.Releases {
 			if !validCandidateRelease(name, version, release) {
+				return CandidateSnapshot{}, invalid
+			}
+		}
+	}
+	for key, pkg := range snapshot.Registries {
+		ecosystem, _ := splitRegistryKey(key)
+		if ecosystem == "" || pkg.Complete && (pkg.Releases == nil || pkg.Reason != "") ||
+			pkg.Releases != nil && pkg.Fetched.IsZero() ||
+			!slices.Contains([]string{"", "metadata_limit", "metadata_missing", "metadata_expired", "metadata_unavailable", "metadata_incomplete", "metadata_timeout"}, pkg.Reason) {
+			return CandidateSnapshot{}, invalid
+		}
+		for version, release := range pkg.Releases {
+			if !validRegistryRelease(ecosystem, version, release) {
 				return CandidateSnapshot{}, invalid
 			}
 		}
@@ -384,7 +406,8 @@ func candidateBundled(fields map[string]json.RawMessage, dependencies, optional 
 }
 
 func validCandidateRelease(name, version string, release CandidateRelease) bool {
-	if !model.IsVersion(version) ||
+	if !model.IsVersion(version) || release.Requirements != nil || release.Artifact != "" || release.Ineligible != "" ||
+		release.EligibilityUnknown != "" || release.DependencyReason != "" ||
 		release.Tarball != "" && !canonicalCandidateTarball(name, version, release.Tarball) ||
 		release.Integrity != "" && (release.Tarball == "" || canonicalIntegrity(release.Integrity) != release.Integrity) {
 		return false

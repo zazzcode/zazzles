@@ -32,8 +32,9 @@ Use the `templates/plan.md` (W00 runbook) and apply the phase brief's
 `templates/plan-phase.md` (test disposition review).
 Show the baseline and verification schedule at C2. Map checks to item classes or
 batches and name the broader suite triggers, such as a runtime or rendering change or a wave
-integration gate. Preserve all repository-required checks. Run focused checks first. If the
-plan gives no narrower schedule, repeat the approved baseline in full after each work item.
+integration gate. Preserve repository-required checks. Use the focused schedule from
+`playbooks/tier-1-minor-bump.md` where applicable. Without an approved narrower schedule,
+repeat the approved baseline in full after each item.
 Record any later change to an approved check or schedule at C4.
 
 A planning session stops reading here. Continue below when specifying or implementing.

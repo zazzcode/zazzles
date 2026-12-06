@@ -4,6 +4,8 @@
 
 Make the installed planning workflow produce a reviewable C2 plan on `cr0hn/vulnerable-node`,
 an npm application with a different dependency graph and test layout from the Next.js pilot.
+After independent C2 approval, run a local dependency-remediation trial and deliver the
+remediated target with tested, reusable framework improvements evidenced by the trial.
 The [phased plan contract](03-4-phased-remediation-plan.md#acceptance-criteria) and
 [known-lab policy](03-3-known-lab-remediation.md) govern the plan. Follow the repository's
 [verification discipline](../../docs/agent-execution-discipline.md#verification-discipline)
@@ -15,15 +17,20 @@ and [spec hygiene](../../standards/spec-hygiene.md) when changing the framework.
 | --- | --- |
 | `.zazz/specifications/agent/03-6-second-target-planner.md` | Add this contract and record final acceptance evidence. |
 | `.zazz/specifications/agent/README.md` | Index the contract in the series. |
-| `agent/assets/skills/` | Correct evidenced planning rules and the affected templates in their owning files. |
-| `docs/agent/` | Align affected user instructions with the planning workflow. |
+| `agent/assets/skills/` | Correct reusable planning and execution rules in their owning files. |
+| `docs/agent/` | Align affected user instructions with the planning and execution workflow. |
 
-The pilot stops at C2. Application remediation, application execution and vulnerability
-reproduction, scanner and installer changes, paid scanner or judge calls, pushes and pull
-requests are out of scope. The target's reference clone remains untouched. The Lead retains
-one local pilot branch, one frozen starting audit and a consistent planning brief. Planners
-generate new plan bundles from committed framework revisions and the same audit. A separate
-read-only reviewer judges each bundle. The framework editor changes reusable guidance only.
+The planning stage stops at C2. The Lead retains one local pilot branch, one frozen starting
+audit and a consistent planning brief. Planners generate new plan bundles from committed
+framework revisions and the same audit. A separate read-only reviewer judges each bundle.
+The framework editor changes reusable guidance only.
+
+The authorized trial starts after an independent reviewer returns `ready` on the frozen C2
+bundle. Execute the reviewed plan in the local pilot checkout with the approved iteration
+gates. Scope the trial to the full supported local dependency objective in the reviewed plan.
+The reference clone stays untouched. Code-level remediation, vulnerability reproduction,
+paid scanner or judge calls, scanner, Audit and installer implementation changes, and
+publication are outside the trial scope.
 
 ## Decisions and execution
 
@@ -42,8 +49,33 @@ and maintainers can resolve its changes in one place.
 
 Surface an unavailable required input, a proposed scope change or an unresolved policy choice
 to the owner. A choice with multiple defensible outcomes includes a recommendation. Recurring
-framework defects are addressed within this contract. The Lead stops when the reviewer returns
-`ready` with every criterion met, or identifies the external blocker and the unproven criterion.
+framework defects are addressed within this contract. End the planning stage when the reviewer
+returns `ready` with every criterion met, or record the external blocker and unproven criterion.
+
+### Local execution trial
+
+Capture W00 on unchanged dependencies. Use the approved gates to establish release-line
+support and other prerequisites, implement each eligible item on its verified base, and
+obtain independent item review before advancing local integration. Record a genuine blocker
+with its evidence, owner and next decision, and continue eligible independent work. Preserve
+the frozen plan and record changes through the live plan's revisions and approved gates.
+
+The owner made these decisions for the trial.
+
+- A combined enriched-audit gate may reuse reviewed item evidence on an exact candidate,
+  input, selection, scope, option, freshness and coverage match. The independent verifier
+  records the determination and requires a new audit when the match cannot be established.
+- When an independent item has advanced integration, resolve the hold and resume from the
+  current reviewed head. Recompute the cumulative preview and gates there, reauthorize any
+  changed contract, and review the resumed work before advancing integration.
+- Dependency Audit owns release-activity sources, classifications and cutoff configuration.
+  The remediation trial consumes available report evidence and shows gaps as unknown. The
+  separate local `dependency-audit-release-inactivity-proposal.md` tracks the Audit follow-up.
+
+Record gaps encountered during execution and their dispositions. Put each accepted reusable
+fix in its owning framework file and verify it on a committed revision. Preserve the trial
+evidence and distinguish fixes verified by framework checks from those also exercised in a
+local trial step.
 
 ## Acceptance and verification
 
@@ -55,11 +87,13 @@ framework defects are addressed within this contract. The Lead stops when the re
 | Test decisions and transferability | Affected tests and untested gaps each have a disposition, owner and pass criterion. A new reader can use the plan bundle without prior pilot context. Framework fixes apply across repositories and ecosystems. |
 | Framework verification | `go test ./agent/...` passes at the starting revision. `go test -count=1 ./agent/...`, the [branch Markdown lint](../../../docs/markdown-linting.md) and `go run ./tools/mdlint -all agent/assets` pass on every edited revision used in a round. |
 | Review and closeout | The final independent `ready` verdict cites the frozen plan. The local report records each round's revision, plan digest, findings and disposition, names remaining gaps and compares the earlier rules against this pilot. |
+| Trial baseline and prerequisites | Record the W00 starting revision, inputs, commands, ordinary behavior checks, outcomes and evidence. Link release-line support and other prerequisite evidence to each consuming gate, including any missing or rejected evidence. |
+| Trial items | For each item, record its reviewed specification, actual start and resulting head, verification receipts and independent review. Reconcile all in-scope findings and affected paths against the supported dependency objective. Identify blocked items and the checks they leave unproven. |
+| Trial deliverables | Provide the locally remediated target revision and reviewed closeout. Bind the combined re-audit and ordinary behavior results to that revision, record any accepted evidence reuse, and disclose remaining findings, coverage gaps or blocked gates. Provide the tested framework revision and trace execution gaps to each fix, retained limitation or follow-up. |
 
-The frozen round bundles, planner and reviewer reports and verification logs are the execution
-evidence. Record results and their locations in the local run log and summarize final acceptance
-here. Framework tests and the independent plan review provide the verification for this
-documentation-only change.
+The frozen round bundles, planner and reviewer reports and verification logs are planning
+evidence. Record trial artifacts and their locations in the local run log and summarize final
+acceptance here.
 
 ## Implementation and review change log
 

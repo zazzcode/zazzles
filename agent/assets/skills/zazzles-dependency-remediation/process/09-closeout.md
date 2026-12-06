@@ -9,7 +9,8 @@ closeout report. Write `.zazzles/runs/<run-id>/closeout.md` from `templates/clos
 Verify the integration branch head, the combined candidate described in
 `.zazzles/runs/<run-id>/plan/integration.md`, and complete the full gates, including the
 browser or integration suite. Ask a fresh implementer to produce evidence on the final head
-and lockfile:
+and lockfile. For native audit and functional checks, the last item's verified evidence may
+serve when it is for the same head and meets the applicable gates. Collect:
 
 - The native audit in both scopes, all dependencies and production only, with raw output saved.
 - The enriched audit with the starting audit's scope, project selection and options. Apply

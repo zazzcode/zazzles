@@ -16,6 +16,8 @@ integration document; the Starts from column below links to it rather than resta
 | Order | Item | Starts from (link to its integration table row) | Specification | Reason for its position | Clears on its start (link) | Branch | PR | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
+Write `not yet (C3)` for a specification, branch or PR that does not exist yet.
+
 ## Exceptions to the common rules
 
 List only deviations: a lock or generated file that needs the repository's own regenerate command

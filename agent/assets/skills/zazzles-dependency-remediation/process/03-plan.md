@@ -30,8 +30,7 @@ assumed. A question that changes objective or scope stops the plan at C1.
 Present the first plan once the items needing no investigation are known, listing unfinished groups
 as `open` with their investigators named, and save it as the first plan. Add each group as its
 report arrives, with a **Revisions** row, and show the additions at the next checkpoint. Do not
-hold ready work for an unfinished investigation. When investigations finish inside the planning
-session there is one first plan.
+hold ready work for an unfinished investigation.
 
 ## Plan to zero before forming items
 
@@ -76,12 +75,10 @@ one per package; a typical set is: CI repair and fast checks; one
 batched in-range refresh; direct majors with no application change; the runtime migration
 together with the test-harness migration it forces; replacements behind adapters; removals; and
 overrides last. Baseline and investigations are gates owned by the overview and phase brief, not tracks. A track
-with one item is valid. Aim for a handful of tracks and pull requests. Reviewers who want smaller PRs can
-have them cut from the finished diff. Give each agent the overview, its assigned phase and track
-briefs, and its greenlit specification. Handoff prompts are written at dispatch; planning produces none. These link the relevant context, evidence and playbooks.
-Keep the overview, context file and `.zazzles/runs/<run-id>/run-state.md` as the Lead's working
-index; at planning the run state holds the checkpoint reached, files written, pending questions
-and next action, and planning times go in the **Overall objective** row of `.zazzles/runs/<run-id>/phase-timing.md`.
+with one item is valid. Aim for a handful of tracks and pull requests. Give each agent the overview, its assigned phase and track
+briefs, and its greenlit specification. Handoff prompts are written at dispatch; planning produces none.
+Keep the overview, context file and run state (`templates/run-state.md`) as the Lead's working
+index. Planning times go in the **Overall objective** row of `.zazzles/runs/<run-id>/phase-timing.md`.
 
 Review the overview, each in-scope phase and track at C2. The ledger maps every record and affected
 path to a phase, track, item and owner or a named unresolved action. Each phase has its own evidence
@@ -145,7 +142,7 @@ readiness rationale beside the units table. Record deferred members and the comm
   `playbooks/no-upgrade-replacement.md`.
 
 Use the work item kinds in `templates/plan.md` (a retirement or migration has its own kind) and record
-dependencies by item ID. For each planned pull request choose a base and record the reason (see [Choose each base](#choose-each-pull-requests-base)). Record the tentative spec, branch and PR as unset
+dependencies by item ID. For each planned pull request choose a base and record the reason (see [Choose each base](#choose-each-pull-requests-base)). Record the tentative spec, branch and PR as `not yet (C3)`
 unless the committer or target rules supply them. Use `planned` for work ready to schedule,
 `blocked` for unsettled prerequisites, and `deferred` when the committer holds the work at C1,
 C2 or C4. Record the reason, the evidence and the condition for picking it back up.
@@ -167,7 +164,7 @@ protected branch nor publication. An item's start is the starting commit or "int
 `<previous item>`", and its acceptance numbers are computed for that start. A held or failed item is
 skipped; the plan states the chain's expected results without it, previewed or marked not
 previewed with who will. The final head is the combined candidate. Publication form is a C5
-decision (`guides/pr-topology.md`). Items that share no file at all may be independent PRs from the
+decision (default when granted: a stack, each draft targeting its predecessor). Items that share no file at all may be independent PRs from the
 starting base, and a committer may choose independent branches plus a combined candidate at C2 for
 a run with separate checkouts.
 
@@ -199,7 +196,7 @@ Investigate urgent paths early even when their implementation belongs in a later
   evidence path. Unavailable validation or artifact coverage is recorded explicitly.
 - [ ] Test dispositions (`templates/plan-phase.md`) are set before implementation, and the affected
   item preserves unrelated assertions and names its approved changes.
-- [ ] No unrendered placeholder or "unset" remains in the plan documents (the ledger, `plan/`,
+- [ ] No unrendered placeholder or "unset" remains (write `not yet (C3)` for a value that does not exist yet) in the plan documents (the ledger, `plan/`,
   `investigations/` and the run-state file; not input copies, quoted source or quoted patterns). Run
   the placeholder check in `guides/checkpoints.md` before freezing; a hit fails.
 - [ ] Every item has an "ordinary checks unchanged" acceptance row, every question an item's

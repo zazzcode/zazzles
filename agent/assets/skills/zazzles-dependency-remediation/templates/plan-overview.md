@@ -55,7 +55,10 @@ acceptance and test dispositions. Tracks own work order and bases. Item specific
 ## Integration
 
 `.zazzles/runs/<run-id>/plan/integration.md` holds the one table of apply order and starts
-(`Order | Item | Start`; the ledger and tracks link it) and a numbered step list: (1) create the
+(`Order | Item | Start`; the ledger and tracks link it) and a numbered step list: (0) the independent plan review and any separate investigator
+confirmations, each naming the checkpoint or item that consumes it; the plan review comes first
+and the committer's reply, when one is requested, follows it, and the run state never says
+otherwise; (1) create the
 local integration branch from the starting commit (its name is a numbered C2 question with a
 default; the commit is the checkout's current head, with the dependency-input diff from the audited
 revision recorded as empty, per `process/03-plan.md`); (2)
@@ -72,10 +75,10 @@ development split when computable. Link the current phase handoff.
 ### Rules common to every track
 
 Tracks restate none of these. **Deliverable:** one local branch per item, each from the integration
-head after the previous item; the delivery form is a C5 decision (`guides/pr-topology.md`). **Start:**
+head after the previous item; the delivery form is a C5 decision (default when granted: a stack, each draft targeting its predecessor). **Start:**
 the integration table above owns order and starts; tracks link it. Write exact commits and branch
-names, since an unrendered placeholder or "unset"
-fails the C2 readiness check (placeholders such as `{{BASE}}` belong only in PR bodies). Acceptance
+names, or `not yet (C3)` for a spec, branch or PR that does not exist yet; an unrendered placeholder
+or "unset" fails the C2 readiness check (placeholders such as `{{BASE}}` belong only in PR bodies). Acceptance
 numbers are computed per item start from the chained preview; a held or failed item is skipped and
 the plan states the chain's expected results without it; the ledger's Requires lists real
 prerequisites only. **Lock rule:** the package manager generates each item's lock on its start;
@@ -92,7 +95,8 @@ at dispatch link the prompt rendered from `templates/handoff-prompt.md`.
 | Activity | May overlap with | Lane scope (host-wide or per checkout) | Shared resources |
 | --- | --- | --- | --- |
 
-State whether more checkouts are permitted for this run, what they share (ports, stores) and any
+Evidence steps whose starts are successive integration heads are serial. A step's lane here equals
+its lane in the phase brief's evidence-step table. State whether more checkouts are permitted for this run, what they share (ports, stores) and any
 cap on concurrent agents. Rules: `guides/parallel-work.md`.
 
 ## Change log

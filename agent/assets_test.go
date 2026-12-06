@@ -752,6 +752,34 @@ func TestPlaybookPlanningCards(t *testing.T) {
 
 // The serial integration-branch model needs an explicit start for every item and a named branch.
 func TestSerialIntegrationTemplates(t *testing.T) {
+	// No template or process file may tell a planner to write a token the placeholder check rejects.
+	for _, file := range []string{"process/03-plan.md", "templates/plan.md", "templates/plan-overview.md", "templates/plan-phase.md"} {
+		text := readAsset(t, leadSkill, file)
+		for _, bad := range []string{"as unset", "write \"unset\"", "<checkpoint>)"} {
+			if strings.Contains(text, bad) {
+				t.Errorf("%s must not contain %q", file, bad)
+			}
+		}
+	}
+	for _, file := range []string{"process/03-plan.md", "templates/plan.md", "templates/plan-overview.md"} {
+		if !strings.Contains(readAsset(t, leadSkill, file), "not yet (C3)") {
+			t.Errorf("%s must name the not-yet phrase", file)
+		}
+	}
+	for _, file := range []string{"templates/run-state.md", "templates/carry-forward.md"} {
+		if !strings.Contains(readAsset(t, leadSkill, "SKILL.md"), "`"+file+"`") {
+			t.Errorf("SKILL.md must name %s", file)
+		}
+	}
+	// Planning must not need whole guides it does not otherwise load.
+	for _, file := range []string{"process/01-intake.md", "process/02-triage.md", "process/03-plan.md", "templates/plan.md", "templates/plan-overview.md", "templates/plan-phase.md"} {
+		text := readAsset(t, leadSkill, file)
+		for _, guide := range []string{"guides/roles.md", "guides/pr-topology.md"} {
+			if strings.Contains(text, guide) {
+				t.Errorf("%s pulls in %s during planning; state the needed lines instead", file, guide)
+			}
+		}
+	}
 	track := readAsset(t, builderSkill, "templates/track.md")
 	if !strings.Contains(track, "Starts from") {
 		t.Error("track template must have a Starts from column")

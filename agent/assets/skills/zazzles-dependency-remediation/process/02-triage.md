@@ -51,7 +51,7 @@ Group the paths that one change to a controlling package would clear into a pare
 
 ## Investigate parent groups
 
-Follow the pace rules in `guides/guardrails.md`. Start investigators with `guides/roles.md` and the
+Follow the pace rules in `guides/guardrails.md`. Start read-only investigators on the most capable model (mid-tier for a plain range question) with the
 Investigator section of `templates/handoff-prompt.md`. Give one investigator a cluster of groups
 when they share a dependency subtree or controlling package, and still require one report per
 group. Investigators are read-only and may run in parallel. Begin with groups carrying the

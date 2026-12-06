@@ -34,7 +34,14 @@ item's **Requires**. It never lives only inside question text.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 
 The evidence path is `.zazzles/ephemeral/<run-id>/<item-id>/evidence-E<n>/`, distinct from the
-item's later verification evidence. List every plausible outcome, not only pass or fail; include
+item's later verification evidence. When a step reuses the item's check matrix in a disposable copy,
+state the expected result of each check in that copy, including a repository generated-file check
+that must fail there until regenerated (or have the block regenerate it in the copy first); a route
+is "green" only for that stated list, never an unqualified "full matrix green". A step's block has
+the same server hygiene as an item block (free-port pre-check, never kill a process the block did
+not start), and every lettered route is reachable by the block as written or names the follow-up
+step that produces it. A step's lane here equals its lane in the overview's concurrency table;
+steps whose starts are successive integration heads run serially. List every plausible outcome, not only pass or fail; include
 "passes with new diagnostics or rules" and "passes on a fallback target", each with its route. When
 a step can select a fallback target, per-item expected values are re-previewed for that target
 before the item's checkpoint. A step runs every check the item's acceptance depends on that the
@@ -105,13 +112,27 @@ start: the item's preview report (rows state the pass condition and link the val
 patterns and hit counts: the path report. Baseline commands and results: the ledger's Baseline
 table (rows cite check IDs; no baseline block here).
 
+**Gates.** The baseline and any other gate that is neither item nor track has its own command
+block ID, not only table rows. There is one evidence location for the whole run: raw evidence under
+`.zazzles/ephemeral/<run-id>/`; the plan and every helper agree on it. Every "same result as the
+baseline" row names the command that compares the item's recorded results with the baseline's and
+lists the differences allowed for that item.
+
+**Helper scripts.** Reusable check logic may live in `helpers/` inside the run folder: read-only,
+no network, listed in the plan-set manifest, named by each command block that calls it, and frozen
+with the plan.
+
 **Command blocks.** A block cites a repository all-in-one script only when the script runs exactly
 the plan's check set for that row; otherwise it lists the commands, and a comment cannot make a
 script conditional. Each check's output goes to its own log under the evidence folder. A block
 defines and creates the evidence folder variable, fails fast and does not chain with `;`. A block
 is runnable text or a named reference to exactly one other block ID, never prose such as "same as".
 An assertion proves the state it claims (file absent or present, block disabled), not the presence
-of a string. Expected grep counts account for lines owned by later items at that item's start; a
+of a string; `test -s file` or "file exists" does not assert content. A command must be able to fail:
+compare against the item's start commit, never the index after a commit; a replacement check
+asserts something about the behavior it replaces; a combined block tolerates held items by
+iterating over the items actually applied. Digests are copied whole or shortened by a command,
+never retyped; an item or TD ID cited in prose must exist. Expected grep counts account for lines owned by later items at that item's start; a
 dated historical note that mentions a pin is `verify-no-change (historical)`.
 
 **Per-item check set (stated once).** Give a table of item, checks run (baseline check IDs) and

@@ -75,6 +75,7 @@ closeout, run-log or handoff templates, or the delivery and review skills.
 | Writing the plan set | `templates/plan.md`, `templates/plan-overview.md` and `templates/plan-phase.md`, each when its document is written |
 | Recording a parent group's investigation | `templates/investigation-report.md` |
 | Tracking objective and wave milestones | `templates/phase-timing.md` |
+| Writing the run state or the carry-forward seed | `templates/run-state.md`, `templates/carry-forward.md` |
 | Planning resource lanes and what may run concurrently | `guides/parallel-work.md` |
 | Choosing the publication form at C5, or a tested base with a different framework setup | `guides/pr-topology.md`; to publish a stack also the `zazzles-stacked-prs` skill |
 | Starting a separate agent | `guides/roles.md` and `templates/handoff-prompt.md` |

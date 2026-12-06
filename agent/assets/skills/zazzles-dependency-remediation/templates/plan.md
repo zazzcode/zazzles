@@ -1,5 +1,8 @@
 # Dependency remediation plan
 
+Copy a digest whole or shorten it with a command; never retype one. An ID cited in prose must exist.
+Write `not yet (C3)` for a specification, branch or PR that does not exist yet.
+
 This is the run's full ledger. The plan set in `.zazzles/runs/<run-id>/plan/` is built from it:
 the overview from `templates/plan-overview.md`, briefs from `templates/plan-phase.md`, one
 track document per track, and the integration spec. Keep the ledger and the plan set consistent; each change gets a **Revisions** row here and a
@@ -75,9 +78,11 @@ selecting a faster verification schedule.
 ## Open questions
 
 Number questions `Q-<n>`. Any audit option or evidence a next action needs (for example artifact
-inspection) is a numbered question. Each is either "decided by the Lead (default, reason)" or "exception: needs the committer"
-(the exceptions in `guides/run-authority.md`), and states what it blocks (a checkpoint or an
-item) or "deferrable until <point>". No question asks for blanket approval of acceptance
+inspection) is a numbered question. Each is either "decided by the Lead (default, reason)", with no "blocks" entry and not in any list
+of things the committer must answer, or "exception: needs the committer" (the exceptions in
+`guides/run-authority.md`), which states what it blocks (a checkpoint or an item) or "deferrable
+until <point>". A planning-only plan lists what the committer must do next in one place, the run
+state (`templates/run-state.md`). No question asks for blanket approval of acceptance
 rows or dispositions "as written"; Plan approval (C2) covers the rows it presents.
 
 | Checkpoint | Question | Blocks, or deferrable until | Default | Effect |
@@ -157,6 +162,9 @@ wave and clearance ledger by copying `templates/phase-timing.md` to
 `.zazzles/runs/<run-id>/phase-timing.md`.
 
 ## Agents
+
+Model tiers: the most capable available for the Lead, investigators and reviewers; lower-cost for
+greenlit implementers (more capable for a migration or application-code item).
 
 | Role | Item or group | Model | Prompt | Result | State |
 | --- | --- | --- | --- | --- | --- |

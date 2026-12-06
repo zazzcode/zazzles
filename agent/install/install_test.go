@@ -511,14 +511,14 @@ func TestSetupGuide(t *testing.T) {
 		t.Fatal("setup guide must include the manual steps")
 	}
 	contains(t, quickStart, "```text\nSet up Zazzles Remediation Skills", "Read .zazzles/agent-rules.md.",
-		"apply the required items", ".zazzles/ephemeral/<run-id>/audit-start/findings.json", "ask for my decisions at C1 and C2")
+		"apply the required items", ".zazzles/ephemeral/<run-id>/audit-start/findings.json", "ask for my decisions at Scope (C1) and Plan approval (C2)")
 	contains(t, guide, "git add -- .agents/skills .claude/skills .zazzles",
 		"For **Agent Skills** (for example, Codex)", "For **Claude Code**", "Look for 2 installed skills",
 		"git add -- AGENTS.md", "git add -- CLAUDE.md",
 		"- `zazzles-extra`", "- `"+skill+"`",
 		"use the verified files directly for planning", "record catalog discovery as pending",
 		"Keep a referenced remediation companion", "checks the companion's SHA-256 and schema",
-		"unattended", "Keep C5 and C6 local", "including teaching pins")
+		"unattended", "Keep Publish (C5) and After review (C6) local", "including teaching pins")
 	// The generated rule points to the run authority without introducing a second approval gate.
 	contains(t, files[".zazzles/agent-rules.md"],
 		"authorize reviewed", "A separate reference lab keeps its teaching scenarios",

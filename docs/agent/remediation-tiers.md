@@ -1,7 +1,7 @@
 # Dependency remediation tiers
 
 [Remediation Skills](README.md) · [Specifications](remediation-specs.md) ·
-[Checkpoints](checkpoints.md)
+[Decision points](checkpoints.md)
 
 The plan assigns a provisional tier using the version change, the application’s actual use and
 published release evidence. Each affected library and workspace member remains visible.
@@ -47,17 +47,17 @@ Owners and agents follow the same [Tier 1 playbook](../../agent/assets/skills/za
 from audit and plan review through verification. The installed copy is under the Lead skill's
 `playbooks/` directory.
 
-At C2, choose the grouping and whether any unit needs tests first. A low-risk unit has a patch or
+At Plan approval (C2), choose the grouping and whether any unit needs tests first. A low-risk unit has a patch or
 minor release that clears the advisories, no incompatible change in an API the application uses,
 and no peer major change. Its change fits the lockfile and at most the package manifest. Batch
 units that can use the same baseline and verification, have a reviewable combined lockfile diff
 and can be isolated if a check fails. The specification records each expected resolution,
 workspace, advisory and untested call site. Review
-and explicitly greenlight the batch at C3.
+and explicitly greenlight the batch at Go-ahead per change (C3).
 
 A separate implementer records build and test results on the clean starting branch. It applies
 each approved upgrade with the package manager and reviews the generated lockfile. An unexpected
-package addition, removal, or major change pauses the work for C4. The implementer runs the build
+package addition, removal, or major change pauses the work for a change of course (C4). The implementer runs the build
 and existing suite again and compares a complete new audit against the original scope and findings.
 Every targeted advisory and alias must clear, and the audit must show no new advisory. The evidence
 records any extra lockfile changes and which checks could not run.
@@ -65,8 +65,8 @@ records any extra lockfile changes and which checks could not run.
 ## When a batch fails
 
 The implementer saves the failure, restores the starting dependency state and tests smaller subsets
-to isolate the failing unit. The Lead brings the evidence to C4. A peer or configuration adjustment
+to isolate the failing unit. The Lead brings the evidence to Change of course (C4). A peer or configuration adjustment
 can move a unit to Tier 2, and a needed application change moves it to Tier 3. When the proposed
-change would need a test edited, discuss the baseline, a separate test item or deferral at C4. The
+change would need a test edited, discuss the baseline, a separate test item or deferral then. The
 agent preserves existing assertions. It verifies the remaining approved units together again, with
-a fresh audit, before preparing the draft. The Lead seeks C5 and C6 approval for publication.
+a fresh audit, before preparing the draft. The Lead seeks your Publish (C5) and After review (C6) approval for publication.

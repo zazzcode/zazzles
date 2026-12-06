@@ -197,8 +197,9 @@ Investigate urgent paths early even when their implementation belongs in a later
   evidence path. Check each required future input against [evidence before a gate](#evidence-before-a-gate).
 - [ ] The phase meets the test disposition review in `templates/plan-phase.md`,
   and each affected item preserves unrelated assertions and names its approved changes.
-- [ ] No unrendered placeholder or "unset" remains: before freezing, run in the run directory
-  `grep -rnE '[{][{]|unset|<[a-z][a-z -]*>' .`. A hit in a plan document fails.
+- [ ] Scan active plan prose and commands read-only. Unbound tokens and unset fields fail.
+  Keep documented tool-format literals and shell/runtime variables with explicit bindings and
+  resolution steps.
 - [ ] Every item has an "ordinary checks unchanged" acceptance row, every question an item's
   outline cites is in its Depends on cell, and every TD and AC ID is covered by the approval
   question that references its range.

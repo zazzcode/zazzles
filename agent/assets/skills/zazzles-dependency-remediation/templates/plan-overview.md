@@ -70,8 +70,9 @@ apply order, and expected result while the item is held. Link the selected start
 affected item in its track. Before resuming, verify the actual starting head and all cumulative
 prerequisites, including any proof that requires a particular dependency state. Name who
 repeats the preview on that base, where it is retained, and the expected lockfile and audit
-deltas. Link the updated acceptance rows for the new base, keeping earlier preview or check
-evidence attributable to its own revision.
+deltas. Link the phase acceptance rows with the expected structural command outputs and exit
+results on each permitted base. Retain original previews and check results by branch and
+revision. Investigation reports link to the integration route and phase acceptance rows.
 
 Name the checkpoint and independent review before integration, and the combined gate for the
 resulting head. Leave the item held if the alternate start is unauthorized, a prerequisite or

@@ -33,7 +33,8 @@ defensive replacement. An ordinary suite that also holds such assertions is run 
 committer's C2 answer to a numbered question stating your recommended default and the evidence
 (what they do, in-process or network, isolation). Never silently run or skip it.
 
-Show the baseline commands and verification schedule at C2. Map checks to item classes or
+Apply the phase brief's [test disposition review](../templates/plan-phase.md#test-disposition-review-at-c2)
+to baseline entry points. Show baseline commands and the verification schedule at C2. Map checks to item classes or
 batches and name the broader suite triggers, such as a runtime or rendering change or a wave
 integration gate. Preserve all repository-required checks. Run focused checks first. If the
 plan gives no narrower schedule, repeat the approved baseline in full after each work item.

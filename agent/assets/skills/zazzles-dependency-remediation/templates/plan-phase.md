@@ -61,6 +61,20 @@ verify that an ordinary GET returns HTTP 200 and the expected benign form on the
 Once its test has been replaced on the fixed fork, the phase criterion can name
 `pnpm test:react2shell` from the target root and the exact smoke log path.
 
+### Test disposition review at C2
+
+Name each relevant test, CI or smoke wrapper by script, job or command and source file.
+Inspect what those entry points invoke, including their fixtures and assertions, to identify
+mixed suites before any run. Record each wrapper's disposition and rationale, or group named
+wrappers that share both. Link wrappers to the affected test disposition IDs and link coverage
+gaps to the item that closes them and its acceptance criterion.
+
+At the actual item base, name the ordinary observable the check must prove, including the
+fixture or input and exact expected value or outcome. For a suite, give its named cases or
+assertions and a nonzero count required to pass. For a new check, record the expected result
+against unchanged dependencies and the evidence it will produce after implementation.
+Label a prediction and its validating step when a prerequisite prevents observation at C2.
+
 ## Acceptance criteria and verification
 
 | Criterion ID | Outcome | Exact command and working directory | Expected result | Evidence path and verification owner |

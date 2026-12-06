@@ -159,7 +159,9 @@ copy it shows the package you control that decides its version. It also shows:
   the carry-forward file for the code phase's test-update item.
   Preserve ordinary and unaffected assertions, including those in mixed tests. A retired SCA-001
   fixture can keep a benign App Router smoke check that expects HTTP 200 and the ordinary form
-  from a loopback request. Add checks when existing evidence leaves a gap.
+  from a loopback request. Review the affected wrappers, linked gaps and observable pass
+  criteria in the phase brief. See
+  [Test disposition review at C2](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan-phase.md#test-disposition-review-at-c2).
 
 The agent plans to zero first: it decides for each controlling package whether to remove,
 replace, upgrade, override or except it, and checks with a lockfile-only preview that the whole

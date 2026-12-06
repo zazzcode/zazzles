@@ -193,8 +193,8 @@ Investigate urgent paths early even when their implementation belongs in a later
   order, checkpoints and exit handoff. Every track pins its base and genuine dependencies.
 - [ ] Each phase criterion names an exact command, working directory, expected result and
   evidence path. Check each required future input against [evidence before a gate](#evidence-before-a-gate).
-- [ ] Test dispositions (`templates/plan-phase.md`) are set before implementation, and the affected
-  item preserves unrelated assertions and names its approved changes.
+- [ ] The phase meets the [test disposition review](../templates/plan-phase.md#test-disposition-review-at-c2),
+  and each affected item preserves unrelated assertions and names its approved changes.
 - [ ] No unrendered placeholder or "unset" remains: before freezing, run in the run directory
   `grep -rnE '[{][{]|unset|<[a-z][a-z -]*>' .`. A hit in a plan document fails.
 - [ ] Every item has an "ordinary checks unchanged" acceptance row, every question an item's

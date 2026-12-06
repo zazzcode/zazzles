@@ -4,6 +4,9 @@ State the goal, delivery target and exact starting revision, current phase and s
 link to blockers in `.zazzles/runs/<run-id>/run-state.md`. Give starting and current counts with their units. Save as
 `.zazzles/runs/<run-id>/plan/00-overview.md`.
 
+The run’s root plan introduces the work and routes assignments. Use this overview for
+phase status, authority, verified inputs and coordination.
+
 ## Read this plan
 
 | When | Read |

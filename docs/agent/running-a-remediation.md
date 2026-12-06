@@ -155,7 +155,9 @@ to proceed with the authorized work and stops only for the
 
 ## 3. Review the plan
 
-The plan in `.zazzles/runs/<run-id>/plan.md` lists every vulnerable library. For each installed
+Open `.zazzles/runs/<run-id>/plan.md` for the summary of versions, holds, expected results
+and work order. Its table of contents links each assignment to the documents used to carry it
+out. The ledger below lists every vulnerable library. For each installed
 copy it shows the package you control that decides its version. It also shows:
 
 - **Baseline checks.** How your project is installed, built and tested, which services the tests

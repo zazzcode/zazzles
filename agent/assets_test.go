@@ -210,7 +210,7 @@ func TestTemplateSections(t *testing.T) {
 	t.Run("plan", func(t *testing.T) {
 		plan := readAsset(t, leadSkill, "templates/plan.md")
 		checkHeadings(t, plan, []string{
-			"Run", "Objective", "Coverage", "Baseline", "Decisions", "Open questions", "Units", "Parent groups",
+			"Summary", "Table of contents for assignments", "Run", "Objective", "Coverage", "Baseline", "Decisions", "Open questions", "Units", "Parent groups",
 			"Replacement items", "Deferred", "Work items", "Agents", "Revisions",
 		})
 		checkColumns(t, plan, "Decisions", "Checkpoint | Question | Answer | Decided by | Time")

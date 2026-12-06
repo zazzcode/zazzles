@@ -8,6 +8,33 @@ the overview from `templates/plan-overview.md`, briefs from `templates/plan-phas
 track document per track, and the integration spec. Keep the ledger and the plan set consistent; each change gets a **Revisions** row here and a
 change-log entry in the affected plan document.
 
+## Summary
+
+Open the generated plan with the agreed scope and expected result, including residual findings
+while work is held. Give one short row per item. For dependency changes, name the package and
+exact installed and proposed versions, including distinct installed versions in a batch. For a
+removal, replacement or unresolved candidate, state the actual disposition. Identify each hold
+and the decision or evidence that releases it. Use the ledger and retained previews as sources.
+
+| Item | Change (installed → proposed) | Expected result or hold |
+| --- | --- | --- |
+
+Summarize what runs first, what can proceed in parallel and where work rejoins for review or
+integration. Link the integration document for exact starts and apply order.
+
+## Table of contents for assignments
+
+| Role and assigned items | Documents to use | Item specification status |
+| --- | --- | --- |
+
+Fill this table with relative Markdown links to the actual documents or sections each role
+receives. Group items that share an assignment and name their IDs. Route the baseline owner to
+the W00 runbook here, implementers and reviewers to their phase brief and track, and the Lead
+to the overview and integration document. Include other assigned runbooks or reports where
+applicable. At plan approval mark a future item spec `pending implementation approval` in
+plain text. Link the actual spec in the live plan when available and identify its approval
+state. Keep procedures and acceptance commands in their owning sections or documents.
+
 ## Run
 
 | Input | Value |

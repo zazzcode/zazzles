@@ -60,8 +60,9 @@ candidate. Record remaining findings, uncovered surfaces and the status of each 
 
 ## The plan set
 
-A remediation phase is planned as a set of linked documents in `.zazzles/runs/<run-id>/plan/`,
-built from the full ledger in `plan.md`:
+Start at `.zazzles/runs/<run-id>/plan.md`. Its summary shows the proposed changes and holds.
+Its table of contents links each assignment to the documents the agent receives. The supporting
+overview, phase briefs, tracks and integration document live in the adjacent `plan/` directory.
 
 | Document | What it holds |
 | --- | --- |
@@ -80,8 +81,8 @@ brief for the one agent that owns the track. Every plan document is written from
 reviewed independently, approved (the overview and tracks at Plan approval, specifications at Implementation approval), and changed
 only with a change-log entry. Pin the findings schemas, paths, audit scope, target revision,
 lockfile digests and remediation companion hash or gap. A code brief identifies its own
-Code Scan evidence. To implement an item, open the overview, assigned phase and track, and
-greenlit item specification.
+Code Scan evidence. Follow the assignment from the root plan to the overview, assigned phase and track. At dispatch
+the agent also receives the greenlit item specification.
 
 ## Pull request bodies
 

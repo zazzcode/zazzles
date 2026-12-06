@@ -58,6 +58,7 @@ Load each template only when you write its document. For a track document load t
 
 | Document | Template | Content |
 | --- | --- | --- |
+| `.zazzles/runs/<run-id>/plan.md` | `templates/plan.md` | Run entry, summary, assignment table of contents, full ledger and baseline |
 | `.zazzles/runs/<run-id>/plan/00-overview.md` | `templates/plan-overview.md` | Goal, status, read-when contents, authority, evidence pins and phase directory |
 | `.zazzles/runs/<run-id>/plan/phases/<number>-<phase>.md` | `templates/plan-phase.md` | One brief per phase with work remaining in this plan, with prerequisites, owner, ordered work, authority, test dispositions, acceptance evidence and exit handoff |
 | `.zazzles/runs/<run-id>/plan/tracks/<track-id>.md` | The `zazzles-spec-builder` skill's `templates/track.md` | One ordered slice: deliverable, start, items, lock rule, gates, agent, handoff prompt |
@@ -72,7 +73,8 @@ are gates, not tracks. At dispatch give the agent the overview, phase, track and
 Keep the overview, context file and run state (`templates/run-state.md`) as the Lead's working
 index. Planning times go in the **Overall objective** row of `.zazzles/runs/<run-id>/phase-timing.md`.
 
-Review the overview, each in-scope phase and track at plan approval. The ledger maps every record and affected
+Complete the root plan’s summary and assignment links from the finished plan set before freezing it.
+Review the root plan, overview, each in-scope phase and track at plan approval. The ledger maps every record and affected
 path to a phase, track, item and owner or a named unresolved action. Each phase has its own evidence
 and gate. Mark excluded phases. A phase already complete from supplied evidence gets one overview row with
 its evidence link and exit state, and no brief.

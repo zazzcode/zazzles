@@ -16,8 +16,10 @@ retained evidence. The review does not require running the application.
 
 - Reconcile the in-scope records and paths with their routes and owners. Check the baseline
   and candidate bindings, audit scope, input digests and coverage. Keep lockfile findings and
-  unresolved artifact coverage distinct. Follow the overview into role handoffs and verify
-  links to the owning facts. Treat duplication as material if it changes or obscures a gate.
+  unresolved artifact coverage distinct. Start at the root plan. Check each item’s installed and proposed versions or disposition,
+  holds and expected result against the ledger and previews. Follow its assignment links as each role
+  to the applicable runbook, phase, track or integration instructions. Distinguish future item
+  specifications from available documents and verify links to the owning facts. Treat duplication as material if it changes or obscures a gate.
 - Derive the critical path, permitted parallel work and resource limits from the plan.
   Trace each applicable item from its actual start through its prerequisites, gate and
   expected result. Check expected held residuals separately from final clearance. Trace

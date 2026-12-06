@@ -54,26 +54,25 @@ type fixTarget struct {
 	Version string `json:"version"`
 }
 
+type packageAdvisory struct {
+	name string
+	model.Advisory
+}
+
 var githubAdvisory = regexp.MustCompile(`^https://github\.com/advisories/(GHSA-[a-zA-Z0-9]+-[a-zA-Z0-9]+-[a-zA-Z0-9]+)$`)
 
 // Read normalizes one npm pass using the captured lockfile and discovered members.
 func Read(data, lockBytes []byte, members []string, production bool) ([]model.Library, []string, error) {
-	var src report
-	if json.Unmarshal(data, &src) != nil || src.Version != 2 || src.Vulnerabilities == nil ||
-		src.Metadata.Vulnerabilities == nil || len(src.Error) > 0 && string(src.Error) != "null" {
-		return nil, nil, errors.New("unrecognized npm audit report or tool error")
-	}
-	for _, count := range src.Metadata.Vulnerabilities {
-		if count == nil || *count < 0 || *count > 0 && len(src.Vulnerabilities) == 0 {
-			return nil, nil, errors.New("invalid npm vulnerability counts")
-		}
+	src, err := readReport(data)
+	if err != nil {
+		return nil, nil, err
 	}
 	lock, err := readLockfile(lockBytes)
 	if err != nil {
 		return nil, nil, err
 	}
 	affected := map[string]bool{}
-	advisories := map[string][]model.Advisory{}
+	advisories := map[string][]packageAdvisory{}
 	for name, vuln := range src.Vulnerabilities {
 		advisories[name], err = readEntry(name, vuln, affected)
 		if err != nil {
@@ -102,7 +101,21 @@ func Read(data, lockBytes []byte, members []string, production bool) ([]model.Li
 	return libraries, slices.Sorted(maps.Keys(limits)), nil
 }
 
-func readEntry(name string, v *vulnerability, affected map[string]bool) ([]model.Advisory, error) {
+func readReport(data []byte) (report, error) {
+	var src report
+	if json.Unmarshal(data, &src) != nil || src.Version != 2 || src.Vulnerabilities == nil ||
+		src.Metadata.Vulnerabilities == nil || len(src.Error) > 0 && string(src.Error) != "null" {
+		return report{}, errors.New("unrecognized npm audit report or tool error")
+	}
+	for _, count := range src.Metadata.Vulnerabilities {
+		if count == nil || *count < 0 || *count > 0 && len(src.Vulnerabilities) == 0 {
+			return report{}, errors.New("invalid npm vulnerability counts")
+		}
+	}
+	return src, nil
+}
+
+func readEntry(name string, v *vulnerability, affected map[string]bool) ([]packageAdvisory, error) {
 	if v == nil || model.CleanText(name) == "" || v.Name != name || v.Direct == nil || v.Severity == "" || v.Range == "" ||
 		len(v.Nodes) == 0 || len(v.Via) == 0 || !validFix(v.Fix) {
 		return nil, errors.New("invalid npm vulnerability entry")
@@ -111,9 +124,11 @@ func readEntry(name string, v *vulnerability, affected map[string]bool) ([]model
 		if node == "" || path.IsAbs(node) || strings.ContainsAny(node, "\\:") || path.Clean(node) != node || node == ".." || strings.HasPrefix(node, "../") {
 			return nil, errors.New("invalid npm install location")
 		}
-		affected[node] = true
+		if affected != nil {
+			affected[node] = true
+		}
 	}
-	var normalized []model.Advisory
+	var normalized []packageAdvisory
 	for _, raw := range v.Via {
 		var parent string
 		if json.Unmarshal(raw, &parent) == nil && parent != "" {
@@ -133,7 +148,7 @@ func readEntry(name string, v *vulnerability, affected map[string]bool) ([]model
 		if a.CVSS != nil && (a.CVSS.Score > 0 || a.CVSS.Vector != "") {
 			ad.CVSS = &model.CVSS{Score: a.CVSS.Score, Vector: a.CVSS.Vector}
 		}
-		normalized = append(normalized, ad)
+		normalized = append(normalized, packageAdvisory{name: a.Name, Advisory: ad})
 	}
 	return normalized, nil
 }
@@ -153,7 +168,7 @@ func validFix(raw json.RawMessage) bool {
 	return json.Unmarshal(raw, &target) == nil && target.Name != "" && target.Version != "" && !model.HasFilePath(target.Version)
 }
 
-func records(v *vulnerability, advisories []model.Advisory, lock lockfile, paths map[string][]route,
+func records(v *vulnerability, advisories []packageAdvisory, lock lockfile, paths map[string][]route,
 	entries map[string]*vulnerability, limits map[string]bool) []model.Library {
 	byVersion := map[string][]string{}
 	for _, node := range v.Nodes {
@@ -174,7 +189,7 @@ func records(v *vulnerability, advisories []model.Advisory, lock lockfile, paths
 			match, known := matchRange(version, ad.Affected)
 			indeterminate = indeterminate || !known
 			if match || !known {
-				l.Advisories = append(l.Advisories, ad)
+				l.Advisories = append(l.Advisories, ad.Advisory)
 			}
 		}
 		if len(l.Advisories) == 0 {

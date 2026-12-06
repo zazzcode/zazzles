@@ -10,7 +10,7 @@ out remediation. The [implementation plan](../../project/implementation-plan.md#
 roadmap position (next up, order 2) and the [SCA design](../../architecture/sca-design.md) owns the
 architecture direction.
 
-The series runs as one branch stack in the existing `audit-mvp` worktree, with a fresh
+The original MVP contracts run as one branch stack in the existing `audit-mvp` worktree, with a fresh
 implementation session and one draft PR per specification. `audit-01-node` is the bottom
 branch and targets `stage`. While its predecessor is open, each higher branch starts at
 the preceding branch's tip and its PR targets that branch. Once the preceding PR lands,
@@ -24,9 +24,11 @@ supersedes the branch examples in the subsequent drafts.
 | 01 | [npm and pnpm](01-node.md) | `audit run`, `audit ingest`, `audit report`, `audit tools`; npm and pnpm readers; the `zazzles.audit/v1` findings file; the HTML report | none | Merged into `stage` ([PR #59](https://github.com/zazzcode/zazzles/pull/59)) |
 | 02 | [Advisory enrichment](02-enrichment.md) | OSV, NIST NVD, CISA KEV and FIRST EPSS for every advisory; severities by source, plain-language CVSS, known-exploited flags, exploitation likelihood, fix commits; report ordered by CVSS severity, critical and high first; `audit enrich`, `--offline`, a cache | 01 | Merged into `stage` ([PR #60](https://github.com/zazzcode/zazzles/pull/60)) |
 | 03 | [Python](03-python.md) | `pip-audit` on pinned requirements files, and OSV-Scanner on Poetry, uv, Pipenv, PDM and `pylock.toml` lockfiles, with no resolving or building; development scope from file names and includes, or from `Pipfile.lock` | 01 | Merged into `stage` ([PR #62](https://github.com/zazzcode/zazzles/pull/62)) |
-| 04 | [PHP](04-php.md) | `composer audit` on `composer.lock` with plugins off; development split from the lockfile; abandoned packages | 01, 02, 03 | Implemented on `audit-04-php`. Verification and review in progress |
+| 04 | [PHP](04-php.md) | `composer audit` on `composer.lock` with plugins off; development split from the lockfile; abandoned packages | 01, 02, 03 | Merged into `stage` ([PR #63](https://github.com/zazzcode/zazzles/pull/63)) |
 | 05 | Documentation and sample report | The rest of `docs/audit/`, including a CI guide with a tested GitHub Actions workflow, and a published sample report of `vuln-nextjs` | 02, 03, 04 | Not written |
 | 06 | Yarn and Bun | `yarn.lock` and `bun.lock` audited through OSV-Scanner, reusing 03's reader; scope, paths and the lockfile prompt for both; their sections in `rules.md` and `install-tools.md` | 01, 03 | Not written. Its first decision: how to read the lockfiles for scope and paths, chosen by measurement (below) |
+| 07 | [Service, driver and image declarations](07a-service-driver-and-image-declarations.md) and [image OS findings](07b-image-os-findings.md) | Database driver and image evidence for Node.js JavaScript and TypeScript, Python, PHP and Symfony. OS lifecycle and distribution package advisories. | After 08. The OS contract consumes the declaration inventory. | [07A draft PR #71](https://github.com/zazzcode/zazzles/pull/71) and [07B draft PR #73](https://github.com/zazzcode/zazzles/pull/73) |
+| 08 | [Remediation facts plan](08-remediation-facts.md) | [Run provenance and totals](08a-run-record-and-totals.md), [installed copy evidence](08b-installed-copies.md), and [opt-in candidate evidence](08c-candidate-evidence.md) | 01–04 | Merged into `stage` ([PR #70](https://github.com/zazzcode/zazzles/pull/70)) |
 | — | [Services, images and base OS](05-services-images-os.md) | Static discovery of service and image declarations; MongoDB Server lifecycle per environment; Dockerfile stage and base OS inventory; OS package advisories from a supplied SBOM; an additive `platform` object with explicit unknown coverage | 01, 02 | Drafted 2026-12-05 for owner review; not implemented. Three slices outside the numbered stack; its file number overlaps the planned documentation specification until the owner decides (its OQ-1) |
 
 ## Where OSV is used

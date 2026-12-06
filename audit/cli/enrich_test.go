@@ -141,6 +141,7 @@ func TestEnrichCache(t *testing.T) {
 		t.Fatal("default run did not enrich")
 	}
 	files := []string{"findings.json", "report.html", "summary.md"}
+	original := findings(t, out)
 	want := make([][]byte, len(files))
 	for i, name := range files {
 		want[i] = get(t, filepath.Join(out, name))
@@ -156,7 +157,18 @@ func TestEnrichCache(t *testing.T) {
 	if len(services.requests) != count {
 		t.Fatal("refresh with fresh cache triggered requests")
 	}
+	refreshed := findings(t, out)
+	if refreshed.Run == nil || len(refreshed.Run.Steps) != 1 || refreshed.Run.Steps[0].Command != "enrich" {
+		t.Fatal("cache refresh did not record enrichment provenance")
+	}
+	refreshed.Run.Steps = nil
+	if !reflect.DeepEqual(refreshed, original) {
+		t.Fatal("cache refresh changed findings beyond enrichment provenance")
+	}
 	for i, name := range files {
+		if name == "findings.json" {
+			continue
+		}
 		if !bytes.Equal(get(t, filepath.Join(out, name)), want[i]) {
 			t.Fatalf("refresh changed %s", name)
 		}
@@ -301,6 +313,7 @@ func TestRefreshUsesBinaryUserAgent(t *testing.T) {
 	// current executable, but the request still identifies this binary.
 	f := findings(t, out)
 	f.AuditVersion = "private-fixture-metadata"
+	f.Run.Build.AuditVersion = f.AuditVersion
 	data, err := json.Marshal(f)
 	if err != nil {
 		t.Fatal(err)

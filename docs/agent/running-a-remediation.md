@@ -9,7 +9,7 @@ the installed skills. You decide at the checkpoints.
 ## 1. State the objective
 
 Tell the agent what you want. If you say nothing, it proposes to clear every reported finding in
-production and development dependencies and to prepare a draft pull request for each fix. You
+the audited npm and pnpm projects, in production and development dependencies, and to prepare a draft pull request for each fix. You
 confirm this at C1. You can also say in advance whether drafts may be opened (C5) and whether
 review rework may be pushed (C6), and you can [delegate C1 through C4](checkpoints.md#letting-the-agent-decide-for-one-run)
 for the run.

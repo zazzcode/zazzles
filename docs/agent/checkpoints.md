@@ -22,7 +22,7 @@ review and merge decision.
 ## Objective
 
 At C1 the Lead confirms what the run is for. The default is to clear every reported finding in
-production and development dependencies. You can set a threshold instead, such as no critical or
+the audited npm and pnpm projects, in production and development dependencies. You can set a threshold instead, such as no critical or
 high findings in production, or name a bounded set of items. The plan always lists every finding.
 The objective decides what the closeout report calls `met`, `partial` or `unmet`.
 

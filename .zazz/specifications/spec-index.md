@@ -106,7 +106,7 @@ Specifications live in [`audit/`](audit/README.md).
 
 | Order | Specification | Delivers | First committed | State |
 |---:|---|---|---|---|
-| 60 | [Dependency Audit: series index](audit/README.md): [01 npm and pnpm](audit/01-node.md), [02 advisory enrichment](audit/02-enrichment.md), [03 Python](audit/03-python.md), [04 PHP](audit/04-php.md); 05 documentation and 06 Yarn and Bun not written | The `audit` command for npm, pnpm, Python (with OSV-Scanner for lockfiles), PHP, and later Yarn and Bun, advisory detail from OSV, NIST NVD, CISA KEV and EPSS, the `zazzles.audit/v1` findings file and an HTML report ordered by CVSS severity, critical and high first | 2026-11-28 | Plan order 2. 01 merged into `stage`. 02 merged into `stage`. 03 merged into `stage` (PR #62). 04 implemented on `audit-04-php`, in verification |
+| 60 | [Dependency Audit series](audit/README.md) | Package-manager audit with advisory detail, versioned findings JSON and reporting. The [improvement plan](audit/08-remediation-facts.md) covers remediation facts in 08 and service, driver, image and OS evidence in 07. | 2026-11-28 | Plan order 2. 01–04 merged into `stage`. 05 and 06 planned, 07 and 08 draft. |
 
 ## 3. Remediation Skills (`agent/`)
 

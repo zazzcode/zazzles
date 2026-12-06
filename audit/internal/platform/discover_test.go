@@ -1,0 +1,143 @@
+package platform
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+func TestServiceDeclarations(t *testing.T) {
+	target := t.TempDir()
+	writePlatformFixture(t, target, "compose.yml", "services:\n  mongo:\n    image: 'mongo:4.4'\n")
+	writePlatformFixture(t, target, ".github/workflows/ci.yml", "jobs:\n  test:\n    container: node:22\n    services:\n      db:\n        image: mongo:7.0\n    steps:\n      - run: docker run -d -p 27017:27017 mongo:6.0\n")
+	writePlatformFixture(t, target, ".travis.yml", "script:\n  - docker run -d -p 27017:27017 mongo:4.0\n")
+	writePlatformFixture(t, target, "package.json", "{\n  \"scripts\": {\n    \"db\": \"docker run --name mongo -e TOKEN=hidden mongo:latest\"\n  }\n}\n")
+	images, _, limits := Discover(target)
+	if len(limits) != 0 || len(images) != 6 {
+		t.Fatalf("want six declarations without limits, got %+v, %v", images, limits)
+	}
+	seen := map[string]bool{}
+	for _, image := range images {
+		if image.ID == "" || image.Line < 1 || seen[image.ID] {
+			t.Fatalf("invalid provenance: %+v", image)
+		}
+		seen[image.ID] = true
+		if image.Tag == "latest" && (image.State != "floating" || image.Environment != "local") {
+			t.Fatalf("floating evidence was overstated: %+v", image)
+		}
+	}
+	for _, expected := range []string{"docker.io/library/mongo:4.0", "docker.io/library/mongo:4.4", "docker.io/library/mongo:7.0"} {
+		found := false
+		for _, image := range images {
+			found = found || image.Reference == expected
+		}
+		if !found {
+			t.Errorf("missing %s", expected)
+		}
+	}
+	encoded, _ := json.Marshal(images)
+	if strings.Contains(string(encoded), "hidden") {
+		t.Fatal("shell environment value leaked into declarations")
+	}
+}
+
+func TestImageDeclarations(t *testing.T) {
+	target := t.TempDir()
+	digest := "sha256:" + strings.Repeat("f", 64)
+	writePlatformFixture(t, target, "Dockerfile", "ARG BASE=example.com:5555/org/runtime:1.2@"+digest+"\nFROM --platform=linux/amd64 ${BASE} AS build\nFROM scratch AS empty\nFROM build AS copy\nFROM ${UNKNOWN}\n")
+	images, _, limits := Discover(target)
+	if len(images) != 4 || len(limits) != 0 {
+		t.Fatalf("unexpected declarations: %+v, %v", images, limits)
+	}
+	base := images[0]
+	if base.Repository != "example.com:5555/org/runtime" || base.Tag != "1.2" || base.Digest != digest || base.Platform != "linux/amd64" || base.State != "default" || base.Role != "build" {
+		t.Errorf("unexpected default base: %+v", base)
+	}
+	if images[1].State != "scratch" || images[2].State != "stage_alias" || images[3].Role != "final" || images[3].State != "unresolved" || images[3].Reference != "" {
+		t.Errorf("incorrect Docker stage evidence: %+v", images)
+	}
+	second, _, _ := Discover(target)
+	if !reflect.DeepEqual(images, second) {
+		t.Fatal("declarations are not deterministic")
+	}
+}
+
+func TestSymfonyStaticAssociation(t *testing.T) {
+	target := t.TempDir()
+	writePlatformFixture(t, target, "app/compose.yaml", "services:\n  db:\n    image: 'mongo:4.4'\n")
+	writePlatformFixture(t, target, "other/compose.yaml", "services:\n  db:\n    image: 'mongo:7.0'\n")
+	writePlatformFixture(t, target, "app/config/packages/doctrine_mongodb.yaml", "doctrine_mongodb:\n  connections:\n    local:\n      server: mongodb://admin:secret@db:27017/test\n    unresolved:\n      server: '%env(MONGODB_URL)%'\n")
+	writePlatformFixture(t, target, ".zazzles/ephemeral/compose.yaml", "services:\n  bad:\n    image: mongo:3.0\n")
+	outside := t.TempDir()
+	writePlatformFixture(t, outside, "compose.yaml", "services:\n  bad:\n    image: mongo:2.0\n")
+	if err := os.Symlink(filepath.Join(outside, "compose.yaml"), filepath.Join(target, "compose.yml")); err != nil {
+		t.Fatal(err)
+	}
+	images, connections, _ := Discover(target)
+	if len(images) != 2 || len(connections) != 2 || connections[0].Project != "app" || connections[0].ImageID != images[0].ID || connections[1].ImageID != "" || connections[1].Reason == "" {
+		t.Fatalf("incorrect association: %+v, %+v", images, connections)
+	}
+	encoded, _ := json.Marshal(connections)
+	for _, secret := range []string{"admin", "secret", "MONGODB_URL"} {
+		if strings.Contains(string(encoded), secret) {
+			t.Fatalf("persisted credential or source fragment %q", secret)
+		}
+	}
+}
+
+func TestDiscoveryIgnoresShellAndDockerfileEmbeddedText(t *testing.T) {
+	target := t.TempDir()
+	writePlatformFixture(t, target, "Dockerfile", "FROM alpine:3.20 AS build\nRUN <<TEXT\n\tTEXT\nFROM malformed:tag\nTEXT\nFROM alpine:3.21\n")
+	writePlatformFixture(t, target, "package.json", `{"scripts":{"text":"echo 'docker run bad:1.0'","dynamic":"docker run --env $OPTIONS mongo:4.0","two":"docker run --rm node:22 && docker container run --platform linux/arm64 mongo:7.0"}}`)
+	images, _, limits := Discover(target)
+	if len(images) != 5 || len(limits) != 0 {
+		t.Fatalf("unexpected command or heredoc declarations: %+v, %v", images, limits)
+	}
+	for _, image := range images {
+		if strings.Contains(image.Reference, "malformed") || strings.Contains(image.Reference, "bad") ||
+			(image.Name == "dynamic" && image.State != "unresolved") {
+			t.Fatalf("overstated embedded or dynamic image: %+v", image)
+		}
+	}
+}
+
+func TestDiscoverySkipsShellHeredocBodies(t *testing.T) {
+	target := t.TempDir()
+	writePlatformFixture(t, target, ".github/workflows/ci.yml", "jobs:\n"+
+		"  test:\n"+
+		"    steps:\n"+
+		"      - run: |\n"+
+		"          cat <<'EXAMPLE'\n"+
+		"          docker run --env $(printf placeholder) mongo:4.0\n"+
+		"          EXAMPLE\n"+
+		"          docker run --rm mongo:7.0\n")
+	writePlatformFixture(t, target, "package.json", `{"scripts":{"documentation":"cat <<-EXAMPLE\n\tdocker run mongo:4.2\n\tEXAMPLE\ndocker run mongo:8.0","quoted":"echo '<<EXAMPLE' && docker run mongo:6.0"}}`)
+	images, _, limits := Discover(target)
+	if len(limits) != 0 || len(images) != 3 {
+		t.Fatalf("want only real declarations, got %+v, %v", images, limits)
+	}
+	versions := map[string]bool{"7.0": true, "8.0": true, "6.0": true}
+	for _, image := range images {
+		if !versions[image.Tag] {
+			t.Fatalf("Docker text was treated as a declaration: %+v", image)
+		}
+		delete(versions, image.Tag)
+		if image.Tag == "7.0" && image.Line != 8 {
+			t.Fatalf("heredoc changed location of actual CI command: %+v", image)
+		}
+	}
+}
+
+func writePlatformFixture(t *testing.T, root, relative, content string) {
+	t.Helper()
+	file := filepath.Join(root, filepath.FromSlash(relative))
+	if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, []byte(content), 0644); err != nil {
+		t.Fatal(err)
+	}
+}

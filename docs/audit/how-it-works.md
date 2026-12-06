@@ -93,9 +93,36 @@ registries. Saved evidence can contain private registry names, paths or other se
 
 ## Files in a run
 
-`findings.json` holds project status, normalized advisories, scope and fixes. `report.html` is a
-standalone report and `summary.md` is a compact overview for CI. The `raw/` directory holds
-tool stdout, captured input bytes, and the replay manifest. [Run folder rules](rules.md#run-folders)
+`findings.json` holds project status, normalized advisories, scope, fixes, repository totals and
+the run's effective options and tool provenance. `report.html` is a standalone report and
+`summary.md` is a compact overview for CI. The `raw/` directory holds tool stdout, captured
+input bytes, and the replay manifest. [Run folder rules](rules.md#run-folders)
+
+## Database and container declarations
+
+The audit reads Dockerfile stages, Compose services, and supported CI and package-script image
+declarations as text. It records each reference with its environment and source location.
+MongoDB driver reporting reads locked packages across Node.js, Python and PHP, including
+Symfony's Doctrine MongoDB integrations. The server version comes from a database declaration.
+The locked driver version and any version the audit proposes are evaluated separately against
+vendor compatibility evidence.
+
+Use `--php-runtime-evidence` with a JSON file containing the project directory relative to the
+audit target, an environment, and an exact `php` or `ext_mongodb` version observed for that
+environment. A Composer platform override is a declared input to dependency resolution.
+The audit retains that declaration separately from native extension evidence.
+[Database and image declaration fields](findings-schema.md#database-and-image-declarations)
+
+## Container OS packages
+
+Supply a Trivy v2 image report for a discovered image with `audit run --image-report`. Audit
+checks the report hash, concrete manifest digest and OCI platform. For a multi-platform image,
+the original index bytes establish which child descriptor was scanned. A tag without a binding
+has unknown observed OS coverage. [Binding format](image-os-evidence.md)
+
+For Debian and Alpine, Audit reports lifecycle and coverage separately from OS package findings.
+It preserves Trivy's installed and fixed distribution revisions and retains validated findings
+from an incomplete scan. The saved run contains normalized image evidence for offline replay.
 
 ## Commands
 

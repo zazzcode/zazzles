@@ -1,7 +1,8 @@
 # Plan the work
 
 Use `templates/plan.md` for `.zazzles/runs/<run-id>/plan.md` and `guides/checkpoints.md` for C1,
-C2, presets and unanswered questions. Preserve all original record/member pairs throughout.
+C2, presets and unanswered questions. Preserve every supported record/member pair in the plan
+and retain the unsupported project evidence in Coverage and the input copy.
 
 ## C1 scope
 
@@ -9,9 +10,12 @@ Confirm the objective and its measurable success condition from `guides/checkpoi
 record them with any delegation grant and advance publication answers. Give every count with its
 unit and never compare counts of different units.
 
-Present the audited projects, counts by effective severity, scope and provisional tier, coverage
-limits, runtime, service and image coverage, the parent groups and how many are uninvestigated, uncertain and stale inputs, target questions, replacements, and readiness. Recommend
-addressing all audited findings. Offer `production` or a severity floor when useful. Provide the
+Present the audited npm and pnpm projects, counts by effective severity, scope and provisional
+tier, coverage limits, runtime, service and image coverage, the parent groups and how many are
+uninvestigated, uncertain and stale inputs, target questions, replacements, and readiness. Show
+other ecosystems separately with their audit status and supplied library counts. Scope choices
+and presets apply only to supported audited projects. Recommend addressing all findings in those
+projects, and offer `production` or a severity floor when useful. Provide the
 impact on out-of-scope units and ask for deferral reasons. Use the selected scope as the reason
 for units excluded by an explicit or configured scope choice. Leave unresolved units in the plan
 pending a decision. Apply freshness answers per `process/01-intake.md` and preserve prior decisions

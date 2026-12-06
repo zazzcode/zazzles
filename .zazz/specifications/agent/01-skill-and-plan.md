@@ -88,10 +88,11 @@ the target after a trial lists nothing else.
 
 ### INVARIANT 2 — Every library accounted for
 
-Every pair of a library record and the workspace member that brings it in, in every audited project
-of the input, appears in `plan.md` as a member of exactly one unit or replacement item, or as deferred
-with the committer's reason (contract §3). A Go test cannot check a
-model's plan, so the trials check it against the answer key's library count.
+Every pair of a library record and the workspace member that brings it in, in every audited npm
+or pnpm project of the input, appears in `plan.md` as a member of exactly one unit or replacement
+item, or as deferred with the committer's reason (contract §3). Preserve the original records of
+other ecosystems and identify their projects at C1 and in Coverage as outside the current planner.
+A Go test cannot check a model's plan, so the trials check it against the answer key's library count.
 
 ### INVARIANT 3 — Self-contained skills
 
@@ -264,7 +265,11 @@ committer's alternatives. Items are implemented one at a time (contract §7.2).
 
 `process/01-intake.md` takes the findings from the path the committer's prompt gives; else
 `.zazzles/runs/findings.json` if it exists; else it asks, and says how to make one with the `audit`
-command. It reads `.zazzles/config.json` if present and applies contract §9: build and test
+command filtered to `--ecosystems npm,pnpm`. Intake triages only audited npm and pnpm projects.
+Other ecosystems stay visible at C1 and in Coverage with their original audit status, reason and
+library count. They remain outside plan scope, and their records stay in the input copy. When no
+supported audited project remains, stop at C1 after showing coverage. It reads `.zazzles/config.json`
+if present and applies contract §9: build and test
 commands, the C1 and C2 presets (each shown as "preset from config" with how to change it), and the
 other keys for the steps that use them. It reads `.zazzles/agent-rules.md` once 02 installs it (02
 D-11). It writes `config.json` only when the committer asks at C1 or C2 to keep an answer for every
@@ -347,7 +352,9 @@ file, test helper names, the exact plan template layout that keeps D-5's section
 - **AC7 — Checkpoints.** Each trial transcript shows C1 and C2, grouped, each question with a
   recommended answer and its effect. `plan.md` Decisions holds every answer. Check the severity-first
   recommendation, Tier 1 first alternative and planned PR boundaries against contract §3.5. The
-  recorded §3.5 walkthrough verifies this order and grouping guidance.
+  recorded §3.5 walkthrough verifies this order and grouping guidance. A focused mixed-report
+  check verifies that npm and pnpm reach triage and C1 discloses other ecosystems without adding
+  their records to the plan's work items.
 - **AC8 — Unattended stop.** A trial told it has no one to ask stops at C1, writes the open questions
   with recommendations to `plan.md`, and changes nothing else. Recorded.
 - **AC9 — Stale findings.** With one byte of the copy's lockfile changed, the trial reports the
@@ -527,3 +534,19 @@ Tier 3 SQLite3 grade into the recheck.
 
 **Verification impact.** Recheck AC4 using the original pinned copy and session. Compare the new
 plan to the key and retain the earlier plans and results.
+
+### 2026-12-05 — Bound planning to npm and pnpm
+
+**Source.** Independent review of #66 and owner authorization to fix mixed-report intake.
+
+**Changed sections.** INVARIANT 2, D-12 and AC7.
+
+**Rationale.** Audit reports can include successful projects whose ecosystem this increment
+cannot plan. Counting those projects as planning coverage would misstate what the reported plan
+addresses.
+
+**Summary.** Filter the suggested audit to npm and pnpm. Triage only audited projects from these
+ecosystems. At C1 and in Coverage, disclose other ecosystems and retain their records in the input.
+
+**Verification impact.** Check the starter command and exercise C1 with an actual mixed-schema
+report. Preserve the existing checkpoint and planning write boundaries.

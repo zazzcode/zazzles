@@ -47,7 +47,8 @@ exact acquisition command or source, working directory, destination and identity
 Put acquisition before the consumers in the replay sequence. Retain evidence under the run
 directory or the run's ignored audit evidence directory.
 For release-line evidence, identify the version line and qualifying source using the
-support and maintenance rules in `process/02-triage.md`. Record the observed result and
+support and maintenance rules in `process/02-triage.md`. Record the observed result,
+effective maintenance cutoff and its source for each line, and
 hold the route or name an authorized alternative when the evidence falls short. Before freezing, trace every conditional item and decision back to
 an actionable record whose producer precedes its gate.
 

@@ -97,10 +97,11 @@ their order.
    applicable deprecation notices. If no policy covers the candidate line, a current, explicit,
    dated maintainer statement covering it can establish support. The latest substantive stable
    publication on that exact line can qualify it through maintenance evidence. Record the source,
-   line, publication date and age as of the check. More than a year without an update is
-   `not well maintained` and disqualifies the activity route. Keep that flag even if a
-   maintainer statement independently establishes support. Releases on other lines and
-   rediscovered artifacts give no maintenance signal for the candidate line.
+   line, publication date, check date, age and effective `maintenance.max_release_age_days`
+   with its source. Age above the cutoff is `not well maintained` and disqualifies the
+   activity route. Keep that flag even when a maintainer statement establishes support.
+   Releases on other lines and rediscovered artifacts give no maintenance signal for the
+   candidate line.
 
    If evidence of eligibility or compatibility is missing, hold the route and assign verification under
    `process/03-plan.md` (Evidence before a gate). Consider a supported or maintained clearing

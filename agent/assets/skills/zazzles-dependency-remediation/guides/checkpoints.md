@@ -59,6 +59,7 @@ Read `.zazzles/config.json` at intake. `null` means to ask when the repository s
 | `checkpoints.c1_scope` | `all`, `production`, `critical`, `high`, `moderate` or `null`. Sets only scope. A severity value is the minimum effective severity. |
 | `checkpoints.c2_grouping` | `batch`, `per-library`, `per-severity` or `null`. Sets only grouping subject to tier constraints. |
 | `checkpoints.tier1_specs_together` | Boolean. Records whether the committer wants Tier 1 batch specifications shown together for a later explicit greenlight. |
+| `maintenance.max_release_age_days` | Positive integer days, default `365` when absent, including in earlier configs. A release older than this cutoff cannot qualify a line through release activity. |
 | `tests.max_per_unit` | Number, default `5`. Records the per-unit test bound for planned test items. |
 | `spec_review.tier1_separate` | Boolean. Records the Tier 1 spec review preference. |
 | `pull_requests.stacking` | `gh-stack`, `explicit-bases`, `off` or `null`. Selects how a stacked item is built and published. `null` uses the stack extension when installed and explicit bases otherwise. It never makes an independent item stacked. |

@@ -81,7 +81,7 @@ answers and the process file for what each execution checkpoint requires.
 
 ## Boundaries
 
-- Keep planning writes under `.zazzles/runs/`. Save a setting to `.zazzles/config.json` only on the
+- Keep planning writes under `.zazzles/runs/` and audit output under `.zazzles/ephemeral/`; the only commit before C2 is the root `.gitignore` line for `.zazzles/ephemeral/` that `process/01-intake.md` adds before the first audit. Save a setting to `.zazzles/config.json` only on the
   committer's explicit request at C1 or C2 to keep it for future runs.
 - Keep every supported record/member pair visible, including development-only dependencies, stale
   records, unresolved targets and committer-approved deferrals. Usage evidence affects tier and

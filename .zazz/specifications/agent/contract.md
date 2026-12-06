@@ -368,7 +368,7 @@ and its PR targets that branch, unless the committer chose at C2 to wait for the
 ## 8. Verification commands
 
 The implementer re-audits with
-`audit run --target <repo> --out .zazzles/runs/<run-id>/items/<item-id>/audit-after` when the `audit`
+`audit run --target <repo> --out .zazzles/ephemeral/<run-id>/<item-id>/audit-after` when the `audit`
 command is installed, with the same project and scope as the original run. Without it, the
 ecosystem file gives the native command (`npm audit --json`, `pnpm audit --json`, `pip-audit -f json`,
 `composer audit --format=json`) and the skill compares advisory IDs and aliases by hand. The build
@@ -379,7 +379,7 @@ scripts, and the committer at C2.
 
 | # | When | The skill shows | The committer decides |
 | --- | --- | --- | --- |
-| C1 | After intake and triage | Counts by severity, scope and tier; coverage gaps; unresolved targets; replacement candidates; test readiness | What to address now (all, production only, a severity floor); deferrals with reasons |
+| C1 | After the starting audit (Phase 0), intake and triage; opens with the audit's counts | Counts by severity, scope and tier; coverage gaps; unresolved targets; replacement candidates; test readiness | What to address now (all, production only, a severity floor); deferrals with reasons |
 | C2 | Plan review | Units, tiers, merges; work items with kind (`test`, `upgrade`, `replacement`, `refactor`), dependencies, execution waves and planned PR boundaries (§3.5); build and test commands | Grouping (`batch`, `per-library`, `per-severity`); recommended order or an evidenced urgent exception; moving units; tests on a Tier 1 batch; manual check list or minimal test setup for `no test setup` units; separate spec review for Tier 1; reviewing all Tier 1 batch specifications together at one C3; stacking on or waiting for test PRs; approving the plan |
 | C3 | Per work item, after spec review | The specification, the spec review report and the Lead's answers; for a test item the tests planned and the bound; for Tier 3 the approach options; for replacement the design options | Greenlight, ask for changes (the Lead revises and asks again), or defer the item |
 | C4 | A contract change during implementation or review rework | What happened (a failure, an escalation, a larger refactor, a test that cannot be written, a failing baseline, a contract-changing review finding) and the options | Split, escalate, change approach, accept a baseline, or stop |
@@ -538,7 +538,7 @@ has no `.zazzles/` folder of its own.
 │   ├── specs/             specifications, when the target has no process of its own (tracked)
 │   ├── runs/              findings copies, plans, run logs, prompts, review reports, audit output (ignored)
 │   │   └── .gitignore     ignores everything in runs/ except itself
-│   └── ephemeral/         the committer's own audit exports and notes (ignored)
+│   └── ephemeral/         audit output, the recorded audit command, and the committer's notes (ignored, also by a root .gitignore rule)
 │       └── .gitignore     ignores everything in ephemeral/ except itself
 │
 │   the skill set, beside the target's own skills (example: .agents/skills/ chosen as primary):
@@ -572,7 +572,6 @@ symbolic link to the primary gets nothing. Inspection, the proposal and the choi
     ├── run-log.md         the implementer's append-only execution history
     ├── pr-body.md         the PR body, kept when C5 or C6 keeps the work local
     ├── review-<n>.md      PR review reports, one per round
-    └── audit-after/       re-audit output
 ```
 
 ## 11. Change rule

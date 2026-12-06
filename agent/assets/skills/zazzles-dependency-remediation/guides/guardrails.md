@@ -22,7 +22,7 @@ own judgment.
 - Change, skip, loosen or delete an existing test, assertion, timeout or retry.
 - Execute a major, a `0.x` minor, a runtime or service change, or an application code change when
   the objective holds breaking changes.
-- Edit files a finding does not require, including documentation that describes a dependency.
+- Edit files a finding does not require, including documentation that describes a dependency. The root `.gitignore` line for `.zazzles/ephemeral/` added at intake is the one exception.
 
 ## Use the audit's facts, spend effort on the application
 

@@ -1,7 +1,7 @@
 # Set up Zazzles Remediation Skills
 
 Use this guide for setup and your first run. Start with the planning prompt below, or open
-[an unattended run](#7-carry-out-an-approved-plan) once the framework and starting audit are
+[an unattended run](#6-carry-out-an-approved-plan) once the framework and starting audit are
 ready. Identify the installation version and source revision in [manifest.json](manifest.json).
 
 ```text
@@ -9,7 +9,7 @@ Set up Zazzles Remediation Skills and help me make my first plan in this reposit
 
 Read .zazzles/agent-rules.md. Show me the proposed rule-file changes before saving, apply the required items, and summarize optional recommendations. Check that you can load the installed skills listed in this guide. If discovery needs a fresh session, tell me what to paste there. If you can read the verified installed files, use them for planning while the catalog check is pending.
 
-Use the Dependency Audit findings I supply or an audit already under .zazzles/ephemeral/<run-id>/audit-start/findings.json. If the Zazzles audit command is available and there is no report, create one using step 9. Ask me for a report if you cannot find or generate one. Then use zazzles-dependency-remediation for a planning run, ask for my decisions at C1 and C2, and stop after C2. Show me the plan path and the setup files ready for review.
+Use the Dependency Audit findings I supply or an audit already under .zazzles/ephemeral/<run-id>/audit-start/findings.json. If the Zazzles audit command is available and there is no report, create one using step 8. Ask me for a report if you cannot find or generate one. Then use zazzles-dependency-remediation for a planning run, ask for my decisions at C1 and C2, and stop after C2. Show me the plan path and the setup files ready for review.
 ```
 
 Use the steps below if you need to work through setup by hand.
@@ -18,7 +18,7 @@ Use the steps below if you need to work through setup by hand.
 
 Use one of the coding-agent choices in step 3. Have your project's usual build and test
 tools available. Use an existing Dependency Audit `findings.json`, or create one using
-the `audit` command in step 9. Use the same coding tool locally and in the cloud so its
+the `audit` command in step 8. Use the same coding tool locally and in the cloud so its
 sessions look in the same project skill folder.
 
 ### Prepare the test environment
@@ -76,17 +76,17 @@ Look for @SKILL_COUNT@ installed skills:
 Record which entries the tool lists and which verified skill files the current session can read.
 When the catalog needs a fresh session, use the verified files directly for planning if they are
 readable and record catalog discovery as pending. Surface any required rule changes separately.
-If the files are absent or cannot be verified, see step 9.
+If the files are absent or cannot be verified, see step 8.
 
 @RECOMMENDED_RULES@
 
-## 5. Your first run is an audit and a plan
+## 4. Your first run is an audit and a plan
 
 Every remediation starts from a Dependency Audit of the current checkout: it is step zero, and the
 agent records C1 with the audit's counts in hand. The agent runs the audit for
 you when the Zazzles `audit` command is available. Before the first audit it adds
-`.zazzles/ephemeral/` to the repository's root `.gitignore` and commits that on a local working
-branch. It then writes the audit to a fresh folder such as
+`.zazzles/ephemeral/` to the repository's root `.gitignore` (if not already present) and commits
+that on a local working branch. It then writes the audit to a fresh folder such as
 `.zazzles/ephemeral/<run-id>/audit-start/` and saves the exact command beside it
 so later audits remain comparable. Put the `audit` program on your path or at
 `.zazzles/ephemeral/bin/audit`.
@@ -105,7 +105,7 @@ Use zazzles-dependency-remediation. Run a fresh Dependency Audit of this checkou
 
 The plan is saved as `.zazzles/runs/<run-id>/plan.md`. The agent tells you the run ID.
 
-## 6. What the agent records at checkpoints
+## 5. What the agent records at checkpoints
 
 | Checkpoint | What you see | A usual answer |
 | --- | --- | --- |
@@ -124,7 +124,7 @@ clear all findings in production and development dependencies across audited npm
 workspaces, including teaching pins on the delivery fork. Explicit preservation exceptions
 remain visible in the plan. In local-only mode a separate reviewer checks the local result.
 
-## 7. Carry out an approved plan
+## 6. Carry out an approved plan
 
 In your planning session, paste:
 
@@ -155,11 +155,11 @@ checkout for each prompt saved in `.zazzles/runs/<run-id>/items/<item-id>/prompt
 In a cloud session that cannot see this folder, paste the prompt from your local copy and
 save the answer to the result file named by the prompt.
 
-## 8. Settings
+## 7. Settings
 
 Edit [config.json](config.json) at the repository root's `.zazzles/` folder to set team
 defaults. A value of `null` means the agent asks you. C4 through C6 have no setting, and the two
-Tier 1 keys below only change how C3 is presented. All of them need your answer, or your delegation or advance answer for one run as described in step 7.
+Tier 1 keys below only change how C3 is presented. All of them need your answer, or your delegation or advance answer for one run as described in step 6.
 
 | Key | Default | Effect |
 | --- | --- | --- |
@@ -189,7 +189,7 @@ The agent never installs the extension. Without it, the agent sets each pull req
 branch by hand, which works the same for review. Set `pull_requests.stacking` to `off` if a
 dependent fix should wait for its prerequisite to merge instead.
 
-## 9. If something goes wrong
+## 8. If something goes wrong
 
 - **Skills are missing.** Check that the coding-agent session starts in this repository's
   root. Open a new session after installing the skills and applying any required rule items.
@@ -215,7 +215,7 @@ dependent fix should wait for its prerequisite to merge instead.
 
 
 @RULE_STEP@
-## 4. Add the Zazzles section to your agent rules
+## Add the Zazzles section to your agent rules
 
 @RULE_NOTICE@
 

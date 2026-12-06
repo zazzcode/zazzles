@@ -21,3 +21,7 @@ implementers. Roles and model choice are in `guides/roles.md`.
   whether extra checkouts are allowed and what they share, and any cap on concurrent agents. A
   `parallel` track means its items are independent on one base; under a one-checkout limit they run
   one after another.
+- **Shared files.** Items in a parallel track may share only files regenerated or mechanically
+  re-applied at integration (the lockfile, repository-required generated files). A shared
+  hand-edited file (a documentation table, a rule-file line) has exactly one owning item named in
+  the ledger; the other items depend on it or exclude the file.

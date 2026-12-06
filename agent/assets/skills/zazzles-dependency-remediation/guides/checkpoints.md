@@ -36,7 +36,8 @@ Record at C1 what the run is for and how closeout will measure it. Use the commi
 
 | Objective | Success condition |
 | --- | --- |
-| Clear everything (recommended default) | Zero findings in native all-dependency and production audits and the matching enriched audit across the verified in-scope workspaces. The scoped functional checks also pass. A known packaged copy (named with a version by the audit or an investigation) needs artifact
+| Clear everything (recommended default) | Zero findings in native all-dependency and production audits and the matching enriched audit across the verified in-scope workspaces. The scoped functional checks also pass. A known packaged copy (named with a version by the audit or an investigation, including a
+versioned copy found in the target release's published artifact) needs artifact
 evidence or an unresolved disposition. Bundled copies with no version metadata are unverifiable
 bundled coverage: recorded apart from lockfile totals with count, parent package and version and
 how they were found. They are not findings and do not block `met`, but closeout lists them as a

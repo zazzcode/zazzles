@@ -61,8 +61,8 @@ closeout, run-log or handoff templates, or the delivery and review skills.
 | --- | --- |
 | The request delegates authority, runs unattended, names a teaching exception or gives advance answers | `guides/run-authority.md` |
 | Reaching a checkpoint, recording the objective, or reading settings | `guides/checkpoints.md` |
-| Starting, rerunning or comparing an audit, or retaining its evidence | `playbooks/audit-evidence.md` (whole file) |
-| Planning a playbook's item | Its Planning card only, the top section of the playbook |
+| Running a starting audit or a same-scope refresh, or retaining audit evidence (never when verified findings are supplied) | `playbooks/audit-evidence.md` (whole file) |
+| Planning any item whose playbook is listed below | The playbook's Planning card only, ending at its stop line; the playbook rows below apply to specify and implement |
 | Specifying or implementing an item | The whole playbook for its kind, with its ecosystem file |
 | Collecting usage evidence for a package | `guides/usage-inventory.md`, and `ecosystems/npm.md` or `ecosystems/pnpm.md` for the audited manager |
 | An intentional dependency or code vulnerability in the delivery target | `playbooks/teaching-scenario-retirement.md` |

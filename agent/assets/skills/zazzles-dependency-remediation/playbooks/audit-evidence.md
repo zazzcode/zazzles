@@ -8,8 +8,9 @@ receives verified findings never loads this playbook. One that must run the star
 [Before a run](#before-a-run) and [After a run](#after-a-run) hold the command, output-directory,
 project-selection and artifact-coverage rules. Per-item after-audits belong to implement and verify.
 
-Unless it runs or refreshes an audit, a planning session stops reading here; the rest is for those
-audit steps and for specify and implement.
+Unless it runs or refreshes an audit, a planning session stops reading here.
+
+## Isolation rules
 
 Use this playbook for starting audits, after audits and retained previews. Every audit of the
 target writes to a fresh directory under the ignored `.zazzles/ephemeral/`. Dependency Audit

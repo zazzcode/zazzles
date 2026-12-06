@@ -29,7 +29,7 @@ as `{{BASE}}` and `{{HEAD}}` that are filled from Git just before publishing.
 | Order | Item | Specification | Reason for its position | Clears on its base | Branch | PR | State |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 
-**Parallel.** Unordered. Items never touch each other's files. **Stacked.** Ordered, each with its
+**Parallel.** Unordered. Shared files follow the `zazzles-dependency-remediation` skill's `guides/parallel-work.md`. **Stacked.** Ordered, each with its
 reason, for example "needs the newer runtime" or "needs the test track's harness".
 
 ## Lock rule
@@ -57,7 +57,8 @@ stay with separate reviewers.
 
 ## Handoff prompt
 
-Link the saved prompt rendered from the `zazzles-dependency-remediation` skill's
+At planning write "handoff prompt: written at dispatch"; no prompt file exists before C3. At
+dispatch link the prompt rendered from the `zazzles-dependency-remediation` skill's
 `templates/handoff-prompt.md`.
 
 ## Status

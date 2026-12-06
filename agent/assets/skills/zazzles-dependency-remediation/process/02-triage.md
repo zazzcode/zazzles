@@ -58,11 +58,11 @@ when they share a dependency subtree or controlling package, and still require o
 group. Investigators are read-only and may run in parallel. Begin with groups carrying the
 highest severity in production scope. Each returns a report from
 `templates/investigation-report.md`. Read each report, check its cited evidence, and update the
-group, routing it by the Planning card of `playbooks/parent-upgrade.md`, to `previewed` (a preview
-resolves it, runtime compatibility not yet verified), `candidate`, `needs-migration`,
-`none-available` or `rejected`. `candidate` needs no application source, config or script change.
-`needs-migration` needs any such change, however small. `open` means no resolving route is
-identified yet. A group without a
+group, routing it by the Planning card of `playbooks/parent-upgrade.md`, two independent fields. Route:
+`candidate` (no application source, config or script change needed), `needs-migration` (any such
+change, however small), `none-available` or `rejected`. Evidence: `open` (no resolving route
+identified yet), `previewed` (a preview resolves it, runtime compatibility not yet verified) or
+`verified`. A group without a
 completed report stays `open` and is shown as uninvestigated at C2 and at closeout. When the
 committer wants the plan before all investigations finish, show the remaining ones as `open` with
 their order.
@@ -86,12 +86,17 @@ their order.
    inside the parents' declared ranges and may select a later patch or minor than the lowest
    clearing one. That selection is an acceptable target when it stays inside every declared range
    on the chain, crosses no major or `0.x` minor, is a stable release, and clears the advisories.
-   Record both the lowest clearing version and the version selected. Do not approve a prerelease,
+   Record both the lowest clearing version and the version selected. When the lowest clearing
+   version is itself inside a newer advisory seen in registry data but absent from the frozen audit,
+   select the lowest version clear of both, record the newer advisory as post-audit evidence and add
+   an acceptance guard. Do not approve a prerelease,
    a version outside a declared range, or a higher version of a declared package on the
    committer's behalf. Cite the registry and advisory evidence. If the evidence cannot settle the
    target, offer a recommended next step at C1. Distinguish unresolved evidence from evidence that
    no maintained clearing release exists. Exclude prereleases and releases deprecated for a security issue or defect, and record why.
-   An end-of-life or unsupported release line is never an eligible target, not even as an
+   An end-of-life or unsupported release line (cite the publisher's support policy or a registry
+   deprecation notice saying so; if status cannot be established, treat it as supported-unknown and
+   ask a question) is never an eligible target, not even as an
    interim. When the dependency, or the line that would clear the finding, is end-of-life, route in
    order: a supported line; a maintained alternative package; the needed behavior in the
    application's own code (the last two via `playbooks/no-upgrade-replacement.md`). If the
@@ -114,7 +119,9 @@ their order.
    releases' published metadata: runtime requirement, peer requirements, module format and entry
    points, and exported names or type declarations that were removed or renamed. These are facts
    and are often more complete than prose. Then read changelogs, release notes and migration
-   guides for each version crossed, for changes that leave no structural trace, such as a changed
+   guides for each version crossed; at planning, upgrade guides shipped in the package, registry
+   metadata and peer ranges suffice, unread versions and guides are listed as a limit, and the
+   item's investigation gate owns the rest, for changes that leave no structural trace, such as a changed
    default or dropped support for a runtime or service version. Use what the findings already
    report before looking anything up.
 2. Build the usage inventory for the package to change and each member. Match every documented

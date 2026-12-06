@@ -572,7 +572,7 @@ func TestSetupGuide(t *testing.T) {
 	if strings.Contains(guide, "git add -- CLAUDE.md") {
 		t.Error("setup lists an unselected rule file to stage")
 	}
-	if first, rules, commit := strings.Index(guide, "## 1."), strings.Index(guide, "## 4."), strings.Index(guide, "## 2."); !(first >= 0 && first < rules && rules < commit) {
+	if first, rules, commit := strings.Index(guide, "## 1."), strings.Index(guide, "## Add the Zazzles section"), strings.Index(guide, "## 2."); !(first >= 0 && first < rules && rules < commit) {
 		t.Errorf("required rule step must follow step 1 and precede step 2:\n%s", guide)
 	}
 	lint := exec.Command("go", "run", "./tools/mdlint", "-all", root)
@@ -618,7 +618,7 @@ func TestAgentRules(t *testing.T) {
 			if test.name == "import" && strings.Contains(rules, "`CLAUDE.md` —") {
 				t.Error("CLAUDE.md only imports AGENTS.md")
 			}
-			if test.status == "done" && strings.Contains(files[".zazzles/SETUP.md"], "## 4.") {
+			if test.status == "done" && strings.Contains(files[".zazzles/SETUP.md"], "## Add the Zazzles section") {
 				t.Error("setup includes rules step even though all rules are done")
 			}
 		})

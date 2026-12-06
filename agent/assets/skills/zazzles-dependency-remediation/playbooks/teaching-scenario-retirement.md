@@ -2,21 +2,21 @@
 
 ## Planning card
 
-Use when an in-scope vulnerable dependency pin or application scenario exists for training or
-scanner evaluation. Apply the authority in `guides/run-authority.md` and confirm whether
-dependency remediation, code remediation, or both are in scope. Planning reads this whole card; only verification is left for later.
+Use when an in-scope vulnerable pin or scenario exists for training or scanner evaluation. Apply the authority in `guides/run-authority.md` and confirm whether
+dependency remediation, code remediation, or both are in scope. Planning reads the card only; verification is left for later.
 
 1. Pin the named delivery checkout and record the reference lab and revision when known.
    Preserve the reference lab. Record explicit scenario exceptions and any genuine instruction
-   conflict at intake. When the committer requests remediation in the delivery fork, an
-   inherited rule describing the reference lab's teaching pins does not preserve those pins there.
+   conflict at intake. In the delivery fork, an inherited rule describing the reference lab's
+   teaching pins does not preserve them.
 2. Inventory the scenario's finding IDs, dependency paths or affected code, intended user
-   behavior, catalogue entries, generated fixtures and CI expectations. Make one dedicated
-   retirement item for the affected scenario or a group that shares a fix and verification.
+   behavior, catalogue entries, generated fixtures and CI expectations. One dedicated
+   retirement item per scenario, or per group sharing a fix and verification.
    Generate the list of paths that state the pin or scenario (docs, served pages, package
    descriptions, config comments, wrapper scripts and aggregate runners that invoke a changed test,
    CI, agent rule files) by searching for the pinned versions, advisory or scenario IDs and script
-   names, and record the search terms. Name any repository rule that would tell a future agent to
+   names, and record the search terms. Keep the list in an investigation report
+   (`templates/investigation-report.md`) linked from the ledger item row; specifications link to it. Name any repository rule that would tell a future agent to
    restore the flaw and include it in the item.
 3. Specify the version or defensive fix and ordinary security and behavior requirements. Use
    the C2 test dispositions in `templates/plan-phase.md` (a payload test is commented out, not
@@ -27,11 +27,10 @@ dependency remediation, code remediation, or both are in scope. Planning reads t
    reconcile the known scenario inventory with scanner coverage and investigate supported
    findings the scanner missed. Use defensive checks of the repaired boundary, normal operations
    and static evidence. Record incidental code improvements for carry-forward.
-5. Preserve historical IDs where consumers rely on them. Update active metadata, fixtures,
+5. Preserve historical IDs consumers rely on. Update active metadata, fixtures,
    docs and CI references on the item's search-derived path list. Regenerate affected snapshots from the
    verified repaired result. When a generator makes a new audit request, compare its output
-   with the separately validated report before accepting it. Hand edits and blanket disabling
-   of checks defeat this evidence.
+   with the separately validated report before accepting it. Hand edits and blanket disabling defeat this evidence.
 
 A planning session stops reading here; the rest is for verify and review.
 

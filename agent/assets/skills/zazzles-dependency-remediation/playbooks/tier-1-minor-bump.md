@@ -24,20 +24,6 @@ that clears every target advisory and adds none.
 
 A planning session stops reading here; the rest is for specify and implement.
 
-The application owner starts with an audit of their checkout and a reviewable plan. Use this
-sequence for each batch:
-
-1. Review audit coverage and scope at C1, then review the plan at C2. The agent writes the active
-   plan and checkpoint records in `.zazzles/runs/<run-id>/` and audit output under the gitignored
-   `.zazzles/ephemeral/`. The owner can keep test output and scratch notes there too and copy the
-   plan there after C2. Archive any audit bundle copied elsewhere in the target before the next scan.
-2. Select a ready Tier 1 batch and record C3 approval under `guides/checkpoints.md`.
-3. Use the run's baseline from `playbooks/regression-baseline.md`, apply the approved bumps, then repeat the checks and audit
-   described below. Bring unexpected changes or new failures back to the owner at C4.
-4. Put the owner decisions, rationale, before-and-after results, remaining findings and limits in
-   the draft PR package and committed work-item specification. Make the package understandable
-   without local files. Follow C5 and C6 for draft delivery and independent review.
-
 ## Specification
 
 Use the `zazzles-spec-builder` skill's `templates/remediation-spec.md` and omit sections for other
@@ -114,3 +100,16 @@ Commit the greenlit specification first, then the surviving dependency change, t
 results and any approved change-log update. List advisory IDs and aliases, old and new versions,
 untested call sites and extra lockfile changes. Follow `process/07-pull-request.md` for C5 and
 `process/08-review.md` for the separate review, rework and C6 decision.
+
+The application owner starts with an audit of their checkout and a reviewable plan. For each batch:
+
+1. Review audit coverage and scope at C1, then review the plan at C2. The agent writes the active
+   plan and checkpoint records in `.zazzles/runs/<run-id>/` and audit output under the gitignored
+   `.zazzles/ephemeral/`. The owner can keep test output and scratch notes there too and copy the
+   plan there after C2. Archive any audit bundle copied elsewhere in the target before the next scan.
+2. Select a ready Tier 1 batch and record C3 approval under `guides/checkpoints.md`.
+3. Use the run's baseline from `playbooks/regression-baseline.md`, apply the approved bumps, then repeat the checks and audit
+   described below. Bring unexpected changes or new failures back to the owner at C4.
+4. Put the owner decisions, rationale, before-and-after results, remaining findings and limits in
+   the draft PR package and committed work-item specification. Make the package understandable
+   without local files. Follow C5 and C6 for draft delivery and independent review.

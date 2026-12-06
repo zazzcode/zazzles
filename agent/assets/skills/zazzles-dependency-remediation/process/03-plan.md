@@ -32,7 +32,8 @@ assumed. A question that changes objective or scope stops the plan at C1.
 Present the first plan as soon as the items that need no investigation are known, with the
 unfinished groups listed as `open` and their investigators named. Save that version as the
 first plan. Add each group to the plan as its report arrives, with a row in **Revisions**, and
-show the additions at the next checkpoint. Do not hold ready work for an unfinished investigation.
+show the additions at the next checkpoint. Do not hold ready work for an unfinished investigation. When the investigations finish inside the
+planning session there is one first plan.
 
 ## Plan to zero before forming items
 
@@ -82,8 +83,10 @@ together with the test-harness migration it forces; replacements behind adapters
 overrides last. Baseline and investigations are gates owned by the overview and phase brief, not tracks. A track
 with one item is valid. Aim for a handful of tracks and pull requests. Reviewers who want smaller PRs can
 have them cut from the finished diff. Give each agent the overview, its assigned phase and track
-briefs, and its greenlit specification. These link the relevant context, evidence and playbooks.
-Keep the overview, context file and `.zazzles/runs/<run-id>/run-state.md` as the Lead's working index.
+briefs, and its greenlit specification. Handoff prompts are written at dispatch; planning produces none. These link the relevant context, evidence and playbooks.
+Keep the overview, context file and `.zazzles/runs/<run-id>/run-state.md` as the Lead's working
+index; at planning the run state holds the checkpoint reached, files written, pending questions
+and next action, and planning times go in the **Overall objective** row of `templates/phase-timing.md`.
 
 Review the overview, each in-scope phase and track at C2. The ledger maps every record and affected
 path to a phase, track, item and owner or a named unresolved action. Each phase has its own evidence
@@ -125,14 +128,17 @@ readiness rationale beside the units table. Record deferred members and the comm
   majors through `playbooks/compatible-major-upgrade.md`. If the committer chooses
   `per-severity`, compatible Tier 2 units of the same severity, project and ecosystem may share an
   item. **Tier 3** upgrades, replacement refactors and any item for an end-of-life line always stand
-  alone, each with its own pull request. Keep each upgrade group
+  alone, each with its own pull request. Publisher-paired or otherwise inseparable packages may form
+  one bounded item listing each unit. Keep each upgrade group
   within one tier. Place a `test` item with its own planned PR ahead of each Tier 2 or Tier 3 item
   containing a `partial` or `none` unit. Share a test item only for units in the same project with
   shared call sites.
 - **Readiness and test items.** A check in the run's frozen baseline harness counts toward
   readiness when it reaches the affected call site or boundary and asserts observable behavior,
   even though the harness is not a tracked test. Plan a `test` item only where no existing test
-  and no baseline check does that. Follow `playbooks/test-work-item.md` for test selection,
+  and no baseline check does that. Use a separate `test` item when the missing proof is of ordinary behavior needed before the
+  change; use in-item replacement when the only affected test is the payload test that same item
+  disables. Follow `playbooks/test-work-item.md` (card) for test selection,
   proof and any PR prerequisite. A `test` item adds new test files through its own
   specification and review. That is ordinary planned work. It is different from changing an
   existing test or assertion, which always needs the committer's own answer.

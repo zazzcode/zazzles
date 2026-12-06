@@ -716,9 +716,10 @@ func TestPlaybookPlanningCards(t *testing.T) {
 			if first := strings.Index(text, "\n## "); first != start {
 				t.Error("the Planning card must be the first section")
 			}
-			if next := strings.Index(text[start+1:], "\n## "); next >= 0 && start+1+next < end {
-				// The stop line must come before the next heading.
-				t.Error("the stop line must sit inside the card, before the next heading")
+			// The stop line is the last non-blank line before the next heading, with no text between.
+			rest := text[end:]
+			if next := strings.Index(rest, "\n## "); next < 0 || strings.TrimSpace(rest[:next]) != "" {
+				t.Error("the stop line must be the last non-blank line before the next ## heading")
 			}
 			budget := planningCardBudget
 			if override, ok := planningCardBudgetOverride[entry.Name()]; ok {

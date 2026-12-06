@@ -24,7 +24,7 @@ change-log entry in the affected plan document.
 | First plan | `.zazzles/runs/<run-id>/plan-first.md` and `.zazzles/runs/<run-id>/plan-first/`, digests in `.zazzles/runs/<run-id>/plan-first.sha256` (linked; no digest embedded here) |
 | Program phase | `<phase number and name, phases in this engagement, whether a code scan follows>` |
 | Training app | `<signals found with sources, or none>`; preservation `<no (default) or the committer's exception>` |
-| Comparison run | `<prior framework and app revisions, audit digest, milestones and evidence>` |
+| Comparison run | `<prior framework and app revisions, audit digest, milestones and evidence; or none, or exists and not read>` |
 
 | Project | Lockfile | Input SHA-256 | Current SHA-256 | Freshness |
 | --- | --- | --- | --- | --- |
@@ -101,8 +101,9 @@ A residual, unsupported scope or withheld route has a named owner and next actio
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
 One row for each change to an application-declared package that would clear paths a plain refresh
-cannot. Use `open` until an investigation report exists, then `previewed`, `candidate`, `needs-migration`,
-`none-available` or `rejected` (definitions in `process/02-triage.md`). Keep paths the group will not clear listed with their owners.
+cannot. Use `open` until an investigation report exists, then set **Candidate** to the route (`candidate`, `needs-migration`, `none-available` or
+`rejected`) and **State** to the evidence level (`open`, `previewed` or `verified`); definitions in
+`process/02-triage.md`. Keep paths the group will not clear listed with their owners.
 
 ## Replacement items
 

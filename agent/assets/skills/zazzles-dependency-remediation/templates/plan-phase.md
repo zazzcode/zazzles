@@ -66,7 +66,9 @@ This table owns every item's check matrix and acceptance criteria; no other docu
 them. Each row states the expected outcome on that item's actual base, including a known
 pre-existing baseline failure carried from the baseline prediction. An exact lock or digest
 expectation carries a registry-drift clause (if the registry moved, explain the diff). Commands are
-the exact previewed commands, flags included. Every item has an "ordinary checks unchanged" row.
+the exact previewed commands, flags included; a re-audit row is the recorded audit command with
+only `--out` changed to a fresh `.zazzles/ephemeral/<run-id>/<item-id>/audit-after/`. The combined
+candidate's criteria are `AC-INT-<n>`. Every item has an "ordinary checks unchanged" row.
 Specify baseline comparisons, native or enriched audit and scan scopes, test dispositions and
 functional checks. For an external report with no reproducible command, record its validation
 check and missing coverage. Keep a known bundle with unverified patch status open.

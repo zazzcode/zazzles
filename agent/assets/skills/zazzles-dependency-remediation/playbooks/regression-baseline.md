@@ -92,8 +92,8 @@ dependency and has a recorded result. Check that:
   requested platform or host metadata alone leaves actual service parity unverified. Run resource-heavy suites one at a
   time. A timeout under parallel load is a harness finding to retry serially with the original
   limits.
-- When the application ships as an image, its normal build context excludes local dependency
-  folders and run evidence, and the image's installed package inventory matches the lockfile.
+- Follow Packaging inputs and artifact identity in the W00 runbook in `templates/plan.md`.
+  When the application ships as an image, confirm its installed package inventory matches the lockfile.
 
 The Lead reads the baseline record, marks each unit's readiness from what actually ran, and
 shows any gap before the first specification is greenlit. A narrower baseline approved at C4

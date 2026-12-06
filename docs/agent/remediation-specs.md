@@ -1,6 +1,6 @@
 # Review a remediation specification
 
-[Remediation Skills](README.md) · [Decision points](checkpoints.md) · [Agents and reviews](agents-and-reviews.md)
+[Remediation Skills](README.md) · [Checkpoints](checkpoints.md) · [Agents and reviews](agents-and-reviews.md)
 
 Each work item has a specification. It names the approved units, affected workspaces, advisory IDs
 and aliases, versions, fix evidence, application use, allowed files, acceptance checks and halt

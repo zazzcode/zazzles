@@ -5,7 +5,7 @@
 
 Start with the [install, audit, plan and execute example](running-a-remediation.md#worked-local-run-for-a-known-vulnerable-lab)
 for a first run. Use [the program phases](remediation-program.md#phases) to choose dependency
-or code remediation, and [decision points](checkpoints.md) to set unattended authority and limits.
+or code remediation, and [checkpoints](checkpoints.md) to set unattended authority and limits.
 Terms are defined in the [glossary](#glossary).
 
 The Zazzles Remediation Agent Framework is a set of Remediation Skills, with playbooks, guides and
@@ -21,10 +21,10 @@ is to remediate every security vulnerability, dependency and code findings alike
 
 Other pages link here instead of redefining these terms.
 
-### Decision points
+### Checkpoints
 
-A run stops at six decision points, where you decide. The skill files call a decision point a
-checkpoint. Details are in [the decision points](checkpoints.md).
+A checkpoint is a point where the run stops for your decision. The C in C1–C6 stands for
+checkpoint. Details are in [the six checkpoints](checkpoints.md).
 
 - **Scope (C1).** After the audit, you confirm what the run should fix.
 - **Plan approval (C2).** You review the plan: what changes, in what order, and how each change is
@@ -42,7 +42,7 @@ checkpoint. Details are in [the decision points](checkpoints.md).
 
 - **Tier 1.** A small update inside the range your project already allows: a patch or minor release
   with compatible APIs. Up to ten such units from one project can share a pull request.
-- **Tier 2.** A major (or breaking) update that works with your current application code. It usually
+- **Tier 2.** A major, `0.x` minor or other breaking update that works with your current application code. It usually
   gets its own pull request, with tests first when coverage is inadequate.
 - **Tier 3.** A major update that needs changes to your application code. It gets its own pull
   request, with safety tests first.
@@ -114,7 +114,7 @@ Zazzles for remediation.
 - [Run a remediation from objective to closeout](running-a-remediation.md)
 - [Remediation tiers, Tier 1 and parent-led upgrades](remediation-tiers.md)
 - [Review a remediation specification](remediation-specs.md)
-- [The six decision points](checkpoints.md)
+- [The six checkpoints](checkpoints.md)
 - [Agents and reviews](agents-and-reviews.md)
 
 ## Prepare a functional baseline
@@ -154,8 +154,8 @@ findings stay visible outside this plan.
   inventory names imports, called APIs, framework behavior and build-only use. It guides the tier
   and test-readiness grade while preserving every recorded library.
 - **Tiers** describe the expected size and compatibility risk. Tier 1 is a low-risk patch or minor.
-  Tier 2 covers major changes without expected application edits. Tier 3 calls for edits or has
-  unresolved compatibility evidence. A dependency without a maintained fixing version gets a
+  Tier 2 covers major changes without expected application edits. Tier 3 calls for application edits.
+  Where compatibility evidence is incomplete, the plan assigns the higher tier and records the gap. A dependency without a maintained fixing version gets a
   replacement plan.
 - **Work items** show upgrade batches, prerequisites for safety tests and the replacement sequence.
   The companion spec-builder skill provides the remediation specification template.

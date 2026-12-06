@@ -7,7 +7,7 @@ The Zazzles Remediation Agent Framework provides the installed skills and playbo
 npm and pnpm findings from [Dependency Audit](../audit/README.md). Use the
 [worked user workflow](../docs/agent/running-a-remediation.md#worked-local-run-for-a-known-vulnerable-lab)
 for installation through execution. Use the skill table below to load only the files for the
-current role; each playbook opens with a Planning card, and a planning session reads only that card. The declared version is in [VERSION](VERSION).
+current role; each playbook opens with a short summary, its Planning card, which is all a planning session needs to read. The declared version is in [VERSION](VERSION).
 
 [Install the skills](../docs/agent/installing.md) from this checkout. The installer proposes
 where they belong and generates `.zazzles/SETUP.md` for first-time use in the target.
@@ -29,7 +29,7 @@ Terms are defined in the [glossary](../docs/agent/README.md#glossary).
    them by project, workspace member, package to change and target version. A parent upgrade can
    clear several at once. A usage inventory of your calling code guides how risky each change is,
    and a dependency with no fix gets a replacement item.
-2. **Six decision points.** The run stops to ask you at each of these:
+2. **Six checkpoints.** The run stops to ask you at each of these:
    1. **Scope (C1).** After the audit, you confirm what the run should fix.
    2. **Plan approval (C2).** You review the plan: what changes, in what order, and how each change
       is checked. A planning-only request ends here. The plan is saved under the target's

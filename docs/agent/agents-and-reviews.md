@@ -1,6 +1,6 @@
 # Agents and reviews
 
-[Remediation Skills](README.md) · [Specifications](remediation-specs.md) · [Decision points](checkpoints.md)
+[Remediation Skills](README.md) · [Specifications](remediation-specs.md) · [Checkpoints](checkpoints.md)
 
 | Role | Skill and responsibility |
 | --- | --- |

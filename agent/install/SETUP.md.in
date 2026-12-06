@@ -14,6 +14,21 @@ Use the Dependency Audit findings I supply or an audit already under .zazzles/ep
 
 Use the steps below if you need to work through setup by hand.
 
+Words you will see:
+
+- **Checkpoint.** A point where the run stops for your decision. The C in C1–C6 stands for checkpoint.
+- **Committer.** You: the person who owns the repository and approves changes.
+- **Lead.** The agent that plans, writes specifications, starts the other agents and publishes only as you approve.
+- **Implementer.** A separate agent that carries out approved specifications and prepares local commits.
+- **Reviewer.** A separate agent that checks a specification, a branch or the closeout report.
+- **Tier 1.** A small update inside the range your project already allows.
+- **Tier 2.** A major, `0.x` minor or other breaking update that works with your current application code.
+- **Tier 3.** A major update that needs changes to your application code.
+- **Work item.** One planned piece of work with its own specification.
+- **Plan set.** The ledger of every finding plus an overview, a brief per phase and a document per track.
+- **Baseline.** Build and test results on your unchanged lockfile, repeated after each change.
+- **Closeout.** The final report giving every finding an outcome, checked by an independent reviewer.
+
 ## 1. What you need
 
 Use one of the coding-agent choices in step 3. Have your project's usual build and test
@@ -105,11 +120,11 @@ Use zazzles-dependency-remediation. Run a fresh Dependency Audit of this checkou
 
 The plan is saved as `.zazzles/runs/<run-id>/plan.md`. The agent tells you the run ID.
 
-## 5. The six decision points
+## 5. The six checkpoints
 
-The run stops for your decision at six points. The skill files call a decision point a checkpoint.
+A checkpoint is a point where the run stops for your decision. The C in C1–C6 stands for checkpoint.
 
-| Decision point | What you see | A usual answer |
+| Checkpoint | What you see | A usual answer |
 | --- | --- | --- |
 | Scope (C1) | The starting audit's counts, coverage, and what the agent proposes to fix | Choose all findings or a narrower scope |
 | Plan approval (C2) | The plan and how the work would be grouped | Review the order and approve the grouping |
@@ -118,7 +133,7 @@ The run stops for your decision at six points. The skill files call a decision p
 | Publish (C5) | The branch, draft pull request, and evidence before publishing | Say yes if you want the agent to push and open the draft |
 | After review (C6) | Review comments and evidence after fixes | Say whether to publish the readied updates |
 
-In an interactive run, you answer the open decision points. In an unattended run, the Lead
+In an interactive run, you answer the open checkpoints. In an unattended run, the Lead
 records ordinary decisions under the grant. Publication requires your own Publish (C5) or After review (C6) answer.
 
 At Scope (C1) the agent records your objective and authority. The default for remediation is to
@@ -131,7 +146,7 @@ remain visible in the plan. In local-only mode a separate reviewer checks the lo
 In your planning session, paste:
 
 ```text
-Continue from the approved Zazzles plan. Capture the regression baseline first, then start with the first ready work item and stop at each decision point for my answer. Finish with the closeout report.
+Continue from the approved Zazzles plan. Capture the regression baseline first, then start with the first ready work item and stop at each checkpoint for my answer. Finish with the closeout report.
 ```
 
 The baseline runs your install, build and tests on the unchanged lockfile and saves the results

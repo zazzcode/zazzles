@@ -1,14 +1,14 @@
-# The six decision points
+# The six checkpoints
 
 [Remediation Skills](README.md) · [Tiers](remediation-tiers.md) · [Agents and reviews](agents-and-reviews.md) ·
 [Glossary](README.md#glossary)
 
-A run stops at six decision points, where you decide. The skill files call a decision point a
-checkpoint. The Lead groups the open decisions, recommends an answer and states its effect. The plan
-records each answer with its decision point and time. The item specification also records the
+A checkpoint is a point where the run stops for your decision, and the C in C1–C6 stands for
+checkpoint. A run has six. The Lead groups the open decisions, recommends an answer and states its effect. The plan
+records each answer with its checkpoint and time. The item specification also records the
 go-ahead, change-of-course and after-review decisions.
 
-| Decision point | What you see | What you decide |
+| Checkpoint | What you see | What you decide |
 | --- | --- | --- |
 | **Scope (C1)** | Sent after the starting audit, opening with its counts: records, dependency paths, production and development, distinct advisories and occurrences. Then your objective and how it will be measured, audit freshness, coverage, severity and tier counts, readiness, unresolved targets, and any training-app signals | Scope and deferrals with reasons, whether to refresh stale findings, and the program questions: removals, runtime majors, overrides and exceptions, merge strategy, a following code scan, publication, and whether to preserve teaching vulnerabilities (default: no) |
 | **Plan approval (C2)** | The [plan set](remediation-program.md#the-plan-set): the ledger to zero, track map, execution order and merge order, and each track document. Also baseline checks, parent groups and what was investigated, units, whether each PR is independent or stacked, prerequisites and build and test commands | Approve or revise the plan set, and choose grouping, test work, or separate or grouped specification review |
@@ -21,7 +21,7 @@ A remediation request includes in-scope intentional vulnerabilities by default. 
 preservation exception stays visible in the plan and closeout. The code phase has its own scope
 decision, Code scope (C1′), where you record the scope after Code Scan findings are triaged.
 
-For an interactive run, you settle the open decision points. For unattended remediation, the
+For an interactive run, you settle the open checkpoints. For unattended remediation, the
 Lead records reviewed decisions within the grant. A local-only delivery answer permits
 independent review of local branches and draft bodies. You retain publication and merge
 authority.
@@ -37,7 +37,7 @@ The objective decides what the closeout report calls `met`, `partial` or `unmet`
 
 Telling the agent to remediate unattended on a named target authorizes ordinary local
 decisions at Scope (C1) through Change of course (C4) within the requested scope. Name the
-decision points you want to keep, if any. The Lead records decisions and runs the same
+checkpoints you want to keep, if any. The Lead records decisions and runs the same
 independent reviews. An audit or planning request produces evidence or the plan and stops
 before fixes.
 

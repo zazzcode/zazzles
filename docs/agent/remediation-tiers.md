@@ -1,10 +1,11 @@
 # Dependency remediation tiers
 
 [Remediation Skills](README.md) · [Specifications](remediation-specs.md) ·
-[Decision points](checkpoints.md)
+[Checkpoints](checkpoints.md)
 
 The plan assigns a provisional tier using the version change, the application’s actual use and
-published release evidence. Each affected library and workspace member remains visible.
+published release evidence. Each affected library and workspace member remains visible. Where compatibility evidence is
+incomplete, the plan assigns the higher tier and records the gap.
 
 | Plan outcome | Typical change | Planned review |
 | --- | --- | --- |

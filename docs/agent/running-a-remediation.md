@@ -1,7 +1,7 @@
 # Run a remediation from objective to closeout
 
 [Zazzles Remediation Agent Framework](README.md) · [Tiers](remediation-tiers.md) ·
-[Decision points](checkpoints.md) · [Agents and reviews](agents-and-reviews.md)
+[Checkpoints](checkpoints.md) · [Agents and reviews](agents-and-reviews.md)
 
 Use this guide when starting or resuming a dependency remediation run. Start with the
 [worked local run](#worked-local-run-for-a-known-vulnerable-lab). Consult
@@ -162,7 +162,7 @@ replace, upgrade, override or except it, and checks with a lockfile-only preview
 set reaches zero findings before writing any specification. It then writes the
 [plan set](remediation-program.md#the-plan-set): an overview with the track map and merge order,
 one brief per phase with work remaining, and one document per ordered track.
-Each phase brief records entry prerequisites, owner, ordered work, decision points, and acceptance
+Each phase brief records entry prerequisites, owner, ordered work, checkpoints, and acceptance
 criteria with exact commands, expected results and evidence. It also records its exit and
 handoff. Plan approval records your decision or the Lead’s delegated one.
 
@@ -278,7 +278,7 @@ review rework, or the time spent on an investigation the audit already covered.
 
 Start the next round from a pristine app baseline and install the exact new framework revision.
 Reuse the same audit only when it still matches the lockfile and supports the same comparison.
-Preserve both runs. Record timestamps and compare the same decision points, audit coverage,
+Preserve both runs. Record timestamps and compare the same checkpoints, audit coverage,
 candidate and preview scope, named test outcomes, audit delta and review rework. Identify
 milestones that a round has yet to reach. Use a different app or ecosystem to test portability after the revised workflow works on
 the original baseline. When the first app exposes each route, record verified examples of

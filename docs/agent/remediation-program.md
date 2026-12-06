@@ -1,7 +1,7 @@
 # The remediation program
 
 [Zazzles Remediation Agent Framework](README.md) · [Run a remediation](running-a-remediation.md) ·
-[Decision points](checkpoints.md) · [Specifications](remediation-specs.md)
+[Checkpoints](checkpoints.md) · [Specifications](remediation-specs.md)
 
 Use this guide to choose [program phases](#phases), plan a
 [known-lab remediation](#intentionally-vulnerable-training-apps), or add a
@@ -11,10 +11,10 @@ be delivered as reviewed drafts with your authorization.
 
 ## Phases
 
-Each phase has an input, numbered deliverables, an exit criterion and the decision points it uses. A phase is done
+Each phase has an input, numbered deliverables, an exit criterion and the checkpoints it uses. A phase is done
 only when its deliverables exist and its exit criterion is met.
 
-| # | Phase | Key deliverables | Exit criterion | Decision points |
+| # | Phase | Key deliverables | Exit criterion | Checkpoints |
 | --- | --- | --- | --- | --- |
 | 0 | Dependency audit (step zero) | A committed root `.gitignore` rule for `.zazzles/ephemeral/`; `findings.json` and its remediation companion in a fresh folder there, the exact audit command, a reproducible re-run and the native audits | Fresh audit of a clean commit reproducible | — |
 | 1 | Program intake | Goal, scopes, authority and teaching-app decision with the audit counts; context and directives | Decisions and any blockers recorded | Scope (C1) |
@@ -66,7 +66,7 @@ built from the full ledger in `plan.md`:
 | Document | What it holds |
 | --- | --- |
 | `00-overview.md` | Goal, verified inputs, status, read-when contents, authority and phase index |
-| `phases/<number>-<phase>.md` | One brief per phase with work remaining (a phase already complete gets one overview row) with prerequisites, owner, ordered work, decision points, verification, test dispositions and handoff |
+| `phases/<number>-<phase>.md` | One brief per phase with work remaining (a phase already complete gets one overview row) with prerequisites, owner, ordered work, checkpoints, verification, test dispositions and handoff |
 | `plan.md` | The ledger owns provenance, phase, track, item and disposition for every original record and path |
 | `tracks/<track>.md` | One ordered slice of the run's sequence on the local integration branch |
 | `integration.md` | The integration branch, apply order, held items and the combined checks |

@@ -96,6 +96,13 @@ assertions and a nonzero count required to pass. For a new check, record the exp
 against unchanged dependencies and the evidence it will produce after implementation.
 Label a prediction and its validating step when a prerequisite prevents observation at C2.
 
+Each ordinary check must distinguish the intended behavior from a plausible default,
+fallback or unfiltered result at that base. State the exact assertion that would fail for
+that alternative. Use a benign control or a discriminating result, such as an exact
+structured result or a required match paired with an exclusion. Cite static evidence for
+the alternative behavior and name the reviewed control and its expected outcome where
+feasible. A passing baseline and a nonzero assertion count alone cannot establish this.
+
 For a new direct library or host mock or probe, prefer a public boundary or a benign fixture
 created by the real framework. Check the called export, required input shape and any delegated
 adapter or fixture contract against implementation or supported documentation for the pinned

@@ -14,8 +14,10 @@ approved resolutions. List packages beyond the targets, versions and affected pa
 predict. Stop and return a C4 question before continuing verification when a deviation requires
 changing the contract.
 
-Repeat the baseline checks from `playbooks/regression-baseline.md` on the frozen harness with
-unchanged assertions, and record the test process and wrapper exit results separately.
+Repeat the checks required by the approved plan and specification on the frozen harness with
+unchanged assertions. The specification names the checks required on this item and the approved
+triggers for any broader coverage. Record the test process and wrapper exit results separately.
+At a broader integration gate, verify the combined candidate revisions against their baseline.
 
 ## Audit comparison for dependency changes
 

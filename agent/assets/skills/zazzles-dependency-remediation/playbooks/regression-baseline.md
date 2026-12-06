@@ -2,8 +2,8 @@
 
 An audit reads the resolved packages. Only a functional check shows that the application still
 works. Understand how the application is tested during planning, capture the baseline once on the
-original lockfile before any change, freeze how it is run, and repeat it unchanged after every
-work item.
+original lockfile before any change and freeze how each check is run. The approved plan defines
+which checks repeat for each batch and when broader suites run.
 
 ## Entry criteria
 
@@ -21,10 +21,16 @@ every other work item. Planning fills in what it will run:
 - Record which checks reach a real service and which use test doubles. Prefer a fast check
   at the dependency's ordinary application boundary, such as a direct HTTP request, command
   invocation or persisted read-back. Reuse existing checks that reach the relevant behavior.
-  Plan a separate test item only for the remaining behavior gaps. Run the focused checks
-  first and retain the broader agreed suites for the comparisons they cover.
+  Plan an early tests-only item for behavior gaps that block later items or for a faster check
+  that covers the same named boundary. Run the new checks on the original dependency tree.
+  Record what they reach, their observed time, and any behavior that still needs broader coverage.
+  Stack only items that require the unmerged test changes.
 
-Show this at C2 as part of the plan. The committer approves the baseline commands there.
+Show the baseline commands and verification schedule at C2. Map checks to item classes or
+batches and name the broader suite triggers, such as a runtime or rendering change or a wave
+integration gate. Preserve all repository-required checks. Run focused checks first. If the
+plan gives no narrower schedule, repeat the approved baseline in full after each work item.
+Record any later change to an approved check or its schedule at C4 before relying on it.
 
 ## Specification
 

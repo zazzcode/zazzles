@@ -220,7 +220,22 @@ Drafts carry the decision trail. An unattended run records permitted actions, ex
 delegation and advance delivery instructions at dispatch. A missing authority blocks the
 affected item with evidence while eligible independent items continue.
 
+### D-20 — Schedule checks by behavior and measure earlier feedback
+
+The fresh W00 HTTP smoke completed two fixture-backed cycles in 22 seconds. The unchanged
+browser wrapper took 6 minutes 38 seconds and exercised other named behaviors. Plan focused
+checks and broader suite triggers at C2. Add an early test-only item on the unchanged
+dependency tree when coverage is missing or can be verified faster at the same boundary.
+Require separate review of coverage, and preserve any mandatory checks and agreed integration
+gates. Compare from a virgin target and record setup, verification and waiting independently.
+
 ## 6. Acceptance Criteria
+
+- **AC17 — Verification schedule.** The installed baseline, plan template and verification
+  steps agree on per-batch checks, preserved broader coverage and how changes are approved.
+  The published workflow guide explains when to put fast checks in a separate test-only
+  item. Verify the installed assets and Markdown diff, then measure coverage and check
+  times in a new sample run.
 
 - **AC16 — Plan-to-PR decision trail.** Installed plan and PR templates connect material
   changes and accompanying verification to the work item. Checkpoint guidance supports

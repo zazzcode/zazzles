@@ -50,15 +50,15 @@ Before any dependency changes, a separate agent installs from your unchanged loc
 build and tests, exercises the ordinary operations and saves the results under
 `.zazzles/runs/<run-id>/baseline/`. It records test names and counts, service versions and the
 seed check. A suite that finds no tests or continues past a failed seed is recorded as a gap, not
-as a pass. The helper scripts are frozen with checksums and reused unchanged after every change.
+as a pass. The helper scripts are frozen with checksums and reused for each approved comparison.
 
 If the install or a service cannot run, the agent records the exact failure and asks you at C4.
 When you fix the environment, ask it to recheck blocked work. Start with ordinary checks at
-the affected boundary, such as a direct HTTP or command check. Add focused coverage for
-unverified behavior before a larger upgrade or replacement, and keep the approved broader
-suite in the before-and-after comparison. Add a tests-only item when the upgrade needs
-those uncovered checks. A dependency item can stack on the tests while they are unmerged;
-after they land, qualify the upgrade on the integration branch.
+the affected boundary, such as a direct HTTP or command check. Plan per-batch checks and
+broader suite triggers at C2. Keep required CI checks and verify combined changes at the
+agreed integration gates. Add an early tests-only item for missing or unnecessarily slow
+coverage. Verify the new assertions on unchanged dependencies and record how long they take.
+Stack an upgrade on the test item if it needs those checks before they merge.
 
 ## How fast it goes
 
@@ -83,7 +83,7 @@ establish.
 ## 5. Fix one item at a time
 
 For each item the Lead writes a specification, has it reviewed, and asks for your greenlight at
-C3. A separate implementer makes the change with the package manager, repeats the baseline checks
+C3. A separate implementer makes the change with the package manager, repeats the approved checks
 and re-audits. A separate reviewer checks the result. See [tiers](remediation-tiers.md) for Tier 1
 batches and parent-led upgrades.
 

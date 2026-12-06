@@ -43,7 +43,9 @@ further work, with the affected decision and evidence needed.
 
 Record the install command and policy, runtime and package-manager versions, services with
 declared versions per environment, the unit or group each check exercises, and known gaps. Fill
-the result from the baseline record after `W00` runs.
+the result from the baseline record after `W00` runs. Record focused checks by item or batch,
+broader suite triggers, and any early tests-only prerequisites with the behavior and items they
+unblock. Record observed check times when selecting a faster verification schedule.
 
 ## Decisions
 

@@ -137,7 +137,8 @@ execution. Name who will resolve and verify each value before running the gate.
 Use the starting audit's semantic options, including scope, project selection and enrichment.
 Rebind the working directory and `--target` as needed so the resolved target is the verified
 candidate root, and set `--out` to a fresh ignored directory under that root, for example
-`.zazzles/ephemeral/<run-id>/<item-id>/audit-after/`. Resolve any other path-valued arguments
+`.zazzles/ephemeral/<run-id>/<gate-id>/<candidate-sha>/<attempt>/audit-after/`. Apply Gate
+evidence identity below. Resolve any other path-valued arguments
 against their intended inputs. Record the full invocation, working directory, concrete path or
 variable bindings, tool identity, selected projects and workspaces, exit result and evidence paths.
 Confirm that reported lockfile digests and project selections match the candidate. Require
@@ -154,6 +155,20 @@ Record the audit evidence path, matched bindings and why freshness still holds i
 gate. Run a new enriched audit on the combined candidate if any binding differs or the required
 evidence is missing or stale. The independent verifier makes the final determination.
 Complete the remaining integration and closeout checks required by the plan.
+
+### Gate evidence identity
+
+Bind output paths for each observed run to its gate and check IDs, checked commit SHA and an
+explicit `ATTEMPT` value. Keep readable receipts under the item's, baseline's or integration
+gate's run directory, and raw audits under the ignored audit evidence directory. Before
+writing, verify that the selected attempt directory and output paths are unused, then reserve
+that attempt for the running gate. A final or independent check on an item’s existing SHA
+gets its own receipt. Link item and final functional receipts to the W00 comparison.
+
+After a hold, failure or retry, allocate a new `ATTEMPT` and rebind every write path for that
+execution, including logs and audit output. Retain earlier attempts and link both when
+reporting a comparison or change of result. When a gate explicitly permits verified evidence
+reuse, link the original receipt and record why it qualifies.
 
 ## Exit, blockers and next handoff
 

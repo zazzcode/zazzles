@@ -18,7 +18,8 @@ Repeat the checks required by the approved plan and specification on the frozen 
 unchanged ordinary assertions or the reviewed teaching-scenario retirement transition in
 `playbooks/teaching-scenario-retirement.md`. The specification names the checks required on this item and the approved
 triggers for any broader coverage. Record the test process and wrapper exit results separately.
-At a broader integration gate, verify the combined candidate revisions against their baseline.
+At integration, verify the combined candidate against its baseline. Apply Gate evidence
+identity in `templates/plan-phase.md` throughout item and combined verification.
 
 ## Audit comparison for dependency changes
 

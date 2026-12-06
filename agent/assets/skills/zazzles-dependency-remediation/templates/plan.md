@@ -73,8 +73,8 @@ an ordered row or equivalent structured record:
 | Stage and owner | Exact command, directory and bindings, or named pending producer | Observable and expected value | Continue or hold condition | Baseline evidence path |
 | --- | --- | --- | --- | --- |
 
-Resolve evidence paths under `.zazzles/runs/<run-id>/baseline/`. Use a disposable runtime and
-fixture data when needed.
+Resolve evidence paths under `.zazzles/runs/<run-id>/baseline/` using Gate evidence identity
+in `templates/plan-phase.md`. Use a disposable runtime and fixture data when needed.
 Assign a resource lane with isolation, time and applicable CPU, memory, disk and concurrency
 limits under `guides/parallel-work.md`. Keep existing resource ceilings. Mark an inapplicable
 step with its reason.

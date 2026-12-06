@@ -17,7 +17,8 @@ serve when it is for the same head and meets the applicable gates. Collect:
   Candidate re-audit in `templates/plan-phase.md` if the plan allows exact-match reuse.
 - The functional checks from `playbooks/regression-baseline.md` on the frozen harness.
 
-Record tool versions, commands, exit results and the lockfile SHA-256 for the starting and final
+Use Gate evidence identity in `templates/plan-phase.md` for final receipts. Record tool
+versions, commands, exit results and the lockfile SHA-256 for the starting and final
 trees. A native audit that exits non-zero with a valid report is a report with findings. A failed
 or partial audit leaves the run not verified.
 

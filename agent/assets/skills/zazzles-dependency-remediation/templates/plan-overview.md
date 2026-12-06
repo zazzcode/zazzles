@@ -15,8 +15,9 @@ requests.
 
 ## 2 Authority and directives
 
-Quote the objective, the delegation grant and any advance C5 or C6 answers. Record the C1
-program answers, including the training-app decision, and link the context file's
+Quote the request and objective, delivery target and revision, the source and bounds of
+authority, and any C5 or C6 answers. Record the reference lab and explicit scenario exceptions
+when applicable, and link the context file's
 **Committer directives**.
 
 ## 3 Ledger to zero

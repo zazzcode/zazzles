@@ -35,10 +35,9 @@ specifications from its table and previews and spot-check them. Reviewers give f
 replacement text, so a non-author editor can apply them and the Lead can check blocking items by
 search.
 
-At C3, show the specification, review report and answers, and any playbook-specific choice. Ask for
-an explicit greenlight, changes or deferral, with the recommendation and its effect. Group C3
-only when the playbook allows it and the committer selected grouping. Show every specification
-in the group and record which items the one explicit yes covers. A request for changes goes back
-through review as applicable. Record the decision in the plan and specification and mark approved
-items `greenlit`. Wait on unanswered decisions. Consult the playbook for an item whose approved
-output is the specification itself.
+At C3, present the specification, reviewed findings and their dispositions, and any
+playbook-specific choice. Record a greenlight, revision or deferral per `guides/checkpoints.md`.
+Under an unattended grant the Lead can record that greenlight after resolving review findings
+and verifying the contract remains in scope. Group decisions only when the playbook and
+committer allow it. Record the items covered in the plan and specification. Hold an affected
+item while a required decision remains open.

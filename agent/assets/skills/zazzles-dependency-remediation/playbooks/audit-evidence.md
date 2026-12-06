@@ -6,6 +6,10 @@ skips `.zazzles/ephemeral/` and its own output directory during project discover
 lockfile copies it writes there are not reported as projects. Other folders get no such skip:
 a manifest or lockfile copy left elsewhere in the target can be discovered as another project.
 
+Read [Before a run](#before-a-run) to select a clean input and a fresh output directory.
+Use [After a run](#after-a-run) to qualify the results and distinguish lockfile coverage
+from packaged artifacts.
+
 ## Before a run
 
 1. Make sure `.zazzles/ephemeral/` is ignored from the repository root. Before the first audit,
@@ -26,7 +30,11 @@ a manifest or lockfile copy left elsewhere in the target can be discovered as an
    manager run inside the target can attach a copy to the target's own workspace, and such
    copies are not audit output.
 5. Record the exact invocation and tool version. Repeat the recorded command and change only
-   the destination when re-auditing the same target and scope.
+   the destination when re-auditing the same target and scope. Write command and redirected
+   console logs beside the destination so it starts empty. A fresh output directory avoids
+   mixing evidence from different revisions. Offline enrichment does not establish that the
+   package manager can complete its native advisory query offline. Record the package-manager
+   exit and require audited workspace status before interpreting zero results.
 
 ## After a run
 
@@ -42,3 +50,13 @@ a manifest or lockfile copy left elsewhere in the target can be discovered as an
    `.zazzles/runs/`, which discovery does not skip.
 3. Record the archive location and digest and the explicit project-selection check in the
    item's log. Include only the reviewed summary and reproducible evidence in a public draft.
+4. Record native lock-graph results and artifact coverage independently. Zero findings apply
+   only to audited scopes. When trusted evidence identifies a bundled or vendored copy,
+   verify its shipped version or patch status with artifact evidence. A source pin, option to
+   inspect artifacts, or empty receipt list cannot establish clearance. Record an unresolved
+   copy with its parent, exact artifact evidence, and next action if patch status is unknown.
+5. For an approved audit snapshot update, first save and validate the native reports in both
+   scopes. Generate the snapshot, compare it canonically with the validated production report,
+   and rerun the snapshot comparator at the final revision. A generator can make its own new
+   registry request. Parseable error output is insufficient evidence. Follow the target's
+   rules for committing the snapshot with the lockfile or source change that justifies it.

@@ -3,10 +3,11 @@
 [Zazzles modules](../README.md#modules) · [User documentation](../docs/agent/README.md) ·
 [Remediation philosophy](../docs/philosophy.md)
 
-The Zazzles Remediation Agent Framework is a set of Remediation Skills: Markdown instructions,
-playbooks, guides and templates your coding agent uses in a target repository. The dependency
-remediation MVP starts with a read-only plan for npm and pnpm findings from
-[Dependency Audit](../audit/README.md) and carries approved fixes to draft pull requests.
+The Zazzles Remediation Agent Framework provides the installed skills and playbooks for
+npm and pnpm findings from [Dependency Audit](../audit/README.md). Use the
+[worked user workflow](../docs/agent/running-a-remediation.md#worked-local-run-for-a-known-vulnerable-lab)
+for installation through execution. Use the skill table below to load only the files for the
+current role. The declared version is in [VERSION](VERSION).
 
 [Install the skills](../docs/agent/installing.md) from this checkout. The installer proposes
 where they belong and generates `.zazzles/SETUP.md` for first-time use in the target.
@@ -32,11 +33,13 @@ first and explains which upgrades can share a PR. The committer can choose a dif
 eligible grouping and approve the plan. The plan and answers are saved under the target's
 `.zazzles/runs/`. Planning ends at C2. A request to carry out the approved plan can continue with
 the [Tier 1 playbook](assets/skills/zazzles-dependency-remediation/playbooks/tier-1-minor-bump.md).
-The Lead seeks a greenlight at C3, relays changes at C4, and asks before publication at C5 and C6.
+The Lead records reviewed C3 and C4 decisions under the run’s authority. The committer
+decides any publication at C5 and C6.
 [See the user workflow](../docs/agent/running-a-remediation.md).
 
 | Playbook | Use |
 | --- | --- |
+| [Teaching-scenario retirement](assets/skills/zazzles-dependency-remediation/playbooks/teaching-scenario-retirement.md) | Retire intentionally vulnerable findings in the delivery target while preserving its ordinary behavior |
 | [Regression baseline](assets/skills/zazzles-dependency-remediation/playbooks/regression-baseline.md) | Understand how the application is tested, capture results on the unchanged lockfile and freeze the harness before any change |
 | [Tier 1](assets/skills/zazzles-dependency-remediation/playbooks/tier-1-minor-bump.md) | Patch and minor batches |
 | [Parent-led upgrades](assets/skills/zazzles-dependency-remediation/playbooks/parent-upgrade.md) | Pinned, bundled, nested and shared-parent copies a refresh cannot clear |

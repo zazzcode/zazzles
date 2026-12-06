@@ -3,12 +3,20 @@
 Use for a published clearing version that crosses a major, a `0.x` minor or a documented
 breaking boundary while preserving the application's actual requirements.
 
+Read this when selecting a major upgrade or validating changed framework and toolchain
+defaults. Start with [entry criteria](#entry-criteria) and finish with [verification](#verification).
+
 ## Entry criteria
 
 Confirm the supported runtime, platform, peer and service combinations. Map the breaking
 changes for the versions crossed to used and unused APIs, options, defaults, config and
 deployment behavior. Use verified audit or investigation facts before seeking additional
 evidence. Name the evidence for every relevant compatibility claim.
+
+For tooling and framework majors, inspect changed build defaults, configuration discovery,
+entry points, and peer combinations. Compare the existing command's file coverage and active
+rules when migrating a linter. Capture publisher compatibility evidence and verify an actual
+install and lint. A clean lockfile audit is separate from these checks.
 
 An ordinary boundary check must exercise the affected behavior, using the frozen baseline
 or existing tests. When a required behavior has no adequate check, plan a separate test

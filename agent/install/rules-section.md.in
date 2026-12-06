@@ -3,4 +3,7 @@
 Zazzles skills are in @FOLDERS@.
 Load `zazzles-dependency-remediation` for vulnerable dependencies. It names the companion skills when needed.
 Start with `.zazzles/SETUP.md`. Settings are in `.zazzles/config.json`, and local run files in `.zazzles/runs/` stay out of Git.
-Get the committer's answer at the skill's checkpoints before changing a dependency, pushing, or opening a pull request.
+Apply the skill's run authority before changing dependencies, retiring a teaching scenario or
+publishing. An unattended remediation request on this delivery target can authorize reviewed
+local fixes. A separate reference lab keeps its teaching scenarios. For C5/C6 publication,
+get the committer's answer.

@@ -259,7 +259,9 @@ rule_item() {
         detail='Create the file with the section below.'
     fi
     if [ -n "$section" ]; then
-        if section_has_folders "$section"; then
+        if printf '%s\n' "$section" | grep -Fq "Get the committer's answer at the skill's checkpoints before changing a dependency"; then
+            status=update; detail='Replace the older checkpoint wording with the section below.'
+        elif section_has_folders "$section"; then
             status=done; detail='The section already lists the installed folders.'
         else
             status=update; detail='Replace the existing Zazzles section with the section below.'

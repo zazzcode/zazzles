@@ -47,6 +47,11 @@ and keep its lifecycle, build allowlist and release-age settings as configured.
 
 ## Test and build
 
+After a lockfile-only change, complete the project's frozen install before running any package
+script. An existing modules tree can trigger a non-interactive reinstall or purge prompt if
+the script reaches pnpm before the frozen install. Save the install result separately from
+build and test results.
+
 Use commands from config and target rules first, then manifest scripts. Typical workspace commands
 are `pnpm --filter <member> test` and `pnpm --filter <member> build` from the workspace root, and
 `pnpm test` or `pnpm build` when the root owns the scripts. Confirm the filter matches the intended

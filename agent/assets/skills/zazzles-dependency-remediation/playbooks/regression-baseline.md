@@ -71,6 +71,11 @@ step, followed by a new baseline run before any comparison.
 
 ## Verification
 
+For an authorized teaching-scenario retirement, apply the specific check transition from
+`playbooks/teaching-scenario-retirement.md` and retain ordinary behavior and unrelated
+assertions. Record both baseline and candidate results so the review shows the reason for
+every intentionally changed check.
+
 The baseline is usable when each planned unit maps to at least one check that ran, reached the
 dependency and has a recorded result. Check that:
 

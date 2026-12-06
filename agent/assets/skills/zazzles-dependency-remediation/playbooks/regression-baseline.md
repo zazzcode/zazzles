@@ -126,8 +126,9 @@ retaining the evidence.
   package is checked against the lockfile by path, version, source URL and integrity, and the
   record states how many lockfile entries were matched and which were left out. Fetch a missing
   cached artifact as the exact locked artifact, verify its integrity value and repeat the
-  offline step. Confirm the working directory holds the installed tool before judging a tool
-  failure.
+  offline step. Apply Required future evidence in `templates/plan-phase.md` for offline cache
+  compatibility and replay. Confirm the working directory holds the installed tool before
+  judging a tool failure.
 - **Failing or empty baseline.** Return a C4 question with the individual failures. A failure is
   accepted as pre-existing only when reproduced on the unchanged starting tree, and each accepted
   failure is listed by name.

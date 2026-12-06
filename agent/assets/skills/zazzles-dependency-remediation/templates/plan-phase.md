@@ -46,6 +46,14 @@ expected artifact identities and retained digests, or give a repeatable producer
 exact acquisition command or source, working directory, destination and identity check.
 Put acquisition before the consumers in the replay sequence. Retain evidence under the run
 directory or the run's ignored audit evidence directory.
+
+For a planned offline install, bind the pinned installer and resolution context, including
+its registry and install policy. Acquire exact artifacts and any required resolver metadata
+through a trusted source that supplies the cache keys and response variants that installer
+requests. A verified artifact can still lack the resolver metadata required for installation.
+Before relying on the cache, verify an unchanged-lock install with network disabled and only
+the named cache available under the same installer and settings. Plan this check only when
+the route relies on offline installation.
 For release-line evidence, use `process/02-triage.md`. Record the qualifying support source
 and the Dependency Audit classification and cutoff if reported for the applicable scope.
 Hold the route or name an authorized alternative when support evidence falls short. Before

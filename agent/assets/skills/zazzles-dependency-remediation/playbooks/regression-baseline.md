@@ -24,14 +24,12 @@ has no specification and no C3. Planning fills in what it will run:
   tests-only item for gaps that block later items.
 - Pre-check the audit tool: it exists and its digest equals the one recorded in the ledger.
 
-The baseline never runs a check that delivers an attack payload to a running target or exists only
-to prove exploitation, unless the committer approves it for an isolated environment. Otherwise
-record "not run, classified by reading" and plan its retirement or defensive replacement. For an ordinary suite that also holds such assertions for scenarios outside
-the run, the Lead decides from recorded evidence (what they do, in-process or network, isolation)
-and records the default and reason; only a check that delivers an attack payload to a running
-target needs the committer. Until decided the baseline still runs
-every check with no exploit-positive assertion (install, build, lint, generated-file checks) and
-records the rest as pending.
+A suite the repository's own scripts run against loopback or disposable servers they start and
+stop themselves is an ordinary check: run it in the baseline and per item and record why, with no
+payload-free subset or conditional test item. A check that delivers an attack payload to a shared,
+remote or long-lived target (one the run did not start and will not tear down) needs the
+committer; otherwise record "not run, classified by reading" and plan its retirement or defensive
+replacement.
 
 Record the baseline commands and the per-item check set (stated once, in the phase brief) at C2,
 with broader-suite triggers. Preserve repository-required checks. A predicted baseline failure is

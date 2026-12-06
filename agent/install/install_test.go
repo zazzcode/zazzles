@@ -683,6 +683,23 @@ func TestUpdate(t *testing.T) {
 	invoke(t, target, "", 0, "--verify")
 }
 
+func TestKeptConfigNote(t *testing.T) {
+	target := t.TempDir()
+	assets := fixtureAssets(t)
+	out := install(t, target, assets, "--harness", "agents")
+	if strings.Contains(out, "lacks these default keys") {
+		t.Errorf("a fresh install must not report missing keys:\n%s", out)
+	}
+	// A kept config from an older revision has no run.mode; the installer notes it and leaves the file alone.
+	old := "{ \"commands\": {\"build\": null} }\n"
+	put(t, target, ".zazzles/config.json", old)
+	out = install(t, target, assets, "--harness", "agents")
+	contains(t, out, "the kept .zazzles/config.json lacks these default keys", "run.mode", "An absent key means its default")
+	if got := tree(t, target)[".zazzles/config.json"]; got != old {
+		t.Errorf("installer edited the kept config: %q", got)
+	}
+}
+
 func TestVerify(t *testing.T) {
 	target := t.TempDir()
 	install(t, target, fixtureAssets(t), "--harness", "agents,claude")

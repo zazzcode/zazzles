@@ -60,9 +60,13 @@ affected item with its question and keep independent items moving.
   behavior assertions.
 - A change the plan cannot route without one of the above.
 - An objective the evidence shows cannot be met.
-- A check that delivers an attack payload to a running target.
+- A check that delivers an attack payload to a shared, remote or long-lived target (anything the
+  run did not start and will not tear down).
 
-Anything else is decided, recorded and visible at pull request review.
+A test suite that the repository's own scripts run against loopback or disposable servers they
+start themselves is an ordinary check, not an exception: the Lead runs it in the baseline and per
+item and records why (the target is local and disposable, started and stopped by the check). Do
+not carve out a payload-free subset or plan a conditional test item for this reason. Anything else is decided, recorded and visible at pull request review.
 
 ## Publication
 

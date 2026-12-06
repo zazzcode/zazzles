@@ -62,7 +62,8 @@ with its question, and independent items continue.
 - Removing, skipping or weakening an unrelated check.
 - A change the plan cannot route without one of the above.
 - An objective the evidence shows cannot be met.
-- A check that delivers an attack payload to a running target.
+- A check that delivers an attack payload to a shared, remote or long-lived target. A suite your
+  own scripts run against local servers they start and stop is an ordinary check, not an exception.
 
 Anything else is decided, recorded and visible at pull request review. Give an advance answer in
 the start request to settle an exception within limits you state.

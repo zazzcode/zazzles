@@ -1,0 +1,3 @@
+
+Read `@PRIMARY@/@SKILL@` from the repository root. Resolve that skill's relative paths
+from the directory containing its full `SKILL.md`.

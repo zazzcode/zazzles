@@ -111,6 +111,7 @@ asked to install therefore has to show the committer what was found and the file
 - Documentation: `docs/agent/installing.md` (new), `docs/agent/README.md`, `agent/README.md`,
   `docs/markdown-linting.md` (whole-file mode), the installation section of
   `.zazz/architecture/remediation-skills.md`.
+- Trial evidence in `.zazz/evaluation/remediation-skills-results.md` (AC13).
 
 ### Out Of Scope
 
@@ -126,9 +127,8 @@ skill folders in the home folder, agent definition files, editing rule files, Co
 POSIX `sh` with `find`, `cp`, `mkdir`, `mktemp` and `sha256sum` or `shasum -a 256` (whichever exists;
 neither is an error). **Why:** the owner asked for an install script; there is no release pipeline yet
 and every installed file is text. **Trade-off:** shell is fragile with paths and JSON; the script stays
-under about 400 lines, quotes every expansion, writes JSON only from fixed keys and validated relative
-paths (no spaces, no quotes, no control characters; the asset tree is checked by a test), and moves to
-Go if it outgrows that. Windows users run it from WSL or Git Bash; PowerShell is later.
+under about 800 lines, quotes every expansion, and writes JSON only from fixed keys and validated
+relative paths (no spaces, no quotes, no control characters; the asset tree is checked by a test). Windows users run it from WSL or Git Bash; PowerShell is later.
 
 ### D-2 — Inspect the target for skill folders
 
@@ -253,6 +253,11 @@ have no key, because they are always asked.
 
 ### D-10 — The setup guide
 
+Lead with one prompt a first-time user can hand to their coding agent. It asks the agent to
+apply required rule recommendations after showing the edits, check discovery, find or
+generate the audit report, and launch the planning-only first run. The installation guide
+also gives one prompt covering inspection, dry-run approval, install, verification, and setup.
+
 `SETUP.md` is written for someone who has not used a coding agent with skills before. It uses plain
 words, one action per step, and a fenced block for every prompt or command to copy. It is rendered
 for this install, so it names the actual folders and tools, not every possibility. Its steps, in
@@ -265,7 +270,7 @@ step 1, because the agent cannot see the skills until it is applied:
    teammates and cloud sessions of the same tool see the same skills. `runs/` is ignored.
 3. **Check that your coding agent sees the skills.** For each chosen tool: open a new session at the
    repository root and paste a prompt that asks it to list the skills whose names start with
-   `zazzles-`. It should name five. If it does not, see step 9.
+   `zazzles-`. Compare the answer with the installed names listed in the guide. If a name is missing, see step 9.
 4. **Add the recommended lines to your rule file.** This step appears only when `agent-rules.md` lists
    a `required` or `recommended` item. It says which, and gives a prompt to paste: read
    `.zazzles/agent-rules.md`, apply its required and recommended items, and show the change before
@@ -392,7 +397,7 @@ Halt conditions:
    record it.
 2. Inspection would need to read outside the target or follow instructions in a rule file: stop.
 3. A required test case would need the network or a real home folder.
-4. The script grows past about 400 lines: stop and ask whether to move to Go.
+4. The script grows past about 800 lines or cannot keep the invariants in POSIX sh: stop and ask the owner.
 
 ---
 
@@ -442,7 +447,7 @@ Halt conditions:
 - **AC12 — Whole-file lint.** `mdlint -all` flags each rule on a fixture tree and passes on
   `agent/assets`; CI runs it. `TestLintAll` and the CI log.
 - **AC13 — Trials.** Install into three disposable copies:
-  - Juice Shop at `bbcf269`, which has no agent folders, so the run asks;
+  - Juice Shop at `bbcf269`, using the interactive run to review the proposal and choose folders;
   - `vuln-nextjs` at `335a717`, with an `AGENTS.md` added in the copy if it has none;
   - a second `vuln-nextjs` copy with a `.claude/skills/` folder added that holds one skill of its
     own, so the proposal puts the set beside it.
@@ -598,3 +603,41 @@ preset; `tier1_specs_together` replaces `c3_greenlight`). The installer copies
 nothing. `SETUP.md` puts a required rule-file step first, says where the findings go, and explains
 cloud handoffs. AC13 uses pinned `vuln-nextjs` copies instead of `VCX-nestjs`, plus an owner read of
 `SETUP.md`.
+
+
+### 2026-12-04 — Installer size and the setup skill list
+
+**Source.** Deliverable Owner implementation steering.
+
+**Changed sections.** §3, §4 D-1 and D-10, §5.
+
+**Rationale.** The installer needs space for rule recommendations and careful lifecycle operations.
+02 installs the two skills shipped by 01. 03 supplies the rest of the MVP skill set.
+
+**Summary.** Keep POSIX sh and give the implementation about 800 lines. The setup guide lists the
+skills discovered in the source asset tree. The scope explicitly names the evaluation file already
+required by AC13. The owner authorized the disposable-copy AC13 sessions after the offline checks.
+
+**Verification impact.** Run the setup checks against the actual asset tree and an asset fixture
+with an added skill. Preserve the shell syntax, temporary test targets and installer invariants.
+
+
+### 2026-12-04 — Pinned Juice Shop harness markers
+
+The pinned Juice Shop tree has an `AGENTS.md` and tracked files under `.claude/` and `.cursor/`.
+AC13 uses that tree as pinned and exercises the interactive proposal and choice. The empty-target
+case remains covered by AC1 and its temporary fixtures.
+
+
+### 2026-12-04 — Agent-assisted setup
+
+**Source.** The Deliverable Owner asked for setup the coding agent can perform with minimal
+manual work.
+
+**Changed sections.** §4 D-10.
+
+**Summary.** Lead the installation and setup guides with copyable prompts that let the coding
+agent handle the workflow. Retain the written steps and the installer confirmations.
+
+**Verification impact.** Check the rendered prompt in the setup test and exercise the install
+and verification sequence in a new disposable Juice Shop copy.

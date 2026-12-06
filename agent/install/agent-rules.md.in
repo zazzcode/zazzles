@@ -1,0 +1,12 @@
+# Repository rule recommendations
+
+Review the items below. To apply an item, edit the named file at the repository root.
+Keep the other sections of that file. The Zazzles section to copy appears at the end.
+
+@RECOMMENDATIONS@
+
+Use the following section for each item that calls for it.
+
+```markdown
+@RULE_SECTION@
+```

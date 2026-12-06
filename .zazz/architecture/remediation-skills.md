@@ -22,6 +22,20 @@ companion. Target rules, settings and run artifacts use target paths. The planni
 under `.zazzles/runs/`. It updates `.zazzles/config.json` only when the committer asks at C1 or C2
 to keep a setting for future runs.
 
+## Installation
+
+The POSIX shell installer reads the target's skill folders, harness markers, and paths
+named in its rule files. It proposes a primary and pointers and prints the file plan
+before writing. Its only persistent writes are under the selected skill folders and
+`.zazzles/`. It resolves supported in-target aliases to real folders and writes rule-file
+recommendations for the committer to apply.
+
+The manifest records placement, source revision, managed paths and SHA-256 hashes.
+Updates preserve local edits, verification reports drift, and uninstall removes
+unmodified managed files. The committer can keep the generated setup guide and
+team settings alongside the installed skills. [Installer specification](../specifications/agent/02-install.md) ·
+[User guide](../../docs/agent/installing.md)
+
 ## Inputs and triage
 
 Intake locates the supplied findings or the default `.zazzles/runs/findings.json`, checks the schema,
@@ -64,7 +78,6 @@ unattended run records recommendations and stops at the first unanswered checkpo
 
 The plan gives each test prerequisite and dependent upgrade or refactor its own work item. The
 remediation specification template records units and advisories, usage, decisions, observable
-acceptance criteria and evidence. Later specifications in the series define installation and
-work-item execution.
+acceptance criteria and evidence. Later specifications in the series define work-item execution.
 
 [Recorded trial evidence](../evaluation/remediation-skills-results.md)

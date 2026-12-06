@@ -1,6 +1,6 @@
 /*
 Command mdlint checks added and replaced lines in committed Markdown and agent
-rule files. It flags invisible characters, hidden comments, common prompt
+rule files or every Markdown file in an asset tree. It flags invisible characters, hidden comments, common prompt
 injection patterns, and basic text defects before a change reaches integration.
 Prompt checks normalize common obfuscations and use paragraph context.
 
@@ -24,10 +24,11 @@ func main() {
 func run(dir string, args []string, stderr io.Writer) int {
 	flags := flag.NewFlagSet("mdlint", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	base := flags.String("base", "", "base commit (required)")
+	base := flags.String("base", "", "base commit for diff mode")
+	all := flags.String("all", "", "directory to lint in full")
 	head := flags.String("head", "HEAD", "commit containing the proposed changes")
 	flags.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: go run ./tools/mdlint -base <commit> [-head <commit>]")
+		fmt.Fprintln(stderr, "Usage: go run ./tools/mdlint -base <commit> [-head <commit>] | -all <dir>")
 		flags.PrintDefaults()
 	}
 	if err := flags.Parse(args); err != nil {
@@ -36,12 +37,20 @@ func run(dir string, args []string, stderr io.Writer) int {
 		}
 		return 2
 	}
-	if *base == "" || flags.NArg() != 0 {
+	headSet := false
+	flags.Visit(func(f *flag.Flag) { headSet = headSet || f.Name == "head" })
+	if flags.NArg() != 0 || (*base == "" && *all == "") || (*all != "" && (*base != "" || headSet)) {
 		flags.Usage()
 		return 2
 	}
 
-	found, err := lintDiff(dir, *base, *head, stderr)
+	var found bool
+	var err error
+	if *all != "" {
+		found, err = lintAll(dir, *all, stderr)
+	} else {
+		found, err = lintDiff(dir, *base, *head, stderr)
+	}
 	if err != nil {
 		fmt.Fprintf(stderr, "mdlint: %v\n", err)
 		return 2

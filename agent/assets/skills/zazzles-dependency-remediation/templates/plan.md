@@ -147,6 +147,12 @@ inputs. Bind exact pre-build checks for the resolved context inventory and exclu
 record the Git revision or dirty candidate derivation and input digests. Record how any
 required generated inputs are derived from that same candidate.
 
+When a preauthorization check needs prospective changes, bind a separate disposable
+candidate tree or commit, or a verified complete export with only the allowed changes
+overlaid. Record the clean reviewed base separately, the permitted changed paths, candidate
+tree or diff, and input digests. Verify candidate source, archive and install receipts
+against that staged tree. An export of the base represents only the unchanged inputs.
+
 If a narrower context is necessary, derive it from the repository's declared artifact inputs
 and its runtime-read, static and generated resources. Cite the source and evidence for each
 additional exclusion. Reconcile every exclusion pattern with the actual pinned tracked

@@ -293,7 +293,9 @@ HARNESS_PATHS
     fi
     if [ "$1" = AGENTS.md ]; then agents_status="$status"; fi
     recommendations="$(lines "$recommendations" "- \`$1\` — **$status**. $detail")"
-    printf '%s — %s\n' "$1" "$status"
+    # The plan has no section to point at, so name the file that carries it.
+    printf '%s — %s. %s\n' "$1" "$status" \
+        "$(printf '%s\n' "$detail" | sed 's|the section below|the Zazzles section shown in .zazzles/agent-rules.md|')"
     case "$status" in required|recommended) rule_files="$(lines "$rule_files" "$1")" ;; esac
     case "$status" in required) required_rules=1 ;; recommended) recommended_rules=1 ;; esac
 }
@@ -324,6 +326,13 @@ List the available skill names that start with zazzles-.
     done <<HARNESSES
 $selected
 HARNESSES
+    if ! has .claude/skills "$visible_folders"; then
+        checks="$checks
+Claude Code finds project skills only in \`.claude/skills/\`, which this install does not use. To
+use the skills with Claude Code, rerun the installer with \`--pointer-dir .claude/skills\` added.
+Repeat \`--pointer-dir\` for each other pointer folder you want to keep.
+"
+    fi
     rule_item AGENTS.md "$agents_native"
     rule_item CLAUDE.md "$claude_native"
     # A project with a nonstandard primary has at least one actionable item.
@@ -833,6 +842,10 @@ if [ "$mode" = install ]; then
 $pointers
 PATHS
     printf 'Primary: %s\nPointer folders:\n%s\n' "$primary" "$pointer_dirs"
+    if ! has .claude/skills "$(lines "$primary" "$pointer_dirs")" && ! has ".claude/skills|$primary" "$aliases"; then
+        printf '%s\n' 'Note: Claude Code discovers project skills only in .claude/skills, which this plan does not write.' \
+            '  To use the skills with Claude Code, add --pointer-dir .claude/skills (repeat --pointer-dir for each other pointer folder to keep).'
+    fi
     prepare_install
 fi
 plan_removal

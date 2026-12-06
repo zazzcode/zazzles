@@ -219,6 +219,33 @@ func TestDetect(t *testing.T) {
 	})
 }
 
+// Detection stays unchanged; the plan and setup guide tell the reader how Claude Code finds the skills.
+func TestClaudeDiscoveryNote(t *testing.T) {
+	const flag = "--pointer-dir .claude/skills"
+	for _, test := range []struct {
+		name string
+		args []string
+		note bool
+	}{
+		{"agents only", []string{"--detected"}, true},
+		{"claude pointer", []string{"--detected", "--pointer-dir", ".claude/skills"}, false},
+		{"claude harness", []string{"--harness", "agents,claude"}, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			target := t.TempDir()
+			put(t, target, "AGENTS.md", "# Rules\n")
+			out := install(t, target, fixtureAssets(t), test.args...)
+			guide := tree(t, target)[".zazzles/SETUP.md"]
+			if strings.Contains(out, flag) != test.note || strings.Contains(guide, flag) != test.note {
+				t.Fatalf("Claude Code note present=%v, want %v:\n%s\n%s", strings.Contains(out, flag), test.note, out, guide)
+			}
+			if test.name == "agents only" {
+				contains(t, out, "AGENTS.md — recommended. Add the Zazzles section shown in .zazzles/agent-rules.md.")
+			}
+		})
+	}
+}
+
 func TestPlacement(t *testing.T) {
 	for _, test := range []struct{ harness, primary, pointer string }{
 		{"agents,claude", ".agents/skills", ".claude/skills"},

@@ -38,6 +38,11 @@ every planned write before asking you to confirm.
 | `codex` | `.codex/` | `.agents/skills/` |
 | `cursor` | `.cursor/` | `.cursor/skills/` |
 
+Claude Code discovers project skills only in `.claude/skills/`. A repository with `AGENTS.md`
+and neither `.claude/` nor `CLAUDE.md` is detected as `agents` alone, so the plan writes no
+`.claude/skills/` folder. Add `--pointer-dir .claude/skills` to use the skills with Claude Code.
+The plan and the generated setup guide say so whenever that folder is missing.
+
 Tools that share a folder discover the same copy. If one chosen skill folder is a
 symbolic link to the primary inside the target, it already exposes the full skills.
 The installer lists it as a linked folder and writes to the real folder.

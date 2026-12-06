@@ -186,9 +186,9 @@ Investigate urgent paths early even when their implementation belongs in a later
 
 ## C2 readiness checklist
 
-- [ ] Verify overview inputs and phase links. Every phase with remaining work, including final
-  verification, links a brief. Mark completed or excluded phases. Briefs link existing
-  acceptance rows when those rows already own the checks.
+- [ ] Verify overview input pins and phase links. Each phase with work, including final
+  verification, links a brief. Mark completed or excluded phases. Link canonical authority,
+  evidence and acceptance rows from every consumer.
 - [ ] Every affected record and path has an owner and route. Each phase links prerequisites,
   checkpoints and exit handoff. Check the canonical apply order in `.zazzles/runs/<run-id>/plan/integration.md` and
   each start in its track against the ledger prerequisites. Other plan documents link those
@@ -210,8 +210,8 @@ Investigate urgent paths early even when their implementation belongs in a later
 ## C2 review
 
 The planner links `.zazzles/runs/<run-id>/plan-first.sha256` from the **Run** table before
-saving the first-drafted ledger as `plan-first.md` and plan set as `plan-first/` in the run
-directory. Write the SHA-256 of the saved ledger and each saved plan-set file to that manifest.
+saving the first-drafted ledger as `.zazzles/runs/<run-id>/plan-first.md` and plan set as
+`.zazzles/runs/<run-id>/plan-first/`. Write the SHA-256 of the saved ledger and each saved plan-set file to that manifest.
 Before presenting C2, confirm that both copies exist, the ledger link resolves and the manifest
 covers and verifies every frozen file. Never edit the copies or embed their digests in the
 ledger. Record later changes in **Revisions** and in the affected plan document's change log.

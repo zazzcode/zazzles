@@ -33,47 +33,13 @@ defensive replacement. An ordinary suite that also holds such assertions is run 
 committer's C2 answer to a numbered question stating your recommended default and the evidence
 (what they do, in-process or network, isolation). Never silently run or skip it.
 
-Apply the phase brief's [test disposition review](../templates/plan-phase.md#test-disposition-review-at-c2)
-to baseline entry points. Show baseline commands and the verification schedule at C2. Map checks to item classes or
+Use the [W00 runbook](../templates/plan.md#w00-setup-and-exit) and apply the phase brief's
+[test disposition review](../templates/plan-phase.md#test-disposition-review-at-c2).
+Show the baseline and verification schedule at C2. Map checks to item classes or
 batches and name the broader suite triggers, such as a runtime or rendering change or a wave
 integration gate. Preserve all repository-required checks. Run focused checks first. If the
 plan gives no narrower schedule, repeat the approved baseline in full after each work item.
 Record any later change to an approved check or schedule at C4.
-
-### W00 setup and exit
-
-The C2-approved Baseline section is the W00 execution contract. Give the W00 owner an ordered
-runbook on the pinned starting checkout and unchanged lockfile. For each step, name the exact
-command, working directory and variable bindings, expected result, and concrete evidence path
-under `.zazzles/runs/<run-id>/baseline/`. Use a disposable runtime and fixture data when needed.
-Assign a resource lane with isolation, time and applicable CPU, memory, disk and concurrency
-limits under `guides/parallel-work.md`. Keep existing resource ceilings. Mark an inapplicable
-step with its reason.
-
-1. **Install.** Bind the approved locked install, runtime and package-manager versions, execution
-   environment, and install policy. Record the actual tool versions, input digests and exit result.
-2. **Provision.** Bind the config, service versions or images, disposable state, scoped environment
-   and endpoints. Record the resources the commands actually create.
-3. **Confirm readiness, fixtures and identity.** Name the checks for readiness and actual running
-   service identity. Bind fixture initialization and a positive seed assertion. Require their
-   expected results before dependent checks start.
-4. **Verify.** List the allowed build, ordinary behavior and defensive checks. Give each suite
-   a minimum nonzero assertion or case count and each direct check an observable result.
-5. **Capture.** Before teardown, retain command and test logs, readiness, seed and identity
-   evidence, named case results and counts, exits and harness checksums. Pin the files that
-   contain each result, including output from failed or skipped steps. Capture partial evidence
-   before cleaning up a failed setup.
-6. **Tear down.** Bind teardown commands and expected resource removal after evidence capture,
-   including on failure. Record their results separately from the checks.
-
-If an input, binding or command is unsafe or unavailable, name the missing prerequisite, its
-pre-gate owner, evidence and due point before W00 runs the affected step. The Lead resolves it
-before dependent C3 greenlights. The Lead records the authorized safe substitute with a testable
-acceptance criterion, or an explicit blocker with the checks and work it leaves pending.
-Use the run's C4 authority for any narrower baseline or pre-existing failure decision before
-greenlighting affected work. Record the W00 exit with evidence for each completed step and the
-disposition of each unmet check. Work with satisfied prerequisites may continue after the Lead
-records that exit.
 
 A planning session stops reading here. Continue below when specifying or implementing.
 
@@ -91,7 +57,7 @@ the seed worked through a known fixture before running any suite.
 
 ## Change
 
-The implementer follows the approved [W00 setup and exit](#w00-setup-and-exit) runbook and
+The implementer follows the approved [W00 setup and exit](../templates/plan.md#w00-setup-and-exit) runbook and
 writes retained evidence only under `.zazzles/runs/<run-id>/baseline/`. It saves:
 
 - Target revision, manifest and lockfile SHA-256, runtime and package-manager versions.

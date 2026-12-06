@@ -186,7 +186,7 @@ as a pass. The helper scripts are frozen with checksums and reused for each appr
 Review the baseline runbook at C2. It binds setup, readiness and fixture checks, the checks that
 may run, evidence capture and teardown. When a prerequisite is missing, review the named owner,
 safe substitute or blocker before the affected C3 greenlight. See
-[W00 setup and exit](../../agent/assets/skills/zazzles-dependency-remediation/playbooks/regression-baseline.md#w00-setup-and-exit).
+[W00 setup and exit](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan.md#w00-setup-and-exit).
 
 Start with ordinary checks at
 the affected boundary, such as a direct HTTP or command check. Plan per-batch checks and

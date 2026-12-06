@@ -5,7 +5,8 @@ agent from `guides/roles.md` and record it. Record the item and run IDs,
 working directory, base and applicable head. Put the exact skill file names and project commands
 in the rendered prompt. Give a fresh reviewer only the named inputs. Tell every
 agent to keep its helper files in its own directory, and to return its full result as text if it
-cannot write the result file. Save each prompt and result
+cannot write the result file. A prompt links to the plan documents and never restates their gates or prerequisites. It names
+exactly one write location and assigns the directory it refers to. Save each prompt and result
 for the item at `.zazzles/runs/<run-id>/items/<item-id>/`.
 
 ## Investigator
@@ -49,10 +50,12 @@ for the item at `.zazzles/runs/<run-id>/items/<item-id>/`.
 - **Role and boundary.** You are the implementer for track `<track ID>`, starting on `<item branch
   and base>`. You own each of its items end to end, in the track's order: implementation, body
   fixes, rebase and CI repair. Never change the contract without C4, push or review your own work.
-- **Read.** Load the `zazzles-spec-driven` skill's `SKILL.md` and the `zazzles-pr-builder` skill's
-  `SKILL.md`. For a stacked item also load the `zazzles-stacked-prs` skill's `SKILL.md`. Read
-  `<track document>`, `<context file>`, `<greenlit specification>` and its named `<playbook, ecosystem and guides>`,
-  including `process/06-verify.md`. Use only the confirmed scope and working directory.
+- **Read.** Load the `zazzles-spec-driven` skill's `SKILL.md`. Load the `zazzles-pr-builder` skill's
+  `SKILL.md` only when you reach commit and draft packaging, and the `zazzles-stacked-prs` skill's
+  `SKILL.md` only for a stacked item. Start with
+  `<plan overview>`, `<assigned phase brief>`, `<track document>` and `<greenlit specification>`.
+  Follow the links for input evidence, test dispositions, run directives and the named
+  `<playbook, ecosystem and guides>`, including `process/06-verify.md`.
 - **Return.** Append to `.zazzles/runs/<run-id>/items/<item-id>/run-log.md`, fill the evidence in
   the specification and save the PR body and after-audit evidence in the item directory when
   applicable, after running the body lint. Report to the Lead in about 15 lines per event:

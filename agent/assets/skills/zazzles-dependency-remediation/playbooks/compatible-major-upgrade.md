@@ -1,27 +1,24 @@
 # Compatible major upgrade
 
-Use for a published clearing version that crosses a major, a `0.x` minor or a documented
-breaking boundary while preserving the application's actual requirements.
+## Planning card
 
-Read this when selecting a major upgrade or validating changed framework and toolchain
-defaults. Start with [entry criteria](#entry-criteria) and finish with [verification](#verification).
+Applies when a published clearing version crosses a major, a `0.x` minor or a documented breaking
+boundary and the application's actual requirements are preserved.
 
-## Entry criteria
+- **Entry criteria.** The supported runtime, platform, peer and service combination is confirmed.
+  Breaking changes for the versions crossed are mapped to used and unused APIs, options, defaults,
+  config and deployment behavior, each claim with named evidence (verified audit and investigation
+  facts first). For a tooling or framework major, also changed build defaults, configuration
+  discovery, entry points and peers. A linter migration compares file coverage and active rules and
+  verifies a real install and lint. A clean lockfile audit is separate from these checks.
+- **Prerequisites.** An ordinary boundary check that exercises the affected behavior, from the
+  frozen baseline or existing tests. With none, plan a separate `test` item before the upgrade.
+  Required application changes become a `refactor`; required runtime or service changes become a
+  migration item with its own prerequisites.
+- **Gates.** C3 on the version and manifest decision. The named behavior checks, both native audit
+  scopes and the enriched audit.
 
-Confirm the supported runtime, platform, peer and service combinations. Map the breaking
-changes for the versions crossed to used and unused APIs, options, defaults, config and
-deployment behavior. Use verified audit or investigation facts before seeking additional
-evidence. Name the evidence for every relevant compatibility claim.
-
-For tooling and framework majors, inspect changed build defaults, configuration discovery,
-entry points, and peer combinations. Compare the existing command's file coverage and active
-rules when migrating a linter. Capture publisher compatibility evidence and verify an actual
-install and lint. A clean lockfile audit is separate from these checks.
-
-An ordinary boundary check must exercise the affected behavior, using the frozen baseline
-or existing tests. When a required behavior has no adequate check, plan a separate test
-work item before the upgrade. Route required application changes to a refactor and required
-runtime or service changes to a migration with its own prerequisites.
+A planning session stops reading here; the rest is for specify and implement.
 
 ## Specification
 
@@ -60,7 +57,7 @@ the starting state, test assertions and rollback path.
 
 ## PR
 
-Prepare an independent item by default, or document a genuine unmerged prerequisite in
+Branch the item from the integration head the plan names, and record its publication form per
 `guides/pr-topology.md`. Include why the breaking changes do not affect supported behavior,
 the chosen target and tested boundaries, and the exact advisory and lockfile comparison.
 Use C5 and C6 for publication.

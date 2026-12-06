@@ -1,58 +1,79 @@
-# `<run-id>` plan overview
+# <run-id> remediation plan overview
 
-| Run | Phase | Ledger | Version | State |
+State the goal, delivery target and exact starting revision, current phase and status, and a
+link to blockers in `.zazzles/runs/<run-id>/run-state.md`. Give starting and current counts with their units. Save as
+`.zazzles/runs/<run-id>/plan/00-overview.md`.
+
+## Read this plan
+
+| When | Read |
+| --- | --- |
+| Check scope or delivery | [Authority](#authority) and linked directives |
+| Check an input or finding owner | [Inputs and ledger](#inputs-and-ledger) |
+| Implement or review an item | Its [phase brief](#phases), track, and greenlit specification |
+| Integrate or close out | [Integration](#integration) and the current phase gate |
+| Resume as Lead | This overview, `.zazzles/runs/<run-id>/context.md` and `.zazzles/runs/<run-id>/run-state.md` |
+
+Name the installed skill root and framework revision on one line so bare skill paths resolve; write every skill path in a plan relative to that root or as a link,
+and link each item row to the playbook that governs it: `<skill root>` at `<framework revision>`.
+
+### Glossary
+
+C1 scope and objective; C2 plan approval; C3 specification greenlight; C4 contract change; C5 first
+draft publication; C6 review disposition and rework publication. Tier 1 patch or minor batch; Tier 2
+compatible major; Tier 3 major with application change. Greenlit means C3 recorded for that item.
+
+## Authority
+
+Record the objective, scope, decision owner, run authority and delivery decision. Identify
+the reference lab and preservation exceptions when applicable. Link to the actual decisions.
+
+## Inputs and ledger
+
+| Evidence | Original path and schema | Scope and target SHA | SHA-256 and coverage |
+| --- | --- | --- | --- |
+| Dependency Audit findings | <path, zazzles.audit/v1> | <scope, projects, workspaces and input revision> | <report hash, lock digest table and audit status> |
+| Remediation companion | <relative path, zazzles.audit.remediation/v1 or absent> | <linked findings receipt> | <declared and verified SHA-256 or gap> |
+| Code Scan findings, if requested | <path and schema> | <configured scope and scanned SHA> | <report hash, coverage and known scenario inventory> |
+
+Link the full ledger at `.zazzles/runs/<run-id>/plan.md` for every record and affected path.
+Each has a phase, track, item and owner or a named blocker or approved exception. Cite the
+chained previews and unresolved artifact evidence. Keep unverifiable bundled coverage
+(`guides/checkpoints.md` Objective) apart from the lockfile totals.
+
+## Phases
+
+| Order | Phase | Owner | Status and next checkpoint | Brief |
 | --- | --- | --- | --- | --- |
-| `<run-id>` | `<program phase>` | `.zazzles/runs/<run-id>/plan.md` | `<n>` | `draft`, `in review` or `approved at C2` |
 
-Save as `.zazzles/runs/<run-id>/plan/00-overview.md`. This is the one plan document the Lead keeps
-in context, with the context file and `.zazzles/runs/<run-id>/run-state.md`. Link to detail
-rather than copying it.
+Link a brief per phase with work remaining. A phase already complete from supplied evidence gets
+one row with its evidence link and exit state, no brief. A later phase has a brief, or one line
+naming the acceptance criteria and closeout step that constitute it, or "outside this plan" with the
+handoff. No row has an owner and nothing else. List excluded phases with their reason. Phase briefs own
+acceptance and test dispositions. Tracks own work order and bases. Item specifications own changes.
 
-## 1 Summary
+## Integration
 
-State the phase goal, the counts with their units, and the expected number of tracks and pull
-requests.
+`.zazzles/runs/<run-id>/plan/integration.md` holds a numbered step list: (1) create the local
+integration branch from the starting commit (its name is a numbered C2 question with a default); (2)
+per item in apply order: branch from the integration head, implement, verify, review independently,
+then the Lead fast-forwards the branch to the reviewed head (local only; lock and generated files
+are generated on that start, never cherry-picked); (3) combined checks `AC-INT` on the final head,
+with start, readiness and stop commands (or the repository script) for server-backed checks. For
+each item marked likely held or with alternative routes, state the chain's expected outcome (lock
+digest and audit counts) without it, previewed or not previewed and who will. Name the unit of every
+count: native advisory entries, distinct advisory IDs or occurrences, with the production and
+development split when computable. Link the current phase handoff.
 
-## 2 Authority and directives
+### May run concurrently
 
-Quote the request and objective, delivery target and revision, the source and bounds of
-authority, and any C5 or C6 answers. Record the reference lab and explicit scenario exceptions
-when applicable, and link the context file's
-**Committer directives**.
+| Activity | May overlap with | Lane scope (host-wide or per checkout) | Shared resources |
+| --- | --- | --- | --- |
 
-## 3 Ledger to zero
+State whether more checkouts are permitted for this run, what they share (ports, stores) and any
+cap on concurrent agents. Rules: `guides/parallel-work.md`.
 
-| Record or path group | Controller | Route | Clears on its base | Track | Item |
-| --- | --- | --- | --- | --- | --- |
-
-Every original record or path has a route and a track. No row is unowned. Cite the chained
-lockfile-only preview that reaches zero.
-
-## 4 Track map
-
-| Track | Kind | Base | Depends on | Risk class | Items or layers | Deliverable | Document |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-
-Kind is `test`, `parallel` or `stacked`. Add a short diagram of bases and stacks when it helps.
-
-## 5 Execution order
-
-List the tracks that run together, the resource lanes (one browser or integration suite at a
-time, a cap on concurrent installs) and the wave boundaries. Each wave boundary is also a session
-handoff point.
-
-## 6 Merge order
-
-Supersets first, then each stack bottom up. List held and combined-candidate-only items
-separately, with the prerequisites each waits for, and superseded items with what supersedes them.
-
-## 7 Integration gate
-
-Link `.zazzles/runs/<run-id>/plan/integration.md`: apply order, chained lock regeneration, the
-final enriched and native audits in every scope, the full gates and the independent review of the
-combined candidate.
-
-## 8 Change log
+## Change log
 
 | Date | Source | Sections changed | Reason | Verification impact |
 | --- | --- | --- | --- | --- |

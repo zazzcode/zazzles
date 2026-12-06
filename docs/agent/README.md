@@ -82,8 +82,7 @@ findings stay visible outside this plan.
   replacement plan.
 - **Work items** show upgrade batches, prerequisites for safety tests and the replacement sequence.
   The companion spec-builder skill provides the remediation specification template.
-- **Tracks** group work items by risk class and dependency chain into parallel groups and stacked
-  series. The [plan set](remediation-program.md#the-plan-set) is an overview plus one document per
+- **Tracks** group work items by risk class and dependency chain into ordered slices of one sequence. The [plan set](remediation-program.md#the-plan-set) is an overview plus one document per
   track, and each track is carried out by one agent.
 
 At **C1**, the agent records audit counts, scope, authority and any explicit

@@ -53,7 +53,7 @@ From the target checkout, use the Zazzles `audit` on your PATH:
 
 ```sh
 (
-  audit_run=".zazzles/ephemeral/dependency-audit-$(date -u +%Y%m%dT%H%M%SZ)"
+  audit_run=".zazzles/ephemeral/$(date +%Y-%m-%d)-1"   # the run ID; tell the agent to use it
   mkdir -p "$audit_run" || exit
   printf 'audit run --target . --scope all --package-freshness --no-input --out "%s"\n' \
     "$audit_run/audit-start" > "$audit_run/command.txt"
@@ -116,7 +116,7 @@ agent finds the `audit` command, checks that it really is Zazzles Dependency Aud
 over production and development dependencies. Before the first audit it adds
 `.zazzles/ephemeral/` to the repository's root `.gitignore`, commits that on a local working
 branch and audits that clean commit. The output goes to a fresh folder such as
-`.zazzles/ephemeral/dependency-audit-<date>/audit-start/`, which Git ignores, with the exact
+`.zazzles/ephemeral/<run-id>/audit-start/`, which Git ignores, with the exact
 command saved beside it. Every later audit in the run reuses that command with a new folder under
 `.zazzles/ephemeral/`, so before and after results are comparable. For a supplied report, give
 the path to the original `findings.json` and retain its referenced companion at the same relative
@@ -149,13 +149,22 @@ copy it shows the package you control that decides its version. It also shows:
   your Compose, CI and container files. A proposed driver or runtime upgrade is checked against
   them.
 - **Planned pull requests.** What each would carry and what it would be based on.
+- **Test dispositions.** At C2 affected assertions are marked keep, revise, replace, add, disable (comment out) or retire (delete). A test that carries
+  an attack payload for an in-scope dependency flaw is commented out, never deleted, with a note
+  naming the scenario and item. One proving a code-level flaw is kept (code phase) and listed in
+  the carry-forward file for the code phase's test-update item.
+  Preserve ordinary and unaffected assertions, including those in mixed tests. A retired SCA-001
+  fixture can keep a benign App Router smoke check that expects HTTP 200 and the ordinary form
+  from a loopback request. Add checks when existing evidence leaves a gap.
 
 The agent plans to zero first: it decides for each controlling package whether to remove,
 replace, upgrade, override or except it, and checks with a lockfile-only preview that the whole
 set reaches zero findings before writing any specification. It then writes the
 [plan set](remediation-program.md#the-plan-set): an overview with the track map and merge order,
-and one document per parallel group or stacked series. C2 records your approval or the
-Lead’s delegated decision.
+one brief per phase with work remaining, and one document per ordered track.
+Each phase brief records entry prerequisites, owner, ordered work, checkpoints, and acceptance
+criteria with exact commands, expected results and evidence. It also records its exit and
+handoff. C2 records your approval or the Lead’s delegated decision.
 
 The first plan shown to you is saved unchanged as `plan-first.md` with a copy of the plan set and
 their digests, so you can later compare what was planned with what was done.
@@ -200,9 +209,9 @@ establish.
 
 For each item the Lead writes a specification, has it reviewed, and records the C3 decision
 under the run’s authority. One implementer per track then works through the track's items: it makes each change with the
-package manager, repeats the approved checks, re-audits, and later applies review fixes, rebases
-and repairs CI for its own drafts. Parallel tracks run at the same time on separate branches from
-one base, while browser and integration suites take turns. A separate reviewer checks each result.
+package manager, repeats the approved checks, re-audits, and later applies review fixes and repairs CI for its own drafts. Items run one at a time: each
+branches from the local integration branch's head and, once reviewed, the Lead fast-forwards that
+branch to it. Browser and integration suites take turns. A separate reviewer checks each result.
 See [tiers](remediation-tiers.md) for Tier 1 batches and parent-led upgrades.
 
 The Lead keeps only the plan overview, the context file and `run-state.md` in view, rewrites the
@@ -212,16 +221,16 @@ context fills. A new session can resume from those files alone.
 ## 6. Draft pull requests and stacks
 
 Each approved work item can become a draft pull request. Compatible changes can share an item
-when the combined preview and verification support the batch. An item targets the integration
-branch when it builds and passes there on its own. Two items that touch the same lockfile can
-still be independent. Each draft body opens with a title line, **Summary**, **What was done**,
+when the combined preview and verification support the batch. Items are built as an ordered local sequence on one integration branch, so each item's
+lockfile is generated on the previous item's reviewed head. Each draft body opens with a title line, **Summary**, **What was done**,
 **Why (justification)** and **Incidental security effects**, before the evidence tables, so you
 can understand the change and its reasons from those sections alone. See
 [pull request bodies](remediation-program.md#pull-request-bodies).
 
-A pull request is stacked on another only when it needs something that has not merged yet, such
-as safety tests or a qualified runtime. The plan and the pull request body then name the parent
-branch, its commit and the reason, and the evidence says it was tested on top of that parent. If
+When you authorize publication at C5, the sequence is published by default as a stack: the bottom
+pull request targets the repository's integration branch and each higher one its predecessor.
+Sequential pull requests, each opened after its predecessor merges, are the alternative. The pull
+request body names the parent branch and commit, and the evidence says it was tested on top of it. If
 the GitHub CLI stack extension (`gh stack`) is installed, the `zazzles-stacked-prs` skill uses it
 to manage the layers. Otherwise it sets each pull request's base to its parent branch. Install
 the extension yourself with `gh extension install github/gh-stack`. The agent never installs it.
@@ -248,8 +257,7 @@ is missing. Findings that appeared during the run are listed as `newly introduce
 labeled with what they count, because the package manager's audit and Dependency Audit count
 different things.
 
-The closeout also lists items verified only on the combined candidate and not yet their own
-draft, and the carry-forward list of code-level weaknesses the dependency changes already fixed,
+The closeout also lists held items, and the carry-forward list of code-level weaknesses the dependency changes already fixed,
 for the code scan that follows.
 
 A separate closeout reviewer rechecks the report against your original findings and objective and

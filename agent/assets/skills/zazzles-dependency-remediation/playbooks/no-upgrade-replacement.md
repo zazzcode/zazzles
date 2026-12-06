@@ -1,17 +1,13 @@
 # Replace or remove a dependency with no suitable upgrade
 
-Use this playbook for a direct dependency or a controlling parent whose supported releases cannot
-clear the affected paths. Begin with `process/02-triage.md` and, for a pinned or bundled copy,
-`playbooks/parent-upgrade.md`.
+## Planning card
 
-## Qualify the route
-
-- Record the project, scope, advisory IDs and aliases, all affected installed paths, and the
-  manifest or parent that controls each path. Cite published releases, affected and patched
-  ranges, deprecation and maintenance status, the candidate ledger and its coverage.
-- Record the candidate decision for each affected path. An empty audit suggestion, a stale
-  release, or an abandoned transitive leaf alone leaves the candidate unproven. Apply the
-  following decision before scheduling a replacement.
+Applies to a direct dependency or controlling parent whose supported releases cannot clear the
+affected paths, or whose clearing line is end-of-life (never an eligible target; see
+`process/02-triage.md`). Start from `process/02-triage.md` and, for a pinned or bundled copy,
+`playbooks/parent-upgrade.md`. Record the candidate decision for each affected path before
+scheduling a replacement. An empty audit suggestion, a stale release or an abandoned transitive
+leaf alone leaves the candidate unproven.
 
 | Candidate state | Evidence and next step |
 | --- | --- |
@@ -20,6 +16,21 @@ clear the affected paths. Begin with `process/02-triage.md` and, for a pinned or
 | No suitable maintained release on the path | Cite the applicable release ledger and controlling constraints. Compare removal, a built-in, a maintained substitute, or bounded application code. |
 | Clearing route declined by the committer | Record the route and the reason it was declined. Carry the path and remaining risk into the chosen alternative. |
 
+Plan a `replacement` design item (no PR), a `test` item for behavior that needs coverage, and a
+standalone `refactor` item that depends on both. If the frozen baseline already proves all required
+behavior, cite those checks and omit the test item. The refactor waits on the approved design and
+recorded behavior proof. Always record an accountable next decision, even when the run holds the
+refactor.
+
+A planning session stops reading here; the rest is for specify and implement.
+
+## Qualify the route
+
+When designing the item, record the evidence behind the candidate decision above:
+
+- Record the project, scope, advisory IDs and aliases, all affected installed paths, and the
+  manifest or parent that controls each path. Cite published releases, affected and patched
+  ranges, deprecation and maintenance status, the candidate ledger and its coverage.
 - Keep distinct controlling paths visible when they require different changes. A replacement
   can remove one affected path while another parent still installs a vulnerable copy.
 - Inventory every used part of the controlling dependency. Include indirect use from framework
@@ -58,7 +69,7 @@ investigation. Record any approved interim mitigation with the remaining exposur
    original dependency. Map normal and failure behavior to named assertions. Add a scoped test
    item with its own specification and C3 for uncovered behavior, and prove its new assertions
    pass and can detect a regression on the original implementation. Reuse adequate existing
-   checks. The refactor depends on the approved design and recorded behavior proof.
+   checks.
 3. **Refactor.** Write and independently review the refactor specification. Get its own C3
    greenlight, then hand it to the implementer. Move only the agreed call sites and configuration.
    Remove the old dependency through the package manager and compare the resulting graph to a

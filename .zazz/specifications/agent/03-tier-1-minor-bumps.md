@@ -304,7 +304,7 @@ copies, recorded in the evaluation file with transcripts and the run directory's
 
 ```go
 func TestPlaybookSections(t *testing.T) {
-	want := []string{"Entry criteria", "Specification", "TDD entry point", "Change",
+	want := []string{"Planning card", "Specification", "TDD entry point", "Change",
 		"Verification", "Escalation", "PR"}
 	assertHeadingsInOrder(t, skillFile(t, "playbooks/tier-1-minor-bump.md"), want)
 }

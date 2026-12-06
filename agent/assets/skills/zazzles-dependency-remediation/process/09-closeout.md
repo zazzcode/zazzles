@@ -6,9 +6,8 @@ closeout report. Write `.zazzles/runs/<run-id>/closeout.md` from `templates/clos
 
 ## Capture the final evidence
 
-Verify the combined candidate described in `.zazzles/runs/<run-id>/plan/integration.md`: apply the
-items in merge order, regenerate the lockfile in a chain with the package manager rather than
-merging lockfiles, and run the full gates, including the browser or integration suite. Ask a fresh
+Verify the integration branch head, the combined candidate described in
+`.zazzles/runs/<run-id>/plan/integration.md`, and run the full gates, including the browser or integration suite. Ask a fresh
 implementer, or use the last item's verified evidence when it is for the same head, to produce on
 the final head and lockfile:
 
@@ -48,10 +47,10 @@ the controlling parent of each.
 
 ## Report held items and carry-forward
 
-Items verified only on the combined candidate, and not yet a distinct draft, are their own
-category in the report, with their prerequisites and the draft promised after those merge.
-Superseded items name what superseded them. Write `.zazzles/runs/<run-id>/carry-forward.md` from
-the items' **Incidental security effects**, so the code-scan phase verifies and skips what the
+Held items are their own category in the report, with their prerequisites. Superseded items name
+what superseded them. Write `.zazzles/runs/<run-id>/carry-forward.md` from
+the items' **Incidental security effects** and the code-level exploit-positive tests left as
+`keep (code phase)` (file and scenario), so the code-scan phase verifies and skips what the
 dependency routes already fixed. List every container, network and volume the run created and
 confirm each was removed.
 
@@ -69,6 +68,7 @@ Put these on the first page of the report, in this order, and never merge them:
    `open`.
 3. **Verified items.** Which work items met their own acceptance criteria.
 
+List unverifiable bundled coverage as a residual coverage statement the committer acknowledges.
 Report application dependencies, runtime lifecycle, service lifecycle and image or operating
 system findings as separate lines. A surface the audit did not cover is `coverage unknown`, with
 what would be needed to cover it. It is never reported as clean.

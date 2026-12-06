@@ -22,10 +22,11 @@ own judgment.
 - Push, open or update a pull request. C5 and C6 are the committer's, per layer. Never merge.
 - Add an override or resolution entry, patch a vendored package, or change install-script, registry or release-age policy.
 - Change, skip, loosen or delete an unrelated test, assertion, timeout or retry. A reviewed
-  retirement spec can replace its own insecurity-only check under `guides/checkpoints.md`.
+  retirement spec can replace its own insecurity-only check under `guides/run-authority.md`.
 - Execute a major, a `0.x` minor, a runtime or service change, or an application code change when
   the objective holds breaking changes.
-- Edit files a finding does not require, including documentation that describes a dependency. The root `.gitignore` line for `.zazzles/ephemeral/` added at intake is the one exception.
+- Edit files a finding does not require, including documentation that describes a dependency. Files an approved item lists by path are in
+  scope; approving the item at C2 and C3 is the committer's answer. The root `.gitignore` line for `.zazzles/ephemeral/` added at intake is the one exception.
 
 ## Use the audit's facts, spend effort on the application
 
@@ -76,14 +77,12 @@ Never use judgment to weaken a check, widen scope or skip evidence.
 
 Remediation should produce its first reviewable fix early, then work through harder groups.
 
-1. **Two speeds.** As soon as intake and the path walk are done, plan the items that need no
-   investigation: refreshes inside declared ranges and plain patch or minor batches. Start the
-   baseline item and those items while investigators work on pinned, bundled and breaking groups.
-   Add the investigated groups to the plan as a recorded revision when their reports arrive.
+1. **Two speeds.** Plan and start the items needing no investigation while investigators work
+   (`process/03-plan.md`, Plan in two speeds), with the baseline item first.
 2. **Proportion.** Spend investigation effort by severity and scope: production critical and
    high first. A plain range question needs a lookup, not an investigator. Stop examining
    candidates once the first clearing release is shown.
-3. **Small items.** Prefer several small, independent pull requests to one large one. Each should
+3. **Small items.** Prefer several small pull requests to one large one. Each should
    be reviewable in minutes: one batch or one parent change, its path table and its evidence.
 4. **Bounded effort.** When an item has failed twice for different reasons, or its verification
    cannot run, mark it `blocked with evidence`, name the next step and move on. Return to blocked

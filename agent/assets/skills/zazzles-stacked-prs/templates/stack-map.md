@@ -1,6 +1,6 @@
 # Stack map
 
-In a run with a plan set, put these tables in the stacked track document instead of a separate file.
+In a run with a plan set, put these tables in the track document instead of a separate file.
 
 | Run | Integration branch | Mode | Extension version | Updated |
 | --- | --- | --- | --- | --- |

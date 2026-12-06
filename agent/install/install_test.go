@@ -511,7 +511,7 @@ func TestSetupGuide(t *testing.T) {
 		t.Fatal("setup guide must include the manual steps")
 	}
 	contains(t, quickStart, "```text\nSet up Zazzles Remediation Skills", "Read .zazzles/agent-rules.md.",
-		"apply the required items", ".zazzles/runs/findings.json", "ask for my decisions at C1 and C2")
+		"apply the required items", ".zazzles/ephemeral/<run-id>/audit-start/findings.json", "ask for my decisions at C1 and C2")
 	contains(t, guide, "git add -- .agents/skills .claude/skills .zazzles",
 		"For **Agent Skills** (for example, Codex)", "For **Claude Code**", "Look for 2 installed skills",
 		"git add -- AGENTS.md", "git add -- CLAUDE.md",
@@ -572,7 +572,7 @@ func TestSetupGuide(t *testing.T) {
 	if strings.Contains(guide, "git add -- CLAUDE.md") {
 		t.Error("setup lists an unselected rule file to stage")
 	}
-	if first, rules, commit := strings.Index(guide, "## 1."), strings.Index(guide, "## 4."), strings.Index(guide, "## 2."); !(first >= 0 && first < rules && rules < commit) {
+	if first, rules, commit := strings.Index(guide, "## 1."), strings.Index(guide, "## Add the Zazzles section"), strings.Index(guide, "## 2."); !(first >= 0 && first < rules && rules < commit) {
 		t.Errorf("required rule step must follow step 1 and precede step 2:\n%s", guide)
 	}
 	lint := exec.Command("go", "run", "./tools/mdlint", "-all", root)
@@ -618,7 +618,7 @@ func TestAgentRules(t *testing.T) {
 			if test.name == "import" && strings.Contains(rules, "`CLAUDE.md` —") {
 				t.Error("CLAUDE.md only imports AGENTS.md")
 			}
-			if test.status == "done" && strings.Contains(files[".zazzles/SETUP.md"], "## 4.") {
+			if test.status == "done" && strings.Contains(files[".zazzles/SETUP.md"], "## Add the Zazzles section") {
 				t.Error("setup includes rules step even though all rules are done")
 			}
 		})
@@ -917,4 +917,20 @@ func TestReadmeOmitsEmptyLists(t *testing.T) {
 	pointed := t.TempDir()
 	install(t, pointed, fixtureAssets(t), "--harness", "agents", "--pointer-dir", ".claude/skills")
 	contains(t, tree(t, pointed)[".zazzles/README.md"], "- Pointer folders: .claude/skills")
+}
+
+// With two visible skill folders the installer passes a newline-separated list to its rule-section
+// check. BSD awk rejects that list in an -v assignment, which used to leave the list empty and mark
+// a section naming only one folder as up to date.
+func TestRuleSectionNamingOneOfTwoFoldersNeedsUpdate(t *testing.T) {
+	target, assets := t.TempDir(), fixtureAssets(t)
+	put(t, target, "AGENTS.md", "## Dependency remediation (Zazzles)\n\nZazzles skills are in `.agents/skills`.\n")
+	out := install(t, target, assets, "--harness", "agents", "--pointer-dir", ".claude/skills")
+	if strings.Contains(out, "awk:") {
+		t.Errorf("awk reported an error:\n%s", out)
+	}
+	contains(t, out, "AGENTS.md — update")
+	if strings.Contains(out, "AGENTS.md — done") {
+		t.Errorf("a section missing .claude/skills was reported up to date:\n%s", out)
+	}
 }

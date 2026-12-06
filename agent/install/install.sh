@@ -236,8 +236,9 @@ active_harnesses() {
     selected="${selected:-agents}"
 }
 section_has_folders() {
-    printf '%s\n' "$1" | awk -v folders="$visible_folders" '
-        BEGIN {split(folders, expected, "\n"); for (i in expected) needed[expected[i]]=1}
+    # The folder list holds newlines, which BSD awk rejects in an -v assignment, so pass it by environment.
+    printf '%s\n' "$1" | FOLDERS="$visible_folders" awk '
+        BEGIN {split(ENVIRON["FOLDERS"], expected, "\n"); for (i in expected) needed[expected[i]]=1}
         {gsub(/[^a-zA-Z0-9_.\/-]+/," "); for (i=1;i<=NF;i++) {
             sub(/[.]+$/,"",$i); sub(/\/$/,"",$i)
             delete needed[$i]

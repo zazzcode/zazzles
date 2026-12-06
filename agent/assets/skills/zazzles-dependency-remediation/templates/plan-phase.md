@@ -1,0 +1,93 @@
+# <phase number and name>
+
+State the phase goal, owner, status, exact starting revision and deliverable. Save as
+`.zazzles/runs/<run-id>/plan/phases/<number>-<phase>.md`. Use this brief while implementing
+or reviewing the assigned phase. Use the overview for program authority and the ledger for
+record-level evidence.
+
+## Entry inputs and prerequisites
+
+| Input or prerequisite | Pinned revision, path, scope or digest | Status and evidence |
+| --- | --- | --- |
+
+Link the input pins in the overview. Dependency work consumes Dependency Audit findings and the
+digest-linked companion. Code phases consume findings from the configured Code Scan at the
+relevant revision and reconcile independently supported known in-scope scenarios.
+
+## Ordered work
+
+| Work and owned records | Owner | Track or item spec | Expected deliverable |
+| --- | --- | --- | --- |
+
+Link ledger rows and track and item documents. Apply order lives in the overview's Integration
+section and prerequisites in the ledger's Depends on column; link, do not restate. Account for each finding and affected path.
+Name the owner and next action for residuals and uncovered inputs.
+
+## Checkpoints and authority
+
+| Checkpoint | Decision and owner | Evidence to review | Authority and state |
+| --- | --- | --- | --- |
+
+Record C2 test dispositions and link C3 specifications. Link applicable C4, C5 and C6 decisions.
+
+## Test dispositions
+
+| Check ID | Existing test path and assertion purpose, or coverage gap | Scenario | Kind | Disposition | Behavior or protection to prove | Owner and required replacement or added test | Acceptance criterion ID |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+
+Number dispositions `TD-<nn>` and acceptance criteria `AC-<item-id>-<n>`, unique in the run.
+Classify checks as ordinary behavior, defensive protection, exploit-positive teaching, or
+mixed. At C2 decide each affected check: `keep`, `revise`, `replace`, `add`,
+`disable (comment out)` or `retire (delete)`. A test carrying an attack payload (its pass condition
+is a successful exploit) always gets `disable (comment out)`, never deletion: comment it out in the
+pull request that updates that item's tests, with a short comment naming the retired scenario and
+the item. Ordinary assertions in the same file stay active, and a defensive or ordinary replacement
+check is added where the behavior still needs proof. `retire (delete)` is only for a file or
+fixture that cannot stay, with the reason stated. Classify an exploit-positive assertion by the vulnerability it proves. One proving an in-scope
+dependency vulnerability is dispositioned in the item that clears it (`disable (comment out)`).
+One proving a code-level vulnerability is not edited in a dependency phase: list it once as `keep
+(code phase)`, record it in `carry-forward.md`, and let the code-fix phase start with a test-update
+item. Also list each coverage gap that has no existing
+test: `add` with owner and pass criterion, or an accepted-gap row with the reason.
+Preserve ordinary behavior and unrelated assertions, including those in mixed tests. Add a
+test when existing checks lack proof. Each item specifies any edited assertions and cites
+the applicable check IDs.
+
+An assertion that requires a repaired flaw to remain open cannot measure success on the fixed
+fork. Follow `playbooks/teaching-scenario-retirement.md` to disable or replace it in the repair
+item. Regenerate required expectations and verify ordinary behavior or intended protection.
+For example, the retired SCA-001 App Router fixture can keep its prior check entry point and
+verify that an ordinary GET returns HTTP 200 and the expected benign form on the loopback fixture.
+Once its test has been replaced on the fixed fork, the phase criterion can name
+`pnpm test:react2shell` from the target root and the exact smoke log path.
+
+## Acceptance criteria and verification
+
+| Criterion ID | Outcome | Exact command and working directory | Expected result | Evidence path and verification owner |
+| --- | --- | --- | --- | --- |
+
+This table owns every item's check matrix and acceptance criteria; no other document restates
+them. Each row states the expected outcome on that item's actual base, including a known
+pre-existing baseline failure carried from the baseline prediction. An exact lock or digest
+expectation carries a registry-drift clause (if the registry moved, explain the diff). Commands are
+the exact previewed commands, flags included; a re-audit row is the recorded audit command with
+only `--out` changed to a fresh `.zazzles/ephemeral/<run-id>/<item-id>/audit-after/`. The combined
+candidate's criteria are `AC-INT-<n>`. Put commands in code blocks, not table cells. Run any
+pattern or command that is read-only at planning time and record its base result. A regenerated
+generated file states expected removed, modified and added entries from the preview on that base.
+An enriched re-audit row gives the full command with every flag that differs from the starting
+audit (for example artifact inspection, offline or cache-age effects on a later day), the tool
+identity and the fallback. Baseline commands live in the ledger's Baseline table; rows cite check IDs. Every item has an "ordinary checks unchanged" row.
+Specify baseline comparisons, native or enriched audit and scan scopes, test dispositions and
+functional checks. For an external report with no reproducible command, record its validation
+check and missing coverage. Keep a known bundle with unverified patch status open.
+
+## Exit, blockers and next handoff
+
+Name the measurable exit condition and the next owner, verified revision and evidence input.
+Link blockers in `.zazzles/runs/<run-id>/run-state.md`; list approved exceptions with owners and next actions.
+
+## Change log
+
+| Date | Source | Sections changed | Reason | Verification impact |
+| --- | --- | --- | --- | --- |

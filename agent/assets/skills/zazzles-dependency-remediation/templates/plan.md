@@ -1,8 +1,8 @@
 # Dependency remediation plan
 
 This is the run's full ledger. The plan set in `.zazzles/runs/<run-id>/plan/` is built from it:
-the overview from `templates/plan-overview.md`, one track document per track, and the integration
-spec. Keep the ledger and the plan set consistent; each change gets a **Revisions** row here and a
+the overview from `templates/plan-overview.md`, briefs from `templates/plan-phase.md`, one
+track document per track, and the integration spec. Keep the ledger and the plan set consistent; each change gets a **Revisions** row here and a
 change-log entry in the affected plan document.
 
 ## Run
@@ -12,16 +12,19 @@ change-log entry in the affected plan document.
 | Run ID | `<run-id>` |
 | Input path | `<findings location>` |
 | Input copy and SHA-256 | `.zazzles/runs/<run-id>/findings.json`, `<digest>` |
-| Companion | `<relative path, digest and verification state or omitted>` |
+| Companion | `<relative path, schema, declared and verified SHA-256 or absence>` |
 | Schema | `zazzles.audit/v1` |
 | Generated at | `<findings timestamp>` |
 | Target revision | `<current revision and findings revision>` |
-| Audit scope | `<scope>` |
+| Audit scope | `<scope, projects and all intended workspaces>` |
+| Code Scan inputs, if requested | `<path, schema, scope, scanned SHA and digest>` |
 | Audit command | `<exact command line, or inferred options marked as inferred>` |
-| First plan | `.zazzles/runs/<run-id>/plan-first.md` and `.zazzles/runs/<run-id>/plan-first/`, digests in `.zazzles/runs/<run-id>/plan-first.sha256` (SHA-256 `<digest>`) |
+| Audit tool | `<absolute path, SHA-256, reported version, tool versions it used, fallback if unavailable>` |
+| Planner | `<identity as reported by the harness, or not recorded>` |
+| First plan | `.zazzles/runs/<run-id>/plan-first.md` and `.zazzles/runs/<run-id>/plan-first/`, digests in `.zazzles/runs/<run-id>/plan-first.sha256` (linked; no digest embedded here) |
 | Program phase | `<phase number and name, phases in this engagement, whether a code scan follows>` |
 | Training app | `<signals found with sources, or none>`; preservation `<no (default) or the committer's exception>` |
-| Comparison run | `<prior framework and app revisions, audit digest, milestones and evidence>` |
+| Comparison run | `<prior framework and app revisions, audit digest, milestones and evidence; or none, or exists and not read>` |
 
 | Project | Lockfile | Input SHA-256 | Current SHA-256 | Freshness |
 | --- | --- | --- | --- | --- |
@@ -35,6 +38,10 @@ Record the committer's objective in their words, the measurable condition closeo
 C5 and C6 answers given in advance if any, and any delegation grant quoted with its limits.
 
 ## Coverage
+
+List unverifiable bundled coverage (no version metadata) here, apart from lockfile totals, with
+count, parent package and version and how found, and the method that will check it or the statement
+that it closes as an acknowledged residual.
 
 List audited npm and pnpm project and record/member counts, non-audited supported projects with
 status and reason, and discovery or audit limits. State each count with its unit. List other
@@ -53,9 +60,8 @@ the build and test commands, command working directories and sources in the plan
 
 Record the install command and policy, runtime and package-manager versions, services with
 declared versions per environment, the unit or group each check exercises, and known gaps. Fill
-the result from the baseline record after `W00` runs. Record focused checks by item or batch,
-broader suite triggers, and any early tests-only prerequisites with the behavior and items they
-unblock. Record observed check times when selecting a faster verification schedule.
+the result from the baseline record after `W00` runs. The per-item check schedule lives in the phase brief; link it. Record observed check times when
+selecting a faster verification schedule.
 
 ## Decisions
 
@@ -63,6 +69,9 @@ unblock. Record observed check times when selecting a faster verification schedu
 | --- | --- | --- | --- | --- |
 
 ## Open questions
+
+Number questions `Q-<n>`. Any audit option or evidence a next action needs (for example artifact
+inspection) is a numbered question.
 
 | Checkpoint | Question | Recommended answer | Effect |
 | --- | --- | --- | --- |
@@ -80,14 +89,21 @@ paths it applies to. Cite the controlling declaration or advisory evidence when 
 recommendation. Identify members by library, installed version and workspace. Keep unresolved
 units visible and mark each unit based on stale inputs.
 
+| Record or affected path | Phase | Track | Work item and owner | Planned disposition or blocker |
+| --- | --- | --- | --- | --- |
+
+Assign each record and affected path. When the report samples paths, reference the full evidence.
+A residual, unsupported scope or withheld route has a named owner and next action.
+
 ## Parent groups
 
 | ID | Controlling package and range | Mechanism | Units and installed paths | Worst severity | Scope | Investigation | Candidate | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
 One row for each change to an application-declared package that would clear paths a plain refresh
-cannot. Use `open` until an investigation report exists, then `candidate`, `needs-migration`,
-`none-available` or `rejected`. Keep paths the group will not clear listed with their owners.
+cannot. Use `open` until an investigation report exists, then set **Candidate** to the route (`candidate`, `needs-migration`, `none-available` or
+`rejected`) and **State** to the evidence level (`open`, `previewed` or `verified`); definitions in
+`process/02-triage.md`. Keep paths the group will not clear listed with their owners.
 
 ## Replacement items
 
@@ -104,11 +120,15 @@ cannot. Use `open` until an investigation report exists, then `candidate`, `need
 | ID | Kind | Units | Depends on | Specification | Branch | PR | State |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 
-After the table, name each item's track and link its track document. Record "clears on its base:
-yes or no" from the per-base preview, and mark combined-candidate-only items. Explain each planned
+**Depends on** is the only place an item's prerequisites are listed: items, investigations and every
+`Q-<n>` it depends on. Tracks, briefs and prompts link here.
+
+After the table, name each item's track and link its track document. Record "clears on its start:
+yes or no" by link to its preview evidence (preview digests and counts live only in the
+investigation or preview report), and mark held items. Explain each planned
 PR boundary, its base and whether it is independent or stacked with the reason, its highest cleared severity and the reason it is a batch or stands
-alone. Show the execution waves and the first ready batch. Link test and design prerequisites to
-the work they unblock. List urgent blockers, evidence needed and independent work that can proceed. When comparing
+alone. Link the overview's Integration section for waves and order, and `.zazzles/runs/<run-id>/run-state.md` for blockers.
+Link test and design prerequisites to the work they unblock. When comparing
 runs, record elapsed times from a named start event to the same checkpoints. Compare audit
 coverage, first ready unit, baseline outcomes, audit deltas and review rework. Mark milestones
 without evidence pending and carry the comparison forward as each is reached. Set up the

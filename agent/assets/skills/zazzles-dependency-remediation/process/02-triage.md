@@ -9,7 +9,6 @@ Keep candidate changes in `.zazzles/runs/<run-id>/plan.md` and preserve the targ
 Read each library's `name`, `version`, `scope`, `direct`, `paths`, `path_count`, `advisories`,
 `fix`, `rank` and optional `abandoned` evidence. For each advisory, preserve IDs and aliases,
 severity, effective ordering band when available, affected and patched ranges and source URL.
-Use available OSV range events, exact fixed releases, mechanism and affected symbols as evidence.
 Record the optional audit fields when present. Do not infer a negative from their absence.
 
 Expand each record from the audited npm and pnpm projects selected at intake into one pair per
@@ -52,14 +51,17 @@ Group the paths that one change to a controlling package would clear into a pare
 
 ## Investigate parent groups
 
-Follow the pace rules in `guides/guardrails.md`: plan and start the items that need no
-investigation while investigators work. Start investigators with `guides/roles.md` and the
+Follow the pace rules in `guides/guardrails.md`. Start investigators with `guides/roles.md` and the
 Investigator section of `templates/handoff-prompt.md`. Give one investigator a cluster of groups
 when they share a dependency subtree or controlling package, and still require one report per
 group. Investigators are read-only and may run in parallel. Begin with groups carrying the
 highest severity in production scope. Each returns a report from
 `templates/investigation-report.md`. Read each report, check its cited evidence, and update the
-group to `candidate`, `needs-migration`, `none-available` or `rejected`. A group without a
+group, routing it by the Planning card of `playbooks/parent-upgrade.md`, two independent fields. Route:
+`candidate` (no application source, config or script change needed), `needs-migration` (any such
+change, however small), `none-available` or `rejected`. Evidence: `open` (no resolving route
+identified yet), `previewed` (a preview resolves it, runtime compatibility not yet verified) or
+`verified`. A group without a
 completed report stays `open` and is shown as uninvestigated at C2 and at closeout. When the
 committer wants the plan before all investigations finish, show the remaining ones as `open` with
 their order.
@@ -83,15 +85,31 @@ their order.
    inside the parents' declared ranges and may select a later patch or minor than the lowest
    clearing one. That selection is an acceptable target when it stays inside every declared range
    on the chain, crosses no major or `0.x` minor, is a stable release, and clears the advisories.
-   Record both the lowest clearing version and the version selected. Do not approve a prerelease,
+   Record both the lowest clearing version and the version selected. When the lowest clearing
+   version is itself inside a newer advisory seen in registry data but absent from the frozen audit,
+   select the lowest version clear of both, record the newer advisory as post-audit evidence and add
+   an acceptance guard. Do not approve a prerelease,
    a version outside a declared range, or a higher version of a declared package on the
    committer's behalf. Cite the registry and advisory evidence. If the evidence cannot settle the
    target, offer a recommended next step at C1. Distinguish unresolved evidence from evidence that
-   no maintained clearing release exists. Exclude prereleases and publisher-deprecated releases
-   from the default target set and record why. The lowest-version rule applies to declared upgrade
+   no maintained clearing release exists. Exclude prereleases and releases deprecated for a security issue or defect, and record why.
+   An end-of-life or unsupported release line (cite the publisher's support policy or a registry
+   deprecation notice saying so; if status cannot be established, treat it as supported-unknown and
+   ask a question) is never an eligible target, not even as an
+   interim. When the dependency, or the line that would clear the finding, is end-of-life, route in
+   order: a supported line; a maintained alternative package; the needed behavior in the
+   application's own code (the last two via `playbooks/no-upgrade-replacement.md`). If the
+   supported line cannot be shown compatible within planning limits, plan an investigation gate,
+   not a C2 choice of an end-of-life version. Record a rejected route on an unsupported or
+   unverified-support line as "ineligible (end-of-life or support unverified)", never as an offered
+   alternative; collateral toolchain moves (auto-installed peers such as a compiler) get a
+   line-support statement. A companion the publisher
+   version-locks to a primary package (config, plugin or adapter released in step) moves to the
+   release paired with the chosen primary. Record the pairing and its evidence (peer range or
+   publisher statement); it does not breach the lowest-version rule. The lowest-version rule applies to declared upgrade
    targets. List collateral transitive changes in the preview with their ranges and advisory impact.
 4. Route a package with no suitable maintained clearing release, or a committer-rejected upgrade,
-   to `playbooks/no-upgrade-replacement.md`. A blank audit target or partial candidate coverage
+   to `playbooks/no-upgrade-replacement.md` (read its Planning card). A blank audit target or partial candidate coverage
    keeps the search open. Preserve the members, installed copies, controlling package and usage
    evidence. When a clearing release needs a compatible runtime, peer or service migration, carry
    it as a migration option with named prerequisites.
@@ -103,7 +121,9 @@ their order.
    releases' published metadata: runtime requirement, peer requirements, module format and entry
    points, and exported names or type declarations that were removed or renamed. These are facts
    and are often more complete than prose. Then read changelogs, release notes and migration
-   guides for each version crossed, for changes that leave no structural trace, such as a changed
+   guides for each version crossed; at planning, upgrade guides shipped in the package, registry
+   metadata and peer ranges suffice, unread versions and guides are listed as a limit, and the
+   item's investigation gate owns the rest, for changes that leave no structural trace, such as a changed
    default or dropped support for a runtime or service version. Use what the findings already
    report before looking anything up.
 2. Build the usage inventory for the package to change and each member. Match every documented
@@ -163,7 +183,7 @@ assertions as evidence. Record the specific tests, behavior they prove and uncov
 | `none` | The project has test setup and no test reaches the affected site or boundary. |
 | `no test setup` | There is no test framework or test command for the project. |
 
-Follow the entry criteria of `playbooks/regression-baseline.md` to record the install, build and
+Follow the Planning card of `playbooks/regression-baseline.md` to record the install, build and
 test commands and to map each unit and parent group to an ordinary operation that reaches it.
 Readiness graded from reading test source is provisional until the baseline item has run.
 

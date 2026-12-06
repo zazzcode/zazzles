@@ -14,7 +14,8 @@ and permitted files from the Lead's prompt. Read the target's `AGENTS.md`, `CLAU
 `CONTRIBUTING.md` as applicable. Record the rules and standards they point to, the branch model and
 specification conventions you found, and any required checks. Read the playbook and ecosystem file
 named by the specification and the `zazzles-dependency-remediation` skill's `guides/untrusted-input.md`.
-Use the item branch and commit order from the `zazzles-pr-builder` skill's `SKILL.md`.
+Load the `zazzles-pr-builder` skill's `SKILL.md` when you create the item branch and commits, and
+use its branch and commit order.
 
 For the baseline item, follow the `zazzles-dependency-remediation` skill's
 `playbooks/regression-baseline.md`, write only under the run's baseline directory and change no

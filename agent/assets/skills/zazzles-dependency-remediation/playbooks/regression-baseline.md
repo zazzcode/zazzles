@@ -1,11 +1,11 @@
 # Regression baseline
 
-An audit reads the resolved packages. Only a functional check shows that the application still
-works. Understand how the application is tested during planning, capture the baseline once on the
-original lockfile before any change and freeze how each check is run. The approved plan defines
-which checks repeat for each batch and when broader suites run.
+## Planning card
 
-## Entry criteria
+An audit reads resolved packages; only a functional check shows the application still works.
+Plan how it is tested, capture the baseline once on the original lockfile before any change and
+freeze how each check is run. The plan defines which checks repeat per batch and when broader
+suites run.
 
 Every run that will change a dependency has one baseline item, `W00`, kind `baseline`, ahead of
 every other work item. Planning fills in what it will run:
@@ -13,7 +13,7 @@ every other work item. Planning fills in what it will run:
 - Read the package scripts, CI workflow, container and deployment files together. Record the
   install command and policy, build and test commands with their working directories, runtime and
   package-manager versions, and each service the tests need with its declared version in every
-  environment. Note where CI and deployment declare different versions.
+  environment. Note where CI and deployment differ.
 - Pick ordinary operations that reach the dependencies being changed: sign in with a seeded
   account, save a record and read it back in a fresh session, or run a build tool's real command
   on a small fixture. Map each planned unit or parent group to the operation that exercises it,
@@ -22,21 +22,29 @@ every other work item. Planning fills in what it will run:
   at the dependency's ordinary application boundary, such as a direct HTTP request, command
   invocation or persisted read-back. Reuse existing checks that reach the relevant behavior.
   Plan an early tests-only item for behavior gaps that block later items or for a faster check
-  that covers the same named boundary. Run the new checks on the original dependency tree.
-  Record what they reach, their observed time, and any behavior that still needs broader coverage.
-  Stack only items that require the unmerged test changes.
+  of the same named boundary, run on the original dependency tree. Record what it reaches, its
+  observed time and any behavior still needing broader coverage. Stack only items that require the
+  unmerged test changes.
+
+The baseline never runs a check that delivers an attack payload to a running target or exists only
+to prove exploitation, unless the committer approves it for an isolated environment. Otherwise
+classify it from its source, record "not run, classified by reading" and plan its retirement or
+defensive replacement. An ordinary suite that also holds such assertions is run only on the
+committer's C2 answer to a numbered question stating your recommended default and the evidence
+(what they do, in-process or network, isolation). Never silently run or skip it.
 
 Show the baseline commands and verification schedule at C2. Map checks to item classes or
 batches and name the broader suite triggers, such as a runtime or rendering change or a wave
 integration gate. Preserve all repository-required checks. Run focused checks first. If the
 plan gives no narrower schedule, repeat the approved baseline in full after each work item.
-Record any later change to an approved check or its schedule at C4 before relying on it.
+Record any later change to an approved check or schedule at C4.
+
+A planning session stops reading here; the rest is for specify and implement.
 
 ## Specification
 
 The baseline changes no tracked file, so it needs no work-item specification. Its contract is the
-**Baseline** section of the plan approved at C2. Adding or improving tracked tests is a separate
-`test` work item with its own specification and PR.
+**Baseline** section of the plan approved at C2, filled in from the planning card above. Adding or improving tracked tests is a separate `test` work item with its own specification and PR.
 
 ## TDD entry point
 

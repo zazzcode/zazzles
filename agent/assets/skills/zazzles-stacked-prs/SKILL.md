@@ -7,13 +7,13 @@ description: "Build, verify, restack and publish dependent remediation pull requ
 
 Adapted from `gh-stack` at commit `18dc3bb68c9c324f24779ef9c7950e1329516622`.
 
-Most remediation pull requests are independent and need none of this. The Lead decides at C2
-whether an item is stacked, using the `zazzles-dependency-remediation` skill's
-`guides/pr-topology.md`. Load this skill only for an item the approved plan stacks on a named,
-unmerged parent, such as safety tests, a qualified runtime or a driver bridge. Record every stack
-from `templates/stack-map.md`. When the run has a plan set, the stacked track document written from
-the `zazzles-spec-builder` skill's `templates/track.md` is the stack map and carries these tables.
-Otherwise use `.zazzles/runs/<run-id>/stack.md`. One agent owns a stacked track end to end.
+The plan's items are an ordered local sequence on one integration branch, each item branched from
+the previous reviewed head. Load this skill when C5 authorizes publishing that sequence as a stack,
+using the `zazzles-dependency-remediation` skill's `guides/pr-topology.md`, or for an item stacked
+on a named unmerged parent. Record every stack
+from `templates/stack-map.md`. When the run has a plan set, the track document written from
+the `zazzles-spec-builder` skill's `templates/track.md` carries these tables once C5 authorizes a stack.
+Otherwise use `.zazzles/runs/<run-id>/stack.md`. One agent owns a track end to end.
 
 | Role | Uses this skill to |
 | --- | --- |
@@ -95,7 +95,9 @@ rejected or closed, return the child to the Lead as a C4 question.
 
 ## Boundaries
 
-- Never stack for convenience, shared files or review order. Never stack unrelated fixes.
+- Never stack for convenience or review order, and never stack unrelated fixes that share nothing.
+  Stack the plan's ordered sequence, whose items share a lockfile or generated files or need an
+  unmerged prerequisite.
 - Never push, submit, sync or link a stack without the committer's own C5 or C6 answer for each
   layer.
 - Never install the extension, mark a pull request ready, or merge.

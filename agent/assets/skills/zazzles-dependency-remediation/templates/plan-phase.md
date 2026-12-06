@@ -70,9 +70,8 @@ This table owns every item's check matrix and acceptance criteria; no other docu
 them. Each row states the expected outcome on that item's actual base, including a known
 pre-existing baseline failure carried from the baseline prediction. An exact lock or digest
 expectation carries a registry-drift clause (if the registry moved, explain the diff). Commands are
-the exact previewed commands, flags included; a re-audit row is the recorded audit command with
-only `--out` changed to a fresh `.zazzles/ephemeral/<run-id>/<item-id>/audit-after/`. The combined
-candidate's criteria are `AC-INT-<n>`. Put commands in code blocks, not table cells. Run any
+the exact previewed commands, flags included. Use [Candidate re-audit](#candidate-re-audit)
+for each item and combined gate. The combined candidate's criteria are `AC-INT-<n>`. Put commands in code blocks, not table cells. Run any
 pattern or command that is read-only at planning time and record its base result. A regenerated
 generated file states expected removed, modified and added entries from the preview on that base.
 An enriched re-audit row gives the full command with every flag that differs from the starting
@@ -81,6 +80,27 @@ identity and the fallback. Baseline commands live in the ledger's Baseline table
 Specify baseline comparisons, native or enriched audit and scan scopes, test dispositions and
 functional checks. For an external report with no reproducible command, record its validation
 check and missing coverage. Keep a known bundle with unverified patch status open.
+
+### Candidate re-audit
+
+Bind each item and combined gate to the checkout that contains the candidate. Before auditing,
+verify its resolved checkout root, starting revision and resulting revision. For a dirty preview,
+record the clean base, the applied items or changes in order, and a digest of the candidate diff
+or manifest of changed inputs, including any untracked audit inputs. Capture the SHA-256 of the
+candidate manifests and lockfiles for each selected project. At planning time, give the checkout
+selection and revision derivation when the resulting revision or digest will only exist at
+execution. Name who will resolve and verify each value before running the gate.
+
+Use the starting audit's semantic options, including scope, project selection and enrichment.
+Rebind the working directory and `--target` as needed so the resolved target is the verified
+candidate root, and set `--out` to a fresh ignored directory under that root, for example
+`.zazzles/ephemeral/<run-id>/<item-id>/audit-after/`. Resolve any other path-valued arguments
+against their intended inputs. Record the full invocation, working directory, concrete path or
+variable bindings, tool identity, selected projects and workspaces, exit result and evidence paths.
+Confirm that reported lockfile digests and project selections match the candidate. Require
+audited status for each planned scope and state the measurable finding delta, such as all item
+targets cleared and no new findings, or zero open in-scope findings at the combined gate.
+Keep a preview labeled as such and run the exit gate again on the actual combined revision.
 
 ## Exit, blockers and next handoff
 

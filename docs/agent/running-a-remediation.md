@@ -117,8 +117,12 @@ over production and development dependencies. Before the first audit it adds
 `.zazzles/ephemeral/` to the repository's root `.gitignore`, commits that on a local working
 branch and audits that clean commit. The output goes to a fresh folder such as
 `.zazzles/ephemeral/<run-id>/audit-start/`, which Git ignores, with the exact
-command saved beside it. Every later audit in the run reuses that command with a new folder under
-`.zazzles/ephemeral/`, so before and after results are comparable. For a supplied report, give
+command saved beside it. Item and combined re-audits use the phase brief's verified candidate
+checkout and a fresh output directory, with the same audit scope and project selection.
+For example, a starting command with `--target .` must run from the candidate checkout root
+for its after-audit, with the output path resolved there. See
+[Candidate re-audit](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan-phase.md#candidate-re-audit).
+For a supplied report, give
 the path to the original `findings.json` and retain its referenced companion at the same relative
 path. The agent checks the current lockfile, the companion's schema and digest, and records any
 missing evidence. It reuses verified audit facts and investigates gaps that affect a decision.

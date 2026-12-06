@@ -41,6 +41,10 @@ The implementer runs this check before any review, and the Lead repeats it befor
 - Every seven-or-more-character hexadecimal SHA is the base, the head or one of their ancestors;
   any other is stale.
 
+The local body file is the only source for a hosted body. After each post or edit, save the posted
+text beside it. Before any later edit, compare the hosted body with that saved copy and stop on any
+difference: a direct edit on the host would otherwise be silently reverted.
+
 Check the base against `guides/pr-topology.md`: an independent item targets the integration
 branch, and a stacked item names its parent branch, parent commit and reason. For a stacked item the Lead publishes
 with the `zazzles-stacked-prs` skill's `SKILL.md`. C5 applies to each layer on its own. Recommend opening a draft. Use an answer the committer gave in advance for this

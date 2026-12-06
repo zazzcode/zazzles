@@ -59,11 +59,23 @@ integration branch from the starting commit (its name is a numbered C2 question 
 per item in apply order: branch from the integration head, implement, verify, review independently,
 then the Lead fast-forwards the branch to the reviewed head locally. Link the track's starting
 revision and lock rule. (3) Run the combined checks `AC-INT` on the final head,
-with start, readiness and stop commands (or the repository script) for server-backed checks. For
-each item marked likely held or with alternative routes, state the chain's expected outcome (lock
-digest and audit counts) without it, previewed or not previewed and who will. Name the unit of every
-count: native advisory entries, distinct advisory IDs or occurrences, with the production and
-development split when computable. Link the current phase handoff.
+with start, readiness and stop commands (or the repository script) for server-backed checks.
+Name the unit of each count, with the production and development split when computable. Link the
+current phase handoff.
+
+### Alternate sequences
+
+For each authorized alternate sequence, record the hold and resume triggers, decision owner,
+apply order, and expected result while the item is held. Link the selected start for each
+affected item in its track. Before resuming, verify the actual starting head and all cumulative
+prerequisites, including any proof that requires a particular dependency state. Name who
+repeats the preview on that base, where it is retained, and the expected lockfile and audit
+deltas. Link the updated acceptance rows for the new base, keeping earlier preview or check
+evidence attributable to its own revision.
+
+Name the checkpoint and independent review before integration, and the combined gate for the
+resulting head. Leave the item held if the alternate start is unauthorized, a prerequisite or
+preview result is missing, or changed results require a new decision.
 
 ### May run concurrently
 

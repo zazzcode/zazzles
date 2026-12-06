@@ -161,8 +161,7 @@ reviewed, and then the Lead fast-forwards the integration branch to its reviewed
 fast-forward is local, part of run authority for an approved plan, and neither a merge to a
 protected branch nor publication. An item's start is the starting commit or "integration head after
 `<previous item>`", and its acceptance numbers are computed for that start. A held or failed item is
-skipped; the plan states the chain's expected results without it, previewed or marked not
-previewed with who will. The final head is the combined candidate. Publication form is a C5
+skipped. Use Alternate sequences in `templates/plan-overview.md`. The final head is the combined candidate. Publication form is a C5
 decision (`guides/pr-topology.md`). Items that share no file at all may be independent PRs from the
 starting base, and a committer may choose independent branches plus a combined candidate at C2 for
 a run with separate checkouts.

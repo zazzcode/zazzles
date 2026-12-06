@@ -214,7 +214,8 @@ saving the first-drafted ledger as `.zazzles/runs/<run-id>/plan-first.md` and pl
 Before presenting C2, confirm that both copies exist, the ledger link resolves and the manifest
 covers and verifies every frozen file. Never edit the copies or embed their digests in the
 ledger. Record later changes in **Revisions** and in the affected plan document's change log.
-Before the committer's C2 answer, dispatch an independent reviewer with the `zazzles-remediation-plan-review` skill's `SKILL.md`.
+Before the C2 answer, dispatch an independent reviewer to read and apply the
+`zazzles-remediation-plan-review` skill's `SKILL.md`.
 
 Show units, tier reasons and merges, parent groups with their state and candidate ledgers, work
 items and order, the **Baseline** section, and the discovered build and test commands with

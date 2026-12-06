@@ -1,13 +1,13 @@
 ---
 name: zazzles-remediation-plan-review
-description: "Independently review a frozen dependency remediation plan before C2. Verify evidence, feasible gates, and scope, then give a ready or revise verdict."
+description: "Independently review a frozen dependency, Code Scan, or phased remediation plan before C2. Verify evidence, feasible gates, and scope, then give a ready or revise verdict."
 ---
 
 # Independent C2 plan review
 
 Review in a fresh context, separate from the planner and investigators. The Lead supplies the
 objective and authority, reviewed bundle and freeze manifest, pinned target and framework
-revisions, original audit and companion, and linked preview evidence. Verify the freeze
+revisions, original reports and any companion, and linked preview evidence. Verify the freeze
 digests and identify the exact inputs in the report. Read only the evidence needed for the
 plan's routes. Keep the target, plan and evidence read-only. Use static inspection and
 retained evidence. The review does not require running the application.
@@ -32,6 +32,13 @@ retained evidence. The review does not require running the application.
 - For routine Tier 1 in-range work, focus on the frozen base, scoped lockfile delta, targeted
   behavior and final gates. Follow deeper fixture, alternate-sequence or override evidence
   only when the plan depends on it.
+
+If code remediation is in scope, verify the Code Scan report, pinned scan revision, provenance,
+scan configuration, scope and coverage. Map findings and affected paths to their dispositions
+and reconcile known scenarios with the carry-forward list. Check that each repair has a
+test disposition and distinct evidence for repaired protection and preserved ordinary behavior.
+For phased plans, verify phase-specific inputs, handoffs, exit criteria and independent review
+gates, including the re-scan and any required re-audit on the final candidate.
 
 ## Give the verdict
 

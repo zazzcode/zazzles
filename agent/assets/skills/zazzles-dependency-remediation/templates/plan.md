@@ -94,7 +94,11 @@ step with its reason.
    from Packaging inputs and artifact identity before provisioning consumes the artifact.
 4. **Provision.** Bind the config, service versions or images, disposable state, scoped environment
    and endpoints. Record the resources the commands actually create. Set a startup deadline and
-   confirm observed ingress and resource identity before fixture or application checks.
+   confirm observed ingress and resource identity before fixture or application checks. Prefer
+   no host publishing when the probe can run inside the isolated environment. If the configured
+   host binding cannot be observed, hold that route and have an independent reviewer verify an
+   equivalent internal probe before use. Apply the same functional assertions, ingress and
+   ownership checks, and readiness limits to that route.
 5. **Confirm readiness, fixtures and identity.** Name the checks for readiness and actual running
    service identity. When orchestrator health cannot establish application readiness, bind a
    bounded application-level readiness check with its interval, deadline and expected response.

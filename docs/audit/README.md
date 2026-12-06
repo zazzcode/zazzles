@@ -19,6 +19,9 @@ Scan report, plus vuln-nextjs, Capital and the Python lockfile fixtures.
 ./bin/audit run --target "$TARGET" --out ./audit-results
 ```
 
+To include OS package evidence for an inventoried container, supply a
+[digest-bound Trivy report](image-os-evidence.md) with `--image-report`.
+
 Open `audit-results/report.html`. Click a finding row or activate its advisory control with the
 keyboard to open advisories and paths across the full table width. OSV and NVD evidence opens
 within the advisory. Any named affected functions appear above the source panels.
@@ -168,5 +171,6 @@ explain how to tell a completed report with incomplete coverage from a failed op
 | [How audit works](how-it-works.md) | Discovery, tool evidence, report generation and replay |
 | [Install the audit tools](install-tools.md) | Building, supported tools, pins, lockfiles and CI setup |
 | [Advisory sources](advisory-sources.md) | Source evidence, request limits, cache and offline use |
+| [Container OS package evidence](image-os-evidence.md) | Trivy report binding, OCI platform proof and coverage |
 | [Audit rules](rules.md) | How to interpret results, limits, paths and fixes |
 | [Findings schema](findings-schema.md) | Fields and provenance for CI and Remediation Skills consumers |

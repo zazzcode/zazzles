@@ -11,6 +11,66 @@
     "pnpm"
   ],
   "ecosystem_filter": [],
+  "run": {
+    "command": "run",
+    "options": {
+      "scope": "all",
+      "ecosystems": [],
+      "fail_on": "",
+      "sources": [
+        "osv",
+        "nvd",
+        "kev",
+        "epss"
+      ],
+      "offline": true,
+      "max_age": "24h0m0s",
+      "remediation_facts": false,
+      "inspect_artifacts": false,
+      "package_freshness": false,
+      "package_freshness_include": [],
+      "timeout": "5m0s",
+      "no_input": false
+    },
+    "args": [
+      "--scope=all",
+      "--sources=osv,nvd,kev,epss",
+      "--offline=true",
+      "--max-age=24h0m0s",
+      "--remediation-facts=false",
+      "--inspect-artifacts=false",
+      "--package-freshness=false",
+      "--timeout=5m0s",
+      "--no-input=false"
+    ],
+    "build": {
+      "audit_version": "dev"
+    },
+    "tools": [
+      {
+        "name": "pnpm",
+        "version": "11.25.0",
+        "origin": "observed"
+      }
+    ],
+    "prompt_allowed": false
+  },
+  "remediation": {
+    "path": "remediation.json",
+    "sha256": "83f67d197f4f89950960129199c8e1d35fca4db773becd1410e97634cec39f7c",
+    "schema": "zazzles.audit.remediation/v1",
+    "projects": [
+      {
+        "dir": ".",
+        "ecosystem": "pnpm",
+        "copies": "computed"
+      }
+    ]
+  },
+  "platform_evidence": {
+    "path": "raw/platform.json",
+    "sha256": "54bd89fa8adc69cd48af7b8aca01bc59d924758522857d0f4028e313847a7ea6"
+  },
   "limits": [],
   "projects": [
     {
@@ -61,6 +121,11 @@
         "path": "raw/projects/1/pnpm-lock.yaml",
         "sha256": "bbff30fb2a71fe212de29054924809c4e88908f2040ffa6a7142218626c95a97",
         "scope": "lockfile"
+      },
+      "copy_declarations": {
+        "path": "raw/projects/1/declarations.json",
+        "sha256": "47e58c5945a517337c59e4356428aa82efdc0c03ab2ccc13108d216629da24f3",
+        "scope": "declarations"
       },
       "passes": [
         {

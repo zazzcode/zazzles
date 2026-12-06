@@ -21,6 +21,130 @@ status and discovery coverage before interpreting counts.
 | `ecosystems` | Sorted ecosystems detected, including excluded projects |
 | `limits` | Run and project limitations |
 | `projects` | Sorted by target-relative directory, then ecosystem |
+| `run` | Effective options, producer and tool provenance, and subsequent enrichment steps |
+| `totals` | Repository counts with each unit identified |
+| `remediation` | Installed copy assessment states and the optional companion reference |
+| `platform` | Database driver, server, container declarations and bound image OS evidence when present |
+
+The `run` and `totals` fields are optional for older bundles. Older audit binaries that
+strictly validate fields may reject newer bundles.
+
+### Run provenance
+
+`findings.json` and `raw/run.json` carry the same `run` record when raw evidence exists.
+
+| Key | Meaning |
+|---|---|
+| `command` | Original `run` or external-file `ingest` command |
+| `options` | Effective `scope`, `ecosystems` filter, `fail_on`, `sources`, `offline`, `max_age`, `remediation_facts`, `inspect_artifacts`, `package_freshness`, and `package_freshness_include`. Live runs also record `timeout` and `no_input`. Durations use Go duration syntax. |
+| `args` | Equivalent normalized option tokens. Supply target, output and external input arguments separately. The same options can produce updated results when sources change. |
+| `build` | Binary `audit_version`, and `vcs_revision` and `vcs_modified` when carried by the build |
+| `tools` | Version evidence for tools with captured passes. `origin` is `observed` or `supplied`. Optional `runtime` has a `name` and `version` when the audit has existing runtime evidence. |
+| `prompt_allowed` | Whether the audit could offer the lockfile prompt after CLI and environment checks |
+| `steps` | Completed `enrich` operations in order. Each step records its own `build`, `args` and advisory `options`. |
+
+The provenance object excludes paths, raw command arguments and environment values. A record
+with enrichment steps only means the original settings are unknown. Raw replay preserves the
+saved provenance and rebuilds totals from the applicable evidence.
+
+### Repository totals
+
+| Key | Unit |
+|---|---|
+| `records`, `records_prod`, `records_dev` | Project-specific affected package-version records and their scope |
+| `records_with_fix`, `records_without_fix` | Affected records partitioned by `fix.available` |
+| `copies` | Count of affected installed copies when the selected findings have complete copy evidence |
+| `advisories` | Repository-distinct advisory IDs by display severity |
+| `advisories_prod`, `advisories_dev` | Distinct IDs within each scope. The same ID can occur in both scopes. |
+| `advisories_by_tool_severity` | Repository-distinct IDs by tool label |
+| `occurrences` | One count by display severity for each record and advisory ID pair |
+| `project_advisory_sum` | Sum of project-distinct advisory counts by display severity |
+| `band_source` | `ordering` when advisory details are enabled, with per-advisory tool fallback. Otherwise `tool`. |
+
+Severity groups have integer `critical`, `high`, `moderate`, `low`, `info` and `unknown`
+counts. Duplicate IDs use the strongest band for the unit being counted. The ID is the npm
+registry advisory ID when present or the first original tool ID. Enrichment aliases do not merge
+IDs. The per-project `counts` field retains the tool labels. Abandoned-only package records
+appear in maintenance reporting.
+
+### Installed copy evidence
+
+For supported npm and pnpm lockfiles, the `remediation.json` companion can enumerate all
+locked instances of flagged package names. The findings `remediation` record uses a fixed
+`path`, `sha256` and `schema` when the companion exists. Each entry under `projects` records
+the `dir`, `ecosystem`, copy coverage in `copies` and, when applicable, `reasons`.
+Coverage is `computed`, `partial`, `unsupported` or `not_requested`. A package-version
+record has `affected_copies` when its affected copy count is established.
+
+The `zazzles.audit.remediation/v1` companion preserves `location`, `scope`, version and
+assessment (`affected`, `clear`, or `unknown`). A `record` links an affected copy to its
+library, `dependents` describe resolving edges, and `paths` show short routes from controlling
+manifests. Unresolved or excluded copies include a reason. The optional `bundle_owner` and
+`override` properties carry only supported evidence. A declared override's `verified` flag
+distinguishes a projected constraint from evidence it produced the lockfile. The raw manifest
+references a bounded `copy_declarations` projection when captured. Raw replay checks the
+companion digest and the original evidence used to produce the copy assessment.
+
+### Candidate evidence
+
+With `--remediation-facts`, project coverage includes `candidates`. The companion can
+include one assessment per affected copy and groups keyed to an exact proposed release.
+The `action` describes what changes, `change_size` describes the version difference, and
+`status` describes the availability of evidence. A `none-available` result means the
+eligible releases were exhausted with evidence. An `unknown` result identifies a gap through
+its `reason`. The ordered candidate `ledger` distinguishes a known target from a proven
+minimum. Each group identifies covered and uncovered copy locations.
+
+When the raw manifest records `candidate_inputs`, it binds the normalized registry and
+artifact evidence used by this evaluation to its digest. Raw replay reads that evidence
+without reaching the registry. The candidate metadata cache is separate from package freshness.
+
+### Database and image declarations
+
+`platform` records the assessment date (`as_of`) and compatibility table digest
+(`table_sha256`). Its `images` list keeps each declaration's `id`, `file`, `line`, `source`,
+`environment`, `role`, image `reference`, repository, tag, digest, platform and evidence state.
+A floating or unresolved declaration supplies a coverage reason.
+
+`services` links a database `product`, declared version and lifecycle evidence to its `image_id`.
+The `checked` date records when the vendor table was verified. The `drivers` list holds locked
+package evidence with project, ecosystem, scope, role, version constraints and a
+repository-relative input. When publication evidence exists, `release_age_days` and
+`old_locked_release` show release age independently of vendor support. Composer overrides are declared solver inputs
+(`runtime_override` and `extension_override`). `php_runtimes` holds validated caller-supplied
+`php` and `ext_mongodb` versions bound to a project, environment and digest.
+
+`compatibility` compares a known `driver_version` against the declared database server.
+`candidate` identifies a proposed version. `association` distinguishes a linked configuration
+from a possible association.
+`runtime_status` and `extension_status` are assessed separately from the server `status`,
+with separate `runtime_source` and `extension_source` evidence where available.
+`runtime_basis` distinguishes a repository declaration from a supplied environment version.
+`connections` preserves sanitized association evidence. `platform_evidence` in the raw
+manifest binds the sanitized platform assessment for replay. Platform results have their
+own count units.
+
+### Container OS evidence
+
+`platform.image_os` holds the vendor lifecycle table digest and check date, image declarations,
+bound image subjects, and any association issues. Each entry in `declarations` references an
+existing `platform.images[].id`. `declared` records the lifecycle and release when an image tag
+includes an explicit distro version. `no-report` means observed coverage is unknown.
+
+`subjects` is keyed by `manifest_digest` and `platform`. The `associations` array references every
+verified declaration and captures the binding hash, checks performed, and index digest when
+present. `observed` holds the distribution, release and lifecycle independently of the declared
+hint. `report` records the Trivy export hash, scanner version, scan time, optional database
+update time and the producer's completeness assertion. `packages` keeps the inventoried name,
+revision and architecture. `findings` keeps the exact installed package, advisory ID, available
+fixed revision, severity and source. `finding_count` can be zero only when the supported result
+was assessed with matching complete evidence. An incomplete result may still retain validated
+positive findings. Invalid associations, unsupported distributions and missing or incomplete
+evidence are explicit coverage states.
+
+The image assessment is part of the digest-bound `platform_evidence` replay snapshot. Raw
+Trivy inputs and their image configuration are excluded from the run bundle. The repository
+`totals` and CI gate still measure application dependencies. [Image report binding](image-os-evidence.md)
 
 ### Projects
 

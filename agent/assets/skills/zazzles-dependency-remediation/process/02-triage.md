@@ -12,9 +12,9 @@ severity, effective ordering band when available, affected and patched ranges an
 Use available OSV range events, exact fixed releases, mechanism and affected symbols as evidence.
 Record the optional audit fields when present. Do not infer a negative from their absence.
 
-Expand each audited record into one pair per distinct `paths[].workspace`. Deduplicate paths within
-a member. If zero paths, missing workspaces or `path_count` greater than the path list leave doubt,
-inspect the lockfile and manifests. Show unresolved attribution explicitly at C1. When several
+Expand each record from the audited npm and pnpm projects selected at intake into one pair per
+distinct `paths[].workspace`. Deduplicate paths within a member. If zero paths, missing workspaces
+or `path_count` greater than the path list leave doubt, inspect the lockfile and manifests. Show unresolved attribution explicitly at C1. When several
 versions or members share a name, preserve their separate identities and dependency paths.
 
 Start units by `(project dir, ecosystem, workspace member, package to change, target version)`.

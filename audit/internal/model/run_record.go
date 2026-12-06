@@ -1,0 +1,281 @@
+package model
+
+import (
+	"cmp"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// RunRecord holds the origin and the subsequent enrichment settings of a bundle.
+type RunRecord struct {
+	Command       string       `json:"command,omitempty"`
+	Options       *RunOptions  `json:"options,omitempty"`
+	Args          []string     `json:"args,omitempty"`
+	Build         *RunBuild    `json:"build,omitempty"`
+	Tools         []RunTool    `json:"tools,omitempty"`
+	PromptAllowed *bool        `json:"prompt_allowed,omitempty"`
+	Steps         []EnrichStep `json:"steps,omitempty"`
+}
+
+// AdvisoryOptions records the effective options shared with enrich.
+type AdvisoryOptions struct {
+	Sources          []string `json:"sources"`
+	Offline          bool     `json:"offline"`
+	MaxAge           string   `json:"max_age"`
+	RemediationFacts *bool    `json:"remediation_facts,omitempty"`
+	InspectArtifacts *bool    `json:"inspect_artifacts,omitempty"`
+}
+
+// RunOptions records the effective audit and external-ingest options.
+type RunOptions struct {
+	Scope      string   `json:"scope"`
+	Ecosystems []string `json:"ecosystems"`
+	FailOn     string   `json:"fail_on"`
+	AdvisoryOptions
+	PackageFreshness        bool     `json:"package_freshness"`
+	PackageFreshnessInclude []string `json:"package_freshness_include"`
+	Timeout                 string   `json:"timeout,omitempty"`
+	NoInput                 *bool    `json:"no_input,omitempty"`
+}
+
+type RunBuild struct {
+	AuditVersion string `json:"audit_version"`
+	VCSRevision  string `json:"vcs_revision,omitempty"`
+	VCSModified  *bool  `json:"vcs_modified,omitempty"`
+}
+
+type RunTool struct {
+	Name    string      `json:"name"`
+	Version string      `json:"version,omitempty"`
+	Origin  string      `json:"origin"`
+	Runtime *RunRuntime `json:"runtime,omitempty"`
+}
+
+type RunRuntime struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
+}
+
+// AuditToolObservation is the provenance of a project with a saved audit pass.
+func AuditToolObservation(p Project, origin string) RunTool {
+	tool := RunTool{Name: p.Tool.Name, Origin: origin}
+	if p.Tool.Version != "unknown" {
+		tool.Version = p.Tool.Version
+	}
+	if m := p.Markers; origin == "observed" && m != nil && IsPythonVersion(m.Version) {
+		tool.Runtime = &RunRuntime{Name: "python", Version: m.Version}
+	}
+	return tool
+}
+
+// SortRunTools sorts and deduplicates observations by their serialized values.
+func SortRunTools(tools []RunTool) []RunTool {
+	slices.SortFunc(tools, CompareRunTools)
+	return slices.CompactFunc(tools, func(a, b RunTool) bool { return CompareRunTools(a, b) == 0 })
+}
+
+// MatchesProjectTools checks the observations against resolved audit projects.
+func (r *RunRecord) MatchesProjectTools(projects []Project) bool {
+	if r == nil || r.Command == "" {
+		return true
+	}
+	origin := "observed"
+	if r.Command == "ingest" {
+		origin = "supplied"
+	}
+	var observed []RunTool
+	for _, project := range projects {
+		if len(project.Inputs) > 0 {
+			observed = append(observed, AuditToolObservation(project, origin))
+		}
+	}
+	return slices.EqualFunc(r.Tools, SortRunTools(observed), func(a, b RunTool) bool {
+		return CompareRunTools(a, b) == 0
+	})
+}
+
+type EnrichStep struct {
+	Command string          `json:"command"`
+	Build   RunBuild        `json:"build"`
+	Options AdvisoryOptions `json:"options"`
+	Args    []string        `json:"args"`
+}
+
+func (o AdvisoryOptions) Arguments() []string {
+	args := []string{
+		"--sources=" + strings.Join(o.Sources, ","),
+		"--offline=" + strconv.FormatBool(o.Offline),
+		"--max-age=" + o.MaxAge,
+	}
+	if o.RemediationFacts != nil {
+		args = append(args, "--remediation-facts="+strconv.FormatBool(*o.RemediationFacts))
+	}
+	if o.InspectArtifacts != nil {
+		args = append(args, "--inspect-artifacts="+strconv.FormatBool(*o.InspectArtifacts))
+	}
+	return args
+}
+
+func (o RunOptions) Arguments() []string {
+	args := []string{"--scope=" + o.Scope}
+	if len(o.Ecosystems) > 0 {
+		args = append(args, "--ecosystems="+strings.Join(o.Ecosystems, ","))
+	}
+	if o.FailOn != "" {
+		args = append(args, "--fail-on="+o.FailOn)
+	}
+	args = append(args, o.AdvisoryOptions.Arguments()...)
+	args = append(args, "--package-freshness="+strconv.FormatBool(o.PackageFreshness))
+	for _, name := range o.PackageFreshnessInclude {
+		args = append(args, "--package-freshness-include="+name)
+	}
+	if o.NoInput != nil {
+		args = append(args, "--timeout="+o.Timeout, "--no-input="+strconv.FormatBool(*o.NoInput))
+	}
+	return args
+}
+
+var (
+	runVCSRevision  = regexp.MustCompile(`^[0-9a-f]{40}([0-9a-f]{24})?$`)
+	runBuildVersion = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.+_-]{0,79}$`)
+	runToolVersion  = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][a-zA-Z0-9.-]+)?$`)
+)
+
+func (b RunBuild) Valid() bool {
+	return runBuildVersion.MatchString(b.AuditVersion) &&
+		(b.VCSRevision == "" || runVCSRevision.MatchString(b.VCSRevision))
+}
+
+func (o AdvisoryOptions) valid() bool {
+	age, err := time.ParseDuration(o.MaxAge)
+	if err != nil || age < 0 || age.String() != o.MaxAge || len(o.Sources) == 0 ||
+		o.InspectArtifacts != nil && *o.InspectArtifacts && (o.RemediationFacts == nil || !*o.RemediationFacts) {
+		return false
+	}
+	seen := map[string]bool{}
+	for _, source := range o.Sources {
+		if seen[source] || !slices.Contains([]string{"osv", "nvd", "kev", "epss"}, source) {
+			return false
+		}
+		seen[source] = true
+	}
+	return true
+}
+
+// CandidateOptions returns the flags that selected the current candidate assessment.
+func (r *RunRecord) CandidateOptions() (enabled, inspect bool) {
+	if r == nil {
+		return false, false
+	}
+	var selected AdvisoryOptions
+	if len(r.Steps) > 0 {
+		selected = r.Steps[len(r.Steps)-1].Options
+	} else if r.Options != nil {
+		selected = r.Options.AdvisoryOptions
+	}
+	return selected.RemediationFacts != nil && *selected.RemediationFacts,
+		selected.InspectArtifacts != nil && *selected.InspectArtifacts
+}
+
+func sortedUnique(entries []string, valid func(string) bool) bool {
+	for i, value := range entries {
+		if !valid(value) || i > 0 && entries[i-1] >= value {
+			return false
+		}
+	}
+	return true
+}
+
+func (o RunOptions) valid(command string) bool {
+	if !slices.Contains([]string{"all", "prod", "dev"}, o.Scope) ||
+		o.FailOn != "" && SeverityRank(o.FailOn) == 6 || !o.AdvisoryOptions.valid() ||
+		o.Ecosystems == nil || !sortedUnique(o.Ecosystems, AuditEcosystemKnown) ||
+		o.PackageFreshnessInclude == nil || !sortedUnique(o.PackageFreshnessInclude, IsNPMPackageName) ||
+		!o.PackageFreshness && len(o.PackageFreshnessInclude) > 0 {
+		return false
+	}
+	if command == "ingest" {
+		return o.Timeout == "" && o.NoInput == nil
+	}
+	timeout, err := time.ParseDuration(o.Timeout)
+	return o.NoInput != nil && err == nil && timeout > 0 && timeout.String() == o.Timeout
+}
+
+// CompareRunTools orders tool records by their saved values.
+func CompareRunTools(a, b RunTool) int {
+	ar, br := RunRuntime{}, RunRuntime{}
+	if a.Runtime != nil {
+		ar = *a.Runtime
+	}
+	if b.Runtime != nil {
+		br = *b.Runtime
+	}
+	return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.Version, b.Version),
+		cmp.Compare(a.Origin, b.Origin), cmp.Compare(ar.Name, br.Name), cmp.Compare(ar.Version, br.Version))
+}
+
+// ValidFor checks the saved run record against the bundle's original metadata.
+func (r *RunRecord) ValidFor(version, scope, failOn, advisoryDetails string) bool {
+	if r == nil {
+		return true
+	}
+	for _, step := range r.Steps {
+		if step.Command != "enrich" || !step.Build.Valid() || !step.Options.valid() ||
+			!slices.Equal(step.Args, step.Options.Arguments()) {
+			return false
+		}
+	}
+	if r.Command == "" {
+		return len(r.Steps) > 0 && r.Options == nil && len(r.Args) == 0 && r.Build == nil &&
+			len(r.Tools) == 0 && r.PromptAllowed == nil &&
+			r.Steps[len(r.Steps)-1].Options.matchesDetails(advisoryDetails)
+	}
+	if r.Command != "run" && r.Command != "ingest" || r.Options == nil || !r.Options.valid(r.Command) ||
+		r.Options.Scope != scope || r.Options.FailOn != failOn || !slices.Equal(r.Args, r.Options.Arguments()) ||
+		r.Build == nil || !r.Build.Valid() || r.Build.AuditVersion != version ||
+		(r.Command == "run") != (r.PromptAllowed != nil) {
+		return false
+	}
+	if r.PromptAllowed != nil && *r.PromptAllowed && *r.Options.NoInput {
+		return false
+	}
+	detail := r.Options.AdvisoryOptions
+	if len(r.Steps) > 0 {
+		detail = r.Steps[len(r.Steps)-1].Options
+	}
+	if !detail.matchesDetails(advisoryDetails) {
+		return false
+	}
+	origin := "observed"
+	if r.Command == "ingest" {
+		origin = "supplied"
+	}
+	for i, tool := range r.Tools {
+		if !slices.Contains([]string{"npm", "pnpm", "pip-audit", "osv-scanner", "composer"}, tool.Name) ||
+			tool.Origin != origin || tool.Version != "" && !runToolVersion.MatchString(tool.Version) ||
+			i > 0 && CompareRunTools(r.Tools[i-1], tool) >= 0 {
+			return false
+		}
+		if runtime := tool.Runtime; runtime != nil &&
+			(tool.Name != "pip-audit" || origin != "observed" || runtime.Name != "python" ||
+				!IsPythonVersion(runtime.Version)) {
+			return false
+		}
+	}
+	return true
+}
+
+func (o AdvisoryOptions) matchesDetails(details string) bool {
+	if o.Offline {
+		return details == "offline"
+	}
+	return details == "enabled"
+}
+
+// AuditEcosystemKnown reports whether the walker recognizes an ecosystem.
+func AuditEcosystemKnown(value string) bool {
+	return slices.Contains([]string{"npm", "pnpm", "yarn", "bun", "python", "php", "go", "rust", "ruby", "jvm", "dotnet"}, value)
+}

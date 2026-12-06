@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
@@ -24,6 +25,9 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	packageFreshness.bind(fs)
 	noInput := fs.Bool("no-input", false, "never prompt to generate a lockfile")
 	timeout := fs.Duration("timeout", defaultTimeout, "timeout per package-manager command")
+	var phpSources, imageReports []string
+	bindPHPRuntimes(fs, &phpSources)
+	bindImageReports(fs, &imageReports)
 	if fs.Parse(args) != nil {
 		return exitUsage
 	}
@@ -48,6 +52,10 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		return usage(stderr, err.Error())
 	}
 	d := run.Detect(target, out)
+	phpRuntimes, err := readPHPRuntimes(phpSources, d.Projects)
+	if err != nil {
+		return usage(stderr, err.Error())
+	}
 	b := newBundle(target, options, d, env.Now(), "run")
 	_, ci := os.LookupEnv("CI")
 	canPrompt := !ci && !*noInput && env.IsTerminal != nil && env.IsTerminal()
@@ -58,14 +66,21 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	for i := range b.Manifest.Projects {
 		b.runProject(i, target, env, stdin, stderr, *timeout)
 	}
+	b.recordOrigin("run", options, detail, packageFreshness, *timeout, noInput, &canPrompt, env)
 	f := b.normalize()
 	b.recordOutcomes(f)
+	b.captureCopyDeclarations(target)
+	f.Remediation = &model.Remediation{}
+	b.candidates = newCandidateEvidence(out, detail, env)
 	cache := enrichFindings(&f, out, detail, env)
 	if packageFreshness.enabled {
 		if err := b.checkMaintenance(&f, target, out, detail, packageFreshness, env); err != nil {
 			return operational(stderr, err)
 		}
 	}
+	now := env.Now()
+	assessPlatform(&f, target, phpRuntimes, now)
+	collectImageReports(&f, imageReports, now)
 	if err := b.publish(out, f, options.replace, cache); err != nil {
 		return operational(stderr, err)
 	}

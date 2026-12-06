@@ -2,25 +2,24 @@
 
 ## Planning card
 
-Applies to a parent group from the plan's **Parent groups** table when the vulnerable package is
-not one the application declares, or a refresh inside existing ranges cannot clear every copy:
+Use for transitive parent groups, including pins, excluding ranges, bundles, shared parents
+and refreshes that leave vulnerable copies, overshoot the target or move unrelated paths.
 
-- An exact pin or excluding range in a parent keeps the vulnerable child.
-- The vulnerable copy ships inside a parent's bundle.
-- A fixed copy exists at one path while a vulnerable copy of the same package remains at another.
-- One change to a shared parent would clear several findings rows.
-- A plain refresh kept a vulnerable version, overshot the approved target or moved unrelated packages.
+Prefer a scoped refresh when current ranges admit a fixed child. Otherwise look for the
+smallest supported parent upgrade that admits it normally, checking every caller of a
+shared child. Document the supported parent candidates or why none is available before
+choosing an override, including keeping an inherited one. Audit clearance under an override
+alone establishes no parent range compatibility. Obtain committer approval for override changes.
 
-Every group needs a completed investigation report from `templates/investigation-report.md` before
-its specification is written; uninvestigated groups stay `open` in the plan. The size of the change
-to the application-controlled package decides the route:
+Complete `templates/investigation-report.md` before specification. Keep uninvestigated groups
+`open`. Route by the change to the application-controlled parent:
 
 | Change to the controlling package | Route |
 | --- | --- |
-| Refresh inside its declared range, or a patch or minor with no touched breaking change | An `upgrade` item run with this playbook. It may share a Tier 1 batch only when its preview shows no lockfile change beyond its own paths. |
-| Major or `0.x` minor that preserves used behavior and declared runtime, peers and services | Use `playbooks/compatible-major-upgrade.md` with this parent ledger and preview. |
-| Needed runtime, service or application change | A standalone migration item with the compatibility matrix below. Name its prerequisites and obtain C3 before implementation. |
-| No suitable maintained parent release clears the copy | Follow `playbooks/no-upgrade-replacement.md` for the controlling package and carry over the candidate evidence. |
+| Refresh inside its declared range, or a patch or minor with no touched breaking change | Use this playbook. Batch in Tier 1 only when the preview changes only its own paths. |
+| Major or `0.x` minor that preserves used behavior and declared runtime, peers and services | Use `playbooks/compatible-major-upgrade.md` with the parent ledger and preview. |
+| Needed runtime, service or application change | Standalone migration with its compatibility matrix, prerequisites and C3. |
+| No suitable maintained parent release clears the copy | Use `playbooks/no-upgrade-replacement.md` for the parent and carry over candidate evidence. |
 
 A parent-led item always gets a separate spec reviewer, and C3 before implementation.
 

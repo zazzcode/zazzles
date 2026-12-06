@@ -35,9 +35,9 @@ confirmation is a named pending step in the plan.
 
 ## Recommendation
 
-State the mechanism, the exact change and command, the paths it clears, the paths predicted to
-remain with their owners, collateral lockfile changes seen in the preview, the size of the change
-to the controlling package, and the parent-level operation that should be tested. When nothing
+State the recommended mechanism, what it changes and clears, residual paths and owners,
+collateral lockfile changes, change size and the parent-level operation to test. Link the exact
+command and output receipt under Exact preview evidence in `templates/plan-phase.md`. When nothing
 clears, say whether the evidence shows that no clearing release exists or that the search is
 incomplete, and name the smallest next step.
 

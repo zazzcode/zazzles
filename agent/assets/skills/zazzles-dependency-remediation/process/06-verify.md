@@ -18,13 +18,14 @@ Repeat the checks required by the approved plan and specification on the frozen 
 unchanged ordinary assertions or the reviewed teaching-scenario retirement transition in
 `playbooks/teaching-scenario-retirement.md`. The specification names the checks required on this item and the approved
 triggers for any broader coverage. Record the test process and wrapper exit results separately.
-At a broader integration gate, verify the combined candidate revisions against their baseline.
+At integration, verify the combined candidate against its baseline. Apply Gate evidence
+identity in `templates/plan-phase.md` throughout item and combined verification.
 
 ## Audit comparison for dependency changes
 
-When the specification requires a fresh audit, rerun the starting audit's recorded command from
-the plan's **Run** section, changing only `--out` to a fresh
-`.zazzles/ephemeral/<run-id>/<item-id>/audit-after/`. Follow `playbooks/audit-evidence.md` for isolation, selection checks and retention.
+When the specification requires a fresh audit, replay the starting audit's recorded command using
+the phase brief's criterion and Candidate re-audit in `templates/plan-phase.md`.
+Follow `playbooks/audit-evidence.md` for isolation, selection checks and retention.
 Keep readable reports and checked archives under `.zazzles/runs/<run-id>/items/<item-id>/`.
 Use the ecosystem's native audit when Dependency Audit is absent and save the raw evidence. Inspect structured status and coverage
 and the package manager's exit convention. Distinguish a report containing advisories from a failed

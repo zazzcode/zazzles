@@ -46,11 +46,11 @@ chained previews and unresolved artifact evidence. Keep unverifiable bundled cov
 | Order | Phase | Owner | Status and next checkpoint | Brief |
 | --- | --- | --- | --- | --- |
 
-Link a brief per phase with work remaining. A phase already complete from supplied evidence gets
-one row with its evidence link and exit state, no brief. A later phase has a brief, or one line
-naming the acceptance criteria and closeout step that constitute it, or "outside this plan" with the
-handoff. No row has an owner and nothing else. List excluded phases with their reason. Phase briefs own
-acceptance and test dispositions. Tracks own work order and bases. Item specifications own changes.
+Link a brief per in-scope phase with work remaining, including final verification. A brief can
+link acceptance rows already owned by another phase. A completed phase gets one row with its
+evidence link and exit state. Mark excluded phases with their reason and applicable handoff.
+Phase briefs own acceptance and test dispositions. Tracks link the integration table for order and bases. Item
+specifications own changes.
 
 ## Integration
 
@@ -63,14 +63,38 @@ local integration branch from the starting commit (its name is a numbered C2 que
 default; the commit is the checkout's current head, with the dependency-input diff from the audited
 revision recorded as empty, per `process/03-plan.md`); (2)
 per item in apply order: branch from the integration head, implement, verify, review independently,
-then the Lead fast-forwards the branch to the reviewed head (local only; lock and generated files
-are generated on that start, never cherry-picked); (3) combined checks `AC-INT` on the final head,
-with start, readiness and stop commands (or the repository script) for server-backed checks. Their
-scope row is derived from the union of the items' path lists, not hand-written. For
-each item marked likely held or with alternative routes, state the chain's expected outcome (lock
-digest and audit counts) without it, previewed or not previewed and who will. Name the unit of every
-count: native advisory entries, distinct advisory IDs or occurrences, with the production and
-development split when computable. Link the current phase handoff.
+then the Lead fast-forwards the branch to the reviewed head locally. Derive the combined scope from the union of applied item path lists. Link each item's track for its lock rule. (3) Run the combined checks `AC-INT` on the final head,
+with start, readiness and stop commands (or the repository script) for server-backed checks.
+Distinguish native advisory entries, distinct advisory IDs and occurrences. Name the unit of each count, with the production and development split when computable. Link the
+current phase handoff.
+
+### Alternate sequences
+
+A held mandatory prerequisite blocks every dependent item. Advance an alternate only after
+its common gates pass, or after the committer approves separate criteria for that route and
+each criterion has passing evidence. Record those criteria, their scope and the cumulative
+gates required when held work resumes. At C2, verify each alternate against the ledger's
+prerequisites and the phase's shared gate requirements.
+
+When a later independent item has advanced integration, resolve the original hold and resume
+the held item from the current reviewed integration head. Recompute the cumulative preview,
+dependency prerequisites and structural, audit and functional gates on that head. Obtain
+authorization for any changed contract and independently review the resumed result before
+fast-forwarding integration.
+
+For each authorized alternate sequence, record the hold and resume triggers, decision owner,
+apply order, and expected result while the item is held. Link the selected start for each
+affected item in its track. Before resuming, verify the actual starting head and all cumulative
+prerequisites, including any proof that requires a particular dependency state. Name who
+repeats the preview on that base, where it is retained, and the expected lockfile and audit
+deltas. Link the phase acceptance rows under Structural and advisory expectations by gate
+in `templates/plan-phase.md`, with the expected command outputs and exit results on each
+permitted base. Retain original previews and check results by branch and
+revision. Investigation reports link to the integration route and phase acceptance rows.
+
+Name the checkpoint and independent review before integration, and the combined gate for the
+resulting head. Leave the item held if the alternate start is unauthorized, a prerequisite or
+preview result is missing, or changed results require a new decision.
 
 ### Rules common to every track
 

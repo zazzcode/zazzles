@@ -19,8 +19,13 @@ application and test files stay out of Tier 1.
 
 Gates: C3 per batch by default. At C2 record whether Tier 1 specifications show together for one
 greenlight (`checkpoints.tier1_specs_together`) and whether a separate reviewer reads them
-(`spec_review.tier1_separate`). Verification repeats the baseline checks and a same-scope re-audit
-that clears every target advisory and adds none.
+(`spec_review.tier1_separate`).
+
+At C2 default to a focused schedule when the scoped preview, affected behavior and shared
+fixture or service dependencies are evidenced. Keep W00 on the unchanged lockfile. For the
+candidate, run affected ordinary checks, repository-required checks and a same-scope
+re-audit. Reserve broader checks for the combined gate or named risk triggers. Offer a
+broader schedule at C2 and preserve approved schedules and isolation controls.
 
 A planning session stops reading here; the rest is for specify and implement.
 
@@ -37,10 +42,10 @@ specification with its review and record one C3 greenlight.
 
 ## TDD entry point
 
-Confirm the run's baseline record matches this item's starting lockfile digest. When the base has
-moved, rerun the frozen baseline harness on the item branch first. On the clean item branch,
-install from the unchanged lockfile if needed and run the recorded build and existing functional
-checks before changing dependencies. Record the starting revision, manifest
+Confirm the baseline record for the approved checks matches this item's starting lockfile
+digest. When the base has moved, run the approved comparison checks from the frozen harness on
+the clean item branch first. Install from the unchanged lockfile if needed and complete the
+scheduled build and behavioral checks before changing dependencies. Record the starting revision, manifest
 and lockfile, Node.js and package-manager versions, test commands, required services or fixtures,
 and exact results in the specification and item run log. Use an approved manual checklist when
 there is no suite and record the verification limits. Return a C4 question when the baseline fails.

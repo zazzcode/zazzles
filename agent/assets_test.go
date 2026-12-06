@@ -40,10 +40,11 @@ func TestSkillStructure(t *testing.T) {
 			"ecosystems/npm.md", "ecosystems/pnpm.md", "templates/plan.md", "templates/plan-overview.md", "templates/run-log.md", "templates/handoff-prompt.md",
 			"templates/investigation-report.md", "templates/closeout-report.md", "templates/phase-timing.md",
 		},
-		builderSkill:     {"SKILL.md", "templates/remediation-spec.md", "templates/track.md", "review-checklist.md", "templates/spec-review-report.md"},
-		implementerSkill: {"SKILL.md"},
-		stackSkill:       {"SKILL.md", "templates/stack-map.md"},
-		prBuilderSkill:   {"SKILL.md", "templates/pr-body.md"},
+		"zazzles-remediation-plan-review": {"SKILL.md"},
+		builderSkill:                      {"SKILL.md", "templates/remediation-spec.md", "templates/track.md", "review-checklist.md", "templates/spec-review-report.md"},
+		implementerSkill:                  {"SKILL.md"},
+		stackSkill:                        {"SKILL.md", "templates/stack-map.md"},
+		prBuilderSkill:                    {"SKILL.md", "templates/pr-body.md"},
 		prReviewSkill: {
 			"SKILL.md", "standards-axis.md", "spec-axis.md", "remediation-checks.md", "closeout-review.md",
 			"templates/review-report.md", "templates/closeout-review-report.md",
@@ -396,9 +397,15 @@ func TestStartingAudit(t *testing.T) {
 	}
 	// The run steps live in the audit playbook so a session with frozen evidence need not load them.
 	playbook := readAsset(t, leadSkill, "playbooks/audit-evidence.md")
-	for _, part := range []string{"## Run the starting audit", "audit run -h", "--scope all", "command.txt", "changes only"} {
+	for _, part := range []string{"## Run the starting audit", "audit run -h", "--scope all", "command.txt", "Candidate re-audit in `templates/plan-phase.md`"} {
 		if !strings.Contains(playbook, part) {
 			t.Errorf("audit evidence playbook is missing %q", part)
+		}
+	}
+	phase := readAsset(t, leadSkill, "templates/plan-phase.md")
+	for _, part := range []string{"starting audit's semantic options", "working directory", "--target", "candidate root", "--out", "lockfile digests and project selections match the candidate"} {
+		if !strings.Contains(phase, part) {
+			t.Errorf("candidate re-audit rule is missing %q", part)
 		}
 	}
 	for _, file := range []string{"process/06-verify.md", "ecosystems/npm.md", "ecosystems/pnpm.md"} {

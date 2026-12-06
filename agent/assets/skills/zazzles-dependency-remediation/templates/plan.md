@@ -65,10 +65,123 @@ the build and test commands, command working directories and sources in the plan
 | Check | Command and working directory | Reaches | Real service or test double | What it compares (generated-file checks) | Result |
 | --- | --- | --- | --- | --- | --- |
 
-Record the install command and policy, runtime and package-manager versions, services with
-declared versions per environment, the unit or group each check exercises, and known gaps. Fill
-the result from the baseline record after `W00` runs. This table is the one owner of baseline commands and results. The per-item check set lives once in the phase brief; link it. Record observed check times when
-selecting a faster verification schedule.
+Use [W00 setup and exit](#w00-setup-and-exit) to put the
+ordered setup, verification, capture and teardown runbook in this section before C2. Use the
+table to record install policy, tool and service versions by environment, known gaps, and map each check to the unit or group it exercises and fill the result from the baseline
+record after W00 runs. Link the per-item check schedule in the phase brief. Record observed
+check times when selecting a faster verification schedule.
+
+### W00 setup and exit
+
+The C2-approved Baseline section is the W00 execution contract. Give the W00 owner an ordered
+runbook on the pinned starting checkout and unchanged lockfile. Render each stage and gate as
+an ordered row or equivalent structured record:
+
+| Stage and owner | Exact command, directory and bindings, or named pending producer | Observable and expected value | Continue or hold condition | Baseline evidence path |
+| --- | --- | --- | --- | --- |
+
+Resolve evidence paths under `.zazzles/runs/<run-id>/baseline/` using Gate evidence identity
+in `templates/plan-phase.md`. Use a disposable runtime and fixture data when needed.
+Assign a resource lane with isolation, time and applicable CPU, memory, disk and concurrency
+limits under `guides/parallel-work.md`. Keep existing resource ceilings. Mark an inapplicable
+step with its reason.
+
+1. **Preflight.** Before any install, build or start, give exact read-only commands to resolve
+   the effective provision and build configuration using the same files, variables and working
+   directory as the planned commands. Compare actual ingress settings, including host addresses,
+   interfaces and ports, with the permitted bindings. A client URL proves no listening address.
+   Verify clean, pinned build inputs isolated from install and runtime writes. List the resolved
+   names and locations of disposable resources, and verify their namespace is fresh, unique to
+   this run and free of pre-existing resources or state. Run these checks in the resource lane
+   and recheck availability before provisioning. Record expected and observed results. Hold
+   setup if any binding, input or ownership check fails or cannot be verified. To prove
+   resource absence at preflight or teardown, use each kind's supported listing command
+   and require its own zero exit before interpreting an empty list. For a generated
+   absence check, cover failed enumeration with a benign control.
+2. **Install.** Bind the approved locked install, runtime and package-manager versions, execution
+   environment, and install policy. Record the actual tool versions, input digests and exit result.
+3. **Build, when applicable.** Render the context checks, build and artifact inventory checks
+   from Packaging inputs and artifact identity before provisioning consumes the artifact.
+4. **Provision.** Bind the config, service versions or images, disposable state, scoped environment
+   and endpoints. Record the resources the commands actually create. Set a startup deadline and
+   confirm observed ingress and resource identity before fixture or application checks. Prefer
+   no host publishing when the probe can run inside the isolated environment. If the configured
+   host binding cannot be observed, hold that route and have an independent reviewer verify an
+   equivalent internal probe before use. Apply the same functional assertions, ingress and
+   ownership checks, and readiness limits to that route.
+5. **Confirm readiness, fixtures and identity.** Name the checks for readiness and actual running
+   service identity. When orchestrator health cannot establish application readiness, bind a
+   bounded application-level readiness check with its interval, deadline and expected response.
+   Require readiness before fixture assertions and tests. Bind fixture initialization and a
+   positive seed assertion. On failure or timeout, capture diagnostics and hold dependent checks.
+6. **Verify.** List the allowed build, ordinary behavior and defensive checks. Give each suite
+   a minimum nonzero assertion or case count and each direct check an observable result.
+7. **Capture.** Before teardown, retain command and test logs, preflight, readiness, seed and
+   identity evidence, named case results and counts, exits and harness checksums. Pin the files
+   that contain each result, including output from failed or skipped steps. Capture partial
+   evidence before cleaning up a failed setup.
+8. **Tear down.** Bind teardown commands and expected resource removal after evidence capture,
+   including on failure. Remove only resources proven to belong to this run. Record teardown
+   results separately from the checks.
+
+Before freezing the plan, trace the actual command sequence against each declared constraint.
+Put each check and its pass or hold condition before the command that consumes its result.
+If a safe exact command is unavailable, name the producer and mark the dependent branch held.
+Exclude the blocked operation from the runnable sequence until the check passes.
+
+Before running a check that handles credentials or tokens, review the invoked source and
+effective logging configuration. Bind a credential-safe capture path that suppresses or
+filters sensitive output before any runner or service persists it, including failure output.
+Retain only safe observations and the actual command exit result. If the upstream capture
+cannot be made safe, hold the invocation and name a benign evidence producer.
+
+If an input, binding or command is unsafe or unavailable, name the missing prerequisite, its
+pre-gate owner, evidence and due point before W00 runs the affected step. The Lead resolves it
+before dependent C3 greenlights. The Lead records the authorized safe substitute with a testable
+acceptance criterion, or an explicit blocker with the checks and work it leaves pending.
+Use the run's C4 authority for any narrower baseline or pre-existing failure decision before
+greenlighting affected work. Record the W00 exit with evidence for each completed step and the
+disposition of each unmet check. Work with satisfied prerequisites may continue after the Lead
+records that exit.
+
+### Packaging inputs and artifact identity
+
+Where a build packages the application, preserve the normal build's semantics and full
+effective tracked context by default. Use a clean candidate export or equivalent snapshot
+with the repository's declared input selectors and ignore rules. Keep ephemeral files, caches
+and host installs out of the build inputs unless the repository declares them as packaging
+inputs. Bind exact pre-build checks for the resolved context inventory and exclusions, and
+record the Git revision or dirty candidate derivation and input digests. Record how any
+required generated inputs are derived from that same candidate.
+
+When a preauthorization check needs prospective changes, bind a separate disposable
+candidate tree or commit, or a verified complete export with only the allowed changes
+overlaid. Record the clean reviewed base separately, the permitted changed paths, candidate
+tree or diff, and input digests. Verify candidate source, archive and install receipts
+against that staged tree. An export of the base represents only the unchanged inputs.
+
+If a narrower context is necessary, derive it from the repository's declared artifact inputs
+and its runtime-read, static and generated resources. Cite the source and evidence for each
+additional exclusion. Reconcile every exclusion pattern with the actual pinned tracked
+inventory. Keep tracked sentinels or metadata selected by the normal build distinct from
+generated artifacts in those locations. Verify the required resource inventory in the
+produced artifact and make the affected ordinary consumer behavior an acceptance check when
+exclusions change.
+
+Before freezing, validate planner-authored inventory or comparison helpers on disposable
+exports of the pinned input and on a benign fixture that should fail. Use static inputs and
+helpers that only read and compare data. If safe validation is unavailable, name the
+evidence producer and hold the dependent gate until it verifies the helper.
+
+After the build, bind the command that records the artifact ID or digest. Where the package
+ships dependencies, bind the command that inventories them and the comparison to the pinned
+candidate lockfile digest and declared install scope, including production-only scope when
+used. Record the expected match and evidence path for the actual inventory and comparison.
+At provisioning, record the running service identity and verify that it uses the verified
+artifact and declared runtime before dependent checks run. When repeating or comparing the
+gate, verify the inputs again and use separate disposable locations as needed.
+Keep candidate source inputs unchanged and prevent one install, build or run from supplying
+undeclared inputs to the next.
 
 ## Decisions
 

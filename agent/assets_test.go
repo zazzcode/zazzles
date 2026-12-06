@@ -739,7 +739,23 @@ func TestSerialIntegrationTemplates(t *testing.T) {
 	if !strings.Contains(track, "Starts from") {
 		t.Error("track template must have a Starts from column")
 	}
+	for _, common := range []string{"## Lock rule", "## Gates", "## Agent", "## Handoff prompt", "## Entry and exit", "## Start"} {
+		if strings.Contains(track, common) {
+			t.Errorf("track template must not carry the common-rule section %q", common)
+		}
+	}
 	overview := readAsset(t, leadSkill, "templates/plan-overview.md")
+	for _, want := range []string{"Rules common to every track", "Lock rule", "Order | Item | Start"} {
+		if !strings.Contains(overview, want) {
+			t.Errorf("overview template must state %q", want)
+		}
+	}
+	phase := readAsset(t, leadSkill, "templates/plan-phase.md")
+	for _, want := range []string{"### Evidence steps", "<item-id>-E<n>", "Command block ID", "ground-truth snapshot", "Derived scope rows", "Per-item check set"} {
+		if !strings.Contains(phase, want) {
+			t.Errorf("phase template must state %q", want)
+		}
+	}
 	if !strings.Contains(overview, "integration branch") || !strings.Contains(overview, "fast-forwards") {
 		t.Error("overview template must name the integration branch and the Lead's fast-forward")
 	}

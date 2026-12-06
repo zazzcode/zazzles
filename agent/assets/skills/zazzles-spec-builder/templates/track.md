@@ -5,64 +5,27 @@
 | `<track ID>` | `test` or `sequence` | `.zazzles/runs/<run-id>/plan/00-overview.md` | `<starting commit, or integration head after the previous item>` | `<role and model>` | `planned` |
 
 Save as `.zazzles/runs/<run-id>/plan/tracks/<track-id>.md`. A track is an ordered slice of the
-run's one sequence on the local integration branch: `test` for the test-first slice, `sequence` for
-the others. It carries work items only; baseline and investigations are gates owned by the overview
-and phase brief. A one-item track is valid. Prompts are linked, never restated. Link the overview
-and owning phase brief. The track owns order and starts, the phase brief owns test dispositions and
-exit criteria, and the greenlit item specification owns the exact change. When C5 authorizes a
-stack, add the run, mode and extension row and the **Layers**, **Verification per layer** and
-**Changes** tables from the `zazzles-stacked-prs` skill's `templates/stack-map.md` under **Status**.
+run's one sequence. This document holds only what differs per track; every rule common to all
+tracks (start, deliverable, lock rule, gates, entry and exit, agent, handoff prompt) lives once in
+the overview's Integration section (the plan set's integration document) and is not restated here. Link the
+overview, the owning phase brief and the ledger rows.
 
-## Deliverable
-
-One local branch per item, each from the integration head after the previous item. The delivery
-form (a stack, or sequential PRs) is decided at C5 under the
-`zazzles-dependency-remediation` skill's `guides/pr-topology.md`. Name each PR the track produces.
-
-## Start
-
-The integration branch named by the numbered C2 question. The first item starts at the starting
-commit; each later item at the integration head after its predecessor. Write exact commits and
-branch names; an unrendered placeholder or "unset" in a delivered plan fails the C2 readiness check.
-Placeholders such as `{{BASE}}` belong only in PR bodies.
-
-## Items or layers
+## Items
 
 | Order | Item | Starts from (commit or branch head) | Specification | Reason for its position | Clears on its start (link) | Branch | PR | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
-Acceptance numbers are computed for each item's start from the chained preview in apply order. List
-only real prerequisites in the ledger's Depends on; closeout-only gaps are not item dependencies.
-A held or failed item is skipped and the plan states the expected results for the chain without it.
+## Exceptions to the common rules
 
-## Lock rule
-
-The package manager generates each item's lock on its start; locks are never merged by hand, and
-the Lead's fast-forward carries each forward.
-
-## Gates
-
-Link the phase brief's acceptance rows for these items; list no checks here. **Stacked.** Add the
-layer's scope command `git diff --name-only --no-renames <layer base>..HEAD`. Name the resource
-lane each heavy check uses.
-
-## Entry and exit
-
-Entry: C3 greenlight and the previous item fast-forwarded. Exit: the item reviewed and the
-integration head advanced to it.
-
-## Agent
-
-One agent owns the track end to end: implementation, body fixes and CI repair, reporting to the
-Lead in about 15 lines per event. Reviews stay with separate reviewers.
-
-## Handoff prompt
-
-At planning write "handoff prompt: written at dispatch"; no prompt file exists before C3. At
-dispatch link the prompt rendered from the `zazzles-dependency-remediation` skill's
-`templates/handoff-prompt.md`.
+List only deviations: a lock or generated file that needs the repository's own regenerate command
+on an item's start, a gate that needs a different resource lane, a layer scope command for a
+stack. Write "none" when there are none.
 
 ## Status
+
+When C5 authorizes a stack, add the run, mode and extension row and the **Layers**, **Verification
+per layer** and **Changes** tables from the `zazzles-stacked-prs` skill's `templates/stack-map.md`
+here.
 
 | Item or layer | Phase | Head | PR | Open findings | Next action |
 | --- | --- | --- | --- | --- | --- |

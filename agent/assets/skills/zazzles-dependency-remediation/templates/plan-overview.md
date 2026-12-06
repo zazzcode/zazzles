@@ -69,6 +69,24 @@ digest and audit counts) without it, previewed or not previewed and who will. Na
 count: native advisory entries, distinct advisory IDs or occurrences, with the production and
 development split when computable. Link the current phase handoff.
 
+### Rules common to every track
+
+Tracks restate none of these. **Deliverable:** one local branch per item, each from the integration
+head after the previous item; the delivery form is a C5 decision (`guides/pr-topology.md`). **Start:**
+the first item at the starting commit, later items at the integration head after their
+predecessor; write exact commits and branch names, since an unrendered placeholder or "unset"
+fails the C2 readiness check (placeholders such as `{{BASE}}` belong only in PR bodies). Acceptance
+numbers are computed per item start from the chained preview; a held or failed item is skipped and
+the plan states the chain's expected results without it; the ledger's Depends on lists real
+prerequisites only. **Lock rule:** the package manager generates each item's lock on its start;
+locks are never merged by hand. **Gates:** the phase brief's rows; a stacked layer's scope command
+is `git diff --name-only --no-renames <layer base>..HEAD`; heavy checks name their resource lane.
+**Entry and exit:** entry is C3 greenlight and the previous item fast-forwarded; exit is the item
+reviewed and the integration head advanced. **Agent:** one agent owns a track end to end
+(implementation, body fixes, CI repair), reporting about 15 lines per event; reviews stay with
+separate reviewers. **Handoff prompt:** at planning write "handoff prompt: written at dispatch";
+at dispatch link the prompt rendered from `templates/handoff-prompt.md`.
+
 ### May run concurrently
 
 | Activity | May overlap with | Lane scope (host-wide or per checkout) | Shared resources |

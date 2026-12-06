@@ -195,6 +195,8 @@ Investigate urgent paths early even when their implementation belongs in a later
   owners. Each track selects its lock rule per item.
 - [ ] Check phase commands, directories, expected results and evidence paths. Trace the
   W00 command order using `templates/plan.md`. Check [evidence before a gate](#evidence-before-a-gate).
+  For every gate including W00, resolve its receipt root, gate/check/SHA/attempt and result
+  link. A cross-reference must include the calling gate.
 - [ ] The phase meets the test disposition review in `templates/plan-phase.md`,
   and each affected item preserves unrelated assertions and names its approved changes.
 - [ ] Scan active plan prose and commands read-only. Unbound tokens and unset fields fail.

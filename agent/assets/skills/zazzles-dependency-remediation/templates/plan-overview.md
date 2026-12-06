@@ -65,6 +65,12 @@ current phase handoff.
 
 ### Alternate sequences
 
+When a later independent item has advanced integration, resolve the original hold and resume
+the held item from the current reviewed integration head. Recompute the cumulative preview,
+dependency prerequisites and structural, audit and functional gates on that head. Obtain
+authorization for any changed contract and independently review the resumed result before
+fast-forwarding integration.
+
 For each authorized alternate sequence, record the hold and resume triggers, decision owner,
 apply order, and expected result while the item is held. Link the selected start for each
 affected item in its track. Before resuming, verify the actual starting head and all cumulative

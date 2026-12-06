@@ -229,6 +229,11 @@ branches from the local integration branch's head and, once reviewed, the Lead f
 branch to it. Browser and integration suites take turns. A separate reviewer checks each result.
 See [tiers](remediation-tiers.md) for Tier 1 batches and parent-led upgrades.
 
+If an independent item advances integration while another is held, the Lead resolves the hold
+and resumes from the current reviewed head. The Lead recomputes the preview and gates there
+and obtains approval for any changed contract. See
+[Alternate sequences](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan-overview.md#alternate-sequences).
+
 The Lead keeps only the plan overview, the context file and `run-state.md` in view, rewrites the
 run state after every event, and hands off to a fresh session at a wave boundary or before its
 context fills. A new session can resume from those files alone.

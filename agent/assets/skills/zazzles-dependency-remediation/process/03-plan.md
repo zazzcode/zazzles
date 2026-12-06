@@ -98,8 +98,8 @@ item and criterion. For a teaching-scenario retirement follow the Planning card 
 
 ## Form work items
 
-For each playbook below, read a bounded excerpt from its Planning card heading through its
-“stops reading here” line. End the excerpt there even when the card has subsections.
+For each playbook below, first locate the line numbers of the Planning card heading and its
+first following “stops reading here” marker. Read only that inclusive line range.
 
 Give each remediation unit a stable `U` ID and each work item a stable `W` ID. Use separate
 replacement IDs. List the package, installed and target versions, size, provisional tier, every

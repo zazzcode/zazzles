@@ -257,7 +257,7 @@ func TestPhasePlanContract(t *testing.T) {
 	checkColumns(t, phase, "Test dispositions", "Check ID | Existing test path and assertion purpose, or coverage gap | Scenario | Kind | Disposition | Behavior or protection to prove | Owner and required replacement or added test | Acceptance criterion ID")
 	checkColumns(t, phase, "Acceptance criteria and verification", "Criterion ID | Outcome | Command block ID | Expected result | Evidence path and verification owner")
 	for file, want := range map[string]string{
-		"process/03-plan.md":                        "## C2 readiness checklist",
+		"process/03-plan.md":                        "## Plan approval checklist",
 		"templates/handoff-prompt.md":               "<assigned phase brief>",
 		"playbooks/teaching-scenario-retirement.md": "templates/plan-phase.md",
 	} {
@@ -347,9 +347,9 @@ func TestRunAuthorityRouting(t *testing.T) {
 		outcome string
 	}{
 		{"Audit the target", "Capture and verify findings"},
-		{"Create or review a plan", "End at C2"},
-		{"Remediate or execute a plan (just do it)", "Settle every checkpoint C1–C6 itself"},
-		{"Remediate, review the plan first", "stop after C2"},
+		{"Create or review a plan", "End at plan approval"},
+		{"Remediate or execute a plan (just do it)", "Settle every checkpoint itself"},
+		{"Remediate, review the plan first", "stop after plan approval"},
 		{"Remediate the fixed fork that inherited the reference lab's teaching-pin rules", "dedicated retirement on the fixed fork. Preserve the reference lab"},
 		{"Remediate the fixed fork with a named teaching exception", "Preserve the named scenario, account for its findings"},
 		{"Lockfile audit is clean, with a known bundled copy of unverified patch status", "leave artifact coverage open"},
@@ -438,9 +438,9 @@ func TestAuditStepZero(t *testing.T) {
 		t.Error("the program table must list Phase 0 Dependency audit before Phase 1 Program intake")
 	}
 	intake := readAsset(t, leadSkill, "process/01-intake.md")
-	audit, questions := strings.Index(intake, "## Run or locate the starting audit"), strings.Index(intake, "## Prepare the program questions for C1")
+	audit, questions := strings.Index(intake, "## Run or locate the starting audit"), strings.Index(intake, "## Prepare the program questions for scope")
 	if audit < 0 || questions < audit {
-		t.Error("intake must run the starting audit before preparing the C1 questions")
+		t.Error("intake must run the starting audit before preparing the scope questions")
 	}
 	for _, part := range []string{"audit-start/", "message with the starting audit's counts"} {
 		if !strings.Contains(intake, part) {
@@ -610,8 +610,8 @@ func TestRoleBoundaries(t *testing.T) {
 			"never report a run as complete from passing work items alone",
 		},
 		builderSkill:     {"never implement a specification as the lead", "never edit the specification", "write only the assigned"},
-		implementerSkill: {"never change the contract without c4", "never push or review your own work"},
-		prBuilderSkill:   {"never push", "never change the contract without c4", "or review your own work"},
+		implementerSkill: {"never change the contract without an approved plan change", "never push or review your own work"},
+		prBuilderSkill:   {"never push", "never change the contract without an approved plan change", "or review your own work"},
 		prReviewSkill:    {"never edit code, tests or the specification", "write only the assigned"},
 		stackSkill: {
 			"never push, submit, sync or link a stack without the start request's draft grant or the committer's own later answer",
@@ -637,7 +637,7 @@ func TestRoleBoundaries(t *testing.T) {
 const (
 	// Files named after "Load for every session:" in SKILL.md, plus SKILL.md itself.
 	everySessionBudget = 17500
-	// Every-session set plus the files in the "Plan to C2" row of SKILL.md. Files that process
+	// Every-session set plus the files in the "Prepare for plan approval" row of SKILL.md. Files that process
 	// steps name at their point of use are not counted.
 	planUnconditionalBudget = 63000
 	// One playbook's Planning card, from its heading to the line saying planning stops reading.
@@ -696,7 +696,7 @@ func TestEverySessionBudget(t *testing.T) {
 }
 
 func TestPlanRowBudget(t *testing.T) {
-	row := routerLine(t, "| Plan to C2 ")
+	row := routerLine(t, "| Prepare for plan approval ")
 	cells := strings.Split(row, "|")
 	if len(cells) < 4 {
 		t.Fatalf("plan row has %d cells", len(cells))
@@ -769,7 +769,7 @@ func TestSerialIntegrationTemplates(t *testing.T) {
 		}
 	}
 	for _, file := range []string{"process/03-plan.md", "templates/plan.md", "templates/plan-overview.md"} {
-		if !strings.Contains(readAsset(t, leadSkill, file), "not yet (C3)") {
+		if !strings.Contains(readAsset(t, leadSkill, file), "pending implementation approval") {
 			t.Errorf("%s must name the not-yet phrase", file)
 		}
 	}

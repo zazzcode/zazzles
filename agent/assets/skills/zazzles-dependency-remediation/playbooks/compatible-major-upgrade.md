@@ -15,7 +15,7 @@ boundary and the application's actual requirements are preserved.
   frozen baseline or existing tests. With none, plan a separate `test` item before the upgrade.
   Required application changes become a `refactor`; required runtime or service changes become a
   migration item with its own prerequisites.
-- **Gates.** C3 on the version and manifest decision. The named behavior checks, both native audit
+- **Gates.** Implementation approval on the version and manifest decision. The named behavior checks, both native audit
   scopes and the enriched audit.
 
 A planning session stops reading here; the rest is for specify and implement.
@@ -26,7 +26,7 @@ Use the `zazzles-spec-builder` skill's `templates/remediation-spec.md`. Record t
 clearing published target, manifest and lockfile changes, advisory and installed paths,
 breaking-change evidence, approved runtime and peer combination and matching tests. For
 a parent-led change add the evidence from `playbooks/parent-upgrade.md`. Review the
-specification independently and record C3 on the specific version and manifest decision.
+specification independently and record implementation approval on the specific version and manifest decision.
 
 ## TDD entry point
 
@@ -52,7 +52,7 @@ cleared and residual installed paths. Retain a failed install or missing check a
 
 If the preview or check shows a missing peer, different runtime or service, touched API
 or changed behavior, save the evidence and stop the affected item before widening its
-scope. Use C4 to decide a narrower target, prerequisite, migration or refactor. Preserve
+scope. Use plan change to decide a narrower target, prerequisite, migration or refactor. Preserve
 the starting state, test assertions and rollback path.
 
 ## PR
@@ -60,4 +60,4 @@ the starting state, test assertions and rollback path.
 Branch the item from the integration head the plan names, and record its publication form per
 `guides/pr-topology.md`. Include why the breaking changes do not affect supported behavior,
 the chosen target and tested boundaries, and the exact advisory and lockfile comparison.
-Use C5 and C6 for publication.
+Use draft publication and review follow-up for publication.

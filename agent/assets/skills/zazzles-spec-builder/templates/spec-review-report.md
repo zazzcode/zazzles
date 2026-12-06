@@ -15,4 +15,4 @@ Grade each finding `blocking`, `should fix`, or `note`. State when there are no 
 ## Result
 
 State which checks passed and which gaps remain. Return the report to the Lead for disposition and
-C3. Keep the specification and other files untouched during review.
+implementation approval. Keep the specification and other files untouched during review.

@@ -16,7 +16,7 @@ Use the steps below if you need to work through setup by hand.
 
 Words you will see:
 
-- **Checkpoint.** A decision point in the run, recorded in the plan with its evidence. The agent settles each checkpoint itself unless you keep it for yourself. The C in C1–C6 stands for checkpoint.
+- **Checkpoint.** A decision point in the run, recorded in the plan with its evidence. The agent settles each checkpoint itself unless you keep it for yourself.
 - **Committer.** You: the person who owns the repository and approves changes.
 - **Lead.** The agent that plans, writes specifications, starts the other agents and opens draft pull requests only as you grant.
 - **Implementer.** A separate agent that carries out approved specifications and prepares local commits.
@@ -98,7 +98,7 @@ If the files are absent or cannot be verified, see step 8.
 ## 4. Your first run is an audit and a plan
 
 Every remediation starts from a Dependency Audit of the current checkout: it is step zero, and the
-agent has the audit's counts in hand for What to fix (C1). The agent runs the audit for
+agent has the audit's counts in hand when setting scope. The agent runs the audit for
 you when the Zazzles `audit` command is available. Before the first audit it adds
 `.zazzles/ephemeral/` to the repository's root `.gitignore` (if not already present) and commits
 that on a local working branch. It then writes the audit to a fresh folder such as
@@ -131,12 +131,12 @@ The agent settles these checkpoints itself and records each decision, with its e
 
 | Checkpoint | What the agent decides and records |
 | --- | --- |
-| What to fix (C1) | Scope and objective from the audit's counts. Default: every finding in production and development, teaching pins included on a delivery fork |
-| Plan approval (C2) | The plan, grouping and order, after an independent plan review |
-| Go-ahead per change (C3) | Each specification, after an independent specification review |
-| Change of course (C4) | A split, revised approach or accepted baseline when a check disagrees |
-| Publish (C5) | Opening the draft pull request, only if your start request granted it |
-| After review (C6) | Rework after the pull request review, within the same grant |
+| Scope | Scope and objective from the audit's counts. Default: every finding in production and development, teaching pins included on a delivery fork |
+| Plan approval | The plan, grouping and order, after an independent plan review |
+| Implementation approval | Each specification, after an independent specification review |
+| Plan change | A split, revised approach or accepted baseline when a check disagrees |
+| Draft publication | Opening the draft pull request, only if your start request granted it |
+| Review follow-up | Rework after the pull request review, within the same grant |
 
 **When the agent stops early.** Only for something outside ordinary authority; the affected item is
 held with its question and independent items continue:
@@ -194,7 +194,7 @@ defaults. A key missing from a config you kept from an earlier install means its
 installer prints a note naming new default keys your file lacks and never edits it. A value of `null` means the agent picks a recorded default. A setting can make a run more
 cautious but never grants publication; only your start request for that run does. Change of course,
 Publish and After review have no setting. The two Tier 1 keys below matter only when you keep
-Go-ahead per change (C3) for yourself.
+Implementation approval for yourself.
 
 | Key | Default | Effect |
 | --- | --- | --- |
@@ -202,12 +202,16 @@ Go-ahead per change (C3) for yourself.
 | `run.mode` | `just-do-it` | How a remediation request runs when it does not say: `just-do-it` or `review-plan-first`. The request overrides it. |
 | `commands.build` | `null` | Supply the build command the agent should use. |
 | `commands.test` | `null` | Supply the test command the agent should use. |
-| `checkpoints.c1_scope` | `null` | Set the answer at What to fix (C1) to `all`, `production`, `critical`, `high`, or `moderate`. |
-| `checkpoints.c2_grouping` | `null` | Suggest `batch`, `per-library`, or `per-severity` at Plan approval (C2). |
-| `checkpoints.tier1_specs_together` | `false` | Show eligible Tier 1 batch specifications together for one explicit go-ahead (C3). |
+| `checkpoints.scope` | `null` | Set the scope to `all`, `production`, `critical`, `high`, or `moderate`. |
+| `checkpoints.plan_grouping` | `null` | Suggest `batch`, `per-library`, or `per-severity` at Plan approval. |
+| `checkpoints.tier1_specs_together` | `false` | Show eligible Tier 1 batch specifications together for one explicit implementation approval. |
 | `tests.max_per_unit` | `5` | Set the maximum number of new tests to propose per unit. |
 | `spec_review.tier1_separate` | `false` | Use a separate reviewer for Tier 1 batch specifications. |
 | `pull_requests.stacking` | `null` | How a stacked pull request is built: `gh-stack`, `explicit-bases` or `off`. `null` uses the GitHub CLI stack extension when it is installed and explicit base branches otherwise. |
+
+On an existing installation, read `checkpoints.c1_scope` as an alias for `checkpoints.scope`
+and `checkpoints.c2_grouping` as an alias for `checkpoints.plan_grouping`. Use the new key
+whenever present, including an explicit `null`. Leave existing settings unchanged.
 
 ### Stacked pull requests (optional)
 
@@ -234,7 +238,7 @@ pull request should instead wait for its predecessor to merge.
 - **The agent wants to push early.** Without the draft grant in your start request it must not
   push. Tell it no and keep the branch local.
 - **The install or tests cannot run.** The agent records the exact failure in the baseline and
-  records a change of course (C4) and holds the item if it needs you. Fix the environment and ask it to recheck blocked work.
+  records a plan change and holds the item if it needs you. Fix the environment and ask it to recheck blocked work.
 - **Fixes passed and findings remain.** Read `.zazzles/runs/<run-id>/closeout.md`. It lists every
   remaining package path, the parent that controls it and the next step.
 - **You need findings.** Make sure the repository's root `.gitignore` ignores

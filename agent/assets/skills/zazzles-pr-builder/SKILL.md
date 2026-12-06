@@ -1,6 +1,6 @@
 ---
 name: zazzles-pr-builder
-description: "Prepare local commits, a draft pull request title and body, and review evidence for a greenlit remediation work item. Use as the implementer before handing back to the Lead for C5 or C6."
+description: "Prepare local commits, a draft pull request title and body, and review evidence for a greenlit remediation work item. Use as the implementer before handing back to the Lead for draft publication or review follow-up."
 ---
 
 # Prepare a remediation draft pull request
@@ -22,7 +22,7 @@ only when the start is in doubt. Record the start commit, the branch and the pre
 layer record its own base and head, its own diff against its parent and its own acceptance evidence. When the parent changes, rebuild the layer on the new
 parent locally and rerun its checks before reusing evidence. Use only local operations and follow the
 `zazzles-stacked-prs` skill's `SKILL.md` for a stacked layer. A stacking tool's submit or sync can
-push, so leave those to the Lead after C5 or C6.
+push, so leave those to the Lead after draft publication or review follow-up.
 
 ## Local commit order
 
@@ -51,5 +51,5 @@ and results for the Lead. Save the body to `.zazzles/runs/<run-id>/items/<item-i
 whether delivery later stays local or opens as a draft.
 
 Never push, open or mark a PR ready, approve, merge, or review your own work. Never change the
-contract without C4. Only the Lead publishes a draft on an explicit C5 yes, and publishes any
-rework on an explicit C6 yes. Supply the local branch and saved body for review after a C5 no.
+contract without an approved plan change. Only the Lead publishes a draft on explicit approval for draft publication, and publishes any
+rework on explicit approval for review follow-up. Supply the local branch and saved body for review when draft publication is declined.

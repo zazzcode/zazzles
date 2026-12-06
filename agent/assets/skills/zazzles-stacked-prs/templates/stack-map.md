@@ -10,7 +10,7 @@ In a run with a plan set, put these tables in the track document instead of a se
 
 List the bottom layer first.
 
-| Layer | Work item | Branch | Base branch and commit | Why it needs its parent | Head | Draft PR | C5 | C6 |
+| Layer | Work item | Branch | Base branch and commit | Why it needs its parent | Head | Draft PR | draft publication | review follow-up |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
 ## Verification per layer

@@ -9,7 +9,7 @@ Adapted from `spec-driven` at commit `e527fe0e9d1ed383187df72de001f2e3b99b5306`.
 
 ## Intake and boundaries
 
-Confirm the explicit C3 greenlight, checkout, base, specification, prerequisites, item run directory
+Confirm the explicit implementation approval, checkout, base, specification, prerequisites, item run directory
 and permitted files from the Lead's prompt. Read the target's `AGENTS.md`, `CLAUDE.md` and
 `CONTRIBUTING.md` as applicable. Record the rules and standards they point to, the branch model and
 specification conventions you found, and any required checks. Read the playbook and ecosystem file
@@ -21,7 +21,7 @@ For the baseline item, follow the `zazzles-dependency-remediation` skill's
 `playbooks/regression-baseline.md`, write only under the run's baseline directory and change no
 tracked file.
 
-Never change the contract without C4. Never push or review your own work. Return questions to the
+Never change the contract without an approved plan change. Never push or review your own work. Return questions to the
 Lead, who obtains the committer's decision. The committer controls sign-off and merge.
 
 ## Acceptance criteria and TDD loop
@@ -46,11 +46,11 @@ Lead, who obtains the committer's decision. The committer controls sign-off and 
 
 When the baseline, implementation or review exposes a contract change, pause the affected item.
 Return the command, evidence, affected section, alternatives and recommendation to the Lead for
-C4. Resume when the Lead supplies the explicit decision and the specification updated in place,
+plan change. Resume when the Lead supplies the explicit decision and the specification updated in place,
 with a dated change-log entry that records the source, rationale and verification impact. Preserve
 past run-log entries. Rerun evidence affected by the decision.
 
 For blocking and should-fix findings within the contract, make the scoped corrections, rerun the
 affected checks, record each disposition and refresh the specification's evidence and draft body.
-Return a contract-changing finding through C4 and list notes for the Lead's C6 summary. Keep the
+Return a contract-changing finding through plan change and list notes for the Lead's review follow-up summary. Keep the
 rework local and return its head commit, commands and results for the next review or sign-off.

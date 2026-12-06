@@ -1,7 +1,7 @@
 # Pull request topology
 
 The plan's items are an ordered local sequence on one integration branch (`process/03-plan.md`,
-Choose each pull request's base). This guide decides how that sequence is published, which is a C5
+Choose each pull request's base). This guide decides how that sequence is published, which is a draft publication
 decision recorded with the destination and refs. Record the answer in the plan's **Work items**
 notes and repeat it in the specification and PR body.
 
@@ -17,7 +17,7 @@ file at all. The `zazzles-stacked-prs` skill holds the mechanics.
 
 Record both the tested base and intended integration base when a pilot has a different
 framework-only setup commit. Check the live integration ref and inspect the three-dot diff
-before offering it at C5. If it would include setup work outside the item, preserve the tested
+before offering it at draft publication. If it would include setup work outside the item, preserve the tested
 branch and replay only the approved item commits on the pinned integration base in disposable
 local staging.
 
@@ -54,6 +54,6 @@ branch. Keep the stack map the skill describes in the run directory.
   affected functional checks and audits before its evidence is used again.
 - After a parent merges, retarget the child to the integration branch, confirm the diff is
   unchanged in substance and rerun its checks on the new base.
-- C5 and C6 apply to each layer separately. A submit, sync or restack command that can push is a
-  publication and needs the same explicit yes as a push. With no grant and C5 or C6 answered no, use only
+- draft publication and review follow-up apply to each layer separately. A submit, sync or restack command that can push is a
+  publication and needs the same explicit yes as a push. With no grant and draft publication or review follow-up answered no, use only
   local operations and confirm that nothing was written to the remote.

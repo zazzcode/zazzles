@@ -29,9 +29,9 @@ given, quoting the committer's words.
 | Request | Default action |
 | --- | --- |
 | Audit the target | Capture and verify findings. Make only the audit-output ignore setup required by `process/01-intake.md`. |
-| Create or review a plan | Produce the plan and evidence. End at C2 with the plan's review status. Change nothing else. |
-| Remediate or execute a plan (just do it) | Settle every checkpoint C1–C6 itself, record each decision and run to a reviewed closeout. The words "unattended" are not required. Default scope is every finding in production and development scope, teaching vulnerabilities included on a delivery target. |
-| Remediate, review the plan first | As above, but stop after C2 for the committer's reply, then run to the end. |
+| Create or review a plan | Produce the plan and evidence. End at plan approval with the plan's review status. Change nothing else. |
+| Remediate or execute a plan (just do it) | Settle every checkpoint itself, record each decision and run to a reviewed closeout. The words "unattended" are not required. Default scope is every finding in production and development scope, teaching vulnerabilities included on a delivery target. |
+| Remediate, review the plan first | As above, but stop after plan approval for the committer's reply, then run to the end. |
 | Remediate the fixed fork that inherited the reference lab's teaching-pin rules | Schedule in-scope teaching vulnerabilities for dedicated retirement on the fixed fork. Preserve the reference lab. |
 | Remediate the fixed fork with a named teaching exception | Preserve the named scenario, account for its findings, and continue independent work. |
 | Lockfile audit is clean, with a known bundled copy of unverified patch status | Record the lock-graph result and leave artifact coverage open with its owner. |
@@ -42,7 +42,7 @@ supported exact-pin or major upgrade that the tested route needs, compatibility 
 to retain application behavior, and retirement of in-scope teaching fixtures according to
 `playbooks/teaching-scenario-retirement.md`. Prefer the lowest supported release that clears
 the affected graph on the planned base. Record why a lower option failed or left a copy affected.
-Questions a planner would once have queued for Plan approval (C2) get a recorded default and
+Questions a planner would once have queued for Plan approval get a recorded default and
 reason from the Lead, unless they are exceptions below.
 
 ## When the agent stops early
@@ -73,7 +73,7 @@ not carve out a payload-free subset or plan a conditional test item for this rea
 Without a grant, all work stays on local branches and the run ends with a local closeout that tells
 the committer how to publish. The committer's request for this run may grant "open draft pull
 requests". With the grant the Lead may push item branches and open draft pull requests after each
-item's independent review passes, without asking again; C5 and C6 are then recorded decisions
+item's independent review passes, without asking again; draft publication and review follow-up are then recorded decisions
 (`Lead (granted)`), per layer, with the destination and exact refs.
 
 The agent never merges, never marks a pull request ready for review, never pushes to the
@@ -87,5 +87,5 @@ evidence or preferences only.
 ## Planning only and partial requests
 
 Verify the delivery target or named repair worktree before making changes. A planning-only request
-stops at C2 and makes no change. A committer may ask to approve the plan, or any named checkpoint,
+stops at plan approval and makes no change. A committer may ask to approve the plan, or any named checkpoint,
 before work continues; hold that checkpoint and report the work completed so far.

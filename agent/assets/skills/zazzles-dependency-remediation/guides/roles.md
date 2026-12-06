@@ -2,12 +2,12 @@
 
 | Role | Scope | Boundary |
 | --- | --- | --- |
-| Committer | Gives C1–C6 answers, approves and merges | Owns decisions and can defer with reasons |
+| Committer | Gives checkpoint answers, approves and merges | Owns decisions and can defer with reasons |
 | Lead | Plans, writes specifications, requests decisions, starts agents, updates the plan and publishes only as approved | Never implements a specification or runs its dependency commands |
 | Investigator | Establishes which release of a controlling package clears a parent group, on disposable copies | Never changes the target tree or decides the plan. Writes only its investigation report and previews |
 | Baseline implementer | Captures the regression baseline `W00` on the unchanged lockfile | Never changes a tracked file. Writes only under the baseline directory |
 | Spec reviewer | Checks the specification using the `zazzles-spec-builder` skill's `review-checklist.md` | Edits only its assigned review report |
-| Implementer | Owns one track end to end: runs each specification in order, records results, makes local commits, applies body fixes, rebases and repairs CI | Never changes the contract without C4, pushes or reviews its own work |
+| Implementer | Owns one track end to end: runs each specification in order, records results, makes local commits, applies body fixes, rebases and repairs CI | Never changes the contract without an approved plan change, pushes or reviews its own work |
 | PR reviewer | Reviews the pinned draft PR or local branch through the `zazzles-pr-review` skill's `SKILL.md` | Edits only its assigned review report and is separate from the implementer |
 | Closeout reviewer | Checks the closeout report against the first input, the first plan and the objective through the `zazzles-pr-review` skill's `closeout-review.md` | Edits only its report and is separate from the Lead's reconciliation and every implementer |
 
@@ -37,9 +37,9 @@ go to a lower-cost model.
 | Baseline implementer and item implementer for a greenlit specification | Lower-cost | The specification names the commands, files, checks and stop conditions |
 
 Use the more capable tier for an implementer when the item is a migration, changes application
-code, or has already returned a C4 question that the lower-cost model could not resolve. A
+code, or has already returned a question about changing the plan that the lower-cost model could not resolve. A
 lower-cost implementer that meets something the specification does not cover stops and returns a
-C4 question. It does not improvise. When the tool cannot choose a model per agent, or the
+plan change question. It does not improvise. When the tool cannot choose a model per agent, or the
 committer starts sessions by hand, show this table's recommendation with the prompt. Record the
 model each agent used in the plan's **Agents** table. The committer's own instruction about models
 takes precedence.

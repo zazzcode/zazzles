@@ -19,9 +19,9 @@ and link each item row to the playbook that governs it: `<skill root>` at `<fram
 
 ### Glossary
 
-C1 what to fix (scope and objective); C2 plan approval; C3 specification greenlight; C4 contract change; C5 first
-draft publication; C6 review disposition and rework publication. Tier 1 patch or minor batch; Tier 2
-compatible major; Tier 3 major with application change. Greenlit means C3 recorded for that item.
+Use the decision names Scope, Plan approval, Implementation approval, Plan change, Draft publication
+and Review follow-up. Tier 1 patch or minor batch; Tier 2
+compatible major; Tier 3 major with application change. Greenlit means implementation approval recorded for that item.
 
 ## Authority
 
@@ -52,6 +52,24 @@ evidence link and exit state. Mark excluded phases with their reason and applica
 Phase briefs own acceptance and test dispositions. Tracks link the integration table for order and bases. Item
 specifications own changes.
 
+### Scheduling rules
+
+Score each proposed upgrade or replacement by the highest effective audit severity it clears,
+including transitive members. Prefer the advisory ordering band and fall back to its reported severity.
+An item that groups several units takes their highest severity. A test or design prerequisite inherits
+priority from the highest-priority item it unblocks. Record that link beside the work item.
+
+Schedule `W00` first, then ready patch and minor refreshes (including eligible parent-led
+changes), then compatible majors; prerequisite migrations and substantial replacements go in later
+waves. Keep each no-upgrade path visible with its controller, behavior to preserve and next
+decision, and size removal from observed usage.
+Within each wave, order ready items by critical, high, moderate, then low, using the lowest
+Audit `rank` at that severity to break ties. With no `rank`, break ties by production before
+development, then the smaller change, then package name, and state which rule decided. Keep informational and unknown-severity items after
+those four bands within their wave. Put prerequisites before their dependents. Show urgent work
+whose severity warrants a different order, what blocks it, and which independent items can proceed.
+Investigate urgent paths early even when their implementation belongs in a later wave.
+
 ## Integration
 
 `.zazzles/runs/<run-id>/plan/integration.md` holds the one table of apply order and starts
@@ -59,7 +77,7 @@ specifications own changes.
 confirmations, each naming the checkpoint or item that consumes it; the plan review comes first
 and the committer's reply, when one is requested, follows it, and the run state never says
 otherwise; (1) create the
-local integration branch from the starting commit (its name is a numbered C2 question with a
+local integration branch from the starting commit (its name is a numbered plan approval question with a
 default; the commit is the checkout's current head, with the dependency-input diff from the audited
 revision recorded as empty, per `process/03-plan.md`); (2)
 per item in apply order: branch from the integration head, implement, verify, review independently,
@@ -73,7 +91,7 @@ current phase handoff.
 A held mandatory prerequisite blocks every dependent item. Advance an alternate only after
 its common gates pass, or after the committer approves separate criteria for that route and
 each criterion has passing evidence. Record those criteria, their scope and the cumulative
-gates required when held work resumes. At C2, verify each alternate against the ledger's
+gates required when held work resumes. At plan approval, verify each alternate against the ledger's
 prerequisites and the phase's shared gate requirements.
 
 When a later independent item has advanced integration, resolve the original hold and resume
@@ -99,16 +117,16 @@ preview result is missing, or changed results require a new decision.
 ### Rules common to every track
 
 Tracks restate none of these. **Deliverable:** one local branch per item, each from the integration
-head after the previous item; the delivery form is a C5 decision (default when granted: a stack, each draft targeting its predecessor). **Start:**
+head after the previous item; the delivery form is a draft publication decision (default when granted: a stack, each draft targeting its predecessor). **Start:**
 the integration table above owns order and starts; tracks link it. Write exact commits and branch
-names, or `not yet (C3)` for a spec, branch or PR that does not exist yet; an unrendered placeholder
-or "unset" fails the C2 readiness check (placeholders such as `{{BASE}}` belong only in PR bodies). Acceptance
+names, or `pending implementation approval` for a spec, branch or PR that does not exist yet; an unrendered placeholder
+or "unset" fails the plan approval readiness check (placeholders such as `{{BASE}}` belong only in PR bodies). Acceptance
 numbers are computed per item start from the chained preview; a held or failed item is skipped and
 the plan states the chain's expected results without it; the ledger's Requires lists real
 prerequisites only. **Lock rule:** the package manager generates each item's lock on its start;
 locks are never merged by hand. **Gates:** the phase brief's rows; a stacked layer's scope command
 is `git diff --name-only --no-renames <layer base>..HEAD`; heavy checks name their resource lane.
-**Entry and exit:** entry is C3 greenlight and the previous item fast-forwarded; exit is the item
+**Entry and exit:** entry is implementation approval and the previous item fast-forwarded; exit is the item
 reviewed and the integration head advanced. **Agent:** one agent owns a track end to end
 (implementation, body fixes, CI repair), reporting about 15 lines per event; reviews stay with
 separate reviewers. **Handoff prompt:** at planning write "handoff prompt: written at dispatch";

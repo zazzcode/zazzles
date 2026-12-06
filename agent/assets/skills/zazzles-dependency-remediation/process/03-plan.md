@@ -1,13 +1,13 @@
 # Plan the work
 
-Use `templates/plan.md` for `.zazzles/runs/<run-id>/plan.md` and `guides/checkpoints.md` for C1,
-C2, presets and unanswered questions. Preserve every supported record/member pair in the plan
+Use `templates/plan.md` for `.zazzles/runs/<run-id>/plan.md` and `guides/checkpoints.md` for scope,
+plan approval, presets and unanswered questions. Preserve every supported record/member pair in the plan
 and retain the unsupported project evidence in Coverage and the input copy. The plan file is the
-full ledger. Start with [C1 scope](#c1-scope), then [write the plan set](#write-the-plan-set)
-and [check C2 readiness](#c2-readiness-checklist) before dispatch. Use [test dispositions](#plan-test-dispositions)
+full ledger. Start with [Scope](#scope), then [write the plan set](#write-the-plan-set)
+and [check plan approval readiness](#plan-approval-checklist) before dispatch. Use [test dispositions](#plan-test-dispositions)
 while defining phase acceptance.
 
-## C1 scope
+## Scope
 
 Confirm the objective and its measurable success condition from `guides/checkpoints.md`, and
 record them with any delegation grant and advance publication answers (`guides/run-authority.md`
@@ -20,9 +20,9 @@ with audit status and library counts. Scope choices and presets apply only to su
 projects. Recommend all findings in those projects, offering `production` or a severity floor, with
 the impact on out-of-scope units and a deferral reason for each. Leave unresolved units pending a
 decision. Apply freshness answers per `process/01-intake.md` and preserve prior decisions if intake
-repeats. A planning-only run may reach C2 with C1 questions open when none changes the
-objective or scope. Carry each in the C2 decision list as a C1 carry-over with the default the plan
-assumed. A question that changes objective or scope stops the plan at C1.
+repeats. A planning-only run may reach plan approval with scope questions open when none changes the
+objective or scope. Carry each in the plan approval decision list as a scope carry-over with the default the plan
+assumed. A question that changes objective or scope stops the plan when setting scope.
 
 ## Plan in two speeds
 
@@ -39,7 +39,7 @@ Find the smallest change set that clears the in-scope findings.
 2. **Route per controller.** Decide, in this order of preference: remove, replace with the
    platform or a built-in, re-baseline the manifest, upgrade, override, or a reachability-justified
    exception with evidence, owner and expiry. Decide before any specification, so an upgrade is
-   never built and then superseded by a removal. Ask removal questions at C1 or C2.
+   never built and then superseded by a removal. Ask removal questions when setting scope or approving the plan.
 3. **Chained preview to zero.** Run the whole route set as one lockfile-only preview. If it does
    not reach zero, find the residual controller now.
 4. **Cumulative previews.** Each item's expected delta comes from the chained preview at its start,
@@ -72,7 +72,7 @@ are gates, not tracks. At dispatch give the agent the overview, phase, track and
 Keep the overview, context file and run state (`templates/run-state.md`) as the Lead's working
 index. Planning times go in the **Overall objective** row of `.zazzles/runs/<run-id>/phase-timing.md`.
 
-Review the overview, each in-scope phase and track at C2. The ledger maps every record and affected
+Review the overview, each in-scope phase and track at plan approval. The ledger maps every record and affected
 path to a phase, track, item and owner or a named unresolved action. Each phase has its own evidence
 and gate. Mark excluded phases. A phase already complete from supplied evidence gets one overview row with
 its evidence link and exit state, and no brief.
@@ -80,7 +80,7 @@ Use a change-log entry on the owning plan document when a decision changes.
 
 ## Plan test dispositions
 
-At C2 inspect the verification commands and affected assertions. Use the owning phase's
+At plan approval inspect the verification commands and affected assertions. Use the owning phase's
 test table from `templates/plan-phase.md`, which owns the disposition rules. Link each row to its
 item and criterion. For a teaching-scenario retirement follow the Planning card of
 `playbooks/teaching-scenario-retirement.md`, in dependency and code phases alike.
@@ -134,9 +134,9 @@ readiness rationale beside the units table. Record deferred members and the comm
   `playbooks/no-upgrade-replacement.md`.
 
 Use ledger item kinds and prerequisite IDs. Record each PR base and reason under
-[Choose each base](#choose-each-pull-requests-base). Use `not yet (C3)` until a specification,
+[Choose each base](#choose-each-pull-requests-base). Use `pending implementation approval` until a specification,
 branch or PR is known. Mark ready work `planned`, unmet prerequisites `blocked`, and a committer
-hold at C1, C2 or C4 `deferred`. Record reason, evidence and resume condition.
+hold agreed during scoping, plan approval or a plan change `deferred`. Record reason, evidence and resume condition.
 The plan's lifecycle states also include `specifying`, `spec-review`, `greenlit`, `implementing`,
 `verified`, `pr-open`, `in-review` and `review-closed`.
 
@@ -146,36 +146,22 @@ The default is one local integration branch from the starting commit. The audite
 evidence; the starting commit is the checkout's current head when that head differs from it only
 in files that are not dependency inputs (manifests, lockfiles, workspace config). Record that the
 diff is empty for dependency inputs. An older commit that would swap the installed skills or other
-tooling under the run is wrong. The branch name is a numbered C2
+tooling under the run is wrong. The branch name is a numbered plan approval
 question with a default such as `zazzles/<run-id>-integration`. Items run one at a time in apply
 order. Each branches from the integration head, is implemented, verified and independently
 reviewed, and then the Lead fast-forwards the integration branch to its reviewed head. That
 fast-forward is local, part of run authority for an approved plan, and neither a merge to a
 protected branch nor publication. An item's start is the starting commit or "integration head after
-`<previous item>`", and its acceptance numbers are computed for that start. A held or failed item blocks its dependents. For independent work use Alternate sequences in `templates/plan-overview.md`. The final head is the combined candidate. Publication form is a C5
+`<previous item>`", and its acceptance numbers are computed for that start. A held or failed item blocks its dependents. For independent work use Alternate sequences in `templates/plan-overview.md`. The final head is the combined candidate. Publication form is a draft publication
 decision (default when granted: a stack, each draft targeting its predecessor). Items that share no file at all may be independent PRs from the
-starting base, and a committer may choose independent branches plus a combined candidate at C2 for
+starting base, and a committer may choose independent branches plus a combined candidate at plan approval for
 a run with separate checkouts.
 
 ## Recommend an order
 
-Score each proposed upgrade or replacement by the highest effective audit severity it clears,
-including transitive members. Prefer the advisory ordering band and fall back to its reported severity.
-An item that groups several units takes their highest severity. A test or design prerequisite inherits
-priority from the highest-priority item it unblocks. Record that link beside the work item.
+Apply the scheduling rules in the overview template when ordering items.
 
-Schedule `W00` first, then ready patch and minor refreshes (including eligible parent-led
-changes), then compatible majors; prerequisite migrations and substantial replacements go in later
-waves. Keep each no-upgrade path visible with its controller, behavior to preserve and next
-decision, and size removal from observed usage.
-Within each wave, order ready items by critical, high, moderate, then low, using the lowest
-Audit `rank` at that severity to break ties. With no `rank`, break ties by production before
-development, then the smaller change, then package name, and state which rule decided. Keep informational and unknown-severity items after
-those four bands within their wave. Put prerequisites before their dependents. Show urgent work
-whose severity warrants a different order, what blocks it, and which independent items can proceed.
-Investigate urgent paths early even when their implementation belongs in a later wave.
-
-## C2 readiness checklist
+## Plan approval checklist
 
 - [ ] Verify overview input pins and phase links. Each phase with work, including final
   verification, links a brief. Mark completed or excluded phases. Link canonical authority,
@@ -193,7 +179,7 @@ Investigate urgent paths early even when their implementation belongs in a later
 - [ ] Scan active plan prose and commands read-only. Unbound tokens and unset fields fail.
   Keep documented tool-format literals and shell/runtime variables with explicit bindings and
   resolution steps. Run the placeholder check in `guides/checkpoints.md` on the ledger, plan set,
-  investigations and run state. Use `not yet (C3)` for future values.
+  investigations and run state. Use `pending implementation approval` for future values.
 - [ ] Every item has an "ordinary checks unchanged" acceptance row, every question an item's
   outline cites is in its Requires cell, and every TD and AC ID is covered by the approval
   question that references its range. Keep TD and AC rows in the reviewed phase brief and
@@ -201,15 +187,15 @@ Investigate urgent paths early even when their implementation belongs in a later
 - [ ] If an investigator disagrees with a planner-written report, reopen the group, hold the
   item and record a Revisions row.
 
-## C2 review
+## Review before plan approval
 
 The planner links `.zazzles/runs/<run-id>/plan-first.sha256` from the **Run** table before
 saving the first-drafted ledger as `.zazzles/runs/<run-id>/plan-first.md` and plan set as
 `.zazzles/runs/<run-id>/plan-first/`. Write the SHA-256 of the saved ledger and each saved plan-set file to that manifest.
-Before presenting C2, confirm that both copies exist, the ledger link resolves and the manifest
+Before presenting plan approval, confirm that both copies exist, the ledger link resolves and the manifest
 covers and verifies every frozen file. Never edit the copies or embed their digests in the
 ledger. Record later changes in **Revisions** and in the affected plan document's change log.
-Before the C2 answer, dispatch an independent reviewer to read and apply the
+Before plan approval, dispatch an independent reviewer to read and apply the
 `zazzles-remediation-plan-review` skill's `SKILL.md`.
 
 Show units, tier reasons and merges, parent groups with their state and candidate ledgers, work
@@ -219,13 +205,13 @@ its units, the highest severity it would clear, and why it is a batch or standal
 prerequisites and blockers alongside.
 
 The integration branch name and the publication form are decisions with stated defaults, never leftovers.
-Apply [evidence before a gate](#evidence-before-a-gate) when rendering the C2 questions.
+Apply [evidence before a gate](#evidence-before-a-gate) when rendering the plan approval questions.
 
 Group only decisions left by the repository and presets. Show the recommended waves and batch
 boundaries with the reason for every split, explain the effect on higher-severity work and offer a
 different order when the evidence warrants it. Present the Tier 1 choices (tests, review, specifications together, minimal
-test setup or manual checks, stacking on or waiting for test PRs). Apply the choices, reconcile the record/member count, and record C2 approval
-or pending decisions under `guides/checkpoints.md`. A planning-only request stops after C2 and
+test setup or manual checks, stacking on or waiting for test PRs). Apply the choices, reconcile the record/member count, and record plan approval
+or pending decisions under `guides/checkpoints.md`. A planning-only request stops after plan approval and
 returns the plan location and review outcome. For authorized remediation, continue with the
 baseline and `process/04-specify.md`.
 
@@ -236,7 +222,7 @@ Reconcile every conditional item and decision against Required future evidence i
 and supplemental audits when required. When evidence cannot precede the gate, reschedule
 the decision and record the hold or default route.
 
-At C2 approve the evidence-producing step when it still needs approval. Ask for the substantive
+During plan review, authorize the evidence-producing step when it still needs approval. Ask for the substantive
 decision at the later checkpoint with the evidence in hand. A lockfile after-audit can validate
 the lockfile scope. Declare artifact coverage separately. For an uninspected artifact, record
 coverage as unknown without inferring a count, shipped version or owner. Keep that gap visible

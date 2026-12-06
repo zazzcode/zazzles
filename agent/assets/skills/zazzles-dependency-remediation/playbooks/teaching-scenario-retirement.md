@@ -29,7 +29,7 @@ in scope. Planning reads the card only.
    is changed or marked verify-no-change with the reason". Record base hit counts for the item's
    real start (predicted where the start is not the base); a non-zero expected count is valid when
    a named later item owns the remainder.
-6. Specify the fix and the ordinary security and behavior requirements using the C2 test
+6. Specify the fix and the ordinary security and behavior requirements using the plan approval test
    dispositions in `templates/plan-phase.md` (a payload test is commented out, not deleted).
    Preserve historical IDs consumers rely on; regenerate affected snapshots from the repaired
    result. In dependency-only work leave unrelated code scenarios for a later code phase.

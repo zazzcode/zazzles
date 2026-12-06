@@ -24,7 +24,7 @@ from packaged artifacts.
 
 ## Run the starting audit
 
-Use this when no verified starting audit exists, before the C1 questions are sent:
+Use this when no verified starting audit exists, before the scope questions are sent:
 
 1. Find the Zazzles `audit` command: the path the committer or target rules give, then
    `.zazzles/ephemeral/bin/audit`, then `audit` on the search path. Confirm it is Dependency Audit

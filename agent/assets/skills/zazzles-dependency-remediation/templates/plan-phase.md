@@ -55,7 +55,7 @@ must not claim "no interim mismatch" when one exists.
 | Checkpoint | Decision and owner | Evidence to review | Authority and state |
 | --- | --- | --- | --- |
 
-Record C2 test dispositions and link C3 specifications. Link applicable C4, C5 and C6 decisions.
+Record test dispositions at plan approval and link the specifications for implementation approval. Link applicable plan change, draft publication and review follow-up decisions.
 
 ### Required future evidence
 
@@ -96,7 +96,7 @@ Classify checks as ordinary behavior, defensive protection, exploit-positive tea
 mixed. Rows that are not tests take these kinds: `ground-truth snapshot` (a check comparing a
 committed expectation with current state), `aggregate wrapper` (a script that runs other checks)
 and `statement` (a script comment or documentation line about a pin or scenario); their
-dispositions are `keep` or `revise`. At C2 decide each affected check: `keep`, `revise`, `replace`, `add`,
+dispositions are `keep` or `revise`. At plan approval decide each affected check: `keep`, `revise`, `replace`, `add`,
 `disable (comment out)` or `retire (delete)`. A test carrying an attack payload (its pass condition
 is a successful exploit) always gets `disable (comment out)`, never deletion: comment it out in the
 pull request that updates that item's tests, with a short comment naming the retired scenario and
@@ -126,7 +126,7 @@ ordinary replacement is added at the same entry point, verifying that an ordinar
 200 and the expected benign form on the loopback fixture. The phase criterion then names
 `pnpm test:react2shell` from the target root and the exact smoke log path.
 
-### Test disposition review at C2
+### Test disposition review at plan approval
 
 Name each relevant test, CI or smoke wrapper by script, job or command and source file.
 Trace each proposed invocation to its actual actions, including optional and fallback
@@ -142,7 +142,7 @@ At the actual item base, name the ordinary observable the check must prove, incl
 fixture or input and exact expected value or outcome. For a suite, give its named cases or
 assertions and a nonzero count required to pass. For a new check, record the expected result
 against unchanged dependencies and the evidence it will produce after implementation.
-Label a prediction and its validating step when a prerequisite prevents observation at C2.
+Label a prediction and its validating step when a prerequisite prevents observation at plan approval.
 
 Each ordinary check must distinguish the intended behavior from a plausible default,
 fallback or unfiltered result at that base. State the exact assertion that would fail for
@@ -166,7 +166,7 @@ For a new direct library or host mock or probe, prefer a public boundary or a be
 created by the real framework. Check the called export, required input shape and any delegated
 adapter or fixture contract against implementation or supported documentation for the pinned
 base and target. Cite the static evidence and pin the fixture revision and concrete expected
-result. If the contract cannot be established at C2, name the prerequisite evidence producer
+result. If the contract cannot be established at plan approval, name the prerequisite evidence producer
 and hold the dependent check until that evidence is available.
 
 ## Acceptance criteria and verification
@@ -270,7 +270,7 @@ an item is held, and final clearance checks. For an approved hold, verify that t
 residual paths, versions and advisories stay as expected and that no new findings or
 unapproved changes appear. Apply clearance to the fixes in scope for that gate.
 
-At C3, record the exact expected properties of the actual reviewed start, including
+At implementation approval, record the exact expected properties of the actual reviewed start, including
 pre-existing conditions the item will change. Check those properties on the base and verify
 the intended transition in the approved preview. Apply fix and clearance predicates to the
 preview or resulting candidate as appropriate.

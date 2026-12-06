@@ -1,9 +1,9 @@
 ---
 name: zazzles-remediation-plan-review
-description: "Independently review a frozen dependency, Code Scan, or phased remediation plan before C2. Verify evidence, feasible gates, and scope, then give a ready or revise verdict."
+description: "Independently review a frozen dependency, Code Scan, or phased remediation plan before plan approval. Verify evidence, feasible gates, and scope, then give a ready or revise verdict."
 ---
 
-# Independent C2 plan review
+# Independent review before plan approval
 
 Review in a fresh context, separate from the planner and investigators. The Lead supplies the
 objective and authority, reviewed bundle and freeze manifest, pinned target and framework
@@ -23,7 +23,7 @@ retained evidence. The review does not require running the application.
   expected result. Check expected held residuals separately from final clearance. Trace
   alternate sequences and overrides when the plan proposes or relies on them.
 - Check that retained previews identify their commands, inputs and bases, including any cache
-  or tool needed for replay. A planned future measurement can satisfy C2 when its producer
+  or tool needed for replay. A planned future measurement can satisfy plan approval when its producer
   is feasible, comes before the consuming gate and has a recorded source, expected result,
   evidence destination and hold route. Check release-line support on this basis as needed.
 - Check invocation chains, including optional setup, for excluded actions. Check that tests
@@ -50,4 +50,4 @@ and the affected file, item or criterion and exact evidence for each finding. Ma
 scope, safety, sequencing or a gate result, and minor when they leave those intact. Identify
 a missing input, a drafting error, or an owning framework gap with its source. For `revise`,
 name the necessary correction or decision. Record relevant limits and any checks legitimately
-scheduled after C2.
+scheduled after plan approval.

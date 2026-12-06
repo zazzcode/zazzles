@@ -18,10 +18,10 @@ Complete `templates/investigation-report.md` before specification. Keep uninvest
 | --- | --- |
 | Refresh inside its declared range, or a patch or minor with no touched breaking change | Use this playbook. Batch in Tier 1 only when the preview changes only its own paths. |
 | Major or `0.x` minor that preserves used behavior and declared runtime, peers and services | Use `playbooks/compatible-major-upgrade.md` with the parent ledger and preview. |
-| Needed runtime, service or application change | Standalone migration with its compatibility matrix, prerequisites and C3. |
+| Needed runtime, service or application change | Standalone migration with its compatibility matrix, prerequisites and implementation approval. |
 | No suitable maintained parent release clears the copy | Use `playbooks/no-upgrade-replacement.md` for the parent and carry over candidate evidence. |
 
-A parent-led item always gets a separate spec reviewer, and C3 before implementation.
+A parent-led item requires separate specification review before implementation approval.
 
 A planning session stops reading here; the rest is for specify and implement.
 
@@ -53,7 +53,7 @@ The Lead's own checklist pass is for plain Tier 1 batches only.
 Follow `playbooks/regression-baseline.md`. On the unchanged lockfile, run the parent-level operation
 and the recorded suite, and save the results with the lockfile digest. Capture both native audit
 scopes and the enriched audit for the starting tree when the run has not already saved them for
-this exact lockfile. Return a C4 question when the parent-level operation cannot run. A group
+this exact lockfile. Return a question about changing the plan when the parent-level operation cannot run. A group
 whose consumer cannot be exercised is not verified by a passing audit alone.
 
 ## Change
@@ -70,7 +70,7 @@ whose consumer cannot be exercised is not verified by a passing audit alone.
    Save that check with the preview and list the removals in the specification.
 3. **Stop on a mismatch.** A vulnerable copy that stays, a version above the approved target,
    removed or moved packages the specification did not predict, or a changed integrity value on
-   an untouched version returns a C4 question with the saved diff. For a metadata-only change on
+   an untouched version returns a question about changing the plan with the saved diff. For a metadata-only change on
    an untouched version, verify the same artifact against both digests before proposing to accept.
 4. **Apply.** When the preview matches, run the same command in the target on the item branch and
    confirm the resulting lockfile equals the preview. Then install with the repository's locked
@@ -102,9 +102,9 @@ fresh preview, one at a time: a package-scoped update, a different install layou
 version selected by a per-command publication cutoff. Accept such a strategy only for the reviewed
 command and its reviewed diff. It is never saved as project configuration.
 
-An override or resolution entry is a contract change. Offer it at C4 only with separate
+An override or resolution entry is a contract change. Offer it at plan change only with separate
 compatibility evidence for the forced pair, an expiry condition, and proof that it reaches the
-installed path. When no compatible parent release is demonstrated, return a C4 question that
+installed path. When no compatible parent release is demonstrated, return a question about changing the plan that
 proposes a bounded migration, replacement or removal item with its named next action, and list the
 candidates examined apart from those still uninvestigated. Never mark such a group fixed, and
 never leave it without a next action.

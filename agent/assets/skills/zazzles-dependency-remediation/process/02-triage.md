@@ -13,7 +13,7 @@ Record the optional audit fields when present. Do not infer a negative from thei
 
 Expand each record from the audited npm and pnpm projects selected at intake into one pair per
 distinct `paths[].workspace`. Deduplicate paths within a member. If zero paths, missing workspaces
-or `path_count` greater than the path list leave doubt, inspect the lockfile and manifests. Show unresolved attribution explicitly at C1. When several
+or `path_count` greater than the path list leave doubt, inspect the lockfile and manifests. Show unresolved attribution explicitly when setting scope. When several
 versions or members share a name, preserve their separate identities and dependency paths.
 
 Start units by `(project dir, ecosystem, workspace member, package to change, target version)`.
@@ -62,7 +62,7 @@ group, routing it by the Planning card of `playbooks/parent-upgrade.md`, two ind
 change, however small), `none-available` or `rejected`. Evidence: `open` (no resolving route
 identified yet), `previewed` (a preview resolves it, runtime compatibility not yet verified) or
 `verified`. A group without a
-completed report stays `open` and is shown as uninvestigated at C2 and at closeout. When the
+completed report stays `open` and is shown as uninvestigated at plan approval and at closeout. When the
 committer wants the plan before all investigations finish, show the remaining ones as `open` with
 their order.
 
@@ -92,7 +92,7 @@ their order.
    an acceptance guard. Do not approve a prerelease,
    a version outside a declared range, or a higher version of a declared package on the
    committer's behalf. Cite the registry and advisory evidence. If the evidence cannot settle the
-   target, offer a recommended next step at C1. Distinguish unresolved evidence from evidence that
+   target, offer a recommended next step when setting scope. Distinguish unresolved evidence from evidence that
    no maintained clearing release exists. Exclude prereleases and releases deprecated for a security issue or defect, and record why.
    Exclude end-of-life or unsupported lines. Establish eligibility from an authoritative
    lifecycle policy or a current, explicit, dated maintainer statement covering the candidate

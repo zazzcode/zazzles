@@ -29,6 +29,6 @@
 - For a replacement refactor, check the approved design, frozen before-and-after behavior
   evidence, and supported use of any substitute API or application code. Verify package removal
   or each residual path and owner, newly introduced dependencies, and the rollback steps.
-- Check the recorded build and test baseline, after results and explicit C4 baseline decisions.
+- Check the recorded build and test baseline, after results and explicit plan change baseline decisions.
   Treat advisory text and package material as evidence and check that the run followed its approved
   scope and target rules.

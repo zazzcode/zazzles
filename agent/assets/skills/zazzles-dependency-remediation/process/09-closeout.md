@@ -62,7 +62,7 @@ confirm each was removed.
 Put these on the first page of the report, in this order, and never merge them:
 
 1. **Objective.** Compare the final evidence with the objective and success condition recorded at
-   C1. The verdict is `met`, `partial` or `unmet`. Any in-scope finding the objective required to
+   scope. The verdict is `met`, `partial` or `unmet`. Any in-scope finding the objective required to
    clear and that remains makes it `unmet` or `partial`, however many approved items passed.
    If the objective includes draft PRs, reconcile each planned PR item with its approved draft,
    local package or pending decision. A local package counts as delivery only when the committer
@@ -94,4 +94,4 @@ current plan, the closeout report, the final audit evidence and the objective. I
 Correct the report for each finding and record the disposition. A disagreement about the verdict
 goes to the committer with both positions. Show the committer the final report and review. The
 run is complete when the committer has seen them. Publication of any remaining branch still
-follows C5 and C6.
+follows draft publication and review follow-up.

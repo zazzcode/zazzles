@@ -16,7 +16,7 @@ integration document; the Starts from column below links to it rather than resta
 | Order | Item | Starts from (link to its integration table row) | Lock rule | Specification | Reason for its position | Clears on its start (link) | Branch | PR | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
-Write `not yet (C3)` for a specification, branch or PR that does not exist yet.
+Write `pending implementation approval` for a specification, branch or PR that does not exist yet.
 
 ## Exceptions to the common rules
 
@@ -29,7 +29,7 @@ List deviations in generated-file commands, resource lanes or layer scope checks
 
 ## Status
 
-When C5 authorizes a stack, add the run, mode and extension row and the **Layers**, **Verification
+When draft publication authorizes a stack, add the run, mode and extension row and the **Layers**, **Verification
 per layer** and **Changes** tables from the `zazzles-stacked-prs` skill's `templates/stack-map.md`
 here.
 

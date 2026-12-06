@@ -32,7 +32,7 @@ Aggregate findings into `templates/review-report.md` and keep supporting evidenc
 Combine duplicates and record both axes when they support a finding. Classify a wrong or unproven
 contract outcome as `blocking`, a concrete issue within scope as `should fix`, and a non-actionable
 observation as `note`. Give file and line or an evidence location, impact and a correction the
-implementer can validate. Flag contract-changing findings for C4 through the Lead.
+implementer can validate. Flag contract-changing findings for plan change through the Lead.
 
 ## Closeout review
 

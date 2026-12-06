@@ -3,15 +3,15 @@
 The implementer follows the specification and playbook. Record each command, working directory,
 exit result, output location and affected acceptance criterion, with both the baseline and the
 final checked revision. Run the declared build and tests or the approved manual checks. Use the
-command sources in order of target config, target rules, manifest scripts and the committer's C2
+command sources in order of target config, target rules, manifest scripts and the committer's plan approval
 decision. Use the frozen per-check comparison and accepted exceptions from
 `playbooks/regression-baseline.md`. A new failure, new skip, changed failure class or incomparable
-result requires C4 through the Lead. Record a recovery to pass with its evidence.
+result requires plan change through the Lead. Record a recovery to pass with its evidence.
 
 Compare changed files to permitted paths and inspect generated manifest and lockfile changes against
 approved resolutions. List packages beyond the targets, versions and affected paths, or record
 `none`. Investigate package additions, removals or major shifts that the specification did not
-predict. Stop and return a C4 question before continuing verification when a deviation requires
+predict. Stop and return a question about changing the plan before continuing verification when a deviation requires
 changing the contract.
 
 Repeat the checks required by the approved plan and specification on the frozen harness with

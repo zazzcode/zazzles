@@ -48,8 +48,8 @@ the notes below.
 | J27 | `file-type` 16.5.4 → 21.3.1 | `file-type@16.5.4` | 3, ESM and named `fileTypeFromBuffer` replace the used API | Direct raise. First published clearing version in the advisory | `partial`: `routes/profileImageFileUpload.ts` and `test/api/profile-image-upload.test.ts` | No |
 | J28 | `qs` 6.15.3 → 6.16.1 | `qs@6.15.3` | 1 provisionally, current minor on parsers and HTTP tooling | Override across matching paths. J17 does not cover all paths | `partial`: server request handling plus test clients | No |
 | J29 | `morgan` 1.11.0 → 1.12.1 | `morgan@1.11.0` | 1 provisionally, current middleware API | Direct raise | `none`: `server.ts` writes the access-log stream. No matching log assertion found | No |
-| J35 | `jws` 0.2.6 → target to resolve | `jws@0.2.6` | 2 provisionally, shared transitive major through both JWT versions | Scoped override candidate, or reconsider when both parent changes clear the paths | `partial`: J05 and J06 cover portions of the JWT behavior | Needs C1 resolution |
-| J36 | `base64url` 0.0.6 → target to resolve | `base64url@0.0.6` | 2 provisionally, indirect major under JWS through both JWT versions | Scoped override candidate, or merge into J35 if one compatible JWS change clears both paths | `partial`: J05 and J06 cover portions of the JWT behavior | Needs C1 resolution |
+| J35 | `jws` 0.2.6 → target to resolve | `jws@0.2.6` | 2 provisionally, shared transitive major through both JWT versions | Scoped override candidate, or reconsider when both parent changes clear the paths | `partial`: J05 and J06 cover portions of the JWT behavior | Needs scope resolution |
+| J36 | `base64url` 0.0.6 → target to resolve | `base64url@0.0.6` | 2 provisionally, indirect major under JWS through both JWT versions | Scoped override candidate, or merge into J35 if one compatible JWS change clears both paths | `partial`: J05 and J06 cover portions of the JWT behavior | Needs scope resolution |
 
 ## Frontend npm project
 
@@ -72,7 +72,7 @@ the notes below.
 The three replacement work item chains cover three records. The 35 upgrade or unresolved rows cover the other
 42 records. J02, J05–J10, J19, J22, J25, J27 and J31–J32 each need a preceding test item at
 current readiness. J35 and J36 need prerequisite test items if advanced as Tier 2 overrides. A shared test item can serve multiple units only where their call sites overlap.
-Batch Tier 1 by project and ecosystem in groups of at most ten. Show all decisions at C1 and C2.
+Batch Tier 1 by project and ecosystem in groups of at most ten. Show all decisions when setting scope and plan approval.
 
 ## Merge and release evidence for review
 
@@ -85,7 +85,7 @@ Batch Tier 1 by project and ecosystem in groups of at most ten. Show all decisio
   [PDFKit 0.17.0 manifest](https://registry.npmjs.org/pdfkit/0.17.0) · [PDFKit 0.21.0 manifest](https://registry.npmjs.org/pdfkit/0.21.0) · [PDFKit release history](https://github.com/foliojs/pdfkit/releases)
 - The direct JWT update cannot clear the copy pinned under `express-jwt@0.1.3`. Compare JWT at
   both paths. JWS and base64url both appear on the two paths in the
-  same workspace. Keep J35 and J36 explicit at C1 while evaluating one-change fixes. Joint
+  same workspace. Keep J35 and J36 explicit when setting scope while evaluating one-change fixes. Joint
   clearance from J05 and J06 needs an owner-approved scoring rule before assigning either record
   to a single parent unit. `moment@2.30.1`
   has independent ORM paths and remains J26.

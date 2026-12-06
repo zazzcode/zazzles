@@ -19,7 +19,7 @@ Record advisory, lockfile, tests, overrides and call-site evidence as applicable
 
 ## Consolidated findings
 
-| ID | Severity | Axes | Location and evidence | Impact and correction | Needs C4 |
+| ID | Severity | Axes | Location and evidence | Impact and correction | Needs plan change |
 | --- | --- | --- | --- | --- | --- |
 
 Use `blocking`, `should fix`, or `note`. Combine overlap and retain each applicable axis. State
@@ -28,4 +28,4 @@ when there are no findings.
 ## Summary
 
 Record the result, unresolved evidence and before and after Git status and diff comparison. Return
-this report for the Lead's rework and C6 decision.
+this report for the Lead's rework and review follow-up decision.

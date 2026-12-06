@@ -17,15 +17,15 @@ generated manifests, expectation files) are part of the change: list them in the
 them with the repository's command, never hand-edit, and review the regenerated diff. Hand-written
 application and test files stay out of Tier 1.
 
-Gates: C3 per batch by default. At C2 record whether Tier 1 specifications show together for one
+Gates: implementation approval per batch by default. At plan approval record whether Tier 1 specifications show together for one
 greenlight (`checkpoints.tier1_specs_together`) and whether a separate reviewer reads them
 (`spec_review.tier1_separate`).
 
-At C2 default to a focused schedule when the scoped preview, affected behavior and shared
+At plan approval default to a focused schedule when the scoped preview, affected behavior and shared
 fixture or service dependencies are evidenced. Keep W00 on the unchanged lockfile. For the
 candidate, run affected ordinary checks, repository-required checks and a same-scope
 re-audit. Reserve broader checks for the combined gate or named risk triggers. Offer a
-broader schedule at C2 and preserve approved schedules and isolation controls.
+broader schedule at plan approval and preserve approved schedules and isolation controls.
 
 A planning session stops reading here; the rest is for specify and implement.
 
@@ -38,7 +38,7 @@ expected additional lockfile changes where known.
 
 For a Tier 1 batch the Lead may use the spec review checklist directly, or a separate reviewer
 when the planning card's setting calls for one. With grouped review, show every eligible batch
-specification with its review and record one C3 greenlight.
+specification with its review and record one implementation approval.
 
 ## TDD entry point
 
@@ -48,7 +48,7 @@ the clean item branch first. Install from the unchanged lockfile if needed and c
 scheduled build and behavioral checks before changing dependencies. Record the starting revision, manifest
 and lockfile, Node.js and package-manager versions, test commands, required services or fixtures,
 and exact results in the specification and item run log. Use an approved manual checklist when
-there is no suite and record the verification limits. Return a C4 question when the baseline fails.
+there is no suite and record the verification limits. Return a question about changing the plan when the baseline fails.
 Wait for approval before using a failing baseline.
 
 ## Change
@@ -57,7 +57,7 @@ Follow the ecosystem file's command for each approved unit and preserve the work
 class and existing install policies. Apply one unit at a time. Check exact versions, manifest ranges
 and dependent paths before advancing. Use the package manager to write the lockfile and materialize
 its resolution for build and testing. Keep hand-written application and test files out of the change. Stop at
-C4 for an unexpected package addition, removal or major shift in the lockfile, or for any
+plan change for an unexpected package addition, removal or major shift in the lockfile, or for any
 unapproved version or scope change. Preserve unexpected diffs and command results as evidence.
 
 ## Verification
@@ -66,7 +66,7 @@ Review the manifest and lockfile before running the declared build and checks on
 additional packages or state `none`. Then follow `process/06-verify.md` to compare advisory IDs and
 aliases on a complete same-scope re-audit. Require clearing all target advisories and adding none.
 Repeat the approved item checks with the same Node.js and package-manager versions, services and
-fixtures. Preserve all assertions. If the batch needs a different runtime, return a C4 question
+fixtures. Preserve all assertions. If the batch needs a different runtime, return a question about changing the plan
 through the Lead for the owner to approve the runtime prerequisite as a separate change. Once it
 is verified, record a new baseline for the unchanged dependencies on that runtime. Record any
 unverified condition in the specification and PR. Investigate new build or test failures using the
@@ -85,17 +85,17 @@ that half. Test the other half from the same baseline where needed to distinguis
 failures from a combined failure. Halve a failing group until one failing unit remains. A single
 independent failure among `n` units takes at most `ceil(log2(n))` levels of splitting. Keep
 subsets and outcomes in the run log. If neither half fails in isolation or the result is unstable,
-return the smallest reproduced combination and evidence to C4. Keep unproven units blocked.
+return the smallest reproduced combination and evidence to plan change. Keep unproven units blocked.
 
 When a refresh keeps a vulnerable copy, overshoots the target or moves unrelated packages, restore
 it, keep its diff and move the unit to a parent group for investigation. Do not retry it with
 broader commands.
 
-For each isolated failure, return a C4 question to the Lead with the evidence and a recommendation.
+For each isolated failure, return a question about changing the plan to the Lead with the evidence and a recommendation.
 Offer Tier 2 when a peer or configuration adjustment works with application and test files
 untouched. Offer Tier 3 when application behavior needs a code change. The committer can also
 defer the unit with a reason. When proceeding would require changing the test, offer an explicit baseline decision, a
-separate test work item or deferral. Update the plan and specification through the shared C4
+separate test work item or deferral. Update the plan and specification through the shared plan change
 process before continuing. Restore the starting dependency state and reapply and verify the
 remaining approved units together as one batch, including a new same-scope re-audit.
 
@@ -103,18 +103,18 @@ remaining approved units together as one batch, including a new same-scope re-au
 
 Commit the greenlit specification first, then the surviving dependency change, then specification
 results and any approved change-log update. List advisory IDs and aliases, old and new versions,
-untested call sites and extra lockfile changes. Follow `process/07-pull-request.md` for C5 and
-`process/08-review.md` for the separate review, rework and C6 decision.
+untested call sites and extra lockfile changes. Follow `process/07-pull-request.md` for draft publication and
+`process/08-review.md` for the separate review, rework and review follow-up decision.
 
 The application owner starts with an audit of their checkout and a reviewable plan. For each batch:
 
-1. Review audit coverage and scope at C1, then review the plan at C2. The agent writes the active
+1. Use the audit coverage to set scope, then review the proposed plan. The agent writes the active
    plan and checkpoint records in `.zazzles/runs/<run-id>/` and audit output under the gitignored
    `.zazzles/ephemeral/`. The owner can keep test output and scratch notes there too and copy the
-   plan there after C2. Archive any audit bundle copied elsewhere in the target before the next scan.
-2. Select a ready Tier 1 batch and record C3 approval under `guides/checkpoints.md`.
+   plan there after plan approval. Archive any audit bundle copied elsewhere in the target before the next scan.
+2. Select a ready Tier 1 batch and record implementation approval under `guides/checkpoints.md`.
 3. Use the run's baseline from `playbooks/regression-baseline.md`, apply the approved bumps, then repeat the checks and audit
-   described below. Bring unexpected changes or new failures back to the owner at C4.
+   described below. Bring unexpected changes or new failures back to the owner at plan change.
 4. Put the owner decisions, rationale, before-and-after results, remaining findings and limits in
    the draft PR package and committed work-item specification. Make the package understandable
-   without local files. Follow C5 and C6 for draft delivery and independent review.
+   without local files. Follow draft publication and review follow-up for draft delivery and independent review.

@@ -42,7 +42,7 @@ units and recorded decisions in `.zazzles/runs/<run-id>/plan.md`, and the suppor
 
 When the plan set needs a track document, write it from `templates/track.md` as an ordered slice of the run's
 sequence. Fill it from the overview's track map, the ledger rows of its items and the chained
-previews. Track documents are reviewed and approved at C2 with the plan
+previews. Track documents are reviewed with the plan
 overview. For in-range and lockfile-only tracks the track document gets the deep review, and its
 item specifications, generated from its table and the previews, are spot-checked.
 
@@ -58,4 +58,4 @@ the checklist for the review mode allowed by the item's playbook.
 
 The Lead fixes or answers every finding and requests a second round if a blocking finding remains
 from round one. After two rounds, return any unresolved blockers to the committer for a decision.
-Show the report and the Lead's answers at C3. Require an explicit greenlight before implementation.
+Show the report and the Lead's answers at implementation approval. Require an explicit greenlight before implementation.

@@ -1,6 +1,6 @@
 # Checkpoints and settings
 
-Use [checkpoints](#c1-through-c6) when recording decisions, the [objective](#objective) at C1 and
+Use [checkpoints](#run-decisions) when recording decisions, the [objective](#objective) when setting scope and
 [settings](#settings) when reading `.zazzles/config.json`. Who may settle a checkpoint for the run
 (the two ways to run, the exceptions that stop a run, the draft grant) is in `guides/run-authority.md`.
 
@@ -15,28 +15,28 @@ preset in **Decisions** of `.zazzles/runs/<run-id>/plan.md` with checkpoint, que
 who decided and local time with offset. Put unanswered questions, recommendations and effects in **Open questions**.
 A preset is an answer only to its own question. An unrelated answer or silence is pending.
 
-## C1 through C6
+## Run decisions
 
 | Checkpoint | Decision |
 | --- | --- |
-| C1 · What to fix | Sent after the starting audit and opened with its counts: records, dependency paths, production and development, distinct advisories and occurrences. Confirm the objective and success condition. Reviewed coverage, freshness, unresolved targets, replacements and readiness. Choose scope, stale-input handling and any deferrals with reasons. Record exceptions in `process/01-intake.md`. In remediation, a teaching vulnerability in scope is scheduled for repair unless the committer explicitly preserves it. |
-| C2 · Plan | Review the plan set: the ledger to zero, the overview's track map, execution order, resource lanes and merge order, and each track document's base, layering, lock rule and gates. Also the baseline checks, the parent groups and their investigation state, the compatible-first order with severity within each work wave, prerequisites, verification commands, test choices and review preferences. Explicitly approve the resulting plan set. |
-| C3 · Specification greenlight | Review the specification, the checklist report and answers. Explicitly greenlight it, request revisions or defer. |
-| C4 · Contract change | Review implementation or review evidence before choosing a split, escalation, revised approach, accepted baseline or stop. |
-| C5 · First delivery | Review the prepared branch, title, body, diff and evidence. Authorize draft delivery or keep the branch local. With the start grant to open drafts, the Lead records the decision after the item's independent review passes. |
-| C6 · Review disposition | Review findings, dispositions and rerun evidence. Decide whether to publish rework and whether to post the report. Under the grant the Lead records it. |
+| Scope | Sent after the starting audit and opened with its counts: records, dependency paths, production and development, distinct advisories and occurrences. Confirm the objective and success condition. Reviewed coverage, freshness, unresolved targets, replacements and readiness. Choose scope, stale-input handling and any deferrals with reasons. Record exceptions in `process/01-intake.md`. In remediation, a teaching vulnerability in scope is scheduled for repair unless the committer explicitly preserves it. |
+| Plan approval | Review the plan set: the ledger to zero, the overview's track map, execution order, resource lanes and merge order, and each track document's base, layering, lock rule and gates. Also the baseline checks, the parent groups and their investigation state, the compatible-first order with severity within each work wave, prerequisites, verification commands, test choices and review preferences. Explicitly approve the resulting plan set. |
+| Implementation approval | Review the specification, the checklist report and answers. Explicitly greenlight it, request revisions or defer. |
+| Plan change | Review implementation or review evidence before choosing a split, escalation, revised approach, accepted baseline or stop. |
+| Draft publication | Review the prepared branch, title, body, diff and evidence. Authorize draft delivery or keep the branch local. With the start grant to open drafts, the Lead records the decision after the item's independent review passes. |
+| Review follow-up | Review findings, dispositions and rerun evidence. Decide whether to publish rework and whether to post the report. Under the grant the Lead records it. |
 
-A later code-fix phase reuses these checkpoints. At C1′ confirm the phase scope and disposition of
+A later code-fix phase reuses these checkpoints. When setting code scope, confirm the phase scope and disposition of
 triaged findings. An authorization that already covers code remediation can settle the ordinary
 decisions, subject to the same boundaries below.
 
-Use C1 and C2 for planning. For execution, follow the process files from `process/04-specify.md`
-through `process/08-review.md` and the item playbook. Record C3, C4 and C6 decisions in both the
+Use scope and plan approval for planning. For execution, follow the process files from `process/04-specify.md`
+through `process/08-review.md` and the item playbook. Record implementation approval, plan change and review follow-up decisions in both the
 item specification and the plan.
 
 ## Objective
 
-Record at C1 what the run is for and how closeout will measure it. Use the committer's words.
+When setting scope, record the objective and how closeout will measure it. Use the committer's words.
 
 | Objective | Success condition |
 | --- | --- |
@@ -60,18 +60,22 @@ Read `.zazzles/config.json` at intake. `null` means to ask when the repository s
 | Key | Values and effect |
 | --- | --- |
 | `run.mode` | `just-do-it` (default) or `review-plan-first`. Defaults the way a remediation request runs; the request for this run overrides it. A setting can make a run more cautious but never grants publication. |
-| `commands.build`, `commands.test` | Command strings or `null`. Override command discovery. Show the selected commands and sources at C2. |
-| `checkpoints.c1_scope` | `all`, `production`, `critical`, `high`, `moderate` or `null`. Sets only scope. A severity value is the minimum effective severity. |
-| `checkpoints.c2_grouping` | `batch`, `per-library`, `per-severity` or `null`. Sets only grouping subject to tier constraints. |
+| `commands.build`, `commands.test` | Command strings or `null`. Override command discovery. Show the selected commands and sources at plan approval. |
+| `checkpoints.scope` | `all`, `production`, `critical`, `high`, `moderate` or `null`. Sets only scope. A severity value is the minimum effective severity. |
+| `checkpoints.plan_grouping` | `batch`, `per-library`, `per-severity` or `null`. Sets only grouping subject to tier constraints. |
 | `checkpoints.tier1_specs_together` | Boolean. Records whether the committer wants Tier 1 batch specifications shown together for a later explicit greenlight. |
 | `tests.max_per_unit` | Number, default `5`. Records the per-unit test bound for planned test items. |
 | `spec_review.tier1_separate` | Boolean. Records the Tier 1 spec review preference. |
 | `pull_requests.stacking` | `gh-stack`, `explicit-bases`, `off` or `null`. Selects how a stacked item is built and published. `null` uses the stack extension when installed and explicit bases otherwise. It never makes an independent item stacked. |
 
+On an existing installation, read `checkpoints.c1_scope` as an alias for `checkpoints.scope`
+and `checkpoints.c2_grouping` as an alias for `checkpoints.plan_grouping`. Use the new key
+whenever present, including an explicit `null`. Leave existing settings unchanged.
+
 A key absent from a kept `.zazzles/config.json` (for example `run.mode` in a file from an earlier
 revision) means its default; the installer lists such keys and never edits the file.
 
-When applying C1 or C2 settings, show the value and its effect, label it **preset from config**,
+When applying scope or plan approval settings, show the value and its effect, label it **preset from config**,
 and explain that the committer can override it in the reply or edit `.zazzles/config.json` for
 future runs. Save a value in `.zazzles/config.json` only when the committer explicitly asks to keep it
 for every run. Preserve other keys and existing values.

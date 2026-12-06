@@ -3,7 +3,7 @@
 The implementer loads the `zazzles-pr-builder` skill's `SKILL.md` and returns the prepared branch,
 base, commits, title, body, files changed and evidence. Confirm the playbook calls for a PR and
 check the returned evidence against the specification. Save the body to
-`.zazzles/runs/<run-id>/items/<item-id>/pr-body.md`. Record the package, including every gap, as the C5 decision record. The committer sees it at C5 only when the request retained that checkpoint.
+`.zazzles/runs/<run-id>/items/<item-id>/pr-body.md`. Record the package, including every gap, as the draft publication decision record. The committer sees it at draft publication only when the request retained that checkpoint.
 
 ## PR body standard
 
@@ -45,15 +45,15 @@ The local body file is the only source for a hosted body. After each post or edi
 text beside it. Before any later edit, compare the hosted body with that saved copy and stop on any
 difference: a direct edit on the host would otherwise be silently reverted.
 
-Check the base against `guides/pr-topology.md`: the C5 decision fixes each PR's target (the
+Check the base against `guides/pr-topology.md`: the draft publication decision fixes each PR's target (the
 repository's integration branch for the bottom item, the parent branch for a stacked layer). The
-Lead publishes a stack with the `zazzles-stacked-prs` skill's `SKILL.md`. C5 applies to each layer on its own. Recommend opening a draft.
+Lead publishes a stack with the `zazzles-stacked-prs` skill's `SKILL.md`. Draft publication applies to each layer on its own. Recommend opening a draft.
 
 **With the start request's draft grant** (`guides/run-authority.md`) the Lead runs the local review
 first (`process/08-review.md`), and once the item's independent review passes pushes the item
-branch and opens a draft without asking again, recording C5 as `Lead (granted)`. Never mark it
+branch and opens a draft without asking again, recording draft publication as `Lead (granted)`. Never mark it
 ready, merge, push to the integration or default branch or enable auto-merge. **Without the grant**
-(or with C5 retained), ask the committer whether to push and open a draft as shown, or keep it
+(or with draft publication retained), ask the committer whether to push and open a draft as shown, or keep it
 local, and use an advance answer when one is recorded; the run otherwise ends local with a
 closeout telling the committer how to publish. Record the decision in the plan with the
 destination, exact ref, pinned base and head, reviewed title, body digest and allowed files.
@@ -72,6 +72,6 @@ destination, exact ref, pinned base and head, reviewed title, body digest and al
 Use the target's code host CLI when available. If it is unavailable, save the exact authorized
 commands. Keep failed or unverified operations pending with the exact next safe action.
 
-On no, keep the branch and body local. Update the saved body to record the C5 decision and review
+On no, keep the branch and body local. Update the saved body to record the draft publication decision and review
 of the local branch, then proceed to `process/08-review.md` with the pinned branch and saved body. A missing decision with no grant stays pending and authorizes no publication. Leave merging to
 the committer.

@@ -1,7 +1,7 @@
 # Dependency remediation plan
 
 Copy a digest whole or shorten it with a command; never retype one. An ID cited in prose must exist.
-Write `not yet (C3)` for a specification, branch or PR that does not exist yet.
+Write `pending implementation approval` for a specification, branch or PR that does not exist yet.
 
 This is the run's full ledger. The plan set in `.zazzles/runs/<run-id>/plan/` is built from it:
 the overview from `templates/plan-overview.md`, briefs from `templates/plan-phase.md`, one
@@ -39,7 +39,7 @@ change-log entry in the affected plan document.
 | --- | --- | --- | --- |
 
 Record the committer's objective in their words, the measurable condition closeout will test, the
-C5 and C6 answers given in advance if any, and any delegation grant quoted with its limits.
+draft publication and review follow-up answers given in advance if any, and any delegation grant quoted with its limits.
 
 ## Coverage
 
@@ -53,12 +53,12 @@ List audited npm and pnpm project and record/member counts, non-audited supporte
 status and reason, and discovery or audit limits. State each count with its unit: the audit tool's advisory-ID count and, when the data allows, the
 distinct GHSA or CVE count, each labeled. List other
 ecosystems separately with project directory, ecosystem, original audit status and reason, and
-supplied library count. These projects are visible at C1 and outside the current planner. Record
+supplied library count. These projects are visible when setting scope and outside the current planner. Record
 whether the findings report runtime lifecycle, service lifecycle and container image results, or
 `coverage unknown`, and the service and image declarations found in the repository per
 environment. Cite the audit and prior investigations for reused facts. List only the missing or
 conflicting facts requiring further work, with the affected decision and evidence needed. Include
-the build and test commands, command working directories and sources in the plan presented at C2.
+the build and test commands, command working directories and sources in the plan presented at plan approval.
 
 ## Baseline
 
@@ -66,14 +66,14 @@ the build and test commands, command working directories and sources in the plan
 | --- | --- | --- | --- | --- | --- |
 
 Use [W00 setup and exit](#w00-setup-and-exit) to put the
-ordered setup, verification, capture and teardown runbook in this section before C2. Use the
+ordered setup, verification, capture and teardown runbook in this section before plan approval. Use the
 table to record install policy, tool and service versions by environment, known gaps, and map each check to the unit or group it exercises and fill the result from the baseline
 record after W00 runs. Link the per-item check schedule in the phase brief. Record observed
 check times when selecting a faster verification schedule.
 
 ### W00 setup and exit
 
-The C2-approved Baseline section is the W00 execution contract. Give the W00 owner an ordered
+The approved Baseline section is the W00 execution contract. Give the W00 owner an ordered
 runbook on the pinned starting checkout and unchanged lockfile. Render each stage and gate as
 an ordered row or equivalent structured record:
 
@@ -137,9 +137,9 @@ cannot be made safe, hold the invocation and name a benign evidence producer.
 
 If an input, binding or command is unsafe or unavailable, name the missing prerequisite, its
 pre-gate owner, evidence and due point before W00 runs the affected step. The Lead resolves it
-before dependent C3 greenlights. The Lead records the authorized safe substitute with a testable
+before dependent implementation approvals. The Lead records the authorized safe substitute with a testable
 acceptance criterion, or an explicit blocker with the checks and work it leaves pending.
-Use the run's C4 authority for any narrower baseline or pre-existing failure decision before
+Use the run's plan change authority for any narrower baseline or pre-existing failure decision before
 greenlighting affected work. Record the W00 exit with evidence for each completed step and the
 disposition of each unmet check. Work with satisfied prerequisites may continue after the Lead
 records that exit.
@@ -196,7 +196,7 @@ of things the committer must answer, or "exception: needs the committer" (the ex
 `guides/run-authority.md`), which states what it blocks (a checkpoint or an item) or "deferrable
 until <point>". A planning-only plan lists what the committer must do next in one place, the run
 state (`templates/run-state.md`). No question asks for blanket approval of acceptance
-rows or dispositions "as written"; Plan approval (C2) covers the rows it presents.
+rows or dispositions "as written"; Plan approval covers the rows it presents.
 
 | Checkpoint | Question | Blocks, or deferrable until | Default | Effect |
 | --- | --- | --- | --- | --- |

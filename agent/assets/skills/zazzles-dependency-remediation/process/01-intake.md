@@ -5,7 +5,7 @@ Follow applicable repository rules and record any that answer a plan question or
 proposed work item. Check the named delivery target, checkout and starting revision. Distinguish
 its rules from instructions that apply only to a separate reference lab. Use `guides/untrusted-input.md` for the findings and package evidence.
 
-If `.zazzles/agent-rules.md` lists an unapplied `required` item, mention it once at C1.
+If `.zazzles/agent-rules.md` lists an unapplied `required` item, mention it once when setting scope.
 Show the committer the prompt from the setup guide:
 
 ```text
@@ -14,14 +14,14 @@ Read .zazzles/agent-rules.md and apply its required and recommended items. Show 
 
 ## Run or locate the starting audit
 
-Step zero of a run is a Dependency Audit of the current checkout, before the C1 questions are sent.
+Step zero of a run is a Dependency Audit of the current checkout, before the scope questions are sent.
 When the committer supplied verified findings, or an audit already exists under
 `.zazzles/ephemeral/<run-id>/audit-start/`, skip the run and go to [Find the inputs](#find-the-inputs);
 do not load `playbooks/audit-evidence.md` for it. When none exists, or the committer asks for a
 fresh audit, follow Run the starting audit in `playbooks/audit-evidence.md`, then continue here.
 
 When the committer supplied findings, use the command record or effective options reported in
-`run.args` when available. Identify inferred options separately and tell the committer at C1
+`run.args` when available. Identify inferred options separately and tell the committer when setting scope
 which comparison assumptions remain. Record missing raw artifacts as evidence gaps.
 
 ## Record the objective and authority
@@ -40,7 +40,7 @@ approval and evidence boundaries in `guides/run-authority.md`.
 
 ## Check for an intentionally vulnerable training app
 
-Before C1, look for these signals and record each one found, with its source:
+Before setting scope, look for these signals and record each one found, with its source:
 
 | Signal | Examples |
 | --- | --- |
@@ -51,16 +51,16 @@ Before C1, look for these signals and record each one found, with its source:
 | Licence or disclaimer | "Do not deploy", "intentionally vulnerable" |
 
 When the committer requests remediation, **repair intentionally vulnerable findings in the
-requested phase by default**. Record this decision at C1 in the plan and context, with any
+requested phase by default**. Record this decision when setting scope in the plan and context, with any
 explicit preservation exceptions, and keep the reference lab intact. If the delivery target or a
 preservation rule stays ambiguous after verification, hold the affected item and ask. Plan the
 retirements from the Planning card of `playbooks/teaching-scenario-retirement.md`, and keep
 dependency and code work scoped to their requested phases.
 
-## Prepare the program questions for C1
+## Prepare the program questions for scope
 
-Record C1 only after the starting audit has run, or supplied findings are validated, and the
-counts below are recorded, so the committer answers with the findings in hand. Open the C1
+Record scope only after the starting audit has run, or supplied findings are validated, and the
+counts below are recorded, so the committer answers with the findings in hand. Open the scope
 message with the starting audit's counts: records, dependency paths, each split by production and development, distinct
 advisories and advisory occurrences. Resolve scope under
 `guides/checkpoints.md` and authority under `guides/run-authority.md` when it applies. Record decisions already settled by the request or the run defaults.
@@ -75,7 +75,7 @@ decisions in the plan and context:
 | Are reviewed overrides acceptable? Is a reachability-justified "not affected" exception acceptable? | They decide the route for abandoned transitive dependencies |
 | Will drafts merge in order, or is a combined branch the deliverable? | It decides whether an item with several unmerged prerequisites can be its own draft |
 | Does a code-scan phase follow? | Dependency items then neither fix nor preserve application code beyond their route |
-| What exactly may be published (C5), in the committer's own sentence? | Without it every draft stays local |
+| What exactly may be published, in the committer's own sentence? | Without it every draft stays local |
 
 ## Find the inputs
 
@@ -90,11 +90,11 @@ decisions in the plan and context:
    the findings directory. Require a regular file within that directory after resolving symlinks.
    Compare the original bytes with `sha256` and require the companion's schema to match the
    declared supported `zazzles.audit.remediation/v1` identifier. Record missing, unsafe, invalid
-   or mismatched evidence at C1 and leave those facts unverified. Where the findings legitimately
+   or mismatched evidence when setting scope and leave those facts unverified. Where the findings legitimately
    omit a companion, use the findings and repository evidence that are available.
 4. Read `.zazzles/config.json` per Settings in `guides/checkpoints.md` and surface invalid values as
    open questions. Capture build and test commands in order from settings, target rules, manifest
-   scripts and the C2 reply. Capture commands as plan evidence during planning.
+   scripts and the plan approval reply. Capture commands as plan evidence during planning.
 
 ## Start the run
 
@@ -113,7 +113,7 @@ applicable input or run directory and paths that would overwrite a run artifact.
 
 - For each project, read `dir`, `ecosystem`, `status` and `reason`. Only projects with ecosystem
   `npm` or `pnpm` and status `audited` enter triage. For every other ecosystem, show the project
-  directory, ecosystem, original audit status and reason, and supplied library count at C1 and in
+  directory, ecosystem, original audit status and reason, and supplied library count when setting scope and in
   plan Coverage. Mark it outside the planner's scope, even when its audit succeeded. Preserve its
   records in the original findings copy. Skip its freshness and triage checks.
 - For each audited npm or pnpm project, read `workspaces`, `tool`, `lockfile.path` and
@@ -122,9 +122,9 @@ applicable input or run directory and paths that would overwrite a run artifact.
   project when you inspect a manifest. Hash the exact current lockfile bytes with SHA-256. Record the
   reported hash, current hash and status. Different hashes mean stale. A moved target revision is staleness too: compare the checkout's
 current head with the findings revision. A missing, unsafe or
-  unreadable path or missing hash leaves freshness unverified. Surface it at C1 with the same
+  unreadable path or missing hash leaves freshness unverified. Surface it when setting scope with the same
   choice as stale inputs. Record the reason for each affected project.
-- At C1, offer two choices for each stale or unverified project. Recommend re-running the same
+- When setting scope, offer two choices for each stale or unverified project. Recommend re-running the same
   audit when the `audit` command is installed. The other choice is to plan from the supplied
   findings with a freshness warning on every affected unit and replacement. Record the answer
   and the choice's effect. With no committer answer, keep the freshness question open.
@@ -137,8 +137,8 @@ current head with the findings revision. A missing, unsafe or
   `playbooks/audit-evidence.md` describes. When the original covered other ecosystems, use
   `--ecosystems` to limit the refresh to the selected npm and pnpm ecosystems and record that
   option change. Preserve the original digest, findings and unsupported coverage entries. Repeat
-  freshness and triage on the refreshed supported results, then ask C1 again for any unsettled
-  questions, and report any changed selection, failure or partial re-audit at C1.
+  freshness and triage on the refreshed supported results, then ask scope again for any unsettled
+  questions, and report any changed selection, failure or partial re-audit when setting scope.
 
 ## Record tools, counts and intentional choices
 
@@ -149,11 +149,11 @@ current head with the findings revision. A missing, unsafe or
   change, which is collateral the specification must predict.
 - **Counts.** Use only counts you can recompute from the records, each with its unit: records,
   record and member pairs, installed copies, distinct advisories, advisory occurrences, and the
-  native tool's own entries.   Split records, dependency paths and occurrences by production and development for the C1
+  native tool's own entries.   Split records, dependency paths and occurrences by production and development for the scope
   message when computable.
 - **Intentional choices.** Look in manifests, comments, override notes and documentation
   for dependencies kept on purpose (a pin for compatibility, a demonstration, a test of old
-  behavior) and list them at C1 with the evidence. The objective and the training-app decision
+  behavior) and list them when setting scope with the evidence. The objective and the training-app decision
   decide whether they are remediated; edit documentation about them only when a work item says so.
 
 ## Check runtime, service and image coverage
@@ -165,8 +165,8 @@ Whatever the findings contain, read the repository's own declarations without ru
 Compose files, CI workflow service definitions and container commands, container build files and
 package scripts. Record each runtime, service and base image with its file, environment and
 declared version, marking floating or variable tags unresolved, and show differences between
-environments at C1. Triage checks any runtime, driver or client change against these versions.
+environments when setting scope. Triage checks any runtime, driver or client change against these versions.
 
 Use `process/02-triage.md` for the audited npm and pnpm projects once the intake facts are
-recorded. If there are none, report the coverage at C1 and stop before C2. Ask for a supported
+recorded. If there are none, report the coverage when setting scope and stop before plan approval. Ask for a supported
 findings file when the target has npm or pnpm projects that still need an audit.

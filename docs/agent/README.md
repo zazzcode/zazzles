@@ -24,22 +24,21 @@ Other pages link here instead of redefining these terms.
 ### Checkpoints
 
 You decide at two points: the start request and pull request review. A checkpoint is a decision
-point in the run that the agent settles itself and records in the plan with its evidence. The C in
-C1–C6 stands for checkpoint. Details are in [checkpoints](checkpoints.md).
+point in the run that the agent settles itself and records in the plan with its evidence. Details are in [checkpoints](checkpoints.md).
 
-- **What to fix (C1).** After the audit, the agent sets the scope and objective. The default is every
+- **Scope.** After the audit, the agent sets the scope and objective. The default is every
   finding in production and development.
-- **Plan approval (C2).** The agent settles the plan, after an independent plan review: what changes,
+- **Plan approval.** The agent settles the plan, after an independent plan review: what changes,
   in what order, and how each change is checked. A planning-only request ends here. In "review the
   plan first" you read it and reply.
-- **Go-ahead per change (C3).** The agent greenlights each change's written specification after its
+- **Implementation approval.** The agent greenlights each change's written specification after its
   independent review, before any code is touched.
-- **Change of course (C4).** If something fails or the approach must change, the agent records what
+- **Plan change.** If something fails or the approach must change, the agent records what
   happens next, or holds the item when it needs you.
-- **Publish (C5).** With your grant in the start request, the agent pushes a finished, reviewed branch
+- **Draft publication.** With your grant in the start request, the agent pushes a finished, reviewed branch
   as a draft pull request. Without it, branches stay local.
-- **After review (C6).** The agent handles the reviewer's findings and, under the grant, pushes rework.
-- **Code scope (C1′).** In a later code phase, the agent records the scope and what to do with each
+- **Review follow-up.** The agent handles the reviewer's findings and, under the grant, pushes rework.
+- **Code scope.** In a later code phase, the agent records the scope and what to do with each
   triaged Code Scan finding.
 - **Just do it.** The default way to run a remediation: no stop until pull request review, except
   for exceptions.
@@ -84,7 +83,7 @@ C1–C6 stands for checkpoint. Details are in [checkpoints](checkpoints.md).
   integration document. See [the plan set](remediation-program.md#the-plan-set).
 - **Baseline.** Build and test results captured on your unchanged lockfile before any change, and
   repeated after each one.
-- **Greenlight.** Your explicit approval at Go-ahead per change (C3) of one item or an allowed group.
+- **Greenlight.** Explicit permission to implement one item or an allowed group.
 - **Closeout.** The final report. It gives every original finding an outcome, states whether the
   objective was `met`, `partial` or `unmet`, and is checked by an independent reviewer.
 - **Objective.** What the run is for and how closeout measures it. The default is to clear every
@@ -131,7 +130,7 @@ application, choose an ordinary user action that reaches the dependency. For exa
 sign in with a seeded test account, save a record and read it back from a fresh session.
 For a build tool, exercise its real build or CLI command on a small fixture.
 
-At plan approval (C2), look at the package scripts, CI workflow and deployment files together. Record the
+At plan approval, look at the package scripts, CI workflow and deployment files together. Record the
 runtime and package-manager versions, lockfile digest, working directory, exact commands,
 service versions and fixture/reset procedure. Check the service image used in CI against
 the one used in deployment. If the project uses a database, point the seed command at a
@@ -154,7 +153,7 @@ the behavior left unverified, and the smallest step that would restore coverage.
 Point your coding agent at a [Dependency Audit](../audit/README.md) `findings.json` and ask it to
 plan dependency remediation using the `zazzles-dependency-remediation` skill. It checks the audit
 against the current lockfiles and tracks every vulnerable library and workspace member in audited
-npm and pnpm projects. What to fix (C1) lists audited projects that use other ecosystems separately so their
+npm and pnpm projects. The scope decision lists audited projects that use other ecosystems separately so their
 findings stay visible outside this plan.
 
 - **Units** group records cleared by one package change in one project and workspace. The usage
@@ -169,8 +168,8 @@ findings stay visible outside this plan.
 - **Tracks** group work items by risk class and dependency chain into ordered slices of one sequence. The [plan set](remediation-program.md#the-plan-set) is an overview plus one document per
   track, and each track is carried out by one agent.
 
-At **What to fix (C1)**, the agent records audit counts, scope, authority and any explicit
-preservation exceptions. At **Plan approval (C2)**,
+At **Scope**, the agent records audit counts, scope, authority and any explicit
+preservation exceptions. At **Plan approval**,
 the skill recommends ready compatible upgrades first, then major upgrades and migrations, then
 substantial replacements. Severity and audit rank order work within each wave. The plan shows
 urgent items that may warrant earlier work, along with their prerequisites.
@@ -190,7 +189,7 @@ The Lead first has the regression baseline captured, then takes the next ready i
 upgrades, stacked pull requests and the closeout report.
 
 Ask the Lead to take the next ready Tier 1 item, or let a "just do it" run continue. The Lead
-records the go-ahead (C3) on the specification before a separate implementer changes dependencies,
-and records any change of course (C4). At publish (C5) it opens a draft PR only with your grant,
-otherwise the branch stays local. You make the decision at pull request review, and the rework (C6)
+records implementation approval in the specification before a separate implementer changes dependencies,
+and records any plan change. At draft publication it opens a draft PR only with your grant,
+otherwise the branch stays local. You make the decision at pull request review, and the review follow-up
 follows from it.

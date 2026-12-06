@@ -45,7 +45,7 @@ preview, and state that any other added, removed or moved entry is a halt condit
 
 ## 4 Decisions
 
-Record the version evidence, fix mechanism, alternative choices and C3 answers when available.
+Record the version evidence, fix mechanism, alternative choices and implementation approval answers when available.
 Record who decided each checkpoint. A reason for rejecting a candidate cites evidence, such as a
 lock entry or the manifest, or is marked "to verify". Where the target is a training app, record
 the preservation decision and any behavior change it allows.
@@ -82,7 +82,7 @@ stated state, the lockfile to equal the reviewed preview, and the parent-level o
 the same result before and after. **Tier 2+.**
 Require safety checks before and after. **Tier 3.** Record each changed call's old and new API and
 make deprecation warnings visible when supported. **Replacement design.** Verify that the design
-accounts for each use, its prerequisites and each unresolved path. The design ends at C3.
+accounts for each use, its prerequisites and each unresolved path. The design ends at implementation approval.
 **Replacement refactor.** Require the same named behavior assertions before and after, the
 expected path states and the same-scope advisory comparison. For shipped images, name the image
 inventory check with its build context, platform and expected evidence.
@@ -115,7 +115,7 @@ none. These entries feed the run's carry-forward list for the code-scan phase.
 
 List the scope, baseline, target, test and validation findings requiring a committer decision.
 State the rollback criteria and the baseline tree to restore.
-Require a return to C4 on a contract change.
+Require a return to plan change on a contract change.
 
 ## 11 Implementer prompt
 

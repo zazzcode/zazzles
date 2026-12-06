@@ -14,7 +14,7 @@
   Require observable halt conditions for failures, scope changes and escalations.
 - Check that the implementer prompt names the current specification, exact skill files, checkout and
   base, results, first check, allowed files and stop conditions. Require role separation and an
-  explicit C3 decision. Confirm the specification keeps a place for accepted changes and evidence.
+  explicit implementation approval decision. Confirm the specification keeps a place for accepted changes and evidence.
 - For a parent-led item, check the lockfile for every installed copy of each vulnerable package
   and compare with the specification's path table. Check that the candidate ledger shows the
   releases between the installed and selected versions, that a pin or range is cited from the

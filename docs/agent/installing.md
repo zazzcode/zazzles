@@ -93,7 +93,7 @@ skill when it reaches the corresponding step.
 | Skill | Who loads it |
 | --- | --- |
 | `zazzles-dependency-remediation` | The Lead reads the findings, triages packages, asks scope questions, and writes the plan. |
-| `zazzles-remediation-plan-review` | A separate reviewer checks the frozen plan before C2 approval. |
+| `zazzles-remediation-plan-review` | A separate reviewer checks the frozen plan before plan approval. |
 | `zazzles-spec-builder` | The Lead drafts a remediation specification. The specification reviewer uses it when review mode is available. |
 | `zazzles-spec-driven` | The implementer uses it in the execution increment to carry out approved work. |
 | `zazzles-pr-builder` | The implementer uses it in the execution increment to prepare a draft pull request. |

@@ -4,7 +4,7 @@
 
 | Question | Answer |
 | --- | --- |
-| Objective and success condition | `<as recorded at C1>` |
+| Objective and success condition | `<as recorded when setting scope>` |
 | Objective verdict | `met`, `partial` or `unmet` |
 | Inventory coverage | `<records with a disposition>` of `<original records>`, `<open>` open |
 | Verified work items | `<item IDs that met their acceptance criteria>` |
@@ -82,7 +82,7 @@ the verified clearance milestone has been reached independently of the closeout 
 
 ## Decisions and authority
 
-List who decided each checkpoint, the delegation grant if any, and every C4 decision.
+List who decided each checkpoint, the delegation grant if any, and every plan change decision.
 
 ## Review
 

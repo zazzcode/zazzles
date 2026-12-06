@@ -8,16 +8,16 @@ description: "Build, verify, restack and publish dependent remediation pull requ
 Adapted from `gh-stack` at commit `18dc3bb68c9c324f24779ef9c7950e1329516622`.
 
 The plan's items are an ordered local sequence on one integration branch, each item branched from
-the previous reviewed head. Load this skill when C5 authorizes publishing that sequence as a stack,
+the previous reviewed head. Load this skill when draft publication authorizes publishing that sequence as a stack,
 using the `zazzles-dependency-remediation` skill's `guides/pr-topology.md`, or for an item stacked
 on a named unmerged parent. Record every stack
 from `templates/stack-map.md`. When the run has a plan set, the track document written from
-the `zazzles-spec-builder` skill's `templates/track.md` carries these tables once C5 authorizes a stack.
+the `zazzles-spec-builder` skill's `templates/track.md` carries these tables once draft publication authorizes a stack.
 Otherwise use `.zazzles/runs/<run-id>/stack.md`. One agent owns a track end to end.
 
 | Role | Uses this skill to |
 | --- | --- |
-| Lead | Check the tooling, record the stack map, publish layers after C5 and C6, retarget after a merge |
+| Lead | Check the tooling, record the stack map, publish layers after draft publication and review follow-up, retarget after a merge |
 | Implementer | Create the child branch on its parent, keep each layer's commits apart, restack locally |
 | PR reviewer | Review one layer's parent-to-child diff and check the map against the remote |
 
@@ -65,7 +65,7 @@ Never resolve a lockfile conflict by hand. Then review the new parent-to-child d
 child's affected functional checks and audits before any of its evidence is used again. Record
 the old and new parent commits in the stack map.
 
-## Publish only after C5 and C6
+## Publish only after draft publication and review follow-up
 
 These commands write to the remote: `git push`, `gh pr create`, `gh pr edit`, `gh stack push`,
 `gh stack submit`, `gh stack sync` and `gh stack link`. Each needs the start request's draft grant or the committer's own later
@@ -76,7 +76,7 @@ Only the Lead publishes, bottom layer first:
 
 - **With the extension.** Check `gh stack view --json`, then use the non-interactive draft form
   of `gh stack submit` from the installed help. It pushes every active branch in the stack, so
-  use it only when C5 covers all of them. Otherwise publish layer by layer with explicit bases.
+  use it only when draft publication covers all of them. Otherwise publish layer by layer with explicit bases.
 - **With explicit bases.** Push one approved branch and run
   `gh pr create --draft --base <parent-branch> --head <child-branch>` with the saved title and
   body. The bottom layer's base is the integration branch.
@@ -87,11 +87,11 @@ never use `gh stack merge` or any other merge.
 
 ## After the parent merges
 
-The committer merges. Then, with a C6 yes for the child, move the child onto the integration
+The committer merges. Then, with approval for review follow-up for the child, move the child onto the integration
 branch: `gh stack sync` with the extension, or a rebase onto the updated integration branch and
 `gh pr edit <number> --base <integration-branch>` without it. Confirm the child's diff is still
 only its own change, rerun its checks on the new base and update the stack map. If the parent is
-rejected or closed, return the child to the Lead as a C4 question.
+rejected or closed, return the child to the Lead as a question about changing the plan.
 
 ## Boundaries
 

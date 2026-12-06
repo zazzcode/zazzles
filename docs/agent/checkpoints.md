@@ -7,7 +7,7 @@ You decide at two points: the **start request** and **pull request review**. In 
 plans, specifies, implements and reviews on its own. The purpose is to automate remediation; the
 pull request is the real decision point for each fix.
 
-A checkpoint is a decision point in the run, and the C in C1–C6 stands for checkpoint. The agent
+A checkpoint is a decision point in the run. The agent
 settles each one itself and records the decision, the evidence behind it and who decided in the
 plan (`.zazzles/runs/<run-id>/plan.md`, under Decisions). Independent agents still review the plan,
 each specification, each pull request and the closeout. Those are agent reviews, not stops for you.
@@ -40,15 +40,14 @@ specification for each Tier 3 change". That is an advanced option, not a third w
 
 | Checkpoint | What the agent decides | Where to read it |
 | --- | --- | --- |
-| **What to fix (C1)** | Scope and objective from the audit's counts, audit freshness, and whether to preserve any teaching vulnerability (default: no) | Plan ledger: Objective, Coverage and Decisions |
-| **Plan approval (C2)** | The [plan set](remediation-program.md#the-plan-set): grouping, order, baseline, parent groups, what shares a PR, test work. An independent reviewer checks it first | Plan overview and phase briefs |
-| **Go-ahead per change (C3)** | Each item's specification, after its independent review | The item's specification and the plan |
-| **Change of course (C4)** | A split, revised approach or accepted baseline when evidence disagrees with the plan | The plan's Decisions and the item's specification |
-| **Publish (C5)** | Opening the draft pull request, only if you granted it, after the item's independent review passes | The pull request body |
-| **After review (C6)** | Rework after the pull request review, and pushing it to the same draft under the grant | The pull request and the plan |
+| **Scope** | Scope and objective from the audit's counts, audit freshness, and whether to preserve any teaching vulnerability (default: no) | Plan ledger: Objective, Coverage and Decisions |
+| **Plan approval** | The [plan set](remediation-program.md#the-plan-set): grouping, order, baseline, parent groups, what shares a PR, test work. An independent reviewer checks it first | Plan overview and phase briefs |
+| **Implementation approval** | Each item's specification, after its independent review | The item's specification and the plan |
+| **Plan change** | A split, revised approach or accepted baseline when evidence disagrees with the plan | The plan's Decisions and the item's specification |
+| **Draft publication** | Opening the draft pull request, only if you granted it, after the item's independent review passes | The pull request body |
+| **Review follow-up** | Rework after the pull request review, and pushing it to the same draft under the grant | The pull request and the plan |
 
-The code phase has its own scope decision, Code scope (C1′), recorded the same way after Code Scan
-findings are triaged.
+After triaging Code Scan findings, record the Code scope decision in the same way.
 
 ## When the agent stops early
 
@@ -77,7 +76,7 @@ what remains. Approve, request changes or close each pull request. Merging is al
 
 ## Objective
 
-At What to fix (C1) the agent confirms what the run is for. The default is to clear every reported
+When setting scope the agent confirms what the run is for. The default is to clear every reported
 finding in the audited npm and pnpm projects, in production and development dependencies. You can
 set a threshold instead, such as no critical or high findings in production, or name a bounded set
 of items. The plan always lists every finding. The objective decides what the closeout report calls

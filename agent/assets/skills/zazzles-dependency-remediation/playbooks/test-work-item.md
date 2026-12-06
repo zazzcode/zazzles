@@ -17,7 +17,7 @@ narrowest test that exercises the real behavior on the original dependency:
 
 Include representative normal and error behavior the change can affect. A mocked dependency is
 supporting evidence only when the real boundary still lacks a check. Gates: independent
-specification review and C3 before tests are added, and each new assertion shown to detect a wrong
+specification review and implementation approval before tests are added, and each new assertion shown to detect a wrong
 outcome. If the remediation depends on tests still unmerged, the stacking rule is in
 `guides/pr-topology.md`.
 
@@ -29,7 +29,7 @@ Use the repository's test conventions and the `zazzles-spec-builder` skill's `te
 Name the missing behavior, the dependency path it exercises, exact commands, assertions,
 fixtures, allowed files and configured test bound. Define how to show that each new assertion
 detects a representative wrong outcome without weakening existing tests. Obtain independent
-specification review and C3 before adding tests.
+specification review and implementation approval before adding tests.
 
 ## TDD entry point
 
@@ -53,12 +53,12 @@ run the agreed checks and record test process, wrapper and fixture outcomes.
 ## Escalation
 
 If the check cannot reach the expected behavior or needs a broader fixture, runner or
-behavior change, save the named result and bring the actual gap to C4. Preserve prior
+behavior change, save the named result and bring the actual gap to plan change. Preserve prior
 assertions and installation settings.
 
 ## PR
 
-Prepare a test-only draft through C5. If the remediation depends on those tests and they are
+Prepare a test-only draft through draft publication. If the remediation depends on those tests and they are
 still unmerged, use `guides/pr-topology.md` to target the test branch. Run the same tests on
 that layer before and after the dependency change and record the parent commit. When the
 tests are already on the integration branch, verify the remediation there.

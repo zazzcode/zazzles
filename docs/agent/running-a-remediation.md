@@ -11,7 +11,7 @@ Use this guide when starting or resuming a dependency remediation run. Start wit
 | When | Section |
 | --- | --- |
 | First run or operator prompts | [Worked local run](#worked-local-run-for-a-known-vulnerable-lab) |
-| Audit inputs and scope | [Audit the checkout](#1-audit-the-checkout), [state the objective](#2-state-the-objective-and-confirm-the-scope-c1) |
+| Audit inputs and scope | [Audit the checkout](#1-audit-the-checkout), [state the objective](#2-state-the-objective-and-confirm-the-scope) |
 | Planning and execution | [Review the plan](#3-review-the-plan), [baseline](#4-capture-the-regression-baseline), [fix the items](#5-fix-the-items-one-agent-per-track) |
 | Delivery and evidence | [Drafts and stacks](#6-draft-pull-requests-and-stacks), [closeout](#7-read-the-closeout), [file locations](#where-your-files-go) |
 
@@ -75,7 +75,7 @@ companion, the raw outputs and logs together in the ignored run directory.
 ### Create the plan
 
 Paste the actual findings path from the audit. A planning-only request ends with a plan
-and its review status, at Plan approval (C2).
+and its review status, at Plan approval.
 
 ```text
 Use zazzles-dependency-remediation with <findings.json path>. Plan remediation for
@@ -141,9 +141,9 @@ the path to the original `findings.json` and retain its referenced companion at 
 path. The agent checks the current lockfile, the companion's schema and digest, and records any
 missing evidence. It reuses verified audit facts and investigates gaps that affect a decision.
 
-## 2. State the objective and confirm the scope (C1)
+## 2. State the objective and confirm the scope
 
-The agent records What to fix (C1) after auditing, with counts by record, path, scope, advisory and
+The agent records Scope after auditing, with counts by record, path, scope, advisory and
 occurrence. In remediation mode the default is to clear production and development findings
 across the audited npm and pnpm workspaces, including intentionally vulnerable findings in the
 requested phase. It records the target, the reference lab when applicable and any explicit
@@ -167,7 +167,7 @@ copy it shows the package you control that decides its version. It also shows:
   your Compose, CI and container files. A proposed driver or runtime upgrade is checked against
   them.
 - **Planned pull requests.** What each would carry and what it would be based on.
-- **Test dispositions.** At Plan approval (C2), affected assertions are marked keep, revise, replace, add, disable (comment out) or retire (delete). A test that carries
+- **Test dispositions.** At Plan approval, affected assertions are marked keep, revise, replace, add, disable (comment out) or retire (delete). A test that carries
   an attack payload for an in-scope dependency flaw is commented out, never deleted, with a note
   naming the scenario and item. One proving a code-level flaw is kept (code phase) and listed in
   the carry-forward file for the code phase's test-update item.
@@ -175,7 +175,7 @@ copy it shows the package you control that decides its version. It also shows:
   fixture can keep a benign App Router smoke check that expects HTTP 200 and the ordinary form
   from a loopback request. Review the affected wrappers, linked gaps and observable pass
   criteria in the phase brief. See
-  [Test disposition review at C2](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan-phase.md#test-disposition-review-at-c2).
+  [Test disposition review at plan approval](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan-phase.md#test-disposition-review-at-plan-approval).
 
 The agent plans to zero first: it decides for each controlling package whether to remove,
 replace, upgrade, override or except it, and checks with a lockfile-only preview that the whole
@@ -203,15 +203,15 @@ build and tests, exercises the ordinary operations and saves the results under
 seed check. A suite that finds no tests or continues past a failed seed is recorded as a gap, not
 as a pass. The helper scripts are frozen with checksums and reused for each approved comparison.
 
-Review the baseline runbook at C2. It binds setup, readiness and fixture checks, the checks that
+Review the baseline runbook at plan approval. It binds setup, readiness and fixture checks, the checks that
 may run, evidence capture and teardown. When a prerequisite is missing, review the named owner,
-safe substitute or blocker before the affected C3 greenlight. See
+safe substitute or blocker before the affected implementation approval. See
 [W00 setup and exit](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan.md#w00-setup-and-exit).
 If you ship a packaged application, review how the plan checks the build inputs and packaged
 dependencies. See
 [Packaging inputs and artifact identity](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan.md#packaging-inputs-and-artifact-identity).
 
-If the install or a service cannot run, the agent records the exact failure and handles it as a change of course (C4). It can continue independent authorized work while the affected item waits for a needed change.
+If the install or a service cannot run, the agent records the exact failure and handles it as a plan change. It can continue independent authorized work while the affected item waits for a needed change.
 
 Start with ordinary checks at
 the affected boundary, such as a direct HTTP or command check. Plan per-batch checks and
@@ -242,7 +242,7 @@ establish.
 
 ## 5. Fix the items, one agent per track
 
-For each item the Lead writes a specification, has it reviewed, and records the go-ahead (C3) decision
+For each item the Lead writes a specification, has it reviewed, and records the implementation approval decision
 under the run’s authority. One implementer per track then works through the track's items: it makes each change with the
 package manager, repeats the approved checks, re-audits, and later applies review fixes and repairs CI for its own drafts. Items run one at a time: each
 branches from the local integration branch's head and, once reviewed, the Lead fast-forwards that
@@ -267,7 +267,7 @@ lockfile is generated on the previous item's reviewed head. Each draft body open
 can understand the change and its reasons from those sections alone. See
 [pull request bodies](remediation-program.md#pull-request-bodies).
 
-When your start request grants draft pull requests (Publish, C5), the sequence is published by default as a stack: the bottom
+When your start request grants draft pull requests (Publish, draft publication), the sequence is published by default as a stack: the bottom
 pull request targets the repository's integration branch and each higher one its predecessor.
 Sequential pull requests, each opened after its predecessor merges, are the alternative. The pull
 request body names the parent branch and commit, and the evidence says it was tested on top of it. If

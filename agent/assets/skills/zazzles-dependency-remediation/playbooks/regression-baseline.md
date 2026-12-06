@@ -3,7 +3,7 @@
 ## Planning card
 
 Plan one baseline item, `W00`, kind `baseline`, before dependency work. Freeze its checks
-on the original lockfile. C2 authorizes W00 without a specification or C3. It changes no tracked file.
+on the original lockfile. Plan approval authorizes W00 without a specification or implementation approval. It changes no tracked file.
 
 - Read the package scripts, CI workflow, container and deployment files together. Record the
   install command and policy, build and test commands with working directories, runtime and
@@ -24,24 +24,24 @@ reading and plan a benign ordinary or defensive check for the affected behavior.
 
 Use the `templates/plan.md` (W00 runbook) and apply the phase brief's
 `templates/plan-phase.md` (test disposition review).
-Show the baseline and verification schedule at C2. Map checks to item classes or
+Show the baseline and verification schedule at plan approval. Map checks to item classes or
 batches and name the broader suite triggers, such as a runtime or rendering change or a wave
 integration gate. Preserve repository-required checks. Use the focused schedule from
 `playbooks/tier-1-minor-bump.md` where applicable. Without an approved narrower schedule,
 repeat the approved baseline in full after each item.
-Record a predicted failure at C2 and put its acceptance row on the item expected to fix it.
-Record any later change to an approved check or schedule at C4.
+Record a predicted failure at plan approval and put its acceptance row on the item expected to fix it.
+Record any later change to an approved check or schedule at plan change.
 
 A planning session stops reading here. Continue below when specifying or implementing.
 
 ## Specification
 
 The baseline changes no tracked file, so it needs no work-item specification. Its contract is the
-**Baseline** section of the plan approved at C2, filled in from the planning card above. Adding or improving tracked tests is a separate `test` work item with its own specification and PR.
+**Baseline** section of the approved plan, filled in from the planning card above. Adding or improving tracked tests is a separate `test` work item with its own specification and PR.
 
 ## TDD entry point
 
-After C2, start a fresh implementer for `W00` with `templates/handoff-prompt.md`. On a clean
+After plan approval, start a fresh implementer for `W00` with `templates/handoff-prompt.md`. On a clean
 checkout of the starting revision it installs from the unchanged lockfile with the project's own
 locked install command and policies, starts required services with disposable data, and confirms
 the seed worked through a known fixture before running any suite.
@@ -92,7 +92,7 @@ dependency and has a recorded result. Check that:
   When the application ships as an image, confirm its installed package inventory matches the lockfile.
 
 The Lead reads the baseline record, marks each unit's readiness from what actually ran, and
-shows any gap before the first specification is greenlit. A narrower baseline approved at C4
+shows any gap before the first specification is greenlit. A narrower baseline approved at plan change
 names item-specific required checks and comparison-only checks. A full suite can stay in the
 comparison even when a reproduced fixture failure prevents a full pass. Preserve the original
 tests and timeouts. Match named outcomes and failure text, carry gaps forward, and record
@@ -111,7 +111,7 @@ retaining the evidence.
   past it. Prefer running the install and checks in the runtime the project declares in its CI or
   container files, in a disposable container, with the project's own defaults. When only part of
   the dependency set is blocked, a narrower install the project already uses, such as a
-  production-only install, may verify items in that scope. Mark a unit with omitted checks
+  production-only install, may verify items in thwhen setting scope. Mark a unit with omitted checks
   `partial` if other checks prove some of its required behavior, or `none` if none ran. Keep
   items blocked when their required checks are unavailable. Any change of install policy, even for
   one command, needs the committer's own answer.
@@ -125,7 +125,7 @@ retaining the evidence.
   offline step. Apply Required future evidence in `templates/plan-phase.md` for offline cache
   compatibility and replay. Confirm the working directory holds the installed tool before
   judging a tool failure.
-- **Failing or empty baseline.** Return a C4 question with the individual failures. A failure is
+- **Failing or empty baseline.** Return a question about changing the plan with the individual failures. A failure is
   accepted as pre-existing only when reproduced on the unchanged starting tree, and each accepted
   failure is listed by name.
 - **Missing service, binary, fixture or permission.** Record the behavior left unverified and

@@ -65,6 +65,12 @@ current phase handoff.
 
 ### Alternate sequences
 
+A held mandatory prerequisite blocks every dependent item. Advance an alternate only after
+its common gates pass, or after the committer approves separate criteria for that route and
+each criterion has passing evidence. Record those criteria, their scope and the cumulative
+gates required when held work resumes. At C2, verify each alternate against the ledger's
+prerequisites and the phase's shared gate requirements.
+
 When a later independent item has advanced integration, resolve the original hold and resume
 the held item from the current reviewed integration head. Recompute the cumulative preview,
 dependency prerequisites and structural, audit and functional gates on that head. Obtain

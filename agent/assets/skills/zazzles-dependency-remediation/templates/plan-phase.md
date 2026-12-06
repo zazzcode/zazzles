@@ -46,9 +46,9 @@ expected artifact identities and retained digests, or give a repeatable producer
 exact acquisition command or source, working directory, destination and identity check.
 Put acquisition before the consumers in the replay sequence. Retain evidence under the run
 directory or the run's ignored audit evidence directory.
-For a release-line support claim, identify the version line and a source that can establish
-the required status. If the planned source cannot establish it, hold that route or name an
-authorized alternative. Before freezing, trace every conditional item and decision back to
+For release-line evidence, identify the version line and qualifying source using the
+support and maintenance rules in `process/02-triage.md`. Record the observed result and
+hold the route or name an authorized alternative when the evidence falls short. Before freezing, trace every conditional item and decision back to
 an actionable record whose producer precedes its gate.
 
 ## Test dispositions

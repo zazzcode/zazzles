@@ -93,19 +93,22 @@ their order.
    committer's behalf. Cite the registry and advisory evidence. If the evidence cannot settle the
    target, offer a recommended next step at C1. Distinguish unresolved evidence from evidence that
    no maintained clearing release exists. Exclude prereleases and releases deprecated for a security issue or defect, and record why.
-   An end-of-life or unsupported release line (cite the publisher's support policy or a registry
-   deprecation notice saying so; if status cannot be established, treat it as supported-unknown and
-   ask a question) is never an eligible target, not even as an
-   interim. When the dependency, or the line that would clear the finding, is end-of-life, route in
-   order: a supported line; a maintained alternative package; the needed behavior in the
-   application's own code (the last two via `playbooks/no-upgrade-replacement.md`). If the
-   supported line cannot be shown compatible within planning limits, plan an investigation gate,
-   not a C2 choice of an end-of-life version. Record a rejected route on an unsupported or
-   unverified-support line as "ineligible (end-of-life or support unverified)", never as an offered
-   alternative; collateral toolchain moves (auto-installed peers such as a compiler) get a
-   line-support statement. Publication or release activity is a maintenance signal. Use a
-   publisher policy or equivalent evidence for a lifecycle claim, or assign verification
-   under `process/03-plan.md` (Evidence before a gate). A companion the publisher
+   Exclude end-of-life or unsupported lines. Check the publisher's lifecycle policy and
+   applicable deprecation notices. If no policy covers the candidate line, a current, explicit,
+   dated maintainer statement covering it can establish support. The latest substantive stable
+   publication on that exact line can qualify it through maintenance evidence. Record the source,
+   line, publication date and age as of the check. More than a year without an update is
+   `not well maintained` and disqualifies the activity route. Keep that flag even if a
+   maintainer statement independently establishes support. Releases on other lines and
+   rediscovered artifacts give no maintenance signal for the candidate line.
+
+   If evidence of eligibility or compatibility is missing, hold the route and assign verification under
+   `process/03-plan.md` (Evidence before a gate). Consider a supported or maintained clearing
+   line, a maintained alternative package, then implementing the needed behavior in the
+   application via `playbooks/no-upgrade-replacement.md`. Apply the same line check to
+   collateral toolchain changes.
+
+   A companion the publisher
    version-locks to a primary package (config, plugin or adapter released in step) moves to the
    release paired with the chosen primary. Record the pairing and its evidence (peer range or
    publisher statement); it does not breach the lowest-version rule. The lowest-version rule applies to declared upgrade

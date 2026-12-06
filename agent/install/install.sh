@@ -245,6 +245,20 @@ section_has_folders() {
         }}
         END {for (folder in needed) exit 1}'
 }
+squash() { printf '%s\n' "$1" | tr -s ' \t\n' '   ' | sed 's/^ //; s/ $//'; }
+config_note() {
+    # A kept config is the team's. List default keys it lacks; never edit it.
+    [ -f .zazzles/config.json ] && [ ! -L .zazzles/config.json ] && [ -f "$assets/zazzles/config.json" ] || return 0
+    missing_keys="$(awk '/^ *"[a-z_0-9]+": *[{]/ {
+            top=$1; gsub(/[":]/, "", top); rest=$0; sub(/^[^{]*[{]/, "", rest); n=split(rest, parts, ",")
+            for (i=1; i<=n; i++) if (match(parts[i], /"[a-z_0-9]+":/)) print top "." substr(parts[i], RSTART+1, RLENGTH-3)}' "$assets/zazzles/config.json" |
+        while IFS= read -r key; do
+            grep -Fq "\"${key#*.}\"" .zazzles/config.json || printf '%s ' "$key"
+        done)"
+    if [ -n "$missing_keys" ]; then
+        printf 'Note: the kept .zazzles/config.json lacks these default keys: %s. An absent key means its default.\n' "${missing_keys% }"
+    fi
+}
 rule_item() {
     # An existing non-regular rule path supplies no readable rules. The
     # installer leaves it alone, and a recommendation never follows it.
@@ -263,7 +277,11 @@ rule_item() {
         if printf '%s\n' "$section" | grep -Fq "Get the committer's answer at the skill's checkpoints before changing a dependency"; then
             status=update; detail='Replace the older checkpoint wording with the section below.'
         elif section_has_folders "$section"; then
-            status=done; detail='The section already lists the installed folders.'
+            if [ "$(squash "$section")" = "$(squash "$rule_section")" ]; then
+                status=done; detail='The section already lists the installed folders.'
+            else
+                status=update; detail='Replace the existing Zazzles section with the section below: its wording is from an earlier revision.'
+            fi
         else
             status=update; detail='Replace the existing Zazzles section with the section below.'
         fi
@@ -572,6 +590,7 @@ POINTERS
     if [ ! -f .zazzles/config.json ] || [ -n "$(old_hash .zazzles/config.json)" ]; then
         plan_file config .zazzles/config.json zazzles/config.json
     fi
+    config_note
     plan_file ignore .zazzles/runs/.gitignore zazzles/runs.gitignore
     plan_file ignore .zazzles/ephemeral/.gitignore zazzles/ephemeral.gitignore
     [ ! -L "$assets/zazzles/docs" ] || fail 1 'Unsafe documentation asset directory.'

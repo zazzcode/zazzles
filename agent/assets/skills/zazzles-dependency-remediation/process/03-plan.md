@@ -11,7 +11,7 @@ while defining phase acceptance.
 
 Confirm the objective and its measurable success condition from `guides/checkpoints.md`, and
 record them with any delegation grant and advance publication answers (`guides/run-authority.md`
-when the request delegates authority or runs unattended). Give every count with its
+for a remediation request or delegated authority). Give every count with its
 unit and never compare counts of different units.
 
 Present the audited npm and pnpm projects, counts by effective severity, scope and provisional
@@ -30,8 +30,7 @@ assumed. A question that changes objective or scope stops the plan at C1.
 Present the first plan once the items needing no investigation are known, listing unfinished groups
 as `open` with their investigators named, and save it as the first plan. Add each group as its
 report arrives, with a **Revisions** row, and show the additions at the next checkpoint. Do not
-hold ready work for an unfinished investigation. When investigations finish inside the planning
-session there is one first plan.
+hold ready work for an unfinished investigation.
 
 ## Plan to zero before forming items
 
@@ -68,7 +67,7 @@ Load each template only when you write its document. For a track document load t
 | Item specifications | The `zazzles-spec-builder` skill's `templates/remediation-spec.md` | One per work item, written at `process/04-specify.md` |
 
 One owner per fact: the phase brief owns each item's check matrix and acceptance rows; the
-ledger's **Depends on** column owns prerequisites (items, investigations and question IDs); a track
+ledger's **Requires** column owns prerequisites (items, investigations and question IDs); a track
 owns order and starts; integration owns the branch and apply order. Other documents link, never restate.
 Apply `guides/parallel-work.md` for lanes and read-only concurrency. A track is an ordered slice of
 the one sequence (kind `test` or `sequence`). Form tracks by risk class and dependency chain, not
@@ -76,12 +75,10 @@ one per package; a typical set is: CI repair and fast checks; one
 batched in-range refresh; direct majors with no application change; the runtime migration
 together with the test-harness migration it forces; replacements behind adapters; removals; and
 overrides last. Baseline and investigations are gates owned by the overview and phase brief, not tracks. A track
-with one item is valid. Aim for a handful of tracks and pull requests. Reviewers who want smaller PRs can
-have them cut from the finished diff. Give each agent the overview, its assigned phase and track
-briefs, and its greenlit specification. Handoff prompts are written at dispatch; planning produces none. These link the relevant context, evidence and playbooks.
-Keep the overview, context file and `.zazzles/runs/<run-id>/run-state.md` as the Lead's working
-index; at planning the run state holds the checkpoint reached, files written, pending questions
-and next action, and planning times go in the **Overall objective** row of `templates/phase-timing.md`.
+with one item is valid. Aim for a handful of tracks and pull requests. Give each agent the overview, its assigned phase and track
+briefs, and its greenlit specification. Handoff prompts are written at dispatch; planning produces none.
+Keep the overview, context file and run state (`templates/run-state.md`) as the Lead's working
+index. Planning times go in the **Overall objective** row of `.zazzles/runs/<run-id>/phase-timing.md`.
 
 Review the overview, each in-scope phase and track at C2. The ledger maps every record and affected
 path to a phase, track, item and owner or a named unresolved action. Each phase has its own evidence
@@ -144,8 +141,8 @@ readiness rationale beside the units table. Record deferred members and the comm
 - For each dependency with no suitable upgrade, plan the items listed in the Planning card of
   `playbooks/no-upgrade-replacement.md`.
 
-Use the work item kinds `baseline`, `test`, `upgrade`, `replacement` or `refactor` and record
-dependencies by item ID. For each planned pull request choose a base and record the reason (see [Choose each base](#choose-each-pull-requests-base)). Record the tentative spec, branch and PR as unset
+Use the work item kinds in `templates/plan.md` (a retirement or migration has its own kind) and record
+dependencies by item ID. For each planned pull request choose a base and record the reason (see [Choose each base](#choose-each-pull-requests-base)). Record the tentative spec, branch and PR as `not yet (C3)`
 unless the committer or target rules supply them. Use `planned` for work ready to schedule,
 `blocked` for unsettled prerequisites, and `deferred` when the committer holds the work at C1,
 C2 or C4. Record the reason, the evidence and the condition for picking it back up.
@@ -154,7 +151,11 @@ The plan's lifecycle states also include `specifying`, `spec-review`, `greenlit`
 
 ## Choose each pull request's base
 
-The default is one local integration branch from the starting commit; its name is a numbered C2
+The default is one local integration branch from the starting commit. The audited revision is
+evidence; the starting commit is the checkout's current head when that head differs from it only
+in files that are not dependency inputs (manifests, lockfiles, workspace config). Record that the
+diff is empty for dependency inputs. An older commit that would swap the installed skills or other
+tooling under the run is wrong. The branch name is a numbered C2
 question with a default such as `zazzles/<run-id>-integration`. Items run one at a time in apply
 order. Each branches from the integration head, is implemented, verified and independently
 reviewed, and then the Lead fast-forwards the integration branch to its reviewed head. That
@@ -163,7 +164,7 @@ protected branch nor publication. An item's start is the starting commit or "int
 `<previous item>`", and its acceptance numbers are computed for that start. A held or failed item is
 skipped; the plan states the chain's expected results without it, previewed or marked not
 previewed with who will. The final head is the combined candidate. Publication form is a C5
-decision (`guides/pr-topology.md`). Items that share no file at all may be independent PRs from the
+decision (default when granted: a stack, each draft targeting its predecessor). Items that share no file at all may be independent PRs from the
 starting base, and a committer may choose independent branches plus a combined candidate at C2 for
 a run with separate checkouts.
 
@@ -195,19 +196,20 @@ Investigate urgent paths early even when their implementation belongs in a later
   evidence path. Unavailable validation or artifact coverage is recorded explicitly.
 - [ ] Test dispositions (`templates/plan-phase.md`) are set before implementation, and the affected
   item preserves unrelated assertions and names its approved changes.
-- [ ] No unrendered placeholder or "unset" remains: before freezing, run in the run directory
-  `grep -rnE '[{][{]|unset|<[a-z][a-z -]*>' .`. A hit in a plan document fails.
+- [ ] No unrendered placeholder or "unset" remains (write `not yet (C3)` for a value that does not exist yet) in the plan documents (the ledger, `plan/`,
+  `investigations/` and the run-state file; not input copies, quoted source or quoted patterns). Run
+  the placeholder check in `guides/checkpoints.md` before freezing; a hit fails.
 - [ ] Every item has an "ordinary checks unchanged" acceptance row, every question an item's
-  outline cites is in its Depends on cell, and every TD and AC ID is covered by the approval
-  question that references its range.
+  outline cites is in its Requires cell, and every TD and AC ID sits in a phase brief that C2
+  reviews. No question asks for blanket approval of rows "as written".
 - [ ] An independent reviewer checks scope, publication authority and known blockers before the
-  committer's C2 answer. If a separate investigator disagrees with a planner-written report, the
+  the C2 decision. If a separate investigator disagrees with a planner-written report, the
   group returns to `open`, the item is held and the ledger gets a Revisions row.
 
 ## C2 review
 
 Before presenting, save the plan exactly as first drafted to
-`.zazzles/runs/<run-id>/plan-first.md` and copy the plan set to
+`.zazzles/runs/<run-id>/plan-first.md` and copy `plan/` (overview, phases, tracks and integration, nothing else) to
 `.zazzles/runs/<run-id>/plan-first/`. Write the SHA-256 of each file to
 `.zazzles/runs/<run-id>/plan-first.sha256` and link that file from the **Run** table; the ledger never embeds the digest of its own frozen
 copy. Never edit those copies. The frozen first plan and the live ledger diverge only through

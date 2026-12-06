@@ -13,27 +13,26 @@ in scope. Planning reads the card only.
    generated fixtures and CI expectations. One retirement item per scenario, or per group sharing a
    fix and verification.
 3. Generate the list of paths that state the pin or scenario (docs, served pages, package
-   descriptions, config comments, wrapper scripts and aggregate runners invoking a changed test, CI,
-   agent rule files) by case-insensitive search for: exact pinned versions, major-line forms ("v13",
-   "13.x"), the package name near "pinned", "deliberately" or "must stay", advisory and scenario IDs,
-   script names, and totals that will change (a documented advisory count). Record the terms. Assign
-   every hit to exactly one item or "not a statement of the pin"; no open-ended entries. Keep the
-   list in an investigation report (`templates/investigation-report.md`) linked from the ledger item
-   row; specifications link to it. Name any repository rule that would tell a future agent to restore
-   the flaw and include it in the item.
-4. Each item gets a closing grep acceptance row: run its pattern on the base and record the hit
-   count (so it cannot pass vacuously); the item may edit any path the grep finds.
-5. Specify the fix and the ordinary security and behavior requirements, using the C2 test
-   dispositions in `templates/plan-phase.md` (a payload test is commented out, not deleted). Keep
-   unrelated tests, scope and coverage intact.
-6. In dependency-only work leave unrelated code scenarios for a later code phase. With Code Scan
-   remediation in scope, triage deliberately vulnerable code findings as fix candidates, reconcile
-   the scenario inventory with scanner coverage. Record incidental code improvements for
-   carry-forward.
-7. Preserve historical IDs consumers rely on. Update metadata, fixtures, docs and CI references on
-   the item's path list. Regenerate affected snapshots from the verified repaired result, comparing
-   a generator's new audit output with the validated report. Hand edits and blanket
-   disabling defeat this evidence.
+   descriptions, config comments, wrapper scripts and aggregate runners, CI, agent rule files) by
+   case-insensitive search for: pinned versions, major-line forms ("v13", "13.x"), the package name
+   near "pinned", "deliberately" or "must stay", advisory and scenario IDs, script names, and totals
+   that will change. Record the terms. Assign every hit to exactly one item or "not a statement of
+   the pin". Keep the list in an investigation report (`templates/investigation-report.md`) linked
+   from the ledger row; specifications link to it.
+4. Items run in sequence, so two items editing one file in order is no conflict. An item owns every
+   statement of its own pin or scenario, including lines in files another item will also edit. A
+   repository rule that forbids the change (such as a never-upgrade rule) is edited by the first
+   item it would block. A line naming two pins is rewritten by the first item truthfully for the
+   interim state and finished by the second. The held-items table says which statements remain if
+   a later item is held.
+5. The closing grep is a floor. Its acceptance row is "every hit the item owns in the path report
+   is changed or marked verify-no-change with the reason". Record base hit counts for the item's
+   real start (predicted where the start is not the base); a non-zero expected count is valid when
+   a named later item owns the remainder.
+6. Specify the fix and the ordinary security and behavior requirements using the C2 test
+   dispositions in `templates/plan-phase.md` (a payload test is commented out, not deleted).
+   Preserve historical IDs consumers rely on; regenerate affected snapshots from the repaired
+   result. In dependency-only work leave unrelated code scenarios for a later code phase.
 
 A planning session stops reading here; the rest is for verify and review.
 

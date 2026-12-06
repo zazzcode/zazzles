@@ -25,6 +25,6 @@ committer recorded. Work from the evidence. Do not take the report's totals as g
   separately and that an uncovered surface says `coverage unknown`.
 - **Plan and authority.** Compare the first saved plan with what was done: which parent groups
   were investigated, which tests actually ran, and who decided each checkpoint. Report any
-  publication without the committer's own C5 or C6 answer as `blocking`.
+  publication without the start request's draft grant or the committer's own later answer as `blocking`.
 
 Write only the assigned `.zazzles/runs/<run-id>/closeout-review-<n>.md` report.

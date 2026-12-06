@@ -19,7 +19,9 @@ own judgment.
 
 ## Never without the committer's own answer
 
-- Push, open or update a pull request. C5 and C6 are the committer's, per layer. Never merge.
+- Push, open or update a pull request, without the start request's draft grant or the committer's
+  own later answer (`guides/run-authority.md`). Never merge, mark ready, push to the integration
+  or default branch, or enable auto-merge.
 - Add an override or resolution entry, patch a vendored package, or change install-script, registry or release-age policy.
 - Change, skip, loosen or delete an unrelated test, assertion, timeout or retry. A reviewed
   retirement spec can replace its own insecurity-only check under `guides/run-authority.md`.
@@ -48,7 +50,7 @@ these facts, compute them once, keep the output with the plan and reuse it.
 - Read the application: where each package is used, which breaking changes touch real call
   sites, which tests exercise them.
 - Understand and capture the regression baseline, and judge whether it is enough.
-- Decide grouping, order and pull request boundaries with the committer.
+- Decide grouping, order and pull request boundaries, and record why.
 - Preview, apply, verify and re-audit each change, and recover when something fails.
 - Report where the audit's facts and your observations disagree, with the evidence.
 

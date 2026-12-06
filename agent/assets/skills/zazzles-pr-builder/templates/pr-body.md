@@ -8,14 +8,16 @@ publishing.
 ## Summary
 
 Two to four sentences: the findings cleared, the route, and the outcome, such as records and
-paths cleared and gates green.
+paths cleared and gates green. Say plainly what was verified and what was only previewed, and
+what remains.
 
 ## What was done
 
 List every concrete change. Manifest edits with package, old and new version and range; the exact
 package-manager commands; the lockfile effect as added, removed or changed packages; and code,
 configuration, test, CI and documentation edits by file. Include anything removed. Nothing changed
-may be left unlisted.
+may be left unlisted. List test changes on their own line, including any payload test commented
+out and the replacement added.
 
 ## Why (justification)
 
@@ -32,8 +34,10 @@ For each change give:
   owns each remaining path, and why it verifies on the integration branch or requires an
   unmerged parent. For a stack cite the prerequisite and the re-verification needed when the base
   changes.
-- **Approval.** The committer's answer or delegated checkpoint behind the change, including any
-  accepted contract revision that affects the diff.
+- **Decisions made for you.** Each decision the agent settled for this item (route, grouping, a
+  default for a question, an accepted risk) in one line, linked to its row in the plan's
+  Decisions, with the committer's answer or delegated authority behind it and any accepted
+  contract revision that affects the diff.
 
 State a cause only when it is verified; otherwise write "not root-caused".
 

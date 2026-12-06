@@ -51,7 +51,7 @@ Group the paths that one change to a controlling package would clear into a pare
 
 ## Investigate parent groups
 
-Follow the pace rules in `guides/guardrails.md`. Start investigators with `guides/roles.md` and the
+Follow the pace rules in `guides/guardrails.md`. Start read-only investigators on the most capable model (mid-tier for a plain range question) with the
 Investigator section of `templates/handoff-prompt.md`. Give one investigator a cluster of groups
 when they share a dependency subtree or controlling package, and still require one report per
 group. Investigators are read-only and may run in parallel. Begin with groups carrying the
@@ -79,9 +79,10 @@ their order.
    releases and advisory ranges to cross-check candidates. Then check registry publication and
    package metadata. For a parent change, establish that its graph can select clearing child
    versions or drops the dependency. Check each affected path and record resolution conditions.
-3. Choose the lowest stable published version that clears every advisory assigned to the unit and
-   fits the change under consideration. For a package the application declares, that exact
-   version is the target. For a transitive copy cleared by a refresh, the package manager chooses
+3. Choose the lowest stable published version that clears every advisory assigned to the unit
+   (a unit includes its merged members, such as a child the parent pins, so the version clears the
+   parent and what it pins) and fits the change under consideration. For a package the application declares, that exact
+   version is the target. For a transitive copy cleared by a refresh or a parent change, the package manager chooses
    inside the parents' declared ranges and may select a later patch or minor than the lowest
    clearing one. That selection is an acceptable target when it stays inside every declared range
    on the chain, crosses no major or `0.x` minor, is a stable release, and clears the advisories.
@@ -94,19 +95,22 @@ their order.
    target, offer a recommended next step at C1. Distinguish unresolved evidence from evidence that
    no maintained clearing release exists. Exclude prereleases and releases deprecated for a security issue or defect, and record why.
    An end-of-life or unsupported release line (cite the publisher's support policy or a registry
-   deprecation notice saying so; if status cannot be established, treat it as supported-unknown and
-   ask a question) is never an eligible target, not even as an
-   interim. When the dependency, or the line that would clear the finding, is end-of-life, route in
+   deprecation notice) is never an eligible target, not even as an interim. A line whose support
+   status cannot be established is not eligible until evidence establishes it; the plan names the
+   step that produces it (an evidence step: owner, source to read, before which checkpoint) and a
+   fallback route. When the dependency, or the line that would clear the finding, is end-of-life, route in
    order: a supported line; a maintained alternative package; the needed behavior in the
    application's own code (the last two via `playbooks/no-upgrade-replacement.md`). If the
    supported line cannot be shown compatible within planning limits, plan an investigation gate,
-   not a C2 choice of an end-of-life version. Record a rejected route on an unsupported or
-   unverified-support line as "ineligible (end-of-life or support unverified)", never as an offered
-   alternative; collateral toolchain moves (auto-installed peers such as a compiler) get a
-   line-support statement. A companion the publisher
+   not a C2 choice of an end-of-life version. Record a rejected route on such a line as "ineligible (end-of-life or support unverified)", never
+   as an offered alternative. A version move the resolver makes as a side effect (an
+   auto-installed peer, a toolchain package) gets the same eligibility test, line support status
+   and evidence as a declared target. A companion the publisher
    version-locks to a primary package (config, plugin or adapter released in step) moves to the
    release paired with the chosen primary. Record the pairing and its evidence (peer range or
-   publisher statement); it does not breach the lowest-version rule. The lowest-version rule applies to declared upgrade
+   publisher statement); it does not breach the lowest-version rule. When a peer cascade keeps the companion from moving
+   in its primary's item, an interim mismatch on the integration branch is allowed if an acceptance
+   row proves the affected checks still pass in that state, or an evidence step shows it beforehand. The lowest-version rule applies to declared upgrade
    targets. List collateral transitive changes in the preview with their ranges and advisory impact.
 4. Route a package with no suitable maintained clearing release, or a committer-rejected upgrade,
    to `playbooks/no-upgrade-replacement.md` (read its Planning card). A blank audit target or partial candidate coverage

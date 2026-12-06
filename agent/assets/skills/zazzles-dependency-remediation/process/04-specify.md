@@ -38,7 +38,7 @@ search.
 
 At C3, present the specification, reviewed findings and their dispositions, and any
 playbook-specific choice. Record a greenlight, revision or deferral per `guides/checkpoints.md`.
-Under an unattended grant (`guides/run-authority.md`) the Lead can record that greenlight after resolving review findings
+By default (`guides/run-authority.md`) the Lead records that greenlight after resolving review findings
 and verifying the contract remains in scope. Group decisions only when the playbook and
 committer allow it. Record the items covered in the plan and specification. Hold an affected
 item while a required decision remains open.

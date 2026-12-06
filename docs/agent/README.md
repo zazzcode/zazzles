@@ -5,7 +5,8 @@
 
 Start with the [install, audit, plan and execute example](running-a-remediation.md#worked-local-run-for-a-known-vulnerable-lab)
 for a first run. Use [the program phases](remediation-program.md#phases) to choose dependency
-or code remediation, and [checkpoints](checkpoints.md) to set unattended authority and limits.
+or code remediation, and [checkpoints](checkpoints.md) to see what you say at the start and what you decide at pull request review.
+Terms are defined in the [glossary](#glossary).
 
 The Zazzles Remediation Agent Framework is a set of Remediation Skills, with playbooks, guides and
 templates, that your own coding agent follows in your repository. [Install the skills](installing.md),
@@ -15,6 +16,89 @@ change, carries each fix through a greenlit specification, verification and inde
 into a draft pull request, and closes the run with a report of what was and was not cleared.
 Dependency remediation is one phase of a [remediation program](remediation-program.md) whose goal
 is to remediate every security vulnerability, dependency and code findings alike.
+
+## Glossary
+
+Other pages link here instead of redefining these terms.
+
+### Checkpoints
+
+You decide at two points: the start request and pull request review. A checkpoint is a decision
+point in the run that the agent settles itself and records in the plan with its evidence. The C in
+C1–C6 stands for checkpoint. Details are in [checkpoints](checkpoints.md).
+
+- **What to fix (C1).** After the audit, the agent sets the scope and objective. The default is every
+  finding in production and development.
+- **Plan approval (C2).** The agent settles the plan, after an independent plan review: what changes,
+  in what order, and how each change is checked. A planning-only request ends here. In "review the
+  plan first" you read it and reply.
+- **Go-ahead per change (C3).** The agent greenlights each change's written specification after its
+  independent review, before any code is touched.
+- **Change of course (C4).** If something fails or the approach must change, the agent records what
+  happens next, or holds the item when it needs you.
+- **Publish (C5).** With your grant in the start request, the agent pushes a finished, reviewed branch
+  as a draft pull request. Without it, branches stay local.
+- **After review (C6).** The agent handles the reviewer's findings and, under the grant, pushes rework.
+- **Code scope (C1′).** In a later code phase, the agent records the scope and what to do with each
+  triaged Code Scan finding.
+- **Just do it.** The default way to run a remediation: no stop until pull request review, except
+  for exceptions.
+- **Review the plan first.** The optional way to run: one stop after the reviewed plan, then no more.
+
+### Tiers
+
+- **Tier 1.** A small update inside the range your project already allows: a patch or minor release
+  with compatible APIs. Up to ten such units from one project can share a pull request.
+- **Tier 2.** A major, `0.x` minor or other breaking update that works with your current application code. It usually
+  gets its own pull request, with tests first when coverage is inadequate.
+- **Tier 3.** A major update that needs changes to your application code. It gets its own pull
+  request, with safety tests first.
+- **Replacement.** Not a tier: a dependency with no maintained fixing version is replaced by other
+  code, after a design specification and a behavior proof.
+
+### Roles
+
+- **Committer.** You: the person who owns the repository and approves changes. You own scope,
+  go-ahead, publication and merge.
+- **Lead.** The agent that plans, writes specifications, starts the other agents and publishes only
+  as you approve. It never implements.
+- **Implementer.** A separate agent that carries out one track of approved specifications and
+  prepares local commits.
+- **Reviewer.** A separate agent that checks a specification, a draft or local branch, or the closeout
+  report. It never reviews its own work.
+
+### Plan terms
+
+- **Finding or record.** One audit entry for a vulnerable library in a project or workspace. The plan
+  accounts for every one.
+- **Unit.** The records that one package change in one project and workspace clears.
+- **Parent group.** Vulnerable copies that only a change to a package you declare (their parent) can
+  clear, because the parent pins, bundles or excludes them.
+- **Work item.** One planned piece of work with its own specification: an upgrade batch, prerequisite
+  tests or a replacement.
+- **Track.** An ordered slice of the run's work items, grouped by risk class and dependency chain and
+  carried out by one agent.
+- **Ledger.** The list in `plan.md` that maps every original record and path to its track, item and
+  outcome. The plan aims to take it to zero open findings.
+- **Plan set.** The ledger plus an overview, a brief per phase, one document per track and the
+  integration document. See [the plan set](remediation-program.md#the-plan-set).
+- **Baseline.** Build and test results captured on your unchanged lockfile before any change, and
+  repeated after each one.
+- **Greenlight.** Your explicit approval at Go-ahead per change (C3) of one item or an allowed group.
+- **Closeout.** The final report. It gives every original finding an outcome, states whether the
+  objective was `met`, `partial` or `unmet`, and is checked by an independent reviewer.
+- **Objective.** What the run is for and how closeout measures it. The default is to clear every
+  finding in production and development dependencies.
+- **Delivery target.** The repository or fork the run repairs, as opposed to a reference lab that
+  keeps its teaching scenarios.
+- **Teaching scenario.** An intentionally vulnerable setup in a training app. A remediation run
+  retires it on the delivery target unless you ask to preserve it.
+- **Integration branch.** The local branch where work items are applied in order, each starting from
+  the previous item's reviewed head.
+- **Run.** One remediation from audit to closeout, kept in `.zazzles/runs/<run-id>/`.
+- **Run authority.** What your start request lets the Lead settle without asking: by default every
+  ordinary decision. Opening draft pull requests needs your grant in the request. See
+  [letting the agent decide](checkpoints.md#letting-the-agent-decide-for-one-run).
 
 ## Install once, commit, and keep it
 
@@ -37,7 +121,7 @@ Zazzles for remediation.
 - [Run a remediation from objective to closeout](running-a-remediation.md)
 - [Remediation tiers, Tier 1 and parent-led upgrades](remediation-tiers.md)
 - [Review a remediation specification](remediation-specs.md)
-- [Decisions at C1 through C6](checkpoints.md)
+- [Checkpoints and what you decide](checkpoints.md)
 - [Agents and reviews](agents-and-reviews.md)
 
 ## Prepare a functional baseline
@@ -47,7 +131,7 @@ application, choose an ordinary user action that reaches the dependency. For exa
 sign in with a seeded test account, save a record and read it back from a fresh session.
 For a build tool, exercise its real build or CLI command on a small fixture.
 
-At C2, look at the package scripts, CI workflow and deployment files together. Record the
+At plan approval (C2), look at the package scripts, CI workflow and deployment files together. Record the
 runtime and package-manager versions, lockfile digest, working directory, exact commands,
 service versions and fixture/reset procedure. Check the service image used in CI against
 the one used in deployment. If the project uses a database, point the seed command at a
@@ -70,34 +154,34 @@ the behavior left unverified, and the smallest step that would restore coverage.
 Point your coding agent at a [Dependency Audit](../audit/README.md) `findings.json` and ask it to
 plan dependency remediation using the `zazzles-dependency-remediation` skill. It checks the audit
 against the current lockfiles and tracks every vulnerable library and workspace member in audited
-npm and pnpm projects. C1 lists audited projects that use other ecosystems separately so their
+npm and pnpm projects. What to fix (C1) lists audited projects that use other ecosystems separately so their
 findings stay visible outside this plan.
 
 - **Units** group records cleared by one package change in one project and workspace. The usage
   inventory names imports, called APIs, framework behavior and build-only use. It guides the tier
   and test-readiness grade while preserving every recorded library.
 - **Tiers** describe the expected size and compatibility risk. Tier 1 is a low-risk patch or minor.
-  Tier 2 covers major changes without expected application edits. Tier 3 calls for edits or has
-  unresolved compatibility evidence. A dependency without a maintained fixing version gets a
+  Tier 2 covers major changes without expected application edits. Tier 3 calls for application edits.
+  Where compatibility evidence is incomplete, the plan assigns the higher tier and records the gap. A dependency without a maintained fixing version gets a
   replacement plan.
 - **Work items** show upgrade batches, prerequisites for safety tests and the replacement sequence.
   The companion spec-builder skill provides the remediation specification template.
 - **Tracks** group work items by risk class and dependency chain into ordered slices of one sequence. The [plan set](remediation-program.md#the-plan-set) is an overview plus one document per
   track, and each track is carried out by one agent.
 
-At **C1**, the agent records audit counts, scope, authority and any explicit
-preservation exceptions. At **C2**,
+At **What to fix (C1)**, the agent records audit counts, scope, authority and any explicit
+preservation exceptions. At **Plan approval (C2)**,
 the skill recommends ready compatible upgrades first, then major upgrades and migrations, then
 substantial replacements. Severity and audit rank order work within each wave. The plan shows
 urgent items that may warrant earlier work, along with their prerequisites.
 
-C2 shows what would share a PR and what would stand alone. Tier 1 can batch up to ten eligible units
+The plan shows what would share a PR and what would stand alone. Tier 1 can batch up to ten eligible units
 per project and ecosystem. Tier 2 stands alone by default, with eligible severity grouping on
 request. Tier 3 upgrades and replacement refactors each get their own planned PR.
 
-A plan-only run ends at C2. An unattended remediation run records the reviewed
-decisions and continues with the authorized items. Any item that needs a decision outside
-the grant remains visible with evidence and an owner.
+A plan-only run ends at plan approval. A remediation run records the reviewed decisions and
+continues with the authorized items. Any item that needs a decision outside ordinary authority
+remains visible with evidence and an owner.
 
 ## Continue from an approved plan
 
@@ -105,7 +189,8 @@ The Lead first has the regression baseline captured, then takes the next ready i
 [Run a remediation](running-a-remediation.md) for the whole sequence, including parent-led
 upgrades, stacked pull requests and the closeout report.
 
-Ask the Lead to take the next ready Tier 1 item. Review the specification at C3 before a separate
-implementer changes dependencies. At C4, resolve any failure or change to the contract. At C5,
-choose whether the Lead opens a draft PR or keeps it local for independent review. At C6, choose
-whether to publish review rework and its report.
+Ask the Lead to take the next ready Tier 1 item, or let a "just do it" run continue. The Lead
+records the go-ahead (C3) on the specification before a separate implementer changes dependencies,
+and records any change of course (C4). At publish (C5) it opens a draft PR only with your grant,
+otherwise the branch stays local. You make the decision at pull request review, and the rework (C6)
+follows from it.

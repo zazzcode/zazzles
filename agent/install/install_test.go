@@ -511,18 +511,19 @@ func TestSetupGuide(t *testing.T) {
 		t.Fatal("setup guide must include the manual steps")
 	}
 	contains(t, quickStart, "```text\nSet up Zazzles Remediation Skills", "Read .zazzles/agent-rules.md.",
-		"apply the required items", ".zazzles/ephemeral/<run-id>/audit-start/findings.json", "ask for my decisions at C1 and C2")
+		"apply the required items", ".zazzles/ephemeral/<run-id>/audit-start/findings.json", "stop once the reviewed plan is ready")
 	contains(t, guide, "git add -- .agents/skills .claude/skills .zazzles",
 		"For **Agent Skills** (for example, Codex)", "For **Claude Code**", "Look for 2 installed skills",
 		"git add -- AGENTS.md", "git add -- CLAUDE.md",
 		"- `zazzles-extra`", "- `"+skill+"`",
 		"use the verified files directly for planning", "record catalog discovery as pending",
 		"Keep a referenced remediation companion", "checks the companion's SHA-256 and schema",
-		"unattended", "Keep C5 and C6 local", "including teaching pins")
+		"**Just do it** (the default)", "**Review the plan first.**", "You may open draft pull requests.",
+		"never merges, never marks a pull request ready for review", "cannot grant it", "including teaching pins")
 	// The generated rule points to the run authority without introducing a second approval gate.
 	contains(t, files[".zazzles/agent-rules.md"],
-		"authorize reviewed", "A separate reference lab keeps its teaching scenarios",
-		"For C5/C6 publication", "get the committer's answer")
+		"runs unattended by default", "A separate reference lab keeps its teaching scenarios",
+		"needs the grant in the start request", "the agent never merges or")
 	if count := strings.Count(guide, "List the available skill names that start with zazzles-."); count != 2 {
 		t.Errorf("want one skill-check prompt per tool, got %d", count)
 	}
@@ -585,6 +586,12 @@ func TestSetupGuide(t *testing.T) {
 func TestAgentRules(t *testing.T) {
 	const heading = "## Dependency remediation (Zazzles)"
 	const agentsSection = heading + "\n\nZazzles skills are in `.agents/skills`.\n"
+	template, err := os.ReadFile("rules-section.md.in")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The section the installer writes now, reflowed to show that only the words are compared.
+	current := strings.ReplaceAll(strings.ReplaceAll(string(template), "@FOLDERS@", "`.agents/skills`"), "\n", "\n\n")
 	for _, test := range []struct {
 		name, agents, claude, status, file string
 		args, extra                        []string
@@ -596,7 +603,8 @@ func TestAgentRules(t *testing.T) {
 		{"create agents", "", "", "recommended", "AGENTS.md", []string{"--harness", "agents"}, []string{"Create the file"}},
 		{"create claude import", "# Rules\n", "", "recommended", "CLAUDE.md", []string{"--harness", "agents,claude"}, []string{"`@AGENTS.md`"}},
 		{"create claude section", "", "", "recommended", "CLAUDE.md", []string{"--harness", "claude"}, []string{"Create the file with the section"}},
-		{"done", heading + "\n\nUse the project skills at `.agents/skills/`.\n", "", "done", "AGENTS.md", []string{"--harness", "agents"}, nil},
+		{"done", current, "", "done", "AGENTS.md", []string{"--harness", "agents"}, nil},
+		{"old wording with right folders", heading + "\n\nZazzles skills are in `.agents/skills`.\nAn unattended remediation request on this delivery target can authorize reviewed\nlocal fixes. For C5/C6 publication, get the committer's answer.\n", "", "update", "AGENTS.md", []string{"--harness", "agents"}, []string{"wording is from an earlier revision"}},
 		{"update", strings.Replace(agentsSection, ".agents/skills", "custom/skills", 1), "", "update", "AGENTS.md", []string{"--harness", "agents"}, nil},
 		{"older checkpoint wording", agentsSection + "Get the committer's answer at the skill's checkpoints before changing a dependency, pushing, or opening a pull request.\n", "", "update", "AGENTS.md", []string{"--harness", "agents"}, []string{"Replace the older checkpoint wording"}},
 	} {
@@ -673,6 +681,23 @@ func TestUpdate(t *testing.T) {
 		t.Fatal("folder migration did not preserve the local edit or move the installed skill")
 	}
 	invoke(t, target, "", 0, "--verify")
+}
+
+func TestKeptConfigNote(t *testing.T) {
+	target := t.TempDir()
+	assets := fixtureAssets(t)
+	out := install(t, target, assets, "--harness", "agents")
+	if strings.Contains(out, "lacks these default keys") {
+		t.Errorf("a fresh install must not report missing keys:\n%s", out)
+	}
+	// A kept config from an older revision has no run.mode; the installer notes it and leaves the file alone.
+	old := "{ \"commands\": {\"build\": null} }\n"
+	put(t, target, ".zazzles/config.json", old)
+	out = install(t, target, assets, "--harness", "agents")
+	contains(t, out, "the kept .zazzles/config.json lacks these default keys", "run.mode", "An absent key means its default")
+	if got := tree(t, target)[".zazzles/config.json"]; got != old {
+		t.Errorf("installer edited the kept config: %q", got)
+	}
 }
 
 func TestVerify(t *testing.T) {

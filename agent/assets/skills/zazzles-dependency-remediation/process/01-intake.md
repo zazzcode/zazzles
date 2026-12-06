@@ -27,16 +27,15 @@ which comparison assumptions remain. Record missing raw artifacts as evidence ga
 ## Record the objective and authority
 
 Choose audit, plan or remediate mode from the committer's request using the session table in
-`SKILL.md`; load `guides/run-authority.md` when the request delegates authority, runs unattended,
-names a teaching exception or gives advance answers. Quote the request and record the delivery target, starting revision, objective,
+`SKILL.md`; load `guides/run-authority.md` for a remediation request, delegated authority,
+a teaching exception or advance answers. Quote the request and record the delivery target, starting revision, objective,
 production and development scopes, requested program phases, preservation exceptions and
 delivery authority in the plan. Include every audited npm and pnpm workspace by default.
 Reconcile the coverage of other ecosystems and report which need a different implementer.
 
 Open `.zazzles/runs/<run-id>/context.md` with the facts, tool versions, runtime and service
 declarations and a **Committer directives** section. Append every later directive there with its
-time. An instruction to remediate unattended on a named delivery target settles ordinary local
-planning and execution authority without a separate wording requirement. Apply the conditional
+time. A remediation request on a named delivery target settles ordinary planning and execution authority. Apply the conditional
 approval and evidence boundaries in `guides/run-authority.md`.
 
 ## Check for an intentionally vulnerable training app
@@ -121,7 +120,8 @@ applicable input or run directory and paths that would overwrite a run artifact.
   `lockfile.sha256`. `dir` and the lockfile path are relative to the target root. Accept paths only
   within the target after resolving symlinks. Use the reported workspace member relative to its
   project when you inspect a manifest. Hash the exact current lockfile bytes with SHA-256. Record the
-  reported hash, current hash and status. Different hashes mean stale. A missing, unsafe or
+  reported hash, current hash and status. Different hashes mean stale. A moved target revision is staleness too: compare the checkout's
+current head with the findings revision. A missing, unsafe or
   unreadable path or missing hash leaves freshness unverified. Surface it at C1 with the same
   choice as stale inputs. Record the reason for each affected project.
 - At C1, offer two choices for each stale or unverified project. Recommend re-running the same

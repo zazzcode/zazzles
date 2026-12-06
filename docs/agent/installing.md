@@ -73,9 +73,10 @@ The installed `.zazzles/SETUP.md` leads with one prompt for handing the remainin
 setup and first planning run to your coding agent. It also includes commands for
 each step and explains the settings.
 The installer writes any rule-file recommendations to `.zazzles/agent-rules.md` and
-leaves your rule files untouched. Apply required items before checking discovery. If an
-earlier install added the older checkpoint wording, apply the recommended section update so
-the target rules and unattended workflow agree.
+leaves your rule files untouched. Apply required items before checking discovery. If the
+rule file already has a Zazzles section whose wording is from an earlier revision, the plan reports
+`update` and `.zazzles/agent-rules.md` holds the current section. Apply it so the target rules
+match the installed skills.
 
 Commit the full skills, pointers, any linked folders they use, the `.zazzles/`
 support files, and the rule-file additions you applied. The install is meant to stay in the

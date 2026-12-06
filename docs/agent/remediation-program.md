@@ -11,16 +11,16 @@ be delivered as reviewed drafts with your authorization.
 
 ## Phases
 
-Each phase has an input, numbered deliverables, an exit criterion and a checkpoint. A phase is done
+Each phase has an input, numbered deliverables, an exit criterion and the checkpoints it uses. A phase is done
 only when its deliverables exist and its exit criterion is met.
 
-| # | Phase | Key deliverables | Exit criterion | Checkpoint |
+| # | Phase | Key deliverables | Exit criterion | Checkpoints |
 | --- | --- | --- | --- | --- |
 | 0 | Dependency audit (step zero) | A committed root `.gitignore` rule for `.zazzles/ephemeral/`; `findings.json` and its remediation companion in a fresh folder there, the exact audit command, a reproducible re-run and the native audits | Fresh audit of a clean commit reproducible | — |
-| 1 | Program intake | Goal, scopes, authority and teaching-app decision with the audit counts; context and directives | Decisions and any blockers recorded | C1 |
-| 2 | Dependency remediation | Regression baseline, plan set, local or published drafts, combined candidate, closeout and carry-forward list | Baseline green or its failures recorded; combined candidate re-audit clean in production and development scope, all gates green, closeout reviewed | C2 to C6 |
-| 3 | Code scan | [Code Scan](../scan/README.md) findings on the Phase 2 combined candidate, triaged against the carry-forward list | Every finding marked fix, false positive or accepted | C1' |
-| 4 | Code-fix remediation | Plan set, defensive regression evidence, reviewed fix branches, combined candidate, code closeout | Re-scan shows no open in-scope findings; dependency re-audit still clean | C2 to C6 |
+| 1 | Program intake | Goal, scopes, authority and teaching-app decision with the audit counts; context and directives | Decisions and any blockers recorded | What to fix (C1) |
+| 2 | Dependency remediation | Regression baseline, plan set, local or published drafts, combined candidate, closeout and carry-forward list | Baseline green or its failures recorded; combined candidate re-audit clean in production and development scope, all gates green, closeout reviewed | Plan approval (C2) to After review (C6) |
+| 3 | Code scan | [Code Scan](../scan/README.md) findings on the Phase 2 combined candidate, triaged against the carry-forward list | Every finding marked fix, false positive or accepted | Code scope (C1′) |
+| 4 | Code-fix remediation | Plan set, defensive regression evidence, reviewed fix branches, combined candidate, code closeout | Re-scan shows no open in-scope findings; dependency re-audit still clean | Plan approval (C2) to After review (C6) |
 | 5 | Final verification | Final re-audit and re-scan on one candidate, program closeout with merge order, metrics | Zero open findings in every scope, or each residual approved by you | Your sign-off |
 
 Phases 2 and 4 use the same planning, specification, independent review and integration
@@ -77,7 +77,7 @@ with CI repair and fast checks, one batched in-range refresh, direct majors with
 change, the runtime migration with the harness migration it forces, replacements, removals, and
 overrides last. Each track document, with the context file and its specifications, is the whole
 brief for the one agent that owns the track. Every plan document is written from a template,
-reviewed independently, approved (the overview and tracks at C2, specifications at C3) and changed
+reviewed independently, approved (the overview and tracks at Plan approval (C2), specifications at Go-ahead per change (C3)), and changed
 only with a change-log entry. Pin the findings schemas, paths, audit scope, target revision,
 lockfile digests and remediation companion hash or gap. A code brief identifies its own
 Code Scan evidence. To implement an item, open the overview, assigned phase and track, and

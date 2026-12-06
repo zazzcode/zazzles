@@ -4,7 +4,7 @@
 
 | Role | Skill and responsibility |
 | --- | --- |
-| Committer | Owns scope, greenlight, changes to the specification, publication and merge |
+| Committer | Owns scope, go-ahead (greenlight), changes to the specification, publication and merge |
 | Lead | Uses `zazzles-dependency-remediation` and `zazzles-spec-builder` to plan, write specifications, coordinate agents and publish after approval |
 | Investigator | Works out, on a disposable copy, which release of a package you declare removes a pinned, bundled or nested vulnerable copy. Writes a report of releases examined, rejected and not examined |
 | Baseline implementer | Runs your install, build and tests on the unchanged lockfile before any change and saves the results and the frozen test harness |
@@ -46,7 +46,7 @@ path named in the prompt. An implementer needs access to the checkout to leave i
 
 ## Read the review reports
 
-`spec-review-<n>.md` records the checklist evidence and gaps before C3. The Lead addresses or explains
+`spec-review-<n>.md` records the checklist evidence and gaps before the go-ahead (C3). The Lead addresses or explains
 each finding. `review-<n>.md` records the pinned base and head, checks against repository standards
 and the specification, and remediation findings such as unresolved advisories, unexpected lockfile
 changes or weakened assertions. Reports classify findings as `blocking`, `should fix` or `note`.
@@ -56,5 +56,6 @@ editor applies that wording, the Lead checks blocking items, and no second round
 code, lockfile and evidence are unchanged.
 
 The implementer makes scoped corrections and reruns the affected checks. Contract changes return
-to C4 through the Lead. At C6, review the findings, their dispositions and new evidence. Choose
-whether to publish rework or a review comment on the existing draft.
+to Change of course (C4) through the Lead. After review (C6), the Lead records the findings, their dispositions and new evidence for
+your pull request review. Under your grant it pushes rework to the existing draft; it posts a
+review comment only if you ask.

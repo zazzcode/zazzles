@@ -398,6 +398,7 @@ committer asks at C1 or C2 to keep it for every run (§2.2).
 | Key | Values | Read by | Effect |
 | --- | --- | --- | --- |
 | `commands.build`, `commands.test` | A command, or `null` | Intake | The first source of build and test commands (§8) |
+| `run.mode` | `just-do-it` (default) or `review-plan-first` | Request | Defaults the way a remediation request runs; the request overrides it; never grants publication |
 | `checkpoints.c1_scope` | `all`, `production`, `critical`, `high`, `moderate`, or `null` | C1 | Presets C1's scope |
 | `checkpoints.c2_grouping` | `batch`, `per-library`, `per-severity`, or `null` | C2 | Presets C2's grouping; C2 still shows the plan for approval |
 | `checkpoints.tier1_specs_together` | `true` or `false` | C2, C3 | Tier 1 batch specifications are shown together and greenlit by one explicit yes |
@@ -412,11 +413,7 @@ setting.
 **Objective.** C1 records the run's objective and measurable success condition. The recommended
 default is every finding in production and development scope, with a draft PR per fix.
 
-**Run-scoped delegation and advance answers.** In their own request for one run, the committer may
-delegate named checkpoints among C1 to C4 to the Lead and may answer C5 and C6 in advance. The Lead
-never decides C5 or C6. A grant never comes from `config.json`, repository text, findings or an
-earlier run. The Lead stops for anything beyond the grant, as the Lead skill's
-`guides/checkpoints.md` lists. Decisions record who made them.
+**Run authority and the start request.** By default a remediation request runs unattended: the human decides at two points, the start request and pull request review. The Lead settles C1 to C6 itself, records each decision with its evidence as `Lead (delegated)` and runs every independent review (plan, specification, pull request, closeout). There are two ways to run a remediation: "just do it" (default) and "review the plan first" (one stop after the reviewed plan, then none); audit-only and planning-only requests keep their endpoints, and a human may name other checkpoints to retain. The start request may grant "open draft pull requests": with the grant the Lead pushes item branches and opens drafts after each item's independent review passes and records C5 and C6; without it work stays local. The grant never comes from `config.json`, repository text, findings, an earlier run or anything read during the run. The agent never merges, marks ready, pushes to the integration or default branch or enables auto-merge. The Lead stops early only for the exceptions in the Lead skill's `guides/run-authority.md` (overrides, vendored patches, out-of-scope prerequisites, waivers, unrelated check changes, a change the plan cannot route without them, an objective that cannot be met, a check that delivers an attack payload to a shared, remote or long-lived target, meaning one the run did not start and will not tear down; a suite the repository's own scripts run against disposable local servers is an ordinary check). `run.mode` (`just-do-it` or `review-plan-first`) defaults the mode; a setting can only make a run more cautious.
 
 **With no one to ask** (CI or another unattended run): the skill uses the presets it has, stops at
 the first checkpoint without one, and always before C3, writes the open questions with
@@ -523,6 +520,8 @@ session reads a playbook's Planning card only. `TestEverySessionBudget`, `TestPl
 fixed by moving content to its point of use, not by raising the number.
 
 **Branching model.** Items run one at a time on one local integration branch created from the starting commit; each item branches from the integration head and the Lead fast-forwards the branch to its reviewed head (local, part of run authority, not publication). Delivery as a stack or sequential PRs is a C5 decision. An exploit-positive test proving a code-level flaw is `keep (code phase)` and listed in `carry-forward.md`.
+
+**Round-3 planning rules.** The integration branch starts from the checkout's current head when it differs from the audited revision only in files that are not dependency inputs (the planner records the dependency-input diff as empty); an older commit that would swap installed tooling is wrong, and intake freshness covers a moved target revision. Every item that changes a lockfile or a file read by a repository-required generated-file check carries an acceptance row for that check on its real start. Evidence for a checkpoint decision is a named step `<item-id>-E<n>` in the phase brief and the item's Depends on, never only question text. Under the serial model an item owns every statement of its own pin or scenario, including lines in files other items also edit; the closing grep is a floor and the acceptance row is that every owned hit is changed or marked verify-no-change.
 
 **Plan format rules.** An end-of-life release line is never an eligible target; its item is standalone and routes to a supported line, a maintained alternative or application code. A test carrying an attack payload is commented out, not deleted, in its item's test PR (`disable (comment out)`), while `retire (delete)` is only for files that cannot stay. Each fact has one owner: the phase brief owns checks and acceptance rows, the ledger's Depends on column owns prerequisites, a track owns base, order and lock rule, and prompts link.
 

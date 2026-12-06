@@ -11,6 +11,37 @@ Show the committer the prompt from the setup guide:
 Read .zazzles/agent-rules.md and apply its required and recommended items. Show me the proposed rule-file changes before saving.
 ```
 
+## Run or locate the starting audit
+
+Step zero of a run is a Dependency Audit of the current checkout, before the C1 questions are sent.
+When the committer supplied no findings, or asks for a fresh audit, make one before anything else:
+
+1. Find the Zazzles `audit` command: the path the committer or target rules give, then
+   `.zazzles/ephemeral/bin/audit`, then `audit` on the search path. Confirm it is Dependency Audit
+   by checking that `audit run -h` lists `-target` and `-scope`. Another program can share the
+   name. When none is found, ask the committer for a findings file or the command's location.
+2. Read `playbooks/audit-evidence.md`. Before the first audit, make sure the repository root
+   `.gitignore` ignores `.zazzles/ephemeral/`. Add the line when it is missing and commit only
+   that change on the local working branch. Create a local branch first when the checkout is on
+   its default or integration branch. Choose a fresh output directory,
+   `.zazzles/ephemeral/dependency-audit-<YYYY-MM-DD>/audit-start/`.
+3. Record the target revision, a clean `git status`, and the SHA-256 of each manifest and
+   lockfile. Then run from the target root with `audit_output` set to that directory:
+
+   `audit run --target . --scope all --package-freshness --no-input --out "$audit_output"`
+
+   Add `--ecosystems` or `--sources` when the committer or target rules say so.
+4. Save the exact command line, tool location and exit result as
+   `.zazzles/ephemeral/dependency-audit-<YYYY-MM-DD>/command.txt`, and copy the command into the
+   plan's **Run** section when the run starts. Every later audit of this run reuses these options and changes only
+   `--out`, always to a fresh directory under `.zazzles/ephemeral/`.
+5. Verify project selection, preserve evidence according to the playbook and confirm the audit
+   left the working tree unchanged. Use its findings file as the input.
+
+When the committer supplied findings, use the command record or effective options reported in
+`run.args` when available. Identify inferred options separately and tell the committer at C1
+which comparison assumptions remain. Record missing raw artifacts as evidence gaps.
+
 ## Record the objective and authority
 
 Read the committer's request for the objective, the scope, any answers given in advance and any
@@ -59,8 +90,12 @@ an invariant and the PR body names it.
 
 ## Prepare the program questions for C1
 
-Ask these at C1 together with the scope questions, before any planning, each with its recommended
-answer. Record the answers in the plan and the context file:
+Send C1 only after the starting audit has run, or supplied findings are validated, and the
+counts below are recorded, so the committer answers with the findings in hand. Open the C1
+message with the starting audit's counts: records, dependency paths, each split by production and development, distinct
+advisories and advisory occurrences. Then ask these together with the scope questions, before
+any planning, each with its recommended answer. Record the answers in the plan and the context
+file:
 
 | Question | Why it matters |
 | --- | --- |
@@ -71,34 +106,6 @@ answer. Record the answers in the plan and the context file:
 | Will drafts merge in order, or is a combined branch the deliverable? | It decides whether an item with several unmerged prerequisites can be its own draft |
 | Does a code-scan phase follow? | Dependency items then neither fix nor preserve application code beyond their route |
 | What exactly may be published (C5), in the committer's own sentence? | Without it every draft stays local |
-
-## Run or locate the starting audit
-
-A run starts from a Dependency Audit of the current checkout. When the committer supplied no
-findings, or asks for a fresh audit, make one before anything else:
-
-1. Find the Zazzles `audit` command: the path the committer or target rules give, then
-   `.zazzles/ephemeral/bin/audit`, then `audit` on the search path. Confirm it is Dependency Audit
-   by checking that `audit run -h` lists `-target` and `-scope`. Another program can share the
-   name. When none is found, ask the committer for a findings file or the command's location.
-2. Read `playbooks/audit-evidence.md`. Choose a fresh output directory outside the audited
-   target and confirm `.zazzles/ephemeral/` is ignored for retained evidence.
-3. Record the target revision, a clean `git status`, and the SHA-256 of each manifest and
-   lockfile. Then run from the target root with `audit_output` set to the external directory:
-
-   `audit run --target . --scope all --package-freshness --no-input --out "$audit_output"`
-
-   Add `--ecosystems` or `--sources` when the committer or target rules say so.
-4. Save the exact command line, tool location and exit result as
-   `.zazzles/ephemeral/dependency-audit-<YYYY-MM-DD>/command.txt`, and copy the command into the
-   plan's **Run** section. Every later audit of this run reuses these options and changes only
-   `--out`.
-5. Verify project selection, preserve evidence according to the playbook and confirm the audit
-   left the working tree unchanged. Use its findings file as the input.
-
-When the committer supplied findings, use the command record or effective options reported in
-`run.args` when available. Identify inferred options separately and tell the committer at C1
-which comparison assumptions remain. Record missing raw artifacts as evidence gaps.
 
 ## Find the inputs
 
@@ -152,7 +159,7 @@ applicable input or run directory and paths that would overwrite a run artifact.
   answer when available, or planning from the stale file with a warning on every corresponding
   unit or replacement. A preset scope does not answer the freshness question. If the committer
   chooses a re-audit, use the original scope and project selection, `--no-input` and a fresh
-  output outside the audited target as `playbooks/audit-evidence.md` describes. Use the resulting findings as the new
+  output directory under `.zazzles/ephemeral/` as `playbooks/audit-evidence.md` describes. Use the resulting findings as the new
   input, preserve the original digest and evidence, repeat freshness and triage, then ask C1 again
   for any unsettled questions. Report a failed or partial re-audit at C1.
 
@@ -167,6 +174,7 @@ applicable input or run directory and paths that would overwrite a run artifact.
 - **Counts.** Use only counts you can recompute from the records, each with its unit: records,
   record and member pairs, installed copies, distinct advisories, advisory occurrences, and the
   native tool's own entries. Do not carry over a total whose unit the report does not define.
+  Split records and dependency paths by production and development for the C1 message.
 - **Intentional choices.** Look in the manifests, their comments, override notes and the
   repository's documentation for dependencies kept on purpose, for example a version pinned for
   compatibility, a demonstration or a test of old behavior. List them at C1 with the evidence.

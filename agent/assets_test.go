@@ -351,6 +351,30 @@ func TestPhaseTimingRoutes(t *testing.T) {
 	}
 }
 
+func TestAuditStepZero(t *testing.T) {
+	router := readAsset(t, leadSkill, "SKILL.md")
+	if audit, intake := strings.Index(router, "| 0 Dependency audit"), strings.Index(router, "| 1 Program intake"); audit < 0 || intake < audit {
+		t.Error("the program table must list Phase 0 Dependency audit before Phase 1 Program intake")
+	}
+	intake := readAsset(t, leadSkill, "process/01-intake.md")
+	audit, questions := strings.Index(intake, "## Run or locate the starting audit"), strings.Index(intake, "## Prepare the program questions for C1")
+	if audit < 0 || questions < audit {
+		t.Error("intake must run the starting audit before preparing the C1 questions")
+	}
+	for _, part := range []string{"`.gitignore` ignores `.zazzles/ephemeral/`", "audit-start/", "message with the starting audit's counts"} {
+		if !strings.Contains(intake, part) {
+			t.Errorf("intake is missing %q", part)
+		}
+	}
+	for _, file := range []string{"process/01-intake.md", "process/06-verify.md", "playbooks/audit-evidence.md", "ecosystems/npm.md", "ecosystems/pnpm.md"} {
+		text := readAsset(t, leadSkill, file)
+		if strings.Contains(text, "output directory outside") || strings.Contains(text, "fresh location outside") ||
+			strings.Contains(text, "output outside the audited") || strings.Contains(text, ".zazzles/runs/<run-id>/items/<item-id>/audit-after") {
+			t.Errorf("%s must send audit output to .zazzles/ephemeral/", file)
+		}
+	}
+}
+
 func TestModelGuidance(t *testing.T) {
 	roles := readAsset(t, leadSkill, "guides/roles.md")
 	for _, part := range []string{"## Choosing a model for each role", "Most capable available", "Lower-cost", "does not improvise"} {

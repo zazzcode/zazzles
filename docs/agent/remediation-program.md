@@ -15,9 +15,9 @@ only when its deliverables exist and its exit criterion is met.
 
 | # | Phase | Key deliverables | Exit criterion | Checkpoint |
 | --- | --- | --- | --- | --- |
-| 0 | Program intake | Goal, scopes, authority and training-app decision in the plan; a context file of facts and your directives | Every C1 question answered and recorded | C1 |
-| 1 | Dependency audit | `findings.json` and its remediation companion, the exact audit command, a reproducible re-run, the native audits and a regression baseline | Fresh audit reproducible; baseline green or its failures recorded | — |
-| 2 | Dependency remediation | Plan set, draft pull requests, combined candidate, closeout and carry-forward list | Combined candidate re-audit clean in production and development scope, all gates green, closeout reviewed | C2 to C6 |
+| 0 | Dependency audit (step zero) | A committed root `.gitignore` rule for `.zazzles/ephemeral/`; `findings.json` and its remediation companion in a fresh folder there, the exact audit command, a reproducible re-run and the native audits | Fresh audit of a clean commit reproducible | — |
+| 1 | Program intake | Goal, scopes, authority and training-app decision in the plan, decided with the audit's counts in hand; a context file of facts and your directives | Every C1 question answered and recorded | C1 |
+| 2 | Dependency remediation | Regression baseline, plan set, draft pull requests, combined candidate, closeout and carry-forward list | Baseline green or its failures recorded; combined candidate re-audit clean in production and development scope, all gates green, closeout reviewed | C2 to C6 |
 | 3 | Code scan | [Code Scan](../scan/README.md) findings on the Phase 2 combined candidate, triaged against the carry-forward list | Every finding marked fix, false positive or accepted | C1' |
 | 4 | Code-fix remediation | Plan set, a failing test before each fix, draft pull requests, combined candidate, code closeout | Re-scan shows no open in-scope findings; dependency re-audit still clean | C2 to C6 |
 | 5 | Final verification | Final re-audit and re-scan on one candidate, program closeout with merge order, metrics | Zero open findings in every scope, or each residual approved by you | Your sign-off |

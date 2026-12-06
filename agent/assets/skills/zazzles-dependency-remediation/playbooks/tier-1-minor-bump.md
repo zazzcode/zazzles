@@ -4,9 +4,9 @@ The application owner starts with an audit of their checkout and a reviewable pl
 sequence for each batch:
 
 1. Review audit coverage and scope at C1, then review the plan at C2. The agent writes the active
-   plan and checkpoint records in `.zazzles/runs/<run-id>/`. The owner can keep audit exports,
-   test output and scratch notes under a gitignored `.zazzles/ephemeral/` and copy the plan there
-   after C2. Archive audit bundles that contain copied manifests or lockfiles before the next scan.
+   plan and checkpoint records in `.zazzles/runs/<run-id>/` and audit output under the gitignored
+   `.zazzles/ephemeral/`. The owner can keep test output and scratch notes there too and copy the
+   plan there after C2. Archive any audit bundle copied elsewhere in the target before the next scan.
 2. Select a ready Tier 1 batch and obtain explicit C3 approval for its specification.
 3. Use the run's baseline from `playbooks/regression-baseline.md`, apply the approved bumps, then repeat the checks and audit
    described below. Bring unexpected changes or new failures back to the owner at C4.

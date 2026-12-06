@@ -5,13 +5,29 @@
 
 This page follows one run in the order it happens. Your coding agent does the work by following
 the installed skills. You decide at the checkpoints. A run is Phases 0 to 2 of the
-[remediation program](remediation-program.md): intake, dependency audit and dependency remediation.
+[remediation program](remediation-program.md): dependency audit, intake and dependency remediation.
 
-## 1. State the objective
+## 1. Audit the checkout
 
-Tell the agent what you want. If you say nothing, it proposes to clear every reported finding in
-production and development dependencies and to prepare a draft pull request for each fix. You
-confirm this at C1. You can also say in advance whether drafts may be opened (C5) and whether
+Step zero of every run is a [Dependency Audit](../audit/README.md) of the code as it is now. The
+agent finds the `audit` command, checks that it really is Zazzles Dependency Audit, and runs it
+over production and development dependencies. Before the first audit it adds
+`.zazzles/ephemeral/` to the repository's root `.gitignore`, commits that on a local working
+branch and audits that clean commit. The output goes to a fresh folder such as
+`.zazzles/ephemeral/dependency-audit-<date>/audit-start/`, which Git ignores, with the exact
+command saved beside it. Every later audit in the run reuses that command with a new folder under
+`.zazzles/ephemeral/`, so before and after results are comparable. For a supplied report, give
+the path to the original `findings.json` and retain its referenced companion at the same relative
+path. The agent checks the current lockfile, the companion's schema and digest, and records any
+missing evidence. It reuses verified audit facts and investigates gaps that affect a decision.
+
+## 2. State the objective and answer C1
+
+Tell the agent what you want, in your first request or at C1. The agent sends C1 after the audit
+and opens it with the audit's counts: records, dependency paths, production and development,
+distinct advisories and occurrences. If you say nothing, it proposes to clear every reported
+finding in production and development dependencies and to prepare a draft pull request for each
+fix. You confirm this at C1. You can also say in advance whether drafts may be opened (C5) and whether
 review rework may be pushed (C6), and you can [delegate C1 through C4](checkpoints.md#letting-the-agent-decide-for-one-run)
 for the run.
 
@@ -22,18 +38,6 @@ deliverable, whether a code scan follows, and exactly what it may publish. If yo
 [intentionally vulnerable training app](remediation-program.md#intentionally-vulnerable-training-apps),
 it says so and asks only whether to preserve the teaching vulnerabilities. The default is no. The
 agent writes your answers, and every later instruction you give, into the run's `context.md`.
-
-## 2. Audit the checkout
-
-A run starts from a [Dependency Audit](../audit/README.md) of the code as it is now. The agent
-finds the `audit` command, checks that it really is Zazzles Dependency Audit, and runs it over
-production and development dependencies. The raw output goes outside the audited checkout.
-The agent keeps a verified archive, readable reports and the exact command under the ignored
-`.zazzles/ephemeral/dependency-audit-<date>/baseline/`. Every later audit in the run reuses that command, so before and after results
-are comparable. For a supplied report, give the path to the original `findings.json` and retain
-its referenced companion at the same relative path. The agent checks the current lockfile, the
-companion's schema and digest, and records any missing evidence. It reuses verified audit facts
-and investigates gaps that affect a decision.
 
 ## 3. Review the plan
 
@@ -181,6 +185,6 @@ remaining record and path dispositions before choosing the next sample.
 
 | Folder | Contents | In Git |
 | --- | --- | --- |
-| `.zazzles/runs/` | Plan ledger and plan set, context, run state and handoffs, baseline, investigations, prompts, logs, audits, closeout, carry-forward list | Ignored |
-| `.zazzles/ephemeral/` | Your own audit exports and notes | Ignored |
+| `.zazzles/runs/` | Plan ledger and plan set, context, run state and handoffs, baseline, investigations, prompts, logs, readable audit reports and archives, closeout, carry-forward list | Ignored |
+| `.zazzles/ephemeral/` | Audit output, the recorded audit command, and your own exports and notes | Ignored, also by a root `.gitignore` rule |
 | `.zazzles/specs/` | Work-item specifications, unless your repository has its own place | Tracked |

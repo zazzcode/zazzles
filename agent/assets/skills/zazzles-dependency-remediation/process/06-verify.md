@@ -22,8 +22,8 @@ At a broader integration gate, verify the combined candidate revisions against t
 ## Audit comparison for dependency changes
 
 When the specification requires a fresh audit, rerun the starting audit's recorded command from
-the plan's **Run** section, changing only `--out` to a fresh location outside the audited
-target. Follow `playbooks/audit-evidence.md` for isolation, selection checks and retention.
+the plan's **Run** section, changing only `--out` to a fresh
+`.zazzles/ephemeral/<run-id>/<item-id>/audit-after/`. Follow `playbooks/audit-evidence.md` for isolation, selection checks and retention.
 Keep readable reports and checked archives under `.zazzles/runs/<run-id>/items/<item-id>/`.
 Use the ecosystem's native audit when Dependency Audit is absent and save the raw evidence. Inspect structured status and coverage
 and the package manager's exit convention. Distinguish a report containing advisories from a failed

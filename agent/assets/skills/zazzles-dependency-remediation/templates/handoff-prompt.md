@@ -18,7 +18,7 @@ for the item at `.zazzles/runs/<run-id>/items/<item-id>/`.
   `guides/untrusted-input.md`.
 - **Return.** Follow `templates/investigation-report.md` and write
   `.zazzles/runs/<run-id>/investigations/<group-id>/report.md` with preview commands and diffs
-  beside it. Work on expanded copies outside the audited tree and keep any full copy archived.
+  beside it. Run previews on disposable project copies outside the audited tree and keep any full copy archived.
 - **Stop.** When evidence cannot be read or a preview cannot run, record the limit and the
   smallest next step, and return to the Lead.
 

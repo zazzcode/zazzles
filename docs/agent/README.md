@@ -21,7 +21,7 @@ starts a new remediation run with the same committed skills.
 
 | Committed and kept | Local and ignored |
 | --- | --- |
-| The skill folders, `.zazzles/README.md`, `SETUP.md`, `agent-rules.md`, `manifest.json`, your team's `config.json`, and work-item specifications in `.zazzles/specs/` | Each run's plan, baseline, logs and audit output in `.zazzles/runs/`, and your own exports in `.zazzles/ephemeral/` |
+| The skill folders, `.zazzles/README.md`, `SETUP.md`, `agent-rules.md`, `manifest.json`, your team's `config.json`, and work-item specifications in `.zazzles/specs/` | Each run's plan, baseline, logs and readable audit reports in `.zazzles/runs/`, and raw audit output and your own exports in `.zazzles/ephemeral/` |
 
 Committing the install gives every teammate, cloud session and CI check the same version.
 [Update it](installing.md#update) when you take a new Zazzles revision and
@@ -81,7 +81,7 @@ workspace member in the plan.
   series. The [plan set](remediation-program.md#the-plan-set) is an overview plus one document per
   track, and each track is carried out by one agent.
 
-At **C1**, choose scope and settle any stale findings, unresolved targets and deferrals, and answer
+At **C1**, which the agent sends after the starting audit with its counts, choose scope and settle any stale findings, unresolved targets and deferrals, and answer
 the program questions, including whether to preserve a training app's intentional vulnerabilities
 (default: no). At **C2**,
 the skill recommends ready compatible upgrades first, then major upgrades and migrations, then

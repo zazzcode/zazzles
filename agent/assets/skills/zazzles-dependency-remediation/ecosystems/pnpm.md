@@ -56,8 +56,9 @@ commands at C2. Planning records the commands.
 ## Re-audit
 
 Rerun the starting audit's recorded command, as `process/01-intake.md` and `process/06-verify.md`
-describe, with `--out .zazzles/runs/<run-id>/items/<item-id>/audit-after`. To refresh stale input after C1 authorization, use a fresh directory under
-`.zazzles/runs/<run-id>/` and preserve the audit selection and scope. A native fallback is
+describe, with `--out .zazzles/ephemeral/<run-id>/<item-id>/audit-after`. To refresh stale input
+after C1 authorization, use a fresh directory under `.zazzles/ephemeral/` and preserve the audit
+selection and scope, as `playbooks/audit-evidence.md` describes. A native fallback is
 `pnpm audit --json` with `--prod` for production or `--dev` for development. Retain output in the
 run. Compare IDs and aliases on the same scope and report any missing coverage or tool failure.
 

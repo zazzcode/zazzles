@@ -76,8 +76,9 @@ Commit the full skills, pointers, any linked folders they use, the `.zazzles/`
 support files, and the rule-file additions you applied. The install is meant to stay in the
 repository: you will audit and scan the project repeatedly over its life, and every later
 remediation run uses the same committed skills, settings and specifications. Keep local findings,
-plans, prompts, and run logs under `.zazzles/runs/`, and your own audit exports under
-`.zazzles/ephemeral/`. Their committed `.gitignore` files keep those files local. Teammates and cloud sessions see the
+plans, prompts, and run logs under `.zazzles/runs/`, and audit output and your own exports under
+`.zazzles/ephemeral/`. Their committed `.gitignore` files keep those files local, and before its
+first audit the agent also adds `.zazzles/ephemeral/` to the repository's root `.gitignore`. Teammates and cloud sessions see the
 skills after they check out the commit and open the repository in a supported tool.
 
 The installer discovers the skill directories present in the checkout. The planning

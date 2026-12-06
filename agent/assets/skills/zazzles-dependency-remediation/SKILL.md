@@ -20,9 +20,9 @@ and is done only when its deliverables exist and its exit criterion is met.
 
 | Phase | Covered here by | Exit criterion |
 | --- | --- | --- |
-| 0 Program intake | `process/01-intake.md`, C1 | Every C1 question answered and recorded, including the training-app decision |
-| 1 Dependency audit | `process/01-intake.md`, `playbooks/audit-evidence.md`, `playbooks/regression-baseline.md` | Fresh, reproducible audit in all scopes; baseline green or its failures recorded |
-| 2 Dependency remediation | `process/02-triage.md` to `process/09-closeout.md`, C2 to C6 | Combined candidate re-audit clean in every scope with all gates green; closeout reviewed |
+| 0 Dependency audit (step zero) | `process/01-intake.md`, `playbooks/audit-evidence.md` | Fresh, reproducible audit in all scopes of a clean commit that ignores `.zazzles/ephemeral/`, with its output there and its command recorded |
+| 1 Program intake | `process/01-intake.md`, C1 | Every C1 question answered and recorded with the audit's counts in hand, including the training-app decision |
+| 2 Dependency remediation | `process/02-triage.md` to `process/09-closeout.md`, `playbooks/regression-baseline.md`, C2 to C6 | Baseline green or its failures recorded; combined candidate re-audit clean in every scope with all gates green; closeout reviewed |
 | 3 Code scan | Outside this skill | Every code finding on the Phase 2 combined candidate triaged against the carry-forward list |
 | 4 Code-fix remediation | Outside this skill; reuses the Phase 2 plan set, review and draft machinery, with a failing test before each fix | Re-scan of the combined candidate shows no open in-scope findings |
 | 5 Final verification | `process/09-closeout.md` evidence rules | Zero open findings in every scope, or each residual approved by the committer |
@@ -34,7 +34,7 @@ already fixed, so the code scan verifies and skips them.
 
 | Step | Skill file | Output |
 | --- | --- | --- |
-| Intake | `process/01-intake.md` | Validated findings, coverage, freshness and settings |
+| Intake | `process/01-intake.md` | Starting audit, validated findings, coverage, freshness, counts and settings |
 | Triage | `process/02-triage.md` | Units, replacements, usage evidence and readiness |
 | Plan | `process/03-plan.md` | C1 scope, the plan set (ledger, overview, track documents) and C2 decisions |
 | Specify | `process/04-specify.md` | Work-item specification, reviewer findings and C3 greenlight |

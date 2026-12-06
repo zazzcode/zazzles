@@ -11,7 +11,7 @@ A preset is an answer only to its own question. An unrelated answer or silence i
 
 | Checkpoint | Decision |
 | --- | --- |
-| C1 · Scope | Confirm the objective and success condition. Reviewed coverage, freshness, unresolved targets, replacements and readiness. Choose scope, stale-input handling and any deferrals with reasons. Answer the program questions in `process/01-intake.md`, including "Preserve the teaching vulnerabilities? Default: no." |
+| C1 · Scope | Sent after the starting audit and opened with its counts: records, dependency paths, production and development, distinct advisories and occurrences. Confirm the objective and success condition. Reviewed coverage, freshness, unresolved targets, replacements and readiness. Choose scope, stale-input handling and any deferrals with reasons. Answer the program questions in `process/01-intake.md`, including "Preserve the teaching vulnerabilities? Default: no." |
 | C2 · Plan | Review the plan set: the ledger to zero, the overview's track map, execution order, resource lanes and merge order, and each track document's base, layering, lock rule and gates. Also the baseline checks, the parent groups and their investigation state, the compatible-first order with severity within each work wave, prerequisites, verification commands, test choices and review preferences. Explicitly approve the resulting plan set. |
 | C3 · Specification greenlight | Review the specification, the checklist report and answers. Explicitly greenlight it, request revisions or defer. |
 | C4 · Contract change | Review implementation or review evidence before choosing a split, escalation, revised approach, accepted baseline or stop. |

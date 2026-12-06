@@ -229,7 +229,30 @@ dependency tree when coverage is missing or can be verified faster at the same b
 Require separate review of coverage, and preserve any mandatory checks and agreed integration
 gates. Compare from a virgin target and record setup, verification and waiting independently.
 
+### D-21 — The audit is step zero and its output stays under `.zazzles/ephemeral/`
+
+Owner directives, run 2026-12-06-1: "the audit report is the zeroth step in the process to
+remediate dependencies", and the starting audit's results go in `.zazzles/ephemeral/` with that
+folder added to the repository's `.gitignore`. The program table now numbers Phase 0 Dependency
+audit and Phase 1 Program intake. Before the first audit the Lead adds `.zazzles/ephemeral/` to
+the root `.gitignore`, commits that on the local working branch and audits the clean commit. The
+starting audit, its reruns and item after audits each write to a fresh directory under
+`.zazzles/ephemeral/`. C1 is sent after the audit and opens with its counts. The regression
+baseline moves to Phase 2, where its `W00` item already runs after C2. **Why:** the skills told
+agents to write audit output outside the target while the ecosystem files wrote it under
+`.zazzles/runs/`, which discovery does not skip. Dependency Audit skips `.zazzles/ephemeral/` and
+its own output; on the pilot target a rerun into `.zazzles/ephemeral/` with the first run's raw
+lockfile copy in place found one project and identical findings and remediation JSON. Previews
+and disposable project copies stay outside the target, because a package manager run inside it
+can attach them to the target's workspace and earlier rounds saw copied preview lockfiles
+reported as projects.
+
 ## 6. Acceptance Criteria
+
+- **AC18 — Audit step zero.** The Lead's program table lists Phase 0 Dependency audit before
+  Phase 1 Program intake; intake places the starting audit, with the root `.gitignore` commit,
+  before the C1 questions and opens C1 with the counts; no installed file sends audit output
+  outside the target or under `.zazzles/runs/`. `TestAuditStepZero`.
 
 - **AC17 — Verification schedule.** The installed baseline, plan template and verification
   steps agree on per-batch checks, preserved broader coverage and how changes are approved.
@@ -267,7 +290,7 @@ gates. Compare from a virgin target and record setup, verification and waiting i
   distinguishes verified clearance from completed dispositions. Verify that the assets route
   correctly with `go test ./agent/...` and the repository Markdown lint.
 
-- **AC10 — W01 follow-up.** Installed intake and verification route to the same external-output
+- **AC10 — W01 follow-up.** Installed intake and verification route to the same audit-evidence
   playbook, the baseline keeps named outcomes and comparison limits, and C5 requires
   base-equivalence evidence and separate push and draft read-back checks. Verify documentation,
   references and installer output with `go test ./agent/...` and the repository Markdown lint.
@@ -318,3 +341,10 @@ Opened with D-1. Round 1 discrepancies are batched after its first plan is saved
 
 Added D-10 and AC7 for the owner's compatible-first order, batch criteria and reusable no-upgrade
 workflow. The pilot will capture an evidence-based plan before changing dependencies.
+
+### 2026-12-06 — Run 2026-12-06-1 directives
+
+Added D-21 and AC18: the audit is step zero, its output stays under `.zazzles/ephemeral/` behind a
+committed root `.gitignore` rule, and C1 opens with the audit's counts. The installer plan now
+prints each rule item's detail and names `--pointer-dir .claude/skills` when Claude Code would not
+discover the skills; detection is unchanged.

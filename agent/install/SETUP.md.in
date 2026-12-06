@@ -38,7 +38,7 @@ runtime change, repeat the baseline on that runtime with the original dependenci
 
 Open a terminal in this repository's main folder and stage the install so teammates and
 cloud sessions can use the same skills. The ignore files keep reports, plans, and logs
-in `.zazzles/runs/`, and your own audit exports and notes in `.zazzles/ephemeral/`, out of Git.
+in `.zazzles/runs/`, and audit output and your own notes in `.zazzles/ephemeral/`, out of Git.
 
 ```sh
 git add -- @ADD_PATHS@
@@ -81,10 +81,13 @@ If the files are absent or cannot be verified, see step 9.
 
 ## 5. Your first run is an audit and a plan
 
-Every remediation starts from a Dependency Audit of the current checkout. The agent runs it for
-you when the Zazzles `audit` command is available. It writes the raw audit outside the audited
-checkout and retains the report, companion, archive and exact command under
-`.zazzles/ephemeral/dependency-audit-<date>/` so later audits remain comparable. Put the `audit` program on your path or at
+Every remediation starts from a Dependency Audit of the current checkout: it is step zero, and the
+agent asks its first questions (C1) with the audit's counts in hand. The agent runs the audit for
+you when the Zazzles `audit` command is available. Before the first audit it adds
+`.zazzles/ephemeral/` to the repository's root `.gitignore` and commits that on a local working
+branch. It then writes the audit to a fresh folder such as
+`.zazzles/ephemeral/dependency-audit-<date>/audit-start/` and saves the exact command beside it
+so later audits remain comparable. Put the `audit` program on your path or at
 `.zazzles/ephemeral/bin/audit`.
 
 If you already have a report for this exact lockfile, give the agent the path to `findings.json` in
@@ -105,7 +108,7 @@ The plan is saved as `.zazzles/runs/<run-id>/plan.md`. The agent tells you the r
 
 | Checkpoint | What you see | A usual answer |
 | --- | --- | --- |
-| C1 | Findings, coverage, and what the agent proposes to fix | Choose all findings or a narrower scope |
+| C1 | The starting audit's counts, coverage, and what the agent proposes to fix | Choose all findings or a narrower scope |
 | C2 | The plan and how the work would be grouped | Review the order and approve the grouping |
 | C3 | A specification for the next work item and its review | Say yes when you are ready for implementation |
 | C4 | A test failure or other change that needs a decision | Choose how to adjust the scope or put the item aside |
@@ -189,10 +192,12 @@ dependent fix should wait for its prerequisite to merge instead.
   asks you at C4. Fix the environment and ask it to recheck blocked work.
 - **Fixes passed and findings remain.** Read `.zazzles/runs/<run-id>/closeout.md`. It lists every
   remaining package path, the parent that controls it and the next step.
-- **You need findings.** From the project root, run this with Dependency Audit installed.
+- **You need findings.** Make sure the repository's root `.gitignore` ignores
+  `.zazzles/ephemeral/` and that change is committed. Then, from the project root, run this with
+  Dependency Audit installed, choosing a folder that does not exist yet:
 
   ```sh
-  audit_output="$(mktemp -d)"
+  audit_output=".zazzles/ephemeral/dependency-audit-$(date +%Y-%m-%d)/audit-start"
   audit run --target . --out "$audit_output"
   ```
 

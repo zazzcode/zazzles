@@ -79,8 +79,9 @@ with their working directories. Ask at C2 if a command is unclear. Planning reco
 ## Re-audit
 
 Rerun the starting audit's recorded command, as `process/01-intake.md` and `process/06-verify.md`
-describe, with `--out .zazzles/runs/<run-id>/items/<item-id>/audit-after`. To refresh stale input after C1 authorization, choose a fresh directory under
-`.zazzles/runs/<run-id>/` and use the original audit's selection and scope. Also save the native reports
+describe, with `--out .zazzles/ephemeral/<run-id>/<item-id>/audit-after`. To refresh stale input
+after C1 authorization, choose a fresh directory under `.zazzles/ephemeral/` and use the original
+audit's selection and scope, as `playbooks/audit-evidence.md` describes. Also save the native reports
 for both scopes: `npm audit --package-lock-only --include=dev --json` and
 `npm audit --package-lock-only --omit=dev --json`. A non-zero exit with a valid report means
 findings were reported. The native report counts vulnerable package names and includes packages

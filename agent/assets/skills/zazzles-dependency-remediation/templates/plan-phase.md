@@ -130,6 +130,18 @@ Specify baseline comparisons, native or enriched audit and scan scopes, test dis
 functional checks. For an external report with no reproducible command, record its validation
 check and missing coverage. Keep a known bundle with unverified patch status open.
 
+### Structural and advisory expectations by gate
+
+Scope each shared command and assertion to the gates where it applies. Separate invariants
+checked at every gate, item-specific results on each permitted base, expected residuals while
+an item is held, and final clearance checks. For an approved hold, verify that the recorded
+residual paths, versions and advisories stay as expected and that no new findings or
+unapproved changes appear. Apply clearance to the fixes in scope for that gate.
+
+Before freezing, trace each authorized sequence, including hold and resume, through its
+applicable rows. Verify the predicted physical records and publisher advisory counts
+separately for each base and resulting candidate, with scope and count units identified.
+
 ### Candidate re-audit
 
 Bind each item and combined gate to the checkout that contains the candidate. Before auditing,

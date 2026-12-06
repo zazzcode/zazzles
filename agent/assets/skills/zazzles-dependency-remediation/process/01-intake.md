@@ -121,7 +121,8 @@ applicable input or run directory and paths that would overwrite a run artifact.
   `lockfile.sha256`. `dir` and the lockfile path are relative to the target root. Accept paths only
   within the target after resolving symlinks. Use the reported workspace member relative to its
   project when you inspect a manifest. Hash the exact current lockfile bytes with SHA-256. Record the
-  reported hash, current hash and status. Different hashes mean stale. A missing, unsafe or
+  reported hash, current hash and status. Different hashes mean stale. A moved target revision is staleness too: compare the checkout's
+current head with the findings revision. A missing, unsafe or
   unreadable path or missing hash leaves freshness unverified. Surface it at C1 with the same
   choice as stale inputs. Record the reason for each affected project.
 - At C1, offer two choices for each stale or unverified project. Recommend re-running the same

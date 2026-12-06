@@ -54,12 +54,16 @@ acceptance and test dispositions. Tracks own work order and bases. Item specific
 
 ## Integration
 
-`.zazzles/runs/<run-id>/plan/integration.md` holds a numbered step list: (1) create the local
-integration branch from the starting commit (its name is a numbered C2 question with a default); (2)
+`.zazzles/runs/<run-id>/plan/integration.md` holds the one table of apply order and starts
+(`Order | Item | Start`; the ledger and tracks link it) and a numbered step list: (1) create the
+local integration branch from the starting commit (its name is a numbered C2 question with a
+default; the commit is the checkout's current head, with the dependency-input diff from the audited
+revision recorded as empty, per `process/03-plan.md`); (2)
 per item in apply order: branch from the integration head, implement, verify, review independently,
 then the Lead fast-forwards the branch to the reviewed head (local only; lock and generated files
 are generated on that start, never cherry-picked); (3) combined checks `AC-INT` on the final head,
-with start, readiness and stop commands (or the repository script) for server-backed checks. For
+with start, readiness and stop commands (or the repository script) for server-backed checks. Their
+scope row is derived from the union of the items' path lists, not hand-written. For
 each item marked likely held or with alternative routes, state the chain's expected outcome (lock
 digest and audit counts) without it, previewed or not previewed and who will. Name the unit of every
 count: native advisory entries, distinct advisory IDs or occurrences, with the production and

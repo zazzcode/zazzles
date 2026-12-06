@@ -19,9 +19,22 @@ relevant revision and reconcile independently supported known in-scope scenarios
 | Work and owned records | Owner | Track or item spec | Expected deliverable |
 | --- | --- | --- | --- |
 
-Link ledger rows and track and item documents. Apply order lives in the overview's Integration
-section and prerequisites in the ledger's Depends on column; link, do not restate. Account for each finding and affected path.
-Name the owner and next action for residuals and uncovered inputs.
+Link ledger rows and track and item documents. Apply order and starts live in the overview's
+Integration section and prerequisites in the ledger's Depends on column; link, do not restate.
+Account for each finding and affected path. Name the owner and next action for residuals and
+uncovered inputs.
+
+### Evidence steps
+
+A step that produces evidence for a checkpoint decision (a disposable-copy build, install or lint
+run, reading upgrade guides) is a named step with its own ID `<item-id>-E<n>`, listed in that
+item's **Depends on**. It never lives only inside question text.
+
+| Step ID | Owner | Exact start it runs on | Where it runs | Command block | Result that selects each route | Evidence path | Checkpoint it precedes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+
+The evidence path is `.zazzles/ephemeral/<run-id>/<item-id>/evidence-E<n>/`, distinct from the
+item's later verification evidence.
 
 ## Checkpoints and authority
 
@@ -37,7 +50,10 @@ Record C2 test dispositions and link C3 specifications. Link applicable C4, C5 a
 
 Number dispositions `TD-<nn>` and acceptance criteria `AC-<item-id>-<n>`, unique in the run.
 Classify checks as ordinary behavior, defensive protection, exploit-positive teaching, or
-mixed. At C2 decide each affected check: `keep`, `revise`, `replace`, `add`,
+mixed. Rows that are not tests take these kinds: `ground-truth snapshot` (a check comparing a
+committed expectation with current state), `aggregate wrapper` (a script that runs other checks)
+and `statement` (a script comment or documentation line about a pin or scenario); their
+dispositions are `keep` or `revise`. At C2 decide each affected check: `keep`, `revise`, `replace`, `add`,
 `disable (comment out)` or `retire (delete)`. A test carrying an attack payload (its pass condition
 is a successful exploit) always gets `disable (comment out)`, never deletion: comment it out in the
 pull request that updates that item's tests, with a short comment naming the retired scenario and
@@ -46,8 +62,9 @@ check is added where the behavior still needs proof. `retire (delete)` is only f
 fixture that cannot stay, with the reason stated. Classify an exploit-positive assertion by the vulnerability it proves. One proving an in-scope
 dependency vulnerability is dispositioned in the item that clears it (`disable (comment out)`).
 One proving a code-level vulnerability is not edited in a dependency phase: list it once as `keep
-(code phase)`, record it in `carry-forward.md`, and let the code-fix phase start with a test-update
-item. Also list each coverage gap that has no existing
+(code phase)`, record it in `.zazzles/runs/<run-id>/carry-forward.md` (seeded at planning with one
+row per such check: ID, path, vulnerability; Phase 2 extends it), and let the code-fix phase start
+with a test-update item. Also list each coverage gap that has no existing
 test: `add` with owner and pass criterion, or an accepted-gap row with the reason.
 Preserve ordinary behavior and unrelated assertions, including those in mixed tests. Add a
 test when existing checks lack proof. Each item specifies any edited assertions and cites
@@ -56,28 +73,68 @@ the applicable check IDs.
 An assertion that requires a repaired flaw to remain open cannot measure success on the fixed
 fork. Follow `playbooks/teaching-scenario-retirement.md` to disable or replace it in the repair
 item. Regenerate required expectations and verify ordinary behavior or intended protection.
-For example, the retired SCA-001 App Router fixture can keep its prior check entry point and
-verify that an ordinary GET returns HTTP 200 and the expected benign form on the loopback fixture.
-Once its test has been replaced on the fixed fork, the phase criterion can name
+For example, for the retired SCA-001 App Router fixture the payload test is commented out and an
+ordinary replacement is added at the same entry point, verifying that an ordinary GET returns HTTP
+200 and the expected benign form on the loopback fixture. The phase criterion then names
 `pnpm test:react2shell` from the target root and the exact smoke log path.
 
 ## Acceptance criteria and verification
 
-| Criterion ID | Outcome | Exact command and working directory | Expected result | Evidence path and verification owner |
+| Criterion ID | Outcome | Command block ID | Expected result | Evidence path and verification owner |
 | --- | --- | --- | --- | --- |
 
-This table owns every item's check matrix and acceptance criteria; no other document restates
-them. Each row states the expected outcome on that item's actual base, including a known
-pre-existing baseline failure carried from the baseline prediction. An exact lock or digest
-expectation carries a registry-drift clause (if the registry moved, explain the diff). Commands are
-the exact previewed commands, flags included; a re-audit row is the recorded audit command with
-only `--out` changed to a fresh `.zazzles/ephemeral/<run-id>/<item-id>/audit-after/`. The combined
-candidate's criteria are `AC-INT-<n>`. Put commands in code blocks, not table cells. Run any
-pattern or command that is read-only at planning time and record its base result. A regenerated
-generated file states expected removed, modified and added entries from the preview on that base.
-An enriched re-audit row gives the full command with every flag that differs from the starting
-audit (for example artifact inspection, offline or cache-age effects on a later day), the tool
-identity and the fallback. Baseline commands live in the ledger's Baseline table; rows cite check IDs. Every item has an "ordinary checks unchanged" row.
+Below the table give each command block, headed by its ID (`CMD-<criterion ID>`) and its working
+directory, in a code block and not a table cell. This brief owns each item's check matrix, acceptance rows and exact per-item
+commands; investigation reports and evidence READMEs cite the criterion ID.
+
+**One owner per fact.** Starts: the overview's Integration section. Lock digests and counts per
+start: the item's preview report (rows state the pass condition and link the value). Closing-grep
+patterns and hit counts: the path report. Baseline commands and results: the ledger's Baseline
+table (rows cite check IDs; no baseline block here).
+
+**Per-item check set (stated once).** Give a table of item, checks run (baseline check IDs) and
+when the broader suites run. No other document or row states a different schedule. An "ordinary
+checks unchanged" row for each item says "same result as the baseline for every check in its set
+except <check ID>: expected <result> because <change>" and never "same as baseline" where a row
+expects a baseline failure to change.
+
+Each row states the expected outcome on that item's actual start, including a known pre-existing
+baseline failure carried from the baseline prediction. An exact lock or digest expectation carries
+a registry-drift clause (if the registry moved, explain the diff). Commands are the exact previewed
+commands, flags included; a re-audit row is the recorded audit command with only `--out` changed to
+a fresh `.zazzles/ephemeral/<run-id>/<item-id>/audit-after/`. The combined candidate's criteria are
+`AC-INT-<n>`. Run any pattern or command that is read-only at planning time and record its base
+result. A regenerated generated file states expected removed, modified and added entries from the
+preview on that start.
+
+**Dependency items.** Before any build, lint or test row, an item that changes dependencies has
+(1) an install row from the item's lock with the repository's frozen install command and (2) an
+installed-version assertion for each package it moves.
+
+**Generated-file checks.** Every item that changes a lockfile or a file read by a
+repository-required check of a committed generated file (snapshot, expectation, hash manifest) gets
+an acceptance row for that check with the expected result on its real start; the baseline records
+what each compares. A claim that a generated file "matches without regeneration" is proven by
+comparing the same normalized content the check compares, on the preview for that start, never from
+counts. If regeneration is needed the generated file is on the item's path list with the
+repository's own regenerate command.
+
+**Server-backed or long-running checks.** The command block checks the port is free and fails fast,
+waits for readiness, stops the process by recorded PID or trap, clears prior build output and uses
+the same arguments as the baseline capture so comparisons are like for like. It writes evidence by
+absolute path under `.zazzles/ephemeral/<run-id>/`, never to the repository root. The Lead
+serializes heavy checks; a host-wide lock names its holder.
+
+**Derived scope rows.** A combined or integration scope criterion ("no file changed outside ...")
+is derived from the union of the items' path lists, never written by hand. Check it against each
+item's list before freezing.
+
+**Enriched re-audit.** A row gives the full command with every flag that differs from the starting
+audit (for example artifact inspection) and the tool identity. Its command block states the
+cache-age caveat (a later day can change results) and the fallback, or the plan names the
+committer handoff that runs it. The baseline pre-checks the audit tool: it exists and its digest
+equals the one recorded in the ledger's Run table.
+
 Specify baseline comparisons, native or enriched audit and scan scopes, test dispositions and
 functional checks. For an external report with no reproducible command, record its validation
 check and missing coverage. Keep a known bundle with unverified patch status open.

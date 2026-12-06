@@ -67,3 +67,14 @@ When applying C1 or C2 settings, show the value and its effect, label it **prese
 and explain that the committer can override it in the reply or edit `.zazzles/config.json` for
 future runs. Save a value in `.zazzles/config.json` only at C1 or C2 when explicitly asked to keep it
 for every run. Preserve other keys and existing values.
+
+## Placeholder check
+
+The plan documents are the ledger `.zazzles/runs/<run-id>/plan.md`, everything under its `plan/` and
+`investigations/` folders and the run's run-state file. Input copies (findings, companion JSON) and the frozen first-plan copies are not
+plan documents. Quote source and patterns only inside fenced code blocks; the check skips fences.
+In prose describe a pattern in words. Run in the run directory before freezing; any output fails:
+
+```
+awk 'FNR==1{f=0} /^[`][`][`]/{f=!f; next} !f{print FILENAME ":" FNR ": " $0}' plan.md run-state.md $(find plan investigations -name '*.md') | grep -E '[{][{]|(^|[^a-z])unset([^a-z]|$)|<[a-z][a-z -]*>'
+```

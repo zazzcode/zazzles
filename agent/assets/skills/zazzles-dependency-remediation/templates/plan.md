@@ -55,12 +55,12 @@ the build and test commands, command working directories and sources in the plan
 
 ## Baseline
 
-| Check | Command and working directory | Reaches | Real service or test double | Result |
-| --- | --- | --- | --- | --- |
+| Check | Command and working directory | Reaches | Real service or test double | What it compares (generated-file checks) | Result |
+| --- | --- | --- | --- | --- | --- |
 
 Record the install command and policy, runtime and package-manager versions, services with
 declared versions per environment, the unit or group each check exercises, and known gaps. Fill
-the result from the baseline record after `W00` runs. The per-item check schedule lives in the phase brief; link it. Record observed check times when
+the result from the baseline record after `W00` runs. This table is the one owner of baseline commands and results. The per-item check set lives once in the phase brief; link it. Record observed check times when
 selecting a faster verification schedule.
 
 ## Decisions
@@ -71,17 +71,21 @@ selecting a faster verification schedule.
 ## Open questions
 
 Number questions `Q-<n>`. Any audit option or evidence a next action needs (for example artifact
-inspection) is a numbered question.
+inspection) is a numbered question. Each states what it blocks (a checkpoint or an item) or
+"deferrable until <point>", and its default. No question asks for blanket approval of acceptance
+rows or dispositions "as written"; Plan approval (C2) covers the rows it presents.
 
-| Checkpoint | Question | Recommended answer | Effect |
-| --- | --- | --- | --- |
+| Checkpoint | Question | Blocks, or deferrable until | Default | Effect |
+| --- | --- | --- | --- | --- |
 
 ## Units
 
 | ID | Project | Workspace | Change | Size | Tier | Members | Worst severity | Scope | Usage | Readiness | Work items |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
-For each unit, include its fix mechanism, tier reason, release evidence, affected call sites and
+For each unit, include its fix mechanism, tier reason, release evidence (registry metadata saved
+for the exact selected version: engines, peers, publish date and deprecation status; and for
+neighbors considered), affected call sites and
 readiness rationale. Keep the decision record for each item current when a scope or approach
 changes. Record what changes, why, the effect on the verification, and the owner of any
 residual path. For each proposed item, record the audit candidate and which installed
@@ -120,8 +124,12 @@ cannot. Use `open` until an investigation report exists, then set **Candidate** 
 | ID | Kind | Units | Depends on | Specification | Branch | PR | State |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 
-**Depends on** is the only place an item's prerequisites are listed: items, investigations and every
-`Q-<n>` it depends on. Tracks, briefs and prompts link here.
+**Kind** is `baseline`, `test`, `upgrade`, `replacement`, `refactor`, `retirement` (a teaching
+scenario or pin) or `migration` (a runtime, service or toolchain change); a tier follows the
+dependency change, and retirement edits do not raise it.
+
+**Depends on** is the only place an item's prerequisites are listed: items, investigations,
+evidence steps (`<item-id>-E<n>`, defined in the phase brief) and every `Q-<n>` it depends on. Tracks, briefs and prompts link here.
 
 After the table, name each item's track and link its track document. Record "clears on its start:
 yes or no" by link to its preview evidence (preview digests and counts live only in the
@@ -132,7 +140,8 @@ Link test and design prerequisites to the work they unblock. When comparing
 runs, record elapsed times from a named start event to the same checkpoints. Compare audit
 coverage, first ready unit, baseline outcomes, audit deltas and review rework. Mark milestones
 without evidence pending and carry the comparison forward as each is reached. Set up the
-wave and clearance ledger using `templates/phase-timing.md`.
+wave and clearance ledger by copying `templates/phase-timing.md` to
+`.zazzles/runs/<run-id>/phase-timing.md`.
 
 ## Agents
 

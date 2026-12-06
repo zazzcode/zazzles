@@ -254,7 +254,7 @@ func TestPhasePlanContract(t *testing.T) {
 	phase := readAsset(t, leadSkill, "templates/plan-phase.md")
 	checkHeadings(t, phase, []string{"Entry inputs and prerequisites", "Ordered work", "Checkpoints and authority", "Test dispositions", "Acceptance criteria and verification", "Exit, blockers and next handoff", "Change log"})
 	checkColumns(t, phase, "Test dispositions", "Check ID | Existing test path and assertion purpose, or coverage gap | Scenario | Kind | Disposition | Behavior or protection to prove | Owner and required replacement or added test | Acceptance criterion ID")
-	checkColumns(t, phase, "Acceptance criteria and verification", "Criterion ID | Outcome | Exact command and working directory | Expected result | Evidence path and verification owner")
+	checkColumns(t, phase, "Acceptance criteria and verification", "Criterion ID | Outcome | Command block ID | Expected result | Evidence path and verification owner")
 	for file, want := range map[string]string{
 		"process/03-plan.md":                        "## C2 readiness checklist",
 		"templates/handoff-prompt.md":               "<assigned phase brief>",

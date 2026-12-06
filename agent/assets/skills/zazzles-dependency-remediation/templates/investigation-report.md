@@ -26,6 +26,10 @@ manifest of that release. For a bundle, cite the published artifact's contents. 
 cite the command, the saved lockfile diff and the paths it changed. List releases between the
 installed version and the selected one, so the selected one is shown to be the first that clears.
 
+Save registry metadata for each exact selected version, not only its neighbors: engines, peers,
+publish date and deprecation status. Name a retained artifact by a path in the run directory. Never
+point at a session scratch path as if it were retained; record its digest and say it is not retained.
+
 ## Recommendation
 
 State the mechanism, the exact change and command, the paths it clears, the paths predicted to

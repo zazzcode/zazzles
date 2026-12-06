@@ -65,7 +65,7 @@ closeout, run-log or handoff templates, or the delivery and review skills.
 | Planning any item whose playbook is listed below | The playbook's Planning card only, ending at its stop line; the playbook rows below apply to specify and implement |
 | Specifying or implementing an item | The whole playbook for its kind, with its ecosystem file |
 | Collecting usage evidence for a package | `guides/usage-inventory.md`, and `ecosystems/npm.md` or `ecosystems/pnpm.md` for the audited manager |
-| An intentional dependency or code vulnerability in the delivery target | `playbooks/teaching-scenario-retirement.md` |
+| An intentional dependency or code vulnerability in the delivery target | `playbooks/teaching-scenario-retirement.md` (Planning card only while planning) |
 | Planning the checks, or before the first change | `playbooks/regression-baseline.md` |
 | Missing behavior proof for an upgrade or replacement | `playbooks/test-work-item.md` |
 | An eligible patch or minor upgrade | `playbooks/tier-1-minor-bump.md` |

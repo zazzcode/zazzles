@@ -17,5 +17,6 @@ choice are in `guides/roles.md`.
 - **Say it in the plan.** The integration section's "May run concurrently" table lists which
   gates, investigations, specification drafts and reviews may overlap, each lane's scope, whether
   extra checkouts are allowed and what they share, and any cap on concurrent agents.
-- **Shared files.** A hand-edited file several items touch (a documentation table, a rule-file
-  line) has one owning item named in the ledger; later items see its result on the integration head.
+- **Shared files.** Under the serial model two items editing one file in order is no conflict; each
+  owns its own statements and later items see the result on the integration head. Name one owning
+  item per hand-edited file only for work that runs concurrently.

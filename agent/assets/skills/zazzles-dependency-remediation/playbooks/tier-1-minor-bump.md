@@ -1,5 +1,24 @@
 # Tier 1 patch and minor upgrades
 
+## Planning card
+
+Use for a patch or minor bump, excluding a `0.x` minor, when release evidence shows no breaking
+change in an API the application uses, no peer needs a major bump and changes fit the lockfile and
+at most the manifest. Resolve the lowest published stable version clearing all of the unit's
+advisories. Apply the batching rules in `process/03-plan.md` and keep the assembled preview with
+the batch. Put any requested test work in its own item before the batch. Carry untested call sites into the specification and PR body.
+
+A unit belongs here only when every installed path of its package can be cleared by the batch's
+commands. Paths held by a pin, an excluding range or a bundle go to `playbooks/parent-upgrade.md`,
+and the unit is listed in the batch as partially covered with those paths named.
+
+Gates: C3 per batch by default. At C2 record whether Tier 1 specifications show together for one
+greenlight (`checkpoints.tier1_specs_together`) and whether a separate reviewer reads them
+(`spec_review.tier1_separate`). Verification repeats the baseline checks and a same-scope re-audit
+that clears every target advisory and adds none.
+
+A planning session stops reading here; the rest is for specify and implement.
+
 The application owner starts with an audit of their checkout and a reviewable plan. Use this
 sequence for each batch:
 
@@ -14,19 +33,6 @@ sequence for each batch:
    the draft PR package and committed work-item specification. Make the package understandable
    without local files. Follow C5 and C6 for draft delivery and independent review.
 
-## Entry criteria
-
-Use for a patch or minor bump, excluding a `0.x` minor, when release evidence shows no breaking
-change in an API the application uses, no peer needs a major bump and changes fit the lockfile and
-at most the manifest. Resolve the lowest published stable version clearing all of the unit's
-advisories. Apply the batching rules in `process/03-plan.md` and keep the assembled preview with
-the batch. Put any requested test work in its own item
-before the batch. Carry untested call sites into the specification and PR body.
-
-A unit belongs here only when every installed path of its package can be cleared by the batch's
-commands. Paths held by a pin, an excluding range or a bundle go to `playbooks/parent-upgrade.md`,
-and the unit is listed in the batch as partially covered with those paths named.
-
 ## Specification
 
 Use the `zazzles-spec-builder` skill's `templates/remediation-spec.md` and omit sections for other
@@ -34,10 +40,9 @@ tiers, tests or replacements. Name the exact units and aliases, intended package
 resolutions, release and usage evidence, allowed changes, verification commands and gaps. Include
 expected additional lockfile changes where known.
 
-For a Tier 1 batch the Lead may use the spec review checklist directly. Use a separate reviewer
-when selected at C2 or when `spec_review.tier1_separate` is `true`. Ask C3 per batch by default.
-When the committer chooses grouped review at C2 or `checkpoints.tier1_specs_together` is `true`,
-show every eligible batch specification with its review and record one C3 greenlight.
+For a Tier 1 batch the Lead may use the spec review checklist directly, or a separate reviewer
+when the planning card's setting calls for one. With grouped review, show every eligible batch
+specification with its review and record one C3 greenlight.
 
 ## TDD entry point
 

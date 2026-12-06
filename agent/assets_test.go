@@ -36,7 +36,7 @@ func TestSkillStructure(t *testing.T) {
 			"playbooks/no-upgrade-replacement.md", "playbooks/audit-evidence.md", "playbooks/compatible-major-upgrade.md",
 			"playbooks/test-work-item.md",
 			"guides/usage-inventory.md", "guides/checkpoints.md", "guides/untrusted-input.md", "guides/roles.md", "guides/pr-topology.md",
-			"guides/guardrails.md",
+			"guides/guardrails.md", "guides/run-authority.md", "guides/parallel-work.md",
 			"ecosystems/npm.md", "ecosystems/pnpm.md", "templates/plan.md", "templates/plan-overview.md", "templates/run-log.md", "templates/handoff-prompt.md",
 			"templates/investigation-report.md", "templates/closeout-report.md", "templates/phase-timing.md",
 		},
@@ -317,7 +317,7 @@ func TestPlaybookSections(t *testing.T) {
 	for _, playbook := range []string{"regression-baseline", "tier-1-minor-bump", "compatible-major-upgrade", "parent-upgrade", "test-work-item"} {
 		t.Run(playbook, func(t *testing.T) {
 			checkHeadings(t, readAsset(t, leadSkill, "playbooks/"+playbook+".md"), []string{
-				"Entry criteria", "Specification", "TDD entry point", "Change", "Verification", "Escalation", "PR",
+				"Planning card", "Specification", "TDD entry point", "Change", "Verification", "Escalation", "PR",
 			})
 		})
 	}
@@ -340,7 +340,7 @@ func TestGuardrails(t *testing.T) {
 }
 
 func TestRunAuthorityRouting(t *testing.T) {
-	guide := readAsset(t, leadSkill, "guides/checkpoints.md")
+	guide := readAsset(t, leadSkill, "guides/run-authority.md")
 	for _, test := range []struct {
 		request string
 		outcome string
@@ -593,6 +593,132 @@ func TestRoleBoundaries(t *testing.T) {
 				if !strings.Contains(router, boundary) {
 					t.Errorf("router must state %q", boundary)
 				}
+			}
+		})
+	}
+}
+
+// Context budgets for the lead skill. A session loads whole files, so these bound how much a
+// session reads before it has done any work. When a budget trips, move the new content to the
+// step or trigger that uses it, or into a playbook body, a template or a guide that loads on a
+// trigger. Do not simply raise the number.
+const (
+	// Files named after "Load for every session:" in SKILL.md, plus SKILL.md itself.
+	everySessionBudget = 17500
+	// Every-session set plus the files in the "Plan to C2" row of SKILL.md. Files that process
+	// steps name at their point of use are not counted.
+	planUnconditionalBudget = 63000
+	// One playbook's Planning card, from its heading to the line saying planning stops reading.
+	planningCardBudget = 2000
+)
+
+// Two playbooks are the procedure a planner follows, so their cards carry the whole planning
+// procedure. Keep them as small as their content allows.
+var planningCardBudgetOverride = map[string]int{
+	"regression-baseline.md":          2800,
+	"teaching-scenario-retirement.md": 2700,
+}
+
+var skillMarkdownPath = regexp.MustCompile("`([A-Za-z0-9._/-]+\\.md)`")
+
+// skillFiles returns the existing files of the lead skill named in text, as skill-relative paths.
+func skillFiles(t *testing.T, text string) []string {
+	t.Helper()
+	var files []string
+	for _, match := range skillMarkdownPath.FindAllStringSubmatch(text, -1) {
+		if _, err := os.Stat(filepath.Join(assetRoot, leadSkill, match[1])); err == nil && !slices.Contains(files, match[1]) {
+			files = append(files, match[1])
+		}
+	}
+	return files
+}
+
+func totalBytes(t *testing.T, files []string) int {
+	t.Helper()
+	total := 0
+	for _, file := range files {
+		total += len(readAsset(t, leadSkill, file))
+	}
+	return total
+}
+
+func routerLine(t *testing.T, prefix string) string {
+	t.Helper()
+	for _, line := range strings.Split(readAsset(t, leadSkill, "SKILL.md"), "\n") {
+		if strings.HasPrefix(line, prefix) {
+			return line
+		}
+	}
+	t.Fatalf("SKILL.md has no line starting %q", prefix)
+	return ""
+}
+
+func TestEverySessionBudget(t *testing.T) {
+	files := append([]string{"SKILL.md"}, skillFiles(t, routerLine(t, "Load for every session:"))...)
+	if len(files) < 3 {
+		t.Fatalf("every-session set = %v, want SKILL.md and the guardrails and untrusted-input guides", files)
+	}
+	if got := totalBytes(t, files); got > everySessionBudget {
+		t.Errorf("every-session set %v is %d bytes, budget %d; move content to its point of use", files, got, everySessionBudget)
+	}
+}
+
+func TestPlanRowBudget(t *testing.T) {
+	row := routerLine(t, "| Plan to C2 ")
+	cells := strings.Split(row, "|")
+	if len(cells) < 4 {
+		t.Fatalf("plan row has %d cells", len(cells))
+	}
+	planFiles := skillFiles(t, cells[2])
+	for _, file := range []string{"process/01-intake.md", "process/02-triage.md", "process/03-plan.md"} {
+		if !slices.Contains(planFiles, file) {
+			t.Errorf("plan row must name %s", file)
+		}
+	}
+	for _, file := range planFiles {
+		if strings.HasPrefix(file, "process/0") && file > "process/03-plan.md" || strings.HasPrefix(file, "templates/run-log") ||
+			strings.HasPrefix(file, "templates/closeout") || strings.HasPrefix(file, "templates/handoff") {
+			t.Errorf("plan row must not load execution file %s", file)
+		}
+	}
+	every := append([]string{"SKILL.md"}, skillFiles(t, routerLine(t, "Load for every session:"))...)
+	files := slices.Concat(every, planFiles)
+	if got := totalBytes(t, slices.Compact(slices.Sorted(slices.Values(files)))); got > planUnconditionalBudget {
+		t.Errorf("plan row with every-session set is %d bytes, budget %d; name the file at its point of use instead", got, planUnconditionalBudget)
+	}
+}
+
+func TestPlaybookPlanningCards(t *testing.T) {
+	entries, err := os.ReadDir(filepath.Join(assetRoot, leadSkill, "playbooks"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		t.Run(entry.Name(), func(t *testing.T) {
+			text := readAsset(t, leadSkill, "playbooks/"+entry.Name())
+			start := strings.Index(text, "\n## Planning card\n")
+			if start < 0 {
+				t.Fatal("playbook needs a Planning card section")
+			}
+			stop := strings.Index(text[start:], "stops reading here")
+			if stop < 0 {
+				t.Fatal("card must say where a planning session stops reading")
+			}
+			end := start + stop + strings.Index(text[start+stop:], "\n")
+			if first := strings.Index(text, "\n## "); first != start {
+				t.Error("the Planning card must be the first section")
+			}
+			if next := strings.Index(text[start+1:], "\n## "); next >= 0 && start+1+next < end {
+				// The stop line must come before the next heading.
+				t.Error("the stop line must sit inside the card, before the next heading")
+			}
+			budget := planningCardBudget
+			if override, ok := planningCardBudgetOverride[entry.Name()]; ok {
+				budget = override
+			}
+			t.Logf("card %d bytes of %d", end-start, len(text))
+			if end-start > budget {
+				t.Errorf("card is %d bytes, budget %d; move detail below the stop line", end-start, budget)
 			}
 		})
 	}

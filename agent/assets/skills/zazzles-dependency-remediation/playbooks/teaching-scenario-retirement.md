@@ -1,13 +1,11 @@
 # Retire a teaching scenario on the remediation target
 
+## Planning card
+
 Use when an in-scope vulnerable dependency pin or application scenario exists for training or
-scanner evaluation. Apply the authority in `guides/checkpoints.md` and confirm whether
-dependency remediation, code remediation, or both are in scope.
-
-Read [Plan and specify](#plan-and-specify-the-retirement) when planning the work item,
-and [Verify and review](#verify-and-review) when reviewing its evidence.
-
-## Plan and specify the retirement
+scanner evaluation. Apply the authority in `guides/run-authority.md` and confirm whether
+dependency remediation, code remediation, or both are in scope. Planning reads this whole card,
+which is the plan-and-specify procedure; only verification is left for later.
 
 1. Pin the named delivery checkout and record the reference lab and revision when known.
    Preserve the reference lab. Record explicit scenario exceptions and any genuine instruction
@@ -32,6 +30,8 @@ and [Verify and review](#verify-and-review) when reviewing its evidence.
    verified repaired result. When a generator makes a new audit request, compare its output
    with the separately validated report before accepting it. Hand edits and blanket disabling
    of checks defeat this evidence.
+
+A planning session stops reading here; the rest is for verify and review.
 
 ## Verify and review
 

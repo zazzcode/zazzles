@@ -3,7 +3,8 @@
 After C2, start the baseline item `W00` with `playbooks/regression-baseline.md` and read its
 record before greenlighting any other item. Then select the next item with satisfied
 prerequisites. The Lead may draft later specifications while an item is implemented. Read the
-playbook for entry criteria, specification sections and exit conditions. A `replacement` design
+whole playbook for the item's kind, past its Planning card, for specification sections and exit
+conditions. A `replacement` design
 uses `playbooks/no-upgrade-replacement.md` and ends at C3. Send only the greenlit `refactor` item
 to a dependency implementer after its behavior proof is in place. Use the `zazzles-spec-builder`
 skill's `SKILL.md` to write a specification per item from its plan row. Follow the target's declared location and
@@ -37,7 +38,7 @@ search.
 
 At C3, present the specification, reviewed findings and their dispositions, and any
 playbook-specific choice. Record a greenlight, revision or deferral per `guides/checkpoints.md`.
-Under an unattended grant the Lead can record that greenlight after resolving review findings
+Under an unattended grant (`guides/run-authority.md`) the Lead can record that greenlight after resolving review findings
 and verifying the contract remains in scope. Group decisions only when the playbook and
 committer allow it. Record the items covered in the plan and specification. Hold an affected
 item while a required decision remains open.

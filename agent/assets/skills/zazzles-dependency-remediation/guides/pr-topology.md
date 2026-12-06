@@ -5,12 +5,9 @@ Decide at C2 where each planned PR starts and what it targets. Record the answer
 
 ## Default: independent PRs
 
-Ask one question for each item: can it build, pass its checks and satisfy its specification on
-the target's integration branch as that branch is today? If yes, branch from the integration
-branch and target it. Two items that edit the same lockfile can still be independent when each
-passes alone on the common base. Expect a lockfile conflict on the second merge and plan to
-regenerate that item's lockfile change with the package manager after the first merges, then
-repeat its verification.
+The default and its test are in `process/03-plan.md` under Choose each pull request's base. This
+guide covers what that rule does not: a different framework setup, a real prerequisite, several
+prerequisites, and keeping layers honest.
 
 ## Independent delivery from a different framework setup
 

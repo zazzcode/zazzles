@@ -46,8 +46,9 @@ which comparison assumptions remain. Record missing raw artifacts as evidence ga
 
 ## Record the objective and authority
 
-Apply `guides/checkpoints.md` to choose audit, plan or remediate mode from the committer's
-request. Quote the request and record the delivery target, starting revision, objective,
+Choose audit, plan or remediate mode from the committer's request using the session table in
+`SKILL.md`; load `guides/run-authority.md` when the request delegates authority, runs unattended,
+names a teaching exception or gives advance answers. Quote the request and record the delivery target, starting revision, objective,
 production and development scopes, requested program phases, preservation exceptions and
 delivery authority in the plan. Include every audited npm and pnpm workspace by default.
 Reconcile the coverage of other ecosystems and report which need a different implementer.
@@ -56,7 +57,7 @@ Open `.zazzles/runs/<run-id>/context.md` with the facts, tool versions, runtime 
 declarations and a **Committer directives** section. Append every later directive there with its
 time. An instruction to remediate unattended on a named delivery target settles ordinary local
 planning and execution authority without a separate wording requirement. Apply the conditional
-approval and evidence boundaries in the checkpoint guide.
+approval and evidence boundaries in `guides/run-authority.md`.
 
 ## Check for an intentionally vulnerable training app
 
@@ -87,8 +88,8 @@ carry-forward list for the later Code Scan.
 Record C1 only after the starting audit has run, or supplied findings are validated, and the
 counts below are recorded, so the committer answers with the findings in hand. Open the C1
 message with the starting audit's counts: records, dependency paths, each split by production and development, distinct
-advisories and advisory occurrences. Resolve scope and authority under
-`guides/checkpoints.md`. Record decisions already settled by the request or the run defaults.
+advisories and advisory occurrences. Resolve scope under
+`guides/checkpoints.md` and authority under `guides/run-authority.md` when it applies. Record decisions already settled by the request or the run defaults.
 Ask the remaining applicable questions together, with recommended answers, and record the
 decisions in the plan and context:
 

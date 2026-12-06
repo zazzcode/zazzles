@@ -1,24 +1,19 @@
 # Parent-led upgrades
 
-Use this playbook when the vulnerable package is not one the application declares, or when a
-refresh inside the existing ranges cannot clear every installed copy. The work is to find the
-package the application controls, prove which release of it removes the vulnerable copy, and turn
-that into a versioned work item with a test at the parent's boundary.
+## Planning card
 
-## Entry criteria
-
-Use for a parent group from the plan's **Parent groups** table when any of these holds:
+Applies to a parent group from the plan's **Parent groups** table when the vulnerable package is
+not one the application declares, or a refresh inside existing ranges cannot clear every copy:
 
 - An exact pin or excluding range in a parent keeps the vulnerable child.
 - The vulnerable copy ships inside a parent's bundle.
 - A fixed copy exists at one path while a vulnerable copy of the same package remains at another.
 - One change to a shared parent would clear several findings rows.
-- A plain refresh was tried and kept a vulnerable version, overshot the approved target or moved
-  unrelated packages.
+- A plain refresh kept a vulnerable version, overshot the approved target or moved unrelated packages.
 
-The group needs a completed investigation report from `templates/investigation-report.md` before
-its specification is written. Packages nobody has investigated stay `open` in the plan. The size
-of the change to the application-controlled package decides how the group proceeds:
+Every group needs a completed investigation report from `templates/investigation-report.md` before
+its specification is written; uninvestigated groups stay `open` in the plan. The size of the change
+to the application-controlled package decides the route:
 
 | Change to the controlling package | Route |
 | --- | --- |
@@ -26,6 +21,10 @@ of the change to the application-controlled package decides how the group procee
 | Major or `0.x` minor that preserves used behavior and declared runtime, peers and services | Use `playbooks/compatible-major-upgrade.md` with this parent ledger and preview. |
 | Needed runtime, service or application change | A standalone migration item with the compatibility matrix below. Name its prerequisites and obtain C3 before implementation. |
 | No suitable maintained parent release clears the copy | Follow `playbooks/no-upgrade-replacement.md` for the controlling package and carry over the candidate evidence. |
+
+A parent-led item always gets a separate spec reviewer, and C3 before implementation.
+
+A planning session stops reading here; the rest is for specify and implement.
 
 ## Specification
 
@@ -48,8 +47,7 @@ the specification names:
   that proves it on disposable data. A direct jump that skips an unsupported combination is
   rejected. Keep vendor support status and wire compatibility as separate columns.
 
-A parent-led item always gets a separate spec reviewer. The Lead's own checklist pass is for plain
-Tier 1 batches only.
+The Lead's own checklist pass is for plain Tier 1 batches only.
 
 ## TDD entry point
 

@@ -7,7 +7,7 @@ The Zazzles Remediation Agent Framework provides the installed skills and playbo
 npm and pnpm findings from [Dependency Audit](../audit/README.md). Use the
 [worked user workflow](../docs/agent/running-a-remediation.md#worked-local-run-for-a-known-vulnerable-lab)
 for installation through execution. Use the skill table below to load only the files for the
-current role. The declared version is in [VERSION](VERSION).
+current role; each playbook opens with a Planning card, and a planning session reads only that card. The declared version is in [VERSION](VERSION).
 
 [Install the skills](../docs/agent/installing.md) from this checkout. The installer proposes
 where they belong and generates `.zazzles/SETUP.md` for first-time use in the target.

@@ -22,7 +22,7 @@ own judgment.
 - Push, open or update a pull request. C5 and C6 are the committer's, per layer. Never merge.
 - Add an override or resolution entry, patch a vendored package, or change install-script, registry or release-age policy.
 - Change, skip, loosen or delete an unrelated test, assertion, timeout or retry. A reviewed
-  retirement spec can replace its own insecurity-only check under `guides/checkpoints.md`.
+  retirement spec can replace its own insecurity-only check under `guides/run-authority.md`.
 - Execute a major, a `0.x` minor, a runtime or service change, or an application code change when
   the objective holds breaking changes.
 - Edit files a finding does not require, including documentation that describes a dependency. The root `.gitignore` line for `.zazzles/ephemeral/` added at intake is the one exception.

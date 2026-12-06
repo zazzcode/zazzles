@@ -10,7 +10,8 @@ while defining phase acceptance.
 ## C1 scope
 
 Confirm the objective and its measurable success condition from `guides/checkpoints.md`, and
-record them with any delegation grant and advance publication answers. Give every count with its
+record them with any delegation grant and advance publication answers (`guides/run-authority.md`
+when the request delegates authority or runs unattended). Give every count with its
 unit and never compare counts of different units.
 
 Present the audited npm and pnpm projects, counts by effective severity, scope and provisional
@@ -58,6 +59,9 @@ Ask first what minimal set of changes reaches zero findings, not what each packa
 
 ## Write the plan set
 
+Load each template only when you write its document. For a track document load the `zazzles-spec-builder` skill's `SKILL.md`
+(Track documents section) and the `zazzles-spec-builder` skill's `templates/track.md`.
+
 | Document | Template | Content |
 | --- | --- | --- |
 | `.zazzles/runs/<run-id>/plan/00-overview.md` | `templates/plan-overview.md` | Goal, status, read-when contents, authority, evidence pins and phase directory |
@@ -66,7 +70,7 @@ Ask first what minimal set of changes reaches zero findings, not what each packa
 | `.zazzles/runs/<run-id>/plan/integration.md` | Overview's integration section | Apply order, superseded and held items, chained lock regeneration and final gates for the combined candidate |
 | Item specifications | The `zazzles-spec-builder` skill's `templates/remediation-spec.md` | One per work item, written at `process/04-specify.md` |
 
-Form tracks by risk class and dependency chain, not one per package. Name test-first tracks `T`,
+Apply `guides/parallel-work.md` when assigning tracks to checkouts and resource lanes. Form tracks by risk class and dependency chain, not one per package. Name test-first tracks `T`,
 parallel groups `P` and stacked series `S`. A typical set is: CI repair and fast checks; one
 batched in-range refresh; direct majors with no application change; the runtime migration
 together with the test-harness migration it forces; replacements behind adapters; removals; and
@@ -92,6 +96,9 @@ in that same item, regenerate relevant fixtures, and verify the ordinary workflo
 protection. Use `playbooks/teaching-scenario-retirement.md` in both dependency and code phases.
 
 ## Form work items
+
+Read each playbook named below through its Planning card only; the rest of a playbook is for
+specify and implement.
 
 Give each remediation unit a stable `U` ID and each work item a stable `W` ID. Use separate
 replacement IDs. List the package, installed and target versions, size, provisional tier, every
@@ -139,13 +146,24 @@ readiness rationale beside the units table. Record deferred members and the comm
   Record an accountable next decision even when the run holds the refactor.
 
 Use the work item kinds `baseline`, `test`, `upgrade`, `replacement` or `refactor` and record
-dependencies by item ID. For each planned pull request choose an independent or stacked base with
-`guides/pr-topology.md` and record the reason. Record the tentative spec, branch and PR as unset
+dependencies by item ID. For each planned pull request choose a base and record the reason (see [Choose each base](#choose-each-pull-requests-base)). Record the tentative spec, branch and PR as unset
 unless the committer or target rules supply them. Use `planned` for work ready to schedule,
 `blocked` for unsettled prerequisites, and `deferred` when the committer holds the work at C1,
 C2 or C4. Record the reason, the evidence and the condition for picking it back up.
 The plan's lifecycle states also include `specifying`, `spec-review`, `greenlit`, `implementing`,
 `verified`, `pr-open`, `in-review` and `review-closed`.
+
+## Choose each pull request's base
+
+The default is an independent PR. Ask for each item whether it can build, pass its checks and
+satisfy its specification on the integration branch as that branch is today. If yes, branch from the
+integration branch and target it. Two items that edit the same lockfile can still be independent
+when each passes alone on the common base: expect a lockfile conflict on the second merge and plan
+to regenerate that item's lockfile change with the package manager after the first merges, then
+repeat its verification. Stack an item only on a named, unmerged prerequisite that supplies
+something it needs, never for convenience, shared files or review order. Load
+`guides/pr-topology.md` only when an item has an unmerged prerequisite, several of them, or a
+tested base with a different framework-only setup.
 
 ## Recommend an order
 

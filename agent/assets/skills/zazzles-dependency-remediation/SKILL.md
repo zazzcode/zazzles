@@ -6,7 +6,7 @@ description: "Plan dependency remediation from Zazzles Dependency Audit findings
 # Lead dependency remediation
 
 Use Dependency Audit findings with schema `zazzles.audit/v1`. Work in the target checkout and follow
-its agent rules. Resolve audit, plan or remediation mode through `guides/checkpoints.md`. Produce
+its agent rules. Resolve audit, plan or remediation mode from the session table below. Produce
 `.zazzles/runs/<run-id>/plan.md` for planning and remediation. Account for every affected workspace
 in the audited npm and pnpm projects, in production and development scope, and report gaps in
 other ecosystems. A planning-only request ends after C2. An unattended remediation request
@@ -35,37 +35,36 @@ already fixed, so the code scan verifies and skips them.
 
 ## Load only what the session needs
 
-Identify the session's mode first, then load the files in its row and no others. Files outside the
-row stay unloaded until the run reaches the step that needs them; a step's own process file names
-the playbook, guide or template to open at that point. Reading every file up front wastes context
-and is not required by any step. A separate agent loads its role skill and the files its handoff
-prompt names, and nothing else from this skill.
+Identify the session's mode from the request in the first column, then load the files in its row
+and no others. Files outside the row stay unloaded until the run reaches the step that needs them;
+each process file names the playbook, guide or template to open at the step that uses it. A separate
+agent loads its role skill and the files its handoff prompt names, and nothing else from this skill.
 
-Load for every session: this file, `guides/guardrails.md` (limits and pace),
-`guides/untrusted-input.md`, and the Run authority section of `guides/checkpoints.md` to resolve
-the mode. Open the other `guides/checkpoints.md` sections when a checkpoint or setting is reached.
+Load for every session: this file, `guides/guardrails.md` and `guides/untrusted-input.md`.
 
-| Session | Load for this session | Ends with |
+| Session (request that selects it) | Load for this session | Ends with |
 | --- | --- | --- |
-| Audit only | `process/01-intake.md` (starting audit and freshness sections), `playbooks/audit-evidence.md` | Verified findings, coverage and counts |
-| Plan to C2 | `process/01-intake.md`, `process/02-triage.md`, `process/03-plan.md`, `guides/usage-inventory.md`, the audited manager's `ecosystems/npm.md` or `ecosystems/pnpm.md`, `guides/roles.md`, `guides/pr-topology.md`, `templates/plan.md`, `templates/plan-overview.md`, `templates/plan-phase.md`, `templates/phase-timing.md`, the `zazzles-spec-builder` skill's `templates/track.md`, and the playbooks the plan triggers below | The plan set and C2 decisions, then stop |
-| Specify an item (Lead) | `process/04-specify.md`, the `zazzles-spec-builder` skill's `SKILL.md` in author mode, the item's playbook, its ecosystem file | C3 greenlight |
-| Implement and verify an item (Lead dispatch) | `process/05-implement.md`, `process/06-verify.md`, `guides/roles.md`, `templates/handoff-prompt.md`, `templates/run-log.md` | Implementer results and any C4 decision |
-| Draft delivery and review (Lead) | `process/07-pull-request.md`, `process/08-review.md`, `guides/roles.md`, `templates/handoff-prompt.md`, and `guides/pr-topology.md` when the base is in question | C5 and C6 decisions |
-| Closeout | `process/09-closeout.md`, `templates/closeout-report.md`, `templates/handoff-prompt.md`, `guides/roles.md` | Reconciled records, verdict, independent closeout review |
-| Resume a run | `.zazzles/runs/<run-id>/run-state.md`, `.zazzles/runs/<run-id>/context.md` and the plan overview's read table, then the row above for the step the state names | The state's next step |
+| Audit only ("audit the target") | `process/01-intake.md` (starting audit and freshness sections), `playbooks/audit-evidence.md` | Verified findings, coverage and counts |
+| Plan to C2 ("create or review a plan") | `process/01-intake.md`, `process/02-triage.md`, `process/03-plan.md`, then the files each step names at its point of use | The plan set and C2 decisions, then stop |
+| Specify an item, Lead ("remediate or execute a plan") | `process/04-specify.md` | C3 greenlight |
+| Implement and verify an item, Lead dispatch | `process/05-implement.md`, `process/06-verify.md` | Implementer results and any C4 decision |
+| Draft delivery and review, Lead | `process/07-pull-request.md`, `process/08-review.md` | C5 and C6 decisions |
+| Closeout | `process/09-closeout.md` | Reconciled records, verdict, independent closeout review |
+| Resume a run | `.zazzles/runs/<run-id>/run-state.md`, `.zazzles/runs/<run-id>/context.md` and the plan overview's read table, then the row for the step the state names | The state's next step |
 
 A planning session never loads `process/04-specify.md` through `process/09-closeout.md`, the
-closeout, run-log or handoff templates, or the delivery and review skills. `process/03-plan.md`
-and the files in its row are enough to produce the ledger, overview, phase briefs, track documents
-and C2 decisions.
+closeout, run-log or handoff templates, or the delivery and review skills.
 
 ## Load when
 
 | Trigger | Load |
 | --- | --- |
-| Starting, rerunning or comparing an audit, or retaining its evidence | `playbooks/audit-evidence.md` |
-| Collecting usage evidence for a package | `guides/usage-inventory.md` and the audited manager's `ecosystems/npm.md` or `ecosystems/pnpm.md` |
+| The request delegates authority, runs unattended, names a teaching exception or gives advance answers | `guides/run-authority.md` |
+| Reaching a checkpoint, recording the objective, or reading settings | `guides/checkpoints.md` |
+| Starting, rerunning or comparing an audit, or retaining its evidence | `playbooks/audit-evidence.md` (whole file) |
+| Planning a playbook's item | Its Planning card only, the top section of the playbook |
+| Specifying or implementing an item | The whole playbook for its kind, with its ecosystem file |
+| Collecting usage evidence for a package | `guides/usage-inventory.md`, and `ecosystems/npm.md` or `ecosystems/pnpm.md` for the audited manager |
 | An intentional dependency or code vulnerability in the delivery target | `playbooks/teaching-scenario-retirement.md` |
 | Planning the checks, or before the first change | `playbooks/regression-baseline.md` |
 | Missing behavior proof for an upgrade or replacement | `playbooks/test-work-item.md` |
@@ -73,10 +72,13 @@ and C2 decisions.
 | A major or breaking change with compatible app behavior and existing runtime | `playbooks/compatible-major-upgrade.md` |
 | A pinned, bundled, nested or shared-parent copy a plain refresh cannot clear | `playbooks/parent-upgrade.md` |
 | No suitable maintained upgrade, or the committer rejects the upgrade | `playbooks/no-upgrade-replacement.md` |
+| Writing the plan set | `templates/plan.md`, `templates/plan-overview.md` and `templates/plan-phase.md`, each when its document is written |
 | Recording a parent group's investigation | `templates/investigation-report.md` |
-| Choosing a pull request's base | `guides/pr-topology.md`; for a stacked item also the `zazzles-stacked-prs` skill |
+| Tracking objective and wave milestones | `templates/phase-timing.md` |
+| Assigning tracks to checkouts and resource lanes | `guides/parallel-work.md` |
+| An item has an unmerged prerequisite or a different framework setup | `guides/pr-topology.md`; for a stacked item also the `zazzles-stacked-prs` skill |
 | Starting a separate agent | `guides/roles.md` and `templates/handoff-prompt.md` |
-| Writing or reviewing a specification | The `zazzles-spec-builder` skill, author or review mode |
+| Writing or reviewing a specification, or a track document | The `zazzles-spec-builder` skill, in the mode needed |
 | Execution by the separate implementer | `zazzles-spec-driven`, then `zazzles-pr-builder` for draft packaging |
 | Independent PR or closeout review | `zazzles-pr-review` |
 

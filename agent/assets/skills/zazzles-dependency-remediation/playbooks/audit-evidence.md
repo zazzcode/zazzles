@@ -1,5 +1,16 @@
 # Keep audit inputs and output isolated
 
+## Planning card
+
+Applies when a session starts, reruns, compares or retains an audit. Planning reaches it from
+`process/01-intake.md`, so a planning session that starts or reuses the starting audit reads the
+whole playbook: [Before a run](#before-a-run) and [After a run](#after-a-run) hold the
+output-directory, project-selection and artifact-coverage rules the starting audit needs. The
+later per-item after-audits belong to implement and verify.
+
+Unless it starts, reruns or compares an audit, a planning session stops reading here; the rest is
+for those audit steps and for specify and implement.
+
 Use this playbook for starting audits, after audits and retained previews. Every audit of the
 target writes to a fresh directory under the ignored `.zazzles/ephemeral/`. Dependency Audit
 skips `.zazzles/ephemeral/` and its own output directory during project discovery, so the raw

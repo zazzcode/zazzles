@@ -1,13 +1,11 @@
 # Focused tests before a dependency change
 
-Use a separate test item when a planned upgrade or replacement has an identified behavior gap.
-Start from the usage inventory and the approved baseline. Reuse existing tests or frozen checks
-that already establish the relevant behavior.
+## Planning card
 
-## Entry criteria
-
-Name the gap and the work item it would unblock. Use the narrowest test that exercises the real
-behavior on the original dependency.
+Applies when a planned upgrade or replacement has an identified behavior gap that no existing test
+or frozen baseline check reaches. Plan it as its own `test` item and PR ahead of the item it
+unblocks, naming the gap and that item. Reuse existing tests and frozen checks first. Choose the
+narrowest test that exercises the real behavior on the original dependency:
 
 | Behavior to prove | Usual boundary |
 | --- | --- |
@@ -15,9 +13,13 @@ behavior on the original dependency.
 | Request handling, sessions, persistence or service interoperability | Direct API, HTTP or other integration test against disposable fixtures |
 | Rendering, navigation or interaction that only a browser can observe | Focused browser test within the project’s normal suite |
 
-Include representative normal and error behavior that the change can affect. Treat a mocked
-dependency as supporting evidence if the actual dependency boundary still lacks a check.
-Keep the original broader suite at the existing comparison boundary.
+Include representative normal and error behavior the change can affect. A mocked dependency is
+supporting evidence only when the real boundary still lacks a check. Gates: independent
+specification review and C3 before tests are added, and each new assertion shown to detect a wrong
+outcome. If the remediation depends on tests still unmerged, the stacking rule is in
+`guides/pr-topology.md`.
+
+A planning session stops reading here; the rest is for specify and implement.
 
 ## Specification
 

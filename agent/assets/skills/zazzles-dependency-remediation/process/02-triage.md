@@ -59,7 +59,8 @@ when they share a dependency subtree or controlling package, and still require o
 group. Investigators are read-only and may run in parallel. Begin with groups carrying the
 highest severity in production scope. Each returns a report from
 `templates/investigation-report.md`. Read each report, check its cited evidence, and update the
-group to `candidate`, `needs-migration`, `none-available` or `rejected`. A group without a
+group to `candidate`, `needs-migration`, `none-available` or `rejected`, routing it by the Planning
+card of `playbooks/parent-upgrade.md`. A group without a
 completed report stays `open` and is shown as uninvestigated at C2 and at closeout. When the
 committer wants the plan before all investigations finish, show the remaining ones as `open` with
 their order.
@@ -91,7 +92,7 @@ their order.
    from the default target set and record why. The lowest-version rule applies to declared upgrade
    targets. List collateral transitive changes in the preview with their ranges and advisory impact.
 4. Route a package with no suitable maintained clearing release, or a committer-rejected upgrade,
-   to `playbooks/no-upgrade-replacement.md`. A blank audit target or partial candidate coverage
+   to `playbooks/no-upgrade-replacement.md` (read its Planning card). A blank audit target or partial candidate coverage
    keeps the search open. Preserve the members, installed copies, controlling package and usage
    evidence. When a clearing release needs a compatible runtime, peer or service migration, carry
    it as a migration option with named prerequisites.
@@ -163,7 +164,7 @@ assertions as evidence. Record the specific tests, behavior they prove and uncov
 | `none` | The project has test setup and no test reaches the affected site or boundary. |
 | `no test setup` | There is no test framework or test command for the project. |
 
-Follow the entry criteria of `playbooks/regression-baseline.md` to record the install, build and
+Follow the Planning card of `playbooks/regression-baseline.md` to record the install, build and
 test commands and to map each unit and parent group to an ordinary operation that reaches it.
 Readiness graded from reading test source is provisional until the baseline item has run.
 

@@ -1,11 +1,11 @@
 # Regression baseline
 
+## Planning card
+
 An audit reads the resolved packages. Only a functional check shows that the application still
 works. Understand how the application is tested during planning, capture the baseline once on the
 original lockfile before any change and freeze how each check is run. The approved plan defines
 which checks repeat for each batch and when broader suites run.
-
-## Entry criteria
 
 Every run that will change a dependency has one baseline item, `W00`, kind `baseline`, ahead of
 every other work item. Planning fills in what it will run:
@@ -32,11 +32,12 @@ integration gate. Preserve all repository-required checks. Run focused checks fi
 plan gives no narrower schedule, repeat the approved baseline in full after each work item.
 Record any later change to an approved check or its schedule at C4 before relying on it.
 
+A planning session stops reading here; the rest is for specify and implement.
+
 ## Specification
 
 The baseline changes no tracked file, so it needs no work-item specification. Its contract is the
-**Baseline** section of the plan approved at C2. Adding or improving tracked tests is a separate
-`test` work item with its own specification and PR.
+**Baseline** section of the plan approved at C2, filled in from the planning card above. Adding or improving tracked tests is a separate `test` work item with its own specification and PR.
 
 ## TDD entry point
 

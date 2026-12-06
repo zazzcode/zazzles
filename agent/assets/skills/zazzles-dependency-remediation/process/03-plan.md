@@ -203,9 +203,8 @@ Investigate urgent paths early even when their implementation belongs in a later
 - [ ] Every item has an "ordinary checks unchanged" acceptance row, every question an item's
   outline cites is in its Depends on cell, and every TD and AC ID is covered by the approval
   question that references its range.
-- [ ] An independent reviewer checks scope, publication authority and known blockers before the
-  committer's C2 answer. If a separate investigator disagrees with a planner-written report, the
-  group returns to `open`, the item is held and the ledger gets a Revisions row.
+- [ ] If an investigator disagrees with a planner-written report, reopen the group, hold the
+  item and record a Revisions row.
 
 ## C2 review
 
@@ -215,6 +214,7 @@ saving the first-drafted ledger as `.zazzles/runs/<run-id>/plan-first.md` and pl
 Before presenting C2, confirm that both copies exist, the ledger link resolves and the manifest
 covers and verifies every frozen file. Never edit the copies or embed their digests in the
 ledger. Record later changes in **Revisions** and in the affected plan document's change log.
+Before the committer's C2 answer, dispatch an independent reviewer with the `zazzles-remediation-plan-review` skill's `SKILL.md`.
 
 Show units, tier reasons and merges, parent groups with their state and candidate ledgers, work
 items and order, the **Baseline** section, and the discovered build and test commands with

@@ -15,6 +15,8 @@ delivery target by default, and finish with an independently reviewed closeout.
 
 ## Place in the remediation program
 
+This table maps phases to files for orientation. It is not a reading list.
+
 Dependency remediation is one phase of a program whose goal is to remediate every security
 vulnerability in the application. Each phase has deliverables, an exit criterion and a checkpoint,
 and is done only when its deliverables exist and its exit criterion is met.
@@ -31,54 +33,56 @@ and is done only when its deliverables exist and its exit criterion is met.
 Phase 2 ends with `.zazzles/runs/<run-id>/carry-forward.md`, the code-level weaknesses its routes
 already fixed, so the code scan verifies and skips them.
 
-## Read in order
+## Load only what the session needs
 
-| Step | Skill file | Output |
+Identify the session's mode first, then load the files in its row and no others. Files outside the
+row stay unloaded until the run reaches the step that needs them; a step's own process file names
+the playbook, guide or template to open at that point. Reading every file up front wastes context
+and is not required by any step. A separate agent loads its role skill and the files its handoff
+prompt names, and nothing else from this skill.
+
+Load for every session: this file, `guides/guardrails.md` (limits and pace),
+`guides/untrusted-input.md`, and the Run authority section of `guides/checkpoints.md` to resolve
+the mode. Open the other `guides/checkpoints.md` sections when a checkpoint or setting is reached.
+
+| Session | Load for this session | Ends with |
 | --- | --- | --- |
-| Intake | `process/01-intake.md` | Starting audit, validated findings, coverage, freshness, counts and settings |
-| Triage | `process/02-triage.md` | Units, replacements, usage evidence and readiness |
-| Plan | `process/03-plan.md` | C1 scope, the plan set (ledger, overview, track documents) and C2 decisions |
-| Specify | `process/04-specify.md` | Work-item specification, reviewer findings and C3 greenlight |
-| Implement | `process/05-implement.md` | Implementer handoff, results and any C4 decisions |
-| Verify | `process/06-verify.md` | Implementer checks and records acceptance evidence |
-| Draft delivery | `process/07-pull-request.md` | C5 decision on draft publication |
-| Review | `process/08-review.md` | Independent PR review, rework and C6 decision |
-| Closeout | `process/09-closeout.md` | Every original record reconciled, objective verdict, independent closeout review |
+| Audit only | `process/01-intake.md` (starting audit and freshness sections), `playbooks/audit-evidence.md` | Verified findings, coverage and counts |
+| Plan to C2 | `process/01-intake.md`, `process/02-triage.md`, `process/03-plan.md`, `guides/usage-inventory.md`, the audited manager's `ecosystems/npm.md` or `ecosystems/pnpm.md`, `guides/roles.md`, `guides/pr-topology.md`, `templates/plan.md`, `templates/plan-overview.md`, `templates/plan-phase.md`, `templates/phase-timing.md`, the `zazzles-spec-builder` skill's `templates/track.md`, and the playbooks the plan triggers below | The plan set and C2 decisions, then stop |
+| Specify an item (Lead) | `process/04-specify.md`, the `zazzles-spec-builder` skill's `SKILL.md` in author mode, the item's playbook, its ecosystem file | C3 greenlight |
+| Implement and verify an item (Lead dispatch) | `process/05-implement.md`, `process/06-verify.md`, `guides/roles.md`, `templates/handoff-prompt.md`, `templates/run-log.md` | Implementer results and any C4 decision |
+| Draft delivery and review (Lead) | `process/07-pull-request.md`, `process/08-review.md`, `guides/roles.md`, `templates/handoff-prompt.md`, and `guides/pr-topology.md` when the base is in question | C5 and C6 decisions |
+| Closeout | `process/09-closeout.md`, `templates/closeout-report.md`, `templates/handoff-prompt.md`, `guides/roles.md` | Reconciled records, verdict, independent closeout review |
+| Resume a run | `.zazzles/runs/<run-id>/run-state.md`, `.zazzles/runs/<run-id>/context.md` and the plan overview's read table, then the row above for the step the state names | The state's next step |
 
-Read `guides/guardrails.md` first. It holds the limits and the pace every run follows. Use
-`guides/untrusted-input.md` throughout the run. When collecting usage evidence read
-`guides/usage-inventory.md`, and use `ecosystems/npm.md` or `ecosystems/pnpm.md` for the audited
-manager. Use `guides/checkpoints.md` for decisions. Write the plan ledger from `templates/plan.md`
-and the plan set's overview from `templates/plan-overview.md`. Use `templates/plan-phase.md` for
-each requested phase, with one track document per track
-from the `zazzles-spec-builder` skill's `templates/track.md`.
-`templates/run-log.md` is the record format for an individual work item. Use
-`templates/phase-timing.md` to track the overall objective and wave milestones.
+A planning session never loads `process/04-specify.md` through `process/09-closeout.md`, the
+closeout, run-log or handoff templates, or the delivery and review skills. `process/03-plan.md`
+and the files in its row are enough to produce the ledger, overview, phase briefs, track documents
+and C2 decisions.
 
-## Playbooks
+## Load when
 
-| When | Playbook |
+| Trigger | Load |
 | --- | --- |
-| Starting or comparing an audit and retaining its evidence | `playbooks/audit-evidence.md` |
-| Retiring an intentional dependency or code vulnerability in the delivery target | `playbooks/teaching-scenario-retirement.md` |
-| Planning the checks, and before the first change | `playbooks/regression-baseline.md` |
+| Starting, rerunning or comparing an audit, or retaining its evidence | `playbooks/audit-evidence.md` |
+| Collecting usage evidence for a package | `guides/usage-inventory.md` and the audited manager's `ecosystems/npm.md` or `ecosystems/pnpm.md` |
+| An intentional dependency or code vulnerability in the delivery target | `playbooks/teaching-scenario-retirement.md` |
+| Planning the checks, or before the first change | `playbooks/regression-baseline.md` |
 | Missing behavior proof for an upgrade or replacement | `playbooks/test-work-item.md` |
 | An eligible patch or minor upgrade | `playbooks/tier-1-minor-bump.md` |
-| A major or breaking version change with compatible app behavior and existing runtime | `playbooks/compatible-major-upgrade.md` |
-| A pinned, bundled, nested or shared-parent copy that a plain refresh cannot clear | `playbooks/parent-upgrade.md` |
-| Evidence shows no suitable maintained upgrade, or the committer rejects the upgrade | `playbooks/no-upgrade-replacement.md` |
+| A major or breaking change with compatible app behavior and existing runtime | `playbooks/compatible-major-upgrade.md` |
+| A pinned, bundled, nested or shared-parent copy a plain refresh cannot clear | `playbooks/parent-upgrade.md` |
+| No suitable maintained upgrade, or the committer rejects the upgrade | `playbooks/no-upgrade-replacement.md` |
+| Recording a parent group's investigation | `templates/investigation-report.md` |
+| Choosing a pull request's base | `guides/pr-topology.md`; for a stacked item also the `zazzles-stacked-prs` skill |
+| Starting a separate agent | `guides/roles.md` and `templates/handoff-prompt.md` |
+| Writing or reviewing a specification | The `zazzles-spec-builder` skill, author or review mode |
+| Execution by the separate implementer | `zazzles-spec-driven`, then `zazzles-pr-builder` for draft packaging |
+| Independent PR or closeout review | `zazzles-pr-review` |
 
-Keep other items planned with a named next action when their playbooks are unavailable. Record
-each parent group's evidence with `templates/investigation-report.md`. Choose each planned pull
-request's base with `guides/pr-topology.md`, and for a stacked item use the `zazzles-stacked-prs`
-skill's `SKILL.md`. Write the closeout from
-`templates/closeout-report.md`.
-
-Read `guides/roles.md` and fill `templates/handoff-prompt.md` whenever starting a separate
-agent. Use the `zazzles-spec-builder` skill's `SKILL.md` in author or review mode for specifications.
-The implementer loads `zazzles-spec-driven` for execution and `zazzles-pr-builder` for draft
-packaging. The separate PR reviewer loads `zazzles-pr-review`. Use the checkpoint guide to record
-answers and the process file for what each execution checkpoint requires.
+Keep other items planned with a named next action when their playbooks are unavailable. Write the
+plan ledger from `templates/plan.md`, the closeout from `templates/closeout-report.md`, and an
+individual work item's record from `templates/run-log.md`.
 
 ## Boundaries
 

@@ -16,8 +16,9 @@ when the target has not named one. Report the conventions found for branches, ti
 PR bodies and integration. Confirm the integration branch using target guidance or the host's
 repository settings. Return ambiguity to the Lead for the committer's decision.
 
-Use the target's item branch convention or `zazzles/<run-id>-<item-id>-<slug>`. Follow the
-`zazzles-dependency-remediation` skill's `guides/pr-topology.md` and the base the plan recorded.
+Use the target's item branch convention or `zazzles/<run-id>-<item-id>-<slug>`. Use the base the plan recorded. Open the
+`zazzles-dependency-remediation` skill's `guides/pr-topology.md` only when the plan leaves the base
+unset or the base is in doubt, and follow it then.
 An item that passes its checks on the integration branch is independent: branch from and target
 that branch. An item that needs a named, unmerged prerequisite, such as safety tests or a
 qualified runtime, branches from and targets the prerequisite branch. Record the base and its

@@ -49,8 +49,9 @@ for the item at `.zazzles/runs/<run-id>/items/<item-id>/`.
 - **Role and boundary.** You are the implementer for track `<track ID>`, starting on `<item branch
   and base>`. You own each of its items end to end, in the track's order: implementation, body
   fixes, rebase and CI repair. Never change the contract without C4, push or review your own work.
-- **Read.** Load the `zazzles-spec-driven` skill's `SKILL.md` and the `zazzles-pr-builder` skill's
-  `SKILL.md`. For a stacked item also load the `zazzles-stacked-prs` skill's `SKILL.md`. Start with
+- **Read.** Load the `zazzles-spec-driven` skill's `SKILL.md`. Load the `zazzles-pr-builder` skill's
+  `SKILL.md` only when you reach commit and draft packaging, and the `zazzles-stacked-prs` skill's
+  `SKILL.md` only for a stacked item. Start with
   `<plan overview>`, `<assigned phase brief>`, `<track document>` and `<greenlit specification>`.
   Follow the links for input evidence, test dispositions, run directives and the named
   `<playbook, ecosystem and guides>`, including `process/06-verify.md`.

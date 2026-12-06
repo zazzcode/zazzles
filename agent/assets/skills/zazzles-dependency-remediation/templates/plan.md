@@ -87,7 +87,10 @@ step with its reason.
    names and locations of disposable resources, and verify their namespace is fresh, unique to
    this run and free of pre-existing resources or state. Run these checks in the resource lane
    and recheck availability before provisioning. Record expected and observed results. Hold
-   setup if any binding, input or ownership check fails or cannot be verified.
+   setup if any binding, input or ownership check fails or cannot be verified. To prove
+   resource absence at preflight or teardown, use each kind's supported listing command
+   and require its own zero exit before interpreting an empty list. For a generated
+   absence check, cover failed enumeration with a benign control.
 2. **Install.** Bind the approved locked install, runtime and package-manager versions, execution
    environment, and install policy. Record the actual tool versions, input digests and exit result.
 3. **Build, when applicable.** Render the context checks, build and artifact inventory checks

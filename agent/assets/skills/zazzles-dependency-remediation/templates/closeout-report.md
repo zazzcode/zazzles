@@ -8,7 +8,7 @@
 | Objective verdict | `met`, `partial` or `unmet` |
 | Inventory coverage | `<records with a disposition>` of `<original records>`, `<open>` open |
 | Verified work items | `<item IDs that met their acceptance criteria>` |
-| Draft PRs | `<links, or local branches when C5 was no>` |
+| Draft PRs | `<links by item, approved local branches, and pending delivery decisions>` |
 
 State in one sentence why the verdict is what it is. A run whose approved items all passed and
 whose objective is not met says so here.
@@ -46,10 +46,39 @@ separate rows.
 One row for every original record and every newly introduced finding. Use `fixed`,
 `partially fixed`, `blocked with evidence`, `open`, `deferred by scope` or `newly introduced`.
 
+## Held and combined-only items
+
+| Item | Prerequisites | Verified in combined candidate | Draft promised after | Owner |
+| --- | --- | --- | --- | --- |
+
+List items verified only on the combined candidate and not yet a distinct draft, and superseded
+items with what superseded them. They are a delivery category, not a finding disposition.
+
+## Carry-forward
+
+| Weakness | Location | Item and route that changed it | Evidence | For the code scan |
+| --- | --- | --- | --- | --- |
+
+Copy each item's **Incidental security effects** into `.zazzles/runs/<run-id>/carry-forward.md`.
+The code scan verifies each entry on the combined candidate and excludes it when fixed. Write
+`none` when no route changed application-level security behavior.
+
 ## Residual families
 
 | Advisory family | Versions and paths still installed | Controlling parent | Candidates examined | Not examined | Owning item or missing decision |
 | --- | --- | --- | --- | --- | --- |
+
+## Time
+
+| Phase or item | Start | End | Notes |
+| --- | --- | --- | --- |
+
+Record planning, investigation, baseline, each work item and closeout. Report time to first
+draft, time per wave and time to verified clearance; agent runs per track; review findings per PR,
+split into body-only and code or lockfile; superseded or reworked items with their cause; and the
+hosted CI green rate per draft. Summarize
+`templates/phase-timing.md` evidence here, including owner or environment waits and whether
+the verified clearance milestone has been reached independently of the closeout date.
 
 ## Decisions and authority
 

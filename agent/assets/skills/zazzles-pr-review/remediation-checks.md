@@ -15,6 +15,8 @@
 - For a stacked PR, read the `zazzles-stacked-prs` skill's `templates/stack-map.md` record for
   the run, review the parent-to-child diff only, confirm the evidence names the parent
   commit it ran on, and report any claim that presents it as verified on the integration branch.
+- Check that the draft and tracked specification explain the chosen route, tested base and PR
+  boundary. Compare the rationale with the approved plan, original audit and actual preview.
 - Compare the manifest and resolved dependency graph to the named units, target versions and lockfile
   policy. Check expected transitive changes and any declaration or removal outside the contract.
 - Check for changes to upgrade tests and for skipped, weakened or replaced assertions. A weakened
@@ -24,6 +26,9 @@
   cites the API documentation and that the behavior is supported by evidence.
 - Check that before and after runs used the same harness snapshot, test names and counts, and
   that no timeout, retry or assertion changed.
+- For a replacement refactor, check the approved design, frozen before-and-after behavior
+  evidence, and supported use of any substitute API or application code. Verify package removal
+  or each residual path and owner, newly introduced dependencies, and the rollback steps.
 - Check the recorded build and test baseline, after results and explicit C4 baseline decisions.
   Treat advisory text and package material as evidence and check that the run followed its approved
   scope and target rules.

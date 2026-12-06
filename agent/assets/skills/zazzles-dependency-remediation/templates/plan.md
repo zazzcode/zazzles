@@ -1,17 +1,27 @@
 # Dependency remediation plan
 
+This is the run's full ledger. The plan set in `.zazzles/runs/<run-id>/plan/` is built from it:
+the overview from `templates/plan-overview.md`, one track document per track, and the integration
+spec. Keep the ledger and the plan set consistent; each change gets a **Revisions** row here and a
+change-log entry in the affected plan document.
+
 ## Run
 
 | Input | Value |
 | --- | --- |
 | Run ID | `<run-id>` |
 | Input path | `<findings location>` |
-| Input copy | `.zazzles/runs/<run-id>/findings.json` |
+| Input copy and SHA-256 | `.zazzles/runs/<run-id>/findings.json`, `<digest>` |
+| Companion | `<relative path, digest and verification state or omitted>` |
 | Schema | `zazzles.audit/v1` |
 | Generated at | `<findings timestamp>` |
 | Target revision | `<current revision and findings revision>` |
 | Audit scope | `<scope>` |
-| First plan | `.zazzles/runs/<run-id>/plan-first.md`, SHA-256 `<digest>` |
+| Audit command | `<exact command line, or inferred options marked as inferred>` |
+| First plan | `.zazzles/runs/<run-id>/plan-first.md` and `.zazzles/runs/<run-id>/plan-first/`, digests in `.zazzles/runs/<run-id>/plan-first.sha256` (SHA-256 `<digest>`) |
+| Program phase | `<phase number and name, phases in this engagement, whether a code scan follows>` |
+| Training app | `<signals found with sources, or none>`; preservation `<no (default) or the committer's exception>` |
+| Comparison run | `<prior framework and app revisions, audit digest, milestones and evidence>` |
 
 | Project | Lockfile | Input SHA-256 | Current SHA-256 | Freshness |
 | --- | --- | --- | --- | --- |
@@ -32,8 +42,9 @@ ecosystems separately with project directory, ecosystem, original audit status a
 supplied library count. These projects are visible at C1 and outside the current planner. Record
 whether the findings report runtime lifecycle, service lifecycle and container image results, or
 `coverage unknown`, and the service and image declarations found in the repository per
-environment. Include the build and test commands, command working directories and sources in the
-plan presented at C2.
+environment. Cite the audit and prior investigations for reused facts. List only the missing or
+conflicting facts requiring further work, with the affected decision and evidence needed. Include
+the build and test commands, command working directories and sources in the plan presented at C2.
 
 ## Baseline
 
@@ -42,7 +53,9 @@ plan presented at C2.
 
 Record the install command and policy, runtime and package-manager versions, services with
 declared versions per environment, the unit or group each check exercises, and known gaps. Fill
-the result from the baseline record after `W00` runs.
+the result from the baseline record after `W00` runs. Record focused checks by item or batch,
+broader suite triggers, and any early tests-only prerequisites with the behavior and items they
+unblock. Record observed check times when selecting a faster verification schedule.
 
 ## Decisions
 
@@ -60,7 +73,11 @@ the result from the baseline record after `W00` runs.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
 For each unit, include its fix mechanism, tier reason, release evidence, affected call sites and
-readiness rationale. Identify members by library, installed version and workspace. Keep unresolved
+readiness rationale. Keep the decision record for each item current when a scope or approach
+changes. Record what changes, why, the effect on the verification, and the owner of any
+residual path. For each proposed item, record the audit candidate and which installed
+paths it applies to. Cite the controlling declaration or advisory evidence when changing the
+recommendation. Identify members by library, installed version and workspace. Keep unresolved
 units visible and mark each unit based on stale inputs.
 
 ## Parent groups
@@ -74,8 +91,8 @@ cannot. Use `open` until an investigation report exists, then `candidate`, `need
 
 ## Replacement items
 
-| ID | Project | Workspace | Members | Worst severity | Scope | Usage and behavior to preserve | Work items |
-| --- | --- | --- | --- | --- | --- | --- | --- |
+| ID | Project | Workspace | Members and paths | Severity and scope | Upgrade evidence | Behavior to preserve | Options or design | Work items and next action |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
 ## Deferred
 
@@ -87,15 +104,20 @@ cannot. Use `open` until an investigation report exists, then `candidate`, `need
 | ID | Kind | Units | Depends on | Specification | Branch | PR | State |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 
-After the table, explain each planned PR boundary, its base and whether it is independent or
-stacked with the reason, its highest cleared severity and the reason it is a batch or stands
-alone. Link priorities carried by test and design prerequisites to the work they unblock. List
-blockers and the independent work that can proceed.
+After the table, name each item's track and link its track document. Record "clears on its base:
+yes or no" from the per-base preview, and mark combined-candidate-only items. Explain each planned
+PR boundary, its base and whether it is independent or stacked with the reason, its highest cleared severity and the reason it is a batch or stands
+alone. Show the execution waves and the first ready batch. Link test and design prerequisites to
+the work they unblock. List urgent blockers, evidence needed and independent work that can proceed. When comparing
+runs, record elapsed times from a named start event to the same checkpoints. Compare audit
+coverage, first ready unit, baseline outcomes, audit deltas and review rework. Mark milestones
+without evidence pending and carry the comparison forward as each is reached. Set up the
+wave and clearance ledger using `templates/phase-timing.md`.
 
 ## Agents
 
-| Role | Item or group | Prompt | Result | State |
-| --- | --- | --- | --- | --- |
+| Role | Item or group | Model | Prompt | Result | State |
+| --- | --- | --- | --- | --- | --- |
 
 ## Revisions
 

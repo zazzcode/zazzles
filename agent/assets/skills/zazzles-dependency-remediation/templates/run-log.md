@@ -1,7 +1,7 @@
 # Work item run log
 
 Record execution in `.zazzles/runs/<run-id>/items/<item-id>/run-log.md`. Append entries to preserve
-earlier decisions and evidence. Identify the run, item, specification and starting revision.
+earlier decisions and evidence. Record the item's start and end time. Identify the run, item, specification and starting revision.
 
 ## `<time>` — `<step>`
 

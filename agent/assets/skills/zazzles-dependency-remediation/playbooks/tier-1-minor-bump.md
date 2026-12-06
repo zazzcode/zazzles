@@ -4,9 +4,9 @@ The application owner starts with an audit of their checkout and a reviewable pl
 sequence for each batch:
 
 1. Review audit coverage and scope at C1, then review the plan at C2. The agent writes the active
-   plan and checkpoint records in `.zazzles/runs/<run-id>/`. The owner can keep audit exports,
-   test output and scratch notes under a gitignored `.zazzles/ephemeral/` and copy the plan there
-   after C2. Archive audit bundles that contain copied manifests or lockfiles before the next scan.
+   plan and checkpoint records in `.zazzles/runs/<run-id>/` and audit output under the gitignored
+   `.zazzles/ephemeral/`. The owner can keep test output and scratch notes there too and copy the
+   plan there after C2. Archive any audit bundle copied elsewhere in the target before the next scan.
 2. Select a ready Tier 1 batch and obtain explicit C3 approval for its specification.
 3. Use the run's baseline from `playbooks/regression-baseline.md`, apply the approved bumps, then repeat the checks and audit
    described below. Bring unexpected changes or new failures back to the owner at C4.
@@ -19,8 +19,8 @@ sequence for each batch:
 Use for a patch or minor bump, excluding a `0.x` minor, when release evidence shows no breaking
 change in an API the application uses, no peer needs a major bump and changes fit the lockfile and
 at most the manifest. Resolve the lowest published stable version clearing all of the unit's
-advisories. At most ten eligible units from one project and ecosystem share a batch. Respect
-workspace paths, scope, prerequisites and C2 grouping. Put any requested test work in its own item
+advisories. Apply the batching rules in `process/03-plan.md` and keep the assembled preview with
+the batch. Put any requested test work in its own item
 before the batch. Carry untested call sites into the specification and PR body.
 
 A unit belongs here only when every installed path of its package can be cleared by the batch's
@@ -61,10 +61,10 @@ unapproved version or scope change. Preserve unexpected diffs and command result
 
 ## Verification
 
-Review the manifest and lockfile before running the declared build and suite on the batch. Inventory
+Review the manifest and lockfile before running the declared build and checks on the batch. Inventory
 additional packages or state `none`. Then follow `process/06-verify.md` to compare advisory IDs and
 aliases on a complete same-scope re-audit. Require clearing all target advisories and adding none.
-Repeat the baseline checks with the same Node.js and package-manager versions, services and
+Repeat the approved item checks with the same Node.js and package-manager versions, services and
 fixtures. Preserve all assertions. If the batch needs a different runtime, return a C4 question
 through the Lead for the owner to approve the runtime prerequisite as a separate change. Once it
 is verified, record a new baseline for the unchanged dependencies on that runtime. Record any

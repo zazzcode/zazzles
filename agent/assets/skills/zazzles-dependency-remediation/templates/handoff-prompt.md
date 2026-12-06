@@ -1,8 +1,11 @@
 # Work item handoff prompts
 
-Replace each placeholder with the actual path, role, scope or commit. Record the item and run IDs,
+Replace each placeholder with the actual path, role, scope or commit. Choose the model for each
+agent from `guides/roles.md` and record it. Record the item and run IDs,
 working directory, base and applicable head. Put the exact skill file names and project commands
-in the rendered prompt. Give a fresh reviewer only the named inputs. Save each prompt and result
+in the rendered prompt. Give a fresh reviewer only the named inputs. Tell every
+agent to keep its helper files in its own directory, and to return its full result as text if it
+cannot write the result file. Save each prompt and result
 for the item at `.zazzles/runs/<run-id>/items/<item-id>/`.
 
 ## Investigator
@@ -14,7 +17,8 @@ for the item at `.zazzles/runs/<run-id>/items/<item-id>/`.
   the named `<playbook, ecosystem and guides>`, including `playbooks/parent-upgrade.md` and
   `guides/untrusted-input.md`.
 - **Return.** Follow `templates/investigation-report.md` and write
-  `.zazzles/runs/<run-id>/investigations/<group-id>/report.md` with saved previews beside it.
+  `.zazzles/runs/<run-id>/investigations/<group-id>/report.md` with preview commands and diffs
+  beside it. Run previews on disposable project copies outside the audited tree and keep any full copy archived.
 - **Stop.** When evidence cannot be read or a preview cannot run, record the limit and the
   smallest next step, and return to the Lead.
 
@@ -42,14 +46,17 @@ for the item at `.zazzles/runs/<run-id>/items/<item-id>/`.
 
 ## Implementer
 
-- **Role and boundary.** You are the implementer on `<item branch and base>`. Never change the
-  contract without C4, push or review your own work.
+- **Role and boundary.** You are the implementer for track `<track ID>`, starting on `<item branch
+  and base>`. You own each of its items end to end, in the track's order: implementation, body
+  fixes, rebase and CI repair. Never change the contract without C4, push or review your own work.
 - **Read.** Load the `zazzles-spec-driven` skill's `SKILL.md` and the `zazzles-pr-builder` skill's
-  `SKILL.md`. For a stacked item also load the `zazzles-stacked-prs` skill's `SKILL.md`. Read `<greenlit specification>` and its named `<playbook, ecosystem and guides>`,
+  `SKILL.md`. For a stacked item also load the `zazzles-stacked-prs` skill's `SKILL.md`. Read
+  `<track document>`, `<context file>`, `<greenlit specification>` and its named `<playbook, ecosystem and guides>`,
   including `process/06-verify.md`. Use only the confirmed scope and working directory.
 - **Return.** Append to `.zazzles/runs/<run-id>/items/<item-id>/run-log.md`, fill the evidence in
   the specification and save the PR body and after-audit evidence in the item directory when
-  applicable. Return local commits and results for each acceptance criterion. For rework, use
+  applicable, after running the body lint. Report to the Lead in about 15 lines per event:
+  verdict, head SHA, deltas and blockers, with detail in the item directory. For rework, use
   `<review report and Lead's dispositions>` and record the checks you reran.
 - **Stop.** On a halt condition or contract change, save the facts and return the proposed C4
   question, alternatives and recommendation to the Lead. Wait for its amended specification and

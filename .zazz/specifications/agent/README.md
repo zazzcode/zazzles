@@ -34,6 +34,7 @@ specification below.
 | 02 | [Install script](02-install.md) | `agent/install/install.sh`: inspects the target for its skill folders and asks, the skill set beside the target's own skills with pointers, `.zazzles/` for everything Zazzles-specific (a setup guide for first-time users, rule-file recommendations, settings), manifest, dry run, update, verify, uninstall; whole-file lint of shipped assets in CI | 01 | Draft |
 | 03 | [Tier 1 and the agent loop](03-tier-1-minor-bumps.md) | The loop with separate agents: spec review, implementer handoff, verification and re-audit, batch bisection, escalation, PR body, PR review, rework, C3 to C6; `zazzles-spec-driven`, `zazzles-pr-builder`, `zazzles-pr-review` and spec review mode; the Tier 1 playbook; npm and pnpm change commands | 01, 02 | Draft |
 | 03.1 | [Regression baseline, parent-led upgrades and closeout](03-1-parent-upgrades-and-closeout.md) | Run objective and run-scoped delegation; the regression-baseline and parent-upgrade playbooks; parent groups with investigator agents; PR topology and the optional `zazzles-stacked-prs` skill; closeout with an independent review; installer fixes from the pilot; the parent-chain fixture | 03 | Draft, implemented through Phase 6, trials pending |
+| 03.2 | [Fixes from measured remediation rounds](03-2-pilot-round-fixes.md) | General rules derived from each measured round's discrepancy log; the layering rule for ecosystem modules; model tier per role | 03.1 | In progress |
 | 04 | [Tier 2 and test work items](04-tier-2-major-bumps.md) | The Tier 2 playbook, changelog and migration review against the usage inventory; test work items with the test specification, readiness grading, the 5-test bound, test PRs and their review; overrides for transitive majors | 03 | Draft |
 | 05 | [Tier 3 and replacement](05-tier-3-and-replacement.md) | The Tier 3 playbook (approach choice, test item first, refactor, deprecation warnings, review of changed calls) and the no-upgrade playbook that writes a replacement specification | 04 | Draft |
 | 06 | [Python, Composer and closure](06-python-composer-closure.md) | Python and Composer ecosystem files, user documentation in `docs/agent/`, answer keys for the Python and PHP samples, and the closing trial across every sample | 05 | Draft |
@@ -194,3 +195,11 @@ new files and run folders (§10). Delegation amends invariant 3 and awaits the o
 Zazzles Remediation Agent Framework; skill identifiers and paths are unchanged. Service, image and
 operating-system coverage is specified for Dependency Audit in
 [Audit 05](../audit/05-services-images-os.md).
+
+### 2026-12-05 — 03.2: round 1 fixes, guardrails and the audit split
+
+[03.2](03-2-pilot-round-fixes.md) records the owner's steers during the first measured round: the
+framework is general and modular by layer, a model tier is recommended per role, a run starts with
+its own audit, majors are held until Dependency Audit reports what they depend on, and
+deterministic remediation facts move to Dependency Audit. Contract §2.10 is amended for transitive
+refreshes. The Lead skill gains `guides/guardrails.md`.

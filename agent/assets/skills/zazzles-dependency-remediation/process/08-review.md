@@ -11,6 +11,12 @@ committer through C4 in `process/05-implement.md`. Carry notes forward with thei
 When rework needs another review, provide the reviewer with the updated head and evidence. Stop
 after two review rounds and ask the committer how to handle unresolved findings.
 
+Body-only findings may be applied by a non-author editor in the reviewer's exact wording. The Lead
+checks each blocking item by search before publishing. When code, lockfile and evidence are
+unchanged, no second review round is needed. Review depth follows risk: automated gates and a
+short review for lockfile-only and in-range items, deep independent review for application code,
+test changes, runtime migrations and overrides.
+
 ## C6 review disposition
 
 Show the report, each finding's disposition, changed head, re-verification and any open gap. Ask

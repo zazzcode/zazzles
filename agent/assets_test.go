@@ -33,11 +33,14 @@ func TestSkillStructure(t *testing.T) {
 			"process/04-specify.md", "process/05-implement.md", "process/06-verify.md",
 			"process/07-pull-request.md", "process/08-review.md", "process/09-closeout.md",
 			"playbooks/regression-baseline.md", "playbooks/tier-1-minor-bump.md", "playbooks/parent-upgrade.md",
+			"playbooks/no-upgrade-replacement.md", "playbooks/audit-evidence.md", "playbooks/compatible-major-upgrade.md",
+			"playbooks/test-work-item.md",
 			"guides/usage-inventory.md", "guides/checkpoints.md", "guides/untrusted-input.md", "guides/roles.md", "guides/pr-topology.md",
-			"ecosystems/npm.md", "ecosystems/pnpm.md", "templates/plan.md", "templates/run-log.md", "templates/handoff-prompt.md",
-			"templates/investigation-report.md", "templates/closeout-report.md",
+			"guides/guardrails.md",
+			"ecosystems/npm.md", "ecosystems/pnpm.md", "templates/plan.md", "templates/plan-overview.md", "templates/run-log.md", "templates/handoff-prompt.md",
+			"templates/investigation-report.md", "templates/closeout-report.md", "templates/phase-timing.md",
 		},
-		builderSkill:     {"SKILL.md", "templates/remediation-spec.md", "review-checklist.md", "templates/spec-review-report.md"},
+		builderSkill:     {"SKILL.md", "templates/remediation-spec.md", "templates/track.md", "review-checklist.md", "templates/spec-review-report.md"},
 		implementerSkill: {"SKILL.md"},
 		stackSkill:       {"SKILL.md", "templates/stack-map.md"},
 		prBuilderSkill:   {"SKILL.md", "templates/pr-body.md"},
@@ -222,6 +225,7 @@ func TestTemplateSections(t *testing.T) {
 	})
 	t.Run("PR body", func(t *testing.T) {
 		checkHeadings(t, readAsset(t, prBuilderSkill, "templates/pr-body.md"), []string{
+			"Summary", "What was done", "Why (justification)", "Incidental security effects",
 			"Specification and work items", "Advisories and versions", "Usage and test coverage",
 			"Lockfile changes", "Verification", "Draft review and reviewer notes",
 		})
@@ -291,13 +295,94 @@ func checkColumns(t *testing.T, text, heading, columns string) {
 }
 
 func TestPlaybookSections(t *testing.T) {
-	for _, playbook := range []string{"regression-baseline", "tier-1-minor-bump", "parent-upgrade"} {
+	for _, playbook := range []string{"regression-baseline", "tier-1-minor-bump", "compatible-major-upgrade", "parent-upgrade", "test-work-item"} {
 		t.Run(playbook, func(t *testing.T) {
 			checkHeadings(t, readAsset(t, leadSkill, "playbooks/"+playbook+".md"), []string{
 				"Entry criteria", "Specification", "TDD entry point", "Change", "Verification", "Escalation", "PR",
 			})
 		})
 	}
+}
+
+func TestGuardrails(t *testing.T) {
+	checkHeadings(t, readAsset(t, leadSkill, "guides/guardrails.md"), []string{
+		"Always", "Never without the committer's own answer", "Use the audit's facts, spend effort on the application",
+		"Where judgment is expected", "Pace",
+	})
+	if !strings.Contains(readAsset(t, leadSkill, "playbooks/regression-baseline.md"), "**Host tool stricter than the project.**") {
+		t.Error("baseline playbook is missing the stricter-host rule")
+	}
+	triage := readAsset(t, leadSkill, "process/02-triage.md")
+	for _, mechanism := range []string{"`range-refresh`", "`intermediate-refresh`", "`parent-bump`", "`bundled-parent`", "`parent-major`", "`none-available`"} {
+		if !strings.Contains(triage, mechanism) {
+			t.Errorf("triage is missing mechanism %s", mechanism)
+		}
+	}
+}
+
+func TestStartingAudit(t *testing.T) {
+	intake := readAsset(t, leadSkill, "process/01-intake.md")
+	for _, part := range []string{"## Run or locate the starting audit", "audit run -h", "--scope all", "command.txt", "changes only"} {
+		if !strings.Contains(intake, part) {
+			t.Errorf("intake is missing %q", part)
+		}
+	}
+	for _, file := range []string{"process/06-verify.md", "ecosystems/npm.md", "ecosystems/pnpm.md"} {
+		text := readAsset(t, leadSkill, file)
+		if !strings.Contains(text, "recorded command") || strings.Contains(text, "audit run --target") {
+			t.Errorf("%s must refer to the recorded audit command and give no second command shape", file)
+		}
+	}
+}
+
+func TestPilotEvidenceRoutes(t *testing.T) {
+	for _, file := range []string{"process/01-intake.md", "process/06-verify.md"} {
+		if !strings.Contains(readAsset(t, leadSkill, file), "`playbooks/audit-evidence.md`") {
+			t.Errorf("%s must use the shared audit evidence playbook", file)
+		}
+	}
+}
+
+func TestPhaseTimingRoutes(t *testing.T) {
+	for _, file := range []string{"templates/plan.md", "templates/closeout-report.md"} {
+		if !strings.Contains(readAsset(t, leadSkill, file), "`templates/phase-timing.md`") {
+			t.Errorf("%s must refer to the shared phase timing ledger", file)
+		}
+	}
+}
+
+func TestAuditStepZero(t *testing.T) {
+	router := readAsset(t, leadSkill, "SKILL.md")
+	if audit, intake := strings.Index(router, "| 0 Dependency audit"), strings.Index(router, "| 1 Program intake"); audit < 0 || intake < audit {
+		t.Error("the program table must list Phase 0 Dependency audit before Phase 1 Program intake")
+	}
+	intake := readAsset(t, leadSkill, "process/01-intake.md")
+	audit, questions := strings.Index(intake, "## Run or locate the starting audit"), strings.Index(intake, "## Prepare the program questions for C1")
+	if audit < 0 || questions < audit {
+		t.Error("intake must run the starting audit before preparing the C1 questions")
+	}
+	for _, part := range []string{"`.gitignore` ignores `.zazzles/ephemeral/`", "audit-start/", "message with the starting audit's counts"} {
+		if !strings.Contains(intake, part) {
+			t.Errorf("intake is missing %q", part)
+		}
+	}
+	for _, file := range []string{"process/01-intake.md", "process/06-verify.md", "playbooks/audit-evidence.md", "ecosystems/npm.md", "ecosystems/pnpm.md"} {
+		text := readAsset(t, leadSkill, file)
+		if strings.Contains(text, "output directory outside") || strings.Contains(text, "fresh location outside") ||
+			strings.Contains(text, "output outside the audited") || strings.Contains(text, ".zazzles/runs/<run-id>/items/<item-id>/audit-after") {
+			t.Errorf("%s must send audit output to .zazzles/ephemeral/", file)
+		}
+	}
+}
+
+func TestModelGuidance(t *testing.T) {
+	roles := readAsset(t, leadSkill, "guides/roles.md")
+	for _, part := range []string{"## Choosing a model for each role", "Most capable available", "Lower-cost", "does not improvise"} {
+		if !strings.Contains(roles, part) {
+			t.Errorf("roles guide is missing %q", part)
+		}
+	}
+	checkColumns(t, readAsset(t, leadSkill, "templates/plan.md"), "Agents", "Role | Item or group | Model | Prompt | Result | State")
 }
 
 // The Lead's closeout and the independent closeout review must use the same words.

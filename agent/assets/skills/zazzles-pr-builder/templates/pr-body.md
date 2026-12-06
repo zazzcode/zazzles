@@ -1,10 +1,55 @@
 # Draft pull request body
 
+Save the body with `# <conventional-commit title>` as its first line. The four sections after the
+title come first, in this order, and must be understandable on their own. Cite base, head and
+commits through `{{BASE}}`, `{{HEAD}}` and `{{COMMITS}}`, which the Lead fills from Git just before
+publishing.
+
+## Summary
+
+Two to four sentences: the findings cleared, the route, and the outcome, such as records and
+paths cleared and gates green.
+
+## What was done
+
+List every concrete change. Manifest edits with package, old and new version and range; the exact
+package-manager commands; the lockfile effect as added, removed or changed packages; and code,
+configuration, test, CI and documentation edits by file. Include anything removed. Nothing changed
+may be left unlisted.
+
+## Why (justification)
+
+For each change give:
+
+- **Finding and route.** The advisory or finding it clears and the dependency or parent that
+  controls the affected path. Why this route: in-range refresh, major, parent-led, replacement or
+  removal. Cite the audit and release, preview or behavior evidence.
+- **Alternatives.** The other viable candidates and why each was rejected, citing a lock entry, the
+  manifest or other evidence, or marked "to verify".
+- **Behavior and risk.** Behavior changes and their risk. Where the target is a training app,
+  the preservation decision and the teaching behavior that changes.
+- **Scope, grouping and base.** What the item can clear, why it is batched or standalone, what
+  owns each remaining path, and why it verifies on the integration branch or requires an
+  unmerged parent. For a stack cite the prerequisite and the re-verification needed when the base
+  changes.
+- **Approval.** The committer's answer or delegated checkpoint behind the change, including any
+  accepted contract revision that affects the diff.
+
+State a cause only when it is verified; otherwise write "not root-caused".
+
+## Incidental security effects
+
+Code-level weaknesses the change fixes or alters, with the check that showed it, for the run's
+carry-forward list. Write `none` when there are none.
+
 ## Specification and work items
 
-Link the specification in this branch. Name the work item, kind, tier and units. State whether the
-PR is independent on the integration branch or stacked, and for a stacked PR name the parent
-branch and commit, the reason, and that its checks ran on top of that parent. Summarize the spec review and resolutions. State the change's purpose.
+Link the specification in this branch and its track. Name the work item, kind, tier and units.
+State whether the PR is independent on the integration branch or stacked, and for a stacked PR
+name the parent branch and commit and that its checks ran on top of that parent. Summarize the
+spec review and resolutions. Give the decision trail to the tracked specification. Link to
+evidence the reviewer can access. Summarize local-only checks inline and label them "not in the
+repository".
 
 ## Advisories and versions
 
@@ -23,13 +68,18 @@ limits next to any advisory whose clearance could not be established.
 
 ## Usage and test coverage
 
-Summarize relevant call sites and behavior. List untested call sites as known gaps.
+Summarize relevant call sites and behavior. List untested call sites as known gaps. For a
+replacement refactor, link the approved design, name the selected option, and summarize the
+observed before-and-after behavior, graph changes and rollback.
 
 ## Lockfile changes
 
 State what changed beyond the targeted packages, with the reason, or explicitly record `none`.
 For a parent-led change, state that the lockfile equals the reviewed preview and summarize the
 candidates examined and rejected.
+
+**Overlaps.** Name each other PR that changes the same lockfile entries, the suggested merge order
+and the rebase rule: regenerate the lockfile with the package manager after the other merges.
 
 ## Verification
 
@@ -45,3 +95,4 @@ baseline and what is not verified. Name missing build, tests, audit coverage or 
 - List remaining author-side verification, review or sign-off.
 - Name what the reviewer should inspect, the checks to repeat, and the expected results.
 - Name target conventions already checked and validation that still needs a human.
+- Give the rollback: the change to revert and the checks that confirm the restored state.

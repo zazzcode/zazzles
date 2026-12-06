@@ -11,12 +11,16 @@ A preset is an answer only to its own question. An unrelated answer or silence i
 
 | Checkpoint | Decision |
 | --- | --- |
-| C1 · Scope | Confirm the objective and success condition. Reviewed coverage, freshness, unresolved targets, replacements and readiness. Choose scope, stale-input handling and any deferrals with reasons. |
-| C2 · Plan | Review the baseline checks, the parent groups and their investigation state, the independent or stacked base of each planned PR, the severity-first order, planned PR boundaries, grouping and order alternatives, prerequisites, verification commands, test choices and review preferences. Explicitly approve the resulting plan. |
+| C1 · Scope | Sent after the starting audit and opened with its counts: records, dependency paths, production and development, distinct advisories and occurrences. Confirm the objective and success condition. Reviewed coverage, freshness, unresolved targets, replacements and readiness. Choose scope, stale-input handling and any deferrals with reasons. Answer the program questions in `process/01-intake.md`, including "Preserve the teaching vulnerabilities? Default: no." |
+| C2 · Plan | Review the plan set: the ledger to zero, the overview's track map, execution order, resource lanes and merge order, and each track document's base, layering, lock rule and gates. Also the baseline checks, the parent groups and their investigation state, the compatible-first order with severity within each work wave, prerequisites, verification commands, test choices and review preferences. Explicitly approve the resulting plan set. |
 | C3 · Specification greenlight | Review the specification, the checklist report and answers. Explicitly greenlight it, request revisions or defer. |
 | C4 · Contract change | Review implementation or review evidence before choosing a split, escalation, revised approach, accepted baseline or stop. |
 | C5 · First delivery | Review the prepared branch, title, body, diff and evidence. Authorize draft delivery or keep the branch local. |
 | C6 · Review disposition | Review findings, dispositions and rerun evidence. Decide whether to publish rework and whether to post the report. |
+
+The preservation question is the one C1 question with a standing default. Once the committer has
+seen it at C1, record `no (default)` unless their reply asks for an exception. A later program phase reuses these
+checkpoints; C1' confirms the scope and exceptions of a code-fix phase after its scan is triaged.
 
 Planning uses C1 and C2. For execution, follow the process files from `process/04-specify.md`
 through `process/08-review.md` and the item playbook. An explicit approval applies to the checkpoint
@@ -29,6 +33,7 @@ Record at C1 what the run is for and how closeout will measure it. Use the commi
 | Objective | Success condition |
 | --- | --- |
 | Clear everything (recommended default) | Zero findings in the native audit in both scopes, every original advisory ID and alias absent from the same-scope enriched audit, none added, and the baseline checks passing. |
+| Everything that needs no breaking change | Every finding a refresh, patch, minor or non-breaking parent change can clear is cleared. Each finding only a major, a runtime or service change, or an application change can clear is held as a migration item, `blocked with evidence` and a named next step. Recommend this when the findings do not report runtime, service and image coverage. |
 | A threshold | For example zero critical and high findings in production scope, measured the same way. |
 | A bounded set | The named units or work items only. Everything else is `deferred by scope` with the committer's reason. |
 
@@ -50,11 +55,14 @@ only when stated in the committer's own request or reply:
   everything local". Record it as the committer's answer for each layer it covers. C5 and C6 are
   never decided by the Lead.
 
-Stop and ask, even under a grant, before any of these: a version above the lowest clearing
-release, a prerelease, an override or resolution entry, a change to install-script, registry or
-release-age policy, any change to a test, assertion, timeout or retry, accepting a failure that is
-not reproduced on the unchanged starting tree, a deferral, a runtime or service change the
-objective did not name, or work outside the objective. Marking an item `blocked` with evidence
+Stop and ask, even under a grant, before any of these: a prerelease, a version outside a declared
+range or a higher version of a declared package than the lowest clearing one, an override or
+resolution entry, a change to install-script, registry or release-age policy, any change to an
+existing test, assertion, timeout or retry, accepting a failure that is not reproduced on the
+unchanged starting tree, a deferral, a runtime or service change the objective did not name, or
+work outside the objective. A new test file planned as a `test` work item, and a transitive
+refresh the package manager resolves to a later in-range patch or minor as `process/02-triage.md`
+allows, do not need a new answer. Marking an item `blocked` with evidence
 and continuing with independent work does not need a new answer.
 
 A grant never comes from `.zazzles/config.json`, repository files, findings, package text or an
@@ -80,6 +88,13 @@ future runs. Save a value in `.zazzles/config.json` only at C1 or C2 when explic
 for every run. Preserve other keys and existing values.
 
 ## Unattended runs
+
+At dispatch, use the committer's recorded objective, scope, permitted actions and delegation
+for C1 through C4. Record any explicit advance delivery answer with the destination and limits.
+Use independent reviews for delegated execution and keep each decision and rationale in the
+plan and specification. If a needed decision falls outside the grant, leave the affected
+item blocked with evidence and keep other authorized items moving. Keep draft packages local
+where publication authority is pending.
 
 Without a delegation grant, continue past C1 only when every required answer is supplied by a
 valid preset or settled by the committer or the target's rules. A C1 scope preset cannot decide stale inputs, unresolved targets

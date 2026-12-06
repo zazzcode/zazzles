@@ -6,7 +6,7 @@ Audit findings path handy if you already have a report.
 ```text
 Set up Zazzles Remediation Skills and help me make my first plan in this repository.
 
-Read .zazzles/agent-rules.md. Show me the proposed rule-file changes before saving, apply the required items, and summarize optional recommendations. Check that you can load the installed skills listed in this guide. If discovery needs a fresh session, tell me what to paste there.
+Read .zazzles/agent-rules.md. Show me the proposed rule-file changes before saving, apply the required items, and summarize optional recommendations. Check that you can load the installed skills listed in this guide. If discovery needs a fresh session, tell me what to paste there. If you can read the verified installed files, use them for planning while the catalog check is pending.
 
 Use the Dependency Audit findings I supply or the report already at .zazzles/runs/findings.json. If the Zazzles audit command is available and there is no report, create one using step 9. Ask me for a report if you cannot find or generate one. Then use zazzles-dependency-remediation for a planning run, ask for my decisions at C1 and C2, and stop after C2. Show me the plan path and the setup files ready for review.
 ```
@@ -38,7 +38,7 @@ runtime change, repeat the baseline on that runtime with the original dependenci
 
 Open a terminal in this repository's main folder and stage the install so teammates and
 cloud sessions can use the same skills. The ignore files keep reports, plans, and logs
-in `.zazzles/runs/`, and your own audit exports and notes in `.zazzles/ephemeral/`, out of Git.
+in `.zazzles/runs/`, and audit output and your own notes in `.zazzles/ephemeral/`, out of Git.
 
 ```sh
 git add -- @ADD_PATHS@
@@ -72,23 +72,34 @@ Look for @SKILL_COUNT@ installed skills:
 
 @SKILL_LIST@
 
-If a name is missing, see step 9.
+Record which entries the tool lists and which verified skill files the current session can read.
+When the catalog needs a fresh session, use the verified files directly for planning if they are
+readable and record catalog discovery as pending. Surface any required rule changes separately.
+If the files are absent or cannot be verified, see step 9.
 
 @RECOMMENDED_RULES@
 
-## 5. Your first run is a plan
+## 5. Your first run is an audit and a plan
 
-Copy your Dependency Audit findings file to `.zazzles/runs/findings.json`. In a terminal
-at the repository root, replace `path/to/findings.json` with the path to your report:
+Every remediation starts from a Dependency Audit of the current checkout: it is step zero, and the
+agent asks its first questions (C1) with the audit's counts in hand. The agent runs the audit for
+you when the Zazzles `audit` command is available. Before the first audit it adds
+`.zazzles/ephemeral/` to the repository's root `.gitignore` and commits that on a local working
+branch. It then writes the audit to a fresh folder such as
+`.zazzles/ephemeral/dependency-audit-<date>/audit-start/` and saves the exact command beside it
+so later audits remain comparable. Put the `audit` program on your path or at
+`.zazzles/ephemeral/bin/audit`.
 
-```sh
-cp path/to/findings.json .zazzles/runs/findings.json
-```
+If you already have a report for this exact lockfile, give the agent the path to `findings.json` in
+its original output directory. Keep a referenced remediation companion beside the findings at
+the reported relative path. Keep the recorded command and raw reports with the same output when
+available. The agent checks the companion's SHA-256 and schema before using it. If you copy the
+report, preserve that directory layout inside an ignored evidence directory.
 
 Open a coding-agent session from the repository root and paste this:
 
 ```text
-Use zazzles-dependency-remediation to plan from .zazzles/runs/findings.json. Write the plan and stop at C2 before changing dependencies or application files.
+Use zazzles-dependency-remediation. Run a fresh Dependency Audit of this checkout, or use .zazzles/runs/findings.json if it is there, then plan from it. Write the plan and stop at C2 before changing dependencies or application files.
 ```
 
 The plan is saved as `.zazzles/runs/<run-id>/plan.md`. The agent tells you the run ID.
@@ -97,7 +108,7 @@ The plan is saved as `.zazzles/runs/<run-id>/plan.md`. The agent tells you the r
 
 | Checkpoint | What you see | A usual answer |
 | --- | --- | --- |
-| C1 | Findings, coverage, and what the agent proposes to fix | Choose all findings or a narrower scope |
+| C1 | The starting audit's counts, coverage, and what the agent proposes to fix | Choose all findings or a narrower scope |
 | C2 | The plan and how the work would be grouped | Review the order and approve the grouping |
 | C3 | A specification for the next work item and its review | Say yes when you are ready for implementation |
 | C4 | A test failure or other change that needs a decision | Choose how to adjust the scope or put the item aside |
@@ -181,14 +192,17 @@ dependent fix should wait for its prerequisite to merge instead.
   asks you at C4. Fix the environment and ask it to recheck blocked work.
 - **Fixes passed and findings remain.** Read `.zazzles/runs/<run-id>/closeout.md`. It lists every
   remaining package path, the parent that controls it and the next step.
-- **You need findings.** From the project root, run this with Dependency Audit installed.
+- **You need findings.** Make sure the repository's root `.gitignore` ignores
+  `.zazzles/ephemeral/` and that change is committed. Then, from the project root, run this with
+  Dependency Audit installed, choosing a folder that does not exist yet:
 
   ```sh
-  audit run --target . --out .zazzles/runs/audit
+  audit_output=".zazzles/ephemeral/dependency-audit-$(date +%Y-%m-%d)/audit-start"
+  audit run --target . --out "$audit_output"
   ```
 
-  Give the agent the resulting `.zazzles/runs/audit/findings.json` path or copy the file to
-  `.zazzles/runs/findings.json`.
+  Give the agent the resulting `findings.json` path in `"$audit_output"`. Keep the referenced
+  companion and any raw reports in that output directory.
 - **The build or test command is missing.** Set it in [config.json](config.json).
 
 

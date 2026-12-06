@@ -33,9 +33,17 @@ nearest package a manifest in the audited project declares. Record for each path
 - The controlling package, the manifest and dependency class that declare it, its declared range
   and installed version.
 - Scope, and whether the copy ships inside a parent's bundle and which package owns the bundle.
-- The mechanism that could clear it: `range-refresh` when every range on the chain admits a
-  clearing version, `parent-bump` when a pin or range excludes it, `bundled-parent` when the copy
-  is bundled, `parent-major` when only a breaking parent release clears it, or `none-available`.
+- The mechanism that could clear it, judged at the nearest ancestor whose change clears the
+  copy: `range-refresh` when every range on the chain admits a clearing version,
+  `intermediate-refresh` when an ancestor above the immediate parent can itself be refreshed
+  inside its declared range to a release that admits a clearing version, `parent-bump` when a pin
+  or range must change, `bundled-parent` when the copy is bundled, `parent-major` when only a
+  breaking parent release clears it, or `none-available`.
+
+When the findings already carry these facts for every installed copy, verify a sample against the
+lockfile and use them. Otherwise compute them. The findings may list only some dependency chains.
+For a large lockfile write a small read-only helper in the run directory that walks the lockfile,
+and keep its output with the plan.
 
 A record can span paths with different mechanisms. Keep them as separate lines under the unit.
 Group the paths that one change to a controlling package would clear into a parent group with a
@@ -44,9 +52,12 @@ Group the paths that one change to a controlling package would clear into a pare
 
 ## Investigate parent groups
 
-Start one investigator per `open` group with `guides/roles.md` and the Investigator section of
-`templates/handoff-prompt.md`. Investigators are read-only and may run in parallel. Begin with
-groups carrying the highest severity in production scope. Each returns a report from
+Follow the pace rules in `guides/guardrails.md`: plan and start the items that need no
+investigation while investigators work. Start investigators with `guides/roles.md` and the
+Investigator section of `templates/handoff-prompt.md`. Give one investigator a cluster of groups
+when they share a dependency subtree or controlling package, and still require one report per
+group. Investigators are read-only and may run in parallel. Begin with groups carrying the
+highest severity in production scope. Each returns a report from
 `templates/investigation-report.md`. Read each report, check its cited evidence, and update the
 group to `candidate`, `needs-migration`, `none-available` or `rejected`. A group without a
 completed report stays `open` and is shown as uninvestigated at C2 and at closeout. When the
@@ -55,28 +66,46 @@ their order.
 
 ## Resolve targets
 
-1. Start with `fix.target` and `fix.change`. Resolve again if `fix.available` is false, `fix.change`
-   is `unknown` or `none`, the proposed version is at or below installed, or the suspected parent
-   cannot clear all the paths in the pair.
+1. Start from the audit's candidate for each affected installed path. Record the source and
+   proposed package/version alongside the controlling declaration and installed version.
+   Reuse a proven applicable candidate. Resolve only the affected paths when `fix.available`
+   is false, `fix.change` is `unknown` or `none`, the version is at or below installed, or the
+   candidate package does not control the path. A package-level tool hint can apply to a nested
+   copy while a direct copy of the same library needs its own upgrade. Preserve a rejected
+   hint and cite the evidence for the target selected in its place.
 2. Check OSV fixed events for the affected package and applicable branches. Use exact fixed
    releases and advisory ranges to cross-check candidates. Then check registry publication and
    package metadata. For a parent change, establish that its graph can select clearing child
    versions or drops the dependency. Check each affected path and record resolution conditions.
 3. Choose the lowest stable published version that clears every advisory assigned to the unit and
-   fits the change under consideration. Do not approve a higher version or a prerelease on the
+   fits the change under consideration. For a package the application declares, that exact
+   version is the target. For a transitive copy cleared by a refresh, the package manager chooses
+   inside the parents' declared ranges and may select a later patch or minor than the lowest
+   clearing one. That selection is an acceptable target when it stays inside every declared range
+   on the chain, crosses no major or `0.x` minor, is a stable release, and clears the advisories.
+   Record both the lowest clearing version and the version selected. Do not approve a prerelease,
+   a version outside a declared range, or a higher version of a declared package on the
    committer's behalf. Cite the registry and advisory evidence. If the evidence cannot settle the
    target, offer a recommended next step at C1. Distinguish unresolved evidence from evidence that
-   no maintained clearing release exists.
-4. Propose replacement when no fixed version exists, when an abandoned or deprecated package has
-   no maintained clearing line, or when the committer rejects the available upgrade. Keep the
-   members, paths and usage evidence with the replacement.
+   no maintained clearing release exists. Exclude prereleases and publisher-deprecated releases
+   from the default target set and record why. The lowest-version rule applies to declared upgrade
+   targets. List collateral transitive changes in the preview with their ranges and advisory impact.
+4. Route a package with no suitable maintained clearing release, or a committer-rejected upgrade,
+   to `playbooks/no-upgrade-replacement.md`. A blank audit target or partial candidate coverage
+   keeps the search open. Preserve the members, installed copies, controlling package and usage
+   evidence. When a clearing release needs a compatible runtime, peer or service migration, carry
+   it as a migration option with named prerequisites.
 
 ## Review changelogs and assign provisional tiers
 
 1. Determine patch, minor or major from the actual package to change. Treat a `0.x` minor as a
-   major for tiering. Check peer versions, runtime and module-format requirements. Read changelogs
-   and release notes for each version crossed, then migration guides. When those are missing,
-   compare the exported API or type definitions across the versions.
+   major for tiering. Check the structured signals first, comparing the installed and target
+   releases' published metadata: runtime requirement, peer requirements, module format and entry
+   points, and exported names or type declarations that were removed or renamed. These are facts
+   and are often more complete than prose. Then read changelogs, release notes and migration
+   guides for each version crossed, for changes that leave no structural trace, such as a changed
+   default or dropped support for a runtime or service version. Use what the findings already
+   report before looking anything up.
 2. Build the usage inventory for the package to change and each member. Match every documented
    breaking change to `touches <call sites>` or `does not touch`. Cite its source and the relevant
    usage facts. Assign the higher applicable tier when evidence is incomplete and record the gap.
@@ -114,8 +143,13 @@ compatibility and upgrade notes for each version crossed. A candidate that drops
 service or runtime version, or removes an API the application calls, is not a drop-in change. Keep
 the findings it would clear visible, mark the direct change blocked, and plan a migration item with
 a matrix of current, intermediate and proposed runtime, package and service versions. Keep wire
-compatibility and vendor support status as separate facts. Leave the order of the steps open until
-each intermediate combination has evidence.
+compatibility and vendor support status as separate facts. Qualify unsupported platform
+prerequisites early while independent compatible upgrades proceed. Keep the current lockfile
+for a runtime-only baseline when the combination is viable. For a persisted service, record
+the publisher's upgrade and data compatibility requirements; for a disposable test service,
+record the new fixture and what its behavior verifies. Order separate migration changes only
+when each intermediate combination has evidence. When no supported intermediate exists,
+propose one bounded migration covering the coupled changes and their target behavior proof.
 
 ## Grade readiness
 

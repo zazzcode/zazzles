@@ -11,7 +11,9 @@ Most remediation pull requests are independent and need none of this. The Lead d
 whether an item is stacked, using the `zazzles-dependency-remediation` skill's
 `guides/pr-topology.md`. Load this skill only for an item the approved plan stacks on a named,
 unmerged parent, such as safety tests, a qualified runtime or a driver bridge. Record every stack
-in `.zazzles/runs/<run-id>/stack.md` from `templates/stack-map.md`.
+from `templates/stack-map.md`. When the run has a plan set, the stacked track document written from
+the `zazzles-spec-builder` skill's `templates/track.md` is the stack map and carries these tables.
+Otherwise use `.zazzles/runs/<run-id>/stack.md`. One agent owns a stacked track end to end.
 
 | Role | Uses this skill to |
 | --- | --- |

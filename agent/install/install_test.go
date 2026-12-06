@@ -57,10 +57,15 @@ func tree(t *testing.T, root string) map[string]string {
 
 func invoke(t *testing.T, target, input string, want int, args ...string) string {
 	t.Helper()
+	return invokeScript(t, "install.sh", target, input, want, args...)
+}
+
+func invokeScript(t *testing.T, script, target, input string, want int, args ...string) string {
+	t.Helper()
 	if runtime.GOOS == "windows" {
 		t.Skip("requires POSIX sh")
 	}
-	cmd := exec.Command("sh", append([]string{"install.sh", "--target", target}, args...)...)
+	cmd := exec.Command("sh", append([]string{script, "--target", target}, args...)...)
 	cmd.Env = append(os.Environ(), "ZAZZLES_INSTALL_ASSUME_TTY=0")
 	if input != "" {
 		cmd.Stdin = strings.NewReader(input)
@@ -212,6 +217,33 @@ func TestDetect(t *testing.T) {
 			t.Fatalf("unexpected linked placement: %+v", got)
 		}
 	})
+}
+
+// Detection stays unchanged; the plan and setup guide tell the reader how Claude Code finds the skills.
+func TestClaudeDiscoveryNote(t *testing.T) {
+	const flag = "--pointer-dir .claude/skills"
+	for _, test := range []struct {
+		name string
+		args []string
+		note bool
+	}{
+		{"agents only", []string{"--detected"}, true},
+		{"claude pointer", []string{"--detected", "--pointer-dir", ".claude/skills"}, false},
+		{"claude harness", []string{"--harness", "agents,claude"}, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			target := t.TempDir()
+			put(t, target, "AGENTS.md", "# Rules\n")
+			out := install(t, target, fixtureAssets(t), test.args...)
+			guide := tree(t, target)[".zazzles/SETUP.md"]
+			if strings.Contains(out, flag) != test.note || strings.Contains(guide, flag) != test.note {
+				t.Fatalf("Claude Code note present=%v, want %v:\n%s\n%s", strings.Contains(out, flag), test.note, out, guide)
+			}
+			if test.name == "agents only" {
+				contains(t, out, "AGENTS.md — recommended. Add the Zazzles section shown in .zazzles/agent-rules.md.")
+			}
+		})
+	}
 }
 
 func TestPlacement(t *testing.T) {
@@ -483,7 +515,9 @@ func TestSetupGuide(t *testing.T) {
 	contains(t, guide, "git add -- .agents/skills .claude/skills .zazzles",
 		"For **Agent Skills** (for example, Codex)", "For **Claude Code**", "Look for 2 installed skills",
 		"git add -- AGENTS.md", "git add -- CLAUDE.md",
-		"- `zazzles-extra`", "- `"+skill+"`")
+		"- `zazzles-extra`", "- `"+skill+"`",
+		"use the verified files directly for planning", "record catalog discovery as pending",
+		"Keep a referenced remediation companion", "checks the companion's SHA-256 and schema")
 	if count := strings.Count(guide, "List the available skill names that start with zazzles-."); count != 2 {
 		t.Errorf("want one skill-check prompt per tool, got %d", count)
 	}
@@ -753,4 +787,128 @@ func TestFailedWriteRollsBack(t *testing.T) {
 	if !reflect.DeepEqual(before, tree(t, target)) {
 		t.Fatal("failed write did not restore the original tree")
 	}
+}
+
+// archiveCopy mimics `git archive ... | tar -x`: the installer files and
+// VERSION in a tree that is not a Git checkout.
+func archiveCopy(t *testing.T) (script, agentDir string) {
+	t.Helper()
+	agentDir = filepath.Join(t.TempDir(), "agent")
+	dir := filepath.Join(agentDir, "install")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	version, err := os.ReadFile("../VERSION")
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, agentDir, "VERSION", string(version))
+	entries, err := os.ReadDir(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if entry.IsDir() || strings.HasSuffix(entry.Name(), "_test.go") {
+			continue
+		}
+		content, err := os.ReadFile(entry.Name())
+		if err != nil {
+			t.Fatal(err)
+		}
+		put(t, dir, entry.Name(), string(content))
+	}
+	return filepath.Join(dir, "install.sh"), agentDir
+}
+
+func installFrom(t *testing.T, script, target, assets string, want int, args ...string) string {
+	t.Helper()
+	return invokeScript(t, script, target, "", want, append([]string{"--from", assets, "--yes"}, args...)...)
+}
+
+func TestSourceCommitFlag(t *testing.T) {
+	script, _ := archiveCopy(t)
+	target, assets := t.TempDir(), fixtureAssets(t)
+	const commit = "0123456789abcdef0123456789abcdef01234567"
+	out := installFrom(t, script, target, assets, 0, "--harness", "agents", "--source-commit", commit)
+	contains(t, out, "write .zazzles/manifest.json")
+	if got := readManifest(t, target).SourceCommit; got != commit {
+		t.Fatalf("manifest source_commit %q, want %q", got, commit)
+	}
+	readme := tree(t, target)[".zazzles/README.md"]
+	contains(t, readme, "source commit `"+commit+"`")
+	contains(t, invokeScript(t, script, target, "", 0, "--verify"), "Installed: 0.1.0-dev from "+commit)
+
+	// An update replaces the recorded commit.
+	installFrom(t, script, target, assets, 0, "--detected", "--source-commit", "abcdef1")
+	if got := readManifest(t, target).SourceCommit; got != "abcdef1" {
+		t.Fatalf("update kept %q", got)
+	}
+	contains(t, tree(t, target)[".zazzles/README.md"], "source commit `abcdef1`")
+	contains(t, invokeScript(t, script, target, "", 0, "--verify"), "Installed: 0.1.0-dev from abcdef1")
+}
+
+func TestSourceCommitRejected(t *testing.T) {
+	script, _ := archiveCopy(t)
+	for _, value := range []string{"abc123", "ABCDEF1", "0123456789abcdef0123456789abcdef012345678", "xyz1234", "abcdef1;touch pwned", "$(id)", "abcdef1 ", "-abcdef1"} {
+		target := t.TempDir()
+		before := tree(t, target)
+		out := installFrom(t, script, target, fixtureAssets(t), 2, "--harness", "agents", "--source-commit", value)
+		contains(t, out, "Invalid --source-commit")
+		if after := tree(t, target); !reflect.DeepEqual(after, before) {
+			t.Fatalf("%q wrote to the target: %v", value, after)
+		}
+	}
+	installFrom(t, script, t.TempDir(), fixtureAssets(t), 2, "--harness", "agents", "--source-commit")
+}
+
+func TestSourceCommitFile(t *testing.T) {
+	script, agentDir := archiveCopy(t)
+	const fromFile = "fedcba9876543210fedcba9876543210fedcba98"
+	put(t, agentDir, "SOURCE_COMMIT", fromFile+"\n")
+	target, assets := t.TempDir(), fixtureAssets(t)
+	installFrom(t, script, target, assets, 0, "--harness", "agents")
+	if got := readManifest(t, target).SourceCommit; got != fromFile {
+		t.Fatalf("file ignored: %q", got)
+	}
+	contains(t, tree(t, target)[".zazzles/README.md"], "source commit `"+fromFile+"`")
+
+	installFrom(t, script, target, assets, 0, "--detected", "--source-commit", "1234567")
+	if got := readManifest(t, target).SourceCommit; got != "1234567" {
+		t.Fatalf("flag did not beat file: %q", got)
+	}
+
+	put(t, agentDir, "SOURCE_COMMIT", "not a commit\n")
+	bad := t.TempDir()
+	contains(t, installFrom(t, script, bad, assets, 1, "--harness", "agents"), "Invalid agent/SOURCE_COMMIT")
+	if len(tree(t, bad)) != 1 {
+		t.Fatalf("invalid file wrote to the target: %v", tree(t, bad))
+	}
+
+	if err := os.Remove(filepath.Join(agentDir, "SOURCE_COMMIT")); err != nil {
+		t.Fatal(err)
+	}
+	unknown := t.TempDir()
+	installFrom(t, script, unknown, assets, 0, "--harness", "agents")
+	if got := readManifest(t, unknown).SourceCommit; got != "unknown" {
+		t.Fatalf("want unknown, got %q", got)
+	}
+}
+
+func TestReadmeOmitsEmptyLists(t *testing.T) {
+	bare := t.TempDir()
+	install(t, bare, fixtureAssets(t), "--harness", "agents", "--pointer-dir", "none")
+	readme := tree(t, bare)[".zazzles/README.md"]
+	contains(t, readme, "- Full skills in `.agents/skills`")
+	for number, line := range strings.Split(readme, "\n") {
+		if strings.HasPrefix(line, "- ") && strings.HasSuffix(line, ":") {
+			t.Errorf("README.md:%d is an empty list line: %q", number+1, line)
+		}
+	}
+	if strings.Contains(readme, "Pointer folders") || strings.Contains(readme, "Linked folders") {
+		t.Errorf("empty lists were not omitted:\n%s", readme)
+	}
+
+	pointed := t.TempDir()
+	install(t, pointed, fixtureAssets(t), "--harness", "agents", "--pointer-dir", ".claude/skills")
+	contains(t, tree(t, pointed)[".zazzles/README.md"], "- Pointer folders: .claude/skills")
 }

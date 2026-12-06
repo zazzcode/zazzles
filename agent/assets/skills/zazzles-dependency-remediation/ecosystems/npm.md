@@ -78,10 +78,10 @@ with their working directories. Ask at C2 if a command is unclear. Planning reco
 
 ## Re-audit
 
-For the same project selection and dependency scope, prefer
-`audit run --target . --scope <scope> --no-input --out .zazzles/runs/<run-id>/items/<item-id>/audit-after`
-when available. To refresh stale input after C1 authorization, choose a fresh directory under
-`.zazzles/runs/<run-id>/` and use the original audit's selection and scope. Also save the native reports
+Rerun the starting audit's recorded command, as `process/01-intake.md` and `process/06-verify.md`
+describe, with `--out .zazzles/ephemeral/<run-id>/<item-id>/audit-after`. To refresh stale input
+after C1 authorization, choose a fresh directory under `.zazzles/ephemeral/` and use the original
+audit's selection and scope, as `playbooks/audit-evidence.md` describes. Also save the native reports
 for both scopes: `npm audit --package-lock-only --include=dev --json` and
 `npm audit --package-lock-only --omit=dev --json`. A non-zero exit with a valid report means
 findings were reported. The native report counts vulnerable package names and includes packages
@@ -96,8 +96,13 @@ Check all workspace and nested paths for the exact resolution. A successful pack
 is insufficient when a vulnerable duplicate remains or advisory coverage is incomplete.
 
 - A refresh can report success while a nested or bundled copy keeps the old version.
-- An update of one package can remove or re-nest dozens of unrelated entries. Compare the entry
-  count and the list of changed keys, not only the target.
+- An update of one package can remove or re-nest dozens of unrelated entries, often by merging
+  duplicate copies. Compare the entry count and the list of changed keys, not only the target.
+  For each removed key, list the packages that depended on it and the version each resolves to
+  before and after. Removals that leave every consumer on the same version are a pure merge and
+  can be predicted in the specification. Anything else is a halt.
+- With no package-manager pin, a newer npm than the project's CI uses may change
+  `lockfileVersion` or drop the older nested tree. Report it in every preview.
 - A refresh can rewrite integrity or license fields on an untouched version. Verify the same
   artifact against both digests before accepting a metadata-only change.
 - The package manager's suggested fix is a time-stamped recommendation. Record it with its date

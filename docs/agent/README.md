@@ -9,6 +9,8 @@ then follow the generated `.zazzles/SETUP.md`. The framework plans npm and pnpm 
 upgrades for production and development dependencies, captures a regression baseline before any
 change, carries each fix through a greenlit specification, verification and independent review
 into a draft pull request, and closes the run with a report of what was and was not cleared.
+Dependency remediation is one phase of a [remediation program](remediation-program.md) whose goal
+is to remediate every security vulnerability, dependency and code findings alike.
 
 ## Install once, commit, and keep it
 
@@ -19,7 +21,7 @@ starts a new remediation run with the same committed skills.
 
 | Committed and kept | Local and ignored |
 | --- | --- |
-| The skill folders, `.zazzles/README.md`, `SETUP.md`, `agent-rules.md`, `manifest.json`, your team's `config.json`, and work-item specifications in `.zazzles/specs/` | Each run's plan, baseline, logs and audit output in `.zazzles/runs/`, and your own exports in `.zazzles/ephemeral/` |
+| The skill folders, `.zazzles/README.md`, `SETUP.md`, `agent-rules.md`, `manifest.json`, your team's `config.json`, and work-item specifications in `.zazzles/specs/` | Each run's plan, baseline, logs and readable audit reports in `.zazzles/runs/`, and raw audit output and your own exports in `.zazzles/ephemeral/` |
 
 Committing the install gives every teammate, cloud session and CI check the same version.
 [Update it](installing.md#update) when you take a new Zazzles revision and
@@ -27,6 +29,7 @@ Committing the install gives every teammate, cloud session and CI check the same
 repository are the record of why each dependency changed. Uninstall only if you stop using
 Zazzles for remediation.
 
+- [The remediation program: phases, training apps, plan set and PR bodies](remediation-program.md)
 - [Run a remediation from objective to closeout](running-a-remediation.md)
 - [Remediation tiers, Tier 1 and parent-led upgrades](remediation-tiers.md)
 - [Review a remediation specification](remediation-specs.md)
@@ -75,11 +78,16 @@ findings stay visible outside this plan.
   replacement plan.
 - **Work items** show upgrade batches, prerequisites for safety tests and the replacement sequence.
   The companion spec-builder skill provides the remediation specification template.
+- **Tracks** group work items by risk class and dependency chain into parallel groups and stacked
+  series. The [plan set](remediation-program.md#the-plan-set) is an overview plus one document per
+  track, and each track is carried out by one agent.
 
-At **C1**, choose scope and settle any stale findings, unresolved targets and deferrals. At **C2**,
-the skill recommends addressing critical, high, moderate and low findings in that order. A test or
-replacement design goes first when it unblocks a higher-priority fix. You can choose ready Tier 1
-upgrades first for quick wins.
+At **C1**, which the agent sends after the starting audit with its counts, choose scope and settle any stale findings, unresolved targets and deferrals, and answer
+the program questions, including whether to preserve a training app's intentional vulnerabilities
+(default: no). At **C2**,
+the skill recommends ready compatible upgrades first, then major upgrades and migrations, then
+substantial replacements. Severity and audit rank order work within each wave. The plan shows
+urgent items that may warrant earlier work, along with their prerequisites.
 
 C2 shows what would share a PR and what would stand alone. Tier 1 can batch up to ten eligible units
 per project and ecosystem. Tier 2 stands alone by default, with eligible severity grouping on

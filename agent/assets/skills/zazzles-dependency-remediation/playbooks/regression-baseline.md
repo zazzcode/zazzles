@@ -2,8 +2,8 @@
 
 An audit reads the resolved packages. Only a functional check shows that the application still
 works. Understand how the application is tested during planning, capture the baseline once on the
-original lockfile before any change, freeze how it is run, and repeat it unchanged after every
-work item.
+original lockfile before any change and freeze how each check is run. The approved plan defines
+which checks repeat for each batch and when broader suites run.
 
 ## Entry criteria
 
@@ -18,9 +18,19 @@ every other work item. Planning fills in what it will run:
   account, save a record and read it back in a fresh session, or run a build tool's real command
   on a small fixture. Map each planned unit or parent group to the operation that exercises it,
   or record that none does.
-- Record which checks reach a real service and which use test doubles.
+- Record which checks reach a real service and which use test doubles. Prefer a fast check
+  at the dependency's ordinary application boundary, such as a direct HTTP request, command
+  invocation or persisted read-back. Reuse existing checks that reach the relevant behavior.
+  Plan an early tests-only item for behavior gaps that block later items or for a faster check
+  that covers the same named boundary. Run the new checks on the original dependency tree.
+  Record what they reach, their observed time, and any behavior that still needs broader coverage.
+  Stack only items that require the unmerged test changes.
 
-Show this at C2 as part of the plan. The committer approves the baseline commands there.
+Show the baseline commands and verification schedule at C2. Map checks to item classes or
+batches and name the broader suite triggers, such as a runtime or rendering change or a wave
+integration gate. Preserve all repository-required checks. Run focused checks first. If the
+plan gives no narrower schedule, repeat the approved baseline in full after each work item.
+Record any later change to an approved check or its schedule at C4 before relying on it.
 
 ## Specification
 
@@ -42,10 +52,16 @@ The implementer writes only under `.zazzles/runs/<run-id>/baseline/`. It saves:
 - Target revision, manifest and lockfile SHA-256, runtime and package-manager versions.
 - Each command with its working directory, and the install policy in effect.
 - Service images with their digests, the fixture directory, the seed command and a seed assertion
-  such as a known record count.
+  such as a known record count. When platform or toolchain parity matters, capture the requested
+  platform separately from the running process's version and architecture. For a container,
+  record the selected image ID and a version or build report from the actual service instance.
+  If image metadata and running process evidence disagree, keep both and explain the discrepancy.
 - Test names and counts for each suite, and the observable result of each ordinary operation.
 - For each command, the exit result of the test process itself and of any wrapper around it.
   A wrapper that fails during cleanup after the tests passed is recorded as both facts.
+- For each named check or case, record suite, case or hook, outcome, failure text and the
+  evidence location. Distinguish an assertion failure, setup failure, skip, empty suite and
+  unavailable runner. Keep overall totals beside the case ledger.
 - The native audit output in both scopes, all dependencies and production only, for the starting
   lockfile.
 
@@ -60,17 +76,40 @@ dependency and has a recorded result. Check that:
 
 - No suite counted as coverage found zero tests or continued past a failed seed. Such a command
   is recorded as a gap and another check is chosen.
-- A repeat run of the frozen harness gives the same results. Run resource-heavy suites one at a
+- A repeat run uses the recorded inputs and gives the same results. Confirm versions and
+  platforms using actual runtime evidence before claiming equivalence. A shared image name,
+  requested platform or host metadata alone leaves actual service parity unverified. Run resource-heavy suites one at a
   time. A timeout under parallel load is a harness finding to retry serially with the original
   limits.
 - When the application ships as an image, its normal build context excludes local dependency
   folders and run evidence, and the image's installed package inventory matches the lockfile.
 
 The Lead reads the baseline record, marks each unit's readiness from what actually ran, and
-shows any gap before the first specification is greenlit.
+shows any gap before the first specification is greenlit. A narrower baseline approved at C4
+names item-specific required checks and comparison-only checks. A full suite can stay in the
+comparison even when a reproduced fixture failure prevents a full pass. Preserve the original
+tests and timeouts. Match named outcomes and failure text, carry gaps forward, and record
+recoveries to pass.
+
+If the project's contribution check runs a formatter or generator, run it in a disposable
+export of the exact reviewed revision. Record changed paths and exit results there. Keep those
+incidental changes out of the work-item diff and archive or remove the disposable export after
+retaining the evidence.
 
 ## Escalation
 
+- **Host tool stricter than the project.** When the package manager or runtime available to the
+  run refuses the project's normal install because of a default the project never set, for
+  example a newer major that blocks remote sources or install scripts, do not add flags to get
+  past it. Prefer running the install and checks in the runtime the project declares in its CI or
+  container files, in a disposable container, with the project's own defaults. When only part of
+  the dependency set is blocked, a narrower install the project already uses, such as a
+  production-only install, may verify items in that scope. Mark a unit with omitted checks
+  `partial` if other checks prove some of its required behavior, or `none` if none ran. Keep
+  items blocked when their required checks are unavailable. Any change of install policy, even for
+  one command, needs the committer's own answer.
+  State in the specification and pull request which tool wrote the lockfile and which tool
+  installed and tested it when they differ.
 - **Normal install blocked.** Record the exact failure and keep the project's install
   protections. A filtered or offline materialization may stand in only when every installed
   package is checked against the lockfile by path, version, source URL and integrity, and the

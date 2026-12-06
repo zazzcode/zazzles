@@ -55,10 +55,10 @@ commands at C2. Planning records the commands.
 
 ## Re-audit
 
-For the same project selection and dependency scope, prefer
-`audit run --target . --scope <scope> --no-input --out .zazzles/runs/<run-id>/items/<item-id>/audit-after`
-when available. To refresh stale input after C1 authorization, use a fresh directory under
-`.zazzles/runs/<run-id>/` and preserve the audit selection and scope. A native fallback is
+Rerun the starting audit's recorded command, as `process/01-intake.md` and `process/06-verify.md`
+describe, with `--out .zazzles/ephemeral/<run-id>/<item-id>/audit-after`. To refresh stale input
+after C1 authorization, use a fresh directory under `.zazzles/ephemeral/` and preserve the audit
+selection and scope, as `playbooks/audit-evidence.md` describes. A native fallback is
 `pnpm audit --json` with `--prod` for production or `--dev` for development. Retain output in the
 run. Compare IDs and aliases on the same scope and report any missing coverage or tool failure.
 
@@ -67,7 +67,8 @@ run. Compare IDs and aliases on the same scope and report any missing coverage o
 Check all workspace and nested paths for the exact resolution. A successful package-manager exit
 is insufficient when a vulnerable duplicate remains or advisory coverage is incomplete.
 
-List every resolved version of a package in the lockfile and the importer or parent that selects
+With no `packageManager` pin, a newer pnpm than the project's CI uses may change the lockfile
+format. Report it in every preview. List every resolved version of a package in the lockfile and the importer or parent that selects
 each. Preview a parent-led change on a copy of the manifests and lockfile in the run directory
 with `--lockfile-only --ignore-scripts`, and diff the whole lockfile before running it in the
 target. Save the native audit for both scopes at baseline and after each item. Follow

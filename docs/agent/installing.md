@@ -38,6 +38,11 @@ every planned write before asking you to confirm.
 | `codex` | `.codex/` | `.agents/skills/` |
 | `cursor` | `.cursor/` | `.cursor/skills/` |
 
+Claude Code discovers project skills only in `.claude/skills/`. A repository with `AGENTS.md`
+and neither `.claude/` nor `CLAUDE.md` is detected as `agents` alone, so the plan writes no
+`.claude/skills/` folder. Add `--pointer-dir .claude/skills` to use the skills with Claude Code.
+The plan and the generated setup guide say so whenever that folder is missing.
+
 Tools that share a folder discover the same copy. If one chosen skill folder is a
 symbolic link to the primary inside the target, it already exposes the full skills.
 The installer lists it as a linked folder and writes to the real folder.
@@ -71,8 +76,9 @@ Commit the full skills, pointers, any linked folders they use, the `.zazzles/`
 support files, and the rule-file additions you applied. The install is meant to stay in the
 repository: you will audit and scan the project repeatedly over its life, and every later
 remediation run uses the same committed skills, settings and specifications. Keep local findings,
-plans, prompts, and run logs under `.zazzles/runs/`, and your own audit exports under
-`.zazzles/ephemeral/`. Their committed `.gitignore` files keep those files local. Teammates and cloud sessions see the
+plans, prompts, and run logs under `.zazzles/runs/`, and audit output and your own exports under
+`.zazzles/ephemeral/`. Their committed `.gitignore` files keep those files local, and before its
+first audit the agent also adds `.zazzles/ephemeral/` to the repository's root `.gitignore`. Teammates and cloud sessions see the
 skills after they check out the commit and open the repository in a supported tool.
 
 The installer discovers the skill directories present in the checkout. The planning
@@ -86,7 +92,20 @@ adds the other three companion skills.
 | `zazzles-spec-driven` | The implementer uses it in the execution increment to carry out approved work. |
 | `zazzles-pr-builder` | The implementer uses it in the execution increment to prepare a draft pull request. |
 | `zazzles-pr-review` | The independent reviewer uses it to review the draft, and the closeout reviewer to check the whole run. |
-| `zazzles-stacked-prs` | Optional. Used only when the plan stacks a pull request on an unmerged prerequisite. See [stacked pull requests](running-a-remediation.md#5-draft-pull-requests-and-stacks). |
+| `zazzles-stacked-prs` | Optional. Used only when the plan stacks a pull request on an unmerged prerequisite. See [stacked pull requests](running-a-remediation.md#6-draft-pull-requests-and-stacks). |
+
+## Install a pinned revision
+
+To install an exact Zazzles revision without checking it out, export it and tell the installer
+which revision it is, so the manifest and `.zazzles/README.md` record it:
+
+```sh
+src=$(mktemp -d)
+git -C path/to/zazzles archive COMMIT agent/assets agent/install agent/VERSION | tar -x -C "$src"
+sh "$src/agent/install/install.sh" --target ../my-app --detected --source-commit COMMIT --dry-run
+```
+
+`--verify` prints the installed version and source revision on its first line.
 
 ## Update
 

@@ -11,6 +11,37 @@ Show the committer the prompt from the setup guide:
 Read .zazzles/agent-rules.md and apply its required and recommended items. Show me the proposed rule-file changes before saving.
 ```
 
+## Run or locate the starting audit
+
+Step zero of a run is a Dependency Audit of the current checkout, before the C1 questions are sent.
+When the committer supplied no findings, or asks for a fresh audit, make one before anything else:
+
+1. Find the Zazzles `audit` command: the path the committer or target rules give, then
+   `.zazzles/ephemeral/bin/audit`, then `audit` on the search path. Confirm it is Dependency Audit
+   by checking that `audit run -h` lists `-target` and `-scope`. Another program can share the
+   name. When none is found, ask the committer for a findings file or the command's location.
+2. Read `playbooks/audit-evidence.md`. Before the first audit, make sure the repository root
+   `.gitignore` ignores `.zazzles/ephemeral/`. Add the line when it is missing and commit only
+   that change on the local working branch. Create a local branch first when the checkout is on
+   its default or integration branch. Choose a fresh output directory,
+   `.zazzles/ephemeral/dependency-audit-<YYYY-MM-DD>/audit-start/`.
+3. Record the target revision, a clean `git status`, and the SHA-256 of each manifest and
+   lockfile. Then run from the target root with `audit_output` set to that directory:
+
+   `audit run --target . --scope all --package-freshness --no-input --out "$audit_output"`
+
+   Add `--ecosystems` or `--sources` when the committer or target rules say so.
+4. Save the exact command line, tool location and exit result as
+   `.zazzles/ephemeral/dependency-audit-<YYYY-MM-DD>/command.txt`, and copy the command into the
+   plan's **Run** section when the run starts. Every later audit of this run reuses these options and changes only
+   `--out`, always to a fresh directory under `.zazzles/ephemeral/`.
+5. Verify project selection, preserve evidence according to the playbook and confirm the audit
+   left the working tree unchanged. Use its findings file as the input.
+
+When the committer supplied findings, use the command record or effective options reported in
+`run.args` when available. Identify inferred options separately and tell the committer at C1
+which comparison assumptions remain. Record missing raw artifacts as evidence gaps.
+
 ## Record the objective and authority
 
 Read the committer's request for the objective, the scope, any answers given in advance and any
@@ -19,16 +50,79 @@ section. Without a stated objective, recommend clearing every reported finding i
 and pnpm projects, in production and development scope, with a draft pull request per fix, and
 confirm it at C1.
 
+Record which program phases this engagement covers, from the skill's program table, and whether
+a code scan follows. Start `.zazzles/runs/<run-id>/context.md` with the facts, tools, runtimes,
+container notes and boundaries learned at intake, and a **Committer directives** section. Append
+every later directive there the moment it arrives, with its time, so it survives any handoff.
+
+## Check for an intentionally vulnerable training app
+
+Before C1, look for these signals and record each one found, with its source:
+
+| Signal | Examples |
+| --- | --- |
+| Project identity | Repository, package name or README describing a deliberately insecure app: NodeGoat, Juice Shop, DVWA, WebGoat, bWAPP, Mutillidae, "vulnerable by design", "for security training" |
+| Manifest notes | Manifest comments naming an insecure component, or old versions pinned with a note explaining why |
+| Teaching content | Tutorial pages, OWASP Top 10 lesson routes, solution or hint folders, challenge or scoreboard code |
+| Tests that assert insecurity | Tests that pass only while a vulnerability works |
+| Licence or disclaimer | "Do not deploy", "intentionally vulnerable" |
+
+**Default rule.** Keeping the intentional vulnerabilities is not a requirement. The objective
+stays to remediate everything using best practice. At C1 state the default and ask only for an
+exception: "Preserve the teaching vulnerabilities? Default: no." Record the answer in the plan's
+**Decisions** and in the context file.
+
+With the default:
+
+- Pick the simplest best-practice route even when it changes how a teaching vulnerability
+  behaves, and name the change in the PR body's justification.
+- Accept the safer defaults an upgraded or replacement dependency brings, such as escaping by
+  default. Never turn one off to keep the old behavior.
+- Add no work, constraint, override or assertion whose only purpose is to keep a vulnerability
+  working, and never hold back an upgrade because the tutorial describes the old behavior.
+- Remove or rewrite a test that only asserts insecurity as its own approved item, because it
+  changes an existing test.
+- Leave teaching documentation alone unless an item requires changing it, and do not widen a
+  dependency item into unrelated code fixes. Those belong to the code-fix phase.
+
+Record each code-level weakness a route fixes along the way for the carry-forward list. When the
+committer asks for preservation, each affected specification records the preserved behavior as
+an invariant and the PR body names it.
+
+## Prepare the program questions for C1
+
+Send C1 only after the starting audit has run, or supplied findings are validated, and the
+counts below are recorded, so the committer answers with the findings in hand. Open the C1
+message with the starting audit's counts: records, dependency paths, each split by production and development, distinct
+advisories and advisory occurrences. Then ask these together with the scope questions, before
+any planning, each with its recommended answer. Record the answers in the plan and the context
+file:
+
+| Question | Why it matters |
+| --- | --- |
+| Preserve intentional or teaching vulnerabilities? Default: no | Preservation constraints add work nobody wanted |
+| Which removals and replacements of dev tooling, tests and process supervisors are acceptable? | A removal can make planned upgrades redundant |
+| Are runtime and service majors (runtime, database, driver) acceptable? | Many current fixes require a newer runtime |
+| Are reviewed overrides acceptable? Is a reachability-justified "not affected" exception acceptable? | They decide the route for abandoned transitive dependencies |
+| Will drafts merge in order, or is a combined branch the deliverable? | It decides whether an item with several unmerged prerequisites can be its own draft |
+| Does a code-scan phase follow? | Dependency items then neither fix nor preserve application code beyond their route |
+| What exactly may be published (C5), in the committer's own sentence? | Without it every draft stays local |
+
 ## Find the inputs
 
-1. Use the findings path in the committer's prompt. If no path was supplied, look for
-   `.zazzles/runs/findings.json`. If the selected file is missing, ask for a corrected path. If
-   there is no default file, ask for a Dependency Audit findings file. To make one from the target
-   root, run `audit run --target . --ecosystems npm,pnpm --out .zazzles/runs/intake-audit --no-input`
-   when the `audit` command is installed. Choose a fresh output directory if that one already exists.
+1. Use the findings path in the committer's prompt, or the starting audit made above. If neither
+   exists, look for `.zazzles/runs/findings.json`. If the selected file is missing, ask for a
+   corrected path. If there is no default file and no `audit` command, ask for a Dependency Audit
+   findings file.
 2. Parse the document as JSON and require `schema` to be `zazzles.audit/v1`. Stop intake on an
    unreadable file, invalid JSON or an unknown schema. Report the reason and the expected format.
-3. Read `.zazzles/config.json` as JSON if present. Use `guides/checkpoints.md` for known settings,
+3. If the top-level `remediation` object references a companion, resolve its `path` relative to
+   the findings directory. Require a regular file within that directory after resolving symlinks.
+   Compare the original bytes with `sha256` and require the companion's schema to match the
+   declared supported `zazzles.audit.remediation/v1` identifier. Record missing, unsafe, invalid
+   or mismatched evidence at C1 and leave those facts unverified. Where the findings legitimately
+   omit a companion, use the findings and repository evidence that are available.
+4. Read `.zazzles/config.json` as JSON if present. Use `guides/checkpoints.md` for known settings,
    valid values and presets. Surface invalid values as open questions. Treat `null` or an absent
    key as unset. Capture build and test commands in order from settings, target rules, manifest
    scripts and the C2 reply. Capture commands as plan evidence during planning.
@@ -40,7 +134,10 @@ integer. Use the directory's name as the run ID. Create `.zazzles/runs/.gitignor
 `*` and `!.gitignore` on separate lines. Copy the original input to
 `.zazzles/runs/<run-id>/findings.json`. Record the supplied path, schema, generation time, audit
 scope and findings revision alongside the current target revision in `.zazzles/runs/<run-id>/plan.md`
-using `templates/plan.md`.
+using `templates/plan.md`. Keep a byte-for-byte copy of the verified companion at the same
+relative path beside the saved findings. Record the input and companion digests and verification
+state. Keep any raw evidence references with their provenance. Reject paths outside the
+applicable input or run directory and paths that would overwrite a run artifact.
 
 ## Check freshness and coverage
 
@@ -67,11 +164,31 @@ using `templates/plan.md`.
 - Build provisional triage for C1. For stale input, offer a same-scope re-audit as the recommended
   answer when available, or planning from the stale file with a warning on every corresponding
   unit or replacement. A preset scope does not answer the freshness question. If the committer
-  chooses a re-audit, keep the original dependency scope and supported project selection. Use
-  `--ecosystems` to limit the refresh to the selected npm and pnpm ecosystems. Use `--no-input`
-  and a fresh output such as `.zazzles/runs/<run-id>/audit-refresh/`. Preserve the original digest,
-  findings and unsupported coverage entries. Repeat freshness and triage on the refreshed supported
-  results, and report any changed selection, failure or partial re-audit at C1.
+  chooses a re-audit, keep the original dependency scope and supported project selection, with
+  `--no-input` and a fresh output directory under `.zazzles/ephemeral/` as
+  `playbooks/audit-evidence.md` describes. When the original covered other ecosystems, use
+  `--ecosystems` to limit the refresh to the selected npm and pnpm ecosystems and record that
+  option change. Preserve the original digest, findings and unsupported coverage entries. Repeat
+  freshness and triage on the refreshed supported results, then ask C1 again for any unsettled
+  questions, and report any changed selection, failure or partial re-audit at C1.
+
+## Record tools, counts and intentional choices
+
+- **Tool versions.** Record the package-manager and runtime versions the project pins, the ones
+  its CI and container files use, and the ones available to this run. When they differ, or there
+  is no pin, state which versions the run uses and what that leaves unverified. A package manager
+  much newer than the project's may rewrite the lockfile's format. Every preview reports any
+  change of lockfile format or version, and such a change is collateral that must be predicted in
+  the specification like any other.
+- **Counts.** Use only counts you can recompute from the records, each with its unit: records,
+  record and member pairs, installed copies, distinct advisories, advisory occurrences, and the
+  native tool's own entries. Do not carry over a total whose unit the report does not define.
+  Split records and dependency paths by production and development for the C1 message.
+- **Intentional choices.** Look in the manifests, their comments, override notes and the
+  repository's documentation for dependencies kept on purpose, for example a version pinned for
+  compatibility, a demonstration or a test of old behavior. List them at C1 with the evidence.
+  The objective and the training-app decision decide whether they are remediated. Do not edit
+  documentation that describes them unless a work item says so.
 
 ## Check runtime, service and image coverage
 

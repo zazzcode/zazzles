@@ -37,8 +37,10 @@ A held or failed item is skipped and the plan states the expected results for th
 
 ## Lock rule
 
-The package manager generates each item's lock on its start; locks are never merged by hand, and
-the Lead's fast-forward carries each forward.
+Select `preserve` or `generate` for each item. For `preserve`, require an unchanged
+lockfile from the item's start. Use `preserve` for tests-only work. For `generate`, name the
+package manager and starting revision or predecessor head that it uses to generate the lockfile.
+The Lead fast-forwards the reviewed result. Never merge locks by hand.
 
 ## Gates
 

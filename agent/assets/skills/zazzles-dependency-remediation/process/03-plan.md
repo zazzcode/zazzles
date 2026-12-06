@@ -190,7 +190,9 @@ Investigate urgent paths early even when their implementation belongs in a later
 - [ ] The overview's sections are filled, with report paths, schemas, scopes, target SHA, lockfile
   digests and companion hash or gap.
 - [ ] Every affected record and path has an owner and route. Each phase links prerequisites,
-  order, checkpoints and exit handoff. Every track pins its base and genuine dependencies.
+  checkpoints and exit handoff. Check the canonical apply order in `plan/integration.md` and
+  each start in its track against the ledger prerequisites. Other plan documents link those
+  owners. Each track selects its lock rule per item.
 - [ ] Each phase criterion names an exact command, working directory, expected result and
   evidence path. Check each required future input against [evidence before a gate](#evidence-before-a-gate).
 - [ ] The phase meets the [test disposition review](../templates/plan-phase.md#test-disposition-review-at-c2),

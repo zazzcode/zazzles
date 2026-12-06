@@ -344,6 +344,13 @@ agent does the work there is no reason to make it. With the skills installed, yo
 - **ends in draft pull requests** that connect each change to its finding, preserve existing
   protection and record how the fix was verified.
 
+Together they form the Zazzles Remediation Agent Framework. **It is meant to be installed into
+your repository, committed and kept there.** Dependency audits and code scans are repeated over
+the life of a project, and each new report is remediated with the same committed skills, settings
+and specifications, by any teammate or cloud session that checks the repository out. Update the
+install when a new Zazzles revision is released. Plans, logs and audit output stay local in
+ignored folders.
+
 The skills install under `.zazzles/` in your repository, with entry files for the coding agent
 tools found there. [Remediation Skills plans](docs/agent/README.md) · [Remediation philosophy](docs/philosophy.md)
 

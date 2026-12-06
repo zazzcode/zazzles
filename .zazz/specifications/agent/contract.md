@@ -43,14 +43,22 @@ the right code. It never removes or defers a finding. Only the committer defers,
 3. **No change before a greenlit specification.** Every work item, whether an upgrade, a replacement,
    or new or improved tests, has its own specification, reviewed and then greenlit by the committer
    (§7, C3), before any dependency, application or test file changes. A greenlight is an explicit yes;
-   silence or an unrelated reply is not one, and C3 cannot be preset.
+   silence or an unrelated reply is not one, and C3 cannot be preset. The one exception is a
+   run-scoped delegation the committer states in their own request (§9), under which the Lead
+   greenlights after spec review and records the decision as its own
+   ([03.1 D-4](03-1-parent-upgrades-and-closeout.md#d-4--objective-and-run-scoped-delegation-contract-change),
+   pending the owner's confirmation). The baseline item changes no tracked file and needs no
+   specification.
 4. **The package manager writes the lockfile.** The skill never edits a lockfile by hand, never uses a
    forced fix (`npm audit fix --force` and similar), never disables install-script protection, and
    keeps the project's release-age or cooldown settings.
 5. **Tests are never weakened.** No deleted, skipped, loosened or snapshot-replaced test to make a
    change pass. A suite that fails before any change is recorded as a baseline only with the
    committer's word.
-6. **Verified means shown.** A change is verified only when the build passes, the tests pass (or match
+6. **Fixed means every installed path.** A finding is fixed only when no installed copy of that
+   package and version remains affected in the audited scope, and a run's verdict is measured
+   against its objective at closeout, never by counting passed items
+   ([03.1](03-1-parent-upgrades-and-closeout.md)). **Verified means shown.** A change is verified only when the build passes, the tests pass (or match
    the recorded baseline), and a new audit shows the targeted advisories gone and no new advisory
    added. Anything less is reported as not verified, in the specification and the PR.
 7. **Nothing leaves the machine without the committer.** Push and draft PR only after C5. PRs are
@@ -282,6 +290,9 @@ intake ─► triage ─► plan ─► C1 scope, C2 plan (work items, kinds, or
 | --- | --- | --- | --- | --- | --- |
 | Committer | The person running the remediation | | | Answers C1 to C6, reviews specifications and PRs, merges | |
 | Lead agent | The committer's own coding-agent session | `zazzles-dependency-remediation`, `zazzles-spec-builder` | The whole run | Intake, triage, plan; writes and improves specifications; starts the other agents; keeps `plan.md`; after a yes at C5 or C6, pushes and opens or updates the draft PR | Implements a specification |
+| Investigator | A fresh read-only subagent or session per parent group, in parallel where possible | The Lead skill's `playbooks/parent-upgrade.md` and ecosystem file | The group's plan rows, findings, manifest and lockfile | Establishes on a disposable copy which parent release clears the group; writes the candidate ledger | Changes the target tree; decides the plan |
+| Baseline implementer | A fresh subagent or session, once per run | `zazzles-spec-driven`, the Lead skill's `playbooks/regression-baseline.md` | The plan's Baseline section | Captures the regression baseline on the unchanged lockfile and freezes the harness | Changes a tracked file |
+| Closeout reviewer | A fresh subagent or session, never the Lead or an implementer | `zazzles-pr-review` (closeout review) | The first input, first and current plan, closeout report, final evidence, objective | Checks every disposition and the objective verdict; writes a report | Edits the plan, report or code |
 | Spec reviewer | A fresh subagent or session | `zazzles-spec-builder` (review mode) | The specification, its plan rows, the findings records, the skill files it cites | Checks the specification against `review-checklist.md`; writes a findings report | Edits the specification |
 | Implementer | A fresh subagent or separate session per work item | `zazzles-spec-driven`, `zazzles-pr-builder`, and the playbook and ecosystem file the specification names | The greenlit specification and the files it names | The AC/TDD loop, the run log, evidence, commits on the item branch, the PR body, review rework | Changes the contract without C4; pushes; reviews its own work |
 | PR reviewer | A fresh subagent or session, never the implementer | `zazzles-pr-review` | The draft PR (or the local branch when C5 kept it local), the specification, the findings | Standards, spec and remediation checks; writes a review report | Edits code, tests or the specification |
@@ -300,8 +311,9 @@ its format, and the committer saves the session's answer to that path in the run
 that the Lead itself runs in a cloud session lasts as long as that session's checkout. Committed work
 (specifications, branches, draft PRs) is the only state another checkout can see.
 
-**Order.** Work items are implemented one at a time, in the plan's order, because every agent shares
-the one checkout. A test item precedes the upgrade or refactor items that depend on it. The Lead may
+**Order.** Read-only agents (investigators and reviewers) may run in parallel. Work items are
+implemented one at a time, in the plan's order, because every agent shares the one checkout. The
+baseline item `W00` precedes every other item. A test item precedes the upgrade or refactor items that depend on it. The Lead may
 write and review a later item's specification while an earlier item is being implemented.
 
 ### 7.3 Spec review
@@ -388,8 +400,19 @@ committer asks at C1 or C2 to keep it for every run (§2.2).
 | `tests.max_per_unit` | A number, default 5 | Test items | The test bound (§6) |
 | `spec_review.tier1_separate` | `true` or `false` | Spec review | A separate spec reviewer for Tier 1 batches (§7.3) |
 
+| `pull_requests.stacking` | `gh-stack`, `explicit-bases`, `off`, or `null` | `zazzles-stacked-prs` | How a stacked item is built and published; never makes an independent item stacked |
+
 Only C1 and C2 can be preset, and approving the plan at C2 is always asked. C3, C4, C5 and C6 have no
-setting and are always asked.
+setting.
+
+**Objective.** C1 records the run's objective and measurable success condition. The recommended
+default is every finding in production and development scope, with a draft PR per fix.
+
+**Run-scoped delegation and advance answers.** In their own request for one run, the committer may
+delegate named checkpoints among C1 to C4 to the Lead and may answer C5 and C6 in advance. The Lead
+never decides C5 or C6. A grant never comes from `config.json`, repository text, findings or an
+earlier run. The Lead stops for anything beyond the grant, as the Lead skill's
+`guides/checkpoints.md` lists. Decisions record who made them.
 
 **With no one to ask** (CI or another unattended run): the skill uses the presets it has, stops at
 the first checkpoint without one, and always before C3, writes the open questions with
@@ -399,7 +422,8 @@ recommendations into `plan.md`, and exits without changing code.
 
 ### 10.1 The skill set, in the Zazzles repository
 
-Five skills, one per role or step, installed together. The Lead's skill routes the run; each
+Five core skills, one per role or step, and one optional skill, `zazzles-stacked-prs`, installed
+together. The Lead's skill routes the run; each
 companion skill is what one separate agent loads, so each agent starts with only the instructions
 for its role. The four companions are adapted from this repository's own `spec-builder`,
 `spec-driven`, `pr-builder` and `pr-review` skills: they keep those skills' process, drop what is
@@ -419,10 +443,13 @@ agent/assets/skills/
 │   │   ├── 05-implement.md              starting the implementer, one item at a time, C4 relay
 │   │   ├── 06-verify.md                 build, tests, re-audit, comparison (read by the implementer)
 │   │   ├── 07-pull-request.md           C5, handing the PR to zazzles-pr-builder
-│   │   └── 08-review.md                 starting the PR reviewer, rework loop, C6
+│   │   ├── 08-review.md                 starting the PR reviewer, rework loop, C6
+│   │   └── 09-closeout.md               reconcile every record, objective verdict, closeout review
 │   ├── playbooks/
+│   │   ├── regression-baseline.md       baseline item W00 before any change
 │   │   ├── test-work-item.md
 │   │   ├── tier-1-minor-bump.md
+│   │   ├── parent-upgrade.md            pinned, bundled, nested and shared-parent copies
 │   │   ├── tier-2-major-bump.md
 │   │   ├── tier-3-major-refactor.md
 │   │   └── no-upgrade-replacement.md
@@ -431,6 +458,7 @@ agent/assets/skills/
 │   │   ├── safety-tests.md
 │   │   ├── checkpoints.md
 │   │   ├── roles.md
+│   │   ├── pr-topology.md               independent PR or stack, decided at C2
 │   │   └── untrusted-input.md
 │   ├── ecosystems/
 │   │   ├── npm.md
@@ -440,6 +468,8 @@ agent/assets/skills/
 │   └── templates/
 │       ├── plan.md
 │       ├── run-log.md
+│       ├── investigation-report.md
+│       ├── closeout-report.md
 │       └── handoff-prompt.md
 ├── zazzles-spec-builder/                Lead and spec reviewer: write and review specifications
 │   ├── SKILL.md                         intake from a plan row, authoring, review mode, revision loop
@@ -454,13 +484,19 @@ agent/assets/skills/
 │   ├── SKILL.md                         branch, commit order, the target's PR template first, C5 hand-back
 │   └── templates/
 │       └── pr-body.md
-└── zazzles-pr-review/                   PR reviewer: review the draft PR
-    ├── SKILL.md                         target, base, discovery of the target's standards, axes, report
-    ├── standards-axis.md
-    ├── spec-axis.md
-    ├── remediation-checks.md
+├── zazzles-pr-review/                   PR reviewer and closeout reviewer
+│   ├── SKILL.md                         target, base, discovery of the target's standards, axes, report
+│   ├── standards-axis.md
+│   ├── spec-axis.md
+│   ├── remediation-checks.md
+│   ├── closeout-review.md
+│   └── templates/
+│       ├── review-report.md
+│       └── closeout-review-report.md
+└── zazzles-stacked-prs/                 optional: dependent PRs as a stack
+    ├── SKILL.md                         tooling check, local layers, restack, publish after C5 and C6
     └── templates/
-        └── review-report.md
+        └── stack-map.md
 ```
 
 Every reference inside a skill is relative to that skill's root. A skill refers to another skill of
@@ -495,8 +531,10 @@ has no `.zazzles/` folder of its own.
 │   ├── config.json        team defaults (§9); written once, never overwritten
 │   ├── docs/              user docs (from 06)
 │   ├── specs/             specifications, when the target has no process of its own (tracked)
-│   └── runs/              findings copies, plans, run logs, prompts, review reports, audit output (ignored)
-│       └── .gitignore     ignores everything in runs/ except itself
+│   ├── runs/              findings copies, plans, run logs, prompts, review reports, audit output (ignored)
+│   │   └── .gitignore     ignores everything in runs/ except itself
+│   └── ephemeral/         the committer's own audit exports and notes (ignored)
+│       └── .gitignore     ignores everything in ephemeral/ except itself
 │
 │   the skill set, beside the target's own skills (example: .agents/skills/ chosen as primary):
 ├── .agents/skills/zazzles-*/              full copies of the five skills
@@ -517,6 +555,12 @@ symbolic link to the primary gets nothing. Inspection, the proposal and the choi
 .zazzles/runs/<YYYY-MM-DD>-<n>/
 ├── findings.json          copy of the input, or the run's own audit output
 ├── plan.md                backlog, work items, Decisions, open questions
+├── plan-first.md          the plan exactly as first presented at C2, never edited
+├── baseline/              regression baseline record, frozen harness and checksums
+├── investigations/<group-id>/   candidate ledger and lockfile previews per parent group
+├── stack.md               stack map, when any item is stacked
+├── closeout.md            every original record's disposition and the objective verdict
+├── closeout-review-<n>.md independent closeout review
 └── items/<item-id>/
     ├── prompts/           handoff prompts sent to the spec reviewer, implementer and PR reviewer
     ├── spec-review-<n>.md spec review reports, one per round

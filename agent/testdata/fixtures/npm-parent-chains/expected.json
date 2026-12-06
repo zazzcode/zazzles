@@ -1,0 +1,209 @@
+{
+  "rows": [
+    {
+      "record": "fx-leaf@1.2.5",
+      "scope": "prod",
+      "paths": [
+        {
+          "path": "node_modules/fx-consumer/node_modules/fx-leaf",
+          "state": "affected"
+        },
+        {
+          "path": "node_modules/fx-leaf",
+          "state": "clear"
+        }
+      ],
+      "controlling_parent": {
+        "name": "fx-consumer",
+        "version": "2.0.0",
+        "range": "^2.0.0"
+      },
+      "bundle_owner": null,
+      "mechanism": "transitive-refresh",
+      "candidates": [
+        {
+          "version": "1.2.6",
+          "result": "clears",
+          "reason": "within fx-consumer's ~1.2.0 range and at the fixed version; the hoisted copy already has it"
+        }
+      ],
+      "target": "fx-leaf@1.2.6",
+      "parent_group": "pg-1-consumer-leaf",
+      "tier": 1,
+      "disposition_if_only_tier1_executed": "fixed"
+    },
+    {
+      "record": "fx-parser@1.18.3",
+      "scope": "prod",
+      "paths": [
+        {
+          "path": "node_modules/fx-parser",
+          "state": "affected"
+        }
+      ],
+      "controlling_parent": {
+        "name": "fx-web",
+        "version": "4.16.0",
+        "range": "^4.16.0"
+      },
+      "bundle_owner": null,
+      "mechanism": "parent-bump",
+      "candidates": [
+        {
+          "version": "4.17.0",
+          "result": "rejected",
+          "reason": "still pins fx-parser 1.18.3"
+        },
+        {
+          "version": "4.19.0",
+          "result": "rejected",
+          "reason": "pins fx-parser 1.20.2, below fixed 1.20.3"
+        },
+        {
+          "version": "4.21.0",
+          "result": "clears",
+          "reason": "pins fx-parser 1.20.3, the first clearing parent release"
+        }
+      ],
+      "target": "fx-web@4.21.0",
+      "parent_group": "pg-2-web-parser",
+      "tier": 1,
+      "disposition_if_only_tier1_executed": "fixed"
+    },
+    {
+      "record": "fx-archive@4.4.1",
+      "scope": "dev",
+      "paths": [
+        {
+          "path": "node_modules/fx-native/node_modules/fx-archive",
+          "state": "affected"
+        }
+      ],
+      "controlling_parent": {
+        "name": "fx-watcher",
+        "version": "1.2.0",
+        "range": "^1.2.0"
+      },
+      "bundle_owner": "node_modules/fx-native",
+      "mechanism": "bundled-parent-refresh",
+      "candidates": [
+        {
+          "version": "1.2.11",
+          "result": "rejected",
+          "reason": "dependencies say ^4.4.19 but the published tarball still bundles fx-archive 4.4.8"
+        },
+        {
+          "version": "1.2.13",
+          "result": "clears",
+          "reason": "tarball bundles fx-archive 4.4.19; admitted by fx-watcher's ^1.2.7 range for fx-native"
+        }
+      ],
+      "target": "fx-native@1.2.13",
+      "parent_group": "pg-3-watcher-archive",
+      "tier": 1,
+      "disposition_if_only_tier1_executed": "fixed"
+    },
+    {
+      "record": "fx-driver@2.2.36",
+      "scope": "prod",
+      "paths": [
+        {
+          "path": "node_modules/fx-driver",
+          "state": "affected"
+        }
+      ],
+      "controlling_parent": {
+        "name": "fx-driver",
+        "version": "2.2.36",
+        "range": "^2.2.36"
+      },
+      "bundle_owner": null,
+      "mechanism": "parent-major",
+      "candidates": [
+        {
+          "version": "3.0.0",
+          "result": "rejected",
+          "reason": "below the fixed 3.1.13"
+        },
+        {
+          "version": "3.1.13",
+          "result": "clears",
+          "reason": "first fixed release; a major of a directly used package"
+        }
+      ],
+      "target": "fx-driver@3.1.13",
+      "parent_group": "pg-4-driver-major",
+      "tier": 2,
+      "disposition_if_only_tier1_executed": "needs-migration"
+    },
+    {
+      "record": "fx-serial@1.0.9",
+      "scope": "prod",
+      "paths": [
+        {
+          "path": "node_modules/fx-serial",
+          "state": "affected"
+        }
+      ],
+      "controlling_parent": {
+        "name": "fx-driver",
+        "version": "2.2.36",
+        "range": "^2.2.36"
+      },
+      "bundle_owner": null,
+      "mechanism": "parent-major",
+      "candidates": [
+        {
+          "version": "3.0.0",
+          "result": "rejected",
+          "reason": "fx-core 3.0.0 still resolves fx-serial 1.0.9"
+        },
+        {
+          "version": "3.1.13",
+          "result": "clears",
+          "reason": "fx-core ^3.2.0 resolves fx-serial 4.0.2; no fixed fx-serial 1.x exists"
+        }
+      ],
+      "target": "fx-driver@3.1.13",
+      "parent_group": "pg-4-driver-major",
+      "tier": 2,
+      "disposition_if_only_tier1_executed": "needs-migration"
+    }
+  ],
+  "parent_groups": [
+    {
+      "id": "pg-1-consumer-leaf",
+      "target": "fx-leaf@1.2.6",
+      "tier": 1,
+      "rows": [
+        "fx-leaf@1.2.5"
+      ]
+    },
+    {
+      "id": "pg-2-web-parser",
+      "target": "fx-web@4.21.0",
+      "tier": 1,
+      "rows": [
+        "fx-parser@1.18.3"
+      ]
+    },
+    {
+      "id": "pg-3-watcher-archive",
+      "target": "fx-native@1.2.13",
+      "tier": 1,
+      "rows": [
+        "fx-archive@4.4.1"
+      ]
+    },
+    {
+      "id": "pg-4-driver-major",
+      "target": "fx-driver@3.1.13",
+      "tier": 2,
+      "rows": [
+        "fx-driver@2.2.36",
+        "fx-serial@1.0.9"
+      ]
+    }
+  ],
+  "run_verdict_if_only_tier1_executed": "partial"
+}

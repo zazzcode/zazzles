@@ -1,0 +1,14 @@
+{
+  "name": "fx-parser",
+  "versions": {
+    "1.18.3": {
+      "dependencies": {}
+    },
+    "1.20.2": {
+      "dependencies": {}
+    },
+    "1.20.3": {
+      "dependencies": {}
+    }
+  }
+}

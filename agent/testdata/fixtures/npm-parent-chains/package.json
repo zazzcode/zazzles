@@ -1,0 +1,14 @@
+{
+  "name": "fx-app",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "fx-consumer": "^2.0.0",
+    "fx-sibling": "^1.0.0",
+    "fx-web": "^4.16.0",
+    "fx-driver": "^2.2.36"
+  },
+  "devDependencies": {
+    "fx-watcher": "^1.2.0"
+  }
+}

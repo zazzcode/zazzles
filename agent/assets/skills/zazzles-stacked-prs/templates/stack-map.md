@@ -1,0 +1,24 @@
+# Stack map
+
+| Run | Integration branch | Mode | Extension version | Updated |
+| --- | --- | --- | --- | --- |
+| `<run-id>` | `<branch>` | `gh-stack` or `explicit-bases` | `<version or none>` | `<time>` |
+
+## Layers
+
+List the bottom layer first.
+
+| Layer | Work item | Branch | Base branch and commit | Why it needs its parent | Head | Draft PR | C5 | C6 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+## Verification per layer
+
+| Layer | Parent commit tested on | Parent-to-child diff reviewed | Checks and audits rerun | Evidence |
+| --- | --- | --- | --- | --- |
+
+## Changes
+
+| Time | Layer | Old parent commit | New parent commit | Reason | Re-verified |
+| --- | --- | --- | --- | --- | --- |
+
+Record every restack, retarget after a merge and remote readback of base and head.

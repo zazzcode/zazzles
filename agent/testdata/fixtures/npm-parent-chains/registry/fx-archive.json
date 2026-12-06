@@ -1,0 +1,14 @@
+{
+  "name": "fx-archive",
+  "versions": {
+    "4.4.1": {
+      "dependencies": {}
+    },
+    "4.4.8": {
+      "dependencies": {}
+    },
+    "4.4.19": {
+      "dependencies": {}
+    }
+  }
+}

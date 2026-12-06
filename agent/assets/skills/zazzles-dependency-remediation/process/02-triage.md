@@ -23,6 +23,36 @@ Take the installed version of the package you would change from the lockfile. A 
 version is not the installed version of its parent. Record whether the candidate is a direct raise,
 parent raise or scoped override. Keep an unresolved candidate in the units with its question.
 
+## Walk every installed path to its controlling package
+
+For each record, list every installed copy of that package in the lockfile, including copies at
+other versions. For each affected copy, walk from the copy through its immediate parent up to the
+nearest package a manifest in the audited project declares. Record for each path:
+
+- The immediate parent and the range or exact pin it declares for the child.
+- The controlling package, the manifest and dependency class that declare it, its declared range
+  and installed version.
+- Scope, and whether the copy ships inside a parent's bundle and which package owns the bundle.
+- The mechanism that could clear it: `range-refresh` when every range on the chain admits a
+  clearing version, `parent-bump` when a pin or range excludes it, `bundled-parent` when the copy
+  is bundled, `parent-major` when only a breaking parent release clears it, or `none-available`.
+
+A record can span paths with different mechanisms. Keep them as separate lines under the unit.
+Group the paths that one change to a controlling package would clear into a parent group with a
+`G` ID, across records when one parent change clears several. Put every group other than a plain
+`range-refresh` in the plan's **Parent groups** table as `open`.
+
+## Investigate parent groups
+
+Start one investigator per `open` group with `guides/roles.md` and the Investigator section of
+`templates/handoff-prompt.md`. Investigators are read-only and may run in parallel. Begin with
+groups carrying the highest severity in production scope. Each returns a report from
+`templates/investigation-report.md`. Read each report, check its cited evidence, and update the
+group to `candidate`, `needs-migration`, `none-available` or `rejected`. A group without a
+completed report stays `open` and is shown as uninvestigated at C2 and at closeout. When the
+committer wants the plan before all investigations finish, show the remaining ones as `open` with
+their order.
+
 ## Resolve targets
 
 1. Start with `fix.target` and `fix.change`. Resolve again if `fix.available` is false, `fix.change`
@@ -76,6 +106,17 @@ parent raise or scoped override. Keep an unresolved candidate in the units with 
    that the chosen targets cover the combined advisories. Preserve worst severity, scope and
    usage evidence. Verify clearance in each affected workspace.
 
+## Qualify runtime, driver and service changes
+
+When a candidate changes a runtime, a database driver or another service client, compare it with
+the runtime and service versions recorded at intake for every environment. Read the publisher's
+compatibility and upgrade notes for each version crossed. A candidate that drops the declared
+service or runtime version, or removes an API the application calls, is not a drop-in change. Keep
+the findings it would clear visible, mark the direct change blocked, and plan a migration item with
+a matrix of current, intermediate and proposed runtime, package and service versions. Keep wire
+compatibility and vendor support status as separate facts. Leave the order of the steps open until
+each intermediate combination has evidence.
+
 ## Grade readiness
 
 Find tests exercising each affected call site or boundary. Use the test source and existing
@@ -87,5 +128,9 @@ assertions as evidence. Record the specific tests, behavior they prove and uncov
 | `partial` | Some sites meet that standard or an existing test needs improvement because it mocks the library, fails to reach the call, or lacks a relevant observable assertion. |
 | `none` | The project has test setup and no test reaches the affected site or boundary. |
 | `no test setup` | There is no test framework or test command for the project. |
+
+Follow the entry criteria of `playbooks/regression-baseline.md` to record the install, build and
+test commands and to map each unit and parent group to an ordinary operation that reaches it.
+Readiness graded from reading test source is provisional until the baseline item has run.
 
 Carry each unit's one-line tier reason, sources and readiness evidence forward to `process/03-plan.md`.

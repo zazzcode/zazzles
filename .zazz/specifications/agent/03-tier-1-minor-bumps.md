@@ -65,7 +65,9 @@ Contract §2. In particular for this specification:
 ### INVARIANT 1 — Baseline before change
 
 The build and test results on the unchanged branch are recorded in the run log and the specification
-before the first dependency command runs.
+before the first dependency-changing command runs. Record the runtime, package-manager version,
+services and fixtures so the implementer can repeat the same functional checks after the batch.
+A required runtime change returns to the owner at C4 as a separate prerequisite.
 
 ### INVARIANT 2 — A failing batch is split, never forced
 
@@ -99,7 +101,8 @@ found.
 - `zazzles-dependency-remediation`: `process/04-specify.md`, `process/05-implement.md`,
   `process/06-verify.md`, `process/07-pull-request.md`, `process/08-review.md`,
   `playbooks/tier-1-minor-bump.md`, `guides/roles.md`, `templates/handoff-prompt.md`; the **Change**
-  sections of `ecosystems/npm.md` and `ecosystems/pnpm.md`; router entries in `SKILL.md`.
+  sections of `ecosystems/npm.md` and `ecosystems/pnpm.md`; router entries in `SKILL.md`; and refreshed
+  C3–C6 guidance in the existing `guides/checkpoints.md`.
 - `zazzles-spec-builder`: review mode in `SKILL.md`, `review-checklist.md` (contract §7.3),
   `templates/spec-review-report.md`.
 - `zazzles-spec-driven/SKILL.md`: the implementer's loop (D-1), adapted from this repository's
@@ -180,6 +183,12 @@ As contract §8. The specification's evidence lists, per targeted advisory ID an
 `remaining`, plus any advisory present after and not before. Coverage must be complete for the project;
 an incomplete re-audit makes the item "not verified".
 
+The Tier 1 playbook sequences the owner's work from audit through review. It keeps the active plan
+and checkpoint records in `.zazzles/runs/`. An owner can keep local audit and test evidence under
+a gitignored `.zazzles/ephemeral/` in their application checkout and copy the plan there after
+C2. Archive audit bundles containing copied lockfiles or manifests before scanning the checkout
+again.
+
 ### D-6 — Branch and PR
 
 `zazzles-pr-builder` names the branch by the target repository's convention if it has one, else
@@ -192,6 +201,9 @@ the item's run directory. The PR body has: kind, tier and units; advisories clea
 before and after; usage summary; tests run with baseline and after results; untested call sites as a
 known gap; lockfile changes beyond the targeted packages; a link to the specification; the spec review
 summary; anything not verified.
+
+The PR and its committed specification retain the decisions, rationale and verification evidence
+needed for review. Local plans, raw audit exports and test logs can remain ephemeral.
 
 ### D-7 — Adapting the companion skills
 
@@ -377,3 +389,36 @@ Owner accepted the series review's recommendations. D-2: Tier 1 specifications r
 need one explicit yes. D-4: a Tier 1 failure moves to Tier 2 only for a peer or configuration fix; a
 test change is a C4 question. D-6: the Lead pushes after C5 and C6 (contract invariant 12). Items are
 implemented one at a time.
+
+### 2026-12-04 — Align the installed checkpoint guide
+
+**Source.** The AC3 Lead encountered conflicting installed guidance. The independent verifier
+identified the supporting guide as an omitted scope path.
+
+**Changed sections.** §3 lists the existing checkpoint guide under the Lead skill.
+
+**Rationale.** The guide described C3 through C6 as future work while the new process files carry
+out those same checkpoints.
+
+**Summary.** Bring the guide into line with the shipped workflow and record the supporting file
+in scope. The checkpoint decisions and acceptance criteria remain as specified.
+
+**Verification impact.** Recheck Markdown, router references and the parent-to-child file list.
+
+### 2026-12-05 — Document the application owner's Tier 1 workflow
+
+**Source.** The owner requested a consistent human and agent workflow for the NodeGoat-fixed
+pilot, including local plan and evidence storage and functional checks before and after a fix.
+
+**Changed sections.** INVARIANT 1 records a reproducible baseline and D-5 identifies local evidence
+storage. The Tier 1 playbook provides the sequence, linked from the maintainer guide.
+
+**Verification impact.** Check the packaged playbook headings, documentation links and Markdown.
+Evaluate whether planning independently identifies an outdated runtime in the application pilot.
+
+### 2026-12-05 — Introduce verification setup before remediation
+
+The application owner requested a testing introduction in the user guide and generated
+setup page. Document how to identify an ordinary operation, prepare its fixtures and
+services, and compare the original and updated lockfiles using the same assertions.
+Verify that a fresh Codex install renders the guidance and passes installer verification.

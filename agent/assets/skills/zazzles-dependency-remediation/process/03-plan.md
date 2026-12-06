@@ -6,11 +6,16 @@ and retain the unsupported project evidence in Coverage and the input copy.
 
 ## C1 scope
 
+Confirm the objective and its measurable success condition from `guides/checkpoints.md`, and
+record them with any delegation grant and advance publication answers. Give every count with its
+unit and never compare counts of different units.
+
 Present the audited npm and pnpm projects, counts by effective severity, scope and provisional
-tier, coverage limits, uncertain and stale inputs, target questions, replacements, and readiness.
-Show other ecosystems separately with their audit status and supplied library counts. Scope
-choices and presets apply only to supported audited projects. Recommend addressing all findings
-in those projects, and offer `production` or a severity floor when useful. Provide the
+tier, coverage limits, runtime, service and image coverage, the parent groups and how many are
+uninvestigated, uncertain and stale inputs, target questions, replacements, and readiness. Show
+other ecosystems separately with their audit status and supplied library counts. Scope choices
+and presets apply only to supported audited projects. Recommend addressing all findings in those
+projects, and offer `production` or a severity floor when useful. Provide the
 impact on out-of-scope units and ask for deferral reasons. Use the selected scope as the reason
 for units excluded by an explicit or configured scope choice. Leave unresolved units in the plan
 pending a decision. Apply freshness answers per `process/01-intake.md` and preserve prior decisions
@@ -28,6 +33,13 @@ readiness rationale beside the units table. Record deferred members and the comm
   a batch when waiting for it would delay a higher-severity fix. `per-library` splits the units.
   `per-severity` groups eligible units of the same severity within the batch limits. Keep uncovered
   sites visible. Add a prerequisite `test` item if the committer asks for tests on the batch.
+- **Baseline.** Plan `W00`, kind `baseline`, ahead of every other item, from
+  `playbooks/regression-baseline.md`. Every other item depends on it.
+- **Parent groups.** Give each `candidate` group an `upgrade` item that follows
+  `playbooks/parent-upgrade.md`. It stands alone unless its preview shows no lockfile change
+  beyond its own paths. Give each `needs-migration` group a standalone migration item, `blocked`
+  on its named prerequisites, and each `none-available` group a replacement or removal item.
+  Every group has an accountable item or a named next action. None is left as a note.
 - **Tier 2** defaults to a standalone `upgrade` item per unit. If the committer chooses
   `per-severity`, compatible Tier 2 units of the same severity, project and ecosystem may share an
   item. **Tier 3** upgrades and replacement refactors always stand alone. Keep each upgrade group
@@ -42,8 +54,9 @@ readiness rationale beside the units table. Record deferred members and the comm
   item for existing behavior, then a `refactor` item depending on both. Record that the replacement
   item has no PR of its own. Record the behavior each item is meant to preserve.
 
-Use the work item kinds `test`, `upgrade`, `replacement` or `refactor` and record dependencies
-by item ID. Record the tentative spec, branch and PR as unset unless the committer or target
+Use the work item kinds `baseline`, `test`, `upgrade`, `replacement` or `refactor` and record
+dependencies by item ID. For each planned pull request choose an independent or stacked base with
+`guides/pr-topology.md` and record the reason. Record the tentative spec, branch and PR as unset unless the committer or target
 rules supply them. Use `planned` for work ready to schedule, `deferred` for authorized deferrals
 and `blocked` for unsettled prerequisites.
 The plan's lifecycle states also include `specifying`, `spec-review`, `greenlit`, `implementing`,
@@ -63,8 +76,14 @@ what would unblock it, and which independent items can proceed in the meantime.
 
 ## C2 review
 
-Show units, tier reasons and merges, work items and prerequisite order, and the discovered build
-and test commands with their working directories and sources. For each planned PR show the units it
+Before presenting, save the plan exactly as first drafted to
+`.zazzles/runs/<run-id>/plan-first.md` and record its SHA-256 in the **Run** table. Never edit
+that file. Later changes go to `.zazzles/runs/<run-id>/plan.md` with a row in **Revisions**.
+
+Show units, tier reasons and merges, parent groups with their investigation state and candidate
+ledgers, work items and prerequisite order, the **Baseline** section, and the discovered build
+and test commands with their working directories and sources. State what the plan is expected to
+leave unresolved against the objective. For each planned PR show the units it
 would carry, the highest severity it would clear, and why it would be a batch or standalone. Show
 prerequisites and blockers alongside the affected items.
 
@@ -74,5 +93,6 @@ explain when it would push a higher-severity change later. Offer eligible change
 order while respecting prerequisites. Preserve relevant choices about Tier 1 tests and review,
 presenting Tier 1 specifications together, minimal test setup or manual checks, and stacking on or
 waiting for test PRs. Apply the choices, reconcile the record/member count and ask for explicit approval of the resulting
-plan. Record the reply or open question and stop after C2. Return the plan location and the
-approved or pending outcome.
+plan. Record the reply or open question. A planning-only request stops after C2 and returns the
+plan location and the approved or pending outcome. When the committer asked to carry out the plan,
+continue with the baseline item and then `process/04-specify.md`.

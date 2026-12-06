@@ -1,0 +1,106 @@
+# Tier 1 patch and minor upgrades
+
+The application owner starts with an audit of their checkout and a reviewable plan. Use this
+sequence for each batch:
+
+1. Review audit coverage and scope at C1, then review the plan at C2. The agent writes the active
+   plan and checkpoint records in `.zazzles/runs/<run-id>/`. The owner can keep audit exports,
+   test output and scratch notes under a gitignored `.zazzles/ephemeral/` and copy the plan there
+   after C2. Archive audit bundles that contain copied manifests or lockfiles before the next scan.
+2. Select a ready Tier 1 batch and obtain explicit C3 approval for its specification.
+3. Use the run's baseline from `playbooks/regression-baseline.md`, apply the approved bumps, then repeat the checks and audit
+   described below. Bring unexpected changes or new failures back to the owner at C4.
+4. Put the owner decisions, rationale, before-and-after results, remaining findings and limits in
+   the draft PR package and committed work-item specification. Make the package understandable
+   without local files. Follow C5 and C6 for draft delivery and independent review.
+
+## Entry criteria
+
+Use for a patch or minor bump, excluding a `0.x` minor, when release evidence shows no breaking
+change in an API the application uses, no peer needs a major bump and changes fit the lockfile and
+at most the manifest. Resolve the lowest published stable version clearing all of the unit's
+advisories. At most ten eligible units from one project and ecosystem share a batch. Respect
+workspace paths, scope, prerequisites and C2 grouping. Put any requested test work in its own item
+before the batch. Carry untested call sites into the specification and PR body.
+
+A unit belongs here only when every installed path of its package can be cleared by the batch's
+commands. Paths held by a pin, an excluding range or a bundle go to `playbooks/parent-upgrade.md`,
+and the unit is listed in the batch as partially covered with those paths named.
+
+## Specification
+
+Use the `zazzles-spec-builder` skill's `templates/remediation-spec.md` and omit sections for other
+tiers, tests or replacements. Name the exact units and aliases, intended package and workspace
+resolutions, release and usage evidence, allowed changes, verification commands and gaps. Include
+expected additional lockfile changes where known.
+
+For a Tier 1 batch the Lead may use the spec review checklist directly. Use a separate reviewer
+when selected at C2 or when `spec_review.tier1_separate` is `true`. Ask C3 per batch by default.
+When the committer chooses grouped review at C2 or `checkpoints.tier1_specs_together` is `true`,
+show every eligible batch specification with its review and ask one explicit C3 greenlight.
+
+## TDD entry point
+
+Confirm the run's baseline record matches this item's starting lockfile digest. When the base has
+moved, rerun the frozen baseline harness on the item branch first. On the clean item branch,
+install from the unchanged lockfile if needed and run the recorded build and existing functional
+checks before changing dependencies. Record the starting revision, manifest
+and lockfile, Node.js and package-manager versions, test commands, required services or fixtures,
+and exact results in the specification and item run log. Use an approved manual checklist when
+there is no suite and record the verification limits. Return a C4 question when the baseline fails.
+Wait for approval before using a failing baseline.
+
+## Change
+
+Follow the ecosystem file's command for each approved unit and preserve the workspace, dependency
+class and existing install policies. Apply one unit at a time. Check exact versions, manifest ranges
+and dependent paths before advancing. Use the package manager to write the lockfile and materialize
+its resolution for build and testing. Keep application and test files out of the change. Stop at
+C4 for an unexpected package addition, removal or major shift in the lockfile, or for any
+unapproved version or scope change. Preserve unexpected diffs and command results as evidence.
+
+## Verification
+
+Review the manifest and lockfile before running the declared build and suite on the batch. Inventory
+additional packages or state `none`. Then follow `process/06-verify.md` to compare advisory IDs and
+aliases on a complete same-scope re-audit. Require clearing all target advisories and adding none.
+Repeat the baseline checks with the same Node.js and package-manager versions, services and
+fixtures. Preserve all assertions. If the batch needs a different runtime, return a C4 question
+through the Lead for the owner to approve the runtime prerequisite as a separate change. Once it
+is verified, record a new baseline for the unchanged dependencies on that runtime. Record any
+unverified condition in the specification and PR. Investigate new build or test failures using the
+escalation steps.
+
+## Escalation
+
+Work only on the item branch. Save the failing diff and output in the run directory, record the
+baseline tree and confirm that the files to restore contain only this item's changes. Restore the
+approved manifest and lockfile from that baseline and rematerialize with the package manager. Keep
+the specification, evidence and unrelated files in place. Never force a fix, silently pin around an
+error, or skip, edit or loosen tests.
+
+Reapply the first half of the ordered units with the same commands and run the failing check on
+that half. Test the other half from the same baseline where needed to distinguish independent
+failures from a combined failure. Halve a failing group until one failing unit remains. A single
+independent failure among `n` units takes at most `ceil(log2(n))` levels of splitting. Keep
+subsets and outcomes in the run log. If neither half fails in isolation or the result is unstable,
+return the smallest reproduced combination and evidence to C4. Keep unproven units blocked.
+
+When a refresh keeps a vulnerable copy, overshoots the target or moves unrelated packages, restore
+it, keep its diff and move the unit to a parent group for investigation. Do not retry it with
+broader commands.
+
+For each isolated failure, return a C4 question to the Lead with the evidence and a recommendation.
+Offer Tier 2 when a peer or configuration adjustment works with application and test files
+untouched. Offer Tier 3 when application behavior needs a code change. The committer can also
+defer the unit with a reason. When proceeding would require changing the test, offer an explicit baseline decision, a
+separate test work item or deferral. Update the plan and specification through the shared C4
+process before continuing. Restore the starting dependency state and reapply and verify the
+remaining approved units together as one batch, including a new same-scope re-audit.
+
+## PR
+
+Commit the greenlit specification first, then the surviving dependency change, then specification
+results and any approved change-log update. List advisory IDs and aliases, old and new versions,
+untested call sites and extra lockfile changes. Follow `process/07-pull-request.md` for C5 and
+`process/08-review.md` for the separate review, rework and C6 decision.

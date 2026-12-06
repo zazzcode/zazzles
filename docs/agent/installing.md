@@ -68,8 +68,11 @@ The installer writes any rule-file recommendations to `.zazzles/agent-rules.md` 
 leaves your rule files untouched. Apply required items before checking discovery.
 
 Commit the full skills, pointers, any linked folders they use, the `.zazzles/`
-support files, and the rule-file additions you applied. Keep local findings, plans,
-prompts, and run logs under `.zazzles/runs/`. Its committed `.gitignore` keeps those files local. Teammates and cloud sessions see the
+support files, and the rule-file additions you applied. The install is meant to stay in the
+repository: you will audit and scan the project repeatedly over its life, and every later
+remediation run uses the same committed skills, settings and specifications. Keep local findings,
+plans, prompts, and run logs under `.zazzles/runs/`, and your own audit exports under
+`.zazzles/ephemeral/`. Their committed `.gitignore` files keep those files local. Teammates and cloud sessions see the
 skills after they check out the commit and open the repository in a supported tool.
 
 The installer discovers the skill directories present in the checkout. The planning
@@ -82,7 +85,8 @@ adds the other three companion skills.
 | `zazzles-spec-builder` | The Lead drafts a remediation specification. The specification reviewer uses it when review mode is available. |
 | `zazzles-spec-driven` | The implementer uses it in the execution increment to carry out approved work. |
 | `zazzles-pr-builder` | The implementer uses it in the execution increment to prepare a draft pull request. |
-| `zazzles-pr-review` | The independent reviewer uses it in the execution increment to review the draft. |
+| `zazzles-pr-review` | The independent reviewer uses it to review the draft, and the closeout reviewer to check the whole run. |
+| `zazzles-stacked-prs` | Optional. Used only when the plan stacks a pull request on an unmerged prerequisite. See [stacked pull requests](running-a-remediation.md#5-draft-pull-requests-and-stacks). |
 
 ## Update
 

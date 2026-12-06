@@ -1,0 +1,38 @@
+{
+  "name": "fx-native",
+  "versions": {
+    "1.2.9": {
+      "dependencies": {
+        "fx-archive": "^4.4.1"
+      },
+      "bundleDependencies": [
+        "fx-archive"
+      ],
+      "bundled": {
+        "fx-archive": "4.4.1"
+      }
+    },
+    "1.2.11": {
+      "dependencies": {
+        "fx-archive": "^4.4.19"
+      },
+      "bundleDependencies": [
+        "fx-archive"
+      ],
+      "bundled": {
+        "fx-archive": "4.4.8"
+      }
+    },
+    "1.2.13": {
+      "dependencies": {
+        "fx-archive": "^4.4.19"
+      },
+      "bundleDependencies": [
+        "fx-archive"
+      ],
+      "bundled": {
+        "fx-archive": "4.4.19"
+      }
+    }
+  }
+}

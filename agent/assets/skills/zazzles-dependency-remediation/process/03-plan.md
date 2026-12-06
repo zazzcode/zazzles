@@ -186,8 +186,9 @@ Investigate urgent paths early even when their implementation belongs in a later
 
 ## C2 readiness checklist
 
-- [ ] The overview's sections are filled, with report paths, schemas, scopes, target SHA, lockfile
-  digests and companion hash or gap.
+- [ ] Verify overview inputs and phase links. Every phase with remaining work, including final
+  verification, links a brief. Mark completed or excluded phases. Briefs link existing
+  acceptance rows when those rows already own the checks.
 - [ ] Every affected record and path has an owner and route. Each phase links prerequisites,
   checkpoints and exit handoff. Check the canonical apply order in `.zazzles/runs/<run-id>/plan/integration.md` and
   each start in its track against the ledger prerequisites. Other plan documents link those

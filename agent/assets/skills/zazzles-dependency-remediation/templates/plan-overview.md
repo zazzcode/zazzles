@@ -46,11 +46,11 @@ chained previews and unresolved artifact evidence. Keep unverifiable bundled cov
 | Order | Phase | Owner | Status and next checkpoint | Brief |
 | --- | --- | --- | --- | --- |
 
-Link a brief per phase with work remaining. A phase already complete from supplied evidence gets
-one row with its evidence link and exit state, no brief. A later phase has a brief, or one line
-naming the acceptance criteria and closeout step that constitute it, or "outside this plan" with the
-handoff. No row has an owner and nothing else. List excluded phases with their reason. Phase briefs own
-acceptance and test dispositions. Tracks own work order and bases. Item specifications own changes.
+Link a brief per in-scope phase with work remaining, including final verification. A brief can
+link acceptance rows already owned by another phase. A completed phase gets one row with its
+evidence link and exit state. Mark excluded phases with their reason and applicable handoff.
+Phase briefs own acceptance and test dispositions. Tracks own work order and bases. Item
+specifications own changes.
 
 ## Integration
 

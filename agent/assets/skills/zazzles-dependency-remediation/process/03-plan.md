@@ -208,12 +208,12 @@ Investigate urgent paths early even when their implementation belongs in a later
 
 ## C2 review
 
-Before presenting, save the plan exactly as first drafted to
-`.zazzles/runs/<run-id>/plan-first.md` and copy the plan set to
-`.zazzles/runs/<run-id>/plan-first/`. Write the SHA-256 of each file to
-`.zazzles/runs/<run-id>/plan-first.sha256` and link that file from the **Run** table; the ledger never embeds the digest of its own frozen
-copy. Never edit those copies. The frozen first plan and the live ledger diverge only through
-**Revisions** rows; plan set documents record later changes in change-log entries.
+The planner links `.zazzles/runs/<run-id>/plan-first.sha256` from the **Run** table before
+saving the first-drafted ledger as `plan-first.md` and plan set as `plan-first/` in the run
+directory. Write the SHA-256 of the saved ledger and each saved plan-set file to that manifest.
+Before presenting C2, confirm that both copies exist, the ledger link resolves and the manifest
+covers and verifies every frozen file. Never edit the copies or embed their digests in the
+ledger. Record later changes in **Revisions** and in the affected plan document's change log.
 
 Show units, tier reasons and merges, parent groups with their state and candidate ledgers, work
 items and order, the **Baseline** section, and the discovered build and test commands with

@@ -462,7 +462,7 @@ agent/assets/skills/
 │   │   ├── safety-tests.md
 │   │   ├── checkpoints.md
 │   │   ├── roles.md
-│   │   ├── pr-topology.md               independent PR or stack, decided at C2
+│   │   ├── pr-topology.md               publication form (stack or sequential PRs), decided at C5
 │   │   ├── guardrails.md                limits, expected judgment and pace for every run
 │   │   └── untrusted-input.md
 │   ├── ecosystems/
@@ -521,6 +521,8 @@ lead skill's `SKILL.md`, and the files each process step names at its point of u
 session reads a playbook's Planning card only. `TestEverySessionBudget`, `TestPlanRowBudget` and
 `TestPlaybookPlanningCards` in `agent/assets_test.go` hold the byte budgets; a tripped budget is
 fixed by moving content to its point of use, not by raising the number.
+
+**Branching model.** Items run one at a time on one local integration branch created from the starting commit; each item branches from the integration head and the Lead fast-forwards the branch to its reviewed head (local, part of run authority, not publication). Delivery as a stack or sequential PRs is a C5 decision. An exploit-positive test proving a code-level flaw is `keep (code phase)` and listed in `carry-forward.md`.
 
 **Plan format rules.** An end-of-life release line is never an eligible target; its item is standalone and routes to a supported line, a maintained alternative or application code. A test carrying an attack payload is commented out, not deleted, in its item's test PR (`disable (comment out)`), while `retire (delete)` is only for files that cannot stay. Each fact has one owner: the phase brief owns checks and acceptance rows, the ledger's Depends on column owns prerequisites, a track owns base, order and lock rule, and prompts link.
 

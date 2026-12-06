@@ -9,7 +9,6 @@ Keep candidate changes in `.zazzles/runs/<run-id>/plan.md` and preserve the targ
 Read each library's `name`, `version`, `scope`, `direct`, `paths`, `path_count`, `advisories`,
 `fix`, `rank` and optional `abandoned` evidence. For each advisory, preserve IDs and aliases,
 severity, effective ordering band when available, affected and patched ranges and source URL.
-Use available OSV range events, exact fixed releases, mechanism and affected symbols as evidence.
 Record the optional audit fields when present. Do not infer a negative from their absence.
 
 Expand each record from the audited npm and pnpm projects selected at intake into one pair per

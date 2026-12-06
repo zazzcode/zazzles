@@ -15,9 +15,9 @@ or `none`. Those feed the run's carry-forward list for the code scan.
 ## Track documents
 
 Items are grouped into tracks, described in the [plan set](remediation-program.md#the-plan-set). A
-parallel track lists independent items that start from one base and never touch each other's
-files. A stacked track lists ordered layers, each based on the reviewed layer below, and doubles as
-the stack map. Each track document names its deliverable, base, lockfile rule, gates, resource
+track is an ordered slice of the run's sequence: each item starts from the integration head after
+the previous one, and the document becomes the stack map if you authorize a stack. Each track
+document names its deliverable, start, lockfile rule, gates, resource
 lanes and agent. You review track documents with the overview at C2. For in-range and
 lockfile-only tracks the track document gets the deep review and its item specifications are
 spot-checked. Runtime migrations, overrides, removals, replacements and test changes get a full

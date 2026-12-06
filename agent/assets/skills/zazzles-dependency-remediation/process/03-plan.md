@@ -15,25 +15,23 @@ when the request delegates authority or runs unattended). Give every count with 
 unit and never compare counts of different units.
 
 Present the audited npm and pnpm projects, counts by effective severity, scope and provisional
-tier, coverage limits, runtime, service and image coverage, the parent groups and how many are
-uninvestigated, uncertain and stale inputs, target questions, replacements, and readiness. Show
-other ecosystems separately with their audit status and supplied library counts. Scope choices
-and presets apply only to supported audited projects. Recommend addressing all findings in those
-projects, and offer `production` or a severity floor when useful. Provide the
-impact on out-of-scope units and ask for deferral reasons. Use the selected scope as the reason
-for units excluded by an explicit or configured scope choice. Leave unresolved units in the plan
-pending a decision. Apply freshness answers per `process/01-intake.md` and preserve prior decisions
-if intake repeats. A planning-only run may reach C2 with C1 questions open when none changes the
+tier, coverage limits, runtime, service and image coverage, parent groups (how many uninvestigated),
+uncertain and stale inputs, target questions, replacements and readiness; other ecosystems apart,
+with audit status and library counts. Scope choices and presets apply only to supported audited
+projects. Recommend all findings in those projects, offering `production` or a severity floor, with
+the impact on out-of-scope units and a deferral reason for each. Leave unresolved units pending a
+decision. Apply freshness answers per `process/01-intake.md` and preserve prior decisions if intake
+repeats. A planning-only run may reach C2 with C1 questions open when none changes the
 objective or scope. Carry each in the C2 decision list as a C1 carry-over with the default the plan
 assumed. A question that changes objective or scope stops the plan at C1.
 
 ## Plan in two speeds
 
-Present the first plan as soon as the items that need no investigation are known, with the
-unfinished groups listed as `open` and their investigators named. Save that version as the
-first plan. Add each group to the plan as its report arrives, with a row in **Revisions**, and
-show the additions at the next checkpoint. Do not hold ready work for an unfinished investigation. When the investigations finish inside the
-planning session there is one first plan.
+Present the first plan once the items needing no investigation are known, listing unfinished groups
+as `open` with their investigators named, and save it as the first plan. Add each group as its
+report arrives, with a **Revisions** row, and show the additions at the next checkpoint. Do not
+hold ready work for an unfinished investigation. When investigations finish inside the planning
+session there is one first plan.
 
 ## Plan to zero before forming items
 
@@ -47,18 +45,14 @@ Ask first what minimal set of changes reaches zero findings, not what each packa
    never built and then superseded by a removal. Ask removal questions at C1 or C2.
 3. **Chained preview to zero.** Run the whole route set as one lockfile-only preview. If it does
    not reach zero, find the residual controller now.
-4. **Per-base preview.** Each item's expected delta comes from a preview on its own base, never
-   from the chained lock. Record "clears on its base: yes or no".
-5. **Overlap matrix.** From the per-base previews, map each lock entry to the items that change it.
-   Use it for merge order, supersets first, and for each PR body's overlap section.
-6. **Gates and consumers.** Read `engines` for every target version and stack runtime-gated items
+4. **Cumulative previews.** Each item's expected delta comes from the chained preview at its start,
+   the integration head after its predecessors in apply order. Record "clears on its start: yes or
+   no".
+5. **Gates and consumers.** Read `engines` for every target version and stack runtime-gated items
    on the runtime migration. List the wrappers and plugins that drive each upgraded library, with
-   their peer ranges and call patterns. Review an override against every tree it will meet: the
-   item's base, each intermediate merge order and the final tree. List every parent of a co-pinned
-   copy before choosing a scoped override.
-7. **Several prerequisites.** An item that needs several unmerged items on different bases is
-   either sequenced after them or declared combined-candidate-only, with a draft promised after
-   its prerequisites merge.
+   their peer ranges and call patterns. Review an override against every cumulative start and the
+   final head. List every parent of a co-pinned copy before choosing a scoped override.
+6. **Several prerequisites.** An item that needs other items is sequenced after them.
 
 ## Write the plan set
 
@@ -69,15 +63,16 @@ Load each template only when you write its document. For a track document load t
 | --- | --- | --- |
 | `.zazzles/runs/<run-id>/plan/00-overview.md` | `templates/plan-overview.md` | Goal, status, read-when contents, authority, evidence pins and phase directory |
 | `.zazzles/runs/<run-id>/plan/phases/<number>-<phase>.md` | `templates/plan-phase.md` | One brief per phase with work remaining in this plan, with prerequisites, owner, ordered work, authority, test dispositions, acceptance evidence and exit handoff |
-| `.zazzles/runs/<run-id>/plan/tracks/<track-id>.md` | The `zazzles-spec-builder` skill's `templates/track.md` | One parallel group or stacked series: deliverable, base, items or layers, lock rule, gates, agent, handoff prompt |
-| `.zazzles/runs/<run-id>/plan/integration.md` | Overview's integration section | Apply order, superseded and held items, chained lock regeneration and final gates for the combined candidate |
+| `.zazzles/runs/<run-id>/plan/tracks/<track-id>.md` | The `zazzles-spec-builder` skill's `templates/track.md` | One ordered slice: deliverable, start, items, lock rule, gates, agent, handoff prompt |
+| `.zazzles/runs/<run-id>/plan/integration.md` | Overview's integration section | Integration branch, apply order, held items and the combined checks |
 | Item specifications | The `zazzles-spec-builder` skill's `templates/remediation-spec.md` | One per work item, written at `process/04-specify.md` |
 
 One owner per fact: the phase brief owns each item's check matrix and acceptance rows; the
 ledger's **Depends on** column owns prerequisites (items, investigations and question IDs); a track
-owns base, order and lock rule; integration owns apply order. Other documents link, never restate.
-Apply `guides/parallel-work.md` when assigning tracks to checkouts and resource lanes. Form tracks by risk class and dependency chain, not one per package. Name test-first tracks `T`,
-parallel groups `P` and stacked series `S`. A typical set is: CI repair and fast checks; one
+owns order and starts; integration owns the branch and apply order. Other documents link, never restate.
+Apply `guides/parallel-work.md` for lanes and read-only concurrency. A track is an ordered slice of
+the one sequence (kind `test` or `sequence`). Form tracks by risk class and dependency chain, not
+one per package; a typical set is: CI repair and fast checks; one
 batched in-range refresh; direct majors with no application change; the runtime migration
 together with the test-harness migration it forces; replacements behind adapters; removals; and
 overrides last. Baseline and investigations are gates owned by the overview and phase brief, not tracks. A track
@@ -159,15 +154,18 @@ The plan's lifecycle states also include `specifying`, `spec-review`, `greenlit`
 
 ## Choose each pull request's base
 
-The default is an independent PR. Ask for each item whether it can build, pass its checks and
-satisfy its specification on the integration branch as that branch is today. If yes, branch from the
-integration branch and target it. Two items that edit the same lockfile can still be independent
-when each passes alone on the common base: expect a lockfile conflict on the second merge and plan
-to regenerate that item's lockfile change with the package manager after the first merges, then
-repeat its verification. Stack an item only on a named, unmerged prerequisite that supplies
-something it needs, never for convenience, shared files or review order. Load
-`guides/pr-topology.md` only when an item has an unmerged prerequisite, several of them, or a
-tested base with a different framework-only setup.
+The default is one local integration branch from the starting commit; its name is a numbered C2
+question with a default such as `zazzles/<run-id>-integration`. Items run one at a time in apply
+order. Each branches from the integration head, is implemented, verified and independently
+reviewed, and then the Lead fast-forwards the integration branch to its reviewed head. That
+fast-forward is local, part of run authority for an approved plan, and neither a merge to a
+protected branch nor publication. An item's start is the starting commit or "integration head after
+`<previous item>`", and its acceptance numbers are computed for that start. A held or failed item is
+skipped; the plan states the chain's expected results without it, previewed or marked not
+previewed with who will. The final head is the combined candidate. Publication form is a C5
+decision (`guides/pr-topology.md`). Items that share no file at all may be independent PRs from the
+starting base, and a committer may choose independent branches plus a combined candidate at C2 for
+a run with separate checkouts.
 
 ## Recommend an order
 
@@ -176,13 +174,10 @@ including transitive members. Prefer the advisory ordering band and fall back to
 An item that groups several units takes their highest severity. A test or design prerequisite inherits
 priority from the highest-priority item it unblocks. Record that link beside the work item.
 
-Schedule `W00` first. The first delivery wave aims to clear copies with proven compatible
-refreshes and published patch or minor upgrades, including eligible parent-led changes. Plan
-straightforward compatible majors after ready patch or minor work, and schedule prerequisite
-migrations and substantial replacements in later waves. Keep each
-no-upgrade path visible with its controlling dependency, behavior to preserve and next decision.
-Expand the replacement design when that wave is in scope. Size removal from observed usage and
-required file changes.
+Schedule `W00` first, then ready patch and minor refreshes (including eligible parent-led
+changes), then compatible majors; prerequisite migrations and substantial replacements go in later
+waves. Keep each no-upgrade path visible with its controller, behavior to preserve and next
+decision, and size removal from observed usage.
 Within each wave, order ready items by critical, high, moderate, then low, using the lowest
 Audit `rank` at that severity to break ties. With no `rank`, break ties by production before
 development, then the smaller change, then package name, and state which rule decided. Keep informational and unknown-severity items after
@@ -216,17 +211,15 @@ Before presenting, save the plan exactly as first drafted to
 `.zazzles/runs/<run-id>/plan-first/`. Write the SHA-256 of each file to
 `.zazzles/runs/<run-id>/plan-first.sha256` and link that file from the **Run** table; the ledger never embeds the digest of its own frozen
 copy. Never edit those copies. The frozen first plan and the live ledger diverge only through
-**Revisions** rows. Later changes go to the ledger with a row in **Revisions**, and to the
-plan set documents with change-log entries.
+**Revisions** rows; plan set documents record later changes in change-log entries.
 
 Show units, tier reasons and merges, parent groups with their state and candidate ledgers, work
 items and order, the **Baseline** section, and the discovered build and test commands with
-working directories and sources. State what the plan is expected to
-leave unresolved against the objective. For each planned PR show the units it
-would carry, the highest severity it would clear, and why it would be a batch or standalone. Show
-prerequisites and blockers alongside the affected items.
+working directories and sources. State what the plan is expected to leave unresolved against the objective. For each planned PR show
+its units, the highest severity it would clear, and why it is a batch or standalone, with
+prerequisites and blockers alongside.
 
-Merge in order or a combined branch is a decision with a recommended default, never a leftover.
+The integration branch name and the publication form are decisions with stated defaults, never leftovers.
 A question whose answer depends on evidence produced after a checkpoint is not asked there: ask
 only for approval to produce the evidence and name the later decision point. A C3 or C4 decision
 that needs evidence (a preview build, lint run or install) names the producing step before that
@@ -234,9 +227,8 @@ checkpoint: owner, disposable location outside the checkout, exact commands, lan
 path; otherwise it moves to an in-item checkpoint with a stated default route.
 
 Group only decisions left by the repository and presets. Show the recommended waves and batch
-boundaries, with the reason for every split or standalone PR. Explain the effect on higher-severity
-work and offer a different order when the evidence warrants it. Respect prerequisites and the
-approved objective. Present the Tier 1 choices (tests, review, specifications together, minimal
+boundaries with the reason for every split, explain the effect on higher-severity work and offer a
+different order when the evidence warrants it. Present the Tier 1 choices (tests, review, specifications together, minimal
 test setup or manual checks, stacking on or waiting for test PRs). Apply the choices, reconcile the record/member count, and record C2 approval
 or pending decisions under `guides/checkpoints.md`. A planning-only request stops after C2 and
 returns the plan location and review outcome. For authorized remediation, continue with the

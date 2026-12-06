@@ -51,7 +51,9 @@ independent evidence. A missing scanner finding does not establish that a known 
 was repaired. Triage findings and record preservation exceptions before handing the
 scope to the code-fix implementer.
 
-Apply the same retirement policy to intentionally vulnerable application code in scope.
+Apply the same retirement policy to intentionally vulnerable application code in scope. The
+code-fix phase starts with a test-update item that revises the code-level exploit-positive tests
+recorded in the carry-forward list, before the code-scan findings are remediated.
 Choose defensive fixes and verify the repaired protection and ordinary application
 behavior. Re-run the configured Code Scan and relevant dependency audits on the combined
 candidate. Record remaining findings, uncovered surfaces and the status of each gate.
@@ -66,8 +68,8 @@ built from the full ledger in `plan.md`:
 | `00-overview.md` | Goal, verified inputs, status, read-when contents, authority and phase index |
 | `phases/<number>-<phase>.md` | One brief per phase with work remaining (a phase already complete gets one overview row) with prerequisites, owner, ordered work, checkpoints, verification, test dispositions and handoff |
 | `plan.md` | The ledger owns provenance, phase, track, item and disposition for every original record and path |
-| `tracks/<track>.md` | One parallel group (independent items from one base) or one stacked series (each layer on the one below) |
-| `integration.md` | How the combined candidate is built and verified |
+| `tracks/<track>.md` | One ordered slice of the run's sequence on the local integration branch |
+| `integration.md` | The integration branch, apply order, held items and the combined checks |
 | Item specifications | One per work item, tracked on its branch |
 
 Tracks follow risk class and dependency chain, not one per package. For example: a test-first track
@@ -93,15 +95,15 @@ evidence table:
 | Why (justification) | For each change: the finding it clears, why this route, rejected alternatives with evidence, behavior risk, the training-app decision and the approval behind it |
 | Incidental security effects | Code-level effects for the carry-forward list, or `none` |
 
-Evidence follows: audit delta, residual copies with their controllers, lockfile changes, overlaps
-with other pull requests, verification, rollback and the decision trail to the specification. A
+Evidence follows: audit delta, residual copies with their controllers, lockfile changes, the
+sequence it starts from, verification, rollback and the decision trail to the specification. A
 body lint checks these sections, the absence of local run paths and stale commit IDs before review.
 
 ## Worked example
 
 On OWASP NodeGoat, a timed run planned about twenty per-package pull requests and took about fifty
-agent runs. Grouped by risk class, the same work maps to six tracks: a test-first track, a parallel
-group of in-range production refreshes, a parallel group of development-tooling changes, a stacked
-runtime migration with its browser-harness upgrade, a stacked series of removals, and a stacked
-template-engine replacement. Two items that needed several unmerged prerequisites were verified
-only in the combined candidate. The track map would have shown that before implementation began.
+agent runs. Grouped by risk class, the same work maps to six tracks in one ordered sequence: a test-first
+track, in-range production refreshes, development-tooling changes, a runtime migration with its
+browser-harness upgrade, a series of removals, and a template-engine replacement. Each item
+starts from the integration head after the one before it, so its numbers are known before
+implementation begins.

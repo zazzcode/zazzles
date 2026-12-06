@@ -46,13 +46,13 @@ separate rows.
 One row for every original record and every newly introduced finding. Use `fixed`,
 `partially fixed`, `blocked with evidence`, `open`, `deferred by scope` or `newly introduced`.
 
-## Held and combined-only items
+## Held and superseded items
 
-| Item | Prerequisites | Verified in combined candidate | Draft promised after | Owner |
-| --- | --- | --- | --- | --- |
+| Item | Prerequisites | Owner |
+| --- | --- | --- |
 
-List items verified only on the combined candidate and not yet a distinct draft, and superseded
-items with what superseded them. They are a delivery category, not a finding disposition.
+List held items and superseded items with what superseded them. They are a delivery category, not
+a finding disposition.
 
 ## Carry-forward
 

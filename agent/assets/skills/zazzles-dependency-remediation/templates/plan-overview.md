@@ -38,7 +38,7 @@ the reference lab and preservation exceptions when applicable. Link to the actua
 
 Link the full ledger at `.zazzles/runs/<run-id>/plan.md` for every record and affected path.
 Each has a phase, track, item and owner or a named blocker or approved exception. Cite the
-per-base and chained previews and unresolved artifact evidence. Keep unverifiable bundled coverage
+chained previews and unresolved artifact evidence. Keep unverifiable bundled coverage
 (`guides/checkpoints.md` Objective) apart from the lockfile totals.
 
 ## Phases
@@ -54,18 +54,16 @@ acceptance and test dispositions. Tracks own work order and bases. Item specific
 
 ## Integration
 
-`.zazzles/runs/<run-id>/plan/integration.md` holds a numbered step list: (1) the combined
-candidate's base and name (the integration or base branch name is a numbered C2 question with a
-default name); (2) how each item's non-lockfile changes reach it, and how lockfile and generated files inside
-item commits are excluded or regenerated when commits are applied; (3) lock regeneration
-with the package manager; (4) regeneration of repository-required generated files; (5) the combined
-checks and final gates, with start, readiness and stop commands (or the repository script) for
-server-backed checks; (6) independent review. Merge in order or one combined branch is a C2
-decision with a recommended default. For each item marked likely held or with alternative routes,
-preview its integration outcome (lock digest and audit counts) or state that it was not previewed
-and who will. Name the unit of every count: native advisory entries, distinct advisory IDs or
-occurrences, with the production and development split when computable. Link the current phase
-handoff.
+`.zazzles/runs/<run-id>/plan/integration.md` holds a numbered step list: (1) create the local
+integration branch from the starting commit (its name is a numbered C2 question with a default); (2)
+per item in apply order: branch from the integration head, implement, verify, review independently,
+then the Lead fast-forwards the branch to the reviewed head (local only; lock and generated files
+are generated on that start, never cherry-picked); (3) combined checks `AC-INT` on the final head,
+with start, readiness and stop commands (or the repository script) for server-backed checks. For
+each item marked likely held or with alternative routes, state the chain's expected outcome (lock
+digest and audit counts) without it, previewed or not previewed and who will. Name the unit of every
+count: native advisory entries, distinct advisory IDs or occurrences, with the production and
+development split when computable. Link the current phase handoff.
 
 ### May run concurrently
 

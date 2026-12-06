@@ -145,32 +145,27 @@ applicable input or run directory and paths that would overwrite a run artifact.
 - **Tool versions.** Record the package-manager and runtime versions the project pins, the ones
   its CI and container files use, and the ones available to this run. When they differ, or there
   is no pin, state which versions the run uses and what that leaves unverified. A package manager
-  much newer than the project's may rewrite the lockfile's format. Every preview reports any
-  change of lockfile format or version, and such a change is collateral that must be predicted in
-  the specification like any other.
+  much newer than the project's may rewrite the lockfile's format; every preview reports any such
+  change, which is collateral the specification must predict.
 - **Counts.** Use only counts you can recompute from the records, each with its unit: records,
   record and member pairs, installed copies, distinct advisories, advisory occurrences, and the
-  native tool's own entries. Do not carry over a total whose unit the report does not define.
-  Split records, dependency paths and occurrences by production and development for the C1
+  native tool's own entries.   Split records, dependency paths and occurrences by production and development for the C1
   message when computable.
-- **Intentional choices.** Look in the manifests, their comments, override notes and the
-  repository's documentation for dependencies kept on purpose, for example a version pinned for
-  compatibility, a demonstration or a test of old behavior. List them at C1 with the evidence.
-  The objective and the training-app decision decide whether they are remediated. Do not edit
-  documentation that describes them unless a work item says so.
+- **Intentional choices.** Look in manifests, comments, override notes and documentation
+  for dependencies kept on purpose (a pin for compatibility, a demonstration, a test of old
+  behavior) and list them at C1 with the evidence. The objective and the training-app decision
+  decide whether they are remediated; edit documentation about them only when a work item says so.
 
 ## Check runtime, service and image coverage
 
 Record whether the findings report runtime lifecycle, service lifecycle and container image or
-operating-system results. A findings file without those results has `coverage unknown` for that
-surface. It is not evidence that the surface is clean.
+operating-system results; without them that surface is `coverage unknown`, never clean.
 
 Whatever the findings contain, read the repository's own declarations without running them:
 Compose files, CI workflow service definitions and container commands, container build files and
 package scripts. Record each runtime, service and base image with its file, environment and
-declared version, and mark floating or variable tags unresolved. Show differences between
-environments at C1. A proposed runtime, driver or client change is checked against these versions
-during triage.
+declared version, marking floating or variable tags unresolved, and show differences between
+environments at C1. Triage checks any runtime, driver or client change against these versions.
 
 Use `process/02-triage.md` for the audited npm and pnpm projects once the intake facts are
 recorded. If there are none, report the coverage at C1 and stop before C2. Ask for a supported

@@ -78,8 +78,8 @@ State what changed beyond the targeted packages, with the reason, or explicitly 
 For a parent-led change, state that the lockfile equals the reviewed preview and summarize the
 candidates examined and rejected.
 
-**Overlaps.** Name each other PR that changes the same lockfile entries, the suggested merge order
-and the rebase rule: regenerate the lockfile with the package manager after the other merges.
+**Sequence.** Name the item or starting commit this PR starts from, and state that its lockfile was
+generated on that start. Merge order follows the sequence.
 
 ## Verification
 

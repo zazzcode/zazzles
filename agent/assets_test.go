@@ -732,3 +732,15 @@ func TestPlaybookPlanningCards(t *testing.T) {
 		})
 	}
 }
+
+// The serial integration-branch model needs an explicit start for every item and a named branch.
+func TestSerialIntegrationTemplates(t *testing.T) {
+	track := readAsset(t, builderSkill, "templates/track.md")
+	if !strings.Contains(track, "Starts from") {
+		t.Error("track template must have a Starts from column")
+	}
+	overview := readAsset(t, leadSkill, "templates/plan-overview.md")
+	if !strings.Contains(overview, "integration branch") || !strings.Contains(overview, "fast-forwards") {
+		t.Error("overview template must name the integration branch and the Lead's fast-forward")
+	}
+}

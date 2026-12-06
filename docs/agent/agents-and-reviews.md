@@ -15,9 +15,7 @@
 
 A run usually uses several agents. Agents that only read, such as investigators and reviewers,
 can run at the same time. Agents that change files or install packages run one at a time in a
-checkout. Parallel tracks can run at once in separate checkouts on branches from one base, because
-each lockfile is generated from that base and the combined candidate is regenerated and
-re-verified. Browser and integration suites run one at a time, and concurrent installs are capped.
+checkout, working through the items in sequence on one local integration branch. Browser and integration suites run one at a time, and concurrent installs are capped.
 Agents report to the Lead in about 15 lines, so the Lead's context stays small.
 
 ## Which model does what

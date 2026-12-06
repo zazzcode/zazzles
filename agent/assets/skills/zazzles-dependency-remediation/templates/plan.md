@@ -123,9 +123,9 @@ cannot. Use `open` until an investigation report exists, then set **Candidate** 
 **Depends on** is the only place an item's prerequisites are listed: items, investigations and every
 `Q-<n>` it depends on. Tracks, briefs and prompts link here.
 
-After the table, name each item's track and link its track document. Record "clears on its base:
+After the table, name each item's track and link its track document. Record "clears on its start:
 yes or no" by link to its preview evidence (preview digests and counts live only in the
-investigation or preview report), and mark combined-candidate-only items. Explain each planned
+investigation or preview report), and mark held items. Explain each planned
 PR boundary, its base and whether it is independent or stacked with the reason, its highest cleared severity and the reason it is a batch or stands
 alone. Link the overview's Integration section for waves and order, and `.zazzles/runs/<run-id>/run-state.md` for blockers.
 Link test and design prerequisites to the work they unblock. When comparing

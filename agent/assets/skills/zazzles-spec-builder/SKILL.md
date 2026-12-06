@@ -40,9 +40,9 @@ units and recorded decisions in `.zazzles/runs/<run-id>/plan.md`, and the suppor
 
 ## Track documents
 
-When the plan set needs a track document, write it from `templates/track.md` using the parallel or
-stacked variant of each section. Fill it from the overview's track map, the ledger rows of its
-items and their per-base previews. Track documents are reviewed and approved at C2 with the plan
+When the plan set needs a track document, write it from `templates/track.md` as an ordered slice of the run's
+sequence. Fill it from the overview's track map, the ledger rows of its items and the chained
+previews. Track documents are reviewed and approved at C2 with the plan
 overview. For in-range and lockfile-only tracks the track document gets the deep review, and its
 item specifications, generated from its table and the previews, are spot-checked.
 

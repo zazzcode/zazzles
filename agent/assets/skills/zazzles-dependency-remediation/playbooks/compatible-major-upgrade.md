@@ -57,7 +57,7 @@ the starting state, test assertions and rollback path.
 
 ## PR
 
-Prepare an independent item by default, or document a genuine unmerged prerequisite in
+Branch the item from the integration head the plan names, and record its publication form per
 `guides/pr-topology.md`. Include why the breaking changes do not affect supported behavior,
 the chosen target and tested boundaries, and the exact advisory and lockfile comparison.
 Use C5 and C6 for publication.

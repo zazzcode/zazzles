@@ -43,7 +43,11 @@ is a successful exploit) always gets `disable (comment out)`, never deletion: co
 pull request that updates that item's tests, with a short comment naming the retired scenario and
 the item. Ordinary assertions in the same file stay active, and a defensive or ordinary replacement
 check is added where the behavior still needs proof. `retire (delete)` is only for a file or
-fixture that cannot stay, with the reason stated. Also list each coverage gap that has no existing
+fixture that cannot stay, with the reason stated. Classify an exploit-positive assertion by the vulnerability it proves. One proving an in-scope
+dependency vulnerability is dispositioned in the item that clears it (`disable (comment out)`).
+One proving a code-level vulnerability is not edited in a dependency phase: list it once as `keep
+(code phase)`, record it in `carry-forward.md`, and let the code-fix phase start with a test-update
+item. Also list each coverage gap that has no existing
 test: `add` with owner and pass criterion, or an accepted-gap row with the reason.
 Preserve ordinary behavior and unrelated assertions, including those in mixed tests. Add a
 test when existing checks lack proof. Each item specifies any edited assertions and cites

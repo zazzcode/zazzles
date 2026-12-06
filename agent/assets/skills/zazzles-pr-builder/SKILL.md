@@ -16,15 +16,10 @@ when the target has not named one. Report the conventions found for branches, ti
 PR bodies and integration. Confirm the integration branch using target guidance or the host's
 repository settings. Return ambiguity to the Lead for the committer's decision.
 
-Use the target's item branch convention or `zazzles/<run-id>-<item-id>-<slug>`. Use the base the plan recorded. Open the
-`zazzles-dependency-remediation` skill's `guides/pr-topology.md` only when the plan leaves the base
-unset or the base is in doubt, and follow it then.
-An item that passes its checks on the integration branch is independent: branch from and target
-that branch. An item that needs a named, unmerged prerequisite, such as safety tests or a
-qualified runtime, branches from and targets the prerequisite branch. Record the base and its
-commit, the branch, the reason for any stacking, and the prerequisite and integration
-relationship. For each stacked layer record its own base and head, its own diff against its
-parent and its own acceptance evidence. When the parent changes, rebuild the layer on the new
+Use the target's item branch convention or `zazzles/<run-id>-<item-id>-<slug>`. Branch each item from the start the plan recorded: the starting commit or the integration head
+after the previous item. Open the `zazzles-dependency-remediation` skill's `guides/pr-topology.md`
+only when the start is in doubt. Record the start commit, the branch and the predecessor. For each
+layer record its own base and head, its own diff against its parent and its own acceptance evidence. When the parent changes, rebuild the layer on the new
 parent locally and rerun its checks before reusing evidence. Use only local operations and follow the
 `zazzles-stacked-prs` skill's `SKILL.md` for a stacked layer. A stacking tool's submit or sync can
 push, so leave those to the Lead after C5 or C6.

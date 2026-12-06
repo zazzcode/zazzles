@@ -1,13 +1,17 @@
 # Pull request topology
 
-Decide at C2 where each planned PR starts and what it targets. Record the answer in the plan's
-**Work items** notes and repeat it in the specification and PR body.
+The plan's items are an ordered local sequence on one integration branch (`process/03-plan.md`,
+Choose each pull request's base). This guide decides how that sequence is published, which is a C5
+decision recorded with the destination and refs. Record the answer in the plan's **Work items**
+notes and repeat it in the specification and PR body.
 
-## Default: independent PRs
+## Default: deliver the sequence as a stack
 
-The default and its test are in `process/03-plan.md` under Choose each pull request's base. This
-guide covers what that rule does not: a different framework setup, a real prerequisite, several
-prerequisites, and keeping layers honest.
+When publication is authorized, the ordered sequence goes out as a stack: the bottom PR targets
+the repository's integration branch and every higher PR targets its immediate predecessor. The
+alternative is sequential PRs, each opened against the repository's integration branch after its
+predecessor merges. Independent PRs from the starting base are valid only for items that share no
+file at all. The `zazzles-stacked-prs` skill holds the mechanics.
 
 ## Independent delivery from a different framework setup
 
@@ -24,30 +28,22 @@ verification only when the approved delta and all executed inputs match. Reverif
 input and review the final staged head before offering it. This remains independent when the
 base already supplies everything the item needs.
 
-## Stack only on a real prerequisite
+## Record each layer
 
-Stack an item on another item's branch only when a named, unmerged parent supplies something the
-child needs: safety tests it must pass, a qualified runtime, a driver bridge, or a migrated API.
-Convenience, shared files or review order are not reasons. Record for every stacked item:
+Convenience or review order alone is not a reason to stack; the sequence is stacked because its
+items share a lockfile or generated files, or an item needs an unmerged prerequisite. Record for
+every layer:
 
 - The reason, the integration branch, the parent branch and its commit.
 - The checks run on this layer and the parent-to-child diff that was reviewed.
 - What happens to the item if the parent is rejected.
 
 Reuse the target's own stack and base conventions when its rules name them. For the mechanics,
-every agent that touches a stacked item loads the `zazzles-stacked-prs` skill's `SKILL.md`. It
+the Lead loads the `zazzles-stacked-prs` skill's `SKILL.md`. It
 uses the GitHub CLI `gh stack` extension when installed and explicit parent bases otherwise, as
-`pull_requests.stacking` in `.zazzles/config.json` selects. When the extension reports no
+`pull_requests.stacking` in `.zazzles/config.json` selects (`off` means sequential PRs). When the extension reports no
 registration for a branch, check Git ancestry and set each PR's base explicitly to its parent
 branch. Keep the stack map the skill describes in the run directory.
-
-## Items with several unmerged prerequisites
-
-An item that needs several unmerged items on different bases has no single reviewed branch to
-stand on. Decide at plan time: sequence it after its prerequisites merge, which lengthens the
-critical path, or declare it combined-candidate-only for the run, with a draft promised after the
-prerequisites merge. Its clearance is then proven only on the combined candidate, and closeout
-reports it in its own category. The C1 merge-strategy answer decides which is acceptable.
 
 ## Keep layers honest
 

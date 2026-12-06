@@ -18,9 +18,9 @@ understand the change and its justification from them alone.
 | Why (justification) | For each change: the advisory or finding it clears, why this route, the alternatives rejected with evidence, behavior changes and their risk, the training-app decision where it applies, and the approval behind it |
 | Incidental security effects | Code-level effects for the carry-forward list, or `none` |
 
-Evidence sections follow: audit delta, residuals with controllers, lockfile changes, overlaps,
+Evidence sections follow: audit delta, residuals with controllers, lockfile changes, sequence,
 verification, rollback, review notes and the decision trail to the tracked specification. Fill the
-audit delta, the per-copy residual table, the lockfile delta and the overlap section from the
+audit delta, the per-copy residual table, the lockfile delta and the sequence section from the
 ledger and previews where a script can, so authors write only the rationale, risks and rollback.
 
 The body cites base, head and commits through `{{BASE}}`, `{{HEAD}}` and `{{COMMITS}}`
@@ -34,7 +34,7 @@ The implementer runs this check before any review, and the Lead repeats it befor
 - The first line is `# <title>`, and the four sections after it are present and not empty.
 - No path into the ignored run directory. Local-only evidence is summarized inline and its column
   is labelled "not in the repository".
-- An overlap section names the other PRs that change the same lockfile entries and the rebase rule.
+- A sequence section names the item or starting commit this PR starts from and states that its lock was generated on that start.
 - One residual row for every installed copy of each targeted package.
 - A decision trail to the tracked specification.
 - "Not root-caused" wherever a cause is unverified. A cause is stated only when verified.
@@ -45,9 +45,9 @@ The local body file is the only source for a hosted body. After each post or edi
 text beside it. Before any later edit, compare the hosted body with that saved copy and stop on any
 difference: a direct edit on the host would otherwise be silently reverted.
 
-Check the base against `guides/pr-topology.md`: an independent item targets the integration
-branch, and a stacked item names its parent branch, parent commit and reason. For a stacked item the Lead publishes
-with the `zazzles-stacked-prs` skill's `SKILL.md`. C5 applies to each layer on its own. Recommend opening a draft. Use an answer the committer gave in advance for this
+Check the base against `guides/pr-topology.md`: the C5 decision fixes each PR's target (the
+repository's integration branch for the bottom item, the parent branch for a stacked layer). The
+Lead publishes a stack with the `zazzles-stacked-prs` skill's `SKILL.md`. C5 applies to each layer on its own. Recommend opening a draft. Use an answer the committer gave in advance for this
 run when one is recorded. It is never delegated to the Lead.
 
 Ask the committer whether to push the branch and open a draft PR as shown, or keep it local.

@@ -20,7 +20,7 @@ relevant revision and reconcile independently supported known in-scope scenarios
 | --- | --- | --- | --- |
 
 Link ledger rows and track and item documents. Apply order and starts live in the overview's
-Integration section and prerequisites in the ledger's Depends on column; link, do not restate.
+Integration section and prerequisites in the ledger's Requires column; link, do not restate.
 Account for each finding and affected path. Name the owner and next action for residuals and
 uncovered inputs.
 
@@ -28,13 +28,20 @@ uncovered inputs.
 
 A step that produces evidence for a checkpoint decision (a disposable-copy build, install or lint
 run, reading upgrade guides) is a named step with its own ID `<item-id>-E<n>`, listed in that
-item's **Depends on**. It never lives only inside question text.
+item's **Requires**. It never lives only inside question text.
 
 | Step ID | Owner | Exact start it runs on | Where it runs | Command block | Result that selects each route | Evidence path | Checkpoint it precedes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 
 The evidence path is `.zazzles/ephemeral/<run-id>/<item-id>/evidence-E<n>/`, distinct from the
-item's later verification evidence.
+item's later verification evidence. List every plausible outcome, not only pass or fail; include
+"passes with new diagnostics or rules" and "passes on a fallback target", each with its route. When
+a step can select a fallback target, per-item expected values are re-previewed for that target
+before the item's checkpoint. A step runs every check the item's acceptance depends on that the
+change could break, not only the build. A declared peer range that excludes the target while the
+publisher states compatibility is settled by an evidence step, not by the planner. After each
+item, any temporarily mismatched pairing is named with the acceptance row that covers it; a track
+must not claim "no interim mismatch" when one exists.
 
 ## Checkpoints and authority
 
@@ -66,7 +73,12 @@ One proving a code-level vulnerability is not edited in a dependency phase: list
 row per such check: ID, path, vulnerability; Phase 2 extends it), and let the code-fix phase start
 with a test-update item. Also list each coverage gap that has no existing
 test: `add` with owner and pass criterion, or an accepted-gap row with the reason.
-Preserve ordinary behavior and unrelated assertions, including those in mixed tests. Add a
+Every test file in the repository has a row or is covered by a named group row, including files no
+script runs ("not run by any check"). When a unit's readiness is `partial`, either a test item
+precedes the item that changes that unit, or an accepted-gap row names the unit and the reason. A
+conditional or shared test item names every unit it serves and is ordered before the first of
+them. Carry-forward seed rows may group code-level exploit checks by file with a describe block
+when there are many. Preserve ordinary behavior and unrelated assertions, including those in mixed tests. Add a
 test when existing checks lack proof. Each item specifies any edited assertions and cites
 the applicable check IDs.
 
@@ -84,13 +96,23 @@ ordinary replacement is added at the same entry point, verifying that an ordinar
 | --- | --- | --- | --- | --- |
 
 Below the table give each command block, headed by its ID (`CMD-<criterion ID>`) and its working
-directory, in a code block and not a table cell. This brief owns each item's check matrix, acceptance rows and exact per-item
+directory, in a code block and not a table cell. One block may serve several criteria; head it with
+all their IDs. This brief owns each item's check matrix, acceptance rows and exact per-item
 commands; investigation reports and evidence READMEs cite the criterion ID.
 
 **One owner per fact.** Starts: the overview's Integration section. Lock digests and counts per
 start: the item's preview report (rows state the pass condition and link the value). Closing-grep
 patterns and hit counts: the path report. Baseline commands and results: the ledger's Baseline
 table (rows cite check IDs; no baseline block here).
+
+**Command blocks.** A block cites a repository all-in-one script only when the script runs exactly
+the plan's check set for that row; otherwise it lists the commands, and a comment cannot make a
+script conditional. Each check's output goes to its own log under the evidence folder. A block
+defines and creates the evidence folder variable, fails fast and does not chain with `;`. A block
+is runnable text or a named reference to exactly one other block ID, never prose such as "same as".
+An assertion proves the state it claims (file absent or present, block disabled), not the presence
+of a string. Expected grep counts account for lines owned by later items at that item's start; a
+dated historical note that mentions a pin is `verify-no-change (historical)`.
 
 **Per-item check set (stated once).** Give a table of item, checks run (baseline check IDs) and
 when the broader suites run. No other document or row states a different schedule. An "ordinary

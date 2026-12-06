@@ -68,7 +68,7 @@ Load each template only when you write its document. For a track document load t
 | Item specifications | The `zazzles-spec-builder` skill's `templates/remediation-spec.md` | One per work item, written at `process/04-specify.md` |
 
 One owner per fact: the phase brief owns each item's check matrix and acceptance rows; the
-ledger's **Depends on** column owns prerequisites (items, investigations and question IDs); a track
+ledger's **Requires** column owns prerequisites (items, investigations and question IDs); a track
 owns order and starts; integration owns the branch and apply order. Other documents link, never restate.
 Apply `guides/parallel-work.md` for lanes and read-only concurrency. A track is an ordered slice of
 the one sequence (kind `test` or `sequence`). Form tracks by risk class and dependency chain, not
@@ -203,7 +203,7 @@ Investigate urgent paths early even when their implementation belongs in a later
   `investigations/` and the run-state file; not input copies, quoted source or quoted patterns). Run
   the placeholder check in `guides/checkpoints.md` before freezing; a hit fails.
 - [ ] Every item has an "ordinary checks unchanged" acceptance row, every question an item's
-  outline cites is in its Depends on cell, and every TD and AC ID sits in a phase brief that C2
+  outline cites is in its Requires cell, and every TD and AC ID sits in a phase brief that C2
   reviews. No question asks for blanket approval of rows "as written".
 - [ ] An independent reviewer checks scope, publication authority and known blockers before the
   the C2 decision. If a separate investigator disagrees with a planner-written report, the

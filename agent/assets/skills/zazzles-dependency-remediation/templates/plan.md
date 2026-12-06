@@ -42,10 +42,13 @@ C5 and C6 answers given in advance if any, and any delegation grant quoted with 
 
 List unverifiable bundled coverage (no version metadata) here, apart from lockfile totals, with
 count, parent package and version and how found, and the method that will check it or the statement
-that it closes as an acknowledged residual.
+that it closes as an acknowledged residual. A parent upgrade replaces the bundled copies of the
+old parent; unverifiable copies inside the new parent remain and are acknowledged at closeout.
+Never describe them as cleared or as leaving.
 
 List audited npm and pnpm project and record/member counts, non-audited supported projects with
-status and reason, and discovery or audit limits. State each count with its unit. List other
+status and reason, and discovery or audit limits. State each count with its unit: the audit tool's advisory-ID count and, when the data allows, the
+distinct GHSA or CVE count, each labeled. List other
 ecosystems separately with project directory, ecosystem, original audit status and reason, and
 supplied library count. These projects are visible at C1 and outside the current planner. Record
 whether the findings report runtime lifecycle, service lifecycle and container image results, or
@@ -88,7 +91,10 @@ rows or dispositions "as written"; Plan approval (C2) covers the rows it present
 For each unit, include its fix mechanism, tier reason, release evidence (registry metadata saved
 for the exact selected version: engines, peers, publish date and deprecation status; and for
 neighbors considered), affected call sites and
-readiness rationale. Keep the decision record for each item current when a scope or approach
+readiness rationale. Support evidence applies to lines the plan keeps as well as lines it moves to: an in-range
+refresh on an older major records that line's status (dist-tags or the publisher's statement, citing
+its policy) or names an evidence step. A support line is the unit the publisher's policy uses (a
+major, a minor train or an LTS line). Keep the decision record for each item current when a scope or approach
 changes. Record what changes, why, the effect on the verification, and the owner of any
 residual path. For each proposed item, record the audit candidate and which installed
 paths it applies to. Cite the controlling declaration or advisory evidence when changing the
@@ -123,21 +129,26 @@ cannot. Use `open` until an investigation report exists, then set **Candidate** 
 
 ## Work items
 
-| ID | Kind | Units | Depends on | Specification | Branch | PR | State |
-| --- | --- | --- | --- | --- | --- | --- | --- |
+| ID | Kind | Units | Runs after | Requires | Specification | Branch | PR | State |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
-**Kind** is `baseline`, `test`, `upgrade`, `replacement`, `refactor`, `retirement` (a teaching
-scenario or pin) or `migration` (a runtime, service or toolchain change); a tier follows the
-dependency change, and retirement edits do not raise it.
+**Kind** is one primary kind plus an optional secondary: `baseline`, `test`, `upgrade`,
+`replacement`, `refactor`, `retirement` (a teaching scenario or pin) or `migration` (a runtime,
+service or toolchain change); a tier follows the dependency change, and retirement edits do not
+raise it.
 
-**Depends on** is the only place an item's prerequisites are listed: items, investigations,
-evidence steps (`<item-id>-E<n>`, defined in the phase brief) and every `Q-<n>` it depends on. Tracks, briefs and prompts link here.
+**Runs after** is the item's position in the serial order (the integration document owns the
+order). **Requires** is the only place real prerequisites are listed: items, investigations,
+evidence steps (`<item-id>-E<n>`, defined in the phase brief) and every `Q-<n>` exception
+question. The held-items table must agree: an item that can run when its predecessor is held does
+not list that predecessor in **Requires**. Tracks, briefs and prompts link here.
 
 After the table, name each item's track and link its track document. Record "clears on its start:
 yes or no" by link to its preview evidence (preview digests and counts live only in the
 investigation or preview report), and mark held items. Explain each planned
-PR boundary, its base and whether it is independent or stacked with the reason, its highest cleared severity and the reason it is a batch or stands
-alone. Link the overview's Integration section for waves and order, and `.zazzles/runs/<run-id>/run-state.md` for blockers.
+PR boundary (independent or stacked, with the reason), its highest cleared severity and why it is a
+batch or stands alone. Starts and bases live only in the integration document; link it for waves,
+order and starts, and `.zazzles/runs/<run-id>/run-state.md` for blockers.
 Link test and design prerequisites to the work they unblock. When comparing
 runs, record elapsed times from a named start event to the same checkpoints. Compare audit
 coverage, first ready unit, baseline outcomes, audit deltas and review rework. Mark milestones

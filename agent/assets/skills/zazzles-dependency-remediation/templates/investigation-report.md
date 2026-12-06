@@ -30,6 +30,9 @@ Save registry metadata for each exact selected version, not only its neighbors: 
 publish date and deprecation status. Name a retained artifact by a path in the run directory. Never
 point at a session scratch path as if it were retained; record its digest and say it is not retained.
 
+A report written by the planner sets Evidence to `previewed`, never `verified`; separate
+confirmation is a named pending step in the plan.
+
 ## Recommendation
 
 State the mechanism, the exact change and command, the paths it clears, the paths predicted to

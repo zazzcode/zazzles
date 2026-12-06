@@ -2,17 +2,18 @@
 
 | Track | Kind | Run | Starts from | Agent | State |
 | --- | --- | --- | --- | --- | --- |
-| `<track ID>` | `test` or `sequence` | `.zazzles/runs/<run-id>/plan/00-overview.md` | `<starting commit, or integration head after the previous item>` | `<role and model>` | `planned` |
+| `<track ID>` | `test` or `sequence` | `.zazzles/runs/<run-id>/plan/00-overview.md` | `<link to the first item's row in the integration table>` | `<role and model>` | `planned` |
 
 Save as `.zazzles/runs/<run-id>/plan/tracks/<track-id>.md`. A track is an ordered slice of the
 run's one sequence. This document holds only what differs per track; every rule common to all
 tracks (start, deliverable, lock rule, gates, entry and exit, agent, handoff prompt) lives once in
 the overview's Integration section (the plan set's integration document) and is not restated here. Link the
-overview, the owning phase brief and the ledger rows.
+overview, the owning phase brief and the ledger rows. Starts and apply order live only in the
+integration document; the Starts from column below links to it rather than restating a start.
 
 ## Items
 
-| Order | Item | Starts from (commit or branch head) | Specification | Reason for its position | Clears on its start (link) | Branch | PR | State |
+| Order | Item | Starts from (link to its integration table row) | Specification | Reason for its position | Clears on its start (link) | Branch | PR | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
 ## Exceptions to the common rules

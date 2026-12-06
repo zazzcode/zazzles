@@ -190,7 +190,8 @@ save the answer to the result file named by the prompt.
 ## 7. Settings
 
 Edit [config.json](config.json) at the repository root's `.zazzles/` folder to set team
-defaults. A value of `null` means the agent picks a recorded default. A setting can make a run more
+defaults. A key missing from a config you kept from an earlier install means its default; the
+installer prints a note naming new default keys your file lacks and never edits it. A value of `null` means the agent picks a recorded default. A setting can make a run more
 cautious but never grants publication; only your start request for that run does. Change of course,
 Publish and After review have no setting. The two Tier 1 keys below matter only when you keep
 Go-ahead per change (C3) for yourself.

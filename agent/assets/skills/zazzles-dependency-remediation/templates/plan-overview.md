@@ -73,11 +73,11 @@ development split when computable. Link the current phase handoff.
 
 Tracks restate none of these. **Deliverable:** one local branch per item, each from the integration
 head after the previous item; the delivery form is a C5 decision (`guides/pr-topology.md`). **Start:**
-the first item at the starting commit, later items at the integration head after their
-predecessor; write exact commits and branch names, since an unrendered placeholder or "unset"
+the integration table above owns order and starts; tracks link it. Write exact commits and branch
+names, since an unrendered placeholder or "unset"
 fails the C2 readiness check (placeholders such as `{{BASE}}` belong only in PR bodies). Acceptance
 numbers are computed per item start from the chained preview; a held or failed item is skipped and
-the plan states the chain's expected results without it; the ledger's Depends on lists real
+the plan states the chain's expected results without it; the ledger's Requires lists real
 prerequisites only. **Lock rule:** the package manager generates each item's lock on its start;
 locks are never merged by hand. **Gates:** the phase brief's rows; a stacked layer's scope command
 is `git diff --name-only --no-renames <layer base>..HEAD`; heavy checks name their resource lane.

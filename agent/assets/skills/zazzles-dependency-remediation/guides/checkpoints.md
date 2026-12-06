@@ -68,6 +68,9 @@ Read `.zazzles/config.json` at intake. `null` means to ask when the repository s
 | `spec_review.tier1_separate` | Boolean. Records the Tier 1 spec review preference. |
 | `pull_requests.stacking` | `gh-stack`, `explicit-bases`, `off` or `null`. Selects how a stacked item is built and published. `null` uses the stack extension when installed and explicit bases otherwise. It never makes an independent item stacked. |
 
+A key absent from a kept `.zazzles/config.json` (for example `run.mode` in a file from an earlier
+revision) means its default; the installer lists such keys and never edits the file.
+
 When applying C1 or C2 settings, show the value and its effect, label it **preset from config**,
 and explain that the committer can override it in the reply or edit `.zazzles/config.json` for
 future runs. Save a value in `.zazzles/config.json` only when the committer explicitly asks to keep it

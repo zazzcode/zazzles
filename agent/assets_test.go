@@ -214,7 +214,7 @@ func TestTemplateSections(t *testing.T) {
 		})
 		checkColumns(t, plan, "Decisions", "Checkpoint | Question | Answer | Decided by | Time")
 		checkColumns(t, plan, "Units", "ID | Project | Workspace | Change | Size | Tier | Members | Worst severity | Scope | Usage | Readiness | Work items")
-		checkColumns(t, plan, "Work items", "ID | Kind | Units | Depends on | Specification | Branch | PR | State")
+		checkColumns(t, plan, "Work items", "ID | Kind | Units | Runs after | Requires | Specification | Branch | PR | State")
 	})
 	t.Run("remediation specification", func(t *testing.T) {
 		checkHeadings(t, readAsset(t, builderSkill, "templates/remediation-spec.md"), []string{

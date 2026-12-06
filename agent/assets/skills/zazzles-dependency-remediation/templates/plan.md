@@ -115,6 +115,12 @@ Put each check and its pass or hold condition before the command that consumes i
 If a safe exact command is unavailable, name the producer and mark the dependent branch held.
 Exclude the blocked operation from the runnable sequence until the check passes.
 
+Before running a check that handles credentials or tokens, review the invoked source and
+effective logging configuration. Bind a credential-safe capture path that suppresses or
+filters sensitive output before any runner or service persists it, including failure output.
+Retain only safe observations and the actual command exit result. If the upstream capture
+cannot be made safe, hold the invocation and name a benign evidence producer.
+
 If an input, binding or command is unsafe or unavailable, name the missing prerequisite, its
 pre-gate owner, evidence and due point before W00 runs the affected step. The Lead resolves it
 before dependent C3 greenlights. The Lead records the authorized safe substitute with a testable

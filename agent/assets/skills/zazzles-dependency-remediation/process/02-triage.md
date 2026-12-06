@@ -103,7 +103,9 @@ their order.
    not a C2 choice of an end-of-life version. Record a rejected route on an unsupported or
    unverified-support line as "ineligible (end-of-life or support unverified)", never as an offered
    alternative; collateral toolchain moves (auto-installed peers such as a compiler) get a
-   line-support statement. A companion the publisher
+   line-support statement. Publication or release activity is a maintenance signal. Use a
+   publisher policy or equivalent evidence for a lifecycle claim, or assign verification
+   under `process/03-plan.md` (Evidence before a gate). A companion the publisher
    version-locks to a primary package (config, plugin or adapter released in step) moves to the
    release paired with the chosen primary. Record the pairing and its evidence (peer range or
    publisher statement); it does not breach the lowest-version rule. The lowest-version rule applies to declared upgrade

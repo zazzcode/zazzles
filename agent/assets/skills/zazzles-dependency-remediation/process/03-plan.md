@@ -192,7 +192,7 @@ Investigate urgent paths early even when their implementation belongs in a later
 - [ ] Every affected record and path has an owner and route. Each phase links prerequisites,
   order, checkpoints and exit handoff. Every track pins its base and genuine dependencies.
 - [ ] Each phase criterion names an exact command, working directory, expected result and
-  evidence path. Unavailable validation or artifact coverage is recorded explicitly.
+  evidence path. Check each required future input against [evidence before a gate](#evidence-before-a-gate).
 - [ ] Test dispositions (`templates/plan-phase.md`) are set before implementation, and the affected
   item preserves unrelated assertions and names its approved changes.
 - [ ] No unrendered placeholder or "unset" remains: before freezing, run in the run directory
@@ -220,11 +220,7 @@ its units, the highest severity it would clear, and why it is a batch or standal
 prerequisites and blockers alongside.
 
 The integration branch name and the publication form are decisions with stated defaults, never leftovers.
-A question whose answer depends on evidence produced after a checkpoint is not asked there: ask
-only for approval to produce the evidence and name the later decision point. A C3 or C4 decision
-that needs evidence (a preview build, lint run or install) names the producing step before that
-checkpoint: owner, disposable location outside the checkout, exact commands, lane and evidence
-path; otherwise it moves to an in-item checkpoint with a stated default route.
+Apply [evidence before a gate](#evidence-before-a-gate) when rendering the C2 questions.
 
 Group only decisions left by the repository and presets. Show the recommended waves and batch
 boundaries with the reason for every split, explain the effect on higher-severity work and offer a
@@ -233,3 +229,20 @@ test setup or manual checks, stacking on or waiting for test PRs). Apply the cho
 or pending decisions under `guides/checkpoints.md`. A planning-only request stops after C2 and
 returns the plan location and review outcome. For authorized remediation, continue with the
 baseline and `process/04-specify.md`.
+
+## Evidence before a gate
+
+Every required future input has a feasible producing step before the gate that consumes it.
+Name the producer and consuming gate, exact command or evidence source, checkout and pinned or
+derived base when applicable, resource lane, expected result, failure route and evidence path.
+Anchor output paths at `.zazzles/runs/<run-id>/` or the run's ignored audit evidence directory.
+When an item requires a disposable preview, place that checkout outside the audited target.
+Apply this to support status, peers or engines, artifact evidence, supplemental audits and
+other required validation. If the step cannot run before the consuming gate, move the decision
+to a named later checkpoint and record the hold or default route.
+
+At C2 approve the evidence-producing step when it still needs approval. Ask for the substantive
+decision at the later checkpoint with the evidence in hand. A lockfile after-audit can validate
+the lockfile scope. Declare artifact coverage separately. For an uninspected artifact, record
+coverage as unknown without inferring a count, shipped version or owner. Keep that gap visible
+without holding independent work whose gates do not require it.

@@ -107,6 +107,12 @@ structured result or a required match paired with an exclusion. Cite static evid
 the alternative behavior and name the reviewed control and its expected outcome where
 feasible. A passing baseline and a nonzero assertion count alone cannot establish this.
 
+For request or round-trip checks, trace the ordinary input through the actual consumer and any
+upstream parsing or validation. Bind the encoding, required input shape and effective parser
+options on the base and candidate. State which shapes the positive fixture accepts and which
+the benign control rejects, with the observable outcomes. Use inputs the exercised path
+actually accepts for positive checks.
+
 For a new direct library or host mock or probe, prefer a public boundary or a benign fixture
 created by the real framework. Check the called export, required input shape and any delegated
 adapter or fixture contract against implementation or supported documentation for the pinned

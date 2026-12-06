@@ -74,24 +74,37 @@ Assign a resource lane with isolation, time and applicable CPU, memory, disk and
 limits under `guides/parallel-work.md`. Keep existing resource ceilings. Mark an inapplicable
 step with its reason.
 
-1. **Install.** Bind the approved locked install, runtime and package-manager versions, execution
+1. **Preflight.** Before any install, build or start, give exact read-only commands to resolve
+   the effective provision and build configuration using the same files, variables and working
+   directory as the planned commands. Compare actual ingress settings, including host addresses,
+   interfaces and ports, with the permitted bindings. A client URL proves no listening address.
+   Verify clean, pinned build inputs isolated from install and runtime writes. List the resolved
+   names and locations of disposable resources, and verify their namespace is fresh, unique to
+   this run and free of pre-existing resources or state. Run these checks in the resource lane
+   and recheck availability before provisioning. Record expected and observed results. Hold
+   setup if any binding, input or ownership check fails or cannot be verified.
+2. **Install.** Bind the approved locked install, runtime and package-manager versions, execution
    environment, and install policy. Record the actual tool versions, input digests and exit result.
-2. **Provision.** Bind the config, service versions or images, disposable state, scoped environment
-   and endpoints. Record the resources the commands actually create.
-3. **Confirm readiness, fixtures and identity.** Name the checks for readiness and actual running
+3. **Provision.** Bind the config, service versions or images, disposable state, scoped environment
+   and endpoints. Record the resources the commands actually create. Set a startup deadline and
+   confirm observed ingress and resource identity before fixture or application checks.
+4. **Confirm readiness, fixtures and identity.** Name the checks for readiness and actual running
    service identity. When orchestrator health cannot establish application readiness, bind a
    bounded application-level readiness check with its interval, deadline and expected response.
    Require readiness before fixture assertions and tests. Bind fixture initialization and a
-   positive seed assertion. On failure or timeout, capture diagnostics, hold dependent checks
-   and tear down the disposable resources.
-4. **Verify.** List the allowed build, ordinary behavior and defensive checks. Give each suite
+   positive seed assertion. On failure or timeout, capture diagnostics and hold dependent checks.
+5. **Verify.** List the allowed build, ordinary behavior and defensive checks. Give each suite
    a minimum nonzero assertion or case count and each direct check an observable result.
-5. **Capture.** Before teardown, retain command and test logs, readiness, seed and identity
-   evidence, named case results and counts, exits and harness checksums. Pin the files that
-   contain each result, including output from failed or skipped steps. Capture partial evidence
-   before cleaning up a failed setup.
-6. **Tear down.** Bind teardown commands and expected resource removal after evidence capture,
-   including on failure. Record their results separately from the checks.
+6. **Capture.** Before teardown, retain command and test logs, preflight, readiness, seed and
+   identity evidence, named case results and counts, exits and harness checksums. Pin the files
+   that contain each result, including output from failed or skipped steps. Capture partial
+   evidence before cleaning up a failed setup.
+7. **Tear down.** Bind teardown commands and expected resource removal after evidence capture,
+   including on failure. Remove only resources proven to belong to this run. Record teardown
+   results separately from the checks.
+
+Put each conditional check and its pass or hold result immediately before the command that
+depends on it in the runnable sequence.
 
 If an input, binding or command is unsafe or unavailable, name the missing prerequisite, its
 pre-gate owner, evidence and due point before W00 runs the affected step. The Lead resolves it

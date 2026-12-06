@@ -30,6 +30,23 @@ Name the owner and next action for residuals and uncovered inputs.
 
 Record C2 test dispositions and link C3 specifications. Link applicable C4, C5 and C6 decisions.
 
+### Required future evidence
+
+Render one record for every future input on which an item, decision or acceptance claim
+depends. Link each record from its consuming item or decision, and identify every consumer
+in the record. Split records by package or scope when the source, expected evidence or
+failure route differs.
+
+| Evidence ID and subject | Consuming item and checkpoint | Producing step and owner | Exact source, query or command and applicable base | Result required to pass | Run-local destination | Failure or hold route |
+| --- | --- | --- | --- | --- | --- | --- |
+
+Name the resource lane and disposable checkout for a preview, outside the audited target.
+Retain evidence under the run directory or the run's ignored audit evidence directory.
+For a release-line support claim, identify the version line and a source that can establish
+the required status. If the planned source cannot establish it, hold that route or name an
+authorized alternative. Before freezing, trace every conditional item and decision back to
+an actionable record whose producer precedes its gate.
+
 ## Test dispositions
 
 | Check ID | Existing test path and assertion purpose, or coverage gap | Scenario | Kind | Disposition | Behavior or protection to prove | Owner and required replacement or added test | Acceptance criterion ID |

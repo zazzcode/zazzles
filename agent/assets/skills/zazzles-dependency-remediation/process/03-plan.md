@@ -234,14 +234,10 @@ baseline and `process/04-specify.md`.
 
 ## Evidence before a gate
 
-Every required future input has a feasible producing step before the gate that consumes it.
-Name the producer and consuming gate, exact command or evidence source, checkout and pinned or
-derived base when applicable, resource lane, expected result, failure route and evidence path.
-Anchor output paths at `.zazzles/runs/<run-id>/` or the run's ignored audit evidence directory.
-When an item requires a disposable preview, place that checkout outside the audited target.
-Apply this to support status, peers or engines, artifact evidence, supplemental audits and
-other required validation. If the step cannot run before the consuming gate, move the decision
-to a named later checkpoint and record the hold or default route.
+Reconcile every conditional item and decision against Required future evidence in
+`templates/plan-phase.md`. Include support status, peers or engines, artifact or cache inputs
+and supplemental audits when required. When evidence cannot precede the gate, reschedule
+the decision and record the hold or default route.
 
 At C2 approve the evidence-producing step when it still needs approval. Ask for the substantive
 decision at the later checkpoint with the evidence in hand. A lockfile after-audit can validate

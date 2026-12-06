@@ -26,7 +26,8 @@ retained evidence. The review does not require running the application.
   or tool needed for replay. A planned future measurement can satisfy C2 when its producer
   is feasible, comes before the consuming gate and has a recorded source, expected result,
   evidence destination and hold route. Check release-line support on this basis as needed.
-- Check that tests reach the affected behavior and fail on a plausible fallback. For fixture
+- Check invocation chains, including optional setup, for excluded actions. Check that tests
+  reach the affected behavior and fail on a plausible fallback. For fixture
   or environment changes, trace the bindings and checks that establish the claimed setup.
   Review the scope, decisions and publication authority against the recorded grant.
 - For routine Tier 1 in-range work, focus on the frozen base, scoped lockfile delta, targeted

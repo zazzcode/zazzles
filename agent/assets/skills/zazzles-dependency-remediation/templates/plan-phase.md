@@ -85,10 +85,14 @@ Once its test has been replaced on the fixed fork, the phase criterion can name
 ### Test disposition review at C2
 
 Name each relevant test, CI or smoke wrapper by script, job or command and source file.
-Inspect what those entry points invoke, including their fixtures and assertions, to identify
-mixed suites before any run. Record each wrapper's disposition and rationale, or group named
-wrappers that share both. Link wrappers to the affected test disposition IDs and link coverage
-gaps to the item that closes them and its acceptance criterion.
+Trace each proposed invocation to its actual actions, including optional and fallback
+commands, fixture setup, runner hooks and delegated helpers. A named test filter is evidence
+of isolation only when the full call chain stays within the permitted actions. If any path
+reaches an excluded action, remove the invocation from the runnable plan and name an
+independent benign producer or check, or record an explicit hold.
+
+Record each wrapper's disposition and rationale, or group named wrappers that share both.
+Link wrappers to the affected test dispositions and coverage gaps to their item and criterion.
 
 At the actual item base, name the ordinary observable the check must prove, including the
 fixture or input and exact expected value or outcome. For a suite, give its named cases or

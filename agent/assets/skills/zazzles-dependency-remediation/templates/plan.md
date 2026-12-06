@@ -79,8 +79,11 @@ step with its reason.
 2. **Provision.** Bind the config, service versions or images, disposable state, scoped environment
    and endpoints. Record the resources the commands actually create.
 3. **Confirm readiness, fixtures and identity.** Name the checks for readiness and actual running
-   service identity. Bind fixture initialization and a positive seed assertion. Require their
-   expected results before dependent checks start.
+   service identity. When orchestrator health cannot establish application readiness, bind a
+   bounded application-level readiness check with its interval, deadline and expected response.
+   Require readiness before fixture assertions and tests. Bind fixture initialization and a
+   positive seed assertion. On failure or timeout, capture diagnostics, hold dependent checks
+   and tear down the disposable resources.
 4. **Verify.** List the allowed build, ordinary behavior and defensive checks. Give each suite
    a minimum nonzero assertion or case count and each direct check an observable result.
 5. **Capture.** Before teardown, retain command and test logs, readiness, seed and identity

@@ -75,6 +75,13 @@ assertions and a nonzero count required to pass. For a new check, record the exp
 against unchanged dependencies and the evidence it will produce after implementation.
 Label a prediction and its validating step when a prerequisite prevents observation at C2.
 
+For a new direct library or host mock or probe, prefer a public boundary or a benign fixture
+created by the real framework. Check the called export, required input shape and any delegated
+adapter or fixture contract against implementation or supported documentation for the pinned
+base and target. Cite the static evidence and pin the fixture revision and concrete expected
+result. If the contract cannot be established at C2, name the prerequisite evidence producer
+and hold the dependent check until that evidence is available.
+
 ## Acceptance criteria and verification
 
 | Criterion ID | Outcome | Exact command and working directory | Expected result | Evidence path and verification owner |

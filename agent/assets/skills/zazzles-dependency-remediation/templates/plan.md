@@ -136,8 +136,16 @@ required generated inputs are derived from that same candidate.
 
 If a narrower context is necessary, derive it from the repository's declared artifact inputs
 and its runtime-read, static and generated resources. Cite the source and evidence for each
-additional exclusion. Verify the required resource inventory in the produced artifact and
-make the affected ordinary consumer behavior an acceptance check when exclusions change.
+additional exclusion. Reconcile every exclusion pattern with the actual pinned tracked
+inventory. Keep tracked sentinels or metadata selected by the normal build distinct from
+generated artifacts in those locations. Verify the required resource inventory in the
+produced artifact and make the affected ordinary consumer behavior an acceptance check when
+exclusions change.
+
+Before freezing, validate planner-authored inventory or comparison helpers on disposable
+exports of the pinned input and on a benign fixture that should fail. Use static inputs and
+helpers that only read and compare data. If safe validation is unavailable, name the
+evidence producer and hold the dependent gate until it verifies the helper.
 
 After the build, bind the command that records the artifact ID or digest. Where the package
 ships dependencies, bind the command that inventories them and the comparison to the pinned

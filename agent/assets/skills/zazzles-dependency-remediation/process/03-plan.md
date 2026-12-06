@@ -3,8 +3,9 @@
 Use `templates/plan.md` for `.zazzles/runs/<run-id>/plan.md` and `guides/checkpoints.md` for C1,
 C2, presets and unanswered questions. Preserve every supported record/member pair in the plan
 and retain the unsupported project evidence in Coverage and the input copy. The plan file is the
-full ledger. The plan set built from it, described below, is what the Lead and each track agent
-work from.
+full ledger. Start with [C1 scope](#c1-scope), then [write the plan set](#write-the-plan-set)
+and [check C2 readiness](#c2-readiness-checklist) before dispatch. Use [test dispositions](#plan-test-dispositions)
+while defining phase acceptance.
 
 ## C1 scope
 
@@ -59,7 +60,8 @@ Ask first what minimal set of changes reaches zero findings, not what each packa
 
 | Document | Template | Content |
 | --- | --- | --- |
-| `.zazzles/runs/<run-id>/plan/00-overview.md` | `templates/plan-overview.md` | Summary, authority and directives, ledger to zero, track map, execution order and lanes, merge order, integration gate, change log |
+| `.zazzles/runs/<run-id>/plan/00-overview.md` | `templates/plan-overview.md` | Goal, status, read-when contents, authority, evidence pins and phase directory |
+| `.zazzles/runs/<run-id>/plan/phases/<number>-<phase>.md` | `templates/plan-phase.md` | One brief per in-scope phase with prerequisites, owner, ordered work, authority, test dispositions, acceptance evidence and exit handoff |
 | `.zazzles/runs/<run-id>/plan/tracks/<track-id>.md` | The `zazzles-spec-builder` skill's `templates/track.md` | One parallel group or stacked series: deliverable, base, items or layers, lock rule, gates, agent, handoff prompt |
 | `.zazzles/runs/<run-id>/plan/integration.md` | Overview's integration section | Apply order, superseded and held items, chained lock regeneration and final gates for the combined candidate |
 | Item specifications | The `zazzles-spec-builder` skill's `templates/remediation-spec.md` | One per work item, written at `process/04-specify.md` |
@@ -69,14 +71,25 @@ parallel groups `P` and stacked series `S`. A typical set is: CI repair and fast
 batched in-range refresh; direct majors with no application change; the runtime migration
 together with the test-harness migration it forces; replacements behind adapters; removals; and
 overrides last. Aim for a handful of tracks and pull requests. Reviewers who want smaller PRs can
-have them cut from the finished diff. Each track document, with the context file and its item
-specifications, is the complete brief for one agent. The Lead keeps only the overview, the context
-file and `.zazzles/runs/<run-id>/run-state.md` in its own context.
+have them cut from the finished diff. Give each agent the overview, its assigned phase and track
+briefs, and its greenlit specification. These link the relevant context, evidence and playbooks.
+Keep the overview, context file and `.zazzles/runs/<run-id>/run-state.md` as the Lead's working index.
 
-Every plan document follows the specification lifecycle: written from its template, reviewed
-independently, greenlit, and changed only with a change-log entry. The overview and track
-documents are reviewed and approved at C2: the ledger is complete, the topology sound, the merge
-order valid, and each track's base, layering, lock rule and lanes correct.
+Review the overview, each in-scope phase and track at C2. The ledger maps every record and affected
+path to a phase, track, item and owner or a named unresolved action. Each phase has its own evidence
+and gate. Mark excluded phases and record any already completed phase from actual evidence.
+Use a change-log entry on the owning plan document when a decision changes.
+
+## Plan test dispositions
+
+At C2 inspect the verification commands and affected assertions. Use the owning phase's
+test table from `templates/plan-phase.md`. Link each row to its item and criterion. Keep
+ordinary behavior and unaffected protection checks. For mixed tests name the exact obsolete
+assertion and preserve unrelated assertions. Add checks only where the existing suite lacks proof.
+
+When a repair retires a teaching scenario, replace or retire its exploit-positive expectation
+in that same item, regenerate relevant fixtures, and verify the ordinary workflow or intended
+protection. Use `playbooks/teaching-scenario-retirement.md` in both dependency and code phases.
 
 ## Form work items
 
@@ -153,6 +166,19 @@ Audit `rank` at that severity to break ties. Keep informational and unknown-seve
 those four bands within their wave. Put prerequisites before their dependents. Show urgent work
 whose severity warrants a different order, what blocks it, and which independent items can proceed.
 Investigate urgent paths early even when their implementation belongs in a later wave.
+
+## C2 readiness checklist
+
+- [ ] The overview identifies goal, status, read-when contents and authority, with report
+  paths, schemas, scopes, target SHA, lockfile digests and companion hash or gap.
+- [ ] Every affected record and path has an owner and route. Each phase links prerequisites,
+  order, checkpoints and exit handoff. Every track pins its base and genuine dependencies.
+- [ ] Each phase criterion names an exact command, working directory, expected result and
+  evidence path. Unavailable validation or artifact coverage is recorded explicitly.
+- [ ] Test dispositions capture keep, revise, replace, retire or add before implementation.
+  The affected work item preserves unrelated assertions and names its approved changes.
+- [ ] An independent reviewer checks scope, publication authority and known blockers.
+  Dispatch names the assigned phase, track and greenlit specification.
 
 ## C2 review
 

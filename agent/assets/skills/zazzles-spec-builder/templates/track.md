@@ -4,8 +4,9 @@
 | --- | --- | --- | --- | --- | --- |
 | `<T, P or S ID>` | `test`, `parallel` or `stacked` | `.zazzles/runs/<run-id>/plan/00-overview.md` | `<branch and commit>` | `<role and model>` | `planned` |
 
-Save as `.zazzles/runs/<run-id>/plan/tracks/<track-id>.md`. This document, the run's context file
-and the track's item specifications are the complete brief for the one agent that owns the track.
+Save as `.zazzles/runs/<run-id>/plan/tracks/<track-id>.md`. Link the overview and owning phase
+brief. The track owns work order and bases, the phase brief owns test dispositions and exit
+criteria, and the greenlit item specification owns the exact change.
 A stacked track's document is its stack map. Add the run, mode and extension row and the
 **Layers**, **Verification per layer** and **Changes** tables from the `zazzles-stacked-prs`
 skill's `templates/stack-map.md` under **Status**, and keep them current as that skill describes.

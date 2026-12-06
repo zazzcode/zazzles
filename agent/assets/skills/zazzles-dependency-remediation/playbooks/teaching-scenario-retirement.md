@@ -16,8 +16,9 @@ and [Verify and review](#verify-and-review) when reviewing its evidence.
 2. Inventory the scenario's finding IDs, dependency paths or affected code, intended user
    behavior, catalogue entries, generated fixtures and CI expectations. Make one dedicated
    retirement item for the affected scenario or a group that shares a fix and verification.
-3. Specify the version or defensive fix and ordinary security and behavior requirements. Record
-   which baseline checks still apply. A retired assertion that only required insecurity can be
+3. Specify the version or defensive fix and ordinary security and behavior requirements. Use
+   the C2 test disposition table in `templates/plan-phase.md` for decisions to keep, revise,
+   replace, retire or add. Link the approved rows to the item acceptance criteria. A retired assertion that only required insecurity can be
    replaced with focused defensive checks of the intended protection and ordinary workflow.
    Keep unrelated tests, scope, and coverage intact.
 4. In dependency-only work, leave unrelated code scenarios for a later code phase. When Code

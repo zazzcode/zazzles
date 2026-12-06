@@ -1,8 +1,8 @@
 # Dependency remediation plan
 
 This is the run's full ledger. The plan set in `.zazzles/runs/<run-id>/plan/` is built from it:
-the overview from `templates/plan-overview.md`, one track document per track, and the integration
-spec. Keep the ledger and the plan set consistent; each change gets a **Revisions** row here and a
+the overview from `templates/plan-overview.md`, briefs from `templates/plan-phase.md`, one
+track document per track, and the integration spec. Keep the ledger and the plan set consistent; each change gets a **Revisions** row here and a
 change-log entry in the affected plan document.
 
 ## Run
@@ -12,11 +12,12 @@ change-log entry in the affected plan document.
 | Run ID | `<run-id>` |
 | Input path | `<findings location>` |
 | Input copy and SHA-256 | `.zazzles/runs/<run-id>/findings.json`, `<digest>` |
-| Companion | `<relative path, digest and verification state or omitted>` |
+| Companion | `<relative path, schema, declared and verified SHA-256 or absence>` |
 | Schema | `zazzles.audit/v1` |
 | Generated at | `<findings timestamp>` |
 | Target revision | `<current revision and findings revision>` |
-| Audit scope | `<scope>` |
+| Audit scope | `<scope, projects and all intended workspaces>` |
+| Code Scan inputs, if requested | `<path, schema, scope, scanned SHA and digest>` |
 | Audit command | `<exact command line, or inferred options marked as inferred>` |
 | First plan | `.zazzles/runs/<run-id>/plan-first.md` and `.zazzles/runs/<run-id>/plan-first/`, digests in `.zazzles/runs/<run-id>/plan-first.sha256` (SHA-256 `<digest>`) |
 | Program phase | `<phase number and name, phases in this engagement, whether a code scan follows>` |
@@ -79,6 +80,12 @@ residual path. For each proposed item, record the audit candidate and which inst
 paths it applies to. Cite the controlling declaration or advisory evidence when changing the
 recommendation. Identify members by library, installed version and workspace. Keep unresolved
 units visible and mark each unit based on stale inputs.
+
+| Record or affected path | Phase | Track | Work item and owner | Planned disposition or blocker |
+| --- | --- | --- | --- | --- |
+
+Assign each record and affected path. When the report samples paths, reference the full evidence.
+A residual, unsupported scope or withheld route has a named owner and next action.
 
 ## Parent groups
 

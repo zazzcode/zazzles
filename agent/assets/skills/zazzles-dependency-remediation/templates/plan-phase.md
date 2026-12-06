@@ -1,0 +1,68 @@
+# <phase number and name>
+
+State the phase goal, owner, status, exact starting revision and deliverable. Save as
+`.zazzles/runs/<run-id>/plan/phases/<number>-<phase>.md`. Use this brief while implementing
+or reviewing the assigned phase. Use the overview for program authority and the ledger for
+record-level evidence.
+
+## Entry inputs and prerequisites
+
+| Input or prerequisite | Pinned revision, path, scope or digest | Status and evidence |
+| --- | --- | --- |
+
+Link the input pins in the overview. Dependency work consumes Dependency Audit findings and the
+digest-linked companion. Code phases consume findings from the configured Code Scan at the
+relevant revision and reconcile independently supported known in-scope scenarios.
+
+## Ordered work
+
+| Order | Work and owned records | Owner | Prerequisite | Track or item spec | Expected deliverable |
+| --- | --- | --- | --- | --- | --- |
+
+Link ledger rows and track and item documents. Account for each finding and affected path.
+Name the owner and next action for residuals and uncovered inputs.
+
+## Checkpoints and authority
+
+| Checkpoint | Decision and owner | Evidence to review | Authority and state |
+| --- | --- | --- | --- |
+
+Record C2 test dispositions and link C3 specifications. Link applicable C4, C5 and C6 decisions.
+
+## Test dispositions
+
+| Check ID | Existing test path and assertion purpose, or coverage gap | Scenario | Kind | Disposition | Behavior or protection to prove | Owner and required replacement or added test | Acceptance criterion ID |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+
+Classify checks as ordinary behavior, defensive protection, exploit-positive teaching, or
+mixed. At C2 decide which affected checks to `keep`, `revise`, `replace`, `retire`, or `add`.
+Preserve ordinary behavior and unrelated assertions, including those in mixed tests. Add a
+test when existing checks lack proof. Each item specifies any edited assertions and cites
+the applicable check IDs.
+
+An assertion that requires a repaired flaw to remain open cannot measure success on the fixed
+fork. Follow `playbooks/teaching-scenario-retirement.md` to replace or retire it in the repair
+item. Regenerate required expectations and verify ordinary behavior or intended protection.
+For example, the retired SCA-001 App Router fixture can keep its prior check entry point and
+verify that an ordinary GET returns HTTP 200 and the expected benign form on the loopback fixture.
+Once its test has been replaced on the fixed fork, the phase criterion can name
+`pnpm test:react2shell` from the target root and the exact smoke log path.
+
+## Acceptance criteria and verification
+
+| Criterion ID | Outcome | Exact command and working directory | Expected result | Evidence path and verification owner |
+| --- | --- | --- | --- | --- |
+
+Specify baseline comparisons, native or enriched audit and scan scopes, test dispositions and
+functional checks. For an external report with no reproducible command, record its validation
+check and missing coverage. Keep a known bundle with unverified patch status open.
+
+## Exit, blockers and next handoff
+
+Name the measurable exit condition and the next owner, verified revision and evidence input.
+List blockers and approved exceptions with owners and next actions.
+
+## Change log
+
+| Date | Source | Sections changed | Reason | Verification impact |
+| --- | --- | --- | --- | --- |

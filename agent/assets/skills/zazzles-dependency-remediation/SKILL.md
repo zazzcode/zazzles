@@ -49,7 +49,8 @@ Read `guides/guardrails.md` first. It holds the limits and the pace every run fo
 `guides/untrusted-input.md` throughout the run. When collecting usage evidence read
 `guides/usage-inventory.md`, and use `ecosystems/npm.md` or `ecosystems/pnpm.md` for the audited
 manager. Use `guides/checkpoints.md` for decisions. Write the plan ledger from `templates/plan.md`
-and the plan set's overview from `templates/plan-overview.md`, with one track document per track
+and the plan set's overview from `templates/plan-overview.md`. Use `templates/plan-phase.md` for
+each requested phase, with one track document per track
 from the `zazzles-spec-builder` skill's `templates/track.md`.
 `templates/run-log.md` is the record format for an individual work item. Use
 `templates/phase-timing.md` to track the overall objective and wave milestones.

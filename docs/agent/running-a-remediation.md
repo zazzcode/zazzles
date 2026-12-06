@@ -149,13 +149,19 @@ copy it shows the package you control that decides its version. It also shows:
   your Compose, CI and container files. A proposed driver or runtime upgrade is checked against
   them.
 - **Planned pull requests.** What each would carry and what it would be based on.
+- **Test dispositions.** At C2 affected assertions are marked keep, revise, replace, retire or add.
+  Preserve ordinary and unaffected assertions, including those in mixed tests. A retired SCA-001
+  fixture can keep a benign App Router smoke check that expects HTTP 200 and the ordinary form
+  from a loopback request. Add checks when existing evidence leaves a gap.
 
 The agent plans to zero first: it decides for each controlling package whether to remove,
 replace, upgrade, override or except it, and checks with a lockfile-only preview that the whole
 set reaches zero findings before writing any specification. It then writes the
 [plan set](remediation-program.md#the-plan-set): an overview with the track map and merge order,
-and one document per parallel group or stacked series. C2 records your approval or the
-Lead’s delegated decision.
+one brief per requested phase, and one document per parallel group or stacked series.
+Each phase brief records entry prerequisites, owner, ordered work, checkpoints, and acceptance
+criteria with exact commands, expected results and evidence. It also records its exit and
+handoff. C2 records your approval or the Lead’s delegated decision.
 
 The first plan shown to you is saved unchanged as `plan-first.md` with a copy of the plan set and
 their digests, so you can later compare what was planned with what was done.

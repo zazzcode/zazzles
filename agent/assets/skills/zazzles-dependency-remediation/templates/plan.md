@@ -67,9 +67,14 @@ check times when selecting a faster verification schedule.
 ### W00 setup and exit
 
 The C2-approved Baseline section is the W00 execution contract. Give the W00 owner an ordered
-runbook on the pinned starting checkout and unchanged lockfile. For each step, name the exact
-command, working directory and variable bindings, expected result, and concrete evidence path
-under `.zazzles/runs/<run-id>/baseline/`. Use a disposable runtime and fixture data when needed.
+runbook on the pinned starting checkout and unchanged lockfile. Render each stage and gate as
+an ordered row or equivalent structured record:
+
+| Stage and owner | Exact command, directory and bindings, or named pending producer | Observable and expected value | Continue or hold condition | Baseline evidence path |
+| --- | --- | --- | --- | --- |
+
+Resolve evidence paths under `.zazzles/runs/<run-id>/baseline/`. Use a disposable runtime and
+fixture data when needed.
 Assign a resource lane with isolation, time and applicable CPU, memory, disk and concurrency
 limits under `guides/parallel-work.md`. Keep existing resource ceilings. Mark an inapplicable
 step with its reason.
@@ -85,26 +90,30 @@ step with its reason.
    setup if any binding, input or ownership check fails or cannot be verified.
 2. **Install.** Bind the approved locked install, runtime and package-manager versions, execution
    environment, and install policy. Record the actual tool versions, input digests and exit result.
-3. **Provision.** Bind the config, service versions or images, disposable state, scoped environment
+3. **Build, when applicable.** Render the context checks, build and artifact inventory checks
+   from Packaging inputs and artifact identity before provisioning consumes the artifact.
+4. **Provision.** Bind the config, service versions or images, disposable state, scoped environment
    and endpoints. Record the resources the commands actually create. Set a startup deadline and
    confirm observed ingress and resource identity before fixture or application checks.
-4. **Confirm readiness, fixtures and identity.** Name the checks for readiness and actual running
+5. **Confirm readiness, fixtures and identity.** Name the checks for readiness and actual running
    service identity. When orchestrator health cannot establish application readiness, bind a
    bounded application-level readiness check with its interval, deadline and expected response.
    Require readiness before fixture assertions and tests. Bind fixture initialization and a
    positive seed assertion. On failure or timeout, capture diagnostics and hold dependent checks.
-5. **Verify.** List the allowed build, ordinary behavior and defensive checks. Give each suite
+6. **Verify.** List the allowed build, ordinary behavior and defensive checks. Give each suite
    a minimum nonzero assertion or case count and each direct check an observable result.
-6. **Capture.** Before teardown, retain command and test logs, preflight, readiness, seed and
+7. **Capture.** Before teardown, retain command and test logs, preflight, readiness, seed and
    identity evidence, named case results and counts, exits and harness checksums. Pin the files
    that contain each result, including output from failed or skipped steps. Capture partial
    evidence before cleaning up a failed setup.
-7. **Tear down.** Bind teardown commands and expected resource removal after evidence capture,
+8. **Tear down.** Bind teardown commands and expected resource removal after evidence capture,
    including on failure. Remove only resources proven to belong to this run. Record teardown
    results separately from the checks.
 
-Put each conditional check and its pass or hold result immediately before the command that
-depends on it in the runnable sequence.
+Before freezing the plan, trace the actual command sequence against each declared constraint.
+Put each check and its pass or hold condition before the command that consumes its result.
+If a safe exact command is unavailable, name the producer and mark the dependent branch held.
+Exclude the blocked operation from the runnable sequence until the check passes.
 
 If an input, binding or command is unsafe or unavailable, name the missing prerequisite, its
 pre-gate owner, evidence and due point before W00 runs the affected step. The Lead resolves it
@@ -120,16 +129,17 @@ records that exit.
 Where a build packages the application, identify each context root, input selector, ignore
 rule and generated or installed directory within reach. Put host installs and generated
 outputs outside clean candidate source inputs unless the repository explicitly declares them
-as packaging inputs. Before each build, validate the effective context against the candidate's
-tracked paths and explicitly declared inputs. Capture that inventory with its Git revision or
-dirty candidate derivation and input digests. If a required build uses generated inputs,
+as packaging inputs. Bind the exact pre-build inventory and exclusion checks against the
+candidate's tracked paths and explicitly declared inputs. Capture the resolved context
+inventory, verified exclusions, Git revision or dirty candidate derivation and input digests. If a required build uses generated inputs,
 record how they are derived and tied to that same candidate.
 
-Build before any provisioning or checks that consume the artifact. Capture the artifact ID or
-digest and the runtime identity, and run those checks against that artifact. Where dependencies
-ship in it, add an acceptance check comparing the packaged dependency inventory with the
-candidate's declared lockfile and install scope. Name the inventory command, expected match
-and evidence path for the observed inventory and comparison. When repeating or comparing the
+After the build, bind the command that records the artifact ID or digest. Where the package
+ships dependencies, bind the command that inventories them and the comparison to the pinned
+candidate lockfile digest and declared install scope, including production-only scope when
+used. Record the expected match and evidence path for the actual inventory and comparison.
+At provisioning, record the running service identity and verify that it uses the verified
+artifact and declared runtime before dependent checks run. When repeating or comparing the
 gate, verify the inputs again and use separate disposable locations as needed.
 Keep candidate source inputs unchanged and prevent one install, build or run from supplying
 undeclared inputs to the next.

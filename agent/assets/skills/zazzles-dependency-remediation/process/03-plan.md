@@ -192,8 +192,8 @@ Investigate urgent paths early even when their implementation belongs in a later
   checkpoints and exit handoff. Check the canonical apply order in `.zazzles/runs/<run-id>/plan/integration.md` and
   each start in its track against the ledger prerequisites. Other plan documents link those
   owners. Each track selects its lock rule per item.
-- [ ] Each phase criterion names an exact command, working directory, expected result and
-  evidence path. Check each required future input against [evidence before a gate](#evidence-before-a-gate).
+- [ ] Check phase commands, directories, expected results and evidence paths. Trace the
+  W00 command order using `templates/plan.md`. Check [evidence before a gate](#evidence-before-a-gate).
 - [ ] The phase meets the test disposition review in `templates/plan-phase.md`,
   and each affected item preserves unrelated assertions and names its approved changes.
 - [ ] Scan active plan prose and commands read-only. Unbound tokens and unset fields fail.

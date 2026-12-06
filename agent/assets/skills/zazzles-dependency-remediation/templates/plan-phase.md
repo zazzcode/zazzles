@@ -151,6 +151,11 @@ an item is held, and final clearance checks. For an approved hold, verify that t
 residual paths, versions and advisories stay as expected and that no new findings or
 unapproved changes appear. Apply clearance to the fixes in scope for that gate.
 
+At C3, record the exact expected properties of the actual reviewed start, including
+pre-existing conditions the item will change. Check those properties on the base and verify
+the intended transition in the approved preview. Apply fix and clearance predicates to the
+preview or resulting candidate as appropriate.
+
 Before freezing, trace each authorized sequence, including hold and resume, through its
 applicable rows. Verify the predicted physical records and publisher advisory counts
 separately for each base and resulting candidate, with scope and count units identified.

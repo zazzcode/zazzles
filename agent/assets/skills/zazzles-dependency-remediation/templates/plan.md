@@ -58,10 +58,11 @@ the build and test commands, command working directories and sources in the plan
 | Check | Command and working directory | Reaches | Real service or test double | Result |
 | --- | --- | --- | --- | --- |
 
-Record the install command and policy, runtime and package-manager versions, services with
-declared versions per environment, the unit or group each check exercises, and known gaps. Fill
-the result from the baseline record after `W00` runs. The per-item check schedule lives in the phase brief; link it. Record observed check times when
-selecting a faster verification schedule.
+Use [W00 setup and exit](../playbooks/regression-baseline.md#w00-setup-and-exit) to put the
+ordered setup, verification, capture and teardown runbook in this section before C2. Use the
+table to map each check to the unit or group it exercises and fill the result from the baseline
+record after W00 runs. Link the per-item check schedule in the phase brief. Record observed
+check times when selecting a faster verification schedule.
 
 ## Decisions
 

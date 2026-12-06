@@ -181,8 +181,12 @@ build and tests, exercises the ordinary operations and saves the results under
 seed check. A suite that finds no tests or continues past a failed seed is recorded as a gap, not
 as a pass. The helper scripts are frozen with checksums and reused for each approved comparison.
 
-If the install or a service cannot run, the agent records the exact failure and handles it under
-C4. It can continue independent authorized work while the affected item waits for a needed change. Start with ordinary checks at
+Review the baseline runbook at C2. It binds setup, readiness and fixture checks, the checks that
+may run, evidence capture and teardown. When a prerequisite is missing, review the named owner,
+safe substitute or blocker before the affected C3 greenlight. See
+[W00 setup and exit](../../agent/assets/skills/zazzles-dependency-remediation/playbooks/regression-baseline.md#w00-setup-and-exit).
+
+Start with ordinary checks at
 the affected boundary, such as a direct HTTP or command check. Plan per-batch checks and
 broader suite triggers at C2. Keep required CI checks and verify combined changes at the
 agreed integration gates. Add an early tests-only item for missing or unnecessarily slow

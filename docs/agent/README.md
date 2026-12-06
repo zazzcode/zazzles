@@ -3,6 +3,10 @@
 [Zazzles documentation](../README.md) · [Framework module](../../agent/README.md) ·
 [Remediation philosophy](../philosophy.md)
 
+Start with the [install, audit, plan and execute example](running-a-remediation.md#worked-local-run-for-a-known-vulnerable-lab)
+for a first run. Use [the program phases](remediation-program.md#phases) to choose dependency
+or code remediation, and [checkpoints](checkpoints.md) to set unattended authority and limits.
+
 The Zazzles Remediation Agent Framework is a set of Remediation Skills, with playbooks, guides and
 templates, that your own coding agent follows in your repository. [Install the skills](installing.md),
 then follow the generated `.zazzles/SETUP.md`. The framework plans npm and pnpm dependency
@@ -82,9 +86,8 @@ findings stay visible outside this plan.
   series. The [plan set](remediation-program.md#the-plan-set) is an overview plus one document per
   track, and each track is carried out by one agent.
 
-At **C1**, which the agent sends after the starting audit with its counts, choose scope and settle any stale findings, unresolved targets and deferrals, and answer
-the program questions, including whether to preserve a training app's intentional vulnerabilities
-(default: no). At **C2**,
+At **C1**, the agent records audit counts, scope, authority and any explicit
+preservation exceptions. At **C2**,
 the skill recommends ready compatible upgrades first, then major upgrades and migrations, then
 substantial replacements. Severity and audit rank order work within each wave. The plan shows
 urgent items that may warrant earlier work, along with their prerequisites.
@@ -93,9 +96,9 @@ C2 shows what would share a PR and what would stand alone. Tier 1 can batch up t
 per project and ecosystem. Tier 2 stands alone by default, with eligible severity grouping on
 request. Tier 3 upgrades and replacement refactors each get their own planned PR.
 
-The skill asks for explicit plan approval, including when grouping is preset. If nobody can answer,
-it records the pending questions and recommended answers in `.zazzles/runs/<run-id>/plan.md` and
-stops.
+A plan-only run ends at C2. An unattended remediation run records the reviewed
+decisions and continues with the authorized items. Any item that needs a decision outside
+the grant remains visible with evidence and an owner.
 
 ## Continue from an approved plan
 

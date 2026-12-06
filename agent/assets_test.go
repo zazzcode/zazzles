@@ -320,6 +320,39 @@ func TestGuardrails(t *testing.T) {
 	}
 }
 
+func TestRunAuthorityRouting(t *testing.T) {
+	guide := readAsset(t, leadSkill, "guides/checkpoints.md")
+	for _, test := range []struct {
+		request string
+		outcome string
+	}{
+		{"Audit the target", "Capture and verify findings"},
+		{"Create or review a plan", "End at C2"},
+		{"Remediate unattended or run to completion locally", "ordinary C1–C4 decisions. Keep delivery local"},
+		{"Remediate the fixed fork that inherited the reference lab's teaching-pin rules", "dedicated retirement on the fixed fork. Preserve the reference lab"},
+		{"Remediate the fixed fork with a named teaching exception", "Preserve the named scenario, account for its findings"},
+		{"Lockfile audit is clean, with a known bundled copy of unverified patch status", "leave artifact coverage open"},
+	} {
+		t.Run(test.request, func(t *testing.T) {
+			prefix := "| " + test.request + " | "
+			for _, line := range strings.Split(guide, "\n") {
+				if decision, ok := strings.CutPrefix(line, prefix); ok {
+					if !strings.Contains(decision, test.outcome) {
+						t.Errorf("decision %q must retain %q", decision, test.outcome)
+					}
+					return
+				}
+			}
+			t.Errorf("missing dispatch case %q", test.request)
+		})
+	}
+	for _, file := range []string{"SKILL.md", "process/01-intake.md", "guides/guardrails.md"} {
+		if !strings.Contains(readAsset(t, leadSkill, file), "playbooks/teaching-scenario-retirement.md") {
+			t.Errorf("%s must route teaching retirements to the shared playbook", file)
+		}
+	}
+}
+
 func TestStartingAudit(t *testing.T) {
 	intake := readAsset(t, leadSkill, "process/01-intake.md")
 	for _, part := range []string{"## Run or locate the starting audit", "audit run -h", "--scope all", "command.txt", "changes only"} {

@@ -8,7 +8,9 @@ own judgment.
 
 - Account for every finding and every installed copy. Nothing is dropped, and nothing is called
   fixed while an affected copy is installed.
-- Capture the regression baseline before the first change and repeat it unchanged after each one.
+- Capture the regression baseline before the first change and repeat applicable checks after
+  each one. For a teaching scenario retirement, use the tracked exception and ordinary behavior
+  checks in `playbooks/teaching-scenario-retirement.md`.
 - Preview a dependency change on a disposable copy before it touches the working tree.
 - Let the package manager write the lockfile, with install scripts, registry and release-age
   settings as the project has them.
@@ -17,9 +19,10 @@ own judgment.
 
 ## Never without the committer's own answer
 
-- Push, open, update or merge a pull request. C5 and C6 are the committer's, per layer.
-- Add an override or resolution entry, or change install-script, registry or release-age policy.
-- Change, skip, loosen or delete an existing test, assertion, timeout or retry.
+- Push, open or update a pull request. C5 and C6 are the committer's, per layer. Never merge.
+- Add an override or resolution entry, patch a vendored package, or change install-script, registry or release-age policy.
+- Change, skip, loosen or delete an unrelated test, assertion, timeout or retry. A reviewed
+  retirement spec can replace its own insecurity-only check under `guides/checkpoints.md`.
 - Execute a major, a `0.x` minor, a runtime or service change, or an application code change when
   the objective holds breaking changes.
 - Edit files a finding does not require, including documentation that describes a dependency. The root `.gitignore` line for `.zazzles/ephemeral/` added at intake is the one exception.

@@ -1,0 +1,42 @@
+# Retire a teaching scenario on the remediation target
+
+Use when an in-scope vulnerable dependency pin or application scenario exists for training or
+scanner evaluation. Apply the authority in `guides/checkpoints.md` and confirm whether
+dependency remediation, code remediation, or both are in scope.
+
+Read [Plan and specify](#plan-and-specify-the-retirement) when planning the work item,
+and [Verify and review](#verify-and-review) when reviewing its evidence.
+
+## Plan and specify the retirement
+
+1. Pin the named delivery checkout and record the reference lab and revision when known.
+   Preserve the reference lab. Record explicit scenario exceptions and any genuine instruction
+   conflict at intake. When the committer requests remediation in the delivery fork, an
+   inherited rule describing the reference lab's teaching pins does not preserve those pins there.
+2. Inventory the scenario's finding IDs, dependency paths or affected code, intended user
+   behavior, catalogue entries, generated fixtures and CI expectations. Make one dedicated
+   retirement item for the affected scenario or a group that shares a fix and verification.
+3. Specify the version or defensive fix and ordinary security and behavior requirements. Record
+   which baseline checks still apply. A retired assertion that only required insecurity can be
+   replaced with focused defensive checks of the intended protection and ordinary workflow.
+   Keep unrelated tests, scope, and coverage intact.
+4. In dependency-only work, leave unrelated code scenarios for a later code phase. When Code
+   Scan remediation is in scope, triage deliberately vulnerable code findings as fix candidates
+   on the delivery target. Reconcile the known in-scope scenario inventory with scanner
+   coverage and investigate independently supported findings the scanner missed. Use defensive
+   checks of the repaired security boundary, normal operations, and static evidence. Record
+   incidental code improvements for carry-forward.
+5. Preserve historical IDs where consumers rely on them. Update active metadata, fixtures,
+   docs and CI references required by the retirement. Regenerate affected snapshots from the
+   verified repaired result. When a generator makes a new audit request, compare its output
+   with the separately validated report before accepting it. Hand edits and blanket disabling
+   of checks defeat this evidence.
+
+## Verify and review
+
+Compare the exact base and candidate. Record ordinary behavior and security checks, generated
+fixture changes, the changed scanner expectations, and evidence of finding clearance. For
+dependencies apply `playbooks/audit-evidence.md`. For code, run the configured scanner again
+on the fixed revision when available and record its scope and any verification gaps. Keep zero
+claims bounded to verified scopes. Put any approved preservation or blocked artifact in the
+ledger and independent review with its owner and next action.

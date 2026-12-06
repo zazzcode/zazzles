@@ -12,7 +12,7 @@ below.
 |---|---|---|---|
 | **Code Scan** | Traces how untrusted input reaches sensitive operations in JavaScript, TypeScript, Python and PHP source, and has a decision model judge the checks along the way | Available | [Code Scan guide](scan/README.md) |
 | **Dependency Audit** | Finds known-vulnerable npm, pnpm, Python and Composer dependencies and adds advisory detail, dependency paths and fix targets | Available | [Dependency Audit guide](audit/README.md) |
-| **Remediation Skills** | Skills, playbooks, guides and agent definitions your coding agent follows to fix findings from any source through pull requests you review | In work | [Remediation Skills](agent/README.md) |
+| **Zazzles Remediation Agent Framework** | Skills and playbooks for npm and pnpm remediation from Zazzles Dependency Audit findings | In work | [Remediation Agent Framework](agent/README.md) |
 | **Endpoint Probe** | Read-only checks of TLS and certificate settings on endpoints you own or are authorized to test | In work | [Endpoint Probe](probe/README.md) |
 
 <a id="first-steps"></a>

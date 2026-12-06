@@ -2,7 +2,8 @@
 
 Read the target's `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md` and `.zazzles/agent-rules.md` as present.
 Follow applicable repository rules and record any that answer a plan question or constrain a
-proposed work item. Use `guides/untrusted-input.md` for the findings and package evidence.
+proposed work item. Check the named delivery target, checkout and starting revision. Distinguish
+its rules from instructions that apply only to a separate reference lab. Use `guides/untrusted-input.md` for the findings and package evidence.
 
 If `.zazzles/agent-rules.md` lists an unapplied `required` item, mention it once at C1.
 Show the committer the prompt from the setup guide:
@@ -36,7 +37,8 @@ When the committer supplied no findings, or asks for a fresh audit, make one bef
    plan's **Run** section when the run starts. Every later audit of this run reuses these options and changes only
    `--out`, always to a fresh directory under `.zazzles/ephemeral/`.
 5. Verify project selection, preserve evidence according to the playbook and confirm the audit
-   left the working tree unchanged. Use its findings file as the input.
+   left the working tree unchanged. Use its findings file as the input. For an audit-only request, give the committer the validated
+   report and stop before planning.
 
 When the committer supplied findings, use the command record or effective options reported in
 `run.args` when available. Identify inferred options separately and tell the committer at C1
@@ -44,16 +46,17 @@ which comparison assumptions remain. Record missing raw artifacts as evidence ga
 
 ## Record the objective and authority
 
-Read the committer's request for the objective, the scope, any answers given in advance and any
-delegation grant, as `guides/checkpoints.md` defines them. Quote them in the plan's **Objective**
-section. Without a stated objective, recommend clearing every reported finding in the audited npm
-and pnpm projects, in production and development scope, with a draft pull request per fix, and
-confirm it at C1.
+Apply `guides/checkpoints.md` to choose audit, plan or remediate mode from the committer's
+request. Quote the request and record the delivery target, starting revision, objective,
+production and development scopes, requested program phases, preservation exceptions and
+delivery authority in the plan. Include every audited npm and pnpm workspace by default.
+Reconcile the coverage of other ecosystems and report which need a different implementer.
 
-Record which program phases this engagement covers, from the skill's program table, and whether
-a code scan follows. Start `.zazzles/runs/<run-id>/context.md` with the facts, tools, runtimes,
-container notes and boundaries learned at intake, and a **Committer directives** section. Append
-every later directive there the moment it arrives, with its time, so it survives any handoff.
+Open `.zazzles/runs/<run-id>/context.md` with the facts, tool versions, runtime and service
+declarations and a **Committer directives** section. Append every later directive there with its
+time. An instruction to remediate unattended on a named delivery target settles ordinary local
+planning and execution authority without a separate wording requirement. Apply the conditional
+approval and evidence boundaries in the checkpoint guide.
 
 ## Check for an intentionally vulnerable training app
 
@@ -67,40 +70,31 @@ Before C1, look for these signals and record each one found, with its source:
 | Tests that assert insecurity | Tests that pass only while a vulnerability works |
 | Licence or disclaimer | "Do not deploy", "intentionally vulnerable" |
 
-**Default rule.** Keeping the intentional vulnerabilities is not a requirement. The objective
-stays to remediate everything using best practice. At C1 state the default and ask only for an
-exception: "Preserve the teaching vulnerabilities? Default: no." Record the answer in the plan's
-**Decisions** and in the context file.
+When the committer requests remediation, **repair intentionally vulnerable findings in the
+requested phase by default**. Record this decision at C1 in the plan and context, with any
+explicit preservation exceptions. A source lab's training pins and expected findings describe
+its benchmark. Retire them on the named remediation fork in dedicated, reviewed items. Keep the
+reference lab intact. If the actual delivery target or an applicable preservation rule remains
+ambiguous after verification, hold the affected item and request the missing decision.
 
-With the default:
-
-- Pick the simplest best-practice route even when it changes how a teaching vulnerability
-  behaves, and name the change in the PR body's justification.
-- Accept the safer defaults an upgraded or replacement dependency brings, such as escaping by
-  default. Never turn one off to keep the old behavior.
-- Add no work, constraint, override or assertion whose only purpose is to keep a vulnerability
-  working, and never hold back an upgrade because the tutorial describes the old behavior.
-- Remove or rewrite a test that only asserts insecurity as its own approved item, because it
-  changes an existing test.
-- Leave teaching documentation alone unless an item requires changing it, and do not widen a
-  dependency item into unrelated code fixes. Those belong to the code-fix phase.
-
-Record each code-level weakness a route fixes along the way for the carry-forward list. When the
-committer asks for preservation, each affected specification records the preserved behavior as
-an invariant and the PR body names it.
+Use `playbooks/teaching-scenario-retirement.md` for exact pins, taught application behavior,
+fixture checks, and generated expectations. Keep dependency and code work scoped to their
+requested phases. Record incidental code improvements caused by a dependency fix in the
+carry-forward list for the later Code Scan.
 
 ## Prepare the program questions for C1
 
-Send C1 only after the starting audit has run, or supplied findings are validated, and the
+Record C1 only after the starting audit has run, or supplied findings are validated, and the
 counts below are recorded, so the committer answers with the findings in hand. Open the C1
 message with the starting audit's counts: records, dependency paths, each split by production and development, distinct
-advisories and advisory occurrences. Then ask these together with the scope questions, before
-any planning, each with its recommended answer. Record the answers in the plan and the context
-file:
+advisories and advisory occurrences. Resolve scope and authority under
+`guides/checkpoints.md`. Record decisions already settled by the request or the run defaults.
+Ask the remaining applicable questions together, with recommended answers, and record the
+decisions in the plan and context:
 
 | Question | Why it matters |
 | --- | --- |
-| Preserve intentional or teaching vulnerabilities? Default: no | Preservation constraints add work nobody wanted |
+| Are any teaching scenarios explicitly preserved? | Unlisted in-scope scenarios are repaired on the delivery target. |
 | Which removals and replacements of dev tooling, tests and process supervisors are acceptable? | A removal can make planned upgrades redundant |
 | Are runtime and service majors (runtime, database, driver) acceptable? | Many current fixes require a newer runtime |
 | Are reviewed overrides acceptable? Is a reachability-justified "not affected" exception acceptable? | They decide the route for abandoned transitive dependencies |

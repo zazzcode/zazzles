@@ -1,7 +1,8 @@
 # Set up Zazzles Remediation Skills
 
-Open this repository in your coding agent and paste this prompt. Have your Dependency
-Audit findings path handy if you already have a report.
+Use this guide for setup and your first run. Start with the planning prompt below, or open
+[an unattended run](#7-carry-out-an-approved-plan) once the framework and starting audit are
+ready. Identify the installation version and source revision in [manifest.json](manifest.json).
 
 ```text
 Set up Zazzles Remediation Skills and help me make my first plan in this repository.
@@ -82,7 +83,7 @@ If the files are absent or cannot be verified, see step 9.
 ## 5. Your first run is an audit and a plan
 
 Every remediation starts from a Dependency Audit of the current checkout: it is step zero, and the
-agent asks its first questions (C1) with the audit's counts in hand. The agent runs the audit for
+agent records C1 with the audit's counts in hand. The agent runs the audit for
 you when the Zazzles `audit` command is available. Before the first audit it adds
 `.zazzles/ephemeral/` to the repository's root `.gitignore` and commits that on a local working
 branch. It then writes the audit to a fresh folder such as
@@ -104,7 +105,7 @@ Use zazzles-dependency-remediation. Run a fresh Dependency Audit of this checkou
 
 The plan is saved as `.zazzles/runs/<run-id>/plan.md`. The agent tells you the run ID.
 
-## 6. What the agent will ask you
+## 6. What the agent records at checkpoints
 
 | Checkpoint | What you see | A usual answer |
 | --- | --- | --- |
@@ -115,12 +116,13 @@ The plan is saved as `.zazzles/runs/<run-id>/plan.md`. The agent tells you the r
 | C5 | The branch, draft pull request, and evidence before publishing | Say yes if you want the agent to push and open the draft |
 | C6 | Review comments and evidence after fixes | Say whether to publish the readied updates |
 
-The agent waits for your answer at C5 before pushing or opening a pull request.
+In an interactive run, you answer the open checkpoints. In an unattended run, the Lead
+records ordinary decisions under the grant. Publication requires your own C5 or C6 answer.
 
-At C1 the agent also confirms your objective. Unless you say otherwise it aims to clear every
-reported finding in production and development dependencies and to prepare a draft pull
-request for each fix. At the end of a run it writes a closeout report that says whether that
-objective was met, and a separate reviewer checks it.
+At C1 the agent records your objective and authority. The default for remediation is to
+clear all findings in production and development dependencies across audited npm and pnpm
+workspaces, including teaching pins on the delivery fork. Explicit preservation exceptions
+remain visible in the plan. In local-only mode a separate reviewer checks the local result.
 
 ## 7. Carry out an approved plan
 
@@ -133,15 +135,20 @@ Continue from the approved Zazzles plan. Capture the regression baseline first, 
 The baseline runs your install, build and tests on the unchanged lockfile and saves the results
 under `.zazzles/runs/<run-id>/baseline/`. The same checks are repeated after every change.
 
-To let the agent make the routine decisions for one run, say so in your own words. This example
-delegates C1 through C4 and answers C5 and C6 in advance:
+For an unattended run, give the agent the delivery repository, the saved findings or reviewed
+plan, and the scope. This example keeps the result local:
 
 ```text
-Use zazzles-dependency-remediation on .zazzles/runs/findings.json. Objective: clear every finding in production and development dependencies. For this run, decide C1 through C4 yourself and record each decision as yours. C5: open a draft pull request for each fix. C6: push review rework to the draft and keep review reports local. Stop and ask me before any override, test change, install-policy change or work outside this objective. Finish with the closeout report and its independent review.
+Execute <plan.md path> unattended on this delivery target. Clear every in-scope production
+and development dependency finding in all audited workspaces, including teaching pins.
+Retire their scenario checks in dedicated reviewed items and preserve ordinary behavior.
+Keep the reference lab and explicit preservation exceptions. Verify dependency audits, known
+bundled copies and functional checks. Keep C5 and C6 local and finish with the reviewed closeout.
 ```
 
-Replace the C5 and C6 sentences with "C5 and C6 are no, keep everything local" for a trial that
-publishes nothing. The agent never decides C5 or C6 itself and never merges.
+A plain-language unattended remediation request settles routine local C1–C4 decisions.
+Specify optional limits or approvals for overrides, vendored patches, scope exceptions and
+draft publication. The current run's instructions decide publication. The agent never merges.
 
 When your coding tool cannot start another agent itself, open a separate session in this
 checkout for each prompt saved in `.zazzles/runs/<run-id>/items/<item-id>/prompts/`.
@@ -160,7 +167,7 @@ your answer, or your delegation or advance answer for one run as described in st
 | `commands.build` | `null` | Supply the build command the agent should use. |
 | `commands.test` | `null` | Supply the test command the agent should use. |
 | `checkpoints.c1_scope` | `null` | Set the C1 scope to `all`, `production`, `critical`, `high`, or `moderate`. |
-| `checkpoints.c2_grouping` | `null` | Suggest `batch`, `per-library`, or `per-severity` at C2. You still approve the plan. |
+| `checkpoints.c2_grouping` | `null` | Suggest `batch`, `per-library`, or `per-severity` at C2. The run authority determines who approves the plan. |
 | `checkpoints.tier1_specs_together` | `false` | Show eligible Tier 1 batch specifications together for one explicit C3 answer. |
 | `tests.max_per_unit` | `5` | Set the maximum number of new tests to propose per unit. |
 | `spec_review.tier1_separate` | `false` | Use a separate reviewer for Tier 1 batch specifications. |
@@ -186,7 +193,8 @@ dependent fix should wait for its prerequisite to merge instead.
 
 - **Skills are missing.** Check that the coding-agent session starts in this repository's
   root. Open a new session after installing the skills and applying any required rule items.
-- **The agent ignores the skills.** Check the recommendations in [agent-rules.md](agent-rules.md).
+- **The agent ignores the skills or pauses for an already authorized dependency change.**
+  Check [agent-rules.md](agent-rules.md) for the current run authority wording.
 - **The agent wants to push early.** Answer no at C5.
 - **The install or tests cannot run.** The agent records the exact failure in the baseline and
   asks you at C4. Fix the environment and ask it to recheck blocked work.

@@ -3,9 +3,111 @@
 [Zazzles Remediation Agent Framework](README.md) · [Tiers](remediation-tiers.md) ·
 [Checkpoints](checkpoints.md) · [Agents and reviews](agents-and-reviews.md)
 
-This page follows one run in the order it happens. Your coding agent does the work by following
-the installed skills. You decide at the checkpoints. A run is Phases 0 to 2 of the
-[remediation program](remediation-program.md): dependency audit, intake and dependency remediation.
+Use this guide when starting or resuming a dependency remediation run. Start with the
+[worked local run](#worked-local-run-for-a-known-vulnerable-lab). Consult
+[verification and closeout](#7-read-the-closeout) to interpret results and
+[the program phases](remediation-program.md) when adding a code phase.
+
+| When | Section |
+| --- | --- |
+| First run or operator prompts | [Worked local run](#worked-local-run-for-a-known-vulnerable-lab) |
+| Audit inputs and scope | [Audit the checkout](#1-audit-the-checkout), [state the objective](#2-state-the-objective-and-answer-c1) |
+| Planning and execution | [Review the plan](#3-review-the-plan), [baseline](#4-capture-the-regression-baseline), [fix the items](#5-fix-the-items-one-agent-per-track) |
+| Delivery and evidence | [Drafts and stacks](#6-draft-pull-requests-and-stacks), [closeout](#7-read-the-closeout), [file locations](#where-your-files-go) |
+
+## Worked local run for a known-vulnerable lab
+
+This example repairs `zazzcode/vuln-nextjs-fixed` and keeps `zazzcode/vuln-nextjs` as the
+reference lab. Use your own repository paths. The dependency goal is to clear all in-scope
+production and development findings across the audited npm and pnpm workspaces and pass
+the functional checks. Evaluate known bundled copies separately from the lockfile audit.
+
+### Install the framework
+
+Run these commands from the Zazzles framework checkout. Review the dry run before applying it.
+Keep the installed framework in a setup commit before auditing the app.
+
+```sh
+target_repo=/path/to/vuln-nextjs-fixed
+sh agent/install/install.sh --target "$target_repo" --detected --dry-run
+sh agent/install/install.sh --target "$target_repo" --detected --yes
+sh agent/install/install.sh --target "$target_repo" --verify
+```
+
+Open the target checkout in your coding agent and follow its generated `.zazzles/SETUP.md`.
+See [installation](installing.md) for skill discovery, committing and pinning a source revision.
+
+### Run Dependency Audit and save the findings
+
+Give your agent this prompt, or run the equivalent audit yourself after completing the
+clean-commit and ignore-rule setup in [Audit the checkout](#1-audit-the-checkout).
+
+```text
+Run a Zazzles Dependency Audit on zazzcode/vuln-nextjs-fixed, the delivery fork. Check that
+.zazzles/ephemeral/ is ignored by the committed root .gitignore. Use production and development
+scope across all workspaces. Save the output, audit command, input revision and lockfile digests
+under .zazzles/ephemeral/. Report the findings.json path and any coverage gaps. Stop after audit.
+```
+
+From the target checkout, use the Zazzles `audit` on your PATH:
+
+```sh
+(
+  audit_run=".zazzles/ephemeral/dependency-audit-$(date -u +%Y%m%dT%H%M%SZ)"
+  mkdir -p "$audit_run" || exit
+  printf 'audit run --target . --scope all --package-freshness --no-input --out "%s"\n' \
+    "$audit_run/audit-start" > "$audit_run/command.txt"
+  audit_status=0
+  audit run --target . --scope all --package-freshness --no-input \
+    --out "$audit_run/audit-start" > "$audit_run/audit-start.log" 2>&1 || audit_status=$?
+  printf '%s\n' "$audit_status" > "$audit_run/audit-exit.txt"
+  if [ "$audit_status" -ne 0 ]; then
+    printf 'Audit exited %s. Read %s\n' "$audit_status" "$audit_run/audit-start.log" >&2
+    exit "$audit_status"
+  fi
+  printf '%s\n' "$audit_run/audit-start/findings.json"
+)
+```
+
+Check the audit exit and reported coverage. Keep `findings.json`, any digest-linked remediation
+companion, the raw outputs and logs together in the ignored run directory.
+
+### Create the plan
+
+Paste the actual findings path from the audit. A planning-only request ends with a plan
+and its review status at C2.
+
+```text
+Use zazzles-dependency-remediation with <findings.json path>. Plan remediation for
+zazzcode/vuln-nextjs-fixed from this checkout. The reference lab is zazzcode/vuln-nextjs.
+Include all audited production and development workspaces and fix in-scope intentional
+dependency vulnerabilities on the delivery fork. Keep the reference lab intact. Record
+the baseline checks, any uncovered package artifacts, and a dedicated retirement item
+for each affected teaching scenario. Save the plan and stop at C2.
+```
+
+### Execute the plan unattended
+
+Paste the plan path from C2. This prompt authorizes local work for the stated objective.
+
+```text
+Execute <plan.md path> unattended on zazzcode/vuln-nextjs-fixed. Clear every in-scope
+production and development dependency finding across all audited workspaces, including
+intentional teaching pins. Retire their scenario expectations in reviewed items, preserve
+ordinary app behavior, and keep zazzcode/vuln-nextjs as the reference lab. Keep C5 and C6
+local. Verify native and Zazzles audits, known bundled copies and functional checks.
+Record blockers with evidence and continue independent items. Finish with the reviewed
+closeout and exact final revision.
+```
+
+The framework derives the same authority from a plain-language request to remediate
+unattended. You can optionally narrow scope, name teaching scenarios to preserve, allow a
+specific package override or vendored patch, or give exact C5/C6 draft publication authority.
+Each exception names the affected item and limits. See [checkpoints](checkpoints.md#letting-the-agent-decide-for-one-run).
+
+When you later want to repair intentionally vulnerable code, name the code phase explicitly
+and supply the configured Code Scan findings for the remediated revision. Use the same
+delivery target and exception choices. See [Code Scan and code remediation](remediation-program.md#code-scan-and-code-remediation).
 
 ## 1. Audit the checkout
 
@@ -23,21 +125,15 @@ missing evidence. It reuses verified audit facts and investigates gaps that affe
 
 ## 2. State the objective and answer C1
 
-Tell the agent what you want, in your first request or at C1. The agent sends C1 after the audit
-and opens it with the audit's counts: records, dependency paths, production and development,
-distinct advisories and occurrences. If you say nothing, it proposes to clear every reported
-finding in the audited npm and pnpm projects, in production and development dependencies, and to
-prepare a draft pull request for each fix. You confirm this at C1. You can also say in advance whether drafts may be opened (C5) and whether
-review rework may be pushed (C6), and you can [delegate C1 through C4](checkpoints.md#letting-the-agent-decide-for-one-run)
-for the run.
+The agent records C1 after auditing, with counts by record, path, scope, advisory and
+occurrence. In remediation mode the default is to clear production and development findings
+across the audited npm and pnpm workspaces, including intentionally vulnerable findings in the
+requested phase. It records the target, the reference lab when applicable and any explicit
+preservation exceptions in the plan and `context.md`.
 
-At C1 the agent also asks the program questions together: which removals of tooling, tests and
-supervisors are acceptable, whether runtime and database majors are, whether reviewed overrides
-and "not affected" exceptions are, whether drafts will merge in order or a combined branch is the
-deliverable, whether a code scan follows, and exactly what it may publish. If your app is an
-[intentionally vulnerable training app](remediation-program.md#intentionally-vulnerable-training-apps),
-it says so and asks only whether to preserve the teaching vulnerabilities. The default is no. The
-agent writes your answers, and every later instruction you give, into the run's `context.md`.
+For an interactive run, the Lead presents unresolved choices at C1. For an unattended run it
+uses the stated objective and [run authority](checkpoints.md#letting-the-agent-decide-for-one-run)
+to proceed with the authorized work and asks only for decisions that remain genuinely open.
 
 ## 3. Review the plan
 
@@ -58,7 +154,8 @@ The agent plans to zero first: it decides for each controlling package whether t
 replace, upgrade, override or except it, and checks with a lockfile-only preview that the whole
 set reaches zero findings before writing any specification. It then writes the
 [plan set](remediation-program.md#the-plan-set): an overview with the track map and merge order,
-and one document per parallel group or stacked series. You approve the plan set at C2.
+and one document per parallel group or stacked series. C2 records your approval or the
+Lead’s delegated decision.
 
 The first plan shown to you is saved unchanged as `plan-first.md` with a copy of the plan set and
 their digests, so you can later compare what was planned with what was done.
@@ -71,8 +168,8 @@ build and tests, exercises the ordinary operations and saves the results under
 seed check. A suite that finds no tests or continues past a failed seed is recorded as a gap, not
 as a pass. The helper scripts are frozen with checksums and reused for each approved comparison.
 
-If the install or a service cannot run, the agent records the exact failure and asks you at C4.
-When you fix the environment, ask it to recheck blocked work. Start with ordinary checks at
+If the install or a service cannot run, the agent records the exact failure and handles it under
+C4. It can continue independent authorized work while the affected item waits for a needed change. Start with ordinary checks at
 the affected boundary, such as a direct HTTP or command check. Plan per-batch checks and
 broader suite triggers at C2. Keep required CI checks and verify combined changes at the
 agreed integration gates. Add an early tests-only item for missing or unnecessarily slow
@@ -92,17 +189,17 @@ change or database migration is planned and held with its evidence and next step
 
 ## What the audit does and what the agent does
 
-Dependency Audit is deterministic, fast and free to rerun. It supplies the facts: what is
-vulnerable, where every copy is installed, which package you control for each, and which release
-clears it. The agent verifies a sample of those facts and then spends its effort on what only it
+Dependency Audit reports coverage, affected resolutions and paths, controlling packages and
+known fixing versions. Independent artifact evidence may be needed for bundled copies absent
+from the lock graph. The agent verifies a sample of those facts and then spends its effort on what only it
 can do: reading how your application uses each package, checking your tests, agreeing the grouping
 with you, and making and verifying each change. It researches only what the audit could not
 establish.
 
 ## 5. Fix the items, one agent per track
 
-For each item the Lead writes a specification, has it reviewed, and asks for your greenlight at
-C3. One implementer per track then works through the track's items: it makes each change with the
+For each item the Lead writes a specification, has it reviewed, and records the C3 decision
+under the run’s authority. One implementer per track then works through the track's items: it makes each change with the
 package manager, repeats the approved checks, re-audits, and later applies review fixes, rebases
 and repairs CI for its own drafts. Parallel tracks run at the same time on separate branches from
 one base, while browser and integration suites take turns. A separate reviewer checks each result.

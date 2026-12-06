@@ -55,9 +55,10 @@ a **Revisions** row.
 
 ## C4 contract changes
 
-When the implementer returns a question, show the evidence, what changed, the affected scope or
-acceptance criterion, options and a recommendation. Wait for the committer's explicit decision.
-Record it in the plan and specification. If a split or deferral was approved, update the units,
+When the implementer returns a question, show evidence, what changed, the affected scope or
+acceptance criterion, options and a recommendation. Apply C4 under `guides/checkpoints.md`.
+The Lead can decide within an unattended grant. Keep the affected item blocked when a required
+committer decision is pending. Record the decision in the plan and specification. If a split or deferral was approved, update the units,
 work items and dependencies while keeping every original finding accounted for.
 
 Update the affected specification sections in place. Append a dated change-log entry with source,

@@ -175,7 +175,7 @@ boundaries, with the reason for every split or standalone PR. Explain the effect
 work and offer a different order when the evidence warrants it. Respect prerequisites and the
 approved objective. Preserve relevant choices about Tier 1 tests and review,
 presenting Tier 1 specifications together, minimal test setup or manual checks, and stacking on or
-waiting for test PRs. Apply the choices, reconcile the record/member count and ask for explicit approval of the resulting
-plan. Record the reply or open question. A planning-only request stops after C2 and returns the
-plan location and the approved or pending outcome. When the committer asked to carry out the plan,
-continue with the baseline item and then `process/04-specify.md`.
+waiting for test PRs. Apply the choices, reconcile the record/member count, and record C2 approval
+or pending decisions under `guides/checkpoints.md`. A planning-only request stops after C2 and
+returns the plan location and review outcome. For authorized remediation, continue with the
+baseline and `process/04-specify.md`.

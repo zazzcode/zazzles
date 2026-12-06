@@ -7,7 +7,7 @@ sequence for each batch:
    plan and checkpoint records in `.zazzles/runs/<run-id>/` and audit output under the gitignored
    `.zazzles/ephemeral/`. The owner can keep test output and scratch notes there too and copy the
    plan there after C2. Archive any audit bundle copied elsewhere in the target before the next scan.
-2. Select a ready Tier 1 batch and obtain explicit C3 approval for its specification.
+2. Select a ready Tier 1 batch and record C3 approval under `guides/checkpoints.md`.
 3. Use the run's baseline from `playbooks/regression-baseline.md`, apply the approved bumps, then repeat the checks and audit
    described below. Bring unexpected changes or new failures back to the owner at C4.
 4. Put the owner decisions, rationale, before-and-after results, remaining findings and limits in
@@ -37,7 +37,7 @@ expected additional lockfile changes where known.
 For a Tier 1 batch the Lead may use the spec review checklist directly. Use a separate reviewer
 when selected at C2 or when `spec_review.tier1_separate` is `true`. Ask C3 per batch by default.
 When the committer chooses grouped review at C2 or `checkpoints.tier1_specs_together` is `true`,
-show every eligible batch specification with its review and ask one explicit C3 greenlight.
+show every eligible batch specification with its review and record one C3 greenlight.
 
 ## TDD entry point
 

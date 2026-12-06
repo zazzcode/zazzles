@@ -90,7 +90,8 @@ Follow `process/06-verify.md`. In addition:
 - Record a path table for every targeted package: path, version before, version after, state.
   A finding is `fixed` only when no installed path remains affected in the audited scope.
   Otherwise it is `partially fixed` and each remaining path names its controlling parent.
-- Repeat the parent-level operation and the suite on the frozen harness with unchanged assertions.
+- Repeat the parent-level operation and the frozen suite. For a reviewed teaching retirement,
+  apply the check transition in `playbooks/teaching-scenario-retirement.md`.
 - Run the native audit in both scopes and the same-scope enriched audit. Compare against the
   starting tree by advisory ID and alias, per installed path.
 - When the application is shipped as an image, build its normal context and compare the installed

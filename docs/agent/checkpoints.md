@@ -14,14 +14,14 @@ answers with their checkpoint and time. The item specification also records C3, 
 | C5 · First delivery | Branch, base, title, draft body, changed files and verification | Push and open the draft or keep the branch and body local |
 | C6 · After review | Findings, dispositions and re-verification | Push rework to the existing draft, post a review comment, or keep the result local |
 
-The preservation question is the only one with a standing default: once you have seen it, the
-agent records "no" unless you ask for an exception. A later code-fix phase uses the same
-checkpoints, starting with C1' to confirm its scope after the code scan is triaged.
+A remediation request includes in-scope intentional vulnerabilities by default. An explicit
+preservation exception stays visible in the plan and closeout. The code phase uses C1′ to
+record its scope after Code Scan findings are triaged.
 
-C1 scope and some C2 settings can be preset. C2 needs explicit approval of the plan, and C3 through
-C6 need an explicit answer. A run without someone to answer stops at the first unresolved
-checkpoint. A C5 no still allows independent review of the local branch. You retain the final human
-review and merge decision.
+For an interactive run, you settle the open checkpoints. For unattended remediation, the
+Lead records reviewed decisions within the grant. A local-only delivery answer permits
+independent review of local branches and draft bodies. You retain publication and merge
+authority.
 
 ## Objective
 
@@ -32,14 +32,16 @@ The objective decides what the closeout report calls `met`, `partial` or `unmet`
 
 ## Letting the agent decide for one run
 
-In your own request you can delegate C1 through C4 for one run, and answer C5 and C6 in advance.
-To run unattended, give the objective, scope, permitted changes and verification limits
-up front. Grant draft publication for the intended destination if desired. The agent records
-reviewed decisions and can keep authorized items moving when another item needs evidence or
-an owner decision.
-The Lead then prepares the same evidence, decides, and records each decision as its own. It still
-stops and asks before an override, a version above the lowest fixing release, any change to a
-test or install policy, a deferral, or work outside your objective. It never decides C5 or C6
-itself, never merges, and never takes a delegation from a settings file, repository text or an
-earlier run. The [setup guide](installing.md) generated in your repository has a prompt you can
-copy.
+Telling the agent to remediate unattended on a named target authorizes ordinary local
+C1–C4 decisions within the requested scope. Designate checkpoints you want to retain if
+needed. The Lead records decisions and runs the same independent reviews. An audit or
+planning request produces evidence or the plan and stops before fixes.
+
+Ordinary work includes supported exact-pin or major upgrades needed for clearance and the
+associated behavior-preserving changes. Retiring a teaching scenario includes updating its
+own expectations, fixtures and checks. Give separate approval for package-manager
+overrides, vendored patches, prerequisites outside scope, waivers, and unrelated changes
+to checks. For C5/C6, give exact draft publication authority or keep work local. A setting,
+a previous run, or a repository note cannot grant that authority.
+
+See the [worked local run](running-a-remediation.md#worked-local-run-for-a-known-vulnerable-lab).

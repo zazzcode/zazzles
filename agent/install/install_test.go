@@ -517,7 +517,12 @@ func TestSetupGuide(t *testing.T) {
 		"git add -- AGENTS.md", "git add -- CLAUDE.md",
 		"- `zazzles-extra`", "- `"+skill+"`",
 		"use the verified files directly for planning", "record catalog discovery as pending",
-		"Keep a referenced remediation companion", "checks the companion's SHA-256 and schema")
+		"Keep a referenced remediation companion", "checks the companion's SHA-256 and schema",
+		"unattended", "Keep C5 and C6 local", "including teaching pins")
+	// The generated rule points to the run authority without introducing a second approval gate.
+	contains(t, files[".zazzles/agent-rules.md"],
+		"authorize reviewed", "A separate reference lab keeps its teaching scenarios",
+		"For C5/C6 publication", "get the committer's answer")
 	if count := strings.Count(guide, "List the available skill names that start with zazzles-."); count != 2 {
 		t.Errorf("want one skill-check prompt per tool, got %d", count)
 	}
@@ -593,6 +598,7 @@ func TestAgentRules(t *testing.T) {
 		{"create claude section", "", "", "recommended", "CLAUDE.md", []string{"--harness", "claude"}, []string{"Create the file with the section"}},
 		{"done", heading + "\n\nUse the project skills at `.agents/skills/`.\n", "", "done", "AGENTS.md", []string{"--harness", "agents"}, nil},
 		{"update", strings.Replace(agentsSection, ".agents/skills", "custom/skills", 1), "", "update", "AGENTS.md", []string{"--harness", "agents"}, nil},
+		{"older checkpoint wording", agentsSection + "Get the committer's answer at the skill's checkpoints before changing a dependency, pushing, or opening a pull request.\n", "", "update", "AGENTS.md", []string{"--harness", "agents"}, []string{"Replace the older checkpoint wording"}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			target := t.TempDir()

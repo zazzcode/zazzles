@@ -3,10 +3,11 @@
 [Zazzles Remediation Agent Framework](README.md) · [Run a remediation](running-a-remediation.md) ·
 [Checkpoints](checkpoints.md) · [Specifications](remediation-specs.md)
 
-The overall goal is to remediate every security vulnerability in your application, both
-dependency findings and code findings, using best practice. The result is a reviewed, verified set
-of draft pull requests that leaves zero open findings in every scanned scope. Dependency
-remediation is one phase of that program.
+Use this guide to choose [program phases](#phases), plan a
+[known-lab remediation](#intentionally-vulnerable-training-apps), or add a
+[code phase](#code-scan-and-code-remediation). The goal is to remediate dependency and code
+vulnerabilities in the requested scopes and verify the repaired app. Work can stay local or
+be delivered as reviewed drafts with your authorization.
 
 ## Phases
 
@@ -16,35 +17,44 @@ only when its deliverables exist and its exit criterion is met.
 | # | Phase | Key deliverables | Exit criterion | Checkpoint |
 | --- | --- | --- | --- | --- |
 | 0 | Dependency audit (step zero) | A committed root `.gitignore` rule for `.zazzles/ephemeral/`; `findings.json` and its remediation companion in a fresh folder there, the exact audit command, a reproducible re-run and the native audits | Fresh audit of a clean commit reproducible | — |
-| 1 | Program intake | Goal, scopes, authority and training-app decision in the plan, decided with the audit's counts in hand; a context file of facts and your directives | Every C1 question answered and recorded | C1 |
-| 2 | Dependency remediation | Regression baseline, plan set, draft pull requests, combined candidate, closeout and carry-forward list | Baseline green or its failures recorded; combined candidate re-audit clean in production and development scope, all gates green, closeout reviewed | C2 to C6 |
+| 1 | Program intake | Goal, scopes, authority and teaching-app decision with the audit counts; context and directives | Decisions and any blockers recorded | C1 |
+| 2 | Dependency remediation | Regression baseline, plan set, local or published drafts, combined candidate, closeout and carry-forward list | Baseline green or its failures recorded; combined candidate re-audit clean in production and development scope, all gates green, closeout reviewed | C2 to C6 |
 | 3 | Code scan | [Code Scan](../scan/README.md) findings on the Phase 2 combined candidate, triaged against the carry-forward list | Every finding marked fix, false positive or accepted | C1' |
-| 4 | Code-fix remediation | Plan set, a failing test before each fix, draft pull requests, combined candidate, code closeout | Re-scan shows no open in-scope findings; dependency re-audit still clean | C2 to C6 |
+| 4 | Code-fix remediation | Plan set, defensive regression evidence, reviewed fix branches, combined candidate, code closeout | Re-scan shows no open in-scope findings; dependency re-audit still clean | C2 to C6 |
 | 5 | Final verification | Final re-audit and re-scan on one candidate, program closeout with merge order, metrics | Zero open findings in every scope, or each residual approved by you | Your sign-off |
 
-Phases 2 and 4 use the same machinery: a plan set built from specifications, one agent per track,
-independent review, draft pull requests and a combined candidate. Phase 3 scans the output of
-Phase 2, so it never reports what the dependency upgrades already fixed. The installed skills
-carry out Phases 0 to 2 today and apply the same evidence rules to the final verification.
+Phases 2 and 4 use the same planning, specification, independent review and integration
+principles. Phase 3 scans the combined dependency candidate and reconciles the carry-forward
+list. The installed dependency skill executes Phases 0 through 2 and consumes Dependency Audit
+findings. Use the separate Code Scan workflow and its findings for the code phase.
 
 ## Intentionally vulnerable training apps
 
-At intake the Lead looks for signs that the target is a deliberately insecure training app, such
-as OWASP NodeGoat or Juice Shop: the project's name or README, manifest notes, tutorial routes,
-tests that pass only while a vulnerability works, or a "do not deploy" disclaimer.
+A remediation request includes intentionally vulnerable findings in the requested phase.
+A separate benchmark or reference lab retains its teaching pins and vulnerable scenarios.
+On the named remediation fork, source-lab rules that document those pins describe what the
+agent should retire. List any scenarios you want to preserve explicitly. If the target or an
+applicable preservation instruction remains ambiguous, the agent holds the affected item
+while continuing independent work.
 
-When it finds one, keeping the intentional vulnerabilities is **not** a requirement by default. The
-goal stays to remediate everything. The C1 question states the default and asks only for an
-exception: "Preserve the teaching vulnerabilities? Default: no." With the default, the agent takes
-the simplest best-practice route even when it changes a teaching vulnerability, accepts safer
-defaults such as escaping by default, and adds no work whose only purpose is to keep a
-vulnerability working. A test that only asserts insecurity is removed or rewritten as its own
-approved item. If you ask for preservation, each affected specification records the preserved
-behavior as an invariant and the pull request body names it.
+Use a dedicated retirement item to preserve historical IDs, update active metadata and
+generated expectations, and replace insecurity-only checks with defensive and ordinary
+behavior checks. Preserve unrelated assertions. In the dependency phase, incidental code
+improvements go on the carry-forward list for verification during Code Scan.
 
-Code-level weaknesses that a dependency route fixes along the way go on the carry-forward list.
-The code scan verifies them and skips them. Fixing something early is less work later, not scope
-creep.
+## Code Scan and code remediation
+
+Start this phase when code remediation is in the requested scope. Use the configured
+[Code Scan workflow](../scan/README.md) on the pinned dependency candidate and preserve its
+finding evidence. Reconcile known in-scope scenarios against the scan and credible
+independent evidence. A missing scanner finding does not establish that a known scenario
+was repaired. Triage findings and record preservation exceptions before handing the
+scope to the code-fix implementer.
+
+Apply the same retirement policy to intentionally vulnerable application code in scope.
+Choose defensive fixes and verify the repaired protection and ordinary application
+behavior. Re-run the configured Code Scan and relevant dependency audits on the combined
+candidate. Record remaining findings, uncovered surfaces and the status of each gate.
 
 ## The plan set
 

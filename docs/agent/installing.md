@@ -1,5 +1,8 @@
 # Install Zazzles Remediation Skills
 
+Use this guide when adding, updating or verifying the framework in your target repository.
+After installation, follow the [worked audit-to-execution example](running-a-remediation.md#worked-local-run-for-a-known-vulnerable-lab).
+
 ## Have your coding agent do the setup
 
 Open the repository you want to remediate in your coding agent and paste this prompt.
@@ -70,7 +73,9 @@ The installed `.zazzles/SETUP.md` leads with one prompt for handing the remainin
 setup and first planning run to your coding agent. It also includes commands for
 each step and explains the settings.
 The installer writes any rule-file recommendations to `.zazzles/agent-rules.md` and
-leaves your rule files untouched. Apply required items before checking discovery.
+leaves your rule files untouched. Apply required items before checking discovery. If an
+earlier install added the older checkpoint wording, apply the recommended section update so
+the target rules and unattended workflow agree.
 
 Commit the full skills, pointers, any linked folders they use, the `.zazzles/`
 support files, and the rule-file additions you applied. The install is meant to stay in the
@@ -105,7 +110,9 @@ git -C path/to/zazzles archive COMMIT agent/assets agent/install agent/VERSION |
 sh "$src/agent/install/install.sh" --target ../my-app --detected --source-commit COMMIT --dry-run
 ```
 
-`--verify` prints the installed version and source revision on its first line.
+`--verify` prints the installed version and source revision on its first line. Those values also
+appear in the generated `.zazzles/README.md` and `.zazzles/manifest.json`. The framework
+source declares its development version in [agent/VERSION](../../agent/VERSION).
 
 ## Update
 

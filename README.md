@@ -2,15 +2,15 @@
 
 **Find security problems. Fix them with confidence.**
 
-Zazzles checks your code, your dependencies and your live endpoints, and shows the evidence behind
-every finding. Add Remediation Skills to your repository, and your coding agent can fix those
-findings safely: it writes tests first, makes the change and opens a pull request for you to review.
+Zazzles checks your code and dependencies and reports the evidence behind its findings.
+The [Zazzles Remediation Agent Framework](#remediation-skills) guides your coding agent
+through tested dependency fixes and independent review.
 
 Zazzles is a modular security system of four modules. Use one on its own, or combine them.
 
 <a id="modules"></a>
 
-[Code Scan](#code-scan) · [Dependency Audit](#dependency-audit) · [Remediation Skills](#remediation-skills) (in work) · [Endpoint Probe](#endpoint-probe) (in work)
+[Code Scan](#code-scan) · [Dependency Audit](#dependency-audit) · [Remediation Agent Framework](#remediation-skills) (in work) · [Endpoint Probe](#endpoint-probe) (in work)
 
 Code Scan and Dependency Audit are available today, and releases from `main` will include
 prebuilt binaries for both. Remediation Skills and Endpoint Probe are in work.
@@ -21,7 +21,7 @@ prebuilt binaries for both. Remediation Skills and Endpoint Probe are in work.
 | --- | --- | --- | --- |
 | [**Code Scan**](#code-scan) | Your application source: how untrusted input reaches databases, shells, files, templates and other sensitive operations, and whether the checks along the way protect them | Vulnerabilities, poor practices, open questions and protected code, each with its evidence | Available for JavaScript, TypeScript, Python and PHP |
 | [**Dependency Audit**](#dependency-audit) | The packages your application installs | Known-vulnerable versions with advisory detail, dependency paths and fix targets | Available for npm, pnpm, Python and Composer |
-| [**Remediation Skills**](#remediation-skills) | Findings from Zazzles modules and from other security tools | Skills, playbooks, guides and agent definitions that equip your coding agent to make tested fixes in draft pull requests you review | In work |
+| [**Remediation Agent Framework**](#remediation-skills) | Zazzles Dependency Audit findings for npm and pnpm | Skills and playbooks for planning, implementing, verifying and independently reviewing dependency fixes | In work |
 | [**Endpoint Probe**](#endpoint-probe) | Endpoints you own or are authorized to test | TLS and certificate issues with evidence and steps to fix and verify them | In work |
 
 ```mermaid
@@ -319,40 +319,24 @@ coverage. [Dependency Audit sample reports](docs/samples/dependency-audit/README
 
 <a id="zazzles-agent"></a>
 
-## Remediation Skills
+<a id="remediation-skills"></a>
 
-**In work.** Remediation Skills are skills, playbooks, guides and agent definitions you
-install in your repository. They are not a separate agent and run no model of their own. Your
-coding agent follows them to fix security findings from any source: Code Scan, Dependency Audit
-and Endpoint Probe reports, other scanners' SARIF files, or a SAST tool's API.
+## Zazzles Remediation Agent Framework
 
-Other tools use reachability analysis to argue that a vulnerable dependency can wait because the
-vulnerable code is never called. Security teams rarely accept that argument, and when a coding
-agent does the work there is no reason to make it. With the skills installed, your coding agent:
+**In work.** The declared development version is [`0.1.0-dev`](agent/VERSION). Install the
+skills in your delivery repository and keep them in Git. Your coding agent loads them to
+plan and run npm and pnpm dependency remediation from Zazzles Dependency Audit findings.
+The installer records the installed version and source revision in `.zazzles/manifest.json`
+and the generated `.zazzles/README.md`. The installer’s `--verify` output reports both.
 
-- **fixes every finding.** It upgrades every dependency with a known vulnerability, or replaces it
-  with built-in features or in-app code when that is simpler. It fixes every vulnerability and poor
-  practice that Zazzles or another tool reports. Review items, where the evidence is incomplete,
-  are investigated rather than guessed at.
-- **splits the work into pull requests that suit you.** For example, it can open one pull request
-  each for critical, high, medium and low CVEs so the most urgent changes merge first, or give an
-  upgrade that forces refactoring its own pull request.
-- **writes tests first.** Where the affected code has none, it adds tests on the current version
-  so the change can be shown to keep behavior.
-- **asks you before decisions that are yours:** how to split the pull requests, which tests to add,
-  and before anything is pushed. It records your answers in its plan.
-- **ends in draft pull requests** that connect each change to its finding, preserve existing
-  protection and record how the fix was verified.
+| When | Start here |
+| --- | --- |
+| Install, update, or identify an installed revision | [Installation and verification](docs/agent/installing.md) |
+| Save an audit, plan the fixes, and execute locally or unattended | [Worked remediation run](docs/agent/running-a-remediation.md#worked-local-run-for-a-known-vulnerable-lab) |
+| Repair a known-vulnerable lab or scope a later Code Scan phase | [Remediation program](docs/agent/remediation-program.md) |
+| Set authority, exceptions, or draft publication limits | [Checkpoints](docs/agent/checkpoints.md) |
 
-Together they form the Zazzles Remediation Agent Framework. **It is meant to be installed into
-your repository, committed and kept there.** Dependency audits and code scans are repeated over
-the life of a project, and each new report is remediated with the same committed skills, settings
-and specifications, by any teammate or cloud session that checks the repository out. Update the
-install when a new Zazzles revision is released. Plans, logs and audit output stay local in
-ignored folders.
-
-The skills install under `.zazzles/` in your repository, with entry files for the coding agent
-tools found there. [Remediation Skills plans](docs/agent/README.md) · [Remediation philosophy](docs/philosophy.md)
+For the installed entry point and playbooks, see the [framework module](agent/README.md).
 
 ## Endpoint Probe
 

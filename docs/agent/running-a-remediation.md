@@ -118,9 +118,11 @@ over production and development dependencies. Before the first audit it adds
 branch and audits that clean commit. The output goes to a fresh folder such as
 `.zazzles/ephemeral/<run-id>/audit-start/`, which Git ignores, with the exact
 command saved beside it. Item and combined re-audits use the phase brief's verified candidate
-checkout and a fresh output directory, with the same audit scope and project selection.
-For example, a starting command with `--target .` must run from the candidate checkout root
-for its after-audit, with the output path resolved there. See
+checkout and the same audit scope and project selection. When running a new audit, use a
+fresh output directory. For example, a starting command with `--target .` must run from the
+candidate checkout root for its after-audit, with the output path resolved there. The plan
+can allow reuse of a reviewed item enriched audit when the combined gate verifies an exact
+match and the evidence still meets its freshness requirements. See
 [Candidate re-audit](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan-phase.md#candidate-re-audit).
 For a supplied report, give
 the path to the original `findings.json` and retain its referenced companion at the same relative
@@ -257,7 +259,7 @@ answers three separate questions:
 
 | Question | Answer |
 | --- | --- |
-| Was your objective met? | `met`, `partial` or `unmet`, measured on a fresh audit of the final lockfile in both production and all-dependency scope |
+| Was your objective met? | `met`, `partial` or `unmet`, measured from accepted audit evidence for the final lockfile in both production and all-dependency scope |
 | Is every original finding accounted for? | Each has one of: `fixed`, `partially fixed`, `blocked with evidence`, `open`, `deferred by scope` |
 | Which work items passed? | The items that met their own acceptance checks |
 

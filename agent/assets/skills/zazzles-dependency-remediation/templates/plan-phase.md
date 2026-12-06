@@ -114,7 +114,17 @@ variable bindings, tool identity, selected projects and workspaces, exit result 
 Confirm that reported lockfile digests and project selections match the candidate. Require
 audited status for each planned scope and state the measurable finding delta, such as all item
 targets cleared and no new findings, or zero open in-scope findings at the combined gate.
-Keep a preview labeled as such and run the exit gate again on the actual combined revision.
+Keep a preview labeled as such. Verify the exit gate on the actual combined revision.
+
+The plan may allow the combined enriched-audit criterion to reuse a reviewed item audit on an
+exact match. The verifier checks that the audit targeted the same verified candidate commit
+as the combined head and that every candidate manifest and lockfile index digest, selected
+project and workspace, scope and semantic option matches. Check the required freshness and
+evidence coverage against the plan, including its tool, source and fallback constraints.
+Record the audit evidence path, matched bindings and why freshness still holds in the combined
+gate. Run a new enriched audit on the combined candidate if any binding differs or the required
+evidence is missing or stale. The independent verifier makes the final determination.
+Complete the remaining integration and closeout checks required by the plan.
 
 ## Exit, blockers and next handoff
 

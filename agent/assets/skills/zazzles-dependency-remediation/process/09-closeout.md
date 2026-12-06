@@ -7,12 +7,13 @@ closeout report. Write `.zazzles/runs/<run-id>/closeout.md` from `templates/clos
 ## Capture the final evidence
 
 Verify the integration branch head, the combined candidate described in
-`.zazzles/runs/<run-id>/plan/integration.md`, and run the full gates, including the browser or integration suite. Ask a fresh
-implementer, or use the last item's verified evidence when it is for the same head, to produce on
-the final head and lockfile:
+`.zazzles/runs/<run-id>/plan/integration.md`, and complete the full gates, including the
+browser or integration suite. Ask a fresh implementer to produce evidence on the final head
+and lockfile:
 
 - The native audit in both scopes, all dependencies and production only, with raw output saved.
-- The enriched audit with the starting audit's scope, project selection and options.
+- The enriched audit with the starting audit's scope, project selection and options. Apply
+  [Candidate re-audit](../templates/plan-phase.md#candidate-re-audit) if the plan allows exact-match reuse.
 - The functional checks from `playbooks/regression-baseline.md` on the frozen harness.
 
 Record tool versions, commands, exit results and the lockfile SHA-256 for the starting and final

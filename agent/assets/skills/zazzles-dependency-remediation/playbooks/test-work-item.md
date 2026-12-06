@@ -4,8 +4,8 @@
 
 Applies when a planned upgrade or replacement has an identified behavior gap that no existing test
 or frozen baseline check reaches. Plan it as its own `test` item and PR ahead of the item it
-unblocks, naming the gap and that item. Apply the phase brief's
-[test disposition review](../templates/plan-phase.md#test-disposition-review-at-c2) to the
+unblocks, naming the gap and that item. Apply the test disposition review in
+`templates/plan-phase.md` to the
 planned check. Reuse existing tests and frozen checks first. Choose the
 narrowest test that exercises the real behavior on the original dependency:
 

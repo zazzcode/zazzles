@@ -22,8 +22,8 @@ At a broader integration gate, verify the combined candidate revisions against t
 
 ## Audit comparison for dependency changes
 
-When the specification requires a fresh audit, follow the phase brief's candidate re-audit
-criterion and the [candidate binding rule](../templates/plan-phase.md#candidate-re-audit).
+When the specification requires a fresh audit, replay the starting audit's recorded command using
+the phase brief's criterion and Candidate re-audit in `templates/plan-phase.md`.
 Follow `playbooks/audit-evidence.md` for isolation, selection checks and retention.
 Keep readable reports and checked archives under `.zazzles/runs/<run-id>/items/<item-id>/`.
 Use the ecosystem's native audit when Dependency Audit is absent and save the raw evidence. Inspect structured status and coverage

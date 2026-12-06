@@ -13,7 +13,7 @@ and lockfile:
 
 - The native audit in both scopes, all dependencies and production only, with raw output saved.
 - The enriched audit with the starting audit's scope, project selection and options. Apply
-  [Candidate re-audit](../templates/plan-phase.md#candidate-re-audit) if the plan allows exact-match reuse.
+  Candidate re-audit in `templates/plan-phase.md` if the plan allows exact-match reuse.
 - The functional checks from `playbooks/regression-baseline.md` on the frozen harness.
 
 Record tool versions, commands, exit results and the lockfile SHA-256 for the starting and final

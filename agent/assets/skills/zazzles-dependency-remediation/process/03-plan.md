@@ -98,9 +98,8 @@ item and criterion. For a teaching-scenario retirement follow the Planning card 
 
 ## Form work items
 
-Read only the Planning card of each playbook below. To bound an excerpt, use
-`awk '/^## Planning card$/{card=1} card{print} card && /stops reading here/{exit}' "$playbook"`
-with `playbook` set to that file.
+For each playbook below, read a bounded excerpt from its Planning card heading through its
+“stops reading here” line. End the excerpt there even when the card has subsections.
 
 Give each remediation unit a stable `U` ID and each work item a stable `W` ID. Use separate
 replacement IDs. List the package, installed and target versions, size, provisional tier, every
@@ -191,12 +190,12 @@ Investigate urgent paths early even when their implementation belongs in a later
 - [ ] The overview's sections are filled, with report paths, schemas, scopes, target SHA, lockfile
   digests and companion hash or gap.
 - [ ] Every affected record and path has an owner and route. Each phase links prerequisites,
-  checkpoints and exit handoff. Check the canonical apply order in `plan/integration.md` and
+  checkpoints and exit handoff. Check the canonical apply order in `.zazzles/runs/<run-id>/plan/integration.md` and
   each start in its track against the ledger prerequisites. Other plan documents link those
   owners. Each track selects its lock rule per item.
 - [ ] Each phase criterion names an exact command, working directory, expected result and
   evidence path. Check each required future input against [evidence before a gate](#evidence-before-a-gate).
-- [ ] The phase meets the [test disposition review](../templates/plan-phase.md#test-disposition-review-at-c2),
+- [ ] The phase meets the test disposition review in `templates/plan-phase.md`,
   and each affected item preserves unrelated assertions and names its approved changes.
 - [ ] No unrendered placeholder or "unset" remains: before freezing, run in the run directory
   `grep -rnE '[{][{]|unset|<[a-z][a-z -]*>' .`. A hit in a plan document fails.

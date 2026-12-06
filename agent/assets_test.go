@@ -379,9 +379,15 @@ func TestStartingAudit(t *testing.T) {
 	}
 	// The run steps live in the audit playbook so a session with frozen evidence need not load them.
 	playbook := readAsset(t, leadSkill, "playbooks/audit-evidence.md")
-	for _, part := range []string{"## Run the starting audit", "audit run -h", "--scope all", "command.txt", "changes only"} {
+	for _, part := range []string{"## Run the starting audit", "audit run -h", "--scope all", "command.txt", "Candidate re-audit in `templates/plan-phase.md`"} {
 		if !strings.Contains(playbook, part) {
 			t.Errorf("audit evidence playbook is missing %q", part)
+		}
+	}
+	phase := readAsset(t, leadSkill, "templates/plan-phase.md")
+	for _, part := range []string{"starting audit's semantic options", "working directory", "--target", "candidate root", "--out", "lockfile digests and project selections match the candidate"} {
+		if !strings.Contains(phase, part) {
+			t.Errorf("candidate re-audit rule is missing %q", part)
 		}
 	}
 	for _, file := range []string{"process/06-verify.md", "ecosystems/npm.md", "ecosystems/pnpm.md"} {

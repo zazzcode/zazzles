@@ -1,7 +1,7 @@
 # Specify the work item
 
 After C2, start the baseline item `W00` with `playbooks/regression-baseline.md` and record
-its [exit and any item blockers](../templates/plan.md#w00-setup-and-exit) before
+its exit and any item blockers under W00 setup and exit in `templates/plan.md` before
 greenlighting any other item. Then select the next item with satisfied prerequisites. The Lead may draft later specifications while an item is implemented. Read the
 whole playbook for the item's kind, past its Planning card, for specification sections and exit
 conditions. A `replacement` design

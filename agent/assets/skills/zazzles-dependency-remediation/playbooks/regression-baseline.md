@@ -28,8 +28,8 @@ defensive replacement. An ordinary suite that also holds such assertions is run 
 committer's C2 answer to a numbered question stating your recommended default and the evidence
 (what they do, in-process or network, isolation). Never silently run or skip it.
 
-Use the [W00 runbook](../templates/plan.md#w00-setup-and-exit) and apply the phase brief's
-[test disposition review](../templates/plan-phase.md#test-disposition-review-at-c2).
+Use the `templates/plan.md` (W00 runbook) and apply the phase brief's
+`templates/plan-phase.md` (test disposition review).
 Show the baseline and verification schedule at C2. Map checks to item classes or
 batches and name the broader suite triggers, such as a runtime or rendering change or a wave
 integration gate. Preserve all repository-required checks. Run focused checks first. If the
@@ -52,7 +52,7 @@ the seed worked through a known fixture before running any suite.
 
 ## Change
 
-The implementer follows the approved [W00 setup and exit](../templates/plan.md#w00-setup-and-exit) runbook and
+The implementer follows the approved W00 setup and exit runbook in `templates/plan.md` and
 writes retained evidence only under `.zazzles/runs/<run-id>/baseline/`. It saves:
 
 - Target revision, manifest and lockfile SHA-256, runtime and package-manager versions.

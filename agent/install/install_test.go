@@ -586,6 +586,12 @@ func TestSetupGuide(t *testing.T) {
 func TestAgentRules(t *testing.T) {
 	const heading = "## Dependency remediation (Zazzles)"
 	const agentsSection = heading + "\n\nZazzles skills are in `.agents/skills`.\n"
+	template, err := os.ReadFile("rules-section.md.in")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The section the installer writes now, reflowed to show that only the words are compared.
+	current := strings.ReplaceAll(strings.ReplaceAll(string(template), "@FOLDERS@", "`.agents/skills`"), "\n", "\n\n")
 	for _, test := range []struct {
 		name, agents, claude, status, file string
 		args, extra                        []string
@@ -597,7 +603,8 @@ func TestAgentRules(t *testing.T) {
 		{"create agents", "", "", "recommended", "AGENTS.md", []string{"--harness", "agents"}, []string{"Create the file"}},
 		{"create claude import", "# Rules\n", "", "recommended", "CLAUDE.md", []string{"--harness", "agents,claude"}, []string{"`@AGENTS.md`"}},
 		{"create claude section", "", "", "recommended", "CLAUDE.md", []string{"--harness", "claude"}, []string{"Create the file with the section"}},
-		{"done", heading + "\n\nUse the project skills at `.agents/skills/`.\n", "", "done", "AGENTS.md", []string{"--harness", "agents"}, nil},
+		{"done", current, "", "done", "AGENTS.md", []string{"--harness", "agents"}, nil},
+		{"old wording with right folders", heading + "\n\nZazzles skills are in `.agents/skills`.\nAn unattended remediation request on this delivery target can authorize reviewed\nlocal fixes. For C5/C6 publication, get the committer's answer.\n", "", "update", "AGENTS.md", []string{"--harness", "agents"}, []string{"wording is from an earlier revision"}},
 		{"update", strings.Replace(agentsSection, ".agents/skills", "custom/skills", 1), "", "update", "AGENTS.md", []string{"--harness", "agents"}, nil},
 		{"older checkpoint wording", agentsSection + "Get the committer's answer at the skill's checkpoints before changing a dependency, pushing, or opening a pull request.\n", "", "update", "AGENTS.md", []string{"--harness", "agents"}, []string{"Replace the older checkpoint wording"}},
 	} {

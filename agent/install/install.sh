@@ -245,6 +245,7 @@ section_has_folders() {
         }}
         END {for (folder in needed) exit 1}'
 }
+squash() { printf '%s\n' "$1" | tr -s ' \t\n' '   ' | sed 's/^ //; s/ $//'; }
 rule_item() {
     # An existing non-regular rule path supplies no readable rules. The
     # installer leaves it alone, and a recommendation never follows it.
@@ -263,7 +264,11 @@ rule_item() {
         if printf '%s\n' "$section" | grep -Fq "Get the committer's answer at the skill's checkpoints before changing a dependency"; then
             status=update; detail='Replace the older checkpoint wording with the section below.'
         elif section_has_folders "$section"; then
-            status=done; detail='The section already lists the installed folders.'
+            if [ "$(squash "$section")" = "$(squash "$rule_section")" ]; then
+                status=done; detail='The section already lists the installed folders.'
+            else
+                status=update; detail='Replace the existing Zazzles section with the section below: its wording is from an earlier revision.'
+            fi
         else
             status=update; detail='Replace the existing Zazzles section with the section below.'
         fi

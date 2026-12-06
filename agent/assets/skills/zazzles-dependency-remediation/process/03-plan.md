@@ -98,8 +98,9 @@ item and criterion. For a teaching-scenario retirement follow the Planning card 
 
 ## Form work items
 
-Read each playbook named below through its Planning card only; the rest of a playbook is for
-specify and implement.
+Read only the Planning card of each playbook below. To bound an excerpt, use
+`awk '/^## Planning card$/{card=1} card{print} card && /stops reading here/{exit}' "$playbook"`
+with `playbook` set to that file.
 
 Give each remediation unit a stable `U` ID and each work item a stable `W` ID. Use separate
 replacement IDs. List the package, installed and target versions, size, provisional tier, every

@@ -2,13 +2,8 @@
 
 ## Planning card
 
-An audit reads resolved packages; only a functional check shows the application still works.
-Plan how it is tested, capture the baseline once on the original lockfile before any change and
-freeze how each check is run. The plan defines which checks repeat per batch and when broader
-suites run.
-
-Every run that will change a dependency has one baseline item, `W00`, kind `baseline`, ahead of
-every other work item. Planning fills in what it will run:
+Plan one baseline item, `W00`, before any dependency work. Capture it on the original
+lockfile and freeze its checks. At C2:
 
 - Read the package scripts, CI workflow, container and deployment files together. Record the
   install command and policy, build and test commands with their working directories, runtime and

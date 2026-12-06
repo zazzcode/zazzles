@@ -115,6 +115,11 @@ structured result or a required match paired with an exclusion. Cite static evid
 the alternative behavior and name the reviewed control and its expected outcome where
 feasible. A passing baseline and a nonzero assertion count alone cannot establish this.
 
+Map each promised behavior or output surface to a check and the assertion that distinguishes
+its intended result. For promised linked or emitted artifacts, verify the intended reference
+and expected shipped bytes or metadata as applicable. Mark any promised surface without a
+check as an explicit coverage gap.
+
 For request or round-trip checks, trace the ordinary input through the actual consumer and any
 upstream parsing or validation. Bind the encoding, required input shape and effective parser
 options on the base and candidate. State which shapes the positive fixture accepts and which

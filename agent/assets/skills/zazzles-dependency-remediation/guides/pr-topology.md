@@ -55,5 +55,5 @@ branch. Keep the stack map the skill describes in the run directory.
 - After a parent merges, retarget the child to the integration branch, confirm the diff is
   unchanged in substance and rerun its checks on the new base.
 - C5 and C6 apply to each layer separately. A submit, sync or restack command that can push is a
-  publication and needs the same explicit yes as a push. With C5 or C6 answered no, use only
+  publication and needs the same explicit yes as a push. With no grant and C5 or C6 answered no, use only
   local operations and confirm that nothing was written to the remote.

@@ -68,8 +68,8 @@ the old and new parent commits in the stack map.
 ## Publish only after C5 and C6
 
 These commands write to the remote: `git push`, `gh pr create`, `gh pr edit`, `gh stack push`,
-`gh stack submit`, `gh stack sync` and `gh stack link`. Each needs the committer's own C5 or C6
-answer for every layer it would publish. With C5 or C6 answered no, run none of them and confirm
+`gh stack submit`, `gh stack sync` and `gh stack link`. Each needs the start request's draft grant or the committer's own later
+answer for every layer it would publish. Without either, run none of them and confirm
 afterward with `git status -sb` and `git branch -vv` that no branch gained or moved an upstream.
 
 Only the Lead publishes, bottom layer first:
@@ -98,7 +98,7 @@ rejected or closed, return the child to the Lead as a C4 question.
 - Never stack for convenience or review order, and never stack unrelated fixes that share nothing.
   Stack the plan's ordered sequence, whose items share a lockfile or generated files or need an
   unmerged prerequisite.
-- Never push, submit, sync or link a stack without the committer's own C5 or C6 answer for each
+- Never push, submit, sync or link a stack without the start request's draft grant or the committer's own later answer for each
   layer.
 - Never install the extension, mark a pull request ready, or merge.
 - Never present a layer verified only on its parent as verified on the integration branch.

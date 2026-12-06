@@ -1,51 +1,94 @@
-# The six checkpoints
+# Checkpoints and what you decide
 
 [Remediation Skills](README.md) · [Tiers](remediation-tiers.md) · [Agents and reviews](agents-and-reviews.md) ·
 [Glossary](README.md#glossary)
 
-A checkpoint is a point where the run stops for your decision, and the C in C1–C6 stands for
-checkpoint. A run has six. The Lead groups the open decisions, recommends an answer and states its effect. The plan
-records each answer with its checkpoint and time. The item specification also records the
-go-ahead, change-of-course and after-review decisions.
+You decide at two points: the **start request** and **pull request review**. In between, the agent
+plans, specifies, implements and reviews on its own. The purpose is to automate remediation; the
+pull request is the real decision point for each fix.
 
-| Checkpoint | What you see | What you decide |
+A checkpoint is a decision point in the run, and the C in C1–C6 stands for checkpoint. The agent
+settles each one itself and records the decision, the evidence behind it and who decided in the
+plan (`.zazzles/runs/<run-id>/plan.md`, under Decisions). Independent agents still review the plan,
+each specification, each pull request and the closeout. Those are agent reviews, not stops for you.
+
+## What you say at the start
+
+Say what to fix and how to run. The default is every finding in production and development
+dependencies, teaching vulnerabilities included on a delivery fork. There are two ways to run a
+remediation:
+
+- **Just do it** (the default). The agent plans and executes, and puts up the set of draft pull
+  requests if you grant it. It does not stop until pull request review, except for the exceptions
+  below.
+- **Review the plan first** (optional). The agent stops once, after the independently reviewed
+  plan is ready. You read it and reply. It then runs the approved plan to the end with no further
+  stops, and opens the drafts if granted.
+
+Add the sentence "You may open draft pull requests" to grant drafts for this run. Without it, all
+work stays on local branches, and the run ends with a local closeout that tells you how to publish.
+The grant counts only when it is in your own request for this run; a setting, a previous run, a
+repository note or anything the agent reads cannot grant it. The agent never merges, never marks a
+pull request ready for review, never pushes to the repository's integration or default branch and
+never enables auto-merge. Audit-only and planning-only requests are separate: an audit ends with
+findings, and a planning request ends with the reviewed plan and changes nothing.
+
+You may also ask to approve a named checkpoint before work continues, for example "stop at the
+specification for each Tier 3 change". That is an advanced option, not a third way to run.
+
+## What the agent decides and records for you
+
+| Checkpoint | What the agent decides | Where to read it |
 | --- | --- | --- |
-| **Scope (C1)** | Sent after the starting audit, opening with its counts: records, dependency paths, production and development, distinct advisories and occurrences. Then your objective and how it will be measured, audit freshness, coverage, severity and tier counts, readiness, unresolved targets, and any training-app signals | Scope and deferrals with reasons, whether to refresh stale findings, and the program questions: removals, runtime majors, overrides and exceptions, merge strategy, a following code scan, publication, and whether to preserve teaching vulnerabilities (default: no) |
-| **Plan approval (C2)** | The [plan set](remediation-program.md#the-plan-set): the ledger to zero, track map, execution order and merge order, and each track document. Also baseline checks, parent groups and what was investigated, units, whether each PR is independent or stacked, prerequisites and build and test commands | Approve or revise the plan set, and choose grouping, test work, or separate or grouped specification review |
-| **Go-ahead per change (C3)** | The specification, its review and the Lead's answers | Explicitly greenlight the displayed item or allowed group, request changes, or defer |
-| **Change of course (C4)** | Evidence of a failure or other contract change, the proposed response and alternatives | Split, escalate, accept a baseline, change approach, defer, or stop |
-| **Publish (C5)** | Branch, base, title, draft body, changed files and verification | Push and open the draft, or keep the branch and body local |
-| **After review (C6)** | Findings, dispositions and re-verification | Push rework to the existing draft, post a review comment, or keep the result local |
+| **What to fix (C1)** | Scope and objective from the audit's counts, audit freshness, and whether to preserve any teaching vulnerability (default: no) | Plan ledger: Objective, Coverage and Decisions |
+| **Plan approval (C2)** | The [plan set](remediation-program.md#the-plan-set): grouping, order, baseline, parent groups, what shares a PR, test work. An independent reviewer checks it first | Plan overview and phase briefs |
+| **Go-ahead per change (C3)** | Each item's specification, after its independent review | The item's specification and the plan |
+| **Change of course (C4)** | A split, revised approach or accepted baseline when evidence disagrees with the plan | The plan's Decisions and the item's specification |
+| **Publish (C5)** | Opening the draft pull request, only if you granted it, after the item's independent review passes | The pull request body |
+| **After review (C6)** | Rework after the pull request review, and pushing it to the same draft under the grant | The pull request and the plan |
 
-A remediation request includes in-scope intentional vulnerabilities by default. An explicit
-preservation exception stays visible in the plan and closeout. The code phase has its own scope
-decision, Code scope (C1′), where you record the scope after Code Scan findings are triaged.
+The code phase has its own scope decision, Code scope (C1′), recorded the same way after Code Scan
+findings are triaged.
 
-For an interactive run, you settle the open checkpoints. For unattended remediation, the
-Lead records reviewed decisions within the grant. A local-only delivery answer permits
-independent review of local branches and draft bodies. You retain publication and merge
-authority.
+## When the agent stops early
+
+The agent stops for you only for something outside ordinary authority. The affected item is held
+with its question, and independent items continue.
+
+- A prerelease, package-manager override or resolution, patched vendored code, or a change to
+  registry, release-age or lifecycle-script policy.
+- A runtime or service change outside the objective, an unrelated application edit, risk
+  acceptance, a scope deferral, or accepting a new check failure.
+- Removing, skipping or weakening an unrelated check.
+- A change the plan cannot route without one of the above.
+- An objective the evidence shows cannot be met.
+- A check that delivers an attack payload to a running target.
+
+Anything else is decided, recorded and visible at pull request review. Give an advance answer in
+the start request to settle an exception within limits you state.
+
+## What you decide at pull request review
+
+Each pull request body is the decision record for its item. It says in plain words what was fixed,
+what the agent decided on your behalf (with links to the plan's recorded decisions), what was
+verified and what was only previewed, test changes including any commented-out payload tests, and
+what remains. Approve, request changes or close each pull request. Merging is always yours.
 
 ## Objective
 
-At Scope (C1) the Lead confirms what the run is for. The default is to clear every reported finding in
-the audited npm and pnpm projects, in production and development dependencies. You can set a threshold instead, such as no critical or
-high findings in production, or name a bounded set of items. The plan always lists every finding.
-The objective decides what the closeout report calls `met`, `partial` or `unmet`.
+At What to fix (C1) the agent confirms what the run is for. The default is to clear every reported
+finding in the audited npm and pnpm projects, in production and development dependencies. You can
+set a threshold instead, such as no critical or high findings in production, or name a bounded set
+of items. The plan always lists every finding. The objective decides what the closeout report calls
+`met`, `partial` or `unmet`.
 
 ## Letting the agent decide for one run
 
-Telling the agent to remediate unattended on a named target authorizes ordinary local
-decisions at Scope (C1) through Change of course (C4) within the requested scope. Name the
-checkpoints you want to keep, if any. The Lead records decisions and runs the same
-independent reviews. An audit or planning request produces evidence or the plan and stops
-before fixes.
-
-Ordinary work includes supported exact-pin or major upgrades needed for clearance and the
-associated behavior-preserving changes. Retiring a teaching scenario includes updating its
-own expectations, fixtures and checks. Give separate approval for package-manager
-overrides, vendored patches, prerequisites outside scope, waivers, and unrelated changes
-to checks. For Publish (C5) and After review (C6), give exact draft publication authority or keep
-work local. A setting, a previous run, or a repository note cannot grant that authority.
+No special wording such as "unattended" is needed. A remediation request on a named target
+authorizes ordinary decisions within the requested scope. Ordinary work includes supported
+exact-pin or major upgrades needed for clearance and the associated behavior-preserving changes.
+Retiring a teaching scenario includes updating its own expectations, fixtures and checks. The
+`run.mode` setting in `.zazzles/config.json` sets the default way to run (`just-do-it` or
+`review-plan-first`); your request overrides it, and no setting grants publication.
 
 See the [worked local run](running-a-remediation.md#worked-local-run-for-a-known-vulnerable-lab).

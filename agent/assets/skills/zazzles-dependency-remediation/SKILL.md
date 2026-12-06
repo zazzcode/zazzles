@@ -9,8 +9,8 @@ Use Dependency Audit findings with schema `zazzles.audit/v1`. Work in the target
 its agent rules. Resolve audit, plan or remediation mode from the session table below. Produce
 `.zazzles/runs/<run-id>/plan.md` for planning and remediation. Account for every affected workspace
 in the audited npm and pnpm projects, in production and development scope, and report gaps in
-other ecosystems. A planning-only request ends after C2. An unattended remediation request
-authorizes reviewed ordinary local fixes. Include teaching vulnerabilities in the named
+other ecosystems. A planning-only request ends after C2. A remediation request runs unattended by
+default: the Lead settles and records each checkpoint and the committer decides at pull request review. Include teaching vulnerabilities in the named
 delivery target by default, and finish with an independently reviewed closeout.
 
 ## Place in the remediation program
@@ -59,7 +59,7 @@ closeout, run-log or handoff templates, or the delivery and review skills.
 
 | Trigger | Load |
 | --- | --- |
-| The request delegates authority, runs unattended, names a teaching exception or gives advance answers | `guides/run-authority.md` |
+| A remediation request, delegated authority, a teaching exception or advance answers | `guides/run-authority.md` |
 | Reaching a checkpoint, recording the objective, or reading settings | `guides/checkpoints.md` |
 | Running a starting audit or a same-scope refresh, or retaining audit evidence (never when verified findings are supplied) | `playbooks/audit-evidence.md` (whole file) |
 | Planning any item whose playbook is listed below | The playbook's Planning card only, ending at its stop line; the playbook rows below apply to specify and implement |
@@ -100,8 +100,8 @@ individual work item's record from `templates/run-log.md`.
   Independent reviews still apply under delegated authority. Hold unresolved items for a decision
   and continue independent authorized work.
 - Never implement a specification or run its dependency commands as the Lead. The committer
-  retains publication and merge authority. Never push or open a pull request without the
-  committer's own C5 or C6 answer.
+  retains merge authority. Never push or open a pull request without the start request's draft
+  grant or the committer's own later answer (`guides/run-authority.md`).
 - Start separate agents for investigation, baseline, implementation and review. Give each track
   one agent end to end, run read-only agents in parallel and keep one writer per checkout. Plan,
   specify and review with the most capable model available, and give greenlit implementation to a

@@ -29,24 +29,26 @@ Terms are defined in the [glossary](../docs/agent/README.md#glossary).
    them by project, workspace member, package to change and target version. A parent upgrade can
    clear several at once. A usage inventory of your calling code guides how risky each change is,
    and a dependency with no fix gets a replacement item.
-2. **Six checkpoints.** The run stops to ask you at each of these:
-   1. **Scope (C1).** After the audit, you confirm what the run should fix.
-   2. **Plan approval (C2).** You review the plan: what changes, in what order, and how each change
-      is checked. A planning-only request ends here. The plan is saved under the target's
-      `.zazzles/runs/`.
-   3. **Go-ahead per change (C3).** You approve each change's written specification before any code
-      is touched.
-   4. **Change of course (C4).** If something fails or the approach must change, you choose what
-      happens next.
-   5. **Publish (C5).** You decide whether a finished branch is pushed as a draft pull request.
-   6. **After review (C6).** You decide what to do with the reviewer's findings.
+2. **Two touchpoints, six recorded checkpoints.** You decide at the start request (what to fix, how to
+   run, whether drafts may be opened) and at pull request review. The agent settles these checkpoints
+   itself and records each decision, with its evidence, in the plan:
+   1. **What to fix (C1).** After the audit, the agent sets the scope and objective.
+   2. **Plan approval (C2).** The plan: what changes, in what order, and how each change is checked.
+      A planning-only request ends here. The plan is saved under the target's `.zazzles/runs/`.
+   3. **Go-ahead per change (C3).** Each change's written specification, before any code is touched.
+   4. **Change of course (C4).** What happens if something fails or the approach must change.
+   5. **Publish (C5).** Whether a finished branch is pushed as a draft pull request; only with your grant.
+   6. **After review (C6).** What to do with the reviewer's findings.
+
+   There are two ways to run: **just do it** (the default), or **review the plan first**, which stops once
+   after the reviewed plan. See [checkpoints](../docs/agent/checkpoints.md).
 3. **What you get.** The changes are built in order on one local integration branch. When you
    authorize publication, they go out as a stack of draft pull requests. The run ends with a
    [closeout](assets/skills/zazzles-dependency-remediation/process/09-closeout.md) that gives every
    original finding an outcome and checks the objective, which is every finding in production and
    development scope unless you choose otherwise. An independent reviewer checks the closeout.
 
-An unattended request lets the Lead settle the ordinary decisions itself. Publishing stays yours.
+A remediation request lets the Lead settle the ordinary decisions itself. Opening draft pull requests needs your grant in the request; merging stays yours.
 After plan approval, a request to carry out the plan can continue with the
 [Tier 1 playbook](assets/skills/zazzles-dependency-remediation/playbooks/tier-1-minor-bump.md).
 [See the user workflow](../docs/agent/running-a-remediation.md).

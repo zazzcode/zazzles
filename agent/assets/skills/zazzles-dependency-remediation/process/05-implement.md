@@ -49,7 +49,7 @@ a **Revisions** row.
 
 When the implementer returns a question, show evidence, what changed, the affected scope or
 acceptance criterion, options and a recommendation. Apply C4 under `guides/checkpoints.md`.
-The Lead can decide within an unattended grant (`guides/run-authority.md`). Keep the affected item blocked when a required
+The Lead decides within its authority (`guides/run-authority.md`). Keep the affected item blocked when a required
 committer decision is pending. Record the decision in the plan and specification. If a split or deferral was approved, update the units,
 work items and dependencies while keeping every original finding accounted for.
 

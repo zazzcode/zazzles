@@ -19,7 +19,7 @@ and link each item row to the playbook that governs it: `<skill root>` at `<fram
 
 ### Glossary
 
-C1 scope and objective; C2 plan approval; C3 specification greenlight; C4 contract change; C5 first
+C1 what to fix (scope and objective); C2 plan approval; C3 specification greenlight; C4 contract change; C5 first
 draft publication; C6 review disposition and rework publication. Tier 1 patch or minor batch; Tier 2
 compatible major; Tier 3 major with application change. Greenlit means C3 recorded for that item.
 

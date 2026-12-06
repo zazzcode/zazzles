@@ -56,5 +56,6 @@ editor applies that wording, the Lead checks blocking items, and no second round
 code, lockfile and evidence are unchanged.
 
 The implementer makes scoped corrections and reruns the affected checks. Contract changes return
-to Change of course (C4) through the Lead. After review (C6), review the findings, their dispositions and new evidence. Choose
-whether to publish rework or a review comment on the existing draft.
+to Change of course (C4) through the Lead. After review (C6), the Lead records the findings, their dispositions and new evidence for
+your pull request review. Under your grant it pushes rework to the existing draft; it posts a
+review comment only if you ask.

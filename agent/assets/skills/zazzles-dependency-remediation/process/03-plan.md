@@ -11,7 +11,7 @@ while defining phase acceptance.
 
 Confirm the objective and its measurable success condition from `guides/checkpoints.md`, and
 record them with any delegation grant and advance publication answers (`guides/run-authority.md`
-when the request delegates authority or runs unattended). Give every count with its
+for a remediation request or delegated authority). Give every count with its
 unit and never compare counts of different units.
 
 Present the audited npm and pnpm projects, counts by effective severity, scope and provisional
@@ -206,7 +206,7 @@ Investigate urgent paths early even when their implementation belongs in a later
   outline cites is in its Depends on cell, and every TD and AC ID sits in a phase brief that C2
   reviews. No question asks for blanket approval of rows "as written".
 - [ ] An independent reviewer checks scope, publication authority and known blockers before the
-  committer's C2 answer. If a separate investigator disagrees with a planner-written report, the
+  the C2 decision. If a separate investigator disagrees with a planner-written report, the
   group returns to `open`, the item is held and the ledger gets a Revisions row.
 
 ## C2 review

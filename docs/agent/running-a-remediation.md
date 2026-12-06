@@ -83,27 +83,39 @@ zazzcode/vuln-nextjs-fixed from this checkout. The reference lab is zazzcode/vul
 Include all audited production and development workspaces and fix in-scope intentional
 dependency vulnerabilities on the delivery fork. Keep the reference lab intact. Record
 the baseline checks, any uncovered package artifacts, and a dedicated retirement item
-for each affected teaching scenario. Save the plan and stop at plan approval (C2).
+for each affected teaching scenario. Save the plan and stop once the reviewed plan is ready.
 ```
 
-### Execute the plan unattended
+### Run the remediation
 
-Paste the plan path from Plan approval (C2). This prompt authorizes local work for the stated objective.
+There are two ways to run. Paste the plan path from the plan you created.
+
+**Just do it** (the default). The agent plans and executes, and puts up the set of draft pull
+requests if you grant it. You hear from it again at pull request review.
 
 ```text
-Execute <plan.md path> unattended on zazzcode/vuln-nextjs-fixed. Clear every in-scope
+Execute <plan.md path> on zazzcode/vuln-nextjs-fixed. Just do it: clear every in-scope
 production and development dependency finding across all audited workspaces, including
 intentional teaching pins. Retire their scenario expectations in reviewed items, preserve
-ordinary app behavior, and keep zazzcode/vuln-nextjs as the reference lab. Keep publishing (C5) and
-after-review (C6) decisions local. Verify native and Zazzles audits, known bundled copies and functional checks.
-Record blockers with evidence and continue independent items. Finish with the reviewed
+ordinary app behavior, and keep zazzcode/vuln-nextjs as the reference lab. Verify native and
+Zazzles audits, known bundled copies and functional checks. Record blockers with evidence and
+continue independent items. You may open draft pull requests. Finish with the reviewed
 closeout and exact final revision.
 ```
 
-The framework derives the same authority from a plain-language request to remediate
-unattended. You can optionally narrow scope, name teaching scenarios to preserve, allow a
-specific package override or vendored patch, or give exact draft publication authority for Publish (C5) and After review (C6).
-Each exception names the affected item and limits. See [checkpoints](checkpoints.md#letting-the-agent-decide-for-one-run).
+**Review the plan first.** Start from the request that created the plan without the stop. The
+agent stops once after the reviewed plan, you read it and reply, and it then runs to the end.
+
+```text
+Use zazzles-dependency-remediation with <findings.json path>. Remediate zazzcode/vuln-nextjs-fixed
+as in my plan request, but review the plan first: stop once the reviewed plan is ready, and after
+I approve it run to the end. You may open draft pull requests.
+```
+
+Delete the last sentence of the prompt to keep everything on local branches; the run then ends
+with a local closeout that tells you how to publish. You can optionally narrow scope, name
+teaching scenarios to preserve, allow a specific package override or vendored patch. See
+[checkpoints](checkpoints.md#letting-the-agent-decide-for-one-run).
 
 When you later want to repair intentionally vulnerable code, name the code phase explicitly
 and supply the configured Code Scan findings for the remediated revision. Use the same
@@ -125,15 +137,15 @@ missing evidence. It reuses verified audit facts and investigates gaps that affe
 
 ## 2. State the objective and confirm the scope (C1)
 
-The agent records Scope (C1) after auditing, with counts by record, path, scope, advisory and
+The agent records What to fix (C1) after auditing, with counts by record, path, scope, advisory and
 occurrence. In remediation mode the default is to clear production and development findings
 across the audited npm and pnpm workspaces, including intentionally vulnerable findings in the
 requested phase. It records the target, the reference lab when applicable and any explicit
 preservation exceptions in the plan and `context.md`.
 
-For an interactive run, the Lead presents unresolved choices at scope. For an unattended run it
-uses the stated objective and [run authority](checkpoints.md#letting-the-agent-decide-for-one-run)
-to proceed with the authorized work and asks only for decisions that remain genuinely open.
+The Lead uses the stated objective and [run authority](checkpoints.md#letting-the-agent-decide-for-one-run)
+to proceed with the authorized work and stops only for the
+[listed exceptions](checkpoints.md#when-the-agent-stops-early).
 
 ## 3. Review the plan
 
@@ -226,7 +238,7 @@ lockfile is generated on the previous item's reviewed head. Each draft body open
 can understand the change and its reasons from those sections alone. See
 [pull request bodies](remediation-program.md#pull-request-bodies).
 
-When you authorize publication at Publish (C5), the sequence is published by default as a stack: the bottom
+When your start request grants draft pull requests (Publish, C5), the sequence is published by default as a stack: the bottom
 pull request targets the repository's integration branch and each higher one its predecessor.
 Sequential pull requests, each opened after its predecessor merges, are the alternative. The pull
 request body names the parent branch and commit, and the evidence says it was tested on top of it. If
@@ -235,7 +247,7 @@ to manage the layers. Otherwise it sets each pull request's base to its parent b
 the extension yourself with `gh extension install github/gh-stack`. The agent never installs it.
 The `pull_requests.stacking` setting in `.zazzles/config.json` selects `gh-stack`,
 `explicit-bases` or `off`, and the run keeps a stack map in `.zazzles/runs/<run-id>/stack.md`. When a lower layer
-changes, the layers above are rebuilt and re-verified. Your Publish and After review answers apply to each layer.
+changes, the layers above are rebuilt and re-verified. The grant applies to each layer.
 
 The agent opens drafts only. It never marks a pull request ready and never merges.
 

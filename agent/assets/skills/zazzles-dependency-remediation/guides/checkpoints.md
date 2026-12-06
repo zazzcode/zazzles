@@ -2,9 +2,13 @@
 
 Use [checkpoints](#c1-through-c6) when recording decisions, the [objective](#objective) at C1 and
 [settings](#settings) when reading `.zazzles/config.json`. Who may settle a checkpoint for the run
-(delegation, unattended runs, advance answers) is in `guides/run-authority.md`.
+(the two ways to run, the exceptions that stop a run, the draft grant) is in `guides/run-authority.md`.
 
-Group the remaining decisions at each checkpoint. For each question give a recommended answer,
+By default the Lead settles each checkpoint itself and records the decision, its evidence and the
+decider (`Lead (delegated)`) in **Decisions**; the committer reads them in the plan and at pull
+request review. The checkpoints stay as the run's internal structure. They stop for the committer
+only when the request retains them or an exception in `guides/run-authority.md` applies. At a
+retained checkpoint group the remaining decisions. For each question give a recommended answer,
 its effect, and the useful alternatives. A committer can accept the recommendation with one word.
 Use repository evidence to settle factual questions first. Record every actual answer and config
 preset in **Decisions** of `.zazzles/runs/<run-id>/plan.md` with checkpoint, question, answer and
@@ -15,12 +19,12 @@ A preset is an answer only to its own question. An unrelated answer or silence i
 
 | Checkpoint | Decision |
 | --- | --- |
-| C1 · Scope | Sent after the starting audit and opened with its counts: records, dependency paths, production and development, distinct advisories and occurrences. Confirm the objective and success condition. Reviewed coverage, freshness, unresolved targets, replacements and readiness. Choose scope, stale-input handling and any deferrals with reasons. Record exceptions in `process/01-intake.md`. In remediation, a teaching vulnerability in scope is scheduled for repair unless the committer explicitly preserves it. |
+| C1 · What to fix | Sent after the starting audit and opened with its counts: records, dependency paths, production and development, distinct advisories and occurrences. Confirm the objective and success condition. Reviewed coverage, freshness, unresolved targets, replacements and readiness. Choose scope, stale-input handling and any deferrals with reasons. Record exceptions in `process/01-intake.md`. In remediation, a teaching vulnerability in scope is scheduled for repair unless the committer explicitly preserves it. |
 | C2 · Plan | Review the plan set: the ledger to zero, the overview's track map, execution order, resource lanes and merge order, and each track document's base, layering, lock rule and gates. Also the baseline checks, the parent groups and their investigation state, the compatible-first order with severity within each work wave, prerequisites, verification commands, test choices and review preferences. Explicitly approve the resulting plan set. |
 | C3 · Specification greenlight | Review the specification, the checklist report and answers. Explicitly greenlight it, request revisions or defer. |
 | C4 · Contract change | Review implementation or review evidence before choosing a split, escalation, revised approach, accepted baseline or stop. |
-| C5 · First delivery | Review the prepared branch, title, body, diff and evidence. Authorize draft delivery or keep the branch local. |
-| C6 · Review disposition | Review findings, dispositions and rerun evidence. Decide whether to publish rework and whether to post the report. |
+| C5 · First delivery | Review the prepared branch, title, body, diff and evidence. Authorize draft delivery or keep the branch local. With the start grant to open drafts, the Lead records the decision after the item's independent review passes. |
+| C6 · Review disposition | Review findings, dispositions and rerun evidence. Decide whether to publish rework and whether to post the report. Under the grant the Lead records it. |
 
 A later code-fix phase reuses these checkpoints. At C1′ confirm the phase scope and disposition of
 triaged findings. An authorization that already covers code remediation can settle the ordinary
@@ -55,6 +59,7 @@ Read `.zazzles/config.json` at intake. `null` means to ask when the repository s
 
 | Key | Values and effect |
 | --- | --- |
+| `run.mode` | `just-do-it` (default) or `review-plan-first`. Defaults the way a remediation request runs; the request for this run overrides it. A setting can make a run more cautious but never grants publication. |
 | `commands.build`, `commands.test` | Command strings or `null`. Override command discovery. Show the selected commands and sources at C2. |
 | `checkpoints.c1_scope` | `all`, `production`, `critical`, `high`, `moderate` or `null`. Sets only scope. A severity value is the minimum effective severity. |
 | `checkpoints.c2_grouping` | `batch`, `per-library`, `per-severity` or `null`. Sets only grouping subject to tier constraints. |
@@ -65,7 +70,7 @@ Read `.zazzles/config.json` at intake. `null` means to ask when the repository s
 
 When applying C1 or C2 settings, show the value and its effect, label it **preset from config**,
 and explain that the committer can override it in the reply or edit `.zazzles/config.json` for
-future runs. Save a value in `.zazzles/config.json` only at C1 or C2 when explicitly asked to keep it
+future runs. Save a value in `.zazzles/config.json` only when the committer explicitly asks to keep it
 for every run. Preserve other keys and existing values.
 
 ## Placeholder check

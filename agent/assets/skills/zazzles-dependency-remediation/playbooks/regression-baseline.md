@@ -26,16 +26,17 @@ has no specification and no C3. Planning fills in what it will run:
 
 The baseline never runs a check that delivers an attack payload to a running target or exists only
 to prove exploitation, unless the committer approves it for an isolated environment. Otherwise
-record "not run, classified by reading" and plan its retirement or defensive replacement. An ordinary suite that also holds such assertions runs only on the
-committer's C2 answer to a numbered question with your recommended default and evidence (what they
-do, in-process or network, isolation); never silently run or skip it. While that question is
-unanswered the baseline still runs every check with no exploit-positive assertion (install,
-build, lint, generated-file checks) and records the rest as pending.
+record "not run, classified by reading" and plan its retirement or defensive replacement. For an ordinary suite that also holds such assertions for scenarios outside
+the run, the Lead decides from recorded evidence (what they do, in-process or network, isolation)
+and records the default and reason; only a check that delivers an attack payload to a running
+target needs the committer. Until decided the baseline still runs
+every check with no exploit-positive assertion (install, build, lint, generated-file checks) and
+records the rest as pending.
 
-Show the baseline commands and the per-item check set (stated once, in the phase brief) at C2, with
-broader-suite triggers. Preserve all repository-required checks. Accepting a predicted baseline failure is
-recorded at C2 with the prediction; the item whose change is predicted to fix it carries the
-acceptance row; there is no separate gate. Record any later change to an approved check at C4.
+Record the baseline commands and the per-item check set (stated once, in the phase brief) at C2,
+with broader-suite triggers. Preserve repository-required checks. A predicted baseline failure is
+recorded at C2 with the prediction; the item predicted to fix it carries the acceptance row; there
+is no separate gate. A later change to an approved check is C4.
 
 A planning session stops reading here; the rest is for specify and implement.
 

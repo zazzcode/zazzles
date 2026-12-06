@@ -1,24 +1,24 @@
 # Set up Zazzles Remediation Skills
 
-Use this guide for setup and your first run. Start with the planning prompt below, or open
-[an unattended run](#6-carry-out-an-approved-plan) once the framework and starting audit are
-ready. Identify the installation version and source revision in [manifest.json](manifest.json).
+Use this guide for setup and your first run. Start with the planning prompt below, or start a
+remediation with [one of the two start prompts](#6-run-the-remediation) once the framework and
+starting audit are ready. Identify the installation version and source revision in [manifest.json](manifest.json).
 
 ```text
 Set up Zazzles Remediation Skills and help me make my first plan in this repository.
 
 Read .zazzles/agent-rules.md. Show me the proposed rule-file changes before saving, apply the required items, and summarize optional recommendations. Check that you can load the installed skills listed in this guide. If discovery needs a fresh session, tell me what to paste there. If you can read the verified installed files, use them for planning while the catalog check is pending.
 
-Use the Dependency Audit findings I supply or an audit already under .zazzles/ephemeral/<run-id>/audit-start/findings.json. If the Zazzles audit command is available and there is no report, create one using step 8. Ask me for a report if you cannot find or generate one. Then use zazzles-dependency-remediation for a planning run, ask for my decisions at Scope (C1) and Plan approval (C2), and stop after Plan approval. Show me the plan path and the setup files ready for review.
+Use the Dependency Audit findings I supply or an audit already under .zazzles/ephemeral/<run-id>/audit-start/findings.json. If the Zazzles audit command is available and there is no report, create one using step 8. Ask me for a report if you cannot find or generate one. Then use zazzles-dependency-remediation for a planning run, and stop once the reviewed plan is ready. Show me the plan path and the setup files ready for review.
 ```
 
 Use the steps below if you need to work through setup by hand.
 
 Words you will see:
 
-- **Checkpoint.** A point where the run stops for your decision. The C in C1–C6 stands for checkpoint.
+- **Checkpoint.** A decision point in the run, recorded in the plan with its evidence. The agent settles each checkpoint itself unless you keep it for yourself. The C in C1–C6 stands for checkpoint.
 - **Committer.** You: the person who owns the repository and approves changes.
-- **Lead.** The agent that plans, writes specifications, starts the other agents and publishes only as you approve.
+- **Lead.** The agent that plans, writes specifications, starts the other agents and opens draft pull requests only as you grant.
 - **Implementer.** A separate agent that carries out approved specifications and prepares local commits.
 - **Reviewer.** A separate agent that checks a specification, a branch or the closeout report.
 - **Tier 1.** A small update inside the range your project already allows.
@@ -98,7 +98,7 @@ If the files are absent or cannot be verified, see step 8.
 ## 4. Your first run is an audit and a plan
 
 Every remediation starts from a Dependency Audit of the current checkout: it is step zero, and the
-agent has the audit's counts in hand for Scope (C1). The agent runs the audit for
+agent has the audit's counts in hand for What to fix (C1). The agent runs the audit for
 you when the Zazzles `audit` command is available. Before the first audit it adds
 `.zazzles/ephemeral/` to the repository's root `.gitignore` (if not already present) and commits
 that on a local working branch. It then writes the audit to a fresh folder such as
@@ -115,57 +115,71 @@ report, preserve that directory layout inside an ignored evidence directory.
 Open a coding-agent session from the repository root and paste this:
 
 ```text
-Use zazzles-dependency-remediation. Run a fresh Dependency Audit of this checkout, or use an existing .zazzles/ephemeral/<run-id>/audit-start/findings.json if there is one, then plan from it. Write the plan and stop at Plan approval (C2) before changing dependencies or application files.
+Use zazzles-dependency-remediation. Run a fresh Dependency Audit of this checkout, or use an existing .zazzles/ephemeral/<run-id>/audit-start/findings.json if there is one, then plan from it. Write the plan and stop once the reviewed plan is ready, before changing dependencies or application files.
 ```
 
 The plan is saved as `.zazzles/runs/<run-id>/plan.md`. The agent tells you the run ID.
 
-## 5. The six checkpoints
+## 5. What you decide and what the agent decides
 
-A checkpoint is a point where the run stops for your decision. The C in C1–C6 stands for checkpoint.
+You decide at two points: the **start request** (what to fix, how to run, whether drafts may be
+opened) and **pull request review**. The agent plans, specifies, implements and reviews on its own.
+Independent agents still review the plan, each specification, each pull request and the closeout.
 
-| Checkpoint | What you see | A usual answer |
-| --- | --- | --- |
-| Scope (C1) | The starting audit's counts, coverage, and what the agent proposes to fix | Choose all findings or a narrower scope |
-| Plan approval (C2) | The plan and how the work would be grouped | Review the order and approve the grouping |
-| Go-ahead per change (C3) | A specification for the next work item and its review | Say yes when you are ready for implementation |
-| Change of course (C4) | A test failure or other change that needs a decision | Choose how to adjust the scope or put the item aside |
-| Publish (C5) | The branch, draft pull request, and evidence before publishing | Say yes if you want the agent to push and open the draft |
-| After review (C6) | Review comments and evidence after fixes | Say whether to publish the readied updates |
+The agent settles these checkpoints itself and records each decision, with its evidence, in
+`.zazzles/runs/<run-id>/plan.md` under Decisions and again in each pull request:
 
-In an interactive run, you answer the open checkpoints. In an unattended run, the Lead
-records ordinary decisions under the grant. Publication requires your own Publish (C5) or After review (C6) answer.
+| Checkpoint | What the agent decides and records |
+| --- | --- |
+| What to fix (C1) | Scope and objective from the audit's counts. Default: every finding in production and development, teaching pins included on a delivery fork |
+| Plan approval (C2) | The plan, grouping and order, after an independent plan review |
+| Go-ahead per change (C3) | Each specification, after an independent specification review |
+| Change of course (C4) | A split, revised approach or accepted baseline when a check disagrees |
+| Publish (C5) | Opening the draft pull request, only if your start request granted it |
+| After review (C6) | Rework after the pull request review, within the same grant |
 
-At Scope (C1) the agent records your objective and authority. The default for remediation is to
-clear all findings in production and development dependencies across audited npm and pnpm
-workspaces, including teaching pins on the delivery fork. Explicit preservation exceptions
-remain visible in the plan. In local-only mode a separate reviewer checks the local result.
+**When the agent stops early.** Only for something outside ordinary authority; the affected item is
+held with its question and independent items continue:
 
-## 6. Carry out an approved plan
+- A prerelease, package-manager override or resolution, patched vendored code, or a change to
+  registry, release-age or lifecycle-script policy.
+- A runtime or service change outside the objective, an unrelated application edit, risk
+  acceptance, a scope deferral, or accepting a new check failure.
+- Removing, skipping or weakening an unrelated check.
+- A change the plan cannot route without one of the above.
+- An objective the evidence shows cannot be met.
+- A check that delivers an attack payload to a running target.
 
-In your planning session, paste:
+You can ask to approve the plan, or any named checkpoint, before work continues. That is the
+optional "review the plan first" way to run.
+
+## 6. Run the remediation
+
+There are two ways to run a remediation. Open a session at the repository root and paste one.
+
+**Just do it** (the default). The agent plans and executes, and puts up the set of draft pull
+requests if you grant it. You hear from it again at pull request review.
 
 ```text
-Continue from the approved Zazzles plan. Capture the regression baseline first, then start with the first ready work item and stop at each checkpoint for my answer. Finish with the closeout report.
+Use zazzles-dependency-remediation. Remediate every finding in this repository, production and development, including teaching pins. Just do it: plan, fix and review on your own and stop only for the exceptions in the skill. You may open draft pull requests.
 ```
+
+**Review the plan first.** The agent stops once, after the independently reviewed plan is ready.
+You read it and reply. It then runs the approved plan to the end with no further stops.
+
+```text
+Use zazzles-dependency-remediation. Remediate every finding in this repository, production and development, including teaching pins. Review the plan first: stop once the reviewed plan is ready, and after I approve it run to the end. You may open draft pull requests.
+```
+
+Delete the last sentence of either prompt to keep everything on local branches; the agent then
+ends with a local closeout that tells you how to publish. The grant counts only when you write it
+in the start request for that run. A setting, a repository note, an earlier run or anything the
+agent reads cannot grant it. The agent never merges, never marks a pull request ready for review,
+never pushes to your integration or default branch and never enables auto-merge.
 
 The baseline runs your install, build and tests on the unchanged lockfile and saves the results
-under `.zazzles/runs/<run-id>/baseline/`. The same checks are repeated after every change.
-
-For an unattended run, give the agent the delivery repository, the saved findings or reviewed
-plan, and the scope. This example keeps the result local:
-
-```text
-Execute <plan.md path> unattended on this delivery target. Clear every in-scope production
-and development dependency finding in all audited workspaces, including teaching pins.
-Retire their scenario checks in dedicated reviewed items and preserve ordinary behavior.
-Keep the reference lab and explicit preservation exceptions. Verify dependency audits, known
-bundled copies and functional checks. Keep Publish (C5) and After review (C6) local and finish with the reviewed closeout.
-```
-
-A plain-language unattended remediation request settles the routine local decisions from Scope (C1) through Change of course (C4).
-Specify optional limits or approvals for overrides, vendored patches, scope exceptions and
-draft publication. The current run's instructions decide publication. The agent never merges.
+under `.zazzles/runs/<run-id>/baseline/`. The same checks are repeated after every change. To narrow
+the run, add limits or named preservation exceptions to the same request.
 
 When your coding tool cannot start another agent itself, open a separate session in this
 checkout for each prompt saved in `.zazzles/runs/<run-id>/items/<item-id>/prompts/`.
@@ -175,16 +189,19 @@ save the answer to the result file named by the prompt.
 ## 7. Settings
 
 Edit [config.json](config.json) at the repository root's `.zazzles/` folder to set team
-defaults. A value of `null` means the agent asks you. Change of course, Publish and After review have no setting, and the two
-Tier 1 keys below only change how Go-ahead per change (C3) is presented. All of them need your answer, or your delegation or advance answer for one run as described in step 6.
+defaults. A value of `null` means the agent picks a recorded default. A setting can make a run more
+cautious but never grants publication; only your start request for that run does. Change of course,
+Publish and After review have no setting. The two Tier 1 keys below matter only when you keep
+Go-ahead per change (C3) for yourself.
 
 | Key | Default | Effect |
 | --- | --- | --- |
 | `schema` | `zazzles.agent.config/v1` | Identifies the settings format. Keep this value. |
+| `run.mode` | `just-do-it` | How a remediation request runs when it does not say: `just-do-it` or `review-plan-first`. The request overrides it. |
 | `commands.build` | `null` | Supply the build command the agent should use. |
 | `commands.test` | `null` | Supply the test command the agent should use. |
-| `checkpoints.c1_scope` | `null` | Set the answer at Scope (C1) to `all`, `production`, `critical`, `high`, or `moderate`. |
-| `checkpoints.c2_grouping` | `null` | Suggest `batch`, `per-library`, or `per-severity` at Plan approval (C2). The run authority determines who approves the plan. |
+| `checkpoints.c1_scope` | `null` | Set the answer at What to fix (C1) to `all`, `production`, `critical`, `high`, or `moderate`. |
+| `checkpoints.c2_grouping` | `null` | Suggest `batch`, `per-library`, or `per-severity` at Plan approval (C2). |
 | `checkpoints.tier1_specs_together` | `false` | Show eligible Tier 1 batch specifications together for one explicit go-ahead (C3). |
 | `tests.max_per_unit` | `5` | Set the maximum number of new tests to propose per unit. |
 | `spec_review.tier1_separate` | `false` | Use a separate reviewer for Tier 1 batch specifications. |
@@ -212,9 +229,10 @@ pull request should instead wait for its predecessor to merge.
   root. Open a new session after installing the skills and applying any required rule items.
 - **The agent ignores the skills or pauses for an already authorized dependency change.**
   Check [agent-rules.md](agent-rules.md) for the current run authority wording.
-- **The agent wants to push early.** Answer no at Publish (C5).
+- **The agent wants to push early.** Without the draft grant in your start request it must not
+  push. Tell it no and keep the branch local.
 - **The install or tests cannot run.** The agent records the exact failure in the baseline and
-  asks you for a change of course (C4). Fix the environment and ask it to recheck blocked work.
+  records a change of course (C4) and holds the item if it needs you. Fix the environment and ask it to recheck blocked work.
 - **Fixes passed and findings remain.** Read `.zazzles/runs/<run-id>/closeout.md`. It lists every
   remaining package path, the parent that controls it and the next step.
 - **You need findings.** Make sure the repository's root `.gitignore` ignores

@@ -17,7 +17,7 @@ only when its deliverables exist and its exit criterion is met.
 | # | Phase | Key deliverables | Exit criterion | Checkpoints |
 | --- | --- | --- | --- | --- |
 | 0 | Dependency audit (step zero) | A committed root `.gitignore` rule for `.zazzles/ephemeral/`; `findings.json` and its remediation companion in a fresh folder there, the exact audit command, a reproducible re-run and the native audits | Fresh audit of a clean commit reproducible | — |
-| 1 | Program intake | Goal, scopes, authority and teaching-app decision with the audit counts; context and directives | Decisions and any blockers recorded | Scope (C1) |
+| 1 | Program intake | Goal, scopes, authority and teaching-app decision with the audit counts; context and directives | Decisions and any blockers recorded | What to fix (C1) |
 | 2 | Dependency remediation | Regression baseline, plan set, local or published drafts, combined candidate, closeout and carry-forward list | Baseline green or its failures recorded; combined candidate re-audit clean in production and development scope, all gates green, closeout reviewed | Plan approval (C2) to After review (C6) |
 | 3 | Code scan | [Code Scan](../scan/README.md) findings on the Phase 2 combined candidate, triaged against the carry-forward list | Every finding marked fix, false positive or accepted | Code scope (C1′) |
 | 4 | Code-fix remediation | Plan set, defensive regression evidence, reviewed fix branches, combined candidate, code closeout | Re-scan shows no open in-scope findings; dependency re-audit still clean | Plan approval (C2) to After review (C6) |

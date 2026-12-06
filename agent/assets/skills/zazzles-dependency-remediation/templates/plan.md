@@ -21,6 +21,7 @@ change-log entry in the affected plan document.
 | Audit command | `<exact command line, or inferred options marked as inferred>` |
 | Audit tool | `<absolute path, SHA-256, reported version, tool versions it used, fallback if unavailable>` |
 | Planner | `<identity as reported by the harness, or not recorded>` |
+| Run mode and draft grant | `<just do it or review the plan first; draft pull requests granted or not; the committer's own words quoted>` |
 | First plan | `.zazzles/runs/<run-id>/plan-first.md` and `.zazzles/runs/<run-id>/plan-first/`, digests in `.zazzles/runs/<run-id>/plan-first.sha256` (linked; no digest embedded here) |
 | Program phase | `<phase number and name, phases in this engagement, whether a code scan follows>` |
 | Training app | `<signals found with sources, or none>`; preservation `<no (default) or the committer's exception>` |
@@ -71,8 +72,9 @@ selecting a faster verification schedule.
 ## Open questions
 
 Number questions `Q-<n>`. Any audit option or evidence a next action needs (for example artifact
-inspection) is a numbered question. Each states what it blocks (a checkpoint or an item) or
-"deferrable until <point>", and its default. No question asks for blanket approval of acceptance
+inspection) is a numbered question. Each is either "decided by the Lead (default, reason)" or "exception: needs the committer"
+(the exceptions in `guides/run-authority.md`), and states what it blocks (a checkpoint or an
+item) or "deferrable until <point>". No question asks for blanket approval of acceptance
 rows or dispositions "as written"; Plan approval (C2) covers the rows it presents.
 
 | Checkpoint | Question | Blocks, or deferrable until | Default | Effect |

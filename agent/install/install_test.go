@@ -918,3 +918,19 @@ func TestReadmeOmitsEmptyLists(t *testing.T) {
 	install(t, pointed, fixtureAssets(t), "--harness", "agents", "--pointer-dir", ".claude/skills")
 	contains(t, tree(t, pointed)[".zazzles/README.md"], "- Pointer folders: .claude/skills")
 }
+
+// With two visible skill folders the installer passes a newline-separated list to its rule-section
+// check. BSD awk rejects that list in an -v assignment, which used to leave the list empty and mark
+// a section naming only one folder as up to date.
+func TestRuleSectionNamingOneOfTwoFoldersNeedsUpdate(t *testing.T) {
+	target, assets := t.TempDir(), fixtureAssets(t)
+	put(t, target, "AGENTS.md", "## Dependency remediation (Zazzles)\n\nZazzles skills are in `.agents/skills`.\n")
+	out := install(t, target, assets, "--harness", "agents", "--pointer-dir", ".claude/skills")
+	if strings.Contains(out, "awk:") {
+		t.Errorf("awk reported an error:\n%s", out)
+	}
+	contains(t, out, "AGENTS.md — update")
+	if strings.Contains(out, "AGENTS.md — done") {
+		t.Errorf("a section missing .claude/skills was reported up to date:\n%s", out)
+	}
+}

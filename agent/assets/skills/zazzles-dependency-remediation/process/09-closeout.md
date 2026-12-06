@@ -69,6 +69,7 @@ Put these on the first page of the report, in this order, and never merge them:
    `open`.
 3. **Verified items.** Which work items met their own acceptance criteria.
 
+List unverifiable bundled coverage as a residual coverage statement the committer acknowledges.
 Report application dependencies, runtime lifecycle, service lifecycle and image or operating
 system findings as separate lines. A surface the audit did not cover is `coverage unknown`, with
 what would be needed to cover it. It is never reported as clean.

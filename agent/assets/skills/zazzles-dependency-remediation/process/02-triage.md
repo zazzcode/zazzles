@@ -52,15 +52,17 @@ Group the paths that one change to a controlling package would clear into a pare
 
 ## Investigate parent groups
 
-Follow the pace rules in `guides/guardrails.md`: plan and start the items that need no
-investigation while investigators work. Start investigators with `guides/roles.md` and the
+Follow the pace rules in `guides/guardrails.md`. Start investigators with `guides/roles.md` and the
 Investigator section of `templates/handoff-prompt.md`. Give one investigator a cluster of groups
 when they share a dependency subtree or controlling package, and still require one report per
 group. Investigators are read-only and may run in parallel. Begin with groups carrying the
 highest severity in production scope. Each returns a report from
 `templates/investigation-report.md`. Read each report, check its cited evidence, and update the
-group to `candidate`, `needs-migration`, `none-available` or `rejected`, routing it by the Planning
-card of `playbooks/parent-upgrade.md`. A group without a
+group, routing it by the Planning card of `playbooks/parent-upgrade.md`, to `previewed` (a preview
+resolves it, runtime compatibility not yet verified), `candidate`, `needs-migration`,
+`none-available` or `rejected`. `candidate` needs no application source, config or script change.
+`needs-migration` needs any such change, however small. `open` means no resolving route is
+identified yet. A group without a
 completed report stays `open` and is shown as uninvestigated at C2 and at closeout. When the
 committer wants the plan before all investigations finish, show the remaining ones as `open` with
 their order.
@@ -88,8 +90,14 @@ their order.
    a version outside a declared range, or a higher version of a declared package on the
    committer's behalf. Cite the registry and advisory evidence. If the evidence cannot settle the
    target, offer a recommended next step at C1. Distinguish unresolved evidence from evidence that
-   no maintained clearing release exists. Exclude prereleases and publisher-deprecated releases
-   from the default target set and record why. The lowest-version rule applies to declared upgrade
+   no maintained clearing release exists. Exclude prereleases and releases deprecated for a security issue or defect, and record why.
+   An end-of-life or unsupported-line notice differs: prefer a supported line. When it cannot be
+   shown compatible within planning limits (for example unmet peers) and an end-of-life line
+   resolves cleanly, present both routes at C2 with their evidence and risks, mark the end-of-life
+   route interim with a named follow-up, and do not choose silently. A companion the publisher
+   version-locks to a primary package (config, plugin or adapter released in step) moves to the
+   release paired with the chosen primary. Record the pairing and its evidence (peer range or
+   publisher statement); it does not breach the lowest-version rule. The lowest-version rule applies to declared upgrade
    targets. List collateral transitive changes in the preview with their ranges and advisory impact.
 4. Route a package with no suitable maintained clearing release, or a committer-rejected upgrade,
    to `playbooks/no-upgrade-replacement.md` (read its Planning card). A blank audit target or partial candidate coverage

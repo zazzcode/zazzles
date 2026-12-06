@@ -36,7 +36,11 @@ Record at C1 what the run is for and how closeout will measure it. Use the commi
 
 | Objective | Success condition |
 | --- | --- |
-| Clear everything (recommended default) | Zero findings in native all-dependency and production audits and the matching enriched audit across the verified in-scope workspaces. The scoped functional checks also pass. Known packaged copies need artifact evidence or an unresolved disposition. |
+| Clear everything (recommended default) | Zero findings in native all-dependency and production audits and the matching enriched audit across the verified in-scope workspaces. The scoped functional checks also pass. A known packaged copy (named with a version by the audit or an investigation) needs artifact
+evidence or an unresolved disposition. Bundled copies with no version metadata are unverifiable
+bundled coverage: recorded apart from lockfile totals with count, parent package and version and
+how they were found. They are not findings and do not block `met`, but closeout lists them as a
+residual coverage statement for the committer to acknowledge. |
 | Everything that needs no breaking change | Every finding a refresh, patch, minor or non-breaking parent change can clear is cleared. Each finding only a major, a runtime or service change, or an application change can clear is held as a migration item, `blocked with evidence` and a named next step. Recommend this when the findings do not report runtime, service and image coverage. |
 | A threshold | For example zero critical and high findings in production scope, measured the same way. |
 | A bounded set | The named units or work items only. Everything else is `deferred by scope` with the committer's reason. |

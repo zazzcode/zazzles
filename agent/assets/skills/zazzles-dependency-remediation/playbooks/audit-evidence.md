@@ -31,8 +31,9 @@ from packaged artifacts.
    selection, and original tool, scope and options. For an existing report reuse its verified
    facts and companion under `process/01-intake.md`.
 3. Resolve a fresh output directory under `.zazzles/ephemeral/`: the starting audit uses
-   `.zazzles/ephemeral/dependency-audit-<YYYY-MM-DD>/audit-start/`, a same-scope rerun
-   `audit-start-rerun/` beside it, and an item's after audit
+   `.zazzles/ephemeral/<run-id>/audit-start/` with its command in `command.txt` beside it, a
+   same-scope rerun `audit-start-rerun/` beside that, evidence supplied at another path or file name
+   is accepted as is (record the actual path; never move or rename it), and an item's after audit
    `.zazzles/ephemeral/<run-id>/<item-id>/audit-after/`. Never reuse a directory. Before
    auditing the root, locate any saved manifest or lockfile copies outside `.zazzles/ephemeral/`
    and move only the run's own evidence or archive it. Keep the intended app manifests and

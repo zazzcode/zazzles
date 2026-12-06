@@ -23,7 +23,9 @@ projects, and offer `production` or a severity floor when useful. Provide the
 impact on out-of-scope units and ask for deferral reasons. Use the selected scope as the reason
 for units excluded by an explicit or configured scope choice. Leave unresolved units in the plan
 pending a decision. Apply freshness answers per `process/01-intake.md` and preserve prior decisions
-if intake repeats.
+if intake repeats. A planning-only run may reach C2 with C1 questions open when none changes the
+objective or scope. Carry each in the C2 decision list as a C1 carry-over with the default the plan
+assumed. A question that changes objective or scope stops the plan at C1.
 
 ## Plan in two speeds
 
@@ -65,7 +67,7 @@ Load each template only when you write its document. For a track document load t
 | Document | Template | Content |
 | --- | --- | --- |
 | `.zazzles/runs/<run-id>/plan/00-overview.md` | `templates/plan-overview.md` | Goal, status, read-when contents, authority, evidence pins and phase directory |
-| `.zazzles/runs/<run-id>/plan/phases/<number>-<phase>.md` | `templates/plan-phase.md` | One brief per in-scope phase with prerequisites, owner, ordered work, authority, test dispositions, acceptance evidence and exit handoff |
+| `.zazzles/runs/<run-id>/plan/phases/<number>-<phase>.md` | `templates/plan-phase.md` | One brief per phase with work remaining in this plan, with prerequisites, owner, ordered work, authority, test dispositions, acceptance evidence and exit handoff |
 | `.zazzles/runs/<run-id>/plan/tracks/<track-id>.md` | The `zazzles-spec-builder` skill's `templates/track.md` | One parallel group or stacked series: deliverable, base, items or layers, lock rule, gates, agent, handoff prompt |
 | `.zazzles/runs/<run-id>/plan/integration.md` | Overview's integration section | Apply order, superseded and held items, chained lock regeneration and final gates for the combined candidate |
 | Item specifications | The `zazzles-spec-builder` skill's `templates/remediation-spec.md` | One per work item, written at `process/04-specify.md` |
@@ -74,26 +76,24 @@ Apply `guides/parallel-work.md` when assigning tracks to checkouts and resource 
 parallel groups `P` and stacked series `S`. A typical set is: CI repair and fast checks; one
 batched in-range refresh; direct majors with no application change; the runtime migration
 together with the test-harness migration it forces; replacements behind adapters; removals; and
-overrides last. Aim for a handful of tracks and pull requests. Reviewers who want smaller PRs can
+overrides last. Baseline and investigations are gates owned by the overview and phase brief, not tracks. A track
+with one item is valid. Aim for a handful of tracks and pull requests. Reviewers who want smaller PRs can
 have them cut from the finished diff. Give each agent the overview, its assigned phase and track
 briefs, and its greenlit specification. These link the relevant context, evidence and playbooks.
 Keep the overview, context file and `.zazzles/runs/<run-id>/run-state.md` as the Lead's working index.
 
 Review the overview, each in-scope phase and track at C2. The ledger maps every record and affected
 path to a phase, track, item and owner or a named unresolved action. Each phase has its own evidence
-and gate. Mark excluded phases and record any already completed phase from actual evidence.
+and gate. Mark excluded phases. A phase already complete from supplied evidence gets one overview row with
+its evidence link and exit state, and no brief.
 Use a change-log entry on the owning plan document when a decision changes.
 
 ## Plan test dispositions
 
 At C2 inspect the verification commands and affected assertions. Use the owning phase's
-test table from `templates/plan-phase.md`. Link each row to its item and criterion. Keep
-ordinary behavior and unaffected protection checks. For mixed tests name the exact obsolete
-assertion and preserve unrelated assertions. Add checks only where the existing suite lacks proof.
-
-When a repair retires a teaching scenario, replace or retire its exploit-positive expectation
-in that same item, regenerate relevant fixtures, and verify the ordinary workflow or intended
-protection. Use `playbooks/teaching-scenario-retirement.md` in both dependency and code phases.
+test table from `templates/plan-phase.md`, which owns the disposition rules. Link each row to its
+item and criterion. For a teaching-scenario retirement follow the Planning card of
+`playbooks/teaching-scenario-retirement.md`, in dependency and code phases alike.
 
 ## Form work items
 
@@ -115,12 +115,9 @@ readiness rationale beside the units table. Record deferred members and the comm
   uncovered sites visible. Add a prerequisite `test` item if the committer asks for tests.
 - **Baseline.** Plan `W00`, kind `baseline`, ahead of every other item, from
   `playbooks/regression-baseline.md`. Every other item depends on it.
-- **Parent groups.** Give each `candidate` group an `upgrade` item that follows
-  `playbooks/parent-upgrade.md`. It stands alone unless its preview shows no lockfile change
-  beyond its own paths and the combined batch meets the Tier 1 rules. Give each
-  `needs-migration` group a standalone `upgrade` item marked as a migration, `blocked` on
-  its named prerequisites. Give each `none-available` group a replacement or removal item.
-  Every group has an accountable item or a named next action. None is left as a note.
+- **Parent groups.** Route each group by the route table in the Planning card of
+  `playbooks/parent-upgrade.md`. Every group has an accountable item or a named next action. None
+  is left as a note.
 - **Tier 2** defaults to a standalone `upgrade` item per unit. Route evidenced compatible
   majors through `playbooks/compatible-major-upgrade.md`. If the committer chooses
   `per-severity`, compatible Tier 2 units of the same severity, project and ecosystem may share an
@@ -139,11 +136,8 @@ readiness rationale beside the units table. Record deferred members and the comm
   and audit, or a prerequisite test item for a minimal setup using the ecosystem's standard
   runner. Record the chosen option and build/test boundaries. Include the configured test bound
   in test item notes.
-- For each dependency with no suitable upgrade, follow `playbooks/no-upgrade-replacement.md`.
-  Plan a `replacement` design item with no PR, a `test` item for behavior that needs coverage,
-  and a standalone `refactor` item depending on the design and its behavior proof. If the frozen
-  baseline already proves all required behavior, cite those checks and omit the redundant test item.
-  Record an accountable next decision even when the run holds the refactor.
+- For each dependency with no suitable upgrade, plan the items listed in the Planning card of
+  `playbooks/no-upgrade-replacement.md`.
 
 Use the work item kinds `baseline`, `test`, `upgrade`, `replacement` or `refactor` and record
 dependencies by item ID. For each planned pull request choose a base and record the reason (see [Choose each base](#choose-each-pull-requests-base)). Record the tentative spec, branch and PR as unset
@@ -180,7 +174,8 @@ no-upgrade path visible with its controlling dependency, behavior to preserve an
 Expand the replacement design when that wave is in scope. Size removal from observed usage and
 required file changes.
 Within each wave, order ready items by critical, high, moderate, then low, using the lowest
-Audit `rank` at that severity to break ties. Keep informational and unknown-severity items after
+Audit `rank` at that severity to break ties. With no `rank`, break ties by production before
+development, then the smaller change, then package name, and state which rule decided. Keep informational and unknown-severity items after
 those four bands within their wave. Put prerequisites before their dependents. Show urgent work
 whose severity warrants a different order, what blocks it, and which independent items can proceed.
 Investigate urgent paths early even when their implementation belongs in a later wave.
@@ -203,8 +198,9 @@ Investigate urgent paths early even when their implementation belongs in a later
 Before presenting, save the plan exactly as first drafted to
 `.zazzles/runs/<run-id>/plan-first.md` and copy the plan set to
 `.zazzles/runs/<run-id>/plan-first/`. Write the SHA-256 of each file to
-`.zazzles/runs/<run-id>/plan-first.sha256` and record that file's digest in the **Run** table.
-Never edit those copies. Later changes go to the ledger with a row in **Revisions**, and to the
+`.zazzles/runs/<run-id>/plan-first.sha256` and link that file from the **Run** table; the ledger never embeds the digest of its own frozen
+copy. Never edit those copies. The frozen first plan and the live ledger diverge only through
+**Revisions** rows. Later changes go to the ledger with a row in **Revisions**, and to the
 plan set documents with change-log entries.
 
 Show units, tier reasons and merges, parent groups with their investigation state and candidate

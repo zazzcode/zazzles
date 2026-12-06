@@ -29,14 +29,16 @@ the reference lab and preservation exceptions when applicable. Link to the actua
 
 Link the full ledger at `.zazzles/runs/<run-id>/plan.md` for every record and affected path.
 Each has a phase, track, item and owner or a named blocker or approved exception. Cite the
-per-base and chained previews and unresolved artifact evidence.
+per-base and chained previews and unresolved artifact evidence. Keep unverifiable bundled coverage
+(`guides/checkpoints.md` Objective) apart from the lockfile totals.
 
 ## Phases
 
 | Order | Phase | Owner | Status and next checkpoint | Brief |
 | --- | --- | --- | --- | --- |
 
-Link a brief per in-scope phase. List any excluded phases with their reason. Phase briefs own
+Link a brief per phase with work remaining. A phase already complete from supplied evidence gets
+one row with its evidence link and exit state, no brief. List excluded phases with their reason. Phase briefs own
 acceptance and test dispositions. Tracks own work order and bases. Item specifications own changes.
 
 ## Integration

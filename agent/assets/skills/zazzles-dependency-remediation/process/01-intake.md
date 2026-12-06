@@ -19,13 +19,17 @@ When the committer supplied no findings, or asks for a fresh audit, make one bef
 
 1. Find the Zazzles `audit` command: the path the committer or target rules give, then
    `.zazzles/ephemeral/bin/audit`, then `audit` on the search path. Confirm it is Dependency Audit
-   by checking that `audit run -h` lists `-target` and `-scope`. Another program can share the
-   name. When none is found, ask the committer for a findings file or the command's location.
+   by checking that `audit run -h` lists `-target` and `-scope`; another program can share the name,
+   so never confirm by name. Record the executable's absolute path, SHA-256, reported version and
+   the tool versions it used. A later agent locates the tool by that digest; when it is unavailable,
+   re-audit steps become a named prerequisite, never a silent substitution. When none is found, ask
+   the committer for a findings file or the command's location.
 2. Read `playbooks/audit-evidence.md`. Before the first audit, make sure the repository root
    `.gitignore` ignores `.zazzles/ephemeral/`. Add the line when it is missing and commit only
    that change on the local working branch. Create a local branch first when the checkout is on
-   its default or integration branch. Choose a fresh output directory,
-   `.zazzles/ephemeral/dependency-audit-<YYYY-MM-DD>/audit-start/`.
+   its default or integration branch. Choose the run ID first (see
+   [Start the run](#start-the-run)) and a fresh output directory,
+   `.zazzles/ephemeral/<run-id>/audit-start/`.
 3. Record the target revision, a clean `git status`, and the SHA-256 of each manifest and
    lockfile. Then run from the target root with `audit_output` set to that directory:
 
@@ -33,7 +37,7 @@ When the committer supplied no findings, or asks for a fresh audit, make one bef
 
    Add `--ecosystems` or `--sources` when the committer or target rules say so.
 4. Save the exact command line, tool location and exit result as
-   `.zazzles/ephemeral/dependency-audit-<YYYY-MM-DD>/command.txt`, and copy the command into the
+   `.zazzles/ephemeral/<run-id>/command.txt`, and copy the command into the
    plan's **Run** section when the run starts. Every later audit of this run reuses these options and changes only
    `--out`, always to a fresh directory under `.zazzles/ephemeral/`.
 5. Verify project selection, preserve evidence according to the playbook and confirm the audit
@@ -106,8 +110,9 @@ decisions in the plan and context:
 ## Find the inputs
 
 1. Use the findings path in the committer's prompt, or the starting audit made above. If neither
-   exists, look for `.zazzles/runs/findings.json`. If the selected file is missing, ask for a
-   corrected path. If there is no default file and no `audit` command, ask for a Dependency Audit
+   exists, look for the newest `.zazzles/ephemeral/*/audit-start/findings.json`. Evidence supplied at another
+   path or file name is accepted as is: record its actual path and never move or rename it. If the
+   selected file is missing, ask for a corrected path. If there is no default file and no `audit` command, ask for a Dependency Audit
    findings file.
 2. Parse the document as JSON and require `schema` to be `zazzles.audit/v1`. Stop intake on an
    unreadable file, invalid JSON or an unknown schema. Report the reason and the expected format.
@@ -117,15 +122,15 @@ decisions in the plan and context:
    declared supported `zazzles.audit.remediation/v1` identifier. Record missing, unsafe, invalid
    or mismatched evidence at C1 and leave those facts unverified. Where the findings legitimately
    omit a companion, use the findings and repository evidence that are available.
-4. Read `.zazzles/config.json` as JSON if present. Use `guides/checkpoints.md` for known settings,
-   valid values and presets. Surface invalid values as open questions. Treat `null` or an absent
-   key as unset. Capture build and test commands in order from settings, target rules, manifest
+4. Read `.zazzles/config.json` per Settings in `guides/checkpoints.md` and surface invalid values as
+   open questions. Capture build and test commands in order from settings, target rules, manifest
    scripts and the C2 reply. Capture commands as plan evidence during planning.
 
 ## Start the run
 
-Create the next available `.zazzles/runs/<YYYY-MM-DD>-<n>/` using the local date and a positive
-integer. Use the directory's name as the run ID. Create `.zazzles/runs/.gitignore` if absent, with
+Use a committer-supplied run ID verbatim. Otherwise create the next available
+`.zazzles/runs/<YYYY-MM-DD>-<n>/` using the local date and a positive integer, and use the
+directory's name as the run ID. Create `.zazzles/runs/.gitignore` if absent, with
 `*` and `!.gitignore` on separate lines. Copy the original input to
 `.zazzles/runs/<run-id>/findings.json`. Record the supplied path, schema, generation time, audit
 scope and findings revision alongside the current target revision in `.zazzles/runs/<run-id>/plan.md`

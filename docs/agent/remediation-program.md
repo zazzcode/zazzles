@@ -64,7 +64,7 @@ built from the full ledger in `plan.md`:
 | Document | What it holds |
 | --- | --- |
 | `00-overview.md` | Goal, verified inputs, status, read-when contents, authority and phase index |
-| `phases/<number>-<phase>.md` | One brief per requested phase with prerequisites, owner, ordered work, checkpoints, verification, test dispositions and handoff |
+| `phases/<number>-<phase>.md` | One brief per phase with work remaining (a phase already complete gets one overview row) with prerequisites, owner, ordered work, checkpoints, verification, test dispositions and handoff |
 | `plan.md` | The ledger owns provenance, phase, track, item and disposition for every original record and path |
 | `tracks/<track>.md` | One parallel group (independent items from one base) or one stacked series (each layer on the one below) |
 | `integration.md` | How the combined candidate is built and verified |

@@ -53,7 +53,7 @@ From the target checkout, use the Zazzles `audit` on your PATH:
 
 ```sh
 (
-  audit_run=".zazzles/ephemeral/dependency-audit-$(date -u +%Y%m%dT%H%M%SZ)"
+  audit_run=".zazzles/ephemeral/$(date +%Y-%m-%d)-1"   # the run ID; tell the agent to use it
   mkdir -p "$audit_run" || exit
   printf 'audit run --target . --scope all --package-freshness --no-input --out "%s"\n' \
     "$audit_run/audit-start" > "$audit_run/command.txt"
@@ -116,7 +116,7 @@ agent finds the `audit` command, checks that it really is Zazzles Dependency Aud
 over production and development dependencies. Before the first audit it adds
 `.zazzles/ephemeral/` to the repository's root `.gitignore`, commits that on a local working
 branch and audits that clean commit. The output goes to a fresh folder such as
-`.zazzles/ephemeral/dependency-audit-<date>/audit-start/`, which Git ignores, with the exact
+`.zazzles/ephemeral/<run-id>/audit-start/`, which Git ignores, with the exact
 command saved beside it. Every later audit in the run reuses that command with a new folder under
 `.zazzles/ephemeral/`, so before and after results are comparable. For a supplied report, give
 the path to the original `findings.json` and retain its referenced companion at the same relative
@@ -158,7 +158,7 @@ The agent plans to zero first: it decides for each controlling package whether t
 replace, upgrade, override or except it, and checks with a lockfile-only preview that the whole
 set reaches zero findings before writing any specification. It then writes the
 [plan set](remediation-program.md#the-plan-set): an overview with the track map and merge order,
-one brief per requested phase, and one document per parallel group or stacked series.
+one brief per phase with work remaining, and one document per parallel group or stacked series.
 Each phase brief records entry prerequisites, owner, ordered work, checkpoints, and acceptance
 criteria with exact commands, expected results and evidence. It also records its exit and
 handoff. C2 records your approval or the Lead’s delegated decision.

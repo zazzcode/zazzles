@@ -19,7 +19,7 @@ change-log entry in the affected plan document.
 | Audit scope | `<scope, projects and all intended workspaces>` |
 | Code Scan inputs, if requested | `<path, schema, scope, scanned SHA and digest>` |
 | Audit command | `<exact command line, or inferred options marked as inferred>` |
-| First plan | `.zazzles/runs/<run-id>/plan-first.md` and `.zazzles/runs/<run-id>/plan-first/`, digests in `.zazzles/runs/<run-id>/plan-first.sha256` (SHA-256 `<digest>`) |
+| First plan | `.zazzles/runs/<run-id>/plan-first.md` and `.zazzles/runs/<run-id>/plan-first/`, digests in `.zazzles/runs/<run-id>/plan-first.sha256` (linked; no digest embedded here) |
 | Program phase | `<phase number and name, phases in this engagement, whether a code scan follows>` |
 | Training app | `<signals found with sources, or none>`; preservation `<no (default) or the committer's exception>` |
 | Comparison run | `<prior framework and app revisions, audit digest, milestones and evidence>` |
@@ -36,6 +36,9 @@ Record the committer's objective in their words, the measurable condition closeo
 C5 and C6 answers given in advance if any, and any delegation grant quoted with its limits.
 
 ## Coverage
+
+List unverifiable bundled coverage (no version metadata) here, apart from lockfile totals, with
+count, parent package and version and how found.
 
 List audited npm and pnpm project and record/member counts, non-audited supported projects with
 status and reason, and discovery or audit limits. State each count with its unit. List other
@@ -93,8 +96,8 @@ A residual, unsupported scope or withheld route has a named owner and next actio
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
 One row for each change to an application-declared package that would clear paths a plain refresh
-cannot. Use `open` until an investigation report exists, then `candidate`, `needs-migration`,
-`none-available` or `rejected`. Keep paths the group will not clear listed with their owners.
+cannot. Use `open` until an investigation report exists, then `previewed`, `candidate`, `needs-migration`,
+`none-available` or `rejected` (definitions in `process/02-triage.md`). Keep paths the group will not clear listed with their owners.
 
 ## Replacement items
 

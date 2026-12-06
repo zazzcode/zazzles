@@ -82,7 +82,9 @@ closeout, run-log or handoff templates, or the delivery and review skills.
 | Execution by the separate implementer | `zazzles-spec-driven`, then `zazzles-pr-builder` for draft packaging |
 | Independent PR or closeout review | `zazzles-pr-review` |
 
-Keep other items planned with a named next action when their playbooks are unavailable. Write the
+Keep other items, and any step the session's limits forbid (install, test run, enriched re-audit,
+separate investigator), planned as a named pending step with its owner and the evidence it will
+produce, when their playbooks are unavailable. Write the
 plan ledger from `templates/plan.md`, the closeout from `templates/closeout-report.md`, and an
 individual work item's record from `templates/run-log.md`.
 

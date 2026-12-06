@@ -25,7 +25,8 @@ own judgment.
   retirement spec can replace its own insecurity-only check under `guides/run-authority.md`.
 - Execute a major, a `0.x` minor, a runtime or service change, or an application code change when
   the objective holds breaking changes.
-- Edit files a finding does not require, including documentation that describes a dependency. The root `.gitignore` line for `.zazzles/ephemeral/` added at intake is the one exception.
+- Edit files a finding does not require, including documentation that describes a dependency. Files an approved item lists by path are in
+  scope; approving the item at C2 and C3 is the committer's answer. The root `.gitignore` line for `.zazzles/ephemeral/` added at intake is the one exception.
 
 ## Use the audit's facts, spend effort on the application
 

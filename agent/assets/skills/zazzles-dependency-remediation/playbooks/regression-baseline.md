@@ -26,6 +26,10 @@ every other work item. Planning fills in what it will run:
   Record what they reach, their observed time, and any behavior that still needs broader coverage.
   Stack only items that require the unmerged test changes.
 
+The baseline never runs a check whose pass condition is a successful exploit unless the committer
+explicitly approves it for an isolated environment. Otherwise classify it from its source, record
+"not run, classified by reading" and plan its retirement or defensive replacement.
+
 Show the baseline commands and verification schedule at C2. Map checks to item classes or
 batches and name the broader suite triggers, such as a runtime or rendering change or a wave
 integration gate. Preserve all repository-required checks. Run focused checks first. If the

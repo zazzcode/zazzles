@@ -511,7 +511,7 @@ func TestSetupGuide(t *testing.T) {
 		t.Fatal("setup guide must include the manual steps")
 	}
 	contains(t, quickStart, "```text\nSet up Zazzles Remediation Skills", "Read .zazzles/agent-rules.md.",
-		"apply the required items", ".zazzles/runs/findings.json", "ask for my decisions at C1 and C2")
+		"apply the required items", ".zazzles/ephemeral/<run-id>/audit-start/findings.json", "ask for my decisions at C1 and C2")
 	contains(t, guide, "git add -- .agents/skills .claude/skills .zazzles",
 		"For **Agent Skills** (for example, Codex)", "For **Claude Code**", "Look for 2 installed skills",
 		"git add -- AGENTS.md", "git add -- CLAUDE.md",

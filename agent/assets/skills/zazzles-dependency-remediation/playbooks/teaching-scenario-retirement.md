@@ -26,7 +26,7 @@ which is the plan-and-specify procedure; only verification is left for later.
    checks of the repaired security boundary, normal operations, and static evidence. Record
    incidental code improvements for carry-forward.
 5. Preserve historical IDs where consumers rely on them. Update active metadata, fixtures,
-   docs and CI references required by the retirement. Regenerate affected snapshots from the
+   docs and CI references that state the retired pin or scenario. The plan item enumerates those paths. Regenerate affected snapshots from the
    verified repaired result. When a generator makes a new audit request, compare its output
    with the separately validated report before accepting it. Hand edits and blanket disabling
    of checks defeat this evidence.

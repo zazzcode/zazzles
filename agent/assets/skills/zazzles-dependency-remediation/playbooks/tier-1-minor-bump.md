@@ -12,6 +12,11 @@ A unit belongs here only when every installed path of its package can be cleared
 commands. Paths held by a pin, an excluding range or a bundle go to `playbooks/parent-upgrade.md`,
 and the unit is listed in the batch as partially covered with those paths named.
 
+Files the repository's own rules require regenerated with a lockfile change (audit snapshots,
+generated manifests, expectation files) are part of the change: list them in the item, regenerate
+them with the repository's command, never hand-edit, and review the regenerated diff. Hand-written
+application and test files stay out of Tier 1.
+
 Gates: C3 per batch by default. At C2 record whether Tier 1 specifications show together for one
 greenlight (`checkpoints.tier1_specs_together`) and whether a separate reviewer reads them
 (`spec_review.tier1_separate`). Verification repeats the baseline checks and a same-scope re-audit
@@ -60,7 +65,7 @@ Wait for approval before using a failing baseline.
 Follow the ecosystem file's command for each approved unit and preserve the workspace, dependency
 class and existing install policies. Apply one unit at a time. Check exact versions, manifest ranges
 and dependent paths before advancing. Use the package manager to write the lockfile and materialize
-its resolution for build and testing. Keep application and test files out of the change. Stop at
+its resolution for build and testing. Keep hand-written application and test files out of the change. Stop at
 C4 for an unexpected package addition, removal or major shift in the lockfile, or for any
 unapproved version or scope change. Preserve unexpected diffs and command results as evidence.
 

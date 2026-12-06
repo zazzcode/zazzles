@@ -9,7 +9,7 @@ Set up Zazzles Remediation Skills and help me make my first plan in this reposit
 
 Read .zazzles/agent-rules.md. Show me the proposed rule-file changes before saving, apply the required items, and summarize optional recommendations. Check that you can load the installed skills listed in this guide. If discovery needs a fresh session, tell me what to paste there. If you can read the verified installed files, use them for planning while the catalog check is pending.
 
-Use the Dependency Audit findings I supply or the report already at .zazzles/runs/findings.json. If the Zazzles audit command is available and there is no report, create one using step 9. Ask me for a report if you cannot find or generate one. Then use zazzles-dependency-remediation for a planning run, ask for my decisions at C1 and C2, and stop after C2. Show me the plan path and the setup files ready for review.
+Use the Dependency Audit findings I supply or an audit already under .zazzles/ephemeral/<run-id>/audit-start/findings.json. If the Zazzles audit command is available and there is no report, create one using step 9. Ask me for a report if you cannot find or generate one. Then use zazzles-dependency-remediation for a planning run, ask for my decisions at C1 and C2, and stop after C2. Show me the plan path and the setup files ready for review.
 ```
 
 Use the steps below if you need to work through setup by hand.
@@ -87,7 +87,7 @@ agent records C1 with the audit's counts in hand. The agent runs the audit for
 you when the Zazzles `audit` command is available. Before the first audit it adds
 `.zazzles/ephemeral/` to the repository's root `.gitignore` and commits that on a local working
 branch. It then writes the audit to a fresh folder such as
-`.zazzles/ephemeral/dependency-audit-<date>/audit-start/` and saves the exact command beside it
+`.zazzles/ephemeral/<run-id>/audit-start/` and saves the exact command beside it
 so later audits remain comparable. Put the `audit` program on your path or at
 `.zazzles/ephemeral/bin/audit`.
 
@@ -100,7 +100,7 @@ report, preserve that directory layout inside an ignored evidence directory.
 Open a coding-agent session from the repository root and paste this:
 
 ```text
-Use zazzles-dependency-remediation. Run a fresh Dependency Audit of this checkout, or use .zazzles/runs/findings.json if it is there, then plan from it. Write the plan and stop at C2 before changing dependencies or application files.
+Use zazzles-dependency-remediation. Run a fresh Dependency Audit of this checkout, or use an existing .zazzles/ephemeral/<run-id>/audit-start/findings.json if there is one, then plan from it. Write the plan and stop at C2 before changing dependencies or application files.
 ```
 
 The plan is saved as `.zazzles/runs/<run-id>/plan.md`. The agent tells you the run ID.
@@ -158,8 +158,8 @@ save the answer to the result file named by the prompt.
 ## 8. Settings
 
 Edit [config.json](config.json) at the repository root's `.zazzles/` folder to set team
-defaults. A value of `null` means the agent asks you. C3 through C6 have no setting. They need
-your answer, or your delegation or advance answer for one run as described in step 7.
+defaults. A value of `null` means the agent asks you. C4 through C6 have no setting, and the two
+Tier 1 keys below only change how C3 is presented. All of them need your answer, or your delegation or advance answer for one run as described in step 7.
 
 | Key | Default | Effect |
 | --- | --- | --- |
@@ -205,7 +205,7 @@ dependent fix should wait for its prerequisite to merge instead.
   Dependency Audit installed, choosing a folder that does not exist yet:
 
   ```sh
-  audit_output=".zazzles/ephemeral/dependency-audit-$(date +%Y-%m-%d)/audit-start"
+  audit_output=".zazzles/ephemeral/$(date +%Y-%m-%d)-1/audit-start"
   audit run --target . --out "$audit_output"
   ```
 

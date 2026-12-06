@@ -4,7 +4,8 @@
 | --- | --- | --- | --- | --- | --- |
 | `<T, P or S ID>` | `test`, `parallel` or `stacked` | `.zazzles/runs/<run-id>/plan/00-overview.md` | `<branch and commit>` | `<role and model>` | `planned` |
 
-Save as `.zazzles/runs/<run-id>/plan/tracks/<track-id>.md`. Link the overview and owning phase
+Save as `.zazzles/runs/<run-id>/plan/tracks/<track-id>.md`. A track carries work items only; baseline
+and investigations are gates owned by the overview and phase brief. A one-item track is valid. Link the overview and owning phase
 brief. The track owns work order and bases, the phase brief owns test dispositions and exit
 criteria, and the greenlit item specification owns the exact change.
 A stacked track's document is its stack map. Add the run, mode and extension row and the

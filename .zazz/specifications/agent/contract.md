@@ -508,12 +508,19 @@ Every reference inside a skill is relative to that skill's root. A skill refers 
 the set by its name and a file inside it ("the `zazzles-spec-builder` skill's
 `templates/test-spec.md`"); the installer always places the five side by side.
 
-Each playbook has the same sections, in order: **Entry criteria**, **Specification** (which
+Each playbook opens with a **Planning card** (entry criteria, plan-item fields, prerequisites and
+gates; a planning session reads only the card) and then has, in order: **Specification** (which
 template and sections apply), **TDD entry point**, **Change**, **Verification**, **Escalation**,
 **PR**. Each ecosystem file has: **Detect**, **Inspect** (lockfile paths, parents, published
 versions, changelog sources), **Change** (exact commands per change kind), **Test and build**,
 **Re-audit**, **Pitfalls**. Each `SKILL.md` stays under 150 lines and names the exact file to read at
 each step.
+
+**Context loading (acceptance evidence).** A session loads only the files in its session row of the
+lead skill's `SKILL.md`, and the files each process step names at its point of use. A planning
+session reads a playbook's Planning card only. `TestEverySessionBudget`, `TestPlanRowBudget` and
+`TestPlaybookPlanningCards` in `agent/assets_test.go` hold the byte budgets; a tripped budget is
+fixed by moving content to its point of use, not by raising the number.
 
 ### 10.2 Installed in the target repository
 

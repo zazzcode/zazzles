@@ -34,6 +34,7 @@ Record C2 test dispositions and link C3 specifications. Link applicable C4, C5 a
 | Check ID | Existing test path and assertion purpose, or coverage gap | Scenario | Kind | Disposition | Behavior or protection to prove | Owner and required replacement or added test | Acceptance criterion ID |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 
+Number dispositions `TD-<nn>` and acceptance criteria `AC-<item-id>-<n>`, unique in the run.
 Classify checks as ordinary behavior, defensive protection, exploit-positive teaching, or
 mixed. At C2 decide which affected checks to `keep`, `revise`, `replace`, `retire`, or `add`.
 Preserve ordinary behavior and unrelated assertions, including those in mixed tests. Add a

@@ -93,20 +93,6 @@ step with its reason.
 6. **Tear down.** Bind teardown commands and expected resource removal after evidence capture,
    including on failure. Record their results separately from the checks.
 
-**Packaging inputs and artifact identity.** Where a build packages the application, identify each context root, input selector, ignore
-rule, and generated or installed directory within reach. Put host installs and generated
-outputs outside clean candidate source inputs unless the repository explicitly declares them
-as packaging inputs. Before each build, validate the effective context against the candidate's
-tracked paths and explicitly declared inputs. Capture that inventory with its Git revision or
-dirty candidate derivation and input digests. If a required build uses generated inputs,
-record how they are derived and tied to that same candidate.
-
-Build before any provisioning or checks that consume the artifact. Capture the artifact ID or
-digest and the runtime identity, and run those checks against that artifact. When repeating or
-comparing the gate, verify the inputs again and use separate disposable locations as needed.
-Keep candidate source inputs unchanged and prevent one install, build or run from supplying
-undeclared inputs to the next.
-
 If an input, binding or command is unsafe or unavailable, name the missing prerequisite, its
 pre-gate owner, evidence and due point before W00 runs the affected step. The Lead resolves it
 before dependent C3 greenlights. The Lead records the authorized safe substitute with a testable
@@ -115,6 +101,25 @@ Use the run's C4 authority for any narrower baseline or pre-existing failure dec
 greenlighting affected work. Record the W00 exit with evidence for each completed step and the
 disposition of each unmet check. Work with satisfied prerequisites may continue after the Lead
 records that exit.
+
+### Packaging inputs and artifact identity
+
+Where a build packages the application, identify each context root, input selector, ignore
+rule and generated or installed directory within reach. Put host installs and generated
+outputs outside clean candidate source inputs unless the repository explicitly declares them
+as packaging inputs. Before each build, validate the effective context against the candidate's
+tracked paths and explicitly declared inputs. Capture that inventory with its Git revision or
+dirty candidate derivation and input digests. If a required build uses generated inputs,
+record how they are derived and tied to that same candidate.
+
+Build before any provisioning or checks that consume the artifact. Capture the artifact ID or
+digest and the runtime identity, and run those checks against that artifact. Where dependencies
+ship in it, add an acceptance check comparing the packaged dependency inventory with the
+candidate's declared lockfile and install scope. Name the inventory command, expected match
+and evidence path for the observed inventory and comparison. When repeating or comparing the
+gate, verify the inputs again and use separate disposable locations as needed.
+Keep candidate source inputs unchanged and prevent one install, build or run from supplying
+undeclared inputs to the next.
 
 ## Decisions
 

@@ -189,6 +189,9 @@ Review the baseline runbook at C2. It binds setup, readiness and fixture checks,
 may run, evidence capture and teardown. When a prerequisite is missing, review the named owner,
 safe substitute or blocker before the affected C3 greenlight. See
 [W00 setup and exit](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan.md#w00-setup-and-exit).
+If you ship a packaged application, review how the plan checks the build inputs and packaged
+dependencies. See
+[Packaging inputs and artifact identity](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan.md#packaging-inputs-and-artifact-identity).
 
 Start with ordinary checks at
 the affected boundary, such as a direct HTTP or command check. Plan per-batch checks and

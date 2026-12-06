@@ -37,8 +37,16 @@
   greenlit design, named behavior proof on the original dependency, expected removal or graph
   changes, and after checks. Treat gaps in these prerequisites as `blocking`.
 
+- Check **Track and layer**: the base matches the track document, a stacked layer names its
+  parent, the expected delta comes from a preview on that base and not from a chained lock, and
+  commits are cited through placeholders. Check that **Incidental security effects** is filled or
+  says `none`, and that no invariant or assertion exists only to keep an intentional vulnerability
+  working unless the committer asked for preservation.
+- For a track document, check the deliverable, base, item order and reasons, lock rule, gates,
+  resource lanes, entry and exit, and that parallel items never touch each other's files.
+
 A missing installed path, an unproven parent target, a drop-in change across an unsupported
 runtime or service version and a missing baseline are `blocking`.
-Missing advisory IDs, a higher fix without accepted justification, and an acceptance criterion
-with no check are `blocking`. Use `should fix` for a concrete within-scope improvement and `note`
+Missing advisory IDs, a higher fix without accepted justification, an expected delta taken from
+the wrong base, and an acceptance criterion with no check are `blocking`. Use `should fix` for a concrete within-scope improvement and `note`
 for a non-blocking observation. Cite the affected section and the source for each finding.

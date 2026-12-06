@@ -11,12 +11,16 @@ A preset is an answer only to its own question. An unrelated answer or silence i
 
 | Checkpoint | Decision |
 | --- | --- |
-| C1 · Scope | Confirm the objective and success condition. Reviewed coverage, freshness, unresolved targets, replacements and readiness. Choose scope, stale-input handling and any deferrals with reasons. |
-| C2 · Plan | Review the baseline checks, the parent groups and their investigation state, the independent or stacked base of each planned PR, the compatible-first order with severity within each work wave, planned PR boundaries, grouping and order alternatives, prerequisites, verification commands, test choices and review preferences. Explicitly approve the resulting plan. |
+| C1 · Scope | Confirm the objective and success condition. Reviewed coverage, freshness, unresolved targets, replacements and readiness. Choose scope, stale-input handling and any deferrals with reasons. Answer the program questions in `process/01-intake.md`, including "Preserve the teaching vulnerabilities? Default: no." |
+| C2 · Plan | Review the plan set: the ledger to zero, the overview's track map, execution order, resource lanes and merge order, and each track document's base, layering, lock rule and gates. Also the baseline checks, the parent groups and their investigation state, the compatible-first order with severity within each work wave, prerequisites, verification commands, test choices and review preferences. Explicitly approve the resulting plan set. |
 | C3 · Specification greenlight | Review the specification, the checklist report and answers. Explicitly greenlight it, request revisions or defer. |
 | C4 · Contract change | Review implementation or review evidence before choosing a split, escalation, revised approach, accepted baseline or stop. |
 | C5 · First delivery | Review the prepared branch, title, body, diff and evidence. Authorize draft delivery or keep the branch local. |
 | C6 · Review disposition | Review findings, dispositions and rerun evidence. Decide whether to publish rework and whether to post the report. |
+
+The preservation question is the one C1 question with a standing default. Once the committer has
+seen it at C1, record `no (default)` unless their reply asks for an exception. A later program phase reuses these
+checkpoints; C1' confirms the scope and exceptions of a code-fix phase after its scan is triaged.
 
 Planning uses C1 and C2. For execution, follow the process files from `process/04-specify.md`
 through `process/08-review.md` and the item playbook. An explicit approval applies to the checkpoint

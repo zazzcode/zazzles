@@ -29,7 +29,11 @@ mode. The Lead resolves or answers each finding. Run a second round if a blockin
 from the first review. Ask the committer how to proceed if a blocker remains after two rounds.
 
 A parent-led, migration, replacement design or replacement refactor item always gets a separate
-spec reviewer.
+spec reviewer. So does every runtime migration, override, removal and test change. For in-range
+and lockfile-only items the track document had the deep review at C2; generate their
+specifications from its table and previews and spot-check them. Reviewers give findings with exact
+replacement text, so a non-author editor can apply them and the Lead can check blocking items by
+search.
 
 At C3, show the specification, review report and answers, and any playbook-specific choice. Ask for
 an explicit greenlight, changes or deferral, with the recommendation and its effect. Group C3

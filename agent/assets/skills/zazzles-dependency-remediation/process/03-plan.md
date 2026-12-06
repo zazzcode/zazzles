@@ -2,6 +2,8 @@
 
 Use `templates/plan.md` for `.zazzles/runs/<run-id>/plan.md` and `guides/checkpoints.md` for C1,
 C2, presets and unanswered questions. Preserve all original record/member pairs throughout.
+The plan file is the full ledger. The plan set built from it, described below, is what the Lead and
+each track agent work from.
 
 ## C1 scope
 
@@ -23,6 +25,54 @@ Present the first plan as soon as the items that need no investigation are known
 unfinished groups listed as `open` and their investigators named. Save that version as the
 first plan. Add each group to the plan as its report arrives, with a row in **Revisions**, and
 show the additions at the next checkpoint. Do not hold ready work for an unfinished investigation.
+
+## Plan to zero before forming items
+
+Ask first what minimal set of changes reaches zero findings, not what each package needs.
+
+1. **Reachability.** For every direct dependency record whether it is used, by what, and at
+   runtime, in development or only by hand.
+2. **Route per controller.** Decide, in this order of preference: remove, replace with the
+   platform or a built-in, re-baseline the manifest, upgrade, override, or a reachability-justified
+   exception with evidence, owner and expiry. Decide before any specification, so an upgrade is
+   never built and then superseded by a removal. Ask removal questions at C1 or C2.
+3. **Chained preview to zero.** Run the whole route set as one lockfile-only preview. If it does
+   not reach zero, find the residual controller now.
+4. **Per-base preview.** Each item's expected delta comes from a preview on its own base, never
+   from the chained lock. Record "clears on its base: yes or no".
+5. **Overlap matrix.** From the per-base previews, map each lock entry to the items that change it.
+   Use it for merge order, supersets first, and for each PR body's overlap section.
+6. **Gates and consumers.** Read `engines` for every target version and stack runtime-gated items
+   on the runtime migration. List the wrappers and plugins that drive each upgraded library, with
+   their peer ranges and call patterns. Review an override against every tree it will meet: the
+   item's base, each intermediate merge order and the final tree. List every parent of a co-pinned
+   copy before choosing a scoped override.
+7. **Several prerequisites.** An item that needs several unmerged items on different bases is
+   either sequenced after them or declared combined-candidate-only, with a draft promised after
+   its prerequisites merge.
+
+## Write the plan set
+
+| Document | Template | Content |
+| --- | --- | --- |
+| `.zazzles/runs/<run-id>/plan/00-overview.md` | `templates/plan-overview.md` | Summary, authority and directives, ledger to zero, track map, execution order and lanes, merge order, integration gate, change log |
+| `.zazzles/runs/<run-id>/plan/tracks/<track-id>.md` | The `zazzles-spec-builder` skill's `templates/track.md` | One parallel group or stacked series: deliverable, base, items or layers, lock rule, gates, agent, handoff prompt |
+| `.zazzles/runs/<run-id>/plan/integration.md` | Overview's integration section | Apply order, superseded and held items, chained lock regeneration and final gates for the combined candidate |
+| Item specifications | The `zazzles-spec-builder` skill's `templates/remediation-spec.md` | One per work item, written at `process/04-specify.md` |
+
+Form tracks by risk class and dependency chain, not one per package. Name test-first tracks `T`,
+parallel groups `P` and stacked series `S`. A typical set is: CI repair and fast checks; one
+batched in-range refresh; direct majors with no application change; the runtime migration
+together with the test-harness migration it forces; replacements behind adapters; removals; and
+overrides last. Aim for a handful of tracks and pull requests. Reviewers who want smaller PRs can
+have them cut from the finished diff. Each track document, with the context file and its item
+specifications, is the complete brief for one agent. The Lead keeps only the overview, the context
+file and `.zazzles/runs/<run-id>/run-state.md` in its own context.
+
+Every plan document follows the specification lifecycle: written from its template, reviewed
+independently, greenlit, and changed only with a change-log entry. The overview and track
+documents are reviewed and approved at C2: the ledger is complete, the topology sound, the merge
+order valid, and each track's base, layering, lock rule and lanes correct.
 
 ## Form work items
 
@@ -103,8 +153,11 @@ Investigate urgent paths early even when their implementation belongs in a later
 ## C2 review
 
 Before presenting, save the plan exactly as first drafted to
-`.zazzles/runs/<run-id>/plan-first.md` and record its SHA-256 in the **Run** table. Never edit
-that file. Later changes go to `.zazzles/runs/<run-id>/plan.md` with a row in **Revisions**.
+`.zazzles/runs/<run-id>/plan-first.md` and copy the plan set to
+`.zazzles/runs/<run-id>/plan-first/`. Write the SHA-256 of each file to
+`.zazzles/runs/<run-id>/plan-first.sha256` and record that file's digest in the **Run** table.
+Never edit those copies. Later changes go to the ledger with a row in **Revisions**, and to the
+plan set documents with change-log entries.
 
 Show units, tier reasons and merges, parent groups with their investigation state and candidate
 ledgers, work items and prerequisite order, the **Baseline** section, and the discovered build

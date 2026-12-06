@@ -18,6 +18,60 @@ delegation grant, as `guides/checkpoints.md` defines them. Quote them in the pla
 section. Without a stated objective, recommend clearing every reported finding in production and
 development scope with a draft pull request per fix, and confirm it at C1.
 
+Record which program phases this engagement covers, from the skill's program table, and whether
+a code scan follows. Start `.zazzles/runs/<run-id>/context.md` with the facts, tools, runtimes,
+container notes and boundaries learned at intake, and a **Committer directives** section. Append
+every later directive there the moment it arrives, with its time, so it survives any handoff.
+
+## Check for an intentionally vulnerable training app
+
+Before C1, look for these signals and record each one found, with its source:
+
+| Signal | Examples |
+| --- | --- |
+| Project identity | Repository, package name or README describing a deliberately insecure app: NodeGoat, Juice Shop, DVWA, WebGoat, bWAPP, Mutillidae, "vulnerable by design", "for security training" |
+| Manifest notes | Manifest comments naming an insecure component, or old versions pinned with a note explaining why |
+| Teaching content | Tutorial pages, OWASP Top 10 lesson routes, solution or hint folders, challenge or scoreboard code |
+| Tests that assert insecurity | Tests that pass only while a vulnerability works |
+| Licence or disclaimer | "Do not deploy", "intentionally vulnerable" |
+
+**Default rule.** Keeping the intentional vulnerabilities is not a requirement. The objective
+stays to remediate everything using best practice. At C1 state the default and ask only for an
+exception: "Preserve the teaching vulnerabilities? Default: no." Record the answer in the plan's
+**Decisions** and in the context file.
+
+With the default:
+
+- Pick the simplest best-practice route even when it changes how a teaching vulnerability
+  behaves, and name the change in the PR body's justification.
+- Accept the safer defaults an upgraded or replacement dependency brings, such as escaping by
+  default. Never turn one off to keep the old behavior.
+- Add no work, constraint, override or assertion whose only purpose is to keep a vulnerability
+  working, and never hold back an upgrade because the tutorial describes the old behavior.
+- Remove or rewrite a test that only asserts insecurity as its own approved item, because it
+  changes an existing test.
+- Leave teaching documentation alone unless an item requires changing it, and do not widen a
+  dependency item into unrelated code fixes. Those belong to the code-fix phase.
+
+Record each code-level weakness a route fixes along the way for the carry-forward list. When the
+committer asks for preservation, each affected specification records the preserved behavior as
+an invariant and the PR body names it.
+
+## Prepare the program questions for C1
+
+Ask these at C1 together with the scope questions, before any planning, each with its recommended
+answer. Record the answers in the plan and the context file:
+
+| Question | Why it matters |
+| --- | --- |
+| Preserve intentional or teaching vulnerabilities? Default: no | Preservation constraints add work nobody wanted |
+| Which removals and replacements of dev tooling, tests and process supervisors are acceptable? | A removal can make planned upgrades redundant |
+| Are runtime and service majors (runtime, database, driver) acceptable? | Many current fixes require a newer runtime |
+| Are reviewed overrides acceptable? Is a reachability-justified "not affected" exception acceptable? | They decide the route for abandoned transitive dependencies |
+| Will drafts merge in order, or is a combined branch the deliverable? | It decides whether an item with several unmerged prerequisites can be its own draft |
+| Does a code-scan phase follow? | Dependency items then neither fix nor preserve application code beyond their route |
+| What exactly may be published (C5), in the committer's own sentence? | Without it every draft stays local |
+
 ## Run or locate the starting audit
 
 A run starts from a Dependency Audit of the current checkout. When the committer supplied no
@@ -116,8 +170,8 @@ applicable input or run directory and paths that would overwrite a run artifact.
 - **Intentional choices.** Look in the manifests, their comments, override notes and the
   repository's documentation for dependencies kept on purpose, for example a version pinned for
   compatibility, a demonstration or a test of old behavior. List them at C1 with the evidence.
-  The objective decides whether they are remediated. Do not edit documentation that describes
-  them unless a work item says so.
+  The objective and the training-app decision decide whether they are remediated. Do not edit
+  documentation that describes them unless a work item says so.
 
 ## Check runtime, service and image coverage
 

@@ -1,5 +1,10 @@
 # Dependency remediation plan
 
+This is the run's full ledger. The plan set in `.zazzles/runs/<run-id>/plan/` is built from it:
+the overview from `templates/plan-overview.md`, one track document per track, and the integration
+spec. Keep the ledger and the plan set consistent; each change gets a **Revisions** row here and a
+change-log entry in the affected plan document.
+
 ## Run
 
 | Input | Value |
@@ -13,7 +18,9 @@
 | Target revision | `<current revision and findings revision>` |
 | Audit scope | `<scope>` |
 | Audit command | `<exact command line, or inferred options marked as inferred>` |
-| First plan | `.zazzles/runs/<run-id>/plan-first.md`, SHA-256 `<digest>` |
+| First plan | `.zazzles/runs/<run-id>/plan-first.md` and `.zazzles/runs/<run-id>/plan-first/`, digests in `.zazzles/runs/<run-id>/plan-first.sha256` (SHA-256 `<digest>`) |
+| Program phase | `<phase number and name, phases in this engagement, whether a code scan follows>` |
+| Training app | `<signals found with sources, or none>`; preservation `<no (default) or the committer's exception>` |
 | Comparison run | `<prior framework and app revisions, audit digest, milestones and evidence>` |
 
 | Project | Lockfile | Input SHA-256 | Current SHA-256 | Freshness |
@@ -94,8 +101,9 @@ cannot. Use `open` until an investigation report exists, then `candidate`, `need
 | ID | Kind | Units | Depends on | Specification | Branch | PR | State |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 
-After the table, explain each planned PR boundary, its base and whether it is independent or
-stacked with the reason, its highest cleared severity and the reason it is a batch or stands
+After the table, name each item's track and link its track document. Record "clears on its base:
+yes or no" from the per-base preview, and mark combined-candidate-only items. Explain each planned
+PR boundary, its base and whether it is independent or stacked with the reason, its highest cleared severity and the reason it is a batch or stands
 alone. Show the execution waves and the first ready batch. Link test and design prerequisites to
 the work they unblock. List urgent blockers, evidence needed and independent work that can proceed. When comparing
 runs, record elapsed times from a named start event to the same checkpoints. Compare audit

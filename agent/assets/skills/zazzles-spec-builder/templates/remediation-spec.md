@@ -4,6 +4,11 @@
 | --- | --- | --- | --- | --- | --- |
 | `<item ID>` | `<tier or replacement>` | `<unit IDs>` | `.zazzles/runs/<run-id>/plan.md` | `<branch>` | `planned` |
 
+**Track and layer.** Name the item's track document, its position in the track and its exact
+base: the integration branch, or for a stacked layer the parent branch. Refer to base and head
+commits through `{{BASE}}` and `{{HEAD}}` placeholders, filled from Git just before publishing, so
+an amended commit leaves no stale SHA. State whether the item clears its findings on its own base.
+
 ## 0 Capability
 
 State which advisories the item will clear, what application behavior it preserves and how to
@@ -40,7 +45,9 @@ preview, and state that any other added, removed or moved entry is a halt condit
 ## 4 Decisions
 
 Record the version evidence, fix mechanism, alternative choices and C3 answers when available.
-Record who decided each checkpoint.
+Record who decided each checkpoint. A reason for rejecting a candidate cites evidence, such as a
+lock entry or the manifest, or is marked "to verify". Where the target is a training app, record
+the preservation decision and any behavior change it allows.
 
 - **Parent-led.** Record the candidate ledger: each release examined, whether it clears, the
   reason for each rejection and the releases not examined. Record the exact command and any
@@ -97,6 +104,10 @@ Record prerequisites before dependent work.
 
 | Criterion | Before | After | Evidence location |
 | --- | --- | --- | --- |
+
+**Incidental security effects.** List any code-level weakness the route changes, for example a
+safer default that a new version brings, and the check that showed it. Write `none` when there is
+none. These entries feed the run's carry-forward list for the code-scan phase.
 
 ## 10 Halt conditions
 

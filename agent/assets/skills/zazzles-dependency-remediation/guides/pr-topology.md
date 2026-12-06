@@ -44,10 +44,19 @@ uses the GitHub CLI `gh stack` extension when installed and explicit parent base
 registration for a branch, check Git ancestry and set each PR's base explicitly to its parent
 branch. Keep the stack map the skill describes in the run directory.
 
+## Items with several unmerged prerequisites
+
+An item that needs several unmerged items on different bases has no single reviewed branch to
+stand on. Decide at plan time: sequence it after its prerequisites merge, which lengthens the
+critical path, or declare it combined-candidate-only for the run, with a draft promised after the
+prerequisites merge. Its clearance is then proven only on the combined candidate, and closeout
+reports it in its own category. The C1 merge-strategy answer decides which is acceptable.
+
 ## Keep layers honest
 
 - An item verified only on top of its parent says so. It is not presented as an independent
-  application change, and its evidence names the parent commit it was tested on.
+  application change, and its evidence names the parent commit it was tested on. Its scope gate
+  is `git diff --name-only --no-renames <layer base>..HEAD`, and it runs its own committed checks.
 - When a lower layer changes, restack, review the new parent-to-child diff and rerun the child's
   affected functional checks and audits before its evidence is used again.
 - After a parent merges, retarget the child to the integration branch, confirm the diff is

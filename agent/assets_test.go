@@ -37,10 +37,10 @@ func TestSkillStructure(t *testing.T) {
 			"playbooks/test-work-item.md",
 			"guides/usage-inventory.md", "guides/checkpoints.md", "guides/untrusted-input.md", "guides/roles.md", "guides/pr-topology.md",
 			"guides/guardrails.md",
-			"ecosystems/npm.md", "ecosystems/pnpm.md", "templates/plan.md", "templates/run-log.md", "templates/handoff-prompt.md",
+			"ecosystems/npm.md", "ecosystems/pnpm.md", "templates/plan.md", "templates/plan-overview.md", "templates/run-log.md", "templates/handoff-prompt.md",
 			"templates/investigation-report.md", "templates/closeout-report.md", "templates/phase-timing.md",
 		},
-		builderSkill:     {"SKILL.md", "templates/remediation-spec.md", "review-checklist.md", "templates/spec-review-report.md"},
+		builderSkill:     {"SKILL.md", "templates/remediation-spec.md", "templates/track.md", "review-checklist.md", "templates/spec-review-report.md"},
 		implementerSkill: {"SKILL.md"},
 		stackSkill:       {"SKILL.md", "templates/stack-map.md"},
 		prBuilderSkill:   {"SKILL.md", "templates/pr-body.md"},
@@ -225,7 +225,8 @@ func TestTemplateSections(t *testing.T) {
 	})
 	t.Run("PR body", func(t *testing.T) {
 		checkHeadings(t, readAsset(t, prBuilderSkill, "templates/pr-body.md"), []string{
-			"Specification and work items", "Decision rationale", "Advisories and versions", "Usage and test coverage",
+			"Summary", "What was done", "Why (justification)", "Incidental security effects",
+			"Specification and work items", "Advisories and versions", "Usage and test coverage",
 			"Lockfile changes", "Verification", "Draft review and reviewer notes",
 		})
 	})

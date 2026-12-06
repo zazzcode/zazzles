@@ -44,7 +44,10 @@ work item and advisories where its conventions allow.
 ## Draft package
 
 Preserve the target template's headings and order. Fill it with the remediation content in
-`templates/pr-body.md`, or use that file when the target has no template. Include the rationale
+`templates/pr-body.md`, or use that file when the target has no template. Either way the body
+opens with the title line and the Summary, What was done, Why (justification) and Incidental
+security effects sections. Run the body lint in the `zazzles-dependency-remediation` skill's
+`process/07-pull-request.md` before handing back. Include the rationale
 for the remediation route, grouping and base even when the repository has no matching heading.
 Map proof to acceptance criteria and give reviewers specific steps with expected results. Confirm the changed files
 and evidence against the committed comparison. Save the title, base and head, body, changed files

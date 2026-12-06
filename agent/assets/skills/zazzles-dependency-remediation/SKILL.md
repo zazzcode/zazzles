@@ -15,8 +15,8 @@ reported finding in production and development scope and to prepare a draft pull
 ## Place in the remediation program
 
 Dependency remediation is one phase of a program whose goal is to remediate every security
-vulnerability in the application. Each phase has numbered deliverables, an exit criterion and a
-checkpoint, and is done only when both are met.
+vulnerability in the application. Each phase has deliverables, an exit criterion and a checkpoint,
+and is done only when its deliverables exist and its exit criterion is met.
 
 | Phase | Covered here by | Exit criterion |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ checkpoint, and is done only when both are met.
 | 1 Dependency audit | `process/01-intake.md`, `playbooks/audit-evidence.md`, `playbooks/regression-baseline.md` | Fresh, reproducible audit in all scopes; baseline green or its failures recorded |
 | 2 Dependency remediation | `process/02-triage.md` to `process/09-closeout.md`, C2 to C6 | Combined candidate re-audit clean in every scope with all gates green; closeout reviewed |
 | 3 Code scan | Outside this skill | Every code finding on the Phase 2 combined candidate triaged against the carry-forward list |
-| 4 Code-fix remediation | Same plan set, review and draft machinery as Phase 2 | Re-scan of the combined candidate shows no open in-scope findings |
+| 4 Code-fix remediation | Outside this skill; reuses the Phase 2 plan set, review and draft machinery, with a failing test before each fix | Re-scan of the combined candidate shows no open in-scope findings |
 | 5 Final verification | `process/09-closeout.md` evidence rules | Zero open findings in every scope, or each residual approved by the committer |
 
 Phase 2 ends with `.zazzles/runs/<run-id>/carry-forward.md`, the code-level weaknesses its routes

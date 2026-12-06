@@ -31,7 +31,7 @@ leaves no stale SHA. Reviewers phrase SHA fixes the same way.
 
 The implementer runs this check before any review, and the Lead repeats it before publishing:
 
-- The first line is `# <title>`, and the five opening sections are present and not empty.
+- The first line is `# <title>`, and the four sections after it are present and not empty.
 - No path into the ignored run directory. Local-only evidence is summarized inline and its column
   is labelled "not in the repository".
 - An overlap section names the other PRs that change the same lockfile entries and the rebase rule.

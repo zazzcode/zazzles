@@ -16,7 +16,7 @@ only when its deliverables exist and its exit criterion is met.
 | # | Phase | Key deliverables | Exit criterion | Checkpoint |
 | --- | --- | --- | --- | --- |
 | 0 | Program intake | Goal, scopes, authority and training-app decision in the plan; a context file of facts and your directives | Every C1 question answered and recorded | C1 |
-| 1 | Dependency audit | `findings.json` and its remediation companion, the exact audit command, a reproducible re-run, the native audits and a baseline that includes hosted CI | Fresh audit reproducible; baseline green or its failures recorded | — |
+| 1 | Dependency audit | `findings.json` and its remediation companion, the exact audit command, a reproducible re-run, the native audits and a regression baseline | Fresh audit reproducible; baseline green or its failures recorded | — |
 | 2 | Dependency remediation | Plan set, draft pull requests, combined candidate, closeout and carry-forward list | Combined candidate re-audit clean in production and development scope, all gates green, closeout reviewed | C2 to C6 |
 | 3 | Code scan | [Code Scan](../scan/README.md) findings on the Phase 2 combined candidate, triaged against the carry-forward list | Every finding marked fix, false positive or accepted | C1' |
 | 4 | Code-fix remediation | Plan set, a failing test before each fix, draft pull requests, combined candidate, code closeout | Re-scan shows no open in-scope findings; dependency re-audit still clean | C2 to C6 |

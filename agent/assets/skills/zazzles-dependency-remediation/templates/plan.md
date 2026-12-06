@@ -126,13 +126,18 @@ records that exit.
 
 ### Packaging inputs and artifact identity
 
-Where a build packages the application, identify each context root, input selector, ignore
-rule and generated or installed directory within reach. Put host installs and generated
-outputs outside clean candidate source inputs unless the repository explicitly declares them
-as packaging inputs. Bind the exact pre-build inventory and exclusion checks against the
-candidate's tracked paths and explicitly declared inputs. Capture the resolved context
-inventory, verified exclusions, Git revision or dirty candidate derivation and input digests. If a required build uses generated inputs,
-record how they are derived and tied to that same candidate.
+Where a build packages the application, preserve the normal build's semantics and full
+effective tracked context by default. Use a clean candidate export or equivalent snapshot
+with the repository's declared input selectors and ignore rules. Keep ephemeral files, caches
+and host installs out of the build inputs unless the repository declares them as packaging
+inputs. Bind exact pre-build checks for the resolved context inventory and exclusions, and
+record the Git revision or dirty candidate derivation and input digests. Record how any
+required generated inputs are derived from that same candidate.
+
+If a narrower context is necessary, derive it from the repository's declared artifact inputs
+and its runtime-read, static and generated resources. Cite the source and evidence for each
+additional exclusion. Verify the required resource inventory in the produced artifact and
+make the affected ordinary consumer behavior an acceptance check when exclusions change.
 
 After the build, bind the command that records the artifact ID or digest. Where the package
 ships dependencies, bind the command that inventories them and the comparison to the pinned

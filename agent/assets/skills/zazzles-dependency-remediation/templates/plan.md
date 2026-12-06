@@ -19,6 +19,8 @@ change-log entry in the affected plan document.
 | Audit scope | `<scope, projects and all intended workspaces>` |
 | Code Scan inputs, if requested | `<path, schema, scope, scanned SHA and digest>` |
 | Audit command | `<exact command line, or inferred options marked as inferred>` |
+| Audit tool | `<absolute path, SHA-256, reported version, tool versions it used, fallback if unavailable>` |
+| Planner | `<identity as reported by the harness, or not recorded>` |
 | First plan | `.zazzles/runs/<run-id>/plan-first.md` and `.zazzles/runs/<run-id>/plan-first/`, digests in `.zazzles/runs/<run-id>/plan-first.sha256` (linked; no digest embedded here) |
 | Program phase | `<phase number and name, phases in this engagement, whether a code scan follows>` |
 | Training app | `<signals found with sources, or none>`; preservation `<no (default) or the committer's exception>` |
@@ -38,7 +40,8 @@ C5 and C6 answers given in advance if any, and any delegation grant quoted with 
 ## Coverage
 
 List unverifiable bundled coverage (no version metadata) here, apart from lockfile totals, with
-count, parent package and version and how found.
+count, parent package and version and how found, and the method that will check it or the statement
+that it closes as an acknowledged residual.
 
 List audited npm and pnpm project and record/member counts, non-audited supported projects with
 status and reason, and discovery or audit limits. State each count with its unit. List other
@@ -57,9 +60,8 @@ the build and test commands, command working directories and sources in the plan
 
 Record the install command and policy, runtime and package-manager versions, services with
 declared versions per environment, the unit or group each check exercises, and known gaps. Fill
-the result from the baseline record after `W00` runs. Record focused checks by item or batch,
-broader suite triggers, and any early tests-only prerequisites with the behavior and items they
-unblock. Record observed check times when selecting a faster verification schedule.
+the result from the baseline record after `W00` runs. The per-item check schedule lives in the phase brief; link it. Record observed check times when
+selecting a faster verification schedule.
 
 ## Decisions
 
@@ -67,6 +69,9 @@ unblock. Record observed check times when selecting a faster verification schedu
 | --- | --- | --- | --- | --- |
 
 ## Open questions
+
+Number questions `Q-<n>`. Any audit option or evidence a next action needs (for example artifact
+inspection) is a numbered question.
 
 | Checkpoint | Question | Recommended answer | Effect |
 | --- | --- | --- | --- |
@@ -113,6 +118,9 @@ cannot. Use `open` until an investigation report exists, then `previewed`, `cand
 
 | ID | Kind | Units | Depends on | Specification | Branch | PR | State |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+
+**Depends on** is the only place an item's prerequisites are listed: items, investigations and every
+`Q-<n>` it depends on. Tracks, briefs and prompts link here.
 
 After the table, name each item's track and link its track document. Record "clears on its base:
 yes or no" from the per-base preview, and mark combined-candidate-only items. Explain each planned

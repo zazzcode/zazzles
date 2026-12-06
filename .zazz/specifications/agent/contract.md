@@ -522,6 +522,8 @@ session reads a playbook's Planning card only. `TestEverySessionBudget`, `TestPl
 `TestPlaybookPlanningCards` in `agent/assets_test.go` hold the byte budgets; a tripped budget is
 fixed by moving content to its point of use, not by raising the number.
 
+**Plan format rules.** An end-of-life release line is never an eligible target; its item is standalone and routes to a supported line, a maintained alternative or application code. A test carrying an attack payload is commented out, not deleted, in its item's test PR (`disable (comment out)`), while `retire (delete)` is only for files that cannot stay. Each fact has one owner: the phase brief owns checks and acceptance rows, the ledger's Depends on column owns prerequisites, a track owns base, order and lock rule, and prompts link.
+
 ### 10.2 Installed in the target repository
 
 The **target repository** is the repository that needs remediation and gets the skills installed. It

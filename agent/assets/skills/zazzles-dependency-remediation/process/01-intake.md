@@ -15,34 +15,10 @@ Read .zazzles/agent-rules.md and apply its required and recommended items. Show 
 ## Run or locate the starting audit
 
 Step zero of a run is a Dependency Audit of the current checkout, before the C1 questions are sent.
-When the committer supplied no findings, or asks for a fresh audit, make one before anything else:
-
-1. Find the Zazzles `audit` command: the path the committer or target rules give, then
-   `.zazzles/ephemeral/bin/audit`, then `audit` on the search path. Confirm it is Dependency Audit
-   by checking that `audit run -h` lists `-target` and `-scope`; another program can share the name,
-   so never confirm by name. Record the executable's absolute path, SHA-256, reported version and
-   the tool versions it used. A later agent locates the tool by that digest; when it is unavailable,
-   re-audit steps become a named prerequisite, never a silent substitution. When none is found, ask
-   the committer for a findings file or the command's location.
-2. Read `playbooks/audit-evidence.md`. Before the first audit, make sure the repository root
-   `.gitignore` ignores `.zazzles/ephemeral/`. Add the line when it is missing and commit only
-   that change on the local working branch. Create a local branch first when the checkout is on
-   its default or integration branch. Choose the run ID first (see
-   [Start the run](#start-the-run)) and a fresh output directory,
-   `.zazzles/ephemeral/<run-id>/audit-start/`.
-3. Record the target revision, a clean `git status`, and the SHA-256 of each manifest and
-   lockfile. Then run from the target root with `audit_output` set to that directory:
-
-   `audit run --target . --scope all --package-freshness --no-input --out "$audit_output"`
-
-   Add `--ecosystems` or `--sources` when the committer or target rules say so.
-4. Save the exact command line, tool location and exit result as
-   `.zazzles/ephemeral/<run-id>/command.txt`, and copy the command into the
-   plan's **Run** section when the run starts. Every later audit of this run reuses these options and changes only
-   `--out`, always to a fresh directory under `.zazzles/ephemeral/`.
-5. Verify project selection, preserve evidence according to the playbook and confirm the audit
-   left the working tree unchanged. Use its findings file as the input. For an audit-only request, give the committer the validated
-   report and stop before planning.
+When the committer supplied verified findings, or an audit already exists under
+`.zazzles/ephemeral/<run-id>/audit-start/`, skip the run and go to [Find the inputs](#find-the-inputs);
+do not load `playbooks/audit-evidence.md` for it. When none exists, or the committer asks for a
+fresh audit, follow Run the starting audit in `playbooks/audit-evidence.md`, then continue here.
 
 When the committer supplied findings, use the command record or effective options reported in
 `run.args` when available. Identify inferred options separately and tell the committer at C1
@@ -161,10 +137,7 @@ applicable input or run directory and paths that would overwrite a run artifact.
   unsupported projects separately. Record all audit statuses and reasons, input scope, limits and
   discovery incompleteness. A supported project with a non-audited status is a coverage gap, even
   when its library list is empty. Preserve any partial findings as evidence.
-- Build provisional triage for C1. For stale input, offer a same-scope re-audit as the recommended
-  answer when available, or planning from the stale file with a warning on every corresponding
-  unit or replacement. A preset scope does not answer the freshness question. If the committer
-  chooses a re-audit, keep the original dependency scope and supported project selection, with
+- A preset scope does not answer the freshness question. If the committer chooses a re-audit, keep the original dependency scope and supported project selection, with
   `--no-input` and a fresh output directory under `.zazzles/ephemeral/` as
   `playbooks/audit-evidence.md` describes. When the original covered other ecosystems, use
   `--ecosystems` to limit the refresh to the selected npm and pnpm ecosystems and record that
@@ -183,7 +156,8 @@ applicable input or run directory and paths that would overwrite a run artifact.
 - **Counts.** Use only counts you can recompute from the records, each with its unit: records,
   record and member pairs, installed copies, distinct advisories, advisory occurrences, and the
   native tool's own entries. Do not carry over a total whose unit the report does not define.
-  Split records and dependency paths by production and development for the C1 message.
+  Split records, dependency paths and occurrences by production and development for the C1
+  message when computable.
 - **Intentional choices.** Look in the manifests, their comments, override notes and the
   repository's documentation for dependencies kept on purpose, for example a version pinned for
   compatibility, a demonstration or a test of old behavior. List them at C1 with the evidence.

@@ -91,10 +91,12 @@ their order.
    committer's behalf. Cite the registry and advisory evidence. If the evidence cannot settle the
    target, offer a recommended next step at C1. Distinguish unresolved evidence from evidence that
    no maintained clearing release exists. Exclude prereleases and releases deprecated for a security issue or defect, and record why.
-   An end-of-life or unsupported-line notice differs: prefer a supported line. When it cannot be
-   shown compatible within planning limits (for example unmet peers) and an end-of-life line
-   resolves cleanly, present both routes at C2 with their evidence and risks, mark the end-of-life
-   route interim with a named follow-up, and do not choose silently. A companion the publisher
+   An end-of-life or unsupported release line is never an eligible target, not even as an
+   interim. When the dependency, or the line that would clear the finding, is end-of-life, route in
+   order: a supported line; a maintained alternative package; the needed behavior in the
+   application's own code (the last two via `playbooks/no-upgrade-replacement.md`). If the
+   supported line cannot be shown compatible within planning limits, plan an investigation gate,
+   not a C2 choice of an end-of-life version. A companion the publisher
    version-locks to a primary package (config, plugin or adapter released in step) moves to the
    release paired with the chosen primary. Record the pairing and its evidence (peer range or
    publisher statement); it does not breach the lowest-version rule. The lowest-version rule applies to declared upgrade

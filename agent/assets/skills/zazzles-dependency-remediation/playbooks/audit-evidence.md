@@ -2,14 +2,14 @@
 
 ## Planning card
 
-Applies when a session starts, reruns, compares or retains an audit. Planning reaches it from
-`process/01-intake.md`, so a planning session that starts or reuses the starting audit reads the
-whole playbook: [Before a run](#before-a-run) and [After a run](#after-a-run) hold the
-output-directory, project-selection and artifact-coverage rules the starting audit needs. The
-later per-item after-audits belong to implement and verify.
+Applies when a session starts, reruns, compares or retains an audit. A planning session that
+receives verified findings never loads this playbook. One that must run the starting audit
+(`process/01-intake.md`) or a same-scope refresh reads the whole file: Run the starting audit,
+[Before a run](#before-a-run) and [After a run](#after-a-run) hold the command, output-directory,
+project-selection and artifact-coverage rules. Per-item after-audits belong to implement and verify.
 
-Unless it starts, reruns or compares an audit, a planning session stops reading here; the rest is
-for those audit steps and for specify and implement.
+Unless it runs or refreshes an audit, a planning session stops reading here; the rest is for those
+audit steps and for specify and implement.
 
 Use this playbook for starting audits, after audits and retained previews. Every audit of the
 target writes to a fresh directory under the ignored `.zazzles/ephemeral/`. Dependency Audit
@@ -20,6 +20,37 @@ a manifest or lockfile copy left elsewhere in the target can be discovered as an
 Read [Before a run](#before-a-run) to select a clean input and a fresh output directory.
 Use [After a run](#after-a-run) to qualify the results and distinguish lockfile coverage
 from packaged artifacts.
+
+## Run the starting audit
+
+Use this when no verified starting audit exists, before the C1 questions are sent:
+
+1. Find the Zazzles `audit` command: the path the committer or target rules give, then
+   `.zazzles/ephemeral/bin/audit`, then `audit` on the search path. Confirm it is Dependency Audit
+   by checking that `audit run -h` lists `-target` and `-scope`; another program can share the name,
+   so never confirm by name. Record the executable's absolute path, SHA-256, reported version and
+   the tool versions it used. A later agent locates the tool by that digest; when it is unavailable,
+   re-audit steps become a named prerequisite, never a silent substitution. When none is found, ask
+   the committer for a findings file or the command's location.
+2. Read `playbooks/audit-evidence.md`. Before the first audit, make sure the repository root
+   `.gitignore` ignores `.zazzles/ephemeral/`. Add the line when it is missing and commit only
+   that change on the local working branch. Create a local branch first when the checkout is on
+   its default or integration branch. Choose the run ID first (see
+   [Start the run](#start-the-run)) and a fresh output directory,
+   `.zazzles/ephemeral/<run-id>/audit-start/`.
+3. Record the target revision, a clean `git status`, and the SHA-256 of each manifest and
+   lockfile. Then run from the target root with `audit_output` set to that directory:
+
+   `audit run --target . --scope all --package-freshness --no-input --out "$audit_output"`
+
+   Add `--ecosystems` or `--sources` when the committer or target rules say so.
+4. Save the exact command line, tool location and exit result as
+   `.zazzles/ephemeral/<run-id>/command.txt`, and copy the command into the
+   plan's **Run** section when the run starts. Every later audit of this run reuses these options and changes only
+   `--out`, always to a fresh directory under `.zazzles/ephemeral/`.
+5. Verify project selection, preserve evidence according to the playbook and confirm the audit
+   left the working tree unchanged. Use its findings file as the input. For an audit-only request, give the committer the validated
+   report and stop before planning.
 
 ## Before a run
 

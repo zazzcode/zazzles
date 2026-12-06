@@ -149,7 +149,8 @@ copy it shows the package you control that decides its version. It also shows:
   your Compose, CI and container files. A proposed driver or runtime upgrade is checked against
   them.
 - **Planned pull requests.** What each would carry and what it would be based on.
-- **Test dispositions.** At C2 affected assertions are marked keep, revise, replace, retire or add.
+- **Test dispositions.** At C2 affected assertions are marked keep, revise, replace, add, disable (comment out) or retire (delete). A test that carries
+  an attack payload is commented out, never deleted, with a note naming the scenario and item.
   Preserve ordinary and unaffected assertions, including those in mixed tests. A retired SCA-001
   fixture can keep a benign App Router smoke check that expects HTTP 200 and the ordinary form
   from a loopback request. Add checks when existing evidence leaves a gap.

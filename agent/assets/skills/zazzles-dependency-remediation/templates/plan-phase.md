@@ -16,10 +16,11 @@ relevant revision and reconcile independently supported known in-scope scenarios
 
 ## Ordered work
 
-| Order | Work and owned records | Owner | Prerequisite | Track or item spec | Expected deliverable |
-| --- | --- | --- | --- | --- | --- |
+| Order | Work and owned records | Owner | Track or item spec | Expected deliverable |
+| --- | --- | --- | --- | --- |
 
-Link ledger rows and track and item documents. Account for each finding and affected path.
+Link ledger rows and track and item documents. Prerequisites live only in the ledger's Depends on
+column; do not restate them. Account for each finding and affected path.
 Name the owner and next action for residuals and uncovered inputs.
 
 ## Checkpoints and authority
@@ -36,13 +37,20 @@ Record C2 test dispositions and link C3 specifications. Link applicable C4, C5 a
 
 Number dispositions `TD-<nn>` and acceptance criteria `AC-<item-id>-<n>`, unique in the run.
 Classify checks as ordinary behavior, defensive protection, exploit-positive teaching, or
-mixed. At C2 decide which affected checks to `keep`, `revise`, `replace`, `retire`, or `add`.
+mixed. At C2 decide each affected check: `keep`, `revise`, `replace`, `add`,
+`disable (comment out)` or `retire (delete)`. A test carrying an attack payload (its pass condition
+is a successful exploit) always gets `disable (comment out)`, never deletion: comment it out in the
+pull request that updates that item's tests, with a short comment naming the retired scenario and
+the item. Ordinary assertions in the same file stay active, and a defensive or ordinary replacement
+check is added where the behavior still needs proof. `retire (delete)` is only for a file or
+fixture that cannot stay, with the reason stated. Also list each coverage gap that has no existing
+test: `add` with owner and pass criterion, or an accepted-gap row with the reason.
 Preserve ordinary behavior and unrelated assertions, including those in mixed tests. Add a
 test when existing checks lack proof. Each item specifies any edited assertions and cites
 the applicable check IDs.
 
 An assertion that requires a repaired flaw to remain open cannot measure success on the fixed
-fork. Follow `playbooks/teaching-scenario-retirement.md` to replace or retire it in the repair
+fork. Follow `playbooks/teaching-scenario-retirement.md` to disable or replace it in the repair
 item. Regenerate required expectations and verify ordinary behavior or intended protection.
 For example, the retired SCA-001 App Router fixture can keep its prior check entry point and
 verify that an ordinary GET returns HTTP 200 and the expected benign form on the loopback fixture.
@@ -54,6 +62,11 @@ Once its test has been replaced on the fixed fork, the phase criterion can name
 | Criterion ID | Outcome | Exact command and working directory | Expected result | Evidence path and verification owner |
 | --- | --- | --- | --- | --- |
 
+This table owns every item's check matrix and acceptance criteria; no other document restates
+them. Each row states the expected outcome on that item's actual base, including a known
+pre-existing baseline failure carried from the baseline prediction. An exact lock or digest
+expectation carries a registry-drift clause (if the registry moved, explain the diff). Commands are
+the exact previewed commands, flags included. Every item has an "ordinary checks unchanged" row.
 Specify baseline comparisons, native or enriched audit and scan scopes, test dispositions and
 functional checks. For an external report with no reproducible command, record its validation
 check and missing coverage. Keep a known bundle with unverified patch status open.

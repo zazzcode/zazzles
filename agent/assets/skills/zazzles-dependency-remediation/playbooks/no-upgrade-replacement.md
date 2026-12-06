@@ -3,7 +3,8 @@
 ## Planning card
 
 Applies to a direct dependency or controlling parent whose supported releases cannot clear the
-affected paths. Start from `process/02-triage.md` and, for a pinned or bundled copy,
+affected paths, or whose clearing line is end-of-life (never an eligible target; see
+`process/02-triage.md`). Start from `process/02-triage.md` and, for a pinned or bundled copy,
 `playbooks/parent-upgrade.md`. Record the candidate decision for each affected path before
 scheduling a replacement. An empty audit suggestion, a stale release or an abandoned transitive
 leaf alone leaves the candidate unproven.

@@ -16,3 +16,8 @@ implementers. Roles and model choice are in `guides/roles.md`.
   enforced with a lock, and with a cap on concurrent installs. Record container resource use with
   each heavy lane. Harness scripts take their container prefix and image from environment
   variables, and teardown removes volumes.
+- **Say it in the plan.** The integration section's "May run concurrently" table lists which
+  gates, investigations, specification drafts, reviews and items may overlap, each lane's scope,
+  whether extra checkouts are allowed and what they share, and any cap on concurrent agents. A
+  `parallel` track means its items are independent on one base; under a one-checkout limit they run
+  one after another.

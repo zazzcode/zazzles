@@ -374,9 +374,14 @@ func TestRunAuthorityRouting(t *testing.T) {
 
 func TestStartingAudit(t *testing.T) {
 	intake := readAsset(t, leadSkill, "process/01-intake.md")
-	for _, part := range []string{"## Run or locate the starting audit", "audit run -h", "--scope all", "command.txt", "changes only"} {
-		if !strings.Contains(intake, part) {
-			t.Errorf("intake is missing %q", part)
+	if !strings.Contains(intake, "## Run or locate the starting audit") {
+		t.Error("intake is missing the starting audit section")
+	}
+	// The run steps live in the audit playbook so a session with frozen evidence need not load them.
+	playbook := readAsset(t, leadSkill, "playbooks/audit-evidence.md")
+	for _, part := range []string{"## Run the starting audit", "audit run -h", "--scope all", "command.txt", "changes only"} {
+		if !strings.Contains(playbook, part) {
+			t.Errorf("audit evidence playbook is missing %q", part)
 		}
 	}
 	for _, file := range []string{"process/06-verify.md", "ecosystems/npm.md", "ecosystems/pnpm.md"} {
@@ -413,10 +418,13 @@ func TestAuditStepZero(t *testing.T) {
 	if audit < 0 || questions < audit {
 		t.Error("intake must run the starting audit before preparing the C1 questions")
 	}
-	for _, part := range []string{"`.gitignore` ignores `.zazzles/ephemeral/`", "audit-start/", "message with the starting audit's counts"} {
+	for _, part := range []string{"audit-start/", "message with the starting audit's counts"} {
 		if !strings.Contains(intake, part) {
 			t.Errorf("intake is missing %q", part)
 		}
+	}
+	if !strings.Contains(readAsset(t, leadSkill, "playbooks/audit-evidence.md"), "`.gitignore` ignores `.zazzles/ephemeral/`") {
+		t.Error("audit evidence playbook must require the ignore rule before the first audit")
 	}
 	for _, file := range []string{"process/01-intake.md", "process/06-verify.md", "playbooks/audit-evidence.md", "ecosystems/npm.md", "ecosystems/pnpm.md"} {
 		text := readAsset(t, leadSkill, file)

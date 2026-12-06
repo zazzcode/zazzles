@@ -5,7 +5,8 @@
 | `<T, P or S ID>` | `test`, `parallel` or `stacked` | `.zazzles/runs/<run-id>/plan/00-overview.md` | `<branch and commit>` | `<role and model>` | `planned` |
 
 Save as `.zazzles/runs/<run-id>/plan/tracks/<track-id>.md`. A track carries work items only; baseline
-and investigations are gates owned by the overview and phase brief. A one-item track is valid. Link the overview and owning phase
+and investigations are gates owned by the overview and phase brief. A one-item track is valid. `Parallel` means independent items on one base; the overview's
+concurrency table says how that runs under the run's checkout limit. Prompts are linked, never restated. Link the overview and owning phase
 brief. The track owns work order and bases, the phase brief owns test dispositions and exit
 criteria, and the greenlit item specification owns the exact change.
 A stacked track's document is its stack map. Add the run, mode and extension row and the
@@ -39,10 +40,8 @@ lockfile digest.
 
 ## Gates
 
-**Parallel.** Fast checks, audits, and lint where tooling moves. **Stacked.** The layer's diff from
-`git diff --name-only --no-renames <layer base>..HEAD` and the layer's own committed checks. Run
-the browser or integration suite on the top layer, on any layer that changes the runtime or the
-harness, and on a parallel item only when it changes rendering or the harness. Name the resource
+Link the phase brief's acceptance rows for these items; list no checks here. **Stacked.** Add the
+layer's scope command `git diff --name-only --no-renames <layer base>..HEAD`. Name the resource
 lane each heavy check uses.
 
 ## Entry and exit

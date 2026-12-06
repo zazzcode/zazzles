@@ -72,6 +72,9 @@ Load each template only when you write its document. For a track document load t
 | `.zazzles/runs/<run-id>/plan/integration.md` | Overview's integration section | Apply order, superseded and held items, chained lock regeneration and final gates for the combined candidate |
 | Item specifications | The `zazzles-spec-builder` skill's `templates/remediation-spec.md` | One per work item, written at `process/04-specify.md` |
 
+One owner per fact: the phase brief owns each item's check matrix and acceptance rows; the
+ledger's **Depends on** column owns prerequisites (items, investigations and question IDs); a track
+owns base, order and lock rule; integration owns apply order. Other documents link, never restate.
 Apply `guides/parallel-work.md` when assigning tracks to checkouts and resource lanes. Form tracks by risk class and dependency chain, not one per package. Name test-first tracks `T`,
 parallel groups `P` and stacked series `S`. A typical set is: CI repair and fast checks; one
 batched in-range refresh; direct majors with no application change; the runtime migration
@@ -121,7 +124,8 @@ readiness rationale beside the units table. Record deferred members and the comm
 - **Tier 2** defaults to a standalone `upgrade` item per unit. Route evidenced compatible
   majors through `playbooks/compatible-major-upgrade.md`. If the committer chooses
   `per-severity`, compatible Tier 2 units of the same severity, project and ecosystem may share an
-  item. **Tier 3** upgrades and replacement refactors always stand alone. Keep each upgrade group
+  item. **Tier 3** upgrades, replacement refactors and any item for an end-of-life line always stand
+  alone, each with its own pull request. Keep each upgrade group
   within one tier. Place a `test` item with its own planned PR ahead of each Tier 2 or Tier 3 item
   containing a `partial` or `none` unit. Share a test item only for units in the same project with
   shared call sites.
@@ -190,6 +194,9 @@ Investigate urgent paths early even when their implementation belongs in a later
   evidence path. Unavailable validation or artifact coverage is recorded explicitly.
 - [ ] Test dispositions capture keep, revise, replace, retire or add before implementation.
   The affected work item preserves unrelated assertions and names its approved changes.
+- [ ] Every item has an "ordinary checks unchanged" acceptance row, every question an item's
+  outline cites is in its Depends on cell, and every TD and AC ID is covered by the approval
+  question that references its range.
 - [ ] An independent reviewer checks scope, publication authority and known blockers.
   Dispatch names the assigned phase, track and greenlit specification.
 
@@ -209,6 +216,10 @@ and test commands with their working directories and sources. State what the pla
 leave unresolved against the objective. For each planned PR show the units it
 would carry, the highest severity it would clear, and why it would be a batch or standalone. Show
 prerequisites and blockers alongside the affected items.
+
+Merge in order or a combined branch is a decision with a recommended default, never a leftover.
+A question whose answer depends on evidence produced after a checkpoint is not asked there: ask
+only for approval to produce the evidence and name the later decision point.
 
 Group only decisions left by the repository and presets. Show the recommended waves and batch
 boundaries, with the reason for every split or standalone PR. Explain the effect on higher-severity

@@ -93,21 +93,17 @@ their order.
    committer's behalf. Cite the registry and advisory evidence. If the evidence cannot settle the
    target, offer a recommended next step at C1. Distinguish unresolved evidence from evidence that
    no maintained clearing release exists. Exclude prereleases and releases deprecated for a security issue or defect, and record why.
-   Exclude end-of-life or unsupported lines. Check the publisher's lifecycle policy and
-   applicable deprecation notices. If no policy covers the candidate line, a current, explicit,
-   dated maintainer statement covering it can establish support. The latest substantive stable
-   publication on that exact line can qualify it through maintenance evidence. Record the source,
-   line, publication date, check date, age and effective `maintenance.max_release_age_days`
-   with its source. Age above the cutoff is `not well maintained` and disqualifies the
-   activity route. Keep that flag even when a maintainer statement establishes support.
-   Releases on other lines and rediscovered artifacts give no maintenance signal for the
-   candidate line.
-
-   If evidence of eligibility or compatibility is missing, hold the route and assign verification under
-   `process/03-plan.md` (Evidence before a gate). Consider a supported or maintained clearing
-   line, a maintained alternative package, then implementing the needed behavior in the
-   application via `playbooks/no-upgrade-replacement.md`. Apply the same line check to
-   collateral toolchain changes.
+   Exclude end-of-life or unsupported lines. Establish eligibility from an authoritative
+   lifecycle policy or a current, explicit, dated maintainer statement covering the candidate
+   line. Record observed release dates with their sources as evidence. Dependency Audit owns
+   maintenance classifications and cutoff configuration. Carry forward its reported status,
+   scope, cutoff and evidence when present.
+   An omitted or inapplicable classification is unknown. Keep package-wide cadence evidence
+   scoped to the package. Hold an unsupported or unverified route and consider a supported
+   clearing line, a maintained alternative, then implementing the needed behavior in the
+   application via `playbooks/no-upgrade-replacement.md`. If more audit evidence is needed,
+   assign an authorized producer under Evidence before a gate in `process/03-plan.md`.
+   Apply the same line check to collateral toolchain changes.
 
    A companion the publisher
    version-locks to a primary package (config, plugin or adapter released in step) moves to the

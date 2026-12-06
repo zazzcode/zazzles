@@ -174,10 +174,11 @@ Each phase brief records entry prerequisites, owner, ordered work, checkpoints, 
 criteria with exact commands, expected results and evidence. It also records its exit and
 handoff. C2 records your approval or the Lead’s delegated decision.
 
-Set `maintenance.max_release_age_days` in `.zazzles/config.json` to adjust how long stable
-release activity counts as maintenance evidence. Use a positive integer in days. The default
-is 365 days, including for existing configurations without the key. The plan records the
-cutoff and its source with each release-line decision.
+The plan carries forward applicable maintenance findings from Dependency Audit and records
+unknown coverage where the report lacks that evidence. Review the publisher's lifecycle policy
+or a dated maintainer statement for support on the candidate release line. See
+[Dependency Audit maintenance rules](../audit/rules.md#dependency-maintenance) and
+[package freshness reporting](../audit/README.md#runtime-and-dependency-maintenance).
 
 The first plan shown to you is saved unchanged as `plan-first.md` with a copy of the plan set and
 their digests, so you can later compare what was planned with what was done.

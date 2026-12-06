@@ -16,11 +16,11 @@ relevant revision and reconcile independently supported known in-scope scenarios
 
 ## Ordered work
 
-| Order | Work and owned records | Owner | Track or item spec | Expected deliverable |
-| --- | --- | --- | --- | --- |
+| Work and owned records | Owner | Track or item spec | Expected deliverable |
+| --- | --- | --- | --- |
 
-Link ledger rows and track and item documents. Prerequisites live only in the ledger's Depends on
-column; do not restate them. Account for each finding and affected path.
+Link ledger rows and track and item documents. Apply order lives in the overview's Integration
+section and prerequisites in the ledger's Depends on column; link, do not restate. Account for each finding and affected path.
 Name the owner and next action for residuals and uncovered inputs.
 
 ## Checkpoints and authority
@@ -68,7 +68,12 @@ pre-existing baseline failure carried from the baseline prediction. An exact loc
 expectation carries a registry-drift clause (if the registry moved, explain the diff). Commands are
 the exact previewed commands, flags included; a re-audit row is the recorded audit command with
 only `--out` changed to a fresh `.zazzles/ephemeral/<run-id>/<item-id>/audit-after/`. The combined
-candidate's criteria are `AC-INT-<n>`. Every item has an "ordinary checks unchanged" row.
+candidate's criteria are `AC-INT-<n>`. Put commands in code blocks, not table cells. Run any
+pattern or command that is read-only at planning time and record its base result. A regenerated
+generated file states expected removed, modified and added entries from the preview on that base.
+An enriched re-audit row gives the full command with every flag that differs from the starting
+audit (for example artifact inspection, offline or cache-age effects on a later day), the tool
+identity and the fallback. Baseline commands live in the ledger's Baseline table; rows cite check IDs. Every item has an "ordinary checks unchanged" row.
 Specify baseline comparisons, native or enriched audit and scan scopes, test dispositions and
 functional checks. For an external report with no reproducible command, record its validation
 check and missing coverage. Keep a known bundle with unverified patch status open.
@@ -76,7 +81,7 @@ check and missing coverage. Keep a known bundle with unverified patch status ope
 ## Exit, blockers and next handoff
 
 Name the measurable exit condition and the next owner, verified revision and evidence input.
-List blockers and approved exceptions with owners and next actions.
+Link blockers in `.zazzles/runs/<run-id>/run-state.md`; list approved exceptions with owners and next actions.
 
 ## Change log
 

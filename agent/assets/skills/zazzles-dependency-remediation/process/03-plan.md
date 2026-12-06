@@ -192,19 +192,22 @@ Investigate urgent paths early even when their implementation belongs in a later
 
 ## C2 readiness checklist
 
-- [ ] The overview identifies goal, status, read-when contents and authority, with report
-  paths, schemas, scopes, target SHA, lockfile digests and companion hash or gap.
+- [ ] The overview's sections are filled, with report paths, schemas, scopes, target SHA, lockfile
+  digests and companion hash or gap.
 - [ ] Every affected record and path has an owner and route. Each phase links prerequisites,
   order, checkpoints and exit handoff. Every track pins its base and genuine dependencies.
 - [ ] Each phase criterion names an exact command, working directory, expected result and
   evidence path. Unavailable validation or artifact coverage is recorded explicitly.
-- [ ] Test dispositions capture keep, revise, replace, retire or add before implementation.
-  The affected work item preserves unrelated assertions and names its approved changes.
+- [ ] Test dispositions (`templates/plan-phase.md`) are set before implementation, and the affected
+  item preserves unrelated assertions and names its approved changes.
+- [ ] No unrendered placeholder or "unset" remains: before freezing, run in the run directory
+  `grep -rnE '[{][{]|unset|<[a-z][a-z -]*>' .`. A hit in a plan document fails.
 - [ ] Every item has an "ordinary checks unchanged" acceptance row, every question an item's
   outline cites is in its Depends on cell, and every TD and AC ID is covered by the approval
   question that references its range.
-- [ ] An independent reviewer checks scope, publication authority and known blockers.
-  Dispatch names the assigned phase, track and greenlit specification.
+- [ ] An independent reviewer checks scope, publication authority and known blockers before the
+  committer's C2 answer. If a separate investigator disagrees with a planner-written report, the
+  group returns to `open`, the item is held and the ledger gets a Revisions row.
 
 ## C2 review
 
@@ -216,23 +219,25 @@ copy. Never edit those copies. The frozen first plan and the live ledger diverge
 **Revisions** rows. Later changes go to the ledger with a row in **Revisions**, and to the
 plan set documents with change-log entries.
 
-Show units, tier reasons and merges, parent groups with their investigation state and candidate
-ledgers, work items and prerequisite order, the **Baseline** section, and the discovered build
-and test commands with their working directories and sources. State what the plan is expected to
+Show units, tier reasons and merges, parent groups with their state and candidate ledgers, work
+items and order, the **Baseline** section, and the discovered build and test commands with
+working directories and sources. State what the plan is expected to
 leave unresolved against the objective. For each planned PR show the units it
 would carry, the highest severity it would clear, and why it would be a batch or standalone. Show
 prerequisites and blockers alongside the affected items.
 
 Merge in order or a combined branch is a decision with a recommended default, never a leftover.
 A question whose answer depends on evidence produced after a checkpoint is not asked there: ask
-only for approval to produce the evidence and name the later decision point.
+only for approval to produce the evidence and name the later decision point. A C3 or C4 decision
+that needs evidence (a preview build, lint run or install) names the producing step before that
+checkpoint: owner, disposable location outside the checkout, exact commands, lane and evidence
+path; otherwise it moves to an in-item checkpoint with a stated default route.
 
 Group only decisions left by the repository and presets. Show the recommended waves and batch
 boundaries, with the reason for every split or standalone PR. Explain the effect on higher-severity
 work and offer a different order when the evidence warrants it. Respect prerequisites and the
-approved objective. Preserve relevant choices about Tier 1 tests and review,
-presenting Tier 1 specifications together, minimal test setup or manual checks, and stacking on or
-waiting for test PRs. Apply the choices, reconcile the record/member count, and record C2 approval
+approved objective. Present the Tier 1 choices (tests, review, specifications together, minimal
+test setup or manual checks, stacking on or waiting for test PRs). Apply the choices, reconcile the record/member count, and record C2 approval
 or pending decisions under `guides/checkpoints.md`. A planning-only request stops after C2 and
 returns the plan location and review outcome. For authorized remediation, continue with the
 baseline and `process/04-specify.md`.

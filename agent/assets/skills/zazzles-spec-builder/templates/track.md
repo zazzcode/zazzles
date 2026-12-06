@@ -5,8 +5,8 @@
 | `<T, P or S ID>` | `test`, `parallel` or `stacked` | `.zazzles/runs/<run-id>/plan/00-overview.md` | `<branch and commit>` | `<role and model>` | `planned` |
 
 Save as `.zazzles/runs/<run-id>/plan/tracks/<track-id>.md`. A track carries work items only; baseline
-and investigations are gates owned by the overview and phase brief. A one-item track is valid. `Parallel` means independent items on one base; the overview's
-concurrency table says how that runs under the run's checkout limit. Prompts are linked, never restated. Link the overview and owning phase
+and investigations are gates owned by the overview and phase brief. A one-item track is valid. `Parallel` means independent items on one base; when the run's checkout limit runs them serially,
+write "independent, run in sequence here". Prompts are linked, never restated. Link the overview and owning phase
 brief. The track owns work order and bases, the phase brief owns test dispositions and exit
 criteria, and the greenlit item specification owns the exact change.
 A stacked track's document is its stack map. Add the run, mode and extension row and the
@@ -21,13 +21,16 @@ each based on the layer below. Name each PR the track produces.
 ## Base
 
 **Parallel.** Usually the integration branch. **Stacked.** The bottom layer's base; each later
-layer starts from the previous layer's reviewed head. Refer to commits through placeholders such
-as `{{BASE}}` and `{{HEAD}}` that are filled from Git just before publishing.
+layer starts from the previous layer's reviewed head. Write exact commits and branch names; an unrendered placeholder or "unset" in a delivered plan
+fails the C2 readiness check. Placeholders such as `{{BASE}}` belong only in PR bodies.
 
 ## Items or layers
 
-| Order | Item | Specification | Reason for its position | Clears on its base | Branch | PR | State |
-| --- | --- | --- | --- | --- | --- | --- | --- |
+| Order | Item | Starts from (commit or branch head) | Specification | Reason for its position | Clears on its base (link) | Branch | PR | State |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+Acceptance numbers are computed for each item's start. List only real prerequisites in the
+ledger's Depends on; closeout-only gaps are not item dependencies.
 
 **Parallel.** Unordered. Shared files follow the `zazzles-dependency-remediation` skill's `guides/parallel-work.md`. **Stacked.** Ordered, each with its
 reason, for example "needs the newer runtime" or "needs the test track's harness".

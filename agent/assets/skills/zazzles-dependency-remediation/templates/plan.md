@@ -124,10 +124,11 @@ cannot. Use `open` until an investigation report exists, then set **Candidate** 
 `Q-<n>` it depends on. Tracks, briefs and prompts link here.
 
 After the table, name each item's track and link its track document. Record "clears on its base:
-yes or no" from the per-base preview, and mark combined-candidate-only items. Explain each planned
+yes or no" by link to its preview evidence (preview digests and counts live only in the
+investigation or preview report), and mark combined-candidate-only items. Explain each planned
 PR boundary, its base and whether it is independent or stacked with the reason, its highest cleared severity and the reason it is a batch or stands
-alone. Show the execution waves and the first ready batch. Link test and design prerequisites to
-the work they unblock. List urgent blockers, evidence needed and independent work that can proceed. When comparing
+alone. Link the overview's Integration section for waves and order, and `.zazzles/runs/<run-id>/run-state.md` for blockers.
+Link test and design prerequisites to the work they unblock. When comparing
 runs, record elapsed times from a named start event to the same checkpoints. Compare audit
 coverage, first ready unit, baseline outcomes, audit deltas and review rework. Mark milestones
 without evidence pending and carry the comparison forward as each is reached. Set up the

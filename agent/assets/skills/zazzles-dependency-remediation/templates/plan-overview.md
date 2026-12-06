@@ -1,7 +1,7 @@
 # <run-id> remediation plan overview
 
-State the goal, delivery target and exact starting revision, current phase and status, and
-largest blocker. Give starting and current counts with their units. Save as
+State the goal, delivery target and exact starting revision, current phase and status, and a
+link to blockers in `.zazzles/runs/<run-id>/run-state.md`. Give starting and current counts with their units. Save as
 `.zazzles/runs/<run-id>/plan/00-overview.md`.
 
 ## Read this plan
@@ -14,7 +14,8 @@ largest blocker. Give starting and current counts with their units. Save as
 | Integrate or close out | [Integration](#integration) and the current phase gate |
 | Resume as Lead | This overview, `.zazzles/runs/<run-id>/context.md` and `.zazzles/runs/<run-id>/run-state.md` |
 
-Name the installed skill root and framework revision on one line so bare skill paths resolve: `<skill root>` at `<framework revision>`.
+Name the installed skill root and framework revision on one line so bare skill paths resolve; write every skill path in a plan relative to that root or as a link,
+and link each item row to the playbook that governs it: `<skill root>` at `<framework revision>`.
 
 ### Glossary
 
@@ -54,9 +55,12 @@ acceptance and test dispositions. Tracks own work order and bases. Item specific
 ## Integration
 
 `.zazzles/runs/<run-id>/plan/integration.md` holds a numbered step list: (1) the combined
-candidate's base and name; (2) how each item's non-lockfile changes reach it; (3) lock regeneration
+candidate's base and name (the integration or base branch name is a numbered C2 question with a
+default name); (2) how each item's non-lockfile changes reach it, and how lockfile and generated files inside
+item commits are excluded or regenerated when commits are applied; (3) lock regeneration
 with the package manager; (4) regeneration of repository-required generated files; (5) the combined
-checks and final gates; (6) independent review. Merge in order or one combined branch is a C2
+checks and final gates, with start, readiness and stop commands (or the repository script) for
+server-backed checks; (6) independent review. Merge in order or one combined branch is a C2
 decision with a recommended default. For each item marked likely held or with alternative routes,
 preview its integration outcome (lock digest and audit counts) or state that it was not previewed
 and who will. Name the unit of every count: native advisory entries, distinct advisory IDs or

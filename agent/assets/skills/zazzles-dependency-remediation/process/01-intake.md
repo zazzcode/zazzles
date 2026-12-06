@@ -53,15 +53,10 @@ Before C1, look for these signals and record each one found, with its source:
 
 When the committer requests remediation, **repair intentionally vulnerable findings in the
 requested phase by default**. Record this decision at C1 in the plan and context, with any
-explicit preservation exceptions. A source lab's training pins and expected findings describe
-its benchmark. Retire them on the named remediation fork in dedicated, reviewed items. Keep the
-reference lab intact. If the actual delivery target or an applicable preservation rule remains
-ambiguous after verification, hold the affected item and request the missing decision.
-
-Use `playbooks/teaching-scenario-retirement.md` for exact pins, taught application behavior,
-fixture checks, and generated expectations. Keep dependency and code work scoped to their
-requested phases. Record incidental code improvements caused by a dependency fix in the
-carry-forward list for the later Code Scan.
+explicit preservation exceptions, and keep the reference lab intact. If the delivery target or a
+preservation rule stays ambiguous after verification, hold the affected item and ask. Plan the
+retirements from the Planning card of `playbooks/teaching-scenario-retirement.md`, and keep
+dependency and code work scoped to their requested phases.
 
 ## Prepare the program questions for C1
 

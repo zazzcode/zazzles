@@ -9,6 +9,8 @@ then follow the generated `.zazzles/SETUP.md`. The framework plans npm and pnpm 
 upgrades for production and development dependencies, captures a regression baseline before any
 change, carries each fix through a greenlit specification, verification and independent review
 into a draft pull request, and closes the run with a report of what was and was not cleared.
+Dependency remediation is one phase of a [remediation program](remediation-program.md) whose goal
+is to remediate every security vulnerability, dependency and code findings alike.
 
 ## Install once, commit, and keep it
 
@@ -27,6 +29,7 @@ Committing the install gives every teammate, cloud session and CI check the same
 repository are the record of why each dependency changed. Uninstall only if you stop using
 Zazzles for remediation.
 
+- [The remediation program: phases, training apps, plan set and PR bodies](remediation-program.md)
 - [Run a remediation from objective to closeout](running-a-remediation.md)
 - [Remediation tiers, Tier 1 and parent-led upgrades](remediation-tiers.md)
 - [Review a remediation specification](remediation-specs.md)
@@ -74,8 +77,13 @@ workspace member in the plan.
   replacement plan.
 - **Work items** show upgrade batches, prerequisites for safety tests and the replacement sequence.
   The companion spec-builder skill provides the remediation specification template.
+- **Tracks** group work items by risk class and dependency chain into parallel groups and stacked
+  series. The [plan set](remediation-program.md#the-plan-set) is an overview plus one document per
+  track, and each track is carried out by one agent.
 
-At **C1**, choose scope and settle any stale findings, unresolved targets and deferrals. At **C2**,
+At **C1**, choose scope and settle any stale findings, unresolved targets and deferrals, and answer
+the program questions, including whether to preserve a training app's intentional vulnerabilities
+(default: no). At **C2**,
 the skill recommends ready compatible upgrades first, then major upgrades and migrations, then
 substantial replacements. Severity and audit rank order work within each wave. The plan shows
 urgent items that may warrant earlier work, along with their prerequisites.

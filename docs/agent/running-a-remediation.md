@@ -4,7 +4,8 @@
 [Checkpoints](checkpoints.md) · [Agents and reviews](agents-and-reviews.md)
 
 This page follows one run in the order it happens. Your coding agent does the work by following
-the installed skills. You decide at the checkpoints.
+the installed skills. You decide at the checkpoints. A run is Phases 0 to 2 of the
+[remediation program](remediation-program.md): intake, dependency audit and dependency remediation.
 
 ## 1. State the objective
 
@@ -13,6 +14,14 @@ production and development dependencies and to prepare a draft pull request for 
 confirm this at C1. You can also say in advance whether drafts may be opened (C5) and whether
 review rework may be pushed (C6), and you can [delegate C1 through C4](checkpoints.md#letting-the-agent-decide-for-one-run)
 for the run.
+
+At C1 the agent also asks the program questions together: which removals of tooling, tests and
+supervisors are acceptable, whether runtime and database majors are, whether reviewed overrides
+and "not affected" exceptions are, whether drafts will merge in order or a combined branch is the
+deliverable, whether a code scan follows, and exactly what it may publish. If your app is an
+[intentionally vulnerable training app](remediation-program.md#intentionally-vulnerable-training-apps),
+it says so and asks only whether to preserve the teaching vulnerabilities. The default is no. The
+agent writes your answers, and every later instruction you give, into the run's `context.md`.
 
 ## 2. Audit the checkout
 
@@ -41,8 +50,14 @@ copy it shows the package you control that decides its version. It also shows:
   them.
 - **Planned pull requests.** What each would carry and what it would be based on.
 
-The first plan shown to you is saved unchanged as `plan-first.md`, so you can later compare what
-was planned with what was done.
+The agent plans to zero first: it decides for each controlling package whether to remove,
+replace, upgrade, override or except it, and checks with a lockfile-only preview that the whole
+set reaches zero findings before writing any specification. It then writes the
+[plan set](remediation-program.md#the-plan-set): an overview with the track map and merge order,
+and one document per parallel group or stacked series. You approve the plan set at C2.
+
+The first plan shown to you is saved unchanged as `plan-first.md` with a copy of the plan set and
+their digests, so you can later compare what was planned with what was done.
 
 ## 4. Capture the regression baseline
 
@@ -80,20 +95,28 @@ can do: reading how your application uses each package, checking your tests, agr
 with you, and making and verifying each change. It researches only what the audit could not
 establish.
 
-## 5. Fix one item at a time
+## 5. Fix the items, one agent per track
 
 For each item the Lead writes a specification, has it reviewed, and asks for your greenlight at
-C3. A separate implementer makes the change with the package manager, repeats the approved checks
-and re-audits. A separate reviewer checks the result. See [tiers](remediation-tiers.md) for Tier 1
-batches and parent-led upgrades.
+C3. One implementer per track then works through the track's items: it makes each change with the
+package manager, repeats the approved checks, re-audits, and later applies review fixes, rebases
+and repairs CI for its own drafts. Parallel tracks run at the same time on separate branches from
+one base, while browser and integration suites take turns. A separate reviewer checks each result.
+See [tiers](remediation-tiers.md) for Tier 1 batches and parent-led upgrades.
+
+The Lead keeps only the plan overview, the context file and `run-state.md` in view, rewrites the
+run state after every event, and hands off to a fresh session at a wave boundary or before its
+context fills. A new session can resume from those files alone.
 
 ## 6. Draft pull requests and stacks
 
 Each approved work item can become a draft pull request. Compatible changes can share an item
 when the combined preview and verification support the batch. An item targets the integration
 branch when it builds and passes there on its own. Two items that touch the same lockfile can
-still be independent. Each draft explains why the remediation route and grouping were chosen,
-which base was verified, and what work owns any remaining affected paths.
+still be independent. Each draft body opens with a title line, **Summary**, **What was done**,
+**Why (justification)** and **Incidental security effects**, before the evidence tables, so you
+can understand the change and its reasons from those sections alone. See
+[pull request bodies](remediation-program.md#pull-request-bodies).
 
 A pull request is stacked on another only when it needs something that has not merged yet, such
 as safety tests or a qualified runtime. The plan and the pull request body then name the parent
@@ -123,6 +146,10 @@ package copy, the parent that controls it, what was tried, and the next step or 
 is missing. Findings that appeared during the run are listed as `newly introduced`. Counts are
 labeled with what they count, because the package manager's audit and Dependency Audit count
 different things.
+
+The closeout also lists items verified only on the combined candidate and not yet their own
+draft, and the carry-forward list of code-level weaknesses the dependency changes already fixed,
+for the code scan that follows.
 
 A separate closeout reviewer rechecks the report against your original findings and objective and
 writes `closeout-review-<n>.md`. If it disagrees with the verdict, you see both positions.
@@ -154,6 +181,6 @@ remaining record and path dispositions before choosing the next sample.
 
 | Folder | Contents | In Git |
 | --- | --- | --- |
-| `.zazzles/runs/` | Plans, baseline, investigations, prompts, logs, audits, closeout | Ignored |
+| `.zazzles/runs/` | Plan ledger and plan set, context, run state and handoffs, baseline, investigations, prompts, logs, audits, closeout, carry-forward list | Ignored |
 | `.zazzles/ephemeral/` | Your own audit exports and notes | Ignored |
 | `.zazzles/specs/` | Work-item specifications, unless your repository has its own place | Tracked |

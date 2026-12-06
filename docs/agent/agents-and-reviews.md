@@ -9,13 +9,16 @@
 | Investigator | Works out, on a disposable copy, which release of a package you declare removes a pinned, bundled or nested vulnerable copy. Writes a report of releases examined, rejected and not examined |
 | Baseline implementer | Runs your install, build and tests on the unchanged lockfile before any change and saves the results and the frozen test harness |
 | Spec reviewer | Uses `zazzles-spec-builder` review mode to check advisory IDs, the target, acceptance checks, scope and halt conditions |
-| Implementer | Uses `zazzles-spec-driven`, the item's playbook and ecosystem file, and `zazzles-pr-builder` to implement, verify and prepare local commits and a draft body |
+| Implementer | Owns one track end to end. Uses `zazzles-spec-driven`, each item's playbook and ecosystem file, and `zazzles-pr-builder` to implement, verify, prepare local commits and draft bodies, apply review fixes, rebase and repair CI |
 | PR reviewer | Uses `zazzles-pr-review` to check the draft or local branch against the target's standards, the greenlit specification and remediation evidence |
 | Closeout reviewer | Uses `zazzles-pr-review` to check the closeout report against the original findings, the first plan and your objective |
 
 A run usually uses several agents. Agents that only read, such as investigators and reviewers,
 can run at the same time. Agents that change files or install packages run one at a time in a
-checkout, and two changes to the same lockfile are never made in parallel.
+checkout. Parallel tracks can run at once in separate checkouts on branches from one base, because
+each lockfile is generated from that base and the combined candidate is regenerated and
+re-verified. Browser and integration suites run one at a time, and concurrent installs are capped.
+Agents report to the Lead in about 15 lines, so the Lead's context stays small.
 
 ## Which model does what
 
@@ -50,6 +53,9 @@ each finding. `review-<n>.md` records the pinned base and head, checks against r
 and the specification, and remediation findings such as unresolved advisories, unexpected lockfile
 changes or weakened assertions. Reports classify findings as `blocking`, `should fix` or `note`.
 Each review has at most two rounds before the committer decides how to handle remaining issues.
+Findings come with exact replacement text. When a finding touches only the PR body, a separate
+editor applies that wording, the Lead checks blocking items, and no second round is needed while
+code, lockfile and evidence are unchanged.
 
 The implementer makes scoped corrections and reruns the affected checks. Contract changes return
 to C4 through the Lead. At C6, review the findings, their dispositions and new evidence. Choose

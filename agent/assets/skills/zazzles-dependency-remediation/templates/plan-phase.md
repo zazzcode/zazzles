@@ -134,6 +134,15 @@ Specify baseline comparisons, native or enriched audit and scan scopes, test dis
 functional checks. For an external report with no reproducible command, record its validation
 check and missing coverage. Keep a known bundle with unverified patch status open.
 
+### Exact preview evidence
+
+For each permitted order and base, the retained preview receipt owns the exact command and
+bindings, manifest and lockfile outputs, and their digests. Link it from the acceptance row
+and other plan documents. Check that structural assertions agree with those bytes, including
+whether a relevant property or container is absent, empty or populated. When an exact digest
+is required, a normalized comparison alone cannot validate it. If the expected bytes differ
+on a permitted order or base, require its own preview and link that receipt before approval.
+
 ### Structural and advisory expectations by gate
 
 Scope each shared command and assertion to the gates where it applies. Separate invariants

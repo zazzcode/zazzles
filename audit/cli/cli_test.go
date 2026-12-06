@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
@@ -18,7 +19,12 @@ import (
 
 var fixedTime = time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
 
-func testEnv() Env { return Env{Now: func() time.Time { return fixedTime }} }
+func testEnv() Env {
+	return Env{
+		Now:       func() time.Time { return fixedTime },
+		buildInfo: func() (*debug.BuildInfo, bool) { return nil, false },
+	}
+}
 
 type cliResult struct {
 	code           int

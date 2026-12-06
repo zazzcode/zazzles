@@ -1,0 +1,432 @@
+package freshness
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/url"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+const (
+	candidateSchema        = "zazzles.audit.candidate-inputs/v1"
+	candidateEvidenceBytes = 32 << 20
+)
+
+// CandidateCacheFile is separate from the release dates used by package freshness.
+const CandidateCacheFile = "candidate-metadata.json"
+
+// CandidateSnapshot contains only evidence accessed during a candidate evaluation.
+type CandidateSnapshot struct {
+	Schema    string                      `json:"schema"`
+	Packages  map[string]CandidatePackage `json:"packages"`
+	Artifacts map[string]CandidateArchive `json:"artifacts"`
+}
+
+// CandidatePackage lists evidenced releases; incomplete documents cannot establish exhaustion.
+type CandidatePackage struct {
+	Fetched  time.Time                   `json:"fetched,omitzero"`
+	Complete bool                        `json:"complete"`
+	Releases map[string]CandidateRelease `json:"releases"`
+	Reason   string                      `json:"reason,omitempty"`
+}
+
+// CandidateRelease keeps nil fields distinct from evidenced empty maps or lists.
+type CandidateRelease struct {
+	Dependencies         map[string]string `json:"dependencies"`
+	OptionalDependencies map[string]string `json:"optional_dependencies"`
+	PeerDependencies     map[string]string `json:"peer_dependencies"`
+	Engines              map[string]string `json:"engines"`
+	Overrides            map[string]string `json:"overrides"`
+	Bundled              []string          `json:"bundled"`
+	Deprecated           *bool             `json:"deprecated"`
+	OmittedFields        []string          `json:"omitted_fields,omitempty"`
+	Tarball              string            `json:"tarball,omitempty"`
+	Integrity            string            `json:"integrity,omitempty"`
+}
+
+// Omitted reports whether a self-identifying full release manifest omitted the field.
+// A nil field without this evidence remains unknown.
+func (r CandidateRelease) Omitted(field string) bool {
+	return slices.Contains(r.OmittedFields, field)
+}
+
+type candidateLimits struct {
+	lookups, archives, entries     int
+	metadata, compressed, unpacked int64
+	manifest                       int64
+}
+
+// CandidateClient gathers deterministic evidence in the caller's stable work order.
+// It is intended for one audit step and is not concurrent.
+type CandidateClient struct {
+	now         time.Time
+	maxAge      time.Duration
+	offline     bool
+	client      *http.Client
+	cache, used CandidateSnapshot
+	limits      candidateLimits
+}
+
+// NewCandidateClient prepares an empty evidence set and receives an optional prior cache.
+func NewCandidateClient(now time.Time, maxAge time.Duration, offline bool, transport http.RoundTripper, cache CandidateSnapshot) *CandidateClient {
+	if cache.Schema != candidateSchema {
+		cache = CandidateSnapshot{}
+	}
+	return &CandidateClient{
+		now: now.UTC(), maxAge: maxAge, offline: offline, client: registryClient(transport), cache: cache,
+		used: CandidateSnapshot{Schema: candidateSchema, Packages: map[string]CandidatePackage{}, Artifacts: map[string]CandidateArchive{}},
+		limits: candidateLimits{lookups: 100, archives: 50, entries: 20_000, metadata: 128 << 20,
+			compressed: 128 << 20, unpacked: 512 << 20, manifest: 1 << 20},
+	}
+}
+
+// Package returns evidence only for a package whose specific source was proven public.
+func (c *CandidateClient) Package(ctx context.Context, name string, eligible bool) CandidatePackage {
+	if !eligible || !model.IsNPMPackageName(name) {
+		return CandidatePackage{Reason: "registry_ineligible"}
+	}
+	if record, ok := c.used.Packages[name]; ok {
+		return record
+	}
+	record := c.packageEvidence(ctx, name)
+	c.used.Packages[name] = record
+	return record
+}
+
+func (c *CandidateClient) packageEvidence(ctx context.Context, name string) CandidatePackage {
+	if c.limits.lookups == 0 {
+		return CandidatePackage{Reason: "metadata_limit"}
+	}
+	c.limits.lookups--
+	saved, found := c.cache.Packages[name]
+	if found && saved.Releases != nil && c.current(saved.Fetched) {
+		return saved
+	}
+	if c.offline {
+		if found && saved.Releases != nil {
+			return CandidatePackage{Reason: "metadata_expired"}
+		}
+		return CandidatePackage{Reason: "metadata_missing"}
+	}
+	body, reason := c.get(ctx, registry+url.PathEscape(name), "application/json", responseLimit, &c.limits.metadata, "metadata")
+	if reason != "" {
+		return CandidatePackage{Reason: reason}
+	}
+	return readCandidatePackage(body, name, c.now)
+}
+
+func (c *CandidateClient) current(fetched time.Time) bool {
+	return c.maxAge > 0 && !fetched.IsZero() && !fetched.After(c.now) && c.now.Sub(fetched) < c.maxAge
+}
+
+func (c *CandidateClient) get(ctx context.Context, address, accept string, perObject int64, remaining *int64, category string) ([]byte, string) {
+	limit := min(perObject, *remaining)
+	if limit < 1 {
+		return nil, category + "_limit"
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	if err != nil {
+		return nil, category + "_unavailable"
+	}
+	req.Header.Set("Accept", accept)
+	req.Header.Set("User-Agent", "zazzles-audit")
+	if category == "artifact" {
+		req.Header.Set("Accept-Encoding", "identity")
+	}
+	response, err := c.client.Do(req)
+	if err != nil {
+		return nil, category + "_unavailable"
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return nil, category + "_unavailable"
+	}
+	if response.ContentLength > limit {
+		return nil, category + "_limit"
+	}
+	// If there is room in the step budget, reserve one byte to distinguish a full object from truncation.
+	readLimit := min(limit+1, *remaining)
+	body, err := io.ReadAll(io.LimitReader(response.Body, readLimit))
+	*remaining -= int64(len(body))
+	if int64(len(body)) > limit || readLimit == limit && int64(len(body)) == limit {
+		return nil, category + "_limit"
+	}
+	if err != nil {
+		return nil, category + "_unavailable"
+	}
+	return body, ""
+}
+
+// Snapshot returns the normalized evidence used by the current step.
+func (c *CandidateClient) Snapshot() CandidateSnapshot { return c.used }
+
+// EncodeCandidateSnapshot encodes normalized inputs within the run evidence limit.
+func EncodeCandidateSnapshot(snapshot CandidateSnapshot) ([]byte, error) {
+	data, err := json.Marshal(snapshot)
+	if err != nil {
+		return nil, err
+	}
+	if len(data) > candidateEvidenceBytes {
+		return nil, errors.New("candidate evidence exceeds size limit")
+	}
+	return data, nil
+}
+
+// DecodeCandidateSnapshot validates candidate evidence before replay or cache use.
+func DecodeCandidateSnapshot(data []byte) (CandidateSnapshot, error) {
+	var snapshot CandidateSnapshot
+	invalid := errors.New("invalid candidate evidence")
+	if len(data) > candidateEvidenceBytes || json.Unmarshal(data, &snapshot) != nil ||
+		snapshot.Schema != candidateSchema || snapshot.Packages == nil || snapshot.Artifacts == nil {
+		return CandidateSnapshot{}, invalid
+	}
+	canonical, err := EncodeCandidateSnapshot(snapshot)
+	if err != nil || !bytes.Equal(canonical, data) {
+		return CandidateSnapshot{}, invalid
+	}
+	for name, pkg := range snapshot.Packages {
+		if !model.IsNPMPackageName(name) || pkg.Complete && (pkg.Releases == nil || pkg.Reason != "") ||
+			pkg.Releases != nil && pkg.Fetched.IsZero() ||
+			!slices.Contains([]string{"", "metadata_limit", "metadata_missing", "metadata_expired", "metadata_unavailable", "metadata_incomplete"}, pkg.Reason) {
+			return CandidateSnapshot{}, invalid
+		}
+		for version, release := range pkg.Releases {
+			if !validCandidateRelease(name, version, release) {
+				return CandidateSnapshot{}, invalid
+			}
+		}
+	}
+	for key, archive := range snapshot.Artifacts {
+		at := strings.LastIndex(key, "@")
+		if at <= 0 {
+			return CandidateSnapshot{}, invalid
+		}
+		name, version := key[:at], key[at+1:]
+		release, ok := snapshot.Packages[name].Releases[version]
+		if !ok || !validCandidateArchive(name, version, release, archive) {
+			return CandidateSnapshot{}, invalid
+		}
+	}
+	return snapshot, nil
+}
+
+func readCandidatePackage(data []byte, name string, fetched time.Time) CandidatePackage {
+	var input struct {
+		Name     string                     `json:"name"`
+		Versions map[string]json.RawMessage `json:"versions"`
+	}
+	if json.Unmarshal(data, &input) != nil || input.Name != name || input.Versions == nil {
+		return CandidatePackage{Reason: "metadata_unavailable"}
+	}
+	record := CandidatePackage{Fetched: fetched, Complete: true, Releases: make(map[string]CandidateRelease, len(input.Versions))}
+	for version, raw := range input.Versions {
+		release, ok := readCandidateRelease(raw, name, version)
+		if !ok {
+			record.Complete, record.Reason = false, "metadata_incomplete"
+			continue
+		}
+		record.Releases[version] = release
+	}
+	return record
+}
+
+func readCandidateRelease(data json.RawMessage, name, version string) (CandidateRelease, bool) {
+	var fields map[string]json.RawMessage
+	if !model.IsVersion(version) || json.Unmarshal(data, &fields) != nil || fields == nil ||
+		!optionalIdentity(fields, "name", name) || !optionalIdentity(fields, "version", version) {
+		return CandidateRelease{}, false
+	}
+	release := CandidateRelease{
+		Dependencies: candidateSelectors(fields["dependencies"]), OptionalDependencies: candidateSelectors(fields["optionalDependencies"]),
+		PeerDependencies: candidateSelectors(fields["peerDependencies"]), Engines: candidateSelectors(fields["engines"]),
+		Overrides: candidateSelectors(fields["overrides"]), Deprecated: candidateDeprecated(fields["deprecated"]),
+	}
+	release.Bundled = candidateBundled(fields, release.Dependencies, release.OptionalDependencies)
+	var dist struct{ Tarball, Integrity string }
+	if json.Unmarshal(fields["dist"], &dist) == nil && canonicalCandidateTarball(name, version, dist.Tarball) {
+		release.Tarball, release.Integrity = dist.Tarball, canonicalIntegrity(dist.Integrity)
+		if fields["name"] != nil && fields["version"] != nil {
+			release.OmittedFields = omittedCandidateFields(fields)
+		}
+	}
+	return release, true
+}
+
+func omittedCandidateFields(fields map[string]json.RawMessage) []string {
+	var omitted []string
+	for _, field := range []struct{ saved, registry string }{
+		{"bundled", "bundleDependencies"}, {"dependencies", "dependencies"}, {"deprecated", "deprecated"},
+		{"engines", "engines"}, {"optional_dependencies", "optionalDependencies"}, {"overrides", "overrides"},
+		{"peer_dependencies", "peerDependencies"},
+	} {
+		if _, present := fields[field.registry]; !present && (field.saved != "bundled" || fields["bundledDependencies"] == nil) {
+			omitted = append(omitted, field.saved)
+		}
+	}
+	return omitted
+}
+
+func optionalIdentity(fields map[string]json.RawMessage, key, want string) bool {
+	raw, present := fields[key]
+	if !present {
+		return true
+	}
+	var value string
+	return json.Unmarshal(raw, &value) == nil && value == want
+}
+
+func canonicalCandidateTarball(name, version, value string) bool {
+	if !model.IsNPMPackageName(name) || !model.IsVersion(version) {
+		return false
+	}
+	base := name[strings.LastIndex(name, "/")+1:]
+	return value == registry+name+"/-/"+base+"-"+version+".tgz"
+}
+
+var candidateSelector = regexp.MustCompile(`^[a-zA-Z0-9@/._+*^~<>=| :-]+$`)
+
+func candidateSelectors(raw json.RawMessage) map[string]string {
+	var values map[string]string
+	if json.Unmarshal(raw, &values) != nil {
+		return nil
+	}
+	for key, value := range values {
+		if !model.IsNPMPackageName(key) || !validCandidateSelector(value) {
+			return nil
+		}
+	}
+	return values
+}
+
+func validCandidateSelector(value string) bool {
+	if len(value) > 256 || !candidateSelector.MatchString(value) {
+		return false
+	}
+	// Registry aliases may contain a scoped package path. Other URL and path declarations
+	// are unavailable for static registry evaluation and may contain secrets.
+	if alias, ok := strings.CutPrefix(value, "npm:"); ok {
+		at := strings.LastIndex(alias, "@")
+		return at > 0 && model.IsNPMPackageName(alias[:at]) && !strings.ContainsAny(alias[at+1:], "/:@") &&
+			candidateSelector.MatchString(alias[at+1:])
+	}
+	return !strings.ContainsAny(value, "/:@")
+}
+
+func candidateDeprecated(raw json.RawMessage) *bool {
+	var value any
+	if json.Unmarshal(raw, &value) != nil {
+		return nil
+	}
+	switch v := value.(type) {
+	case string:
+		marked := strings.TrimSpace(v) != ""
+		return &marked
+	case bool:
+		return &v
+	default:
+		return nil
+	}
+}
+
+func candidateBundled(fields map[string]json.RawMessage, dependencies, optional map[string]string) []string {
+	read := func(raw json.RawMessage) []string {
+		var names []string
+		if json.Unmarshal(raw, &names) == nil && names != nil {
+			for _, name := range names {
+				if !model.IsNPMPackageName(name) {
+					return nil
+				}
+			}
+		} else {
+			switch string(raw) {
+			case "false":
+				return []string{}
+			case "true":
+				if dependencies == nil || optional == nil {
+					return nil
+				}
+				names = []string{}
+				for name := range dependencies {
+					names = append(names, name)
+				}
+				for name := range optional {
+					names = append(names, name)
+				}
+			default:
+				return nil
+			}
+		}
+		slices.Sort(names)
+		return slices.Compact(names)
+	}
+	first, okFirst := fields["bundleDependencies"]
+	second, okSecond := fields["bundledDependencies"]
+	if !okFirst {
+		return read(second)
+	}
+	names := read(first)
+	if okSecond {
+		alternative := read(second)
+		if names == nil || alternative == nil || !slices.Equal(names, alternative) {
+			return nil
+		}
+	}
+	return names
+}
+
+func validCandidateRelease(name, version string, release CandidateRelease) bool {
+	if !model.IsVersion(version) ||
+		release.Tarball != "" && !canonicalCandidateTarball(name, version, release.Tarball) ||
+		release.Integrity != "" && (release.Tarball == "" || canonicalIntegrity(release.Integrity) != release.Integrity) {
+		return false
+	}
+	for _, fields := range []map[string]string{release.Dependencies, release.OptionalDependencies, release.PeerDependencies, release.Engines, release.Overrides} {
+		for key, value := range fields {
+			if !model.IsNPMPackageName(key) || !validCandidateSelector(value) {
+				return false
+			}
+		}
+	}
+	for i, bundled := range release.Bundled {
+		if !model.IsNPMPackageName(bundled) || i > 0 && release.Bundled[i-1] >= bundled {
+			return false
+		}
+	}
+	for i, omitted := range release.OmittedFields {
+		if release.Tarball == "" || i > 0 && release.OmittedFields[i-1] >= omitted {
+			return false
+		}
+		var recorded bool
+		switch omitted {
+		case "bundled":
+			recorded = release.Bundled != nil
+		case "dependencies":
+			recorded = release.Dependencies != nil
+		case "deprecated":
+			recorded = release.Deprecated != nil
+		case "engines":
+			recorded = release.Engines != nil
+		case "optional_dependencies":
+			recorded = release.OptionalDependencies != nil
+		case "overrides":
+			recorded = release.Overrides != nil
+		case "peer_dependencies":
+			recorded = release.PeerDependencies != nil
+		default:
+			return false
+		}
+		if recorded {
+			return false
+		}
+	}
+	return true
+}

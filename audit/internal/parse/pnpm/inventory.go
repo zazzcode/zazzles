@@ -32,7 +32,8 @@ type inventoryImporter struct {
 }
 
 type inventoryPackage struct {
-	Resolution struct {
+	PeerDependencies map[string]string `yaml:"peerDependencies"`
+	Resolution       struct {
 		Tarball   string `yaml:"tarball"`
 		Repo      string `yaml:"repo"`
 		Type      string `yaml:"type"`
@@ -45,8 +46,7 @@ type inventorySnapshot struct {
 	Optional     map[string]string `yaml:"optionalDependencies"`
 }
 
-// Inventory walks pnpm's importer and snapshot graph to get selected dependencies.
-func Inventory(data []byte, members []string, scope string) ([]model.LockedPackage, error) {
+func readInventoryLock(data []byte) (lockInventory, error) {
 	decoder := yaml.NewDecoder(bytes.NewReader(data))
 	var lock lockInventory
 	for {
@@ -56,11 +56,22 @@ func Inventory(data []byte, members []string, scope string) ([]model.LockedPacka
 			break
 		}
 		if err != nil {
-			return nil, errors.New("unrecognized pnpm lockfile")
+			return lockInventory{}, errors.New("unrecognized pnpm lockfile")
 		}
 		if doc.Importers != nil {
 			lock = doc
+		} else if lock.Version == "" && doc.Version != "" {
+			lock.Version = doc.Version
 		}
+	}
+	return lock, nil
+}
+
+// Inventory walks pnpm's importer and snapshot graph to get selected dependencies.
+func Inventory(data []byte, members []string, scope string) ([]model.LockedPackage, error) {
+	lock, err := readInventoryLock(data)
+	if err != nil {
+		return nil, err
 	}
 	if lock.Version != "9.0" || lock.Importers == nil {
 		return nil, errors.New("package freshness requires a pnpm v9 lockfile")
@@ -101,8 +112,7 @@ func Inventory(data []byte, members []string, scope string) ([]model.LockedPacka
 		}
 		seen[snapshotKey+" "+current.scope] = true
 		entry, hasPackage := lock.Packages[id]
-		public := hasPackage && entry.Resolution.Type == "" && entry.Resolution.Repo == "" &&
-			entry.Resolution.Directory == "" && model.IsPublicNPMTarball(name, version, entry.Resolution.Tarball)
+		public := hasPackage && entry.publicRegistry(name, version)
 		if row, ok := rows[id]; !ok || row.Scope == "dev" && current.scope == "prod" {
 			rows[id] = model.LockedPackage{Name: name, Version: version, Scope: current.scope, Public: public,
 				Direct: len(direct[id]) > 0, Ranges: direct[id], Published: lock.Time[id]}
@@ -117,6 +127,11 @@ func Inventory(data []byte, members []string, scope string) ([]model.LockedPacka
 	result = slices.DeleteFunc(result, func(p model.LockedPackage) bool { return scope != "all" && scope != p.Scope })
 	model.SortInventory(result)
 	return result, nil
+}
+
+func (p inventoryPackage) publicRegistry(name, version string) bool {
+	return p.Resolution.Type == "" && p.Resolution.Repo == "" && p.Resolution.Directory == "" &&
+		model.IsPublicNPMTarball(name, version, p.Resolution.Tarball)
 }
 
 func registryReference(name, ref string) (string, string, string, string) {

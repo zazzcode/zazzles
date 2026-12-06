@@ -22,9 +22,10 @@ or partial audit leaves the run not verified.
 
 ## Reconcile every record
 
-Start from the first input, not from the work items. Every original record and workspace member,
-in production and development scope, gets exactly one final disposition. So does every finding
-present now and absent at the start.
+Start from the first input, not from the work items. Every original record and workspace member
+of an audited npm or pnpm project, in production and development scope, gets exactly one final
+disposition. So does every finding present now and absent at the start. List projects of other
+ecosystems as outside the planner's scope, as plan Coverage records them.
 
 | Disposition | Use when |
 | --- | --- |

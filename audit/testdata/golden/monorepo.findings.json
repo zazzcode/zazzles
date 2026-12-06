@@ -89,7 +89,8 @@
             "change": "minor",
             "source": "tool",
             "unresolved": []
-          }
+          },
+          "affected_copies": 1
         }
       ]
     },
@@ -192,7 +193,8 @@
             "change": "patch",
             "source": "tool",
             "unresolved": []
-          }
+          },
+          "affected_copies": 1
         },
         {
           "name": "semver",
@@ -235,7 +237,8 @@
             "change": "minor",
             "source": "tool",
             "unresolved": []
-          }
+          },
+          "affected_copies": 1
         },
         {
           "name": "yargs-parser",
@@ -280,7 +283,8 @@
             "change": "major",
             "source": "tool",
             "unresolved": []
-          }
+          },
+          "affected_copies": 1
         }
       ]
     },
@@ -351,5 +355,141 @@
     "services/ml (python): only listed packages were audited; transitive dependencies not listed are outside coverage",
     "services/ml (python): directness is unknown from flattened requirements pins"
   ],
-  "advisory_details": "offline"
+  "advisory_details": "offline",
+  "run": {
+    "command": "run",
+    "options": {
+      "scope": "all",
+      "ecosystems": [],
+      "fail_on": "",
+      "sources": [
+        "osv",
+        "nvd",
+        "kev",
+        "epss"
+      ],
+      "offline": true,
+      "max_age": "24h0m0s",
+      "remediation_facts": false,
+      "inspect_artifacts": false,
+      "package_freshness": false,
+      "package_freshness_include": [],
+      "timeout": "5m0s",
+      "no_input": false
+    },
+    "args": [
+      "--scope=all",
+      "--sources=osv,nvd,kev,epss",
+      "--offline=true",
+      "--max-age=24h0m0s",
+      "--remediation-facts=false",
+      "--inspect-artifacts=false",
+      "--package-freshness=false",
+      "--timeout=5m0s",
+      "--no-input=false"
+    ],
+    "build": {
+      "audit_version": "dev"
+    },
+    "tools": [
+      {
+        "name": "npm",
+        "version": "12.2.0",
+        "origin": "observed"
+      },
+      {
+        "name": "pnpm",
+        "version": "11.25.0",
+        "origin": "observed"
+      }
+    ],
+    "prompt_allowed": false
+  },
+  "totals": {
+    "records": 4,
+    "records_prod": 3,
+    "records_dev": 1,
+    "records_with_fix": 4,
+    "records_without_fix": 0,
+    "copies": 4,
+    "advisories": {
+      "critical": 1,
+      "high": 1,
+      "moderate": 2,
+      "low": 0,
+      "info": 0,
+      "unknown": 0
+    },
+    "advisories_prod": 4,
+    "advisories_dev": 1,
+    "advisories_by_tool_severity": {
+      "critical": 1,
+      "high": 1,
+      "moderate": 2,
+      "low": 0,
+      "info": 0,
+      "unknown": 0
+    },
+    "occurrences": {
+      "critical": 1,
+      "high": 2,
+      "moderate": 2,
+      "low": 0,
+      "info": 0,
+      "unknown": 0
+    },
+    "project_advisory_sum": {
+      "critical": 1,
+      "high": 2,
+      "moderate": 2,
+      "low": 0,
+      "info": 0,
+      "unknown": 0
+    },
+    "band_source": "tool"
+  },
+  "remediation": {
+    "path": "remediation.json",
+    "sha256": "5b873da38df854036ee67d2afc5aa16397ce017bf7591a6cf0aab4a67b560eed",
+    "schema": "zazzles.audit.remediation/v1",
+    "projects": [
+      {
+        "dir": "clients/web",
+        "ecosystem": "pnpm",
+        "copies": "computed"
+      },
+      {
+        "dir": "services/api",
+        "ecosystem": "npm",
+        "copies": "computed"
+      },
+      {
+        "dir": "services/ml",
+        "ecosystem": "python",
+        "copies": "unsupported",
+        "reasons": [
+          "ecosystem"
+        ]
+      },
+      {
+        "dir": "tools/gen",
+        "ecosystem": "go",
+        "copies": "unsupported",
+        "reasons": [
+          "ecosystem"
+        ]
+      }
+    ]
+  },
+  "platform": {
+    "as_of": "2026-11-29",
+    "table_sha256": "065f194574da55fadd48dfa978136396ff4a17b2bf7907c54f513ae230015b2e",
+    "images": [],
+    "drivers": [],
+    "services": [],
+    "compatibility": [],
+    "limits": [
+      "driver_inventory_incomplete: services/ml (python)"
+    ]
+  }
 }

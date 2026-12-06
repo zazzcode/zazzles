@@ -108,8 +108,9 @@ expressed to a remediating agent without naming any sample.
 
 Owner decision, 2026-12-05: facts computable from the lockfile, the registry and advisory data
 belong in Dependency Audit, and judgment about the application stays with the remediating agent.
-The [remediation facts specification](../audit/08-remediation-facts.md) (draft, same branch)
-defines them. Triage uses those facts and verifies a sample when the findings carry them, and
+The [remediation facts plan](../audit/08-remediation-facts.md) and its 08A to 08C contracts,
+merged into `stage` in PR #70, define them; the earlier
+[branch draft](../audit/08-remediation-facts-draft.md) is kept as superseded. Triage uses those facts and verifies a sample when the findings carry them, and
 computes them itself for older reports. No decision model is added to the audit.
 
 ### D-8 — Cheapest level first, and structured signals before prose

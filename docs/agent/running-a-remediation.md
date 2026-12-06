@@ -26,8 +26,8 @@ missing evidence. It reuses verified audit facts and investigates gaps that affe
 Tell the agent what you want, in your first request or at C1. The agent sends C1 after the audit
 and opens it with the audit's counts: records, dependency paths, production and development,
 distinct advisories and occurrences. If you say nothing, it proposes to clear every reported
-finding in production and development dependencies and to prepare a draft pull request for each
-fix. You confirm this at C1. You can also say in advance whether drafts may be opened (C5) and whether
+finding in the audited npm and pnpm projects, in production and development dependencies, and to
+prepare a draft pull request for each fix. You confirm this at C1. You can also say in advance whether drafts may be opened (C5) and whether
 review rework may be pushed (C6), and you can [delegate C1 through C4](checkpoints.md#letting-the-agent-decide-for-one-run)
 for the run.
 

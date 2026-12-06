@@ -46,8 +46,9 @@ which comparison assumptions remain. Record missing raw artifacts as evidence ga
 
 Read the committer's request for the objective, the scope, any answers given in advance and any
 delegation grant, as `guides/checkpoints.md` defines them. Quote them in the plan's **Objective**
-section. Without a stated objective, recommend clearing every reported finding in production and
-development scope with a draft pull request per fix, and confirm it at C1.
+section. Without a stated objective, recommend clearing every reported finding in the audited npm
+and pnpm projects, in production and development scope, with a draft pull request per fix, and
+confirm it at C1.
 
 Record which program phases this engagement covers, from the skill's program table, and whether
 a code scan follows. Start `.zazzles/runs/<run-id>/context.md` with the facts, tools, runtimes,
@@ -111,7 +112,8 @@ file:
 
 1. Use the findings path in the committer's prompt, or the starting audit made above. If neither
    exists, look for `.zazzles/runs/findings.json`. If the selected file is missing, ask for a
-   corrected path.
+   corrected path. If there is no default file and no `audit` command, ask for a Dependency Audit
+   findings file.
 2. Parse the document as JSON and require `schema` to be `zazzles.audit/v1`. Stop intake on an
    unreadable file, invalid JSON or an unknown schema. Report the reason and the expected format.
 3. If the top-level `remediation` object references a companion, resolve its `path` relative to
@@ -139,11 +141,15 @@ applicable input or run directory and paths that would overwrite a run artifact.
 
 ## Check freshness and coverage
 
-- For each project, read `dir`, `ecosystem`, `status` and `reason`, `workspaces`, `tool`, and
-  `lockfile.path` and `lockfile.sha256`. `dir` and the lockfile path are relative to the target root.
-  Accept paths only within the target after resolving symlinks. Use the reported workspace member
-  relative to its project when you inspect a manifest.
-- For each audited project, hash the exact current lockfile bytes with SHA-256. Record the
+- For each project, read `dir`, `ecosystem`, `status` and `reason`. Only projects with ecosystem
+  `npm` or `pnpm` and status `audited` enter triage. For every other ecosystem, show the project
+  directory, ecosystem, original audit status and reason, and supplied library count at C1 and in
+  plan Coverage. Mark it outside the planner's scope, even when its audit succeeded. Preserve its
+  records in the original findings copy. Skip its freshness and triage checks.
+- For each audited npm or pnpm project, read `workspaces`, `tool`, `lockfile.path` and
+  `lockfile.sha256`. `dir` and the lockfile path are relative to the target root. Accept paths only
+  within the target after resolving symlinks. Use the reported workspace member relative to its
+  project when you inspect a manifest. Hash the exact current lockfile bytes with SHA-256. Record the
   reported hash, current hash and status. Different hashes mean stale. A missing, unsafe or
   unreadable path or missing hash leaves freshness unverified. Surface it at C1 with the same
   choice as stale inputs. Record the reason for each affected project.
@@ -151,17 +157,20 @@ applicable input or run directory and paths that would overwrite a run artifact.
   audit when the `audit` command is installed. The other choice is to plan from the supplied
   findings with a freshness warning on every affected unit and replacement. Record the answer
   and the choice's effect. With no committer answer, keep the freshness question open.
-- Count only audited projects as audited coverage. Record every other status and reason, all
-  top-level and project limits, discovery incompleteness, and the input audit's scope. An empty
-  library list with a non-audited status represents a coverage gap. Preserve any partial findings
-  as evidence and disclose their coverage limits.
+- Count only audited npm and pnpm projects and their records in planning coverage. Report
+  unsupported projects separately. Record all audit statuses and reasons, input scope, limits and
+  discovery incompleteness. A supported project with a non-audited status is a coverage gap, even
+  when its library list is empty. Preserve any partial findings as evidence.
 - Build provisional triage for C1. For stale input, offer a same-scope re-audit as the recommended
   answer when available, or planning from the stale file with a warning on every corresponding
   unit or replacement. A preset scope does not answer the freshness question. If the committer
-  chooses a re-audit, use the original scope and project selection, `--no-input` and a fresh
-  output directory under `.zazzles/ephemeral/` as `playbooks/audit-evidence.md` describes. Use the resulting findings as the new
-  input, preserve the original digest and evidence, repeat freshness and triage, then ask C1 again
-  for any unsettled questions. Report a failed or partial re-audit at C1.
+  chooses a re-audit, keep the original dependency scope and supported project selection, with
+  `--no-input` and a fresh output directory under `.zazzles/ephemeral/` as
+  `playbooks/audit-evidence.md` describes. When the original covered other ecosystems, use
+  `--ecosystems` to limit the refresh to the selected npm and pnpm ecosystems and record that
+  option change. Preserve the original digest, findings and unsupported coverage entries. Repeat
+  freshness and triage on the refreshed supported results, then ask C1 again for any unsettled
+  questions, and report any changed selection, failure or partial re-audit at C1.
 
 ## Record tools, counts and intentional choices
 
@@ -194,4 +203,6 @@ declared version, and mark floating or variable tags unresolved. Show difference
 environments at C1. A proposed runtime, driver or client change is checked against these versions
 during triage.
 
-Use `process/02-triage.md` once the intake facts are recorded.
+Use `process/02-triage.md` for the audited npm and pnpm projects once the intake facts are
+recorded. If there are none, report the coverage at C1 and stop before C2. Ask for a supported
+findings file when the target has npm or pnpm projects that still need an audit.

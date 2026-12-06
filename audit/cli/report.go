@@ -30,6 +30,7 @@ func reportCommand(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return operational(stderr, err)
 	}
+	checkCompanionForReport(out, &f)
 	names := []string{"report.html", "summary.md"}
 	if err := publish(out, names, true, func(stage string) error { return renderAt(stage, f, *sourceURL) }); err != nil {
 		return operational(stderr, err)

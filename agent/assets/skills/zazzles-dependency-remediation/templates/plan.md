@@ -36,12 +36,15 @@ C5 and C6 answers given in advance if any, and any delegation grant quoted with 
 
 ## Coverage
 
-List audited project and record/member counts, non-audited projects with status and reason,
-and discovery or audit limits. State each count with its unit. Record whether the findings report
-runtime lifecycle, service lifecycle and container image results, or `coverage unknown`, and the
-service and image declarations found in the repository per environment. Cite the audit and
-prior investigations for reused facts. List only the missing or conflicting facts requiring
-further work, with the affected decision and evidence needed.
+List audited npm and pnpm project and record/member counts, non-audited supported projects with
+status and reason, and discovery or audit limits. State each count with its unit. List other
+ecosystems separately with project directory, ecosystem, original audit status and reason, and
+supplied library count. These projects are visible at C1 and outside the current planner. Record
+whether the findings report runtime lifecycle, service lifecycle and container image results, or
+`coverage unknown`, and the service and image declarations found in the repository per
+environment. Cite the audit and prior investigations for reused facts. List only the missing or
+conflicting facts requiring further work, with the affected decision and evidence needed. Include
+the build and test commands, command working directories and sources in the plan presented at C2.
 
 ## Baseline
 

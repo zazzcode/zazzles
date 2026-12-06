@@ -1,6 +1,6 @@
 {
   "schema": "zazzles.audit/v1",
-  "generated_at": "2026-11-29T22:40:42.24461Z",
+  "generated_at": "2026-12-05T20:25:34.50971Z",
   "audit_version": "dev",
   "target": "Python lockfile fixtures",
   "scope": "all",
@@ -74,7 +74,7 @@
       "inputs": [
         {
           "path": "raw/projects/2/python/1/stdout.json",
-          "sha256": "f38e565e3264055dc4fbd028bf4c176ac715ca99ae5a825e64fcb76d3abb3ecc",
+          "sha256": "00dbfcbf2cb10bc11a4cf2d277799216e8b460fccbcd406538ce57faed0f806f",
           "scope": "all"
         }
       ],
@@ -345,15 +345,15 @@
                   {
                     "cve": "CVE-2018-18074",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2018-18074",
                     "score": 0.06925,
-                    "percentile": 0.94869,
-                    "date": "2026-11-29"
+                    "percentile": 0.94264,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -546,15 +546,15 @@
                   {
                     "cve": "CVE-2023-32681",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-32681",
-                    "score": 0.0257,
-                    "percentile": 0.85912,
-                    "date": "2026-11-29"
+                    "score": 0.02974,
+                    "percentile": 0.87688,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -820,15 +820,15 @@
                   {
                     "cve": "CVE-2024-35195",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-35195",
-                    "score": 0.00379,
-                    "percentile": 0.23819,
-                    "date": "2026-11-29"
+                    "score": 0.0034,
+                    "percentile": 0.29439,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -1130,15 +1130,15 @@
                   {
                     "cve": "CVE-2024-47081",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-47081",
-                    "score": 0.01311,
-                    "percentile": 0.70787,
-                    "date": "2026-11-29"
+                    "score": 0.01022,
+                    "percentile": 0.6462,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -1402,15 +1402,15 @@
                   {
                     "cve": "CVE-2026-25645",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-25645",
-                    "score": 0.00223,
-                    "percentile": 0.07577,
-                    "date": "2026-11-29"
+                    "score": 0.00306,
+                    "percentile": 0.2517,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -1463,7 +1463,7 @@
           },
           "output": {
             "path": "raw/projects/2/python/1/stdout.json",
-            "sha256": "f38e565e3264055dc4fbd028bf4c176ac715ca99ae5a825e64fcb76d3abb3ecc",
+            "sha256": "00dbfcbf2cb10bc11a4cf2d277799216e8b460fccbcd406538ce57faed0f806f",
             "scope": "all"
           }
         }
@@ -1485,7 +1485,7 @@
       "inputs": [
         {
           "path": "raw/projects/3/python/1/stdout.json",
-          "sha256": "84e51d38e20404daa690051c82febe6e154767d3b40349ee6bcf57c207dd948d",
+          "sha256": "48b134b273db40d041ceb009f88f3b89932a4fd3f9ef97965a7c44d821fafc1a",
           "scope": "all"
         }
       ],
@@ -1818,15 +1818,15 @@
                   {
                     "cve": "CVE-2026-0994",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-0994",
-                    "score": 0.00763,
-                    "percentile": 0.51723,
-                    "date": "2026-11-29"
+                    "score": 0.00712,
+                    "percentile": 0.54944,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -2173,15 +2173,15 @@
                   {
                     "cve": "CVE-2025-4565",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-4565",
-                    "score": 0.00283,
-                    "percentile": 0.13401,
-                    "date": "2026-11-29"
+                    "score": 0.00259,
+                    "percentile": 0.18712,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -2472,15 +2472,15 @@
                   {
                     "cve": "CVE-2022-1941",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2022-1941",
-                    "score": 0.01388,
-                    "percentile": 0.72499,
-                    "date": "2026-11-29"
+                    "score": 0.016,
+                    "percentile": 0.7663,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -2530,7 +2530,7 @@
           },
           "output": {
             "path": "raw/projects/3/python/1/stdout.json",
-            "sha256": "84e51d38e20404daa690051c82febe6e154767d3b40349ee6bcf57c207dd948d",
+            "sha256": "48b134b273db40d041ceb009f88f3b89932a4fd3f9ef97965a7c44d821fafc1a",
             "scope": "all"
           }
         }
@@ -2552,7 +2552,7 @@
       "inputs": [
         {
           "path": "raw/projects/4/python/1/stdout.json",
-          "sha256": "ec6b54f9bc8cc37d849b5e844b06174e74ebed695aaf6fc7ce3a3f9346704e4c",
+          "sha256": "483d8974784ae7eaf7b791eacaf8e23b2712bd24ca1b1e25b85b6cedd78ffd88",
           "scope": "all"
         }
       ],
@@ -2576,6 +2576,7 @@
           "advisories": [
             {
               "ids": [
+                "CVE-2026-144304",
                 "GHSA-6q48-6c7w-9gw2",
                 "PYSEC-2026-4320"
               ],
@@ -2586,6 +2587,7 @@
               "source": "osv-scanner",
               "enrichment": {
                 "aliases": [
+                  "CVE-2026-144304",
                   "PYSEC-2026-4320"
                 ],
                 "osv": {
@@ -2689,12 +2691,35 @@
                     }
                   ]
                 },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-144304",
+                    "listed": false,
+                    "catalog_version": "2026.12.04"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-144304",
+                    "score": 0.0035,
+                    "percentile": 0.30625,
+                    "date": "2026-12-04"
+                  }
+                ],
                 "status": {
                   "osv": "fetched",
-                  "nvd": "not_applicable",
-                  "kev": "not_applicable",
-                  "epss": "not_applicable"
-                }
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-144304",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
               },
               "ordering": {
                 "score": 9.1,
@@ -2858,15 +2883,15 @@
                   {
                     "cve": "CVE-2025-66418",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-66418",
-                    "score": 0.00762,
-                    "percentile": 0.51691,
-                    "date": "2026-11-29"
+                    "score": 0.00731,
+                    "percentile": 0.55657,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -3083,15 +3108,15 @@
                   {
                     "cve": "CVE-2025-66471",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-66471",
-                    "score": 0.00762,
-                    "percentile": 0.51691,
-                    "date": "2026-11-29"
+                    "score": 0.00731,
+                    "percentile": 0.55656,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -3280,15 +3305,15 @@
                   {
                     "cve": "CVE-2026-97689",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-97689",
                     "score": 0.0044,
-                    "percentile": 0.30165,
-                    "date": "2026-11-29"
+                    "percentile": 0.40023,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -3450,15 +3475,15 @@
                   {
                     "cve": "CVE-2026-97687",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-97687",
-                    "score": 0.00287,
-                    "percentile": 0.13854,
-                    "date": "2026-11-29"
+                    "score": 0.00245,
+                    "percentile": 0.16734,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -3634,15 +3659,15 @@
                   {
                     "cve": "CVE-2026-21441",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-21441",
-                    "score": 0.03904,
-                    "percentile": 0.91059,
-                    "date": "2026-11-29"
+                    "score": 0.02922,
+                    "percentile": 0.87484,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -3851,15 +3876,15 @@
                   {
                     "cve": "CVE-2025-50181",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-50181",
-                    "score": 0.00584,
-                    "percentile": 0.41898,
-                    "date": "2026-11-29"
+                    "score": 0.00494,
+                    "percentile": 0.44045,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -4027,15 +4052,15 @@
                   {
                     "cve": "CVE-2026-44431",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-44431",
-                    "score": 0.00339,
-                    "percentile": 0.19807,
-                    "date": "2026-11-29"
+                    "score": 0.00396,
+                    "percentile": 0.35868,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -4733,15 +4758,15 @@
                   {
                     "cve": "CVE-2024-6345",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-6345",
-                    "score": 0.02544,
-                    "percentile": 0.85751,
-                    "date": "2026-11-29"
+                    "score": 0.01978,
+                    "percentile": 0.81211,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -5465,15 +5490,15 @@
                   {
                     "cve": "CVE-2025-47273",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-47273",
-                    "score": 0.01896,
-                    "percentile": 0.80245,
-                    "date": "2026-11-29"
+                    "score": 0.0162,
+                    "percentile": 0.7691,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -6151,15 +6176,15 @@
                   {
                     "cve": "CVE-2022-40897",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2022-40897",
-                    "score": 0.02346,
-                    "percentile": 0.84397,
-                    "date": "2026-11-29"
+                    "score": 0.02645,
+                    "percentile": 0.86107,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -6896,15 +6921,15 @@
                   {
                     "cve": "CVE-2026-59890",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-59890",
-                    "score": 0.00405,
-                    "percentile": 0.26401,
-                    "date": "2026-11-29"
+                    "score": 0.0053,
+                    "percentile": 0.4633,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -7545,15 +7570,15 @@
                   {
                     "cve": "CVE-2020-29651",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2020-29651",
                     "score": 0.04141,
-                    "percentile": 0.91624,
-                    "date": "2026-11-29"
+                    "percentile": 0.9113,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -7877,15 +7902,15 @@
                   {
                     "cve": "CVE-2025-71176",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-71176",
-                    "score": 0.00187,
-                    "percentile": 0.04812,
-                    "date": "2026-11-29"
+                    "score": 0.00154,
+                    "percentile": 0.04673,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -8073,15 +8098,15 @@
                   {
                     "cve": "CVE-2024-3651",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-3651",
-                    "score": 0.0144,
-                    "percentile": 0.73465,
-                    "date": "2026-11-29"
+                    "score": 0.01386,
+                    "percentile": 0.73168,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -8228,15 +8253,15 @@
                   {
                     "cve": "CVE-2026-45409",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-45409",
-                    "score": 0.00457,
-                    "percentile": 0.31591,
-                    "date": "2026-11-29"
+                    "score": 0.00408,
+                    "percentile": 0.37154,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -8451,15 +8476,15 @@
                   {
                     "cve": "CVE-2023-32681",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2023-32681",
-                    "score": 0.0257,
-                    "percentile": 0.85912,
-                    "date": "2026-11-29"
+                    "score": 0.02974,
+                    "percentile": 0.87688,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -8725,15 +8750,15 @@
                   {
                     "cve": "CVE-2024-35195",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-35195",
-                    "score": 0.00379,
-                    "percentile": 0.23819,
-                    "date": "2026-11-29"
+                    "score": 0.0034,
+                    "percentile": 0.29439,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -9035,15 +9060,15 @@
                   {
                     "cve": "CVE-2024-47081",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2024-47081",
-                    "score": 0.01311,
-                    "percentile": 0.70787,
-                    "date": "2026-11-29"
+                    "score": 0.01022,
+                    "percentile": 0.6462,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -9307,15 +9332,15 @@
                   {
                     "cve": "CVE-2026-25645",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-25645",
-                    "score": 0.00223,
-                    "percentile": 0.07577,
-                    "date": "2026-11-29"
+                    "score": 0.00306,
+                    "percentile": 0.2517,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -9367,7 +9392,7 @@
           },
           "output": {
             "path": "raw/projects/4/python/1/stdout.json",
-            "sha256": "ec6b54f9bc8cc37d849b5e844b06174e74ebed695aaf6fc7ce3a3f9346704e4c",
+            "sha256": "483d8974784ae7eaf7b791eacaf8e23b2712bd24ca1b1e25b85b6cedd78ffd88",
             "scope": "all"
           }
         }
@@ -9389,7 +9414,7 @@
       "inputs": [
         {
           "path": "raw/projects/5/python/1/stdout.json",
-          "sha256": "5daa55bc78d57cd60bc52f35418d49b32eb1319268a4c0f8f2eb713bf969d383",
+          "sha256": "c47c696109bb1a910e73311642347d9fa3e913c405190cba425fd1726f7c55e3",
           "scope": "all"
         }
       ],
@@ -9722,15 +9747,15 @@
                   {
                     "cve": "CVE-2026-0994",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2026-0994",
-                    "score": 0.00763,
-                    "percentile": 0.51723,
-                    "date": "2026-11-29"
+                    "score": 0.00712,
+                    "percentile": 0.54944,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -10077,15 +10102,15 @@
                   {
                     "cve": "CVE-2025-4565",
                     "listed": false,
-                    "catalog_version": "2026.11.27"
+                    "catalog_version": "2026.12.04"
                   }
                 ],
                 "epss": [
                   {
                     "cve": "CVE-2025-4565",
-                    "score": 0.00283,
-                    "percentile": 0.13401,
-                    "date": "2026-11-29"
+                    "score": 0.00259,
+                    "percentile": 0.18712,
+                    "date": "2026-12-04"
                   }
                 ],
                 "status": {
@@ -10135,7 +10160,7 @@
           },
           "output": {
             "path": "raw/projects/5/python/1/stdout.json",
-            "sha256": "5daa55bc78d57cd60bc52f35418d49b32eb1319268a4c0f8f2eb713bf969d383",
+            "sha256": "c47c696109bb1a910e73311642347d9fa3e913c405190cba425fd1726f7c55e3",
             "scope": "all"
           }
         }
@@ -10148,5 +10173,139 @@
     "pylock (python): TOML lockfiles report all packages as production; development dependencies were not told apart",
     "uv (python): TOML lockfiles report all packages as production; development dependencies were not told apart"
   ],
-  "advisory_details": "enabled"
+  "advisory_details": "enabled",
+  "run": {
+    "command": "run",
+    "options": {
+      "scope": "all",
+      "ecosystems": [
+        "python"
+      ],
+      "fail_on": "",
+      "sources": [
+        "osv",
+        "kev",
+        "epss"
+      ],
+      "offline": false,
+      "max_age": "24h0m0s",
+      "remediation_facts": false,
+      "inspect_artifacts": false,
+      "package_freshness": false,
+      "package_freshness_include": [],
+      "timeout": "5m0s",
+      "no_input": true
+    },
+    "args": [
+      "--scope=all",
+      "--ecosystems=python",
+      "--sources=osv,kev,epss",
+      "--offline=false",
+      "--max-age=24h0m0s",
+      "--remediation-facts=false",
+      "--inspect-artifacts=false",
+      "--package-freshness=false",
+      "--timeout=5m0s",
+      "--no-input=true"
+    ],
+    "build": {
+      "audit_version": "dev",
+      "vcs_revision": "cea95071f85675dbd4a1a7d41f8cba9893edec2a",
+      "vcs_modified": false
+    },
+    "tools": [
+      {
+        "name": "osv-scanner",
+        "version": "2.7.1",
+        "origin": "observed"
+      }
+    ],
+    "prompt_allowed": false
+  },
+  "totals": {
+    "records": 10,
+    "records_prod": 9,
+    "records_dev": 1,
+    "records_with_fix": 10,
+    "records_without_fix": 0,
+    "advisories": {
+      "critical": 1,
+      "high": 13,
+      "moderate": 10,
+      "low": 1,
+      "info": 0,
+      "unknown": 0
+    },
+    "advisories_prod": 24,
+    "advisories_dev": 5,
+    "advisories_by_tool_severity": {
+      "critical": 1,
+      "high": 15,
+      "moderate": 8,
+      "low": 1,
+      "info": 0,
+      "unknown": 0
+    },
+    "occurrences": {
+      "critical": 1,
+      "high": 15,
+      "moderate": 14,
+      "low": 1,
+      "info": 0,
+      "unknown": 0
+    },
+    "project_advisory_sum": {
+      "critical": 1,
+      "high": 15,
+      "moderate": 14,
+      "low": 1,
+      "info": 0,
+      "unknown": 0
+    },
+    "band_source": "ordering"
+  },
+  "remediation": {
+    "projects": [
+      {
+        "dir": "pdm",
+        "ecosystem": "python",
+        "copies": "unsupported",
+        "reasons": [
+          "ecosystem"
+        ]
+      },
+      {
+        "dir": "pipenv-findings",
+        "ecosystem": "python",
+        "copies": "unsupported",
+        "reasons": [
+          "ecosystem"
+        ]
+      },
+      {
+        "dir": "poetry",
+        "ecosystem": "python",
+        "copies": "unsupported",
+        "reasons": [
+          "ecosystem"
+        ]
+      },
+      {
+        "dir": "pylock",
+        "ecosystem": "python",
+        "copies": "unsupported",
+        "reasons": [
+          "ecosystem"
+        ]
+      },
+      {
+        "dir": "uv",
+        "ecosystem": "python",
+        "copies": "unsupported",
+        "reasons": [
+          "ecosystem"
+        ]
+      }
+    ]
+  }
 }

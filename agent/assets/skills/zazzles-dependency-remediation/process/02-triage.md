@@ -17,7 +17,8 @@ or `path_count` greater than the path list leave doubt, inspect the lockfile and
 versions or members share a name, preserve their separate identities and dependency paths.
 
 Start units by `(project dir, ecosystem, workspace member, package to change, target version)`.
-Use `fix.package` when present. Check it against the dependency path and the member manifest.
+Use the applicable Audit route first, then `fix.package` as a fallback. Check the package against
+the dependency path and member manifest.
 Take the installed version of the package you would change from the lockfile. A vulnerable child's
 version is not the installed version of its parent. Record whether the candidate is a direct raise,
 parent raise or scoped override. Keep an unresolved candidate in the units with its question.
@@ -54,7 +55,8 @@ Follow the pace rules in `guides/guardrails.md`. Start read-only investigators o
 Investigator section of `templates/handoff-prompt.md`. Give one investigator a cluster of groups
 when they share a dependency subtree or controlling package, and still require one report per
 group. Investigators are read-only and may run in parallel. Begin with groups carrying the
-highest severity in production scope. Each returns a report from
+highest severity in production scope. When Audit supplies a route, give it to the investigator
+to verify selectors, usage, compatibility and preview conditions. Each returns a report from
 `templates/investigation-report.md`. Read each report, check its cited evidence, and update the
 group, routing it by the Planning card of `playbooks/parent-upgrade.md`, two independent fields. Route:
 `candidate` (no application source, config or script change needed), `needs-migration` (any such
@@ -67,32 +69,28 @@ their order.
 
 ## Resolve targets
 
-1. Start from the audit's candidate for each affected installed path. Record the source and
-   proposed package/version alongside the controlling declaration and installed version.
-   Reuse a proven applicable candidate. Resolve only the affected paths when `fix.available`
-   is false, `fix.change` is `unknown` or `none`, the version is at or below installed, or the
-   candidate package does not control the path. A package-level tool hint can apply to a nested
-   copy while a direct copy of the same library needs its own upgrade. Preserve a rejected
-   hint and cite the evidence for the target selected in its place.
+Keep Audit targets for covered paths and carry forward named residual routes and conditions. Use
+`guides/audit-recommendations.md` and check copy, controller and workspace identity. Research versions
+only for unresolved paths. Record the gap and use the fallback below. Keep usage, migration and
+preview checks for every route.
+
+1. Check each hint against the affected path, controlling declaration and installed version.
+   Record its source and package/version. Use an applicable target. Investigate unavailable,
+   unknown, non-increasing or wrong-controller hints. Save rejected hints and evidence for
+   the replacement target.
 2. Check OSV fixed events for the affected package and applicable branches. Use exact fixed
    releases and advisory ranges to cross-check candidates. Then check registry publication and
    package metadata. For a parent change, establish that its graph can select clearing child
    versions or drops the dependency. Check each affected path and record resolution conditions.
-3. Choose the lowest stable published version that clears every advisory assigned to the unit
-   (a unit includes its merged members, such as a child the parent pins, so the version clears the
-   parent and what it pins) and fits the change under consideration. For a package the application declares, that exact
-   version is the target. For a transitive copy cleared by a refresh or a parent change, the package manager chooses
-   inside the parents' declared ranges and may select a later patch or minor than the lowest
-   clearing one. That selection is an acceptable target when it stays inside every declared range
-   on the chain, crosses no major or `0.x` minor, is a stable release, and clears the advisories.
-   Record both the lowest clearing version and the version selected. When the lowest clearing
-   version is itself inside a newer advisory seen in registry data but absent from the frozen audit,
-   select the lowest version clear of both, record the newer advisory as post-audit evidence and add
-   an acceptance guard. Do not approve a prerelease,
-   a version outside a declared range, or a higher version of a declared package on the
-   committer's behalf. Cite the registry and advisory evidence. If the evidence cannot settle the
-   target, offer a recommended next step when setting scope. Distinguish unresolved evidence from evidence that
-   no maintained clearing release exists. Exclude prereleases and releases deprecated for a security issue or defect, and record why.
+3. Choose the lowest stable published version that fits the change and clears all advisories for
+   the unit and its merged members. Use that exact target for direct declarations. For transitive
+   resolution, accept a later stable patch or minor within all selectors that clears the advisories
+   and crosses no major or `0.x` minor. Record the minimum and resolved versions.
+   Include newly found advisories in the fallback search and acceptance guard. Cite the post-audit
+   evidence. Get approval for a higher direct target or a target outside the declared range.
+   Exclude prereleases and security- or defect-deprecated releases. Record why.
+   When evidence is inconclusive, recommend a next action and distinguish missing evidence from
+   no maintained fix.
    Exclude end-of-life or unsupported lines. Establish eligibility from an authoritative
    lifecycle policy or a current, explicit, dated maintainer statement covering the candidate
    line. Record observed release dates with their sources as evidence. Dependency Audit owns

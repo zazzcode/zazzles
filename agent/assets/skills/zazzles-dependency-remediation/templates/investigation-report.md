@@ -23,11 +23,12 @@ already clear and copies owned by another group.
 
 Use `clears`, `rejected` or `not examined` as the result. For a pin or range, cite the published
 manifest of that release. For a bundle, cite the published artifact's contents. For a preview,
-cite the command, the saved lockfile diff and the paths it changed. List releases between the
-installed version and the selected one, so the selected one is shown to be the first that clears.
+cite the command, saved lockfile diff and changed paths. For a named Audit route, link its recorded
+trials and metadata and preserve the search limits, including an unproven minimum. When a fallback
+search claims a minimum, list the releases checked between the installed and selected versions.
 
-Save registry metadata for each exact selected version, not only its neighbors: engines, peers,
-publish date and deprecation status. Name a retained artifact by a path in the run directory. Never
+Link the selected release's captured engines, peers, publication date and deprecation evidence.
+Retrieve only missing metadata that the route needs. Name a retained artifact by a path in the run directory. Never
 point at a session scratch path as if it were retained; record its digest and say it is not retained.
 
 A report written by the planner sets Evidence to `previewed`, never `verified`; separate

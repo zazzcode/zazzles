@@ -17,8 +17,9 @@ into a draft pull request, and closes the run with a report of what was and was 
 Dependency remediation is one phase of a [remediation program](remediation-program.md) whose goal
 is to remediate every security vulnerability, dependency and code findings alike.
 
-Dependency Audit names every upgrade target, step and blocker; the framework turns each one into a
-reviewed work item; and your coding agent carries it out. [From audit to fixed dependencies](../dependency-remediation-flow.md)
+Dependency Audit names evidenced upgrade routes and records unresolved paths. The framework turns
+those routes into reviewed work items and assigns owners to evidence gaps. Your coding agent
+carries out the approved items. [From audit to fixed dependencies](../dependency-remediation-flow.md)
 explains that split and the three rule layers: package-manager behavior and framework, plugin and
 runtime conventions in Audit, and remediation guidance in the skill's ecosystem guides and playbooks.
 

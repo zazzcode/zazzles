@@ -62,9 +62,11 @@ including transitive members. Prefer the advisory ordering band and fall back to
 An item that groups several units takes their highest severity. A test or design prerequisite inherits
 priority from the highest-priority item it unblocks. Record that link beside the work item.
 
-Schedule `W00` first, then ready patch and minor refreshes (including eligible parent-led
-changes), then compatible majors; prerequisite migrations and substantial replacements go in later
-waves. Keep each no-upgrade path visible with its controller, behavior to preserve and next
+Schedule `W00` first. When Audit moves a runtime, schedule its migration and proved prerequisites
+before dependent items. Place W01 and its prerequisites first in the remediation order.
+Order subsequent waves by ready patch and minor refreshes (including eligible parent-led changes),
+then compatible majors, other migrations and substantial replacements.
+Keep each no-upgrade path visible with its controller, behavior to preserve and next
 decision, and size removal from observed usage.
 Within each wave, order ready items by critical, high, moderate, then low, using the lowest
 Audit `rank` at that severity to break ties. With no `rank`, break ties by production before

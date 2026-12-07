@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -128,6 +129,27 @@ func TestReplayUsesSavedReleaseAgeFloor(t *testing.T) {
 		}
 		if b.candidates.floor != want {
 			t.Fatalf("saved %q: floor %v, want %v", saved, b.candidates.floor, want)
+		}
+	}
+}
+
+// pnpm 11 applies workspace exclusions to its default minimum as well.
+func TestReadReleaseAgePNPMDefaultKeepsExclusions(t *testing.T) {
+	got := readAgeFixture(t, "pnpm", "11.2.0", map[string]string{"pnpm-workspace.yaml": "minimumReleaseAgeExclude:\n  - '@scope/*'\n"})
+	if got == nil || got.Minutes != 1440 || got.Source != "pnpm-11-default" || !slices.Equal(got.Exclude, []string{"@scope/*"}) {
+		t.Fatalf("default with exclusions: %+v", got)
+	}
+}
+
+// The floor is applied in whole minutes, so a value with seconds is refused.
+func TestMinReleaseAgeWholeMinutes(t *testing.T) {
+	for _, tc := range []struct {
+		floor time.Duration
+		want  bool
+	}{{0, true}, {time.Minute, true}, {72 * time.Hour, true}, {30 * time.Second, false}, {90 * time.Second, false}} {
+		flags := enrichmentFlags{minReleaseAge: tc.floor, sources: "osv"}
+		if got := flags.validate(io.Discard); got != tc.want {
+			t.Errorf("validate(%s) = %v, want %v", tc.floor, got, tc.want)
 		}
 	}
 }

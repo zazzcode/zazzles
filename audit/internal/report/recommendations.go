@@ -463,7 +463,6 @@ func actionLabel(action string) string {
 	return action
 }
 
-// resolvesNote words what the package manager selects for a refresh without naming it.
 // actionNote joins what the package manager resolves, whether the change needs a refactor
 // specification, and any peer an installed copy does not satisfy.
 func actionNote(action model.CandidateActionSummary) string {
@@ -480,6 +479,7 @@ func actionNote(action model.CandidateActionSummary) string {
 	return strings.Join(notes, "; ")
 }
 
+// resolvesNote words what the package manager selects for a refresh without naming it.
 func resolvesNote(to, status string) string {
 	if to == "" {
 		return ""

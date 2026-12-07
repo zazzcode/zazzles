@@ -610,9 +610,15 @@ func (s *coordinatedSearch) expectedVersion(name, selector string) (string, Rele
 			continue
 		}
 		// Composer skips ineligible releases; npm and pnpm skip only those their release-age
-		// policy holds, since they install a release regardless of its engines or peers.
-		if eligibility, reason := s.eligibilityAt(node, versions[i], snapshot.Releases[versions[i]]); eligibility == "ineligible" &&
-			(!s.policy.NPM || reason == "release_too_new") {
+		// policy holds, since they install a release regardless of its engines, peers or
+		// deprecation.
+		if s.policy.NPM {
+			if versions[i] != node.Version {
+				if eligibility, _ := s.releaseAge(node, versions[i], snapshot.Releases[versions[i]]); eligibility == "ineligible" {
+					continue
+				}
+			}
+		} else if eligibility, _ := s.eligibilityAt(node, versions[i], snapshot.Releases[versions[i]]); eligibility == "ineligible" {
 			continue
 		}
 		return versions[i], snapshot.Releases[versions[i]], true
@@ -620,8 +626,10 @@ func (s *coordinatedSearch) expectedVersion(name, selector string) (string, Rele
 	return "", Release{}, false
 }
 
-// unmetPeers lists the non-optional peers of a release the plan installs that an installed
-// copy does not satisfy, unless the plan changes that copy. pnpm installs with a warning and
+// unmetPeers lists the peers of a release the plan installs, optional ones included, that an
+// installed copy does not satisfy, unless the plan changes that copy. Every installed copy of
+// the peer is checked, not only the one the dependent resolves, so an entry can name a copy the
+// dependent would not use. pnpm installs with a warning and
 // npm refuses the install, so either way the planner must resolve them.
 func (s *coordinatedSearch) unmetPeers(name, version string, release Release, changed map[string]releaseChoice) []string {
 	var out []string

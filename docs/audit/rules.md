@@ -512,10 +512,12 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   anyway. The project's own minimum applies when it is longer: pnpm `minimumReleaseAge` in
   `pnpm-workspace.yaml` (minutes), `minimum-release-age` in `.npmrc` before pnpm 11, the pnpm 11
   default of 1,440 minutes, or npm `min-release-age` in `.npmrc` (days). The project's
-  `minimumReleaseAgeExclude` entries relax only the project's minimum, never the floor. A
+  `minimumReleaseAgeExclude` entries, including those beside the pnpm 11 default, relax only the
+  project's minimum, never the floor; as in pnpm, `*` in an entry matches any characters. A
   release that is too new is not a target; when it is the lowest clearing release, the step is
   `upgrade-blocked` with `release_too_new` and its publish time, so a re-run after the wait
-  names it. A release without a publish time stays unknown. `--min-release-age 0` turns the
+  names it. A release without a publish time stays unknown, and an installed release is never
+  held. `--min-release-age` takes whole minutes; `0` turns the
   floor off, and a longer value such as `72h` raises it. Composer and Python releases have no
   floor yet. A release-age wait, also called a dependency cooldown, is a common defense: pnpm
   11 turns it on for every install, and Renovate and Dependabot offer it for update pull
@@ -526,11 +528,12 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   [Renovate minimum release age](https://docs.renovatebot.com/key-concepts/minimum-release-age/) ·
   [Dependabot cooldown](https://github.blog/security/supply-chain-security/the-case-for-a-cooldown-why-dependabot-now-waits-before-issuing-version-updates/) ·
   [Datadog Security Labs on dependency cooldowns](https://securitylabs.datadoghq.com/articles/dependency-cooldowns/)
-- **Deprecated releases.** A deprecated release is never named as a new target or step. A copy
+- **Deprecated releases.** A deprecated npm release is never named as a new target or step. A copy
   whose clearing releases are all deprecated, or whose package's newest release is deprecated
   with none clearing, gets a `replace` step with `no_clearing_release_deprecated`. An installed
   release can stay even when deprecated; a controller's flag is reported as
-  `installed_deprecated`.
+  `installed_deprecated`. Packagist's `abandoned` flag covers every release of a
+  package, so it does not hold a Composer upgrade.
 - **Plan and next steps.** Audit combines a project's recommendations into one plan that
   covers the most affected copies, merges identical actions and names conflicting targets.
   For each copy a recommendation leaves, Audit names the highest compatible eligible clearing
@@ -553,13 +556,15 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   today. A parent-upgrade step skips parent releases that a known advisory covers. When the
   parent is pinned by a single other package, Audit also looks one level higher and names the
   grandparent release whose refresh installs a clearing copy, listing the releases it expects
-  in `through`. When a changed release makes the package manager reuse another locked copy
+  in `through`, when the parent's other selectors admit that parent release or are root
+  declarations the step lists for editing. When a changed release makes the package manager reuse another locked copy
   that is still affected, the copy is `becomes_locked_copy` and names that location in
   `becomes`; that copy's own entry carries the steps. Steps are computed per recommendation,
   so a step can still change when several recommendations are applied together.
 - **Unmet peers.** A refresh or resolution names the peers a release it installs requires and
-  an installed copy does not satisfy, as `unmet_peers` on the plan action. They are reported
-  for the planner and do not hold the recommendation.
+  an installed copy does not satisfy, as `unmet_peers` on the plan action. Every installed copy
+  of the peer is checked, so an entry can name a copy the dependent would not use. They are
+  reported for the planner and do not hold the recommendation.
 - **Change size and refactors.** Each controller action and each manifest edit, parent
   upgrade, override or blocked upgrade records its `change_size`. A change that crosses a
   major, or a minor below 1.0, sets `refactor_required`, because such a release may remove or

@@ -45,6 +45,10 @@ func (o *enrichmentFlags) validate(stderr io.Writer) bool {
 		usage(stderr, "--min-release-age cannot be negative")
 		return false
 	}
+	if o.minReleaseAge%time.Minute != 0 {
+		usage(stderr, "--min-release-age must be a whole number of minutes")
+		return false
+	}
 	selected, err := enrich.ParseSources(o.sources)
 	if err != nil {
 		usage(stderr, err.Error())

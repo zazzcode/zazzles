@@ -134,7 +134,7 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	f := b.normalize()
 	b.recordOutcomes(f)
 	b.captureCopyDeclarations(target, detail.remediationFacts)
-	b.captureRecommendationInputs(target, detail)
+	b.captureRecommendationInputs(target, detail, env)
 	f.Remediation = &model.Remediation{}
 	b.candidates = newCandidateEvidence(out, detail, env)
 	cache := enrichFindings(&f, out, detail, env)

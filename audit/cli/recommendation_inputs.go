@@ -29,7 +29,7 @@ type pythonDeclarations struct {
 	Manifest       []byte            `json:"pyproject,omitempty"`
 }
 
-func (b *bundle) captureRecommendationInputs(target string, detail enrichmentFlags) {
+func (b *bundle) captureRecommendationInputs(target string, detail enrichmentFlags, env Env) {
 	if !detail.remediationFacts {
 		return
 	}
@@ -38,13 +38,17 @@ func (b *bundle) captureRecommendationInputs(target string, detail enrichmentFla
 		return
 	}
 	defer root.Close()
+	publicPyPIDefaults := env.publicPyPIDefaults
+	if publicPyPIDefaults == nil {
+		publicPyPIDefaults = freshness.PublicPyPIDefaults
+	}
 	for i := range b.Manifest.Projects {
 		pr := &b.Manifest.Projects[i]
 		if len(pr.Python) == 0 {
 			continue
 		}
 		projectDir := filepath.Join(target, pr.Project.Dir)
-		data := pythonDeclarations{PublicDefaults: freshness.PublicPyPIDefaults(projectDir)}
+		data := pythonDeclarations{PublicDefaults: publicPyPIDefaults(projectDir)}
 		if content, err := readBoundDeclaration(root, path.Join(pr.Project.Dir, "pyproject.toml")); err == nil {
 			data.Manifest, _ = python.SanitizeDeclarations(content)
 		}

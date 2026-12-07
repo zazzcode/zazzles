@@ -11,9 +11,6 @@ import (
 
 func TestRecommendationReportParity(t *testing.T) {
 	fakeTools(t)
-	t.Setenv("PIP_INDEX_URL", "https://pypi.org/simple")
-	t.Setenv("PIP_EXTRA_INDEX_URL", "")
-	t.Setenv("PIP_CONFIG_FILE", "")
 	dir := t.TempDir()
 	target, out := filepath.Join(dir, "fixture"), filepath.Join(dir, "out")
 	write := func(name, body string) string {
@@ -47,6 +44,7 @@ func TestRecommendationReportParity(t *testing.T) {
 	add("--composer-all", "php", write("php/all.json", all))
 	add("--composer-prod", "php", write("php/prod.json", prod))
 	env := testEnv()
+	env.publicPyPIDefaults = func(string) bool { return true }
 	env.advisoryTransport = adviceTransport(func(*http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: 403, Body: http.NoBody}, nil
 	})

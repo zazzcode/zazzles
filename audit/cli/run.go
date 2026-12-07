@@ -70,7 +70,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	f := b.normalize()
 	b.recordOutcomes(f)
 	b.captureCopyDeclarations(target, detail.remediationFacts)
-	b.captureRecommendationInputs(target, detail)
+	b.captureRecommendationInputs(target, detail, env)
 	f.Remediation = &model.Remediation{}
 	b.candidates = newCandidateEvidence(out, detail, env)
 	cache := enrichFindings(&f, out, detail, env)

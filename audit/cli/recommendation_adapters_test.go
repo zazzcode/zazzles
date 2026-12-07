@@ -169,10 +169,9 @@ func readRecommendationCompanion(t *testing.T, out string) copyCompanion {
 
 func TestPythonRecommendationInputs(t *testing.T) {
 	fakeTools(t)
-	t.Setenv("PIP_INDEX_URL", "https://pypi.org/simple")
-	t.Setenv("PIP_CONFIG_FILE", "")
-	t.Setenv("PIP_EXTRA_INDEX_URL", "")
-	t.Setenv("PIP_NO_INDEX", "")
+	// A configured host index search path makes default provenance unverified.
+	// Supply the fixtures' public provenance independently of the test host.
+	t.Setenv("XDG_CONFIG_DIRS", t.TempDir())
 	for _, tc := range []struct {
 		file, contents, manifest, reason string
 		rooted                           bool
@@ -201,6 +200,7 @@ func TestPythonRecommendationInputs(t *testing.T) {
 			put(t, raw, []byte(body))
 			calls := 0
 			env := testEnv()
+			env.publicPyPIDefaults = func(string) bool { return true }
 			env.advisoryTransport = adviceTransport(noAdvisoryLookup)
 			env.packageTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
 				calls++
@@ -209,7 +209,8 @@ func TestPythonRecommendationInputs(t *testing.T) {
 				}
 				return pypiFixtureResponse(req)
 			})
-			expect(t, 0, env, "ingest", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", flag, ".::"+tc.file+"="+raw)
+			args := []string{"ingest", "--target", target, "--sources", "osv", "--remediation-facts", flag, ".::" + tc.file + "=" + raw}
+			expect(t, 0, env, append(slices.Clone(args), "--out", out)...)
 			data := readRecommendationCompanion(t, out)
 			entry := data.Candidates[0]
 			if tc.rooted {
@@ -234,6 +235,20 @@ func TestPythonRecommendationInputs(t *testing.T) {
 				}
 			}
 			captured := calls
+			if tc.file == "requirements.txt" {
+				host := env
+				host.publicPyPIDefaults = nil
+				held := filepath.Join(dir, "held")
+				expect(t, 0, host, append(slices.Clone(args), "--out", held)...)
+				result := readRecommendationCompanion(t, held).Candidates[0].Assessments[0].Results[0]
+				if result.Status != "unknown" || result.Reason != "registry_ineligible" || calls != captured {
+					t.Fatalf("unverified host configuration accessed PyPI or produced a candidate: %+v", result)
+				}
+			}
+			env.publicPyPIDefaults = func(string) bool {
+				t.Fatal("raw replay consulted host registry configuration")
+				return false
+			}
 			expect(t, 0, env, "ingest", "--raw", filepath.Join(out, "raw"), "--out", filepath.Join(dir, "replay"))
 			if calls != captured {
 				t.Fatal("replay reached PyPI")

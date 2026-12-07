@@ -72,6 +72,7 @@ closeout, run-log or handoff templates, or the delivery and review skills.
 | A major or breaking change with compatible app behavior and existing runtime | `playbooks/compatible-major-upgrade.md` |
 | A pinned, bundled, nested or shared-parent copy a plain refresh cannot clear | `playbooks/parent-upgrade.md` |
 | No suitable maintained upgrade, or the committer rejects the upgrade | `playbooks/no-upgrade-replacement.md` |
+| The Audit runtime baseline moves to a supported runtime line | `playbooks/runtime-upgrade.md` |
 | Writing the plan set | `templates/plan.md`, `templates/plan-overview.md` and `templates/plan-phase.md`, each when its document is written |
 | Recording a parent group's investigation | `templates/investigation-report.md` |
 | Tracking objective and wave milestones | `templates/phase-timing.md` |

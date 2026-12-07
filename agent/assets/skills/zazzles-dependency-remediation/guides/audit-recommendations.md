@@ -27,8 +27,8 @@ already reflect them:
 2. **Framework, plugin and runtime conventions**, applied only when the lockfile or manifest
    shows the tool, such as Symfony Flex `extra.symfony.require` and the runtime support baseline.
 3. **Remediation guidance**: how to carry out, verify and review a named change. This skill owns
-   it, in `ecosystems/<manager>.md` for commands and in the playbooks for tiers, specifications and
-   checks.
+   it. Use `ecosystems/npm.md` or `ecosystems/pnpm.md` for commands and the playbooks for tiers,
+   specifications and checks.
 
 Do not re-derive a layer 1 or 2 decision in the plan. When a target looks wrong, or the plan needs a
 version, range or advisory the companion does not give, record it in the plan as an Audit gap with
@@ -44,8 +44,8 @@ neither an action nor a next step, or the recommendation is `unknown`.
 | Field | Use it as |
 | --- | --- |
 | `runtime` | The runtime baseline. When `evaluated` differs from `current`, every recommendation assumes the new line. Plan the runtime upgrade first with `playbooks/runtime-upgrade.md` and treat `impact` as its blast radius. |
-| `plan` | The starting route set. Its `actions` are deduplicated across recommendations, in apply order, with the runtime upgrade first when there is one. Each action lists the recommendations it serves. Resolve every entry in `conflicts` before you form items. |
-| `plan.remaining[].next_steps` | The residual route for each uncovered copy, with exact targets |
+| `plan` | The starting route set. Its `actions` are deduplicated across recommendations, in apply order, with the runtime upgrade first when there is one. Each action lists the recommendations it serves. Hold the routes affected by `conflicts` for resolution and form independent items from the other ready routes. |
+| `plan.remaining[].next_steps` | The proposed residual route for an uncovered copy, with an exact target when available. |
 | `alternatives[]` with `kind: minimum` | The lowest candidate release. Offer it at plan approval when the chosen target is a larger change. |
 | `alternatives[]` with `kind: full_coverage` | A later major that would clear more copies than the chosen compatible target (evaluator 4). It is never the default route: the chosen target is a compatible bump, and the copies it leaves carry next steps. Offer the major only as a refactor route (below). |
 | `runtime_option` | A release that clears the controller only on a newer runtime than the one evaluated. Record it as a migration route, not a ready item. |
@@ -54,10 +54,10 @@ Route each next step:
 
 | Step | Route |
 | --- | --- |
-| `refresh` | The selectors already admit the target. Use a lockfile refresh in `playbooks/tier-1-minor-bump.md`. |
+| `refresh` | The selectors already admit the target. Use the forecast and verify that the actual resolution clears the copy with `playbooks/tier-1-minor-bump.md`. |
 | `manifest-edit` | Widen the named root declaration to admit the target. Use the tier its change size sets. |
 | `parent-upgrade` | Upgrade the named parent to the named release, which admits the reason's clearing version. Use `playbooks/parent-upgrade.md`. |
-| `override` | Force the target past the named parent selectors. Prefer a `parent-upgrade` step for the same copy when one exists, and review the override as `process/03-plan.md` requires. |
+| `override` | Force the target past the approved parent selectors. Prefer a `parent-upgrade` that covers those selectors. Account for other selectors and any required root manifest edits separately. Review the override as `process/03-plan.md` requires. |
 | `upgrade-blocked` | A clearing release exists but cannot be installed as the project stands. The reason names the blocker, such as an unbound runtime or extension (`runtime_unbound:ext-xml`) or a locked package the release conflicts with. Plan the blocker's change as a prerequisite, then the upgrade. |
 | `replace` | No published release clears the copy. Plan the items in `playbooks/no-upgrade-replacement.md`: a refactor or replacement design, behavior proof, then the change. |
 
@@ -66,20 +66,20 @@ resolved version. It has no next step because the target depends on that resolut
 
 ### Evaluator 4 additions
 
-Evaluator 4 checks every target against every advisory OSV publishes for the package, so a
-named target needs no further advisory research. It prefers compatible upgrades: each target
-is the highest release on its line that adds no work, and a compatible bump that clears a
-controller's own copy is chosen over a later major.
+Evaluator 4 can check targets against all OSV advisories captured for the package when OSV is
+selected and capture completes. Preserve a partial `advisory_scope` and investigate the missing
+evidence for the affected route. The evaluator prefers the highest compatible release that adds
+no work, and prefers a compatible bump that clears the controller's own copy over a later major.
 
 | Field | Use it as |
 | --- | --- |
-| `resolves_to`, `resolves_status` | On a `refresh` step or a refresh action, the release the package manager installs today. Record it beside the target; the preview must resolve to it or to a later release that is still clear. "Exact" applies to manifest-declared targets only. |
+| `resolves_to`, `resolves_status` | On a `refresh` step or refresh action, record the predicted release and its advisory status. Hold the plain refresh when the forecast is `affected` or `unknown`, or its status is missing. Advance with a preview and audit that prove a clearing resolution, or select another verified route. |
 | `covered[].reason: removed_by_target` | The copy leaves the install with the target; the preview must show it gone. |
-| `plan.excluded` | Why each recommendation is not in the plan. Do not re-plan an excluded one unless the owner asks. |
+| `plan.excluded` | Why a recommendation was omitted from the consolidated selection. Keep the omitted proposal out of the selected actions unless reviewed and selected. Reconcile copies still affected through `plan.remaining` and its next steps or a named hold and owner. |
 | `evaluated[].blockers` | The selectors or installed peers that hold a controller release. An `override` step with these recorded satisfies the parent-candidate rule in `playbooks/parent-upgrade.md`. |
 | `installed_deprecated` | The installed controller is deprecated. Record it, and present the controller's own upgrade as the refactor route beside an override that keeps it. |
 | `dependency-resolution` action | A dependency the package manager resolves afresh; it needs no command of its own. |
-| absent `runtime.impact` | Nothing excludes the recommended runtime line. |
+| `runtime.impact`, `runtime.impact_unavailable` | On a moved runtime, an empty or absent impact list establishes no declared exclusions only when impact is available. If `impact_unavailable` is true, hold the migration's compatibility decision until the missing inventory is verified. |
 
 **Majors need a refactor specification.** A major version may remove APIs or deprecated
 features. Whenever clearing a vulnerability needs a major (an action or step with
@@ -100,9 +100,13 @@ deprecated release.
 | `upgrade-blocked` with `release_too_new:<published>` | The clearing release is younger than the minimum. Record the publish time and plan the upgrade as waiting; a later audit names it as the target. Ask the owner before applying an urgent fix early. |
 | `refactor_required`, `change_size` | On an action or a `manifest-edit`, `parent-upgrade`, `override` or `upgrade-blocked` step: the change crosses a major or a `0.x` minor and needs a refactor specification (below). `current` on a step is the release it changes once the plan is applied. |
 | `next_steps[].through` | A `parent-upgrade` of a grandparent. Upgrade or refresh the named release; the preview must install each listed `name version` below it down to the clearing copy. |
-| `remaining[].reason: becomes_locked_copy`, `becomes` | The copy turns into the named locked copy once the plan is applied. Plan nothing for it; that copy's own steps cover it, and the preview must show the old location gone. |
+| `remaining[].reason: becomes_locked_copy`, `becomes` | The copy resolves to the named locked copy once the plan is applied. Link to its steps or hold, and verify the transition in the preview. Keep the original path open when the destination evidence is missing. |
 | `actions[].unmet_peers` | Peers the action's new releases require that an installed copy does not satisfy. Plan the peer change in the same item or record why the warning is acceptable; the preview must show the peer state. |
 
 Steps are judged per recommendation, not on the combined plan. When two plan actions touch the
 same parent, confirm the step in the combined preview.
 
+For example, a clearing target is `1.4.2` and the predicted plain refresh selects `1.4.3`, marked
+`affected`. Keep the path open. A parent upgrade with a narrower child range can be a separate
+route once its preview and audit show clearance. Keep any sibling copy outside that route in the
+residual ledger.

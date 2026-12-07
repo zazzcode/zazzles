@@ -40,7 +40,11 @@ for an exact declaration as appropriate.
 | Parent bump | `pnpm add <parent>@<target> --save-exact --lockfile-only` |
 | Workspace member dependency | `pnpm --filter <member> add <package>@<target> --save-exact --lockfile-only` |
 | Root dependency in a workspace | `pnpm add -w <package>@<target> --save-exact --lockfile-only` (`--workspace-root`; pnpm refuses a root add in a workspace without it) |
-| Override past parent selectors | Add `overrides: {<package>: <target>}` to `pnpm-workspace.yaml` (or `pnpm.overrides` in a root `package.json` without a workspace file), then `pnpm install --lockfile-only` |
+| Override past parent selectors | Add a root `overrides` entry, then `pnpm install --lockfile-only`. For the checked version, use `pnpm-workspace.yaml`. |
+
+Match the approved parent edges with keys such as `"build-plugin@2.4.0>parser": "1.8.4"`.
+Verify every matching instance across workspaces in the preview. A package-wide key also affects
+other parents and needs approval for that broader scope. [pnpm override settings](https://pnpm.io/settings/dependency-resolution#overrides)
 
 Pass only a package name for a transitive refresh. Check every affected path since the solver
 chooses the compatible version itself. Check the intended direct target and require unchanged

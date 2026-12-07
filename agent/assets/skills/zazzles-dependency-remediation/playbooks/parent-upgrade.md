@@ -5,9 +5,9 @@
 Use for transitive parent groups, including pins, excluding ranges, bundles, shared parents
 and refreshes that leave vulnerable copies, overshoot the target or move unrelated paths.
 
-Prefer a scoped refresh when current ranges admit a fixed child. Otherwise look for the
-smallest supported parent upgrade that admits it normally, checking every caller of a
-shared child. Document the supported parent candidates or why none is available before
+Keep the applicable Audit route and check each caller. When the route is missing, prefer a scoped
+refresh, then look for the smallest supported parent upgrade that admits a clearing child. Record
+supported parent candidates or why none is available before
 choosing an override, including keeping an inherited one. Audit clearance under an override
 alone establishes no parent range compatibility. Obtain committer approval for override changes.
 

@@ -286,6 +286,33 @@ func readAsset(t *testing.T, skill, file string) string {
 	return string(contents)
 }
 
+func TestAuditPlannerRoutes(t *testing.T) {
+	checks := map[string][]string{
+		"process/02-triage.md": {"Keep Audit targets for covered paths", "Research versions only for unresolved paths"},
+		"playbooks/runtime-upgrade.md": {
+			"kind `migration`", "before it on the current runtime", "independently verified on both lines", "`impact_unavailable`",
+		},
+		"playbooks/tier-1-minor-bump.md":    {"Keep the applicable Audit target"},
+		"playbooks/parent-upgrade.md":       {"Keep the applicable Audit route"},
+		"templates/investigation-report.md": {"link its recorded trials and metadata"},
+		"guides/audit-recommendations.md": {
+			"`runtime.impact_unavailable`", "ecosystems/npm.md", "ecosystems/pnpm.md",
+			"when the forecast is `affected` or `unknown`", "Preserve a partial `advisory_scope`",
+			"Reconcile copies still affected through `plan.remaining`", "Hold the routes affected by `conflicts`",
+		},
+	}
+	for file, terms := range checks {
+		t.Run(file, func(t *testing.T) {
+			text := strings.Join(strings.Fields(readAsset(t, leadSkill, file)), " ")
+			for _, term := range terms {
+				if !strings.Contains(text, term) {
+					t.Errorf("missing Audit planner routing %q", term)
+				}
+			}
+		})
+	}
+}
+
 func checkHeadings(t *testing.T, text string, want []string) {
 	t.Helper()
 	var got []string

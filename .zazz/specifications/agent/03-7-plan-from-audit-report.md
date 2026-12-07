@@ -16,9 +16,10 @@ what an earlier companion could not name. The owner's direction:
 
 | Path | Change |
 | --- | --- |
-| `agent/assets/skills/zazzles-dependency-remediation/guides/audit-recommendations.md` | Read evaluator 3 fields and route each next step. |
+| `agent/assets/skills/zazzles-dependency-remediation/guides/audit-recommendations.md` | Read supported evaluator 3–5 fields and route each next step. |
 | `agent/assets/skills/zazzles-dependency-remediation/playbooks/runtime-upgrade.md` | New playbook: the runtime item first, its blast radius and pins. |
-| `agent/assets/skills/zazzles-dependency-remediation/process/03-plan.md`, `SKILL.md`, `playbooks/no-upgrade-replacement.md` | Point planning at the Audit plan, the runtime item and the replacement design. |
+| Remediation skill triage, planning and overview template | Route the Audit plan and its runtime and replacement items into the plan. |
+| pnpm ecosystem guide, user overview and asset checks | Document selector scope, describe the coverage boundary and verify installed guidance. |
 | `.zazz/specifications/agent/` | This contract and the series index. |
 
 Audit stays deterministic and spends no model tokens. Judgment over the options Audit names
@@ -29,9 +30,25 @@ belongs to the planner. The framework stays npm and pnpm; Composer and Python re
 | Criterion | Evidence |
 | --- | --- |
 | Guidance | `go test ./agent/...` passes, including the planning-card and plan-row budget checks. |
-| Re-audit | vuln-nextjs-fixed is re-audited with an Audit build from this stack into a new run folder. The evaluator 3 companion records its runtime baseline and plan. |
+| Re-audit | vuln-nextjs-fixed is re-audited with a pinned Audit build into a new run folder. Record its evaluator version, runtime baseline and plan. |
 | Re-plan | A planner on the most capable model writes the plan from that audit, and an independent reviewer judges it. Every covered copy routes to an Audit action or next step without registry version research. Gaps are logged as framework feedback. |
 
 ## Results
 
 Pending the re-audit and re-plan.
+
+## Post-merge review corrections
+
+The independent standards and specification review of [PR #82](https://github.com/zazzcode/zazzles/pull/82)
+identified conflicts between the installed planner instructions and the published Audit evidence.
+Correct the planner and supporting guidance. Keep evaluator behavior and target repositories
+outside this correction.
+
+| Criterion | Verification |
+| --- | --- |
+| Triage carries forward evidenced Audit routes and researches missing or contradictory paths. | Shipped asset checks and a covered-route walkthrough. |
+| Runtime migration uses the ledger's `migration` kind, accounts for prerequisites, and holds unavailable impact. | Shipped asset checks and the Audit runtime-impact fixture. |
+| Refresh guidance requires a clearing resolution. Partial advisory evidence and uncovered copies remain visible. | Shipped asset checks and the Audit affected-refresh fixture. |
+| pnpm overrides preserve approved selector scope. The installed guide names valid ecosystem files. | Compare with pnpm documentation and run the asset reference check and Markdown lint. |
+
+The sample re-audit and independently reviewed re-plan remain separate acceptance evidence.

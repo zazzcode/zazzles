@@ -31,9 +31,12 @@ const (
 )
 
 type copyCompanion struct {
-	Schema     string                    `json:"schema"`
-	Projects   []facts.ProjectCopies     `json:"projects"`
-	Candidates []facts.ProjectCandidates `json:"candidates,omitempty"`
+	Schema string `json:"schema"`
+	// CandidateEvaluationVersion repeats the raw manifest's evaluator version, so a reader of
+	// the companion alone can tell which evaluator produced the recommendations.
+	CandidateEvaluationVersion *int                      `json:"candidate_evaluation_version,omitempty"`
+	Projects                   []facts.ProjectCopies     `json:"projects"`
+	Candidates                 []facts.ProjectCandidates `json:"candidates,omitempty"`
 }
 
 type copyDeclarations struct {

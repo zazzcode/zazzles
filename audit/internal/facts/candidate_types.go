@@ -64,6 +64,7 @@ type ProjectCandidates struct {
 	Groups          []CandidateGroup               `json:"groups"`
 	EdgeGaps        *[]EdgeGap                     `json:"edge_gaps,omitempty"`
 	Recommendations *[]Recommendation              `json:"recommendations,omitempty"`
+	Plan            *ConsolidatedPlan              `json:"plan,omitempty"`
 }
 
 // CandidateAssessment describes the searched actions for an affected copy.

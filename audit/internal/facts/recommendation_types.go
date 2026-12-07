@@ -21,7 +21,53 @@ type Recommendation struct {
 	AlternativesReason string                      `json:"alternatives_reason,omitempty"`
 	ConditionalCopies  int                         `json:"conditional_copies"`
 	Evaluated          []RecommendationTrial       `json:"evaluated,omitempty"`
-	searchIncomplete   bool
+	// RuntimeOption names the lowest controller release that clears the controller's own
+	// advisories but needs a runtime above the project's declared floor.
+	RuntimeOption    *RecommendationRuntimeOption `json:"runtime_option,omitempty"`
+	searchIncomplete bool
+}
+
+// RecommendationRuntimeOption is a controller release held only because it requires a runtime
+// version the project does not declare. Engines lists what that release requires.
+type RecommendationRuntimeOption struct {
+	Target  string            `json:"target"`
+	Engines map[string]string `json:"engines"`
+}
+
+// RecommendationStep is a concrete next step for a copy the recommendation does not cover.
+// Action is "override", "parent-upgrade" or "replace". Target is the exact release for an
+// override or parent upgrade; Selectors are the declarations the step must change.
+type RecommendationStep struct {
+	Action    string `json:"action"`
+	Package   string `json:"package"`
+	Location  string `json:"location,omitempty"`
+	Target    string `json:"target,omitempty"`
+	Selectors []Edge `json:"selectors,omitempty"`
+	Reason    string `json:"reason,omitempty"`
+}
+
+// ConsolidatedPlan combines a project's candidate recommendations into one ordered set of
+// actions that covers the most affected copies, with conflicting targets and uncovered copies.
+type ConsolidatedPlan struct {
+	Recommendations []string             `json:"recommendations"`
+	Actions         []PlanAction         `json:"actions"`
+	Conflicts       []PlanConflict       `json:"conflicts,omitempty"`
+	Covered         []string             `json:"covered"`
+	Remaining       []RecommendationCopy `json:"remaining"`
+}
+
+// PlanAction is one deduplicated action and the recommendations that propose it.
+type PlanAction struct {
+	RecommendationAction
+	Recommendations []string `json:"recommendations"`
+}
+
+// PlanConflict is a location that chosen recommendations move to different targets.
+type PlanConflict struct {
+	Package         string   `json:"package"`
+	Location        string   `json:"location"`
+	Targets         []string `json:"targets"`
+	Recommendations []string `json:"recommendations"`
 }
 
 type RecommendationAction struct {
@@ -45,6 +91,8 @@ type RecommendationCopy struct {
 	Selectors   []Edge     `json:"selectors"`
 	Target      string     `json:"target,omitempty"`
 	Reason      string     `json:"reason"`
+	// NextSteps is set on remaining copies: what would clear the copy outside this plan.
+	NextSteps []RecommendationStep `json:"next_steps,omitempty"`
 }
 
 type RecommendationRelease struct {
@@ -59,6 +107,9 @@ type RecommendationRelease struct {
 }
 
 type RecommendationAlternative struct {
+	// Kind is "minimum" for the lowest release that covers the controller's own copy when the
+	// recommended target is higher; empty for a same-line patch alternative.
+	Kind       string `json:"kind,omitempty"`
 	Target     string `json:"target"`
 	ChangeSize string `json:"change_size"`
 	Coverage   string `json:"coverage"`

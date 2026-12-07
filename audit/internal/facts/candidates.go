@@ -144,6 +144,7 @@ func evaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 	}
 	if policy != nil && source != nil && match != nil {
 		*result.Recommendations = search.recommendations(project, locked, *result.EdgeGaps)
+		result.Plan = consolidatePlan(*result.Recommendations)
 		for _, item := range *result.Recommendations {
 			if item.Status == unknown || item.Coverage != "complete" || item.Status == candidateFound && !item.MinimumKnown {
 				reasons[fallbackReason(item.Reason, "recommendation_incomplete")] = true

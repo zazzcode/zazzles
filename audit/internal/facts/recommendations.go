@@ -57,6 +57,7 @@ func (s *candidateSearch) recommendations(project model.Project, locked []Copy, 
 			}
 		} else {
 			item = search.choose()
+			search.addNextSteps(&item)
 		}
 		item.ID = evidenceID(project.Dir, project.Ecosystem, item.Controller, item.Scope, item.Actions)
 		results = append(results, item)

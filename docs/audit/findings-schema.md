@@ -36,7 +36,7 @@ strictly validate fields may reject newer bundles.
 | Key | Meaning |
 |---|---|
 | `command` | Original `run` or external-file `ingest` command |
-| `options` | Effective `scope`, `ecosystems` filter, `fail_on`, `sources`, `offline`, `max_age`, `remediation_facts`, `inspect_artifacts`, `package_freshness`, and `package_freshness_include`. Live runs also record `timeout` and `no_input`. Durations use Go duration syntax. |
+| `options` | Effective `scope`, `ecosystems` filter, `fail_on`, `sources`, `offline`, `max_age`, `remediation_facts`, `min_release_age` (with remediation facts), `inspect_artifacts`, `package_freshness`, and `package_freshness_include`. Live runs also record `timeout` and `no_input`. Durations use Go duration syntax. |
 | `args` | Equivalent normalized option tokens. Supply target, output and external input arguments separately. The same options can produce updated results when sources change. |
 | `build` | Binary `audit_version`, and `vcs_revision` and `vcs_modified` when carried by the build |
 | `tools` | Version evidence for tools with captured passes. `origin` is `observed` or `supplied`. Optional `runtime` has a `name` and `version` when the audit has existing runtime evidence. |
@@ -156,12 +156,29 @@ with a `runtime-upgrade` action. The recommended line is the oldest one with at 
 move is as small as possible. Schedules are pinned in the audit binary for Node.js, PHP and
 Python; Python reports status and a recommendation without rebinding.
 
+Evaluator version 5 judges next steps on the graph each recommendation's plan produces and
+adds these fields. [Real-target rules](rules.md#how-targets-are-chosen-on-real-graphs)
+
+| Field | Meaning |
+|---|---|
+| `candidates[].release_age` | The effective minimum release age for an npm or pnpm project, as `minutes` and `source`: `zazzles-floor`, `pnpm-workspace.yaml`, `.npmrc` or `pnpm-11-default`. Absent when no minimum applies |
+| `actions[].change_size`, `refactor_required` | On a controller action that is not a range refresh: the version difference, and `true` when it crosses a major or a minor below 1.0 |
+| `actions[].unmet_peers` | Peers that a release the plan installs requires and an installed copy does not satisfy, as `dependent version → peer selector (installed version)`. Reported only; they do not hold the recommendation |
+| `next_steps[].current`, `change_size`, `refactor_required` | The installed release the step changes (for a parent upgrade, the parent's release once the plan is applied), the difference to `target`, and the refactor flag for a `manifest-edit`, `parent-upgrade`, `override` or `upgrade-blocked` step |
+| `next_steps[].through` | On a `parent-upgrade` of a grandparent: the releases the package manager is expected to install below it, as `name version`, down to the clearing copy |
+| `next_steps[].reason: release_too_new:<published>` | The lowest clearing release is younger than the minimum release age; the reason ends with its publish time |
+| `remaining[].reason: becomes_locked_copy`, `becomes` | Once the plan is applied the copy resolves to another locked copy that is still affected; `becomes` names that location and `target` its version, and that copy's entry carries the steps |
+
+A deprecated release is never a new target or step. The run's `options.min_release_age`
+records the floor (`--min-release-age`, default `24h`), and replay uses it with the saved
+assessment time, so the answer does not change as releases age.
+
 The raw manifest binds normalized release and artifact evidence through `candidate_inputs`.
 With OSV selected, each package entry in those inputs also carries `advisories`, every
 non-withdrawn OSV advisory published for the package, with `advisories_checked` or an
 `advisory_reason` such as `advisories_offline`, `advisories_unavailable` or `advisories_limit`.
-Versions 2 to 4 capture `candidate_evaluation_version` and `candidate_assessed_at`, and
-versions 3 and 4 also record `candidate_evaluation_version` in the companion. An audit build reads
+Versions 2 to 5 capture `candidate_evaluation_version` and `candidate_assessed_at`, and
+versions 3 to 5 also record `candidate_evaluation_version` in the companion. An audit build reads
 only its own evaluator version, so an older raw bundle needs a fresh run. Replay
 checks the saved options and evidence times, selects the recorded evaluator, and re-derives
 the companion before validating its bytes. An absent evaluator marker identifies the

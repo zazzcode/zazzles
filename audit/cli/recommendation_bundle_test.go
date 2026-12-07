@@ -152,7 +152,7 @@ func TestNodeRecommendationAdapters(t *testing.T) {
 			env := testEnv()
 			env.advisoryTransport = adviceTransport(noAdvisoryLookup)
 			env.packageTransport = adviceTransport(npmRecommendationResponse)
-			expect(t, 0, env, "ingest", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--"+tool+"-all", input, "--"+tool+"-prod", input)
+			expect(t, 0, env, "ingest", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0", "--"+tool+"-all", input, "--"+tool+"-prod", input)
 			data := readRecommendationCompanion(t, out).Candidates[0]
 			i := slices.IndexFunc(*data.Recommendations, func(r facts.Recommendation) bool { return r.Controller.Name == recommendationParent })
 			if i < 0 {
@@ -175,7 +175,7 @@ func TestNodeRecommendationAdapters(t *testing.T) {
 				if mode == "pnpm-override" {
 					historical := filepath.Join(dir, "historical")
 					expect(t, 0, env, "ingest", "--target", target, "--out", historical, "--sources", "osv", "--pnpm-all", input, "--pnpm-prod", input)
-					expect(t, 0, env, "enrich", "--out", historical, "--sources", "osv", "--remediation-facts")
+					expect(t, 0, env, "enrich", "--out", historical, "--sources", "osv", "--remediation-facts", "--min-release-age=0")
 					refreshed := readRecommendationCompanion(t, historical).Candidates[0]
 					if !slices.ContainsFunc(*refreshed.Recommendations, func(r facts.Recommendation) bool {
 						return r.Controller.Name == recommendationParent && r.Reason == "declarations_unavailable" && r.Status == "unknown"
@@ -227,7 +227,7 @@ func TestRecommendationBundleReplay(t *testing.T) {
 	})
 	before := filepath.Join(dir, "before")
 	expect(t, 1, env, "run", "--target", target, "--out", before, "--sources", "osv", "--fail-on", "high")
-	expect(t, 1, env, "run", "--target", target, "--out", out, "--sources", "osv", "--fail-on", "high", "--remediation-facts")
+	expect(t, 1, env, "run", "--target", target, "--out", out, "--sources", "osv", "--fail-on", "high", "--remediation-facts", "--min-release-age=0")
 	data := get(t, filepath.Join(out, companionName))
 	original := findings(t, before)
 	captured := calls
@@ -249,7 +249,7 @@ func TestRecommendationBundleReplay(t *testing.T) {
 	}
 	replay, external := filepath.Join(dir, "replay"), filepath.Join(dir, "external")
 	expect(t, 1, env, "ingest", "--raw", raw, "--out", replay)
-	expect(t, 1, env, "ingest", "--target", target, "--out", external, "--sources", "osv", "--fail-on", "high", "--remediation-facts",
+	expect(t, 1, env, "ingest", "--target", target, "--out", external, "--sources", "osv", "--fail-on", "high", "--remediation-facts", "--min-release-age=0",
 		"--npm-all", filepath.Join(target, "all.json"), "--npm-prod", filepath.Join(target, "prod.json"))
 	for _, folder := range []string{replay, external} {
 		got := findings(t, folder)
@@ -261,7 +261,7 @@ func TestRecommendationBundleReplay(t *testing.T) {
 		t.Fatalf("unexpected replay or external requests: %d (original %d)", calls, captured)
 	}
 	captured = calls
-	expect(t, 1, env, "enrich", "--out", out, "--sources", "osv", "--offline", "--remediation-facts")
+	expect(t, 1, env, "enrich", "--out", out, "--sources", "osv", "--offline", "--remediation-facts", "--min-release-age=0")
 	var online copyCompanion
 	if err := json.Unmarshal(data, &online); err != nil {
 		t.Fatal(err)

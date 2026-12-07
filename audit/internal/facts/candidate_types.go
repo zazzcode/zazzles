@@ -40,6 +40,8 @@ type Release struct {
 	Engines                        map[string]string
 	Bundled                        []string
 	Deprecated                     *bool
+	// Published is the registry's publish time (RFC 3339, UTC); empty when not evidenced.
+	Published string
 }
 
 // ArchiveSnapshot holds the verified inventory of an accepted published archive layout.
@@ -76,6 +78,16 @@ type ProjectCandidates struct {
 	Recommendations *[]Recommendation              `json:"recommendations,omitempty"`
 	Plan            *ConsolidatedPlan              `json:"plan,omitempty"`
 	Runtime         *RuntimeBaseline               `json:"runtime,omitempty"`
+	// ReleaseAge records the effective minimum release age that held too-new releases from
+	// every target, and which source set it.
+	ReleaseAge *ReleaseAgeRecord `json:"release_age,omitempty"`
+}
+
+// ReleaseAgeRecord names the effective minimum release age and the source that set it:
+// "zazzles-floor", "pnpm-workspace.yaml", ".npmrc" or "pnpm-11-default".
+type ReleaseAgeRecord struct {
+	Minutes int    `json:"minutes"`
+	Source  string `json:"source"`
 }
 
 // RuntimeBaseline is the language runtime a project's recommendations are evaluated on. When

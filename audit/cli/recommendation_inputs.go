@@ -20,7 +20,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
-const recommendationEvaluator = 4
+const recommendationEvaluator = 5
 const pythonDeclarationName = "python-declarations.json"
 
 type pythonDeclarations struct {
@@ -282,6 +282,10 @@ func (b bundle) recommendationNodeGraph(index int, project model.Project, base f
 		node.Environment = environmentOn(declarations.Environment, baseline)
 		if model.IsVersion(project.Tool.Version) {
 			node.Environment[project.Tool.Name] = project.Tool.Version
+		}
+		node.ReleaseAge = nil
+		if age := effectiveReleaseAge(declarations.ReleaseAge, b.releaseAgeFloor()); age.Minutes > 0 {
+			node.ReleaseAge = &facts.ReleaseAgePolicy{Minutes: age.Minutes, FloorMinutes: age.Floor, Exclude: age.Exclude, AssessedAt: b.assessedTime()}
 		}
 		if node.Override != nil && node.Override.Range != "" && len(declarations.Reasons) == 0 && node.Override.Range == declarations.Overrides[node.Name] {
 			override := *node.Override

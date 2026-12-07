@@ -285,6 +285,10 @@ func planRemaining(recommendations []Recommendation, covered map[string]bool) []
 // remainingRank prefers non-separate_controller entries, then entries with next steps.
 func remainingRank(copy RecommendationCopy) int {
 	rank := 0
+	if copy.Becomes != "" {
+		// The plan's own changes decide where this record ends up.
+		rank += 4
+	}
 	if copy.Reason != separateControllerReason {
 		rank += 2
 	}

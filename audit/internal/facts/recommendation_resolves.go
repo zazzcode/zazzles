@@ -35,6 +35,10 @@ func (s *candidateSearch) resolvesTo(node Node, selectors []Edge) (string, strin
 				continue
 			}
 		}
+		// A release the minimum release age holds is not what the manager installs today.
+		if eligibility, _ := s.releaseAge(node, version, snapshot.Releases[version]); eligibility == "ineligible" {
+			continue
+		}
 		switch status, _ := s.proposedAdvisories(node, version); status {
 		case clears:
 			return version, clears

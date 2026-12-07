@@ -43,6 +43,7 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"planExclusionLine":          planExclusionLine,
 	"actionLabel":                actionLabel,
 	"resolvesNote":               resolvesNote,
+	"becomesNote":                becomesNote,
 	"deprecatedLine":             deprecatedLine,
 	"heldByLine":                 heldByLine,
 	"planConflictLine":           planConflictLine,

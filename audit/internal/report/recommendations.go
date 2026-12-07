@@ -15,6 +15,9 @@ func summarizeRecommendations(b *strings.Builder, candidates *model.CandidateOve
 	for _, source := range candidates.Sources {
 		fmt.Fprintf(b, "\n- %s (%s) · %s · release source %s", markdown(source.Project), markdown(source.Ecosystem),
 			markdown(source.Tool), markdown(source.Registry))
+		if source.ReleaseAge != "" {
+			fmt.Fprintf(b, " · minimum release age %s", markdown(source.ReleaseAge))
+		}
 		for _, advisory := range source.Advisories {
 			fmt.Fprintf(b, " · %s %s", markdown(advisory.Name), markdown(advisory.Status))
 		}
@@ -51,7 +54,7 @@ func summarizeRecommendations(b *strings.Builder, candidates *model.CandidateOve
 			fmt.Fprintf(b, "  - Covered %s · %s\n", markdown(shortLocation(copy.Location)), markdown(candidateReasonLabel(copy.Reason)))
 		}
 		for _, copy := range item.Remaining {
-			fmt.Fprintf(b, "  - Remaining %s · %s\n", markdown(shortLocation(copy.Location)), markdown(candidateReasonLabel(copy.Reason)))
+			fmt.Fprintf(b, "  - Remaining %s · %s%s\n", markdown(shortLocation(copy.Location)), markdown(candidateReasonLabel(copy.Reason)), markdown(becomesNote(copy.Becomes)))
 			for _, step := range copy.NextSteps {
 				fmt.Fprintf(b, "    - Next step: %s\n", markdown(step))
 			}
@@ -137,6 +140,8 @@ func candidateReasonLabel(reason string) string {
 		return "conflicts with an earlier pick"
 	case "no_added_coverage":
 		return "adds no coverage"
+	case "becomes_locked_copy":
+		return "becomes another installed copy once the plan is applied"
 	default:
 		return statusLabel(reason)
 	}
@@ -281,7 +286,7 @@ func planActionLine(rt *model.CandidateRuntimeSummary, labels map[string]string,
 		}
 	case action.Target != "":
 		line = fmt.Sprintf("%s %s%s · %s → %s", actionLabel(action.Action), action.Package, at, action.Current, action.Target)
-		if note := resolvesNote(action.ResolvesTo, action.ResolvesStatus); note != "" {
+		if note := actionNote(action.CandidateActionSummary); note != "" {
 			line += " (" + note + ")"
 		}
 	default:
@@ -428,7 +433,7 @@ func recommendationActions(actions []model.CandidateActionSummary) []actionRow {
 			continue
 		}
 		row := actionRow{Label: actionLabel(action.Action), Package: action.Package, Location: shortLocation(action.Location),
-			Note: resolvesNote(action.ResolvesTo, action.ResolvesStatus), ManifestEdit: action.ManifestEdit}
+			Note: actionNote(action), ManifestEdit: action.ManifestEdit}
 		if row.Location != action.Location {
 			row.FullLocation = action.Location
 		}
@@ -459,6 +464,22 @@ func actionLabel(action string) string {
 }
 
 // resolvesNote words what the package manager selects for a refresh without naming it.
+// actionNote joins what the package manager resolves, whether the change needs a refactor
+// specification, and any peer an installed copy does not satisfy.
+func actionNote(action model.CandidateActionSummary) string {
+	var notes []string
+	if note := resolvesNote(action.ResolvesTo, action.ResolvesStatus); note != "" {
+		notes = append(notes, note)
+	}
+	if action.RefactorRequired {
+		notes = append(notes, "major change: refactor specification")
+	}
+	if len(action.UnmetPeers) > 0 {
+		notes = append(notes, "unmet peers: "+strings.Join(action.UnmetPeers, "; "))
+	}
+	return strings.Join(notes, "; ")
+}
+
 func resolvesNote(to, status string) string {
 	if to == "" {
 		return ""
@@ -513,4 +534,12 @@ func minimumLine(item model.CandidateRecommendationSummary) string {
 		lines = append(lines, fmt.Sprintf("Full coverage needs %s (covers %d, change size %s); a later major can need a refactor", full.Target, full.Covered, full.ChangeSize))
 	}
 	return strings.Join(lines, " · ")
+}
+
+// becomesNote names the installed copy a record resolves to once the plan is applied.
+func becomesNote(location string) string {
+	if location == "" {
+		return ""
+	}
+	return " → " + shortLocation(location)
 }

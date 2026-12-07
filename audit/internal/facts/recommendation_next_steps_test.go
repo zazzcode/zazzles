@@ -65,7 +65,7 @@ func TestNextStepsOverrideAndParentUpgrade(t *testing.T) {
 	blocking := Edge{From: "owner", To: "one", Name: "one", Range: "1.0.0", Kind: "prod"}
 	root := Edge{Manifest: "package.json", To: "owner", Name: "owner", Range: "1.0.0", Kind: "prod"}
 	want := []RecommendationStep{
-		{Action: "parent-upgrade", Package: "owner", Location: "owner", Target: "1.1.0", Selectors: []Edge{root}, Reason: "admits_1.0.2"},
+		{Action: "parent-upgrade", Package: "owner", Location: "owner", Current: "1.0.0", Target: "1.1.0", Selectors: []Edge{root}, Reason: "admits_1.0.2"},
 		{Action: "override", Package: "one", Location: "one", Target: "1.1.0", Selectors: []Edge{blocking}},
 	}
 	if !reflect.DeepEqual(got, want) {
@@ -85,7 +85,7 @@ func TestNextStepsComposerHasNoOverride(t *testing.T) {
 		composer.NPM = false
 		got := nextStepsWithPolicy(t, graph, project, evidence, "range_excludes", composer)["one"]
 		root := Edge{Manifest: "package.json", To: "owner", Name: "owner", Range: "1.0.0", Kind: "prod"}
-		want := []RecommendationStep{{Action: "parent-upgrade", Package: "owner", Location: "owner", Target: "1.1.0", Selectors: []Edge{root}, Reason: "admits_1.0.2"}}
+		want := []RecommendationStep{{Action: "parent-upgrade", Package: "owner", Location: "owner", Current: "1.0.0", Target: "1.1.0", Selectors: []Edge{root}, Reason: "admits_1.0.2"}}
 		if !admits {
 			want = []RecommendationStep{{Action: "upgrade-blocked", Package: "one", Location: "one", Target: "1.1.0",
 				Selectors: []Edge{{From: "owner", To: "one", Name: "one", Range: "1.0.0", Kind: "prod"}}, Reason: "parent_selector_excludes:owner 1.0.0"}}

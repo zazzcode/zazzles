@@ -24,6 +24,10 @@ type coordinatedSearch struct {
 	// paired lists releases evaluated even when the ascending search stops short: the exact
 	// versions sibling controllers move to, since publishers release companions in step.
 	paired []string
+	// after and afterChanged describe the graph the chosen plan produces: the selectors that
+	// reach each location and the releases it installs. Next steps are judged on it.
+	after        map[string][]Edge
+	afterChanged map[string]releaseChoice
 }
 
 func (s *candidateSearch) recommendations(project model.Project, locked []Copy, gaps []EdgeGap) []Recommendation {
@@ -110,6 +114,7 @@ func (s *candidateSearch) recommend(root Edge, affected, uncertain []Copy, gaps 
 	} else {
 		item = search.choose()
 		search.addNextSteps(&item)
+		search.annotateChanges(&item)
 		item.InstalledDeprecated = s.snapshot(controller).Releases[controller.Version].Deprecated
 	}
 	return item, true

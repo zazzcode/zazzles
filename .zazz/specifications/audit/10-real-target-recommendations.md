@@ -176,3 +176,21 @@ they declare `^24.15.0`. The independent review's fixes (two-way Composer confli
 optional peers, `$name` overrides, conflict-free plan cover, no Composer overrides, runtime
 moves never backward) left these counts unchanged. Raw replay of each regenerated sample
 reproduces its companion byte for byte.
+
+### Evaluator 4 (iteration 27, after the planner re-plan)
+
+A Fable planner re-planned vuln-nextjs from the evaluator 3 report and recorded where it still
+had to research versions (A18–A25). Evaluator 4 closes those gaps and applies the owner's
+compatibility rule. Same command, targets and sources; raw replay of each regenerated sample
+reproduces its companion byte for byte.
+
+| Target | Found | Plan | Remaining copies and next steps |
+| --- | --- | --- | --- |
+| vuln-nextjs (pnpm) | 5 of 5 | 5 actions, 6 covered; `next` 15.0.4 → 15.5.29 (minor) instead of 16.4.x, with 16.4.6 as the full-coverage major | 5, each with a step: `glob` overrides to 14.0.8, `minimatch` to 11.0.10 (11.0.8 is inside GHSA-3924-r96c-gp9w), `postcss` override to 8.5.34 or the `next` 16.3.0 major. Refreshes name `resolves_to` (`sharp` 0.35.6, `cross-spawn` 7.1.2, `dompurify` 3.5.1) |
+| Juice Shop (npm) | 38 of 49 | Root: 23 actions, 22 covered; frontend: 3 actions, 2 covered | Root 27 and frontend 6, every one with a step. `express-jwt` moves to 6.1.2 with 7.7.8 as the full-coverage major |
+| VulnerableSymfony (Composer) | 23 of 24 | 21 actions, 20 covered, PHP upgrade first; refreshes resolve within Flex `6.4.*` | 4: three `upgrade-blocked` by named Composer conflicts, `symfony/polyfill-intl-idn` refresh |
+
+On the re-plan's own target copy, `zod` is covered as `removed_by_target`, the unexecutable
+`rimraf` parent-upgrade is gone, `eslint-config-next` 16.4.5 is evaluated and named as held by
+the installed `eslint` 8.48.0 peer, and a preview folder under `.zazzles/runs/` is no longer
+scanned.

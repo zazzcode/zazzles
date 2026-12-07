@@ -204,8 +204,8 @@ func (s *coordinatedSearch) parentSteps(child Node, edges []Edge, clearing []str
 				// Rule: emit a parent-upgrade only when it is executable. Every selector selecting the
 				// parent must admit the parent target (a lock refresh reaches it) or be a root
 				// declaration (a manifest edit, named in Selectors). A non-root selector that excludes
-				// the target would need its own override, so the parent is skipped; the lowest
-				// admitting release decides, since higher ones are excluded in practice.
+				// the target would need its own override, so that release is recorded in held for a
+				// step one level up and the next release is tried; the first executable one is named.
 				if edits, ok := s.parentEdits(parent, version); ok {
 					steps = append(steps, RecommendationStep{Action: "parent-upgrade", Package: parent.Name, Location: location,
 						Current: parent.Version, Target: version, Selectors: edits, Reason: "admits_" + admitted})

@@ -302,8 +302,10 @@ func (s *candidateSearch) eligibilityAt(node Node, version string, release Relea
 		return unknown, release.EligibilityUnknown
 	}
 	if version != "" && version != node.Version {
-		// Rule: a deprecated release is never a new target; the installed release stays assessable.
-		if release.Deprecated != nil && *release.Deprecated {
+		// Rule: a deprecated npm release is never a new target; the installed release stays
+		// assessable. Packagist's abandoned flag covers every release of a package, so it does
+		// not hold an upgrade.
+		if (s.policy == nil || s.policy.NPM) && release.Deprecated != nil && *release.Deprecated {
 			return "ineligible", "deprecated"
 		}
 		// Rule: the package manager's minimum release age holds releases published too recently.

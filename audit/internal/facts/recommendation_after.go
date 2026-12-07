@@ -1,6 +1,9 @@
 package facts
 
-import "slices"
+import (
+	"slices"
+	"strings"
+)
 
 // ancestorDepth bounds how far above a remaining copy's parent a next step looks: the parent
 // and its own parent. A refresh further up is left to the planner's preview.
@@ -122,11 +125,51 @@ func (s *coordinatedSearch) grandparentSteps(child Node, parent Node, held map[s
 		if !ok {
 			return nil
 		}
+		// Rule: the parent release the grandparent installs must also be admitted by the parent's
+		// other selectors; a root declaration that excludes it is edited, a non-root one makes the
+		// step unexecutable.
+		parentEdits, ok := s.otherSelectorEdits(parent, installed, owner)
+		if !ok {
+			return nil
+		}
+		edits = append(edits, parentEdits...)
 		return []RecommendationStep{{Action: "parent-upgrade", Package: grand.Name, Location: owner, Current: grand.Version,
 			Target: version, Selectors: edits, Reason: "admits_" + parent.Name + " " + installed,
 			Through: []string{parent.Name + " " + installed, child.Name + " " + childVersion}}}
 	}
 	return nil
+}
+
+// otherSelectorEdits checks the selectors of parent other than owner's against version: root
+// declarations that exclude it are returned for editing, and a non-root one that excludes it
+// returns false.
+func (s *coordinatedSearch) otherSelectorEdits(parent Node, version, owner string) ([]Edge, bool) {
+	var edits []Edge
+	for _, edge := range s.stepSelecting(parent.Location) {
+		if edge.From == owner && owner != "" {
+			continue
+		}
+		if outcome, _ := s.checkSelector(parent, version, edge, false); outcome != clears {
+			if edge.From != "" {
+				return nil, false
+			}
+			edits = append(edits, edge)
+		}
+	}
+	return edits, true
+}
+
+// refactorChange reports whether a change of the given size crosses a major, or a minor below
+// 1.0, in any ecosystem's version scheme.
+func refactorChange(size, current string) bool {
+	if size == "major" {
+		return true
+	}
+	if size != "minor" {
+		return false
+	}
+	major, _, _ := strings.Cut(strings.TrimLeft(current, "vV"), ".")
+	return major == "0"
 }
 
 // annotateChanges sets each action's and step's change size, and marks the changes that need
@@ -151,7 +194,7 @@ func (s *coordinatedSearch) annotateChanges(r *Recommendation) {
 		}
 		action.ChangeSize = s.changeSize(action.Current, action.Target)
 		declared := i == 0 && action.Action != rangeRefresh
-		action.RefactorRequired = declared && action.ChangeSize == "major"
+		action.RefactorRequired = declared && refactorChange(action.ChangeSize, action.Current)
 	}
 	for i := range r.Remaining {
 		for j := range r.Remaining[i].NextSteps {
@@ -163,7 +206,7 @@ func (s *coordinatedSearch) annotateChanges(r *Recommendation) {
 				continue
 			}
 			step.ChangeSize = s.changeSize(step.Current, step.Target)
-			step.RefactorRequired = step.ChangeSize == "major" &&
+			step.RefactorRequired = refactorChange(step.ChangeSize, step.Current) &&
 				slices.Contains([]string{"manifest-edit", "parent-upgrade", "override", "upgrade-blocked"}, step.Action)
 		}
 	}

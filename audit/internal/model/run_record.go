@@ -163,7 +163,7 @@ func (o AdvisoryOptions) valid() bool {
 	}
 	if o.MinReleaseAge != "" {
 		floor, err := time.ParseDuration(o.MinReleaseAge)
-		if err != nil || floor < 0 || floor.String() != o.MinReleaseAge || o.RemediationFacts == nil || !*o.RemediationFacts {
+		if err != nil || floor < 0 || floor%time.Minute != 0 || floor.String() != o.MinReleaseAge || o.RemediationFacts == nil || !*o.RemediationFacts {
 			return false
 		}
 	}

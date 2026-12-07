@@ -1,7 +1,7 @@
 package facts
 
 import (
-	"path"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -28,7 +28,7 @@ func (p ReleaseAgePolicy) excluded(name, version string) bool {
 			scoped, tail, found := strings.Cut(rest, "@")
 			pattern, versions, pinned = "@"+scoped, tail, found
 		}
-		if ok, err := path.Match(pattern, name); err != nil || !ok {
+		if !namePattern(pattern, name) {
 			continue
 		}
 		if !pinned {
@@ -41,6 +41,17 @@ func (p ReleaseAgePolicy) excluded(name, version string) bool {
 		}
 	}
 	return false
+}
+
+// namePattern matches a package name against an exclusion pattern the way pnpm does: `*`
+// matches any run of characters, including a scope's `/`.
+func namePattern(pattern, name string) bool {
+	if !strings.Contains(pattern, "*") {
+		return pattern == name
+	}
+	expression := "^" + strings.ReplaceAll(regexp.QuoteMeta(pattern), `\*`, ".*") + "$"
+	matched, err := regexp.MatchString(expression, name)
+	return err == nil && matched
 }
 
 // releaseAge applies the package manager's minimum release age to a candidate release. It

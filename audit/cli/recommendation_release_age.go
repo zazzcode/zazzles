@@ -28,7 +28,7 @@ type releaseAgeDeclaration struct {
 const maxReleaseAgeMinutes = 10 * 365 * 24 * 60
 
 var (
-	releaseAgeExclude = regexp.MustCompile(`^(@[a-z0-9*._~-]+/)?[a-z0-9*._~-]+(@[0-9A-Za-z.+-]+(\|\|[0-9A-Za-z.+-]+)*)?$`)
+	releaseAgeExclude = regexp.MustCompile(`^(@[A-Za-z0-9*._~-]+/)?[A-Za-z0-9*._~-]+(@[0-9A-Za-z.+-]+(\|\|[0-9A-Za-z.+-]+)*)?$`)
 	pnpmPin           = regexp.MustCompile(`^pnpm@([0-9]+)\.[0-9]+\.[0-9]+`)
 )
 
@@ -67,6 +67,7 @@ func (d *copyDeclarations) readReleaseAge(root *os.Root, project model.Project) 
 	}
 	pnpm := project.Ecosystem == "pnpm"
 	major := -1
+	var exclude []string
 	if pnpm {
 		major = pnpmMajor(root, project)
 		for _, dir := range dirs {
@@ -86,6 +87,7 @@ func (d *copyDeclarations) readReleaseAge(root *os.Root, project model.Project) 
 				d.setReleaseAge(*config.Age, 1, "pnpm-workspace.yaml", config.Exclude)
 				return
 			}
+			exclude = config.Exclude
 			break
 		}
 	}
@@ -113,7 +115,8 @@ func (d *copyDeclarations) readReleaseAge(root *os.Root, project model.Project) 
 	switch {
 	case !pnpm || major >= 0 && major < 11:
 	case major >= 11:
-		d.ReleaseAge = &releaseAgeDeclaration{Minutes: 1440, Source: "pnpm-11-default"}
+		// pnpm 11 applies the workspace's exclusions to its default minimum too.
+		d.setReleaseAge(1440, 1, "pnpm-11-default", exclude)
 	default:
 		d.ReleaseAge = &releaseAgeDeclaration{Source: "unknown"}
 	}

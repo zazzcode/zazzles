@@ -44,6 +44,9 @@ type CandidatePackage struct {
 	Advisories        []CandidateAdvisory `json:"advisories,omitempty"`
 	AdvisoriesChecked bool                `json:"advisories_checked,omitempty"`
 	AdvisoryReason    string              `json:"advisory_reason,omitempty"`
+	// PublishTimesRead marks a record read by a build that captures release publish times. A
+	// cached record without it predates the release-age rule and is fetched again.
+	PublishTimesRead bool `json:"publish_times_read,omitempty"`
 }
 
 // CandidateRelease keeps nil fields distinct from evidenced empty maps or lists.
@@ -134,11 +137,14 @@ func (c *CandidateClient) packageEvidence(ctx context.Context, name string) Cand
 	}
 	c.limits.lookups--
 	saved, found := c.cache.Packages[name]
-	if found && saved.Releases != nil && c.current(saved.Fetched) {
+	found = found && saved.Releases != nil
+	// A record cached before publish times were captured cannot answer the release-age rule,
+	// so it is treated as expired.
+	if found && saved.PublishTimesRead && c.current(saved.Fetched) {
 		return saved
 	}
 	if c.offline {
-		if found && saved.Releases != nil {
+		if found {
 			return CandidatePackage{Reason: "metadata_expired"}
 		}
 		return CandidatePackage{Reason: "metadata_missing"}
@@ -270,7 +276,8 @@ func readCandidatePackage(data []byte, name string, fetched time.Time) Candidate
 	if json.Unmarshal(data, &input) != nil || input.Name != name || input.Versions == nil {
 		return CandidatePackage{Reason: "metadata_unavailable"}
 	}
-	record := CandidatePackage{Fetched: fetched, Complete: true, Releases: make(map[string]CandidateRelease, len(input.Versions))}
+	record := CandidatePackage{Fetched: fetched, Complete: true, PublishTimesRead: true,
+		Releases: make(map[string]CandidateRelease, len(input.Versions))}
 	for version, raw := range input.Versions {
 		release, ok := readCandidateRelease(raw, name, version)
 		if !ok {

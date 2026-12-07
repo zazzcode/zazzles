@@ -162,21 +162,24 @@ adds these fields. [Real-target rules](rules.md#how-targets-are-chosen-on-real-g
 | Field | Meaning |
 |---|---|
 | `candidates[].release_age` | The effective minimum release age for an npm or pnpm project, as `minutes` and `source`: `zazzles-floor`, `pnpm-workspace.yaml`, `.npmrc` or `pnpm-11-default`. Absent when no minimum applies |
-| `actions[].change_size`, `refactor_required` | On a controller action that is not a range refresh: the version difference, and `true` when it crosses a major or a minor below 1.0 |
+| `actions[].change_size`, `refactor_required` | `change_size` is the version difference on every action with a current and target release. `refactor_required` is `true` on the controller's own action, unless it is a range refresh, when the change crosses a major or a minor below 1.0 |
 | `actions[].unmet_peers` | Peers that a release the plan installs requires and an installed copy does not satisfy, as `dependent version → peer selector (installed version)`. Reported only; they do not hold the recommendation |
-| `next_steps[].current`, `change_size`, `refactor_required` | The installed release the step changes (for a parent upgrade, the parent's release once the plan is applied), the difference to `target`, and the refactor flag for a `manifest-edit`, `parent-upgrade`, `override` or `upgrade-blocked` step |
+| `next_steps[].current`, `change_size`, `refactor_required` | The installed release the step changes (for a parent upgrade, the parent's release once the plan is applied) and the difference to `target`, on every step with a target. The refactor flag is set on a `manifest-edit`, `parent-upgrade`, `override` or `upgrade-blocked` step that crosses a major or a minor below 1.0 |
 | `next_steps[].through` | On a `parent-upgrade` of a grandparent: the releases the package manager is expected to install below it, as `name version`, down to the clearing copy |
 | `next_steps[].reason: release_too_new:<published>` | The lowest clearing release is younger than the minimum release age; the reason ends with its publish time |
 | `remaining[].reason: becomes_locked_copy`, `becomes` | Once the plan is applied the copy resolves to another locked copy that is still affected; `becomes` names that location and `target` its version, and that copy's entry carries the steps |
 
-A deprecated release is never a new target or step. The run's `options.min_release_age`
+A deprecated npm release is never a new target or step. The run's `options.min_release_age`
 records the floor (`--min-release-age`, default `24h`), and replay uses it with the saved
 assessment time, so the answer does not change as releases age.
 
 The raw manifest binds normalized release and artifact evidence through `candidate_inputs`.
 With OSV selected, each package entry in those inputs also carries `advisories`, every
 non-withdrawn OSV advisory published for the package, with `advisories_checked` or an
-`advisory_reason` such as `advisories_offline`, `advisories_unavailable` or `advisories_limit`.
+`advisory_reason` such as `advisories_offline`, `advisories_unavailable` or `advisories_limit`. An
+npm release records its registry `published` time, and `publish_times_read` marks a package
+entry read by a build that captures them; a cached entry without it is fetched again, or
+expires when offline.
 Versions 2 to 5 capture `candidate_evaluation_version` and `candidate_assessed_at`, and
 versions 3 to 5 also record `candidate_evaluation_version` in the companion. An audit build reads
 only its own evaluator version, so an older raw bundle needs a fresh run. Replay

@@ -78,7 +78,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <header>
 <div class="brand">audit / report</div>
 <h1>Dependency audit</h1>
-<p class="sub"><strong>juice-shop</strong> · <a href="https://github.com/juice-shop/juice-shop">Source repository</a> · <code>bbcf269708853b5b0456566e66f812e9104117cc</code> · <time>2026-12-05T20:25:29.486981Z</time> · Scope: all</p>
+<p class="sub"><strong>juice-shop</strong> · <a href="https://github.com/juice-shop/juice-shop">Source repository</a> · <code>bbcf269708853b5b0456566e66f812e9104117cc</code> · <time>2026-12-07T00:13:23.126777Z</time> · Scope: all</p>
 <p class="sub">Audit dev · npm 12.2.0</p>
 <p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>
 
@@ -99,10 +99,454 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <section class="scope" aria-label="Remediation candidates">
 <h2>Remediation candidates</h2>
 <p>0 copy without an available candidates · 57 copy with unknown candidate coverages</p>
-<p>. (npm) · Candidate coverage partial · unresolved_dependency, unresolved_route</p><p>frontend (npm) · Candidate coverage partial · overrides_incompletely_captured, unresolved_dependency, unresolved_route</p>
-<ul><li>unresolved route · 57</li></ul>
+<p>. (npm) · Candidate coverage partial · action_evidence_incomplete, alternate_route, inconclusive_search, recommendation_limit, registry_ineligible, runtime_unbound, unresolved_dependency</p><p>frontend (npm) · Candidate coverage partial · declarations_incomplete, overrides_incompletely_captured, unresolved_dependency</p>
+<ul><li>action evidence incomplete · 49</li><li>declarations incomplete · 8</li></ul>
 
 
+<p>. (npm) · npm audit · release source npm registry · FIRST EPSS fetched, not_applicable, unavailable (not_found) · CISA KEV fetched, not_applicable · OSV fetched</p><p>frontend (npm) · npm audit · release source npm registry · FIRST EPSS fetched · CISA KEV fetched · OSV fetched</p>
+
+<details>
+<summary>. (npm) · @ai-sdk/openai-compatible at node_modules/@ai-sdk/openai-compatible · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 3 remaining</summary>
+<p>package.json <code>^2.0.35</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · registry ineligible</p>
+<ul><li>range-refresh <code>@ai-sdk/openai-compatible</code> at <code>node_modules/@ai-sdk/openai-compatible</code> · <code>^2.0.35</code> · package.json → @ai-sdk/openai-compatible ^2.0.35 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/@fastify/busboy</code> · registry ineligible · node_modules/undici → @fastify/busboy ^2.0.0 (prod)</li><li>Remaining <code>node_modules/undici</code> · registry ineligible · node_modules/@ai-sdk/provider-utils → undici ^5.29.0 (prod)</li><li>Remaining <code>node_modules/zod</code> · registry ineligible · package.json → zod ^4.4.3 (prod), node_modules/@ai-sdk/gateway → zod ^3.25.76 || ^4.1.8 (peer), node_modules/@ai-sdk/openai-compatible → zod ^3.25.76 || ^4.1.8 (peer), node_modules/@ai-sdk/provider-utils → zod ^3.25.76 || ^4.1.8 (peer), node_modules/ai → zod ^3.25.76 || ^4.1.8 (peer)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · @cyclonedx/cyclonedx-npm at node_modules/@cyclonedx/cyclonedx-npm · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 9 remaining</summary>
+<p>package.json <code>^2.0.0||^3.0.0||^4.00</code> · dev scope · Eligibility eligible · Advisory evidence complete-for-snapshot · recommendation limit</p>
+<ul><li>range-refresh <code>@cyclonedx/cyclonedx-npm</code> at <code>node_modules/@cyclonedx/cyclonedx-npm</code> · <code>^2.0.0||^3.0.0||^4.00</code> · package.json → @cyclonedx/cyclonedx-npm ^2.0.0||^3.0.0||^4.00 (dev)</li></ul>
+
+<ul><li>Remaining <code>node_modules/@cyclonedx/cyclonedx-npm</code> · recommendation limit · package.json → @cyclonedx/cyclonedx-npm ^2.0.0||^3.0.0||^4.00 (dev)</li><li>Remaining <code>node_modules/cross-spawn</code> · recommendation limit · node_modules/eslint → cross-spawn ^7.0.6 (prod), node_modules/execa → cross-spawn ^7.0.0 (prod), node_modules/foreground-child → cross-spawn ^7.0.6 (prod), node_modules/istanbul-lib-processinfo → cross-spawn ^7.0.3 (prod), node_modules/nyc/node_modules/foreground-child → cross-spawn ^7.0.0 (prod), node_modules/spawn-wrap/node_modules/foreground-child → cross-spawn ^7.0.0 (prod)</li><li>Remaining <code>node_modules/fast-uri</code> · recommendation limit · node_modules/ajv → fast-uri ^3.0.1 (prod)</li><li>Remaining <code>node_modules/glob</code> · recommendation limit · node_modules/cacache → glob ^10.2.2 (prod)</li><li>Remaining <code>node_modules/glob/node_modules/brace-expansion</code> · recommendation limit · node_modules/glob/node_modules/minimatch → brace-expansion ^2.0.2 (prod)</li><li>Remaining <code>node_modules/glob/node_modules/minimatch</code> · recommendation limit · node_modules/glob → minimatch ^9.0.4 (prod)</li><li>Remaining <code>node_modules/ip-address</code> · recommendation limit · node_modules/socks → ip-address ^10.1.1 (prod)</li><li>Remaining <code>node_modules/tar</code> · recommendation limit · node_modules/cacache → tar ^7.4.3 (prod), node_modules/node-gyp → tar ^7.4.3 (prod)</li><li>Remaining <code>node_modules/xmlbuilder2/node_modules/js-yaml</code> · recommendation limit · node_modules/xmlbuilder2 → js-yaml ^4.1.1 (prod)</li></ul>
+
+
+</details>
+<details>
+<summary>. (npm) · @istanbuljs/nyc-config-typescript at node_modules/@istanbuljs/nyc-config-typescript · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 7 remaining</summary>
+<p>package.json <code>^1.0.2</code> · dev scope · Eligibility eligible · Advisory evidence complete-for-snapshot · recommendation limit</p>
+<ul><li>range-refresh <code>@istanbuljs/nyc-config-typescript</code> at <code>node_modules/@istanbuljs/nyc-config-typescript</code> · <code>^1.0.2</code> · package.json → @istanbuljs/nyc-config-typescript ^1.0.2 (dev)</li></ul>
+
+<ul><li>Remaining <code>node_modules/brace-expansion</code> · recommendation limit · node_modules/minimatch → brace-expansion ^1.1.7 (prod)</li><li>Remaining <code>node_modules/cross-spawn</code> · recommendation limit · node_modules/eslint → cross-spawn ^7.0.6 (prod), node_modules/execa → cross-spawn ^7.0.0 (prod), node_modules/foreground-child → cross-spawn ^7.0.6 (prod), node_modules/istanbul-lib-processinfo → cross-spawn ^7.0.3 (prod), node_modules/nyc/node_modules/foreground-child → cross-spawn ^7.0.0 (prod), node_modules/spawn-wrap/node_modules/foreground-child → cross-spawn ^7.0.0 (prod)</li><li>Remaining <code>node_modules/js-yaml</code> · recommendation limit · package.json → js-yaml ^3.14.0 (prod), node_modules/@istanbuljs/load-nyc-config → js-yaml ^3.13.1 (prod)</li><li>Remaining <code>node_modules/nyc/node_modules/glob</code> · recommendation limit · node_modules/nyc → glob ^7.1.6 (prod)</li><li>Remaining <code>node_modules/rimraf/node_modules/glob</code> · recommendation limit · node_modules/rimraf → glob ^7.1.3 (prod)</li><li>Remaining <code>node_modules/test-exclude/node_modules/glob</code> · recommendation limit · node_modules/test-exclude → glob ^7.1.4 (prod)</li><li>Remaining <code>node_modules/uuid</code> · recommendation limit · node_modules/istanbul-lib-processinfo → uuid ^8.3.2 (prod), node_modules/sequelize → uuid ^8.3.2 (prod)</li></ul>
+
+
+</details>
+<details>
+<summary>. (npm) · ai at node_modules/ai · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 3 remaining</summary>
+<p>package.json <code>^6.0.116</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · registry ineligible</p>
+<ul><li>range-refresh <code>ai</code> at <code>node_modules/ai</code> · <code>^6.0.116</code> · package.json → ai ^6.0.116 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/@fastify/busboy</code> · registry ineligible · node_modules/undici → @fastify/busboy ^2.0.0 (prod)</li><li>Remaining <code>node_modules/undici</code> · registry ineligible · node_modules/@ai-sdk/provider-utils → undici ^5.29.0 (prod)</li><li>Remaining <code>node_modules/zod</code> · registry ineligible · package.json → zod ^4.4.3 (prod), node_modules/@ai-sdk/gateway → zod ^3.25.76 || ^4.1.8 (peer), node_modules/@ai-sdk/openai-compatible → zod ^3.25.76 || ^4.1.8 (peer), node_modules/@ai-sdk/provider-utils → zod ^3.25.76 || ^4.1.8 (peer), node_modules/ai → zod ^3.25.76 || ^4.1.8 (peer)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · compression at node_modules/compression · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>^1.8.1</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · registry ineligible</p>
+<ul><li>range-refresh <code>compression</code> at <code>node_modules/compression</code> · <code>^1.8.1</code> · package.json → compression ^1.8.1 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/compression</code> · registry ineligible · package.json → compression ^1.8.1 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · cypress at node_modules/cypress · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 3 remaining</summary>
+<p>package.json <code>^16.4.0</code> · dev scope · Eligibility eligible · Advisory evidence complete-for-snapshot · recommendation limit</p>
+<ul><li>range-refresh <code>cypress</code> at <code>node_modules/cypress</code> · <code>^16.4.0</code> · package.json → cypress ^16.4.0 (dev)</li></ul>
+
+<ul><li>Remaining <code>node_modules/chrome-remote-interface/node_modules/ws</code> · recommendation limit · node_modules/chrome-remote-interface → ws ^7.2.0 (prod)</li><li>Remaining <code>node_modules/cross-spawn</code> · recommendation limit · node_modules/eslint → cross-spawn ^7.0.6 (prod), node_modules/execa → cross-spawn ^7.0.0 (prod), node_modules/foreground-child → cross-spawn ^7.0.6 (prod), node_modules/istanbul-lib-processinfo → cross-spawn ^7.0.3 (prod), node_modules/nyc/node_modules/foreground-child → cross-spawn ^7.0.0 (prod), node_modules/spawn-wrap/node_modules/foreground-child → cross-spawn ^7.0.0 (prod)</li><li>Remaining <code>node_modules/qs</code> · recommendation limit · node_modules/@cypress/request → qs ^6.15.2 (prod), node_modules/body-parser → qs ~6.15.1 (prod), node_modules/express → qs ~6.15.1 (prod), node_modules/superagent → qs ^6.14.1 (prod)</li></ul>
+
+
+</details>
+<details>
+<summary>. (npm) · eslint at node_modules/eslint · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 7 remaining</summary>
+<p>package.json <code>^9.39.4</code> · dev scope · Eligibility eligible · Advisory evidence complete-for-snapshot · registry ineligible</p>
+<ul><li>range-refresh <code>eslint</code> at <code>node_modules/eslint</code> · <code>^9.39.4</code> · package.json → eslint ^9.39.4 (dev), node_modules/@eslint-community/eslint-utils → eslint ^6.0.0 || ^7.0.0 || &gt;=8.0.0 (peer), node_modules/@stylistic/eslint-plugin → eslint &gt;=8.40.0 (peer), node_modules/@typescript-eslint/eslint-plugin → eslint ^8.57.0 || ^9.0.0 || ^10.0.0 (peer), node_modules/@typescript-eslint/parser → eslint ^8.57.0 || ^9.0.0 || ^10.0.0 (peer), node_modules/@typescript-eslint/type-utils → eslint ^8.57.0 || ^9.0.0 || ^10.0.0 (peer), node_modules/@typescript-eslint/utils → eslint ^8.57.0 || ^9.0.0 || ^10.0.0 (peer), node_modules/eslint-compat-utils → eslint &gt;=6.0.0 (peer), node_modules/eslint-plugin-es-x → eslint &gt;=8 (peer), node_modules/eslint-plugin-n → eslint &gt;=8.23.0 (peer), node_modules/eslint-plugin-promise → eslint ^7.0.0 || ^8.0.0 || ^9.0.0 || ^10.0.0 (peer), node_modules/eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7 (peer), node_modules/neostandard → eslint ^9.0.0 (peer), node_modules/typescript-eslint → eslint ^8.57.0 || ^9.0.0 || ^10.0.0 (peer)</li></ul>
+
+<ul><li>Remaining <code>node_modules/@eslint/eslintrc/node_modules/js-yaml</code> · registry ineligible · node_modules/@eslint/eslintrc → js-yaml ^4.3.0 (prod)</li><li>Remaining <code>node_modules/@typescript-eslint/typescript-estree/node_modules/brace-expansion</code> · separate controller · node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch → brace-expansion ^5.0.8 (prod)</li><li>Remaining <code>node_modules/brace-expansion</code> · registry ineligible · node_modules/minimatch → brace-expansion ^1.1.7 (prod)</li><li>Remaining <code>node_modules/cross-spawn</code> · registry ineligible · node_modules/eslint → cross-spawn ^7.0.6 (prod), node_modules/execa → cross-spawn ^7.0.0 (prod), node_modules/foreground-child → cross-spawn ^7.0.6 (prod), node_modules/istanbul-lib-processinfo → cross-spawn ^7.0.3 (prod), node_modules/nyc/node_modules/foreground-child → cross-spawn ^7.0.0 (prod), node_modules/spawn-wrap/node_modules/foreground-child → cross-spawn ^7.0.0 (prod)</li><li>Remaining <code>node_modules/glob/node_modules/brace-expansion</code> · separate controller · node_modules/glob/node_modules/minimatch → brace-expansion ^2.0.2 (prod)</li><li>Remaining <code>node_modules/js-yaml</code> · separate controller · package.json → js-yaml ^3.14.0 (prod), node_modules/@istanbuljs/load-nyc-config → js-yaml ^3.13.1 (prod)</li><li>Remaining <code>node_modules/xmlbuilder2/node_modules/js-yaml</code> · separate controller · node_modules/xmlbuilder2 → js-yaml ^4.1.1 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · ethers at node_modules/ethers · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 2 remaining</summary>
+<p>package.json <code>^6.16.0</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · registry ineligible</p>
+<ul><li>range-refresh <code>ethers</code> at <code>node_modules/ethers</code> · <code>^6.16.0</code> · package.json → ethers ^6.16.0 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/chrome-remote-interface/node_modules/ws</code> · separate controller · node_modules/chrome-remote-interface → ws ^7.2.0 (prod)</li><li>Remaining <code>node_modules/ws</code> · registry ineligible · node_modules/engine.io → ws ~8.21.0 (prod), node_modules/engine.io-client → ws ~8.21.0 (prod), node_modules/ethers → ws 8.21.0 (prod), node_modules/socket.io-adapter → ws ~8.21.0 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · express at node_modules/express · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 3 remaining</summary>
+<p>package.json <code>^4.22.1</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · recommendation limit</p>
+<ul><li>range-refresh <code>express</code> at <code>node_modules/express</code> · <code>^4.22.1</code> · package.json → express ^4.22.1 (prod), node_modules/express-rate-limit → express &gt;= 4.11 (peer), node_modules/express-robots-txt → express ^4.12.1 (peer), node_modules/swagger-ui-express → express &gt;=4.0.0 || &gt;=5.0.0-beta (peer)</li></ul>
+
+<ul><li>Remaining <code>node_modules/body-parser</code> · recommendation limit · node_modules/express → body-parser ~1.20.5 (prod)</li><li>Remaining <code>node_modules/proxy-addr</code> · recommendation limit · node_modules/express → proxy-addr ~2.0.7 (prod), node_modules/express-ipfilter → proxy-addr ^2.0.7 (prod)</li><li>Remaining <code>node_modules/qs</code> · recommendation limit · node_modules/@cypress/request → qs ^6.15.2 (prod), node_modules/body-parser → qs ~6.15.1 (prod), node_modules/express → qs ~6.15.1 (prod), node_modules/superagent → qs ^6.14.1 (prod)</li></ul>
+
+
+</details>
+<details>
+<summary>. (npm) · express-ipfilter at node_modules/express-ipfilter · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>^1.3.2</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · registry ineligible</p>
+<ul><li>range-refresh <code>express-ipfilter</code> at <code>node_modules/express-ipfilter</code> · <code>^1.3.2</code> · package.json → express-ipfilter ^1.3.2 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/proxy-addr</code> · registry ineligible · node_modules/express → proxy-addr ~2.0.7 (prod), node_modules/express-ipfilter → proxy-addr ^2.0.7 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · express-jwt at node_modules/express-jwt · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 7 remaining</summary>
+<p>package.json <code>0.1.3</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · registry ineligible</p>
+<ul><li>range-refresh <code>express-jwt</code> at <code>node_modules/express-jwt</code> · <code>0.1.3</code> · package.json → express-jwt 0.1.3 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/base64url</code> · registry ineligible · node_modules/jwa → base64url ~0.0.3 (prod), node_modules/jws → base64url 0.0.6 (prod)</li><li>Remaining <code>node_modules/express-jwt</code> · registry ineligible · package.json → express-jwt 0.1.3 (prod)</li><li>Remaining <code>node_modules/express-jwt/node_modules/jsonwebtoken</code> · registry ineligible · node_modules/express-jwt → jsonwebtoken ~0.1.0 (prod)</li><li>Remaining <code>node_modules/express-jwt/node_modules/moment</code> · registry ineligible · node_modules/express-jwt/node_modules/jsonwebtoken → moment ~2.0.0 (prod)</li><li>Remaining <code>node_modules/jsonwebtoken</code> · separate controller · package.json → jsonwebtoken 0.4.0 (prod)</li><li>Remaining <code>node_modules/jws</code> · registry ineligible · node_modules/express-jwt/node_modules/jsonwebtoken → jws ~0.2.2 (prod), node_modules/jsonwebtoken → jws ~0.2.2 (prod)</li><li>Remaining <code>node_modules/moment</code> · separate controller · node_modules/finale-rest → moment ^2.29.4 (prod), node_modules/moment-timezone → moment ^2.29.4 (prod), node_modules/sequelize → moment ^2.29.4 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · express-rate-limit at node_modules/express-rate-limit · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 3 remaining</summary>
+<p>package.json <code>^7.5.1</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · recommendation limit</p>
+<ul><li>range-refresh <code>express-rate-limit</code> at <code>node_modules/express-rate-limit</code> · <code>^7.5.1</code> · package.json → express-rate-limit ^7.5.1 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/body-parser</code> · recommendation limit · node_modules/express → body-parser ~1.20.5 (prod)</li><li>Remaining <code>node_modules/proxy-addr</code> · recommendation limit · node_modules/express → proxy-addr ~2.0.7 (prod), node_modules/express-ipfilter → proxy-addr ^2.0.7 (prod)</li><li>Remaining <code>node_modules/qs</code> · recommendation limit · node_modules/@cypress/request → qs ^6.15.2 (prod), node_modules/body-parser → qs ~6.15.1 (prod), node_modules/express → qs ~6.15.1 (prod), node_modules/superagent → qs ^6.14.1 (prod)</li></ul>
+
+
+</details>
+<details>
+<summary>. (npm) · express-robots-txt at node_modules/express-robots-txt · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 3 remaining</summary>
+<p>package.json <code>^0.5.0</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · recommendation limit</p>
+<ul><li>range-refresh <code>express-robots-txt</code> at <code>node_modules/express-robots-txt</code> · <code>^0.5.0</code> · package.json → express-robots-txt ^0.5.0 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/body-parser</code> · recommendation limit · node_modules/express → body-parser ~1.20.5 (prod)</li><li>Remaining <code>node_modules/proxy-addr</code> · recommendation limit · node_modules/express → proxy-addr ~2.0.7 (prod), node_modules/express-ipfilter → proxy-addr ^2.0.7 (prod)</li><li>Remaining <code>node_modules/qs</code> · recommendation limit · node_modules/@cypress/request → qs ^6.15.2 (prod), node_modules/body-parser → qs ~6.15.1 (prod), node_modules/express → qs ~6.15.1 (prod), node_modules/superagent → qs ^6.14.1 (prod)</li></ul>
+
+
+</details>
+<details>
+<summary>. (npm) · file-type at node_modules/file-type · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>^16.5.4</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · registry ineligible</p>
+<ul><li>range-refresh <code>file-type</code> at <code>node_modules/file-type</code> · <code>^16.5.4</code> · package.json → file-type ^16.5.4 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/file-type</code> · registry ineligible · package.json → file-type ^16.5.4 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · finale-rest at node_modules/finale-rest · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 2 remaining</summary>
+<p>package.json <code>^1.2.2</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · registry ineligible</p>
+<ul><li>range-refresh <code>finale-rest</code> at <code>node_modules/finale-rest</code> · <code>^1.2.2</code> · package.json → finale-rest ^1.2.2 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/express-jwt/node_modules/moment</code> · separate controller · node_modules/express-jwt/node_modules/jsonwebtoken → moment ~2.0.0 (prod)</li><li>Remaining <code>node_modules/moment</code> · registry ineligible · node_modules/finale-rest → moment ^2.29.4 (prod), node_modules/moment-timezone → moment ^2.29.4 (prod), node_modules/sequelize → moment ^2.29.4 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · hbs at node_modules/hbs · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 2 remaining</summary>
+<p>package.json <code>^4.2.0</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · registry ineligible</p>
+<ul><li>range-refresh <code>hbs</code> at <code>node_modules/hbs</code> · <code>^4.2.0</code> · package.json → hbs ^4.2.0 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/handlebars</code> · registry ineligible · node_modules/hbs → handlebars 4.7.9 (prod)</li><li>Remaining <code>node_modules/hbs</code> · registry ineligible · package.json → hbs ^4.2.0 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · js-yaml at node_modules/js-yaml · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 3 remaining</summary>
+<p>package.json <code>^3.14.0</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · registry ineligible</p>
+<ul><li>range-refresh <code>js-yaml</code> at <code>node_modules/js-yaml</code> · <code>^3.14.0</code> · package.json → js-yaml ^3.14.0 (prod), node_modules/@istanbuljs/load-nyc-config → js-yaml ^3.13.1 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/@eslint/eslintrc/node_modules/js-yaml</code> · separate controller · node_modules/@eslint/eslintrc → js-yaml ^4.3.0 (prod)</li><li>Remaining <code>node_modules/js-yaml</code> · registry ineligible · package.json → js-yaml ^3.14.0 (prod), node_modules/@istanbuljs/load-nyc-config → js-yaml ^3.13.1 (prod)</li><li>Remaining <code>node_modules/xmlbuilder2/node_modules/js-yaml</code> · separate controller · node_modules/xmlbuilder2 → js-yaml ^4.1.1 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · jsonwebtoken at node_modules/jsonwebtoken · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 4 remaining</summary>
+<p>package.json <code>0.4.0</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · registry ineligible</p>
+<ul><li>range-refresh <code>jsonwebtoken</code> at <code>node_modules/jsonwebtoken</code> · <code>0.4.0</code> · package.json → jsonwebtoken 0.4.0 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/base64url</code> · registry ineligible · node_modules/jwa → base64url ~0.0.3 (prod), node_modules/jws → base64url 0.0.6 (prod)</li><li>Remaining <code>node_modules/express-jwt/node_modules/jsonwebtoken</code> · separate controller · node_modules/express-jwt → jsonwebtoken ~0.1.0 (prod)</li><li>Remaining <code>node_modules/jsonwebtoken</code> · registry ineligible · package.json → jsonwebtoken 0.4.0 (prod)</li><li>Remaining <code>node_modules/jws</code> · registry ineligible · node_modules/express-jwt/node_modules/jsonwebtoken → jws ~0.2.2 (prod), node_modules/jsonwebtoken → jws ~0.2.2 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · marsdb at node_modules/marsdb · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>^0.6.11</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · registry ineligible</p>
+<ul><li>range-refresh <code>marsdb</code> at <code>node_modules/marsdb</code> · <code>^0.6.11</code> · package.json → marsdb ^0.6.11 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/marsdb</code> · registry ineligible · package.json → marsdb ^0.6.11 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · morgan at node_modules/morgan · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>^1.10.0</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · registry ineligible</p>
+<ul><li>range-refresh <code>morgan</code> at <code>node_modules/morgan</code> · <code>^1.10.0</code> · package.json → morgan ^1.10.0 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/morgan</code> · registry ineligible · package.json → morgan ^1.10.0 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · multer at node_modules/multer · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>^2.4.0</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · runtime unbound</p>
+<ul><li>range-refresh <code>multer</code> at <code>node_modules/multer</code> · <code>^2.4.0</code> · package.json → multer ^2.4.0 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/multer</code> · runtime unbound · package.json → multer ^2.4.0 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · neostandard at node_modules/neostandard · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 5 remaining</summary>
+<p>package.json <code>^0.13.0</code> · dev scope · Eligibility eligible · Advisory evidence complete-for-snapshot · recommendation limit</p>
+<ul><li>range-refresh <code>neostandard</code> at <code>node_modules/neostandard</code> · <code>^0.13.0</code> · package.json → neostandard ^0.13.0 (dev)</li></ul>
+
+<ul><li>Remaining <code>node_modules/@eslint/eslintrc/node_modules/js-yaml</code> · recommendation limit · node_modules/@eslint/eslintrc → js-yaml ^4.3.0 (prod)</li><li>Remaining <code>node_modules/@typescript-eslint/typescript-estree/node_modules/brace-expansion</code> · recommendation limit · node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch → brace-expansion ^5.0.8 (prod)</li><li>Remaining <code>node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch</code> · recommendation limit · node_modules/@typescript-eslint/typescript-estree → minimatch ^10.2.2 (prod)</li><li>Remaining <code>node_modules/brace-expansion</code> · recommendation limit · node_modules/minimatch → brace-expansion ^1.1.7 (prod)</li><li>Remaining <code>node_modules/cross-spawn</code> · recommendation limit · node_modules/eslint → cross-spawn ^7.0.6 (prod), node_modules/execa → cross-spawn ^7.0.0 (prod), node_modules/foreground-child → cross-spawn ^7.0.6 (prod), node_modules/istanbul-lib-processinfo → cross-spawn ^7.0.3 (prod), node_modules/nyc/node_modules/foreground-child → cross-spawn ^7.0.0 (prod), node_modules/spawn-wrap/node_modules/foreground-child → cross-spawn ^7.0.0 (prod)</li></ul>
+
+
+</details>
+<details>
+<summary>. (npm) · notevil at node_modules/notevil · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>^1.3.3</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · registry ineligible</p>
+<ul><li>range-refresh <code>notevil</code> at <code>node_modules/notevil</code> · <code>^1.3.3</code> · package.json → notevil ^1.3.3 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/notevil</code> · registry ineligible · package.json → notevil ^1.3.3 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · nyc at node_modules/nyc · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 7 remaining</summary>
+<p>package.json <code>^15.1.0</code> · dev scope · Eligibility eligible · Advisory evidence complete-for-snapshot · recommendation limit</p>
+<ul><li>range-refresh <code>nyc</code> at <code>node_modules/nyc</code> · <code>^15.1.0</code> · package.json → nyc ^15.1.0 (dev), node_modules/@istanbuljs/nyc-config-typescript → nyc &gt;=15 (peer)</li></ul>
+
+<ul><li>Remaining <code>node_modules/brace-expansion</code> · recommendation limit · node_modules/minimatch → brace-expansion ^1.1.7 (prod)</li><li>Remaining <code>node_modules/cross-spawn</code> · recommendation limit · node_modules/eslint → cross-spawn ^7.0.6 (prod), node_modules/execa → cross-spawn ^7.0.0 (prod), node_modules/foreground-child → cross-spawn ^7.0.6 (prod), node_modules/istanbul-lib-processinfo → cross-spawn ^7.0.3 (prod), node_modules/nyc/node_modules/foreground-child → cross-spawn ^7.0.0 (prod), node_modules/spawn-wrap/node_modules/foreground-child → cross-spawn ^7.0.0 (prod)</li><li>Remaining <code>node_modules/js-yaml</code> · recommendation limit · package.json → js-yaml ^3.14.0 (prod), node_modules/@istanbuljs/load-nyc-config → js-yaml ^3.13.1 (prod)</li><li>Remaining <code>node_modules/nyc/node_modules/glob</code> · recommendation limit · node_modules/nyc → glob ^7.1.6 (prod)</li><li>Remaining <code>node_modules/rimraf/node_modules/glob</code> · recommendation limit · node_modules/rimraf → glob ^7.1.3 (prod)</li><li>Remaining <code>node_modules/test-exclude/node_modules/glob</code> · recommendation limit · node_modules/test-exclude → glob ^7.1.4 (prod)</li><li>Remaining <code>node_modules/uuid</code> · recommendation limit · node_modules/istanbul-lib-processinfo → uuid ^8.3.2 (prod), node_modules/sequelize → uuid ^8.3.2 (prod)</li></ul>
+
+
+</details>
+<details>
+<summary>. (npm) · pdfkit at node_modules/pdfkit · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>^0.11.0</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · recommendation limit</p>
+<ul><li>range-refresh <code>pdfkit</code> at <code>node_modules/pdfkit</code> · <code>^0.11.0</code> · package.json → pdfkit ^0.11.0 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/crypto-js</code> · recommendation limit · node_modules/pdfkit → crypto-js ^3.1.9-1 (prod)</li></ul>
+
+
+</details>
+<details>
+<summary>. (npm) · proxy-agent at node_modules/proxy-agent · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 2 remaining</summary>
+<p>package.json <code>^8.0.2</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · registry ineligible</p>
+<ul><li>range-refresh <code>proxy-agent</code> at <code>node_modules/proxy-agent</code> · <code>^8.0.2</code> · package.json → proxy-agent ^8.0.2 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/basic-ftp</code> · registry ineligible · node_modules/get-uri → basic-ftp ^5.3.1 (prod)</li><li>Remaining <code>node_modules/ip-address</code> · registry ineligible · node_modules/socks → ip-address ^10.1.1 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · sanitize-html at node_modules/sanitize-html · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 2 remaining</summary>
+<p>package.json <code>1.4.2</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · registry ineligible</p>
+<ul><li>range-refresh <code>sanitize-html</code> at <code>node_modules/sanitize-html</code> · <code>1.4.2</code> · package.json → sanitize-html 1.4.2 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/sanitize-html</code> · registry ineligible · package.json → sanitize-html 1.4.2 (prod)</li><li>Remaining <code>node_modules/sanitize-html/node_modules/lodash</code> · registry ineligible · node_modules/sanitize-html → lodash 2.4.x (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · sequelize at node_modules/sequelize · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 3 remaining</summary>
+<p>package.json <code>^6.37.3</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · registry ineligible</p>
+<ul><li>range-refresh <code>sequelize</code> at <code>node_modules/sequelize</code> · <code>^6.37.3</code> · package.json → sequelize ^6.37.3 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/express-jwt/node_modules/moment</code> · separate controller · node_modules/express-jwt/node_modules/jsonwebtoken → moment ~2.0.0 (prod)</li><li>Remaining <code>node_modules/moment</code> · registry ineligible · node_modules/finale-rest → moment ^2.29.4 (prod), node_modules/moment-timezone → moment ^2.29.4 (prod), node_modules/sequelize → moment ^2.29.4 (prod)</li><li>Remaining <code>node_modules/uuid</code> · registry ineligible · node_modules/istanbul-lib-processinfo → uuid ^8.3.2 (prod), node_modules/sequelize → uuid ^8.3.2 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · socket.io at node_modules/socket.io · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 3 remaining</summary>
+<p>package.json <code>^4.8.4</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · recommendation limit</p>
+<ul><li>range-refresh <code>socket.io</code> at <code>node_modules/socket.io</code> · <code>^4.8.4</code> · package.json → socket.io ^4.8.4 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/chrome-remote-interface/node_modules/ws</code> · separate controller · node_modules/chrome-remote-interface → ws ^7.2.0 (prod)</li><li>Remaining <code>node_modules/engine.io</code> · affected release · node_modules/socket.io → engine.io ~6.6.0 (prod)</li><li>Remaining <code>node_modules/ws</code> · registry ineligible · node_modules/engine.io → ws ~8.21.0 (prod), node_modules/engine.io-client → ws ~8.21.0 (prod), node_modules/ethers → ws 8.21.0 (prod), node_modules/socket.io-adapter → ws ~8.21.0 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · socket.io-client at node_modules/socket.io-client · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 2 remaining</summary>
+<p>package.json <code>^4.8.4</code> · dev scope · Eligibility eligible · Advisory evidence complete-for-snapshot · recommendation limit</p>
+<ul><li>range-refresh <code>socket.io-client</code> at <code>node_modules/socket.io-client</code> · <code>^4.8.4</code> · package.json → socket.io-client ^4.8.4 (dev)</li></ul>
+
+<ul><li>Remaining <code>node_modules/chrome-remote-interface/node_modules/ws</code> · separate controller · node_modules/chrome-remote-interface → ws ^7.2.0 (prod)</li><li>Remaining <code>node_modules/ws</code> · registry ineligible · node_modules/engine.io → ws ~8.21.0 (prod), node_modules/engine.io-client → ws ~8.21.0 (prod), node_modules/ethers → ws 8.21.0 (prod), node_modules/socket.io-adapter → ws ~8.21.0 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · sqlite3 at node_modules/sqlite3 · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 6 remaining</summary>
+<p>package.json <code>^5.1.7</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · recommendation limit</p>
+<ul><li>range-refresh <code>sqlite3</code> at <code>node_modules/sqlite3</code> · <code>^5.1.7</code> · package.json → sqlite3 ^5.1.7 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/@tootallnate/once</code> · recommendation limit · node_modules/sqlite3/node_modules/http-proxy-agent → @tootallnate/once 1 (prod)</li><li>Remaining <code>node_modules/brace-expansion</code> · recommendation limit · node_modules/minimatch → brace-expansion ^1.1.7 (prod)</li><li>Remaining <code>node_modules/ip-address</code> · recommendation limit · node_modules/socks → ip-address ^10.1.1 (prod)</li><li>Remaining <code>node_modules/rimraf/node_modules/glob</code> · recommendation limit · node_modules/rimraf → glob ^7.1.3 (prod)</li><li>Remaining <code>node_modules/sqlite3/node_modules/glob</code> · recommendation limit · node_modules/sqlite3/node_modules/cacache → glob ^7.1.4 (prod), node_modules/sqlite3/node_modules/node-gyp → glob ^7.1.4 (prod)</li><li>Remaining <code>node_modules/sqlite3/node_modules/tar</code> · recommendation limit · node_modules/sqlite3 → tar ^6.1.11 (prod), node_modules/sqlite3/node_modules/cacache → tar ^6.0.2 (prod), node_modules/sqlite3/node_modules/node-gyp → tar ^6.1.2 (prod)</li></ul>
+
+
+</details>
+<details>
+<summary>. (npm) · supertest at node_modules/supertest · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>^7.2.2</code> · dev scope · Eligibility eligible · Advisory evidence complete-for-snapshot · registry ineligible</p>
+<ul><li>range-refresh <code>supertest</code> at <code>node_modules/supertest</code> · <code>^7.2.2</code> · package.json → supertest ^7.2.2 (dev)</li></ul>
+
+<ul><li>Remaining <code>node_modules/qs</code> · registry ineligible · node_modules/@cypress/request → qs ^6.15.2 (prod), node_modules/body-parser → qs ~6.15.1 (prod), node_modules/express → qs ~6.15.1 (prod), node_modules/superagent → qs ^6.14.1 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>. (npm) · swagger-ui-express at node_modules/swagger-ui-express · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 3 remaining</summary>
+<p>package.json <code>^5.0.1</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · recommendation limit</p>
+<ul><li>range-refresh <code>swagger-ui-express</code> at <code>node_modules/swagger-ui-express</code> · <code>^5.0.1</code> · package.json → swagger-ui-express ^5.0.1 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/body-parser</code> · recommendation limit · node_modules/express → body-parser ~1.20.5 (prod)</li><li>Remaining <code>node_modules/proxy-addr</code> · recommendation limit · node_modules/express → proxy-addr ~2.0.7 (prod), node_modules/express-ipfilter → proxy-addr ^2.0.7 (prod)</li><li>Remaining <code>node_modules/qs</code> · recommendation limit · node_modules/@cypress/request → qs ^6.15.2 (prod), node_modules/body-parser → qs ~6.15.1 (prod), node_modules/express → qs ~6.15.1 (prod), node_modules/superagent → qs ^6.14.1 (prod)</li></ul>
+
+
+</details>
+<details>
+<summary>. (npm) · typescript-eslint at node_modules/typescript-eslint · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 5 remaining</summary>
+<p>package.json <code>^8.57.1</code> · dev scope · Eligibility eligible · Advisory evidence complete-for-snapshot · recommendation limit</p>
+<ul><li>range-refresh <code>typescript-eslint</code> at <code>node_modules/typescript-eslint</code> · <code>^8.57.1</code> · package.json → typescript-eslint ^8.57.1 (dev), node_modules/neostandard → typescript-eslint ^8.56.0 (prod)</li></ul>
+
+<ul><li>Remaining <code>node_modules/@eslint/eslintrc/node_modules/js-yaml</code> · recommendation limit · node_modules/@eslint/eslintrc → js-yaml ^4.3.0 (prod)</li><li>Remaining <code>node_modules/@typescript-eslint/typescript-estree/node_modules/brace-expansion</code> · recommendation limit · node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch → brace-expansion ^5.0.8 (prod)</li><li>Remaining <code>node_modules/@typescript-eslint/typescript-estree/node_modules/minimatch</code> · recommendation limit · node_modules/@typescript-eslint/typescript-estree → minimatch ^10.2.2 (prod)</li><li>Remaining <code>node_modules/brace-expansion</code> · recommendation limit · node_modules/minimatch → brace-expansion ^1.1.7 (prod)</li><li>Remaining <code>node_modules/cross-spawn</code> · recommendation limit · node_modules/eslint → cross-spawn ^7.0.6 (prod), node_modules/execa → cross-spawn ^7.0.0 (prod), node_modules/foreground-child → cross-spawn ^7.0.6 (prod), node_modules/istanbul-lib-processinfo → cross-spawn ^7.0.3 (prod), node_modules/nyc/node_modules/foreground-child → cross-spawn ^7.0.0 (prod), node_modules/spawn-wrap/node_modules/foreground-child → cross-spawn ^7.0.0 (prod)</li></ul>
+
+
+</details>
+<details>
+<summary>. (npm) · zod at node_modules/zod · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>^4.4.3</code> · prod scope · Eligibility eligible · Advisory evidence complete-for-snapshot · registry ineligible</p>
+<ul><li>range-refresh <code>zod</code> at <code>node_modules/zod</code> · <code>^4.4.3</code> · package.json → zod ^4.4.3 (prod), node_modules/@ai-sdk/gateway → zod ^3.25.76 || ^4.1.8 (peer), node_modules/@ai-sdk/openai-compatible → zod ^3.25.76 || ^4.1.8 (peer), node_modules/@ai-sdk/provider-utils → zod ^3.25.76 || ^4.1.8 (peer), node_modules/ai → zod ^3.25.76 || ^4.1.8 (peer)</li></ul>
+
+<ul><li>Remaining <code>node_modules/zod</code> · registry ineligible · package.json → zod ^4.4.3 (prod), node_modules/@ai-sdk/gateway → zod ^3.25.76 || ^4.1.8 (peer), node_modules/@ai-sdk/openai-compatible → zod ^3.25.76 || ^4.1.8 (peer), node_modules/@ai-sdk/provider-utils → zod ^3.25.76 || ^4.1.8 (peer), node_modules/ai → zod ^3.25.76 || ^4.1.8 (peer)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">gap</a> · <a href="#candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">gap</a> · <a href="#candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">gap</a> · <a href="#candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">gap</a> · <a href="#candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">gap</a> · <a href="#candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">gap</a> · <a href="#candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">gap</a> · <a href="#candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">gap</a></p>
+
+</details>
+<details>
+<summary>frontend (npm) · @angular/build at node_modules/@angular/build · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>^22.0.1</code> · prod scope · Eligibility unknown · Advisory evidence complete-for-snapshot · overrides incompletely captured</p>
+
+
+<ul><li>Remaining <code>node_modules/vite</code> · overrides incompletely captured · node_modules/@angular/build → vite 8.3.0 (prod), node_modules/@vitejs/plugin-basic-ssl → vite ^6.0.0 || ^7.0.0 || ^8.0.0 (peer), node_modules/@vitest/mocker → vite ^6.0.0 || ^7.0.0 || ^8.0.0 (peer), node_modules/vitest → vite ^6.0.0 || ^7.0.0 || ^8.0.0 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-25a1635b9856f5869238c91287ce4985f0e8f8bab6eb10e2ef1b3dc0e7e8ba05">gap</a> · <a href="#candidate-gap-c43688ac12169940d097a03b7f59ce9078bc1865ab89d7549c9d892f8d71faec">gap</a></p>
+
+</details>
+<details>
+<summary>frontend (npm) · @angular/cli at node_modules/@angular/cli · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>^22.0.1</code> · prod scope · Eligibility unknown · Advisory evidence complete-for-snapshot · overrides incompletely captured</p>
+
+
+<ul><li>Remaining <code>node_modules/fast-uri</code> · overrides incompletely captured · node_modules/ajv → fast-uri ^3.0.1 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-25a1635b9856f5869238c91287ce4985f0e8f8bab6eb10e2ef1b3dc0e7e8ba05">gap</a> · <a href="#candidate-gap-c43688ac12169940d097a03b7f59ce9078bc1865ab89d7549c9d892f8d71faec">gap</a></p>
+
+</details>
+<details>
+<summary>frontend (npm) · @cyclonedx/cyclonedx-esbuild at node_modules/@cyclonedx/cyclonedx-esbuild · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>^1.0.0</code> · prod scope · Eligibility unknown · Advisory evidence complete-for-snapshot · overrides incompletely captured</p>
+
+
+<ul><li>Remaining <code>node_modules/fast-uri</code> · overrides incompletely captured · node_modules/ajv → fast-uri ^3.0.1 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-25a1635b9856f5869238c91287ce4985f0e8f8bab6eb10e2ef1b3dc0e7e8ba05">gap</a> · <a href="#candidate-gap-c43688ac12169940d097a03b7f59ce9078bc1865ab89d7549c9d892f8d71faec">gap</a></p>
+
+</details>
+<details>
+<summary>frontend (npm) · @vitest/coverage-v8 at node_modules/@vitest/coverage-v8 · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>^4.1.2</code> · dev scope · Eligibility unknown · Advisory evidence complete-for-snapshot · overrides incompletely captured</p>
+
+
+<ul><li>Remaining <code>node_modules/vite</code> · overrides incompletely captured · node_modules/@angular/build → vite 8.3.0 (prod), node_modules/@vitejs/plugin-basic-ssl → vite ^6.0.0 || ^7.0.0 || ^8.0.0 (peer), node_modules/@vitest/mocker → vite ^6.0.0 || ^7.0.0 || ^8.0.0 (peer), node_modules/vitest → vite ^6.0.0 || ^7.0.0 || ^8.0.0 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-25a1635b9856f5869238c91287ce4985f0e8f8bab6eb10e2ef1b3dc0e7e8ba05">gap</a> · <a href="#candidate-gap-c43688ac12169940d097a03b7f59ce9078bc1865ab89d7549c9d892f8d71faec">gap</a></p>
+
+</details>
+<details>
+<summary>frontend (npm) · @wagmi/core at node_modules/@wagmi/core · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 2 remaining</summary>
+<p>package.json <code>^0.5.8</code> · prod scope · Eligibility unknown · Advisory evidence complete-for-snapshot · overrides incompletely captured</p>
+
+
+<ul><li>Remaining <code>node_modules/elliptic</code> · overrides incompletely captured · node_modules/@ethersproject/signing-key → elliptic 6.6.1 (prod)</li><li>Remaining <code>node_modules/ws</code> · overrides incompletely captured · node_modules/@ethersproject/providers → ws 8.18.0 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-25a1635b9856f5869238c91287ce4985f0e8f8bab6eb10e2ef1b3dc0e7e8ba05">gap</a> · <a href="#candidate-gap-c43688ac12169940d097a03b7f59ce9078bc1865ab89d7549c9d892f8d71faec">gap</a></p>
+
+</details>
+<details>
+<summary>frontend (npm) · angular-eslint at node_modules/angular-eslint · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 3 remaining</summary>
+<p>package.json <code>^22.0.0</code> · dev scope · Eligibility unknown · Advisory evidence complete-for-snapshot · overrides incompletely captured</p>
+
+
+<ul><li>Remaining <code>node_modules/cross-spawn</code> · overrides incompletely captured · node_modules/eslint → cross-spawn ^7.0.6 (prod)</li><li>Remaining <code>node_modules/fast-uri</code> · overrides incompletely captured · node_modules/ajv → fast-uri ^3.0.1 (prod)</li><li>Remaining <code>node_modules/minimatch</code> · overrides incompletely captured · node_modules/@typescript-eslint/typescript-estree → minimatch ^10.2.2 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-25a1635b9856f5869238c91287ce4985f0e8f8bab6eb10e2ef1b3dc0e7e8ba05">gap</a> · <a href="#candidate-gap-c43688ac12169940d097a03b7f59ce9078bc1865ab89d7549c9d892f8d71faec">gap</a></p>
+
+</details>
+<details>
+<summary>frontend (npm) · eslint at node_modules/eslint · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>^9.33.0</code> · dev scope · Eligibility unknown · Advisory evidence complete-for-snapshot · overrides incompletely captured</p>
+
+
+<ul><li>Remaining <code>node_modules/cross-spawn</code> · overrides incompletely captured · node_modules/eslint → cross-spawn ^7.0.6 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-25a1635b9856f5869238c91287ce4985f0e8f8bab6eb10e2ef1b3dc0e7e8ba05">gap</a> · <a href="#candidate-gap-c43688ac12169940d097a03b7f59ce9078bc1865ab89d7549c9d892f8d71faec">gap</a></p>
+
+</details>
+<details>
+<summary>frontend (npm) · ethers at node_modules/ethers · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 2 remaining</summary>
+<p>package.json <code>^5.7.2</code> · prod scope · Eligibility unknown · Advisory evidence complete-for-snapshot · overrides incompletely captured</p>
+
+
+<ul><li>Remaining <code>node_modules/elliptic</code> · overrides incompletely captured · node_modules/@ethersproject/signing-key → elliptic 6.6.1 (prod)</li><li>Remaining <code>node_modules/ws</code> · overrides incompletely captured · node_modules/@ethersproject/providers → ws 8.18.0 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-25a1635b9856f5869238c91287ce4985f0e8f8bab6eb10e2ef1b3dc0e7e8ba05">gap</a> · <a href="#candidate-gap-c43688ac12169940d097a03b7f59ce9078bc1865ab89d7549c9d892f8d71faec">gap</a></p>
+
+</details>
+<details>
+<summary>frontend (npm) · socket.io-client at node_modules/socket.io-client · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>^4.8.4</code> · prod scope · Eligibility unknown · Advisory evidence complete-for-snapshot · overrides incompletely captured</p>
+
+
+<ul><li>Remaining <code>node_modules/engine.io-client/node_modules/ws</code> · overrides incompletely captured · node_modules/engine.io-client → ws ~8.21.0 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-25a1635b9856f5869238c91287ce4985f0e8f8bab6eb10e2ef1b3dc0e7e8ba05">gap</a> · <a href="#candidate-gap-c43688ac12169940d097a03b7f59ce9078bc1865ab89d7549c9d892f8d71faec">gap</a></p>
+
+</details>
+<details>
+<summary>frontend (npm) · stylelint at node_modules/stylelint · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>^16.10.0</code> · dev scope · Eligibility unknown · Advisory evidence complete-for-snapshot · overrides incompletely captured</p>
+
+
+<ul><li>Remaining <code>node_modules/fast-uri</code> · overrides incompletely captured · node_modules/ajv → fast-uri ^3.0.1 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-25a1635b9856f5869238c91287ce4985f0e8f8bab6eb10e2ef1b3dc0e7e8ba05">gap</a> · <a href="#candidate-gap-c43688ac12169940d097a03b7f59ce9078bc1865ab89d7549c9d892f8d71faec">gap</a></p>
+
+</details>
+<details>
+<summary>frontend (npm) · stylelint-config-sass-guidelines at node_modules/stylelint-config-sass-guidelines · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 2 remaining</summary>
+<p>package.json <code>^12.1.0</code> · dev scope · Eligibility unknown · Advisory evidence complete-for-snapshot · overrides incompletely captured</p>
+
+
+<ul><li>Remaining <code>node_modules/@stylistic/stylelint-plugin/node_modules/postcss-selector-parser</code> · overrides incompletely captured · node_modules/@stylistic/stylelint-plugin → postcss-selector-parser ^6.1.2 (prod)</li><li>Remaining <code>node_modules/fast-uri</code> · overrides incompletely captured · node_modules/ajv → fast-uri ^3.0.1 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-25a1635b9856f5869238c91287ce4985f0e8f8bab6eb10e2ef1b3dc0e7e8ba05">gap</a> · <a href="#candidate-gap-c43688ac12169940d097a03b7f59ce9078bc1865ab89d7549c9d892f8d71faec">gap</a></p>
+
+</details>
+<details>
+<summary>frontend (npm) · stylelint-scss at node_modules/stylelint-scss · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>^6.0.0</code> · dev scope · Eligibility unknown · Advisory evidence complete-for-snapshot · overrides incompletely captured</p>
+
+
+<ul><li>Remaining <code>node_modules/fast-uri</code> · overrides incompletely captured · node_modules/ajv → fast-uri ^3.0.1 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-25a1635b9856f5869238c91287ce4985f0e8f8bab6eb10e2ef1b3dc0e7e8ba05">gap</a> · <a href="#candidate-gap-c43688ac12169940d097a03b7f59ce9078bc1865ab89d7549c9d892f8d71faec">gap</a></p>
+
+</details>
+<details>
+<summary>frontend (npm) · typescript-eslint at node_modules/typescript-eslint · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 2 remaining</summary>
+<p>package.json <code>^8.42.0</code> · dev scope · Eligibility unknown · Advisory evidence complete-for-snapshot · overrides incompletely captured</p>
+
+
+<ul><li>Remaining <code>node_modules/cross-spawn</code> · overrides incompletely captured · node_modules/eslint → cross-spawn ^7.0.6 (prod)</li><li>Remaining <code>node_modules/minimatch</code> · overrides incompletely captured · node_modules/@typescript-eslint/typescript-estree → minimatch ^10.2.2 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-25a1635b9856f5869238c91287ce4985f0e8f8bab6eb10e2ef1b3dc0e7e8ba05">gap</a> · <a href="#candidate-gap-c43688ac12169940d097a03b7f59ce9078bc1865ab89d7549c9d892f8d71faec">gap</a></p>
+
+</details>
+<details>
+<summary>frontend (npm) · vitest at node_modules/vitest · unknown · unknown coverage · 0 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>^4.1.1</code> · dev scope · Eligibility unknown · Advisory evidence complete-for-snapshot · overrides incompletely captured</p>
+
+
+<ul><li>Remaining <code>node_modules/vite</code> · overrides incompletely captured · node_modules/@angular/build → vite 8.3.0 (prod), node_modules/@vitejs/plugin-basic-ssl → vite ^6.0.0 || ^7.0.0 || ^8.0.0 (peer), node_modules/@vitest/mocker → vite ^6.0.0 || ^7.0.0 || ^8.0.0 (peer), node_modules/vitest → vite ^6.0.0 || ^7.0.0 || ^8.0.0 (prod)</li></ul>
+<p>Unresolved edges · <a href="#candidate-gap-25a1635b9856f5869238c91287ce4985f0e8f8bab6eb10e2ef1b3dc0e7e8ba05">gap</a> · <a href="#candidate-gap-c43688ac12169940d097a03b7f59ce9078bc1865ab89d7549c9d892f8d71faec">gap</a></p>
+
+</details>
+<ul><li id="candidate-gap-975747231ea9dcb5fb67f002dd223ab54d1a65fd53b1fa0d7f8d8e7a0f6a9a2d">. (npm) · unresolved dependency at <code>node_modules/chrome-remote-interface/node_modules/ws</code> · <code>bufferutil ^4.0.1</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-073e33dbdb5398145522f24ce50ab973cd4447b750fee89dcdba5bc7e90403f4">. (npm) · unresolved dependency at <code>node_modules/chrome-remote-interface/node_modules/ws</code> · <code>utf-8-validate ^5.0.2</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-bae98a8d9453c038055fb7861432bf92f31c031dee08d00c76091f44d2dc2d92">. (npm) · unresolved dependency at <code>node_modules/eslint</code> · <code>jiti *</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-1aa5346ae8d33aa2e0c724497d19794b57e9545cf415901e67ba85f868d4f4d8">. (npm) · unresolved dependency at <code>node_modules/proxy-agent-negotiate</code> · <code>kerberos ^2.0.0</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-28cb487bd769d92354476af6e094a4ac48785695c0a549cfd9571abc46961be5">. (npm) · unresolved dependency at <code>node_modules/ws</code> · <code>bufferutil ^4.0.1</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-2ec0577e8f6b527a12472d5e24008438ed8316f367ae28029b9152dc38df1327">. (npm) · unresolved dependency at <code>node_modules/ws</code> · <code>bufferutil ^4.0.1</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-44d935df1fa0fac9c5c04abce6386871a7aed27554bc2ac2fe33fe98a82cc254">. (npm) · unresolved dependency at <code>node_modules/ws</code> · <code>utf-8-validate &gt;=5.0.2</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-1dc8e2794b6ea0669f62319eb5917ccd9db0d73ce8cd2ebc9ad3f439c521a148">. (npm) · unresolved dependency at <code>node_modules/ws</code> · <code>utf-8-validate &gt;=5.0.2</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-25a1635b9856f5869238c91287ce4985f0e8f8bab6eb10e2ef1b3dc0e7e8ba05">frontend (npm) · overrides incompletely captured at <code>package.json</code> · prod scope · supply-effective-overrides</li><li id="candidate-gap-c43688ac12169940d097a03b7f59ce9078bc1865ab89d7549c9d892f8d71faec">frontend (npm) · overrides incompletely captured at <code>package.json</code> · dev scope · supply-effective-overrides</li><li id="candidate-gap-358fd7f4ac792d389859a9ade9554503023bae289984779f7e61a46294b1474d">frontend (npm) · unresolved dependency at <code>node_modules/@angular/build</code> · <code>@angular/localize ^22.0.0</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-979d4b47aa1502c9ca98e0541cc5a2b8f744bed980c8aa43cbfeb44b2d6c8a47">frontend (npm) · unresolved dependency at <code>node_modules/@angular/build</code> · <code>@angular/platform-server ^22.0.0</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-7eeb7694ce8ac4bc884da20f008a4fff7803d07ffcc70a1fe0637d3d6f3d6e2b">frontend (npm) · unresolved dependency at <code>node_modules/@angular/build</code> · <code>@angular/service-worker ^22.0.0</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-e5b57898d94f47c13bce1df17ce3e8cd75a16d2abd6e2a0a42e3b3fe7a628543">frontend (npm) · unresolved dependency at <code>node_modules/@angular/build</code> · <code>@angular/ssr ^22.2.3</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-05e0b523fc999bde26877d9cc95c60233644ea98368258aaa7e2f32f67e81208">frontend (npm) · unresolved dependency at <code>node_modules/@angular/build</code> · <code>istanbul-lib-instrument ^6.0.0</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-042d2280932c8dc3cd7cea3a2e9a5061f6386d13f887bf2d7ba8052672c14bff">frontend (npm) · unresolved dependency at <code>node_modules/@angular/build</code> · <code>karma ^6.4.0</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-e954d298b8da21ac3096e291e4aabe3982bd4b3b0bb0a3cdf0f939be5f0294be">frontend (npm) · unresolved dependency at <code>node_modules/@angular/build</code> · <code>less ^4.2.0</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-dd85b3c3d04053976ea26d9f50b4ee69a4f67f49d3a55e41a4514ec674a30084">frontend (npm) · unresolved dependency at <code>node_modules/@angular/build</code> · <code>ng-packagr ^22.0.0</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-a3eba179258317dc7bab2dcfe68baf8a278decd23dc16195945ddc5b943583a8">frontend (npm) · unresolved dependency at <code>node_modules/@angular/build</code> · <code>rollup ^4.0.0</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-661b318c8499abcdc9b231f96100a3b0659c71460b8fbc18537abd86469626fb">frontend (npm) · unresolved dependency at <code>node_modules/@angular/build</code> · <code>tailwindcss ^2.0.0 || ^3.0.0 || ^4.0.0</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-6f99d55df315d030a9351940be114a3f0e2158e1bce274e210ab584ee6b3fea5">frontend (npm) · unresolved dependency at <code>node_modules/@cyclonedx/cyclonedx-library</code> · <code>libxmljs2 ^0.35||^0.37</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-82e52752a813ca2dd9edde7512ca06cbe6e08f28b8a267af7b01f074d12df60e">frontend (npm) · unresolved dependency at <code>node_modules/@cyclonedx/cyclonedx-library</code> · <code>xmlbuilder2 ^3.0.2||^4.0.0</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-018449a97c8ff5efb28936f0bc8a1153585b520c00deaca6dbb28b0981f6d5a9">frontend (npm) · unresolved dependency at <code>node_modules/@exodus/bytes</code> · <code>@noble/hashes ^1.8.0 || ^2.0.0</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-833ec003873ee6c0464765adb281d1a110474eb72de0732b0ff17d438524904b">frontend (npm) · unresolved dependency at <code>node_modules/@exodus/bytes</code> · <code>@noble/hashes ^1.8.0 || ^2.0.0</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-1012112e7de254982bdd7f8695b5a841d1d502e1ef1ee16abb2073c265db09f7">frontend (npm) · unresolved dependency at <code>node_modules/@vitest/coverage-v8</code> · <code>@vitest/browser 4.1.12</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-00b0549eee0e1a8f87e59da62668ed3f1cb9a0575223dd63af1d1b203d84d2bb">frontend (npm) · unresolved dependency at <code>node_modules/@vitest/coverage-v8</code> · <code>@vitest/browser 4.1.12</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-d1215d528e32cbd08e3004ef9f7b0a6044fff6c01de71ed2e71f7147915c45b9">frontend (npm) · unresolved dependency at <code>node_modules/@vitest/mocker</code> · <code>msw ^2.4.9</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-1c74b384859d601833ac627a7c3166cd2e0afaa51f5b7971a4dcfa636a726182">frontend (npm) · unresolved dependency at <code>node_modules/@vitest/mocker</code> · <code>msw ^2.4.9</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-445c9b391c110c8b52e0ed74052c4c4f5fe1bbd793d0162dd305762c6d7700e5">frontend (npm) · unresolved dependency at <code>node_modules/@wagmi/core</code> · <code>@coinbase/wallet-sdk &gt;=3.3.0</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-12968404bc307cdd7c3f27a0b6ac203cd648eeeaeb5aa36bc3a9ae3796dce4d1">frontend (npm) · unresolved dependency at <code>node_modules/@wagmi/core</code> · <code>@walletconnect/ethereum-provider &gt;=1.7.5</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-5b91972407c1b7c4a7c698bd7681106569f04df4ba1401559ac90dff70734be3">frontend (npm) · unresolved dependency at <code>node_modules/engine.io-client/node_modules/ws</code> · <code>bufferutil ^4.0.1</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-319741b70a0ef2c38c16b10de3465c2ecaf3c0842187e53bcfba9e8dab05a747">frontend (npm) · unresolved dependency at <code>node_modules/engine.io-client/node_modules/ws</code> · <code>utf-8-validate &gt;=5.0.2</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-4f65126a30c533e4982b9f2801d2047bf1f6adbf501e26fec4a9f4d7ba6536a9">frontend (npm) · unresolved dependency at <code>node_modules/eslint</code> · <code>jiti *</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-ac8c08e0ab8453733cc322e7102b4576887269d6e8567f25411060b15cabdb14">frontend (npm) · unresolved dependency at <code>node_modules/jsdom</code> · <code>canvas ^3.0.0</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-d5cc5ee158e1a1d336af8e1a08d3c630ad88b961d0b0cb0c7244ee858d041772">frontend (npm) · unresolved dependency at <code>node_modules/jsdom</code> · <code>canvas ^3.0.0</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-341c600316cff96e55c8d01bf3b1a2a0ec40fe1d713c660771b1af5c13d86864">frontend (npm) · unresolved dependency at <code>node_modules/proxy-agent-negotiate</code> · <code>kerberos ^2.0.0</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-01f121fca4a798862b00a64e98d30e5cca0eca51984c98a599022727a128484b">frontend (npm) · unresolved dependency at <code>node_modules/vite</code> · <code>@vitejs/devtools ^0.7.1</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-65a3adaea314b20a666522058c244ed2ae60c8f8f27df4e42f5978c1e5a1a872">frontend (npm) · unresolved dependency at <code>node_modules/vite</code> · <code>@vitejs/devtools ^0.7.1</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-8db1225f957d5e107c0f8d57fe6cded643ee0c09d078e7c96329282491d7a32d">frontend (npm) · unresolved dependency at <code>node_modules/vite</code> · <code>jiti &gt;=1.21.0</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-ccb85bcfb8d82bb139e8565658ebb692c233290ef509c4da2540a016f92147b8">frontend (npm) · unresolved dependency at <code>node_modules/vite</code> · <code>jiti &gt;=1.21.0</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-6925dbec73250b75e4aa97acc741c4fd9bb3dabf70d44eb9da78b92aaad1f011">frontend (npm) · unresolved dependency at <code>node_modules/vite</code> · <code>less ^4.0.0</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-8de731d58b008609d8386064f125f896e16c821f690273be6e2adb4505cff74e">frontend (npm) · unresolved dependency at <code>node_modules/vite</code> · <code>less ^4.0.0</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-2fd5d50dc2a294028502d8acf8a506cececb6cca420e871fab98439721ee135d">frontend (npm) · unresolved dependency at <code>node_modules/vite</code> · <code>stylus &gt;=0.54.8</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-67bdbbd446e79e2ddb93fe37e801ade9e789c7bb2edeea06e93401f776761dd7">frontend (npm) · unresolved dependency at <code>node_modules/vite</code> · <code>stylus &gt;=0.54.8</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-36cf26ad207818a0c12ba56f3db28948fc1ddebe0f34ec087131f8486cb5089f">frontend (npm) · unresolved dependency at <code>node_modules/vite</code> · <code>sugarss ^5.0.0</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-c7bdc645d6d4da7fa4bbb9d4b83dd27f0ee0ca166c056718fd5f83e5e2844782">frontend (npm) · unresolved dependency at <code>node_modules/vite</code> · <code>sugarss ^5.0.0</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-9d020a1367462cd8a9426dc0894797f6a9f27e87e0ca4a8eb79d623ea96d424a">frontend (npm) · unresolved dependency at <code>node_modules/vite</code> · <code>terser ^5.16.0</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-d341febd6b9f853fed017134608127948c390aea58e0cc58d22c9d42ac2adec1">frontend (npm) · unresolved dependency at <code>node_modules/vite</code> · <code>terser ^5.16.0</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-fc1ca58e7e30b97144cf73eda8d8986b24bb11e5eb26e447f5aac4ff1403e71e">frontend (npm) · unresolved dependency at <code>node_modules/vite</code> · <code>tsx ^4.8.1</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-850f5d24f53d1fe02e3e01804eb4f976a97fac6d00a7228e105b23d0f969df96">frontend (npm) · unresolved dependency at <code>node_modules/vite</code> · <code>tsx ^4.8.1</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-26d7adff95fd3050342a5cea3c2e26c56fbf2164644c83f9d9f0934fc514f5ae">frontend (npm) · unresolved dependency at <code>node_modules/vite</code> · <code>yaml ^2.4.2</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-bf63436d91a3c0490ae44d9048f890d42dd28988dead7613052ac6fc754c5872">frontend (npm) · unresolved dependency at <code>node_modules/vite</code> · <code>yaml ^2.4.2</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-bf90f4047f364cdc1f8ef62dc7813727708557eac76543f3052e922b680a4393">frontend (npm) · unresolved dependency at <code>node_modules/vitest</code> · <code>@edge-runtime/vm *</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-f7c15d18f528c1cb075691fc8a2254820b70bbd1e32294baed106af167ccc5d1">frontend (npm) · unresolved dependency at <code>node_modules/vitest</code> · <code>@edge-runtime/vm *</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-924b916f7832050b53432befcb073fc4368a776979c3fa754c62983bb837635e">frontend (npm) · unresolved dependency at <code>node_modules/vitest</code> · <code>@opentelemetry/api ^1.9.0</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-2a402896f6cd1a492da4a29a4089693dd18db7d4fdc78a5c59fd6688d8da1701">frontend (npm) · unresolved dependency at <code>node_modules/vitest</code> · <code>@opentelemetry/api ^1.9.0</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-a7d8f5e70944c233df1d3b88814bf00b7656fda390ca78f6f3618b02e5e2e229">frontend (npm) · unresolved dependency at <code>node_modules/vitest</code> · <code>@vitest/browser-playwright 4.1.12</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-f4c96d9f874ea47a53b8bceadb8480ae1d7acef96beea2c8fa7e6f7aaec7ab16">frontend (npm) · unresolved dependency at <code>node_modules/vitest</code> · <code>@vitest/browser-playwright 4.1.12</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-46f2e68e78132a54370172fef6055389cbb48cf1476acf460c3e098d744840e9">frontend (npm) · unresolved dependency at <code>node_modules/vitest</code> · <code>@vitest/browser-preview 4.1.12</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-d67232f9650e57ec6952815a358fe3e152148f46a5235d4909d9f488bd65500e">frontend (npm) · unresolved dependency at <code>node_modules/vitest</code> · <code>@vitest/browser-preview 4.1.12</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-041c75448f1a08c51d5803482a261147a8b3862a38dd0050d3c025e0fc781c1e">frontend (npm) · unresolved dependency at <code>node_modules/vitest</code> · <code>@vitest/browser-webdriverio ^4.1.11</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-326275d83da6a9de0b696ee384bc795e2d5f6fd0a4dbe6d4e0082feeb0db5002">frontend (npm) · unresolved dependency at <code>node_modules/vitest</code> · <code>@vitest/browser-webdriverio ^4.1.11</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-bddcc7490e1af7ca2c167dd125e9e4db92aff1a0e218da43bcfbd73facde34e9">frontend (npm) · unresolved dependency at <code>node_modules/vitest</code> · <code>@vitest/coverage-istanbul 4.1.12</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-da3a94d9c322291b99130eba04fd3359227cea9af6ba81a143efa6959cd7742b">frontend (npm) · unresolved dependency at <code>node_modules/vitest</code> · <code>@vitest/coverage-istanbul 4.1.12</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-0cf1a24a4c1ceeed43b6ec91b6ad2a54af52e83f08bab8eb3b732020733bde34">frontend (npm) · unresolved dependency at <code>node_modules/vitest</code> · <code>@vitest/ui 4.1.12</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-67f598cd91d6902ed0c22dc3cf7357649cca1e82b823a0bc2beb2eb008c7e4ec">frontend (npm) · unresolved dependency at <code>node_modules/vitest</code> · <code>@vitest/ui 4.1.12</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-a2c8d70251d58da291f9dc8b837aa2dc4041cf011ee9bc21a61428c78c2b82cc">frontend (npm) · unresolved dependency at <code>node_modules/vitest</code> · <code>happy-dom *</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-161fac39b348965e3f26a182b6d5153d62ae6555c2c2cb21f209b1a5e47260f5">frontend (npm) · unresolved dependency at <code>node_modules/vitest</code> · <code>happy-dom *</code> · peer edge · dev scope · resolve-lock-edge</li><li id="candidate-gap-4e028a4cab2c4d33f3e09e11e9aa9089b1453ba7b7d3186687144859a3dc535a">frontend (npm) · unresolved dependency at <code>node_modules/ws</code> · <code>bufferutil ^4.0.1</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-8d76a1206542b79dc9703f209ad26664a03361ef9d9e55b882f46f081dd99f24">frontend (npm) · unresolved dependency at <code>node_modules/ws</code> · <code>utf-8-validate &gt;=5.0.2</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-8153ec27a1fb85966a180f92b6789d10d073b8b731262f93a90254954a50a29d">frontend (npm) · unresolved dependency at <code>node_modules/zustand</code> · <code>@types/react &gt;=16.8</code> · peer edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-3d31b98ae8bb46276d3f8b5b5632f9362b9e8a2a16c4480ecb7cbf6ec914e2e0">frontend (npm) · unresolved dependency at <code>node_modules/zustand</code> · <code>immer &gt;=9.0.6</code> · peer edge · prod scope · resolve-lock-edge</li></ul>
 </section>
 
 <section class="scope" id="project-0-npm">
@@ -163,7 +607,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-106446 · 0.90% probability · 61.02% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-106446 · 0.90% probability · 61.09% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -186,7 +630,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-106445 · 0.59% probability · 49.58% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-106445 · 0.59% probability · 49.60% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -209,7 +653,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-106444 · 0.33% probability · 28.64% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-106444 · 0.33% probability · 28.60% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -253,7 +697,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2019-10744 · 5.01% probability · 92.47% percentile · 2026-12-04</p>
+<p>EPSS CVE-2019-10744 · 5.01% probability · 92.48% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -276,7 +720,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2021-23337 · 20.61% probability · 97.58% percentile · 2026-12-04</p>
+<p>EPSS CVE-2021-23337 · 20.61% probability · 97.59% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -299,7 +743,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2018-16487 · 1.49% probability · 75.01% percentile · 2026-12-04</p>
+<p>EPSS CVE-2018-16487 · 1.49% probability · 75.06% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -322,7 +766,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2018-3721 · 2.33% probability · 84.10% percentile · 2026-12-04</p>
+<p>EPSS CVE-2018-3721 · 2.33% probability · 84.13% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -366,7 +810,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2023-46233 · 0.64% probability · 52.09% percentile · 2026-12-04</p>
+<p>EPSS CVE-2023-46233 · 0.64% probability · 52.13% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -389,7 +833,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-71851 · 0.51% probability · 44.89% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-71851 · 0.51% probability · 44.89% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -433,7 +877,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-90711 · 0.26% probability · 18.79% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-90711 · 0.26% probability · 18.73% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -477,7 +921,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2015-9235 · 8.37% probability · 95.11% percentile · 2026-12-04</p>
+<p>EPSS CVE-2015-9235 · 8.37% probability · 95.13% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -500,7 +944,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2022-23539 · 0.53% probability · 46.62% percentile · 2026-12-04</p>
+<p>EPSS CVE-2022-23539 · 0.53% probability · 46.63% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -523,7 +967,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2022-23540 · 0.58% probability · 49.32% percentile · 2026-12-04</p>
+<p>EPSS CVE-2022-23540 · 0.58% probability · 49.34% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -546,7 +990,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2022-23541 · 0.83% probability · 58.73% percentile · 2026-12-04</p>
+<p>EPSS CVE-2022-23541 · 0.83% probability · 58.79% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -590,7 +1034,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2015-9235 · 8.37% probability · 95.11% percentile · 2026-12-04</p>
+<p>EPSS CVE-2015-9235 · 8.37% probability · 95.13% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -613,7 +1057,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2022-23539 · 0.53% probability · 46.62% percentile · 2026-12-04</p>
+<p>EPSS CVE-2022-23539 · 0.53% probability · 46.63% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -636,7 +1080,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2022-23540 · 0.58% probability · 49.32% percentile · 2026-12-04</p>
+<p>EPSS CVE-2022-23540 · 0.58% probability · 49.34% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -659,7 +1103,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2022-23541 · 0.83% probability · 58.73% percentile · 2026-12-04</p>
+<p>EPSS CVE-2022-23541 · 0.83% probability · 58.79% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -745,7 +1189,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-23950 · 0.26% probability · 19.49% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-23950 · 0.26% probability · 19.44% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -768,7 +1212,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-24842 · 0.61% probability · 50.57% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-24842 · 0.61% probability · 50.60% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -791,7 +1235,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-23745 · 0.59% probability · 49.51% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-23745 · 0.59% probability · 49.53% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -814,7 +1258,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-29786 · 0.50% probability · 44.69% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-29786 · 0.50% probability · 44.68% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -837,7 +1281,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-31802 · 0.28% probability · 22.31% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-31802 · 0.28% probability · 22.25% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -860,7 +1304,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-59873 · 0.58% probability · 49.25% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-59873 · 0.58% probability · 49.26% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -883,7 +1327,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-73566 · 0.45% probability · 40.90% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-73566 · 0.45% probability · 40.87% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -906,7 +1350,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-59874 · 0.43% probability · 39.46% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-59874 · 0.43% probability · 39.43% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -929,7 +1373,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140238 · 1.17% probability · 68.58% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140238 · 1.17% probability · 68.65% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -952,7 +1396,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140247 · 0.94% probability · 62.20% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140247 · 0.94% probability · 62.26% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -975,7 +1419,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140246 · 0.94% probability · 62.20% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140246 · 0.94% probability · 62.26% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -998,7 +1442,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140244 · 0.92% probability · 61.44% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140244 · 0.92% probability · 61.50% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1021,7 +1465,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140236 · 0.69% probability · 54.09% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140236 · 0.69% probability · 54.14% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1044,7 +1488,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140239 · 0.44% probability · 39.84% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140239 · 0.44% probability · 39.81% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1067,7 +1511,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140240 · 0.87% probability · 59.92% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140240 · 0.87% probability · 59.99% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1090,7 +1534,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140230 · 0.81% probability · 58.24% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140230 · 0.81% probability · 58.30% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1113,7 +1557,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140229 · 0.80% probability · 57.90% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140229 · 0.80% probability · 57.96% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1136,7 +1580,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140234 · 0.70% probability · 54.59% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140234 · 0.70% probability · 54.64% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1159,7 +1603,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140231 · 0.65% probability · 52.45% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140231 · 0.65% probability · 52.49% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1182,7 +1626,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-26960 · 0.32% probability · 27.37% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-26960 · 0.32% probability · 27.34% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1205,7 +1649,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-53655 · 0.15% probability · 4.78% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-53655 · 0.15% probability · 4.76% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1228,7 +1672,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-59871 · 0.43% probability · 38.72% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-59871 · 0.43% probability · 38.70% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1251,7 +1695,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-59875 · 0.35% probability · 31.15% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-59875 · 0.35% probability · 31.11% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -1318,7 +1762,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2025-65945 · 0.23% probability · 14.88% percentile · 2026-12-04</p>
+<p>EPSS CVE-2025-65945 · 0.23% probability · 14.83% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -1362,7 +1806,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-102990 · 0.37% probability · 32.95% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-102990 · 0.37% probability · 32.91% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1385,7 +1829,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-126346 · 1.67% probability · 77.62% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-126346 · 1.67% probability · 77.67% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1408,7 +1852,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-126345 · 0.57% probability · 48.45% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-126345 · 0.57% probability · 48.46% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -1452,7 +1896,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2020-15084 · 1.08% probability · 66.12% percentile · 2026-12-04</p>
+<p>EPSS CVE-2020-15084 · 1.08% probability · 66.19% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -1496,7 +1940,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2022-24785 · 5.44% probability · 92.94% percentile · 2026-12-04</p>
+<p>EPSS CVE-2022-24785 · 5.44% probability · 92.96% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1519,7 +1963,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2017-18214 · 3.65% probability · 89.94% percentile · 2026-12-04</p>
+<p>EPSS CVE-2017-18214 · 3.65% probability · 89.97% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1542,7 +1986,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2016-4055 · 10.17% probability · 95.79% percentile · 2026-12-04</p>
+<p>EPSS CVE-2016-4055 · 10.17% probability · 95.80% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -1586,7 +2030,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2022-25887 · 1.60% probability · 76.59% percentile · 2026-12-04</p>
+<p>EPSS CVE-2022-25887 · 1.60% probability · 76.64% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1609,7 +2053,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2016-1000237 · 0.84% probability · 59.14% percentile · 2026-12-04</p>
+<p>EPSS CVE-2016-1000237 · 0.84% probability · 59.21% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1632,7 +2076,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2019-25225 · 0.30% probability · 24.00% percentile · 2026-12-04</p>
+<p>EPSS CVE-2019-25225 · 0.30% probability · 23.95% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1655,7 +2099,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-63670 · 0.29% probability · 23.04% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-63670 · 0.29% probability · 22.99% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1678,7 +2122,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-113661 · 0.26% probability · 19.28% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-113661 · 0.26% probability · 19.22% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1701,7 +2145,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2021-26539 · 1.98% probability · 81.20% percentile · 2026-12-04</p>
+<p>EPSS CVE-2021-26539 · 1.98% probability · 81.24% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1724,7 +2168,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2021-26540 · 1.77% probability · 78.97% percentile · 2026-12-04</p>
+<p>EPSS CVE-2021-26540 · 1.77% probability · 79.01% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1747,7 +2191,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2024-21501 · 1.02% probability · 64.49% percentile · 2026-12-04</p>
+<p>EPSS CVE-2024-21501 · 1.02% probability · 64.55% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1770,7 +2214,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-113654 · 0.43% probability · 39.27% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-113654 · 0.43% probability · 39.25% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1793,7 +2237,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2017-16016 · 1.31% probability · 71.65% percentile · 2026-12-04</p>
+<p>EPSS CVE-2017-16016 · 1.31% probability · 71.71% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -1837,7 +2281,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-1526 · 1.28% probability · 70.98% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-1526 · 1.26% probability · 70.67% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1860,7 +2304,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-2229 · 1.00% probability · 64.04% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-2229 · 1.03% probability · 64.78% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1883,7 +2327,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-12151 · 0.79% probability · 57.57% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-12151 · 0.79% probability · 57.63% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1906,7 +2350,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-87018 · 0.24% probability · 16.06% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-87018 · 0.24% probability · 16.01% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1929,7 +2373,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-109383 · 0.18% probability · 8.35% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-109383 · 0.18% probability · 8.31% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1952,7 +2396,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-1525 · 0.56% probability · 48.05% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-1525 · 0.55% probability · 47.59% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1975,7 +2419,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-22036 · 0.46% probability · 41.35% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-22036 · 0.46% probability · 41.32% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1998,7 +2442,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-109932 · 0.32% probability · 27.04% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-109932 · 0.32% probability · 26.99% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -2021,7 +2465,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-9679 · 0.26% probability · 18.50% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-9679 · 0.26% probability · 18.45% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -2044,7 +2488,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-16729 · 0.19% probability · 9.12% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-16729 · 0.19% probability · 9.08% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -2067,7 +2511,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-16728 · 0.18% probability · 7.42% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-16728 · 0.18% probability · 7.36% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -2090,7 +2534,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-1527 · 0.32% probability · 26.36% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-1527 · 0.31% probability · 25.71% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -2113,7 +2557,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-15157 · 0.19% probability · 9.36% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-15157 · 0.19% probability · 9.31% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -2136,7 +2580,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-18540 · 0.24% probability · 16.05% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-18540 · 0.24% probability · 16.00% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -2159,7 +2603,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-11525 · 0.24% probability · 15.93% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-11525 · 0.24% probability · 15.88% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -2182,7 +2626,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-6733 · 0.22% probability · 13.26% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-6733 · 0.22% probability · 13.21% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -2226,7 +2670,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-137200 · 0.92% probability · 61.52% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-137200 · 0.92% probability · 61.58% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -2249,7 +2693,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-144306 · 0.81% probability · 58.28% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-144306 · 0.81% probability · 58.34% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -2293,7 +2737,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140009 · 0.77% probability · 56.95% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140009 · 0.77% probability · 57.00% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -2301,7 +2745,51 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <ul><li><code>. · ethers &gt; ws</code></li><li><code>. · socket.io &gt; engine.io &gt; ws</code></li><li><code>. · socket.io-client &gt; engine.io-client &gt; ws</code></li></ul></section>
 
 </details></td></tr></tbody><tbody>
-<tr class="library-row" data-name="js-yaml" data-severity="-24" data-rank="24">
+<tr class="library-row" data-name="body-parser" data-severity="-24" data-rank="24">
+<td class="library-column"><code>body-parser</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">1.20.6</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>body-parser 1.20.9</code></span>
+<span class="fix-note">patch · osv</span>
+
+
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-16" hidden>1 advisories · 4 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-16"><summary>1 advisories · 4 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(npm)</small> · body-parser vulnerable to Denial of Service via trailing bytes after a compressed request body · <a href="https://github.com/advisories/GHSA-27r3-jxmh-p828">GHSA-27r3-jxmh-p828, npm-advisory:1243073</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;1.20.9</code></p>
+
+
+<div class="advisory-detail">
+<p>Ordering score 7.5 · osv cvss 3.1</p>
+<p>Tool CVSS 7.5 <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H</code></p><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: None. </span><span>Integrity impact: None. </span><span>Availability impact: High. </span>
+<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/248.html">CWE-248</a> </p>
+
+
+<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
+<p>Aliases: CVE-2026-111181</p>
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-111181">NVD record CVE-2026-111181</a> · skipped<br>
+<details class="source-evidence"><summary>OSV evidence · GHSA-27r3-jxmh-p828</summary>
+<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/248.html">CWE-248</a> </p>
+<p>### Impact A single request can crash any application using `body-parser` with default options. When a request carries a `Content-Encoding` (for example `gzip`), `body-parser` pipes it into a decompression stream and, after reading the body, leaves that stream piped with no error listener. A payload of one valid compressed frame followed by trailing bytes decodes and the application responds normally, but the trailing bytes then reach the already-finished decoder, which emits an error that is re-thrown as an uncaught exception and terminates the process. No authentication or matching route is required, since parsing runs before routing. ### Patches Fixed in body-parser 2.4.0 and 1.20.9. Upgrade to one of these versions. ### Workarounds Pass `inflate: false` to the body-parser middleware if the application does not need to accept compressed request bodies. This rejects encoded requests before any decompression stream is created. <small>(details)</small></p><p>CVSS 3.1 · osv · 7.5 · high · <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: None. </span><span>Integrity impact: None. </span><span>Availability impact: High. </span></p><ul><li><a href="https://github.com/expressjs/body-parser/security/advisories/GHSA-27r3-jxmh-p828">https://github.com/expressjs/body-parser/security/advisories/GHSA-27r3-jxmh-p828</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-111181 · ADVISORY</li><li><a href="https://github.com/expressjs/body-parser/commit/1260c3845f54502a05a87594f09a334786bb34d7">https://github.com/expressjs/body-parser/commit/1260c3845f54502a05a87594f09a334786bb34d7</a> · WEB</li><li><a href="https://github.com/expressjs/body-parser/commit/f7075eae3a84c3473ab4bf0a777da28db208e916">https://github.com/expressjs/body-parser/commit/f7075eae3a84c3473ab4bf0a777da28db208e916</a> · WEB</li><li><a href="https://cna.openjsf.org/security-advisories.html">https://cna.openjsf.org/security-advisories.html</a> · WEB</li><li><a href="https://github.com/expressjs/body-parser">https://github.com/expressjs/body-parser</a> · PACKAGE</li><li><a href="https://github.com/expressjs/body-parser/releases/tag/1.20.9">https://github.com/expressjs/body-parser/releases/tag/1.20.9</a> · WEB</li><li><a href="https://github.com/expressjs/body-parser/releases/tag/v2.4.0">https://github.com/expressjs/body-parser/releases/tag/v2.4.0</a> · WEB</li></ul>
+</details>
+
+
+<p>EPSS CVE-2026-111181 · 0.55% probability · 47.60% percentile · 2026-12-06</p>
+
+</div>
+</li></ul>
+<section class="dependency-paths"><h4>Dependency paths</h4>
+<ul><li><code>. · express &gt; body-parser</code></li><li><code>. · express-rate-limit &gt; express &gt; body-parser</code></li><li><code>. · express-robots-txt &gt; express &gt; body-parser</code></li><li><code>. · swagger-ui-express &gt; express &gt; body-parser</code></li></ul></section>
+
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-name="js-yaml" data-severity="-25" data-rank="25">
 <td class="library-column"><code>js-yaml</code><span class="dependency-kind">Direct</span></td>
 <td class="version-column">3.15.0</td>
 <td class="scope-column">prod</td><td class="severity-column">high</td>
@@ -2313,9 +2801,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-16" hidden>2 advisories · 3 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-17" hidden>2 advisories · 3 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-16"><summary>2 advisories · 3 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-17"><summary>2 advisories · 3 paths</summary>
 <h4>Advisories</h4>
 <ul class="advisory-list"><li>
 <p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(npm)</small> · js-yaml: maxTotalMergeKeys does not limit CPU use for empty merge sources · <a href="https://github.com/advisories/GHSA-2883-xcg3-v3hh">GHSA-2883-xcg3-v3hh, npm-advisory:1193726</a></p>
@@ -2337,7 +2825,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-84375 · 0.55% probability · 47.57% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-84375 · 0.55% probability · 47.59% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -2368,7 +2856,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <ul><li><code>. · js-yaml</code></li><li><code>. · nyc &gt; @istanbuljs/load-nyc-config &gt; js-yaml</code></li><li><code>. · @istanbuljs/nyc-config-typescript &gt; nyc &gt; @istanbuljs/load-nyc-config &gt; js-yaml</code></li></ul></section>
 
 </details></td></tr></tbody><tbody>
-<tr class="library-row" data-name="brace-expansion" data-severity="-26" data-rank="26">
+<tr class="library-row" data-name="brace-expansion" data-severity="-27" data-rank="27">
 <td class="library-column"><code>brace-expansion</code><span class="dependency-kind">Transitive</span></td>
 <td class="version-column">1.1.18</td>
 <td class="scope-column">prod</td><td class="severity-column">high</td>
@@ -2380,9 +2868,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-17" hidden>3 advisories · 6 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-18" hidden>3 advisories · 6 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-17"><summary>3 advisories · 6 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-18"><summary>3 advisories · 6 paths</summary>
 <h4>Advisories</h4>
 <ul class="advisory-list"><li>
 <p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(npm)</small> · brace-expansion: DoS via uncontrolled recursion in parseCommaParts causing stack exhaustion · <a href="https://github.com/advisories/GHSA-6j4f-fj2g-mc7p">GHSA-6j4f-fj2g-mc7p, npm-advisory:1240108</a></p>
@@ -2404,7 +2892,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-102276 · 0.49% probability · 43.81% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-102276 · 0.49% probability · 43.81% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -2427,7 +2915,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-102278 · 0.49% probability · 43.81% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-102278 · 0.49% probability · 43.81% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -2450,7 +2938,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-102277 · 0.44% probability · 39.74% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-102277 · 0.44% probability · 39.71% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -2458,7 +2946,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <ul><li><code>. · eslint &gt; minimatch &gt; brace-expansion</code></li><li><code>. · neostandard &gt; eslint &gt; minimatch &gt; brace-expansion</code></li><li><code>. · nyc &gt; glob &gt; minimatch &gt; brace-expansion</code></li><li><code>. · typescript-eslint &gt; eslint &gt; minimatch &gt; brace-expansion</code></li><li><code>. · @istanbuljs/nyc-config-typescript &gt; nyc &gt; glob &gt; minimatch &gt; brace-expansion</code></li></ul></section>
 
 </details></td></tr></tbody><tbody>
-<tr class="library-row" data-name="compression" data-severity="-29" data-rank="29">
+<tr class="library-row" data-name="compression" data-severity="-30" data-rank="30">
 <td class="library-column"><code>compression</code><span class="dependency-kind">Direct</span></td>
 <td class="version-column">1.8.1</td>
 <td class="scope-column">prod</td><td class="severity-column">high</td>
@@ -2470,9 +2958,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 
 
 </td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-18" hidden>1 advisories · 1 paths</button></td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-19" hidden>1 advisories · 1 paths</button></td>
 </tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-18"><summary>1 advisories · 1 paths</summary>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-19"><summary>1 advisories · 1 paths</summary>
 <h4>Advisories</h4>
 <ul class="advisory-list"><li>
 <p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(npm)</small> · compression vulnerable to Denial of Service via memory leak on premature response close · <a href="https://github.com/advisories/GHSA-vc2v-76pw-4v95">GHSA-vc2v-76pw-4v95, npm-advisory:1241221</a></p>
@@ -2494,56 +2982,12 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-87776 · 0.48% probability · 42.87% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-87776 · 0.48% probability · 42.86% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
 <section class="dependency-paths"><h4>Dependency paths</h4>
 <ul><li><code>. · compression</code></li></ul></section>
-
-</details></td></tr></tbody><tbody>
-<tr class="library-row" data-name="body-parser" data-severity="-30" data-rank="30">
-<td class="library-column"><code>body-parser</code><span class="dependency-kind">Transitive</span></td>
-<td class="version-column">1.20.6</td>
-<td class="scope-column">prod</td><td class="severity-column">high</td>
-<td class="fix-column">
-
-<span class="fix-target"><code>body-parser 1.20.9</code></span>
-<span class="fix-note">patch · osv</span>
-
-
-
-</td>
-<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-19" hidden>1 advisories · 4 paths</button></td>
-</tr>
-<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-19"><summary>1 advisories · 4 paths</summary>
-<h4>Advisories</h4>
-<ul class="advisory-list"><li>
-<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(npm)</small> · body-parser vulnerable to Denial of Service via trailing bytes after a compressed request body · <a href="https://github.com/advisories/GHSA-27r3-jxmh-p828">GHSA-27r3-jxmh-p828, npm-advisory:1243073</a></p>
-<p class="advisory-range"><strong>Affected</strong> <code>&lt;1.20.9</code></p>
-
-
-<div class="advisory-detail">
-<p>Ordering score 7.5 · osv cvss 3.1</p>
-<p>Tool CVSS 7.5 <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H</code></p><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: None. </span><span>Integrity impact: None. </span><span>Availability impact: High. </span>
-<p>Tool CWE: <a href="https://cwe.mitre.org/data/definitions/248.html">CWE-248</a> </p>
-
-
-<p>OSV fetched · NVD skipped · KEV fetched · EPSS fetched</p>
-<p>Aliases: CVE-2026-111181</p>
-<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-111181">NVD record CVE-2026-111181</a> · skipped<br>
-<details class="source-evidence"><summary>OSV evidence · GHSA-27r3-jxmh-p828</summary>
-<p>HIGH · <a href="https://cwe.mitre.org/data/definitions/248.html">CWE-248</a> </p>
-<p>### Impact A single request can crash any application using `body-parser` with default options. When a request carries a `Content-Encoding` (for example `gzip`), `body-parser` pipes it into a decompression stream and, after reading the body, leaves that stream piped with no error listener. A payload of one valid compressed frame followed by trailing bytes decodes and the application responds normally, but the trailing bytes then reach the already-finished decoder, which emits an error that is re-thrown as an uncaught exception and terminates the process. No authentication or matching route is required, since parsing runs before routing. ### Patches Fixed in body-parser 2.4.0 and 1.20.9. Upgrade to one of these versions. ### Workarounds Pass `inflate: false` to the body-parser middleware if the application does not need to accept compressed request bodies. This rejects encoded requests before any decompression stream is created. <small>(details)</small></p><p>CVSS 3.1 · osv · 7.5 · high · <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H</code><br><span>Attack vector: Network. </span><span>Attack complexity: Low. </span><span>Privileges required: None. </span><span>User interaction: None. </span><span>Scope: Unchanged. </span><span>Confidentiality impact: None. </span><span>Integrity impact: None. </span><span>Availability impact: High. </span></p><ul><li><a href="https://github.com/expressjs/body-parser/security/advisories/GHSA-27r3-jxmh-p828">https://github.com/expressjs/body-parser/security/advisories/GHSA-27r3-jxmh-p828</a> · WEB</li><li>https://nvd.nist.gov/vuln/detail/CVE-2026-111181 · ADVISORY</li><li><a href="https://github.com/expressjs/body-parser/commit/1260c3845f54502a05a87594f09a334786bb34d7">https://github.com/expressjs/body-parser/commit/1260c3845f54502a05a87594f09a334786bb34d7</a> · WEB</li><li><a href="https://github.com/expressjs/body-parser/commit/f7075eae3a84c3473ab4bf0a777da28db208e916">https://github.com/expressjs/body-parser/commit/f7075eae3a84c3473ab4bf0a777da28db208e916</a> · WEB</li><li><a href="https://cna.openjsf.org/security-advisories.html">https://cna.openjsf.org/security-advisories.html</a> · WEB</li><li><a href="https://github.com/expressjs/body-parser">https://github.com/expressjs/body-parser</a> · PACKAGE</li><li><a href="https://github.com/expressjs/body-parser/releases/tag/1.20.9">https://github.com/expressjs/body-parser/releases/tag/1.20.9</a> · WEB</li><li><a href="https://github.com/expressjs/body-parser/releases/tag/v2.4.0">https://github.com/expressjs/body-parser/releases/tag/v2.4.0</a> · WEB</li></ul>
-</details>
-
-
-<p>EPSS CVE-2026-111181 · 0.47% probability · 42.51% percentile · 2026-12-04</p>
-
-</div>
-</li></ul>
-<section class="dependency-paths"><h4>Dependency paths</h4>
-<ul><li><code>. · express &gt; body-parser</code></li><li><code>. · express-rate-limit &gt; express &gt; body-parser</code></li><li><code>. · express-robots-txt &gt; express &gt; body-parser</code></li><li><code>. · swagger-ui-express &gt; express &gt; body-parser</code></li></ul></section>
 
 </details></td></tr></tbody><tbody>
 <tr class="library-row" data-name="multer" data-severity="-31" data-rank="31">
@@ -2582,7 +3026,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-113872 · 0.45% probability · 40.87% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-113872 · 0.45% probability · 40.84% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -2596,7 +3040,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <td class="scope-column">prod</td><td class="severity-column">high</td>
 <td class="fix-column">
 
-<span class="fix-target">Candidate <code>sequelize 3.30.0</code></span>
+<span class="fix-target">Candidate <code>nyc 3.1.0</code></span>
 
 
 
@@ -2626,7 +3070,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-41907 · 0.40% probability · 36.49% percentile · 2026-12-04</p><p>EPSS CVE-2026-41988 · 0.19% probability · 8.83% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-41907 · 0.40% probability · 36.45% percentile · 2026-12-06</p><p>EPSS CVE-2026-41988 · 0.19% probability · 8.79% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -2670,7 +3114,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-19481 · 0.29% probability · 23.70% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-19481 · 0.29% probability · 23.65% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -2693,7 +3137,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-74866 · 0.19% probability · 9.41% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-74866 · 0.19% probability · 9.36% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -2781,7 +3225,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-101910 · 0.39% probability · 34.80% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-101910 · 0.39% probability · 34.77% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -2804,7 +3248,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-101913 · 0.39% probability · 34.80% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-101913 · 0.39% probability · 34.77% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -2827,7 +3271,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-101911 · 0.38% probability · 34.47% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-101911 · 0.38% probability · 34.44% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -2850,7 +3294,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-101912 · 0.37% probability · 33.01% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-101912 · 0.37% probability · 32.97% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -2873,7 +3317,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-111997 · 0.32% probability · 26.27% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-111997 · 0.32% probability · 26.23% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -2915,7 +3359,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2021-23771 · 1.01% probability · 64.36% percentile · 2026-12-04</p>
+<p>EPSS CVE-2021-23771 · 1.01% probability · 64.42% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -2959,7 +3403,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-144291 · 0.90% probability · 61.01% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-144291 · 0.90% probability · 61.08% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -3003,7 +3447,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-17495 · 0.45% probability · 41.12% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-17495 · 0.45% probability · 41.10% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -3047,7 +3491,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-110816 · 0.42% probability · 38.60% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-110816 · 0.42% probability · 38.58% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -3070,7 +3514,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-82417 · 0.40% probability · 35.90% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-82417 · 0.40% probability · 35.87% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -3093,7 +3537,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-82562 · 0.45% probability · 40.90% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-82562 · 0.45% probability · 40.88% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -3137,7 +3581,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-31808 · 0.36% probability · 32.19% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-31808 · 0.36% probability · 32.16% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -3181,7 +3625,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-87859 · 0.35% probability · 30.13% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-87859 · 0.35% probability · 30.09% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -3204,7 +3648,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-15603 · 0.31% probability · 25.87% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-15603 · 0.31% probability · 25.82% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -3246,7 +3690,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2021-32822 · 0.98% probability · 63.46% percentile · 2026-12-04</p>
+<p>EPSS CVE-2021-32822 · 0.98% probability · 63.51% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -3334,7 +3778,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-3449 · 0.13% probability · 2.89% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-3449 · 0.13% probability · 2.87% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -3396,7 +3840,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-137199 · 1.09% probability · 66.53% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-137199 · 1.09% probability · 66.60% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -3419,7 +3863,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-137198 · 0.90% probability · 60.99% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-137198 · 0.90% probability · 61.08% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -3442,7 +3886,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-137197 · 0.82% probability · 58.66% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-137197 · 0.82% probability · 58.72% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -3486,7 +3930,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-55849 · 0.16% probability · 5.45% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-55849 · 0.16% probability · 5.42% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -3509,7 +3953,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-71538 · 0.15% probability · 4.23% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-71538 · 0.15% probability · 4.20% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -3553,7 +3997,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140009 · 0.77% probability · 56.95% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140009 · 0.77% probability · 57.00% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -3561,7 +4005,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <ul><li><code>. · cypress &gt; chrome-remote-interface &gt; ws</code></li></ul></section>
 
 </details></td></tr></tbody><tbody>
-<tr class="library-row" data-name="js-yaml" data-severity="-25" data-rank="25">
+<tr class="library-row" data-name="js-yaml" data-severity="-26" data-rank="26">
 <td class="library-column"><code>js-yaml</code><span class="dependency-kind">Transitive</span></td>
 <td class="version-column">4.3.0</td>
 <td class="scope-column">dev</td><td class="severity-column">high</td>
@@ -3597,7 +4041,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-84375 · 0.55% probability · 47.57% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-84375 · 0.55% probability · 47.59% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -3628,7 +4072,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <ul><li><code>. · @cyclonedx/cyclonedx-npm &gt; xmlbuilder2 &gt; js-yaml</code></li><li><code>. · eslint &gt; @eslint/eslintrc &gt; js-yaml</code></li><li><code>. · neostandard &gt; eslint &gt; @eslint/eslintrc &gt; js-yaml</code></li><li><code>. · typescript-eslint &gt; eslint &gt; @eslint/eslintrc &gt; js-yaml</code></li></ul></section>
 
 </details></td></tr></tbody><tbody>
-<tr class="library-row" data-name="brace-expansion" data-severity="-27" data-rank="27">
+<tr class="library-row" data-name="brace-expansion" data-severity="-28" data-rank="28">
 <td class="library-column"><code>brace-expansion</code><span class="dependency-kind">Transitive</span></td>
 <td class="version-column">2.1.4</td>
 <td class="scope-column">dev</td><td class="severity-column">high</td>
@@ -3664,7 +4108,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-102276 · 0.49% probability · 43.81% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-102276 · 0.49% probability · 43.81% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -3687,7 +4131,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-102278 · 0.49% probability · 43.81% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-102278 · 0.49% probability · 43.81% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -3710,7 +4154,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-102277 · 0.44% probability · 39.74% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-102277 · 0.44% probability · 39.71% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -3718,7 +4162,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <ul><li><code>. · @cyclonedx/cyclonedx-npm &gt; libxmljs2 &gt; node-gyp &gt; make-fetch-happen &gt; cacache &gt; glob &gt; minimatch &gt; brace-expansion</code></li></ul></section>
 
 </details></td></tr></tbody><tbody>
-<tr class="library-row" data-name="brace-expansion" data-severity="-28" data-rank="28">
+<tr class="library-row" data-name="brace-expansion" data-severity="-29" data-rank="29">
 <td class="library-column"><code>brace-expansion</code><span class="dependency-kind">Transitive</span></td>
 <td class="version-column">5.0.9</td>
 <td class="scope-column">dev</td><td class="severity-column">high</td>
@@ -3754,7 +4198,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-102276 · 0.49% probability · 43.81% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-102276 · 0.49% probability · 43.81% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -3777,7 +4221,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-102278 · 0.49% probability · 43.81% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-102278 · 0.49% probability · 43.81% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -3800,7 +4244,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-102277 · 0.44% probability · 39.74% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-102277 · 0.44% probability · 39.71% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -3844,7 +4288,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-84292 · 0.24% probability · 16.04% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-84292 · 0.24% probability · 15.98% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -3867,7 +4311,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-75931 · 0.23% probability · 15.03% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-75931 · 0.23% probability · 14.98% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -3890,7 +4334,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-76172 · 0.23% probability · 15.03% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-76172 · 0.23% probability · 14.98% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -3913,7 +4357,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-75975 · 0.22% probability · 13.31% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-75975 · 0.22% probability · 13.26% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -3936,7 +4380,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-75899 · 0.22% probability · 13.31% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-75899 · 0.22% probability · 13.26% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -3959,7 +4403,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-110306 · 0.25% probability · 17.42% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-110306 · 0.25% probability · 17.37% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -3982,7 +4426,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-110180 · 0.26% probability · 18.15% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-110180 · 0.26% probability · 18.09% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4005,7 +4449,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-86472 · 0.17% probability · 6.61% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-86472 · 0.17% probability · 6.56% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4028,7 +4472,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-110725 · 0.30% probability · 24.68% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-110725 · 0.30% probability · 24.63% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4051,7 +4495,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-110095 · 0.29% probability · 23.08% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-110095 · 0.29% probability · 23.03% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -4095,7 +4539,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140238 · 1.17% probability · 68.58% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140238 · 1.17% probability · 68.65% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4118,7 +4562,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140245 · 0.99% probability · 63.58% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140245 · 0.99% probability · 63.63% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4141,7 +4585,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140250 · 0.94% probability · 62.20% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140250 · 0.94% probability · 62.26% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4164,7 +4608,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140249 · 0.94% probability · 62.20% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140249 · 0.94% probability · 62.26% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4187,7 +4631,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140247 · 0.94% probability · 62.20% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140247 · 0.94% probability · 62.26% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4210,7 +4654,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140246 · 0.94% probability · 62.20% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140246 · 0.94% probability · 62.26% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4233,7 +4677,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140248 · 0.92% probability · 61.44% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140248 · 0.92% probability · 61.50% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4256,7 +4700,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140244 · 0.92% probability · 61.44% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140244 · 0.92% probability · 61.50% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4279,7 +4723,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140235 · 0.83% probability · 58.72% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140235 · 0.83% probability · 58.78% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4302,7 +4746,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140236 · 0.69% probability · 54.09% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140236 · 0.69% probability · 54.14% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4325,7 +4769,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140239 · 0.44% probability · 39.84% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140239 · 0.44% probability · 39.81% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4348,7 +4792,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140242 · 0.89% probability · 60.58% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140242 · 0.89% probability · 60.64% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4371,7 +4815,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140240 · 0.87% probability · 59.92% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140240 · 0.87% probability · 59.99% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4394,7 +4838,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140241 · 0.84% probability · 59.06% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140241 · 0.84% probability · 59.12% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4417,7 +4861,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140230 · 0.81% probability · 58.24% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140230 · 0.81% probability · 58.30% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4440,7 +4884,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140229 · 0.80% probability · 57.90% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140229 · 0.80% probability · 57.96% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4463,7 +4907,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140234 · 0.70% probability · 54.59% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140234 · 0.70% probability · 54.64% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4486,7 +4930,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140252 · 0.67% probability · 53.30% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140252 · 0.67% probability · 53.35% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4509,7 +4953,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140231 · 0.65% probability · 52.45% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140231 · 0.65% probability · 52.49% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4532,7 +4976,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140251 · 0.59% probability · 49.48% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140251 · 0.59% probability · 49.50% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4555,7 +4999,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140237 · 0.33% probability · 28.40% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140237 · 0.33% probability · 28.36% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -4599,7 +5043,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-118764 · 0.41% probability · 37.23% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-118764 · 0.41% probability · 37.20% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4622,7 +5066,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140006 · 0.43% probability · 39.09% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140006 · 0.43% probability · 39.07% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -4666,7 +5110,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-118764 · 0.41% probability · 37.23% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-118764 · 0.41% probability · 37.20% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4689,7 +5133,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140006 · 0.43% probability · 39.09% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140006 · 0.43% probability · 39.07% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -4733,7 +5177,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-144291 · 0.90% probability · 61.01% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-144291 · 0.90% probability · 61.08% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4756,7 +5200,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-118773 · 0.46% probability · 41.94% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-118773 · 0.46% probability · 41.92% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -4825,7 +5269,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-112942 · 1.69% probability · 77.93% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-112942 · 1.69% probability · 77.98% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4848,7 +5292,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-112947 · 1.20% probability · 69.17% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-112947 · 1.20% probability · 69.24% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4871,7 +5315,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-112946 · 0.85% probability · 59.52% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-112946 · 0.85% probability · 59.59% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4894,7 +5338,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-112944 · 0.70% probability · 54.73% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-112944 · 0.70% probability · 54.78% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4917,7 +5361,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-112943 · 0.41% probability · 37.73% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-112943 · 0.41% probability · 37.71% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -4940,7 +5384,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-112945 · 0.67% probability · 53.45% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-112945 · 0.67% probability · 53.49% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -4984,7 +5428,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-48779 · 1.43% probability · 73.86% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-48779 · 1.43% probability · 73.92% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -5007,7 +5451,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140009 · 0.77% probability · 56.95% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140009 · 0.77% probability · 57.00% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -5030,7 +5474,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-45736 · 0.74% probability · 56.15% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-45736 · 0.74% probability · 56.21% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -5074,7 +5518,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140009 · 0.77% probability · 56.95% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140009 · 0.77% probability · 57.00% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -5118,7 +5562,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-110306 · 0.25% probability · 17.42% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-110306 · 0.25% probability · 17.37% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -5141,7 +5585,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-110180 · 0.26% probability · 18.15% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-110180 · 0.26% probability · 18.09% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -5164,7 +5608,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-110725 · 0.30% probability · 24.68% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-110725 · 0.30% probability · 24.63% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -5187,7 +5631,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-110095 · 0.29% probability · 23.08% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-110095 · 0.29% probability · 23.03% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -5231,7 +5675,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2025-14505 · 0.18% probability · 7.90% percentile · 2026-12-04</p>
+<p>EPSS CVE-2025-14505 · 0.18% probability · 7.85% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -5293,7 +5737,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-137199 · 1.09% probability · 66.53% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-137199 · 1.09% probability · 66.60% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -5316,7 +5760,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-137198 · 0.90% probability · 60.99% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-137198 · 0.90% probability · 61.08% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -5339,7 +5783,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-137197 · 0.82% probability · 58.66% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-137197 · 0.82% probability · 58.72% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -5383,7 +5827,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-118764 · 0.41% probability · 37.23% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-118764 · 0.41% probability · 37.20% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -5406,7 +5850,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-140006 · 0.43% probability · 39.09% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-140006 · 0.43% probability · 39.07% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -5450,7 +5894,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-104844 · 0.39% probability · 35.11% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-104844 · 0.39% probability · 35.07% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -5465,7 +5909,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 
 <section class="scope" aria-label="Database and image declarations">
 <h2>Database and image declarations</h2>
-<p>Assessment date <time>2026-12-05</time> · 11 image declarations · 0 locked driver records</p>
+<p>Assessment date <time>2026-12-07</time> · 11 image declarations · 0 locked driver records</p>
 
 <h3>Database server lifecycle</h3>
 <div class="scroll"><table><thead><tr><th>Database</th><th>Environment</th><th>Declared version</th><th>Lifecycle</th><th>Evidence</th></tr></thead>

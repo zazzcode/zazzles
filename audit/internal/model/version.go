@@ -86,6 +86,12 @@ func IsVersion(s string) bool {
 	return ok
 }
 
+// IsStableVersion reports whether a semantic version has no pre-release label.
+func IsStableVersion(s string) bool {
+	version, ok := parseVersion(s)
+	return ok && version.pre == ""
+}
+
 // CompareVersions compares two exact semantic versions and orders unparseable values lexically first.
 func CompareVersions(a, b string) int {
 	x, xOK := parseVersion(a)

@@ -23,6 +23,8 @@ type packageEntry struct {
 	Extraneous   bool              `json:"extraneous"`
 	InBundle     bool              `json:"inBundle"`
 	Link         bool              `json:"link"`
+	OS           json.RawMessage   `json:"os"`
+	CPU          json.RawMessage   `json:"cpu"`
 	Resolved     string            `json:"resolved"`
 	Dependencies map[string]string `json:"dependencies"`
 	Development  map[string]string `json:"devDependencies"`

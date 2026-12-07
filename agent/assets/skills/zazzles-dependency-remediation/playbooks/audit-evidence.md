@@ -44,7 +44,9 @@ Use this when no verified starting audit exists, before the C1 questions are sen
 
    `audit run --target . --scope all --package-freshness --no-input --out "$audit_output"`
 
-   Add `--ecosystems` or `--sources` when the committer or target rules say so.
+   Add `--remediation-facts` when collecting candidate evidence with a supported Audit build.
+   Keep private registry selection in the target configuration. Add `--ecosystems` or
+   `--sources` when the committer or target rules say so.
 4. Save the exact command line, tool location and exit result as
    `.zazzles/ephemeral/<run-id>/command.txt`, and copy the command into the
    plan's **Run** section when the run starts. Every later audit of this run reuses these options and changes only

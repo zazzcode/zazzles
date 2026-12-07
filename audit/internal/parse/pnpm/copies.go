@@ -41,7 +41,15 @@ func CopyGraph(data []byte, members []string) (facts.Graph, error) {
 			continue
 		}
 		pkg := lock.Packages[key]
+		var platforms, architectures []string
+		if pkg.OS.Decode(&platforms) != nil {
+			platforms = nil
+		}
+		if pkg.CPU.Decode(&architectures) != nil {
+			architectures = nil
+		}
 		graph.Nodes[location] = facts.Node{
+			Platforms: platforms, Architectures: architectures,
 			Location: location, Name: name, Version: version,
 			Public: pkg.publicRegistry(name, version) && !strings.Contains(location, "(patch_hash="),
 		}

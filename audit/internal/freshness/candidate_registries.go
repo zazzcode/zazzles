@@ -1,0 +1,386 @@
+package freshness
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"maps"
+	"net"
+	"net/url"
+	"path"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+const (
+	PyPI      = "pypi.org"
+	Packagist = "repo.packagist.org"
+)
+
+func RegistryCandidateKey(ecosystem, name string) string {
+	switch {
+	case ecosystem == "python" && name != "" && model.PythonPackage(name) == name:
+		return "python/" + PyPI + "/" + name
+	case ecosystem == "composer" && model.IsComposerPackage(name):
+		return "composer/" + Packagist + "/" + name
+	default:
+		return ""
+	}
+}
+
+func splitRegistryKey(key string) (ecosystem, name string) {
+	parts := strings.SplitN(key, "/", 3)
+	if len(parts) == 3 && RegistryCandidateKey(parts[0], parts[2]) == key {
+		return parts[0], parts[2]
+	}
+	return "", ""
+}
+
+// RegistryPackage shares the npm client budgets and uses canonical source keys.
+func (c *CandidateClient) RegistryPackage(ctx context.Context, ecosystem, name string, eligible bool) CandidatePackage {
+	key := RegistryCandidateKey(ecosystem, name)
+	if !eligible || key == "" {
+		return CandidatePackage{Reason: "registry_ineligible"}
+	}
+	if found, ok := c.used.Registries[key]; ok {
+		return found
+	}
+	result := c.registryPackageEvidence(ctx, key, ecosystem, name)
+	if c.used.Registries == nil {
+		c.used.Registries = make(map[string]CandidatePackage)
+	}
+	c.used.Registries[key] = result
+	return result
+}
+
+func (c *CandidateClient) registryPackageEvidence(ctx context.Context, key, ecosystem, name string) CandidatePackage {
+	if c.limits.lookups == 0 {
+		return CandidatePackage{Reason: "metadata_limit"}
+	}
+	c.limits.lookups--
+	saved, ok := c.cache.Registries[key]
+	if ok && saved.Releases != nil && c.current(saved.Fetched) {
+		return saved
+	}
+	if c.offline {
+		if ok && saved.Releases != nil {
+			return CandidatePackage{Reason: "metadata_expired"}
+		}
+		return CandidatePackage{Reason: "metadata_missing"}
+	}
+	if ecosystem == "python" {
+		return c.readPyPI(ctx, name)
+	}
+	body, reason := c.get(ctx, "https://"+Packagist+"/p2/"+name+".json", "application/json", responseLimit, &c.limits.metadata, "metadata")
+	if reason != "" {
+		return CandidatePackage{Reason: reason}
+	}
+	return readPackagist(body, name, c.now)
+}
+
+type pypiFile struct {
+	Filename       string            `json:"filename"`
+	Yanked         *bool             `json:"yanked"`
+	RequiresPython json.RawMessage   `json:"requires_python"`
+	Digests        map[string]string `json:"digests"`
+}
+
+type pypiResponse struct {
+	Info struct {
+		Name           string          `json:"name"`
+		Version        string          `json:"version"`
+		RequiresDist   json.RawMessage `json:"requires_dist"`
+		RequiresPython *string         `json:"requires_python"`
+	} `json:"info"`
+	Releases map[string][]pypiFile `json:"releases"`
+	URLs     []pypiFile            `json:"urls"`
+}
+
+var safeArtifactName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._+-]{0,199}$`)
+var sha256Digest = regexp.MustCompile(`^[a-f0-9]{64}$`)
+
+func (c *CandidateClient) readPyPI(ctx context.Context, name string) CandidatePackage {
+	address := "https://" + PyPI + "/pypi/" + url.PathEscape(name)
+	body, reason := c.get(ctx, address+"/json", "application/json", responseLimit, &c.limits.metadata, "metadata")
+	if reason != "" {
+		return CandidatePackage{Reason: reason}
+	}
+	var data pypiResponse
+	if json.Unmarshal(body, &data) != nil || model.PythonPackage(data.Info.Name) != name || data.Releases == nil {
+		return CandidatePackage{Reason: "metadata_unavailable"}
+	}
+	record := CandidatePackage{Fetched: c.now, Complete: true, Releases: map[string]CandidateRelease{}}
+	versions := slices.SortedFunc(maps.Keys(data.Releases), func(a, b string) int {
+		if order, ok := model.ComparePythonVersions(a, b); ok && order != 0 {
+			return order
+		}
+		return strings.Compare(a, b)
+	})
+	for _, version := range versions {
+		if !model.IsPythonVersion(version) {
+			record.Complete, record.Reason = false, "metadata_incomplete"
+			continue
+		}
+		if !model.StablePythonVersion(version) {
+			continue
+		}
+		files := data.Releases[version]
+		release := pypiArtifact(files)
+		if release.Ineligible == "" && release.EligibilityUnknown == "" && release.Artifact != "" && release.DependencyReason == "" {
+			switch {
+			case c.limits.lookups == 0:
+				release.DependencyReason = "metadata_limit"
+			default:
+				c.limits.lookups--
+				body, reason := c.get(ctx, address+"/"+url.PathEscape(version)+"/json", "application/json", responseLimit, &c.limits.metadata, "metadata")
+				if reason != "" {
+					release.DependencyReason = reason
+				} else {
+					readPyPIRelease(body, name, version, &release)
+				}
+			}
+		}
+		record.Releases[version] = release
+	}
+	return record
+}
+
+func pypiArtifact(files []pypiFile) CandidateRelease {
+	release := CandidateRelease{Engines: map[string]string{}}
+	if len(files) == 0 {
+		release.Ineligible = "artifact_unavailable"
+		return release
+	}
+	var picked []pypiFile
+	for _, file := range files {
+		if file.Yanked == nil {
+			release.EligibilityUnknown = "artifact_status_unknown"
+			return release
+		}
+		if !*file.Yanked {
+			picked = append(picked, file)
+		}
+	}
+	if len(picked) == 0 {
+		release.Ineligible = "release_yanked"
+		return release
+	}
+	var python *string
+	var artifacts []string
+	for _, file := range picked {
+		if !safeArtifactName.MatchString(file.Filename) || path.Base(file.Filename) != file.Filename ||
+			!sha256Digest.MatchString(file.Digests["sha256"]) {
+			release.EligibilityUnknown = "artifact_identity_unknown"
+			return release
+		}
+		// An sdist or a Python 3 universal wheel supplies a portable artifact.
+		if !strings.HasSuffix(file.Filename, ".tar.gz") && !strings.HasSuffix(file.Filename, "-py3-none-any.whl") &&
+			!strings.HasSuffix(file.Filename, "-py2.py3-none-any.whl") {
+			continue
+		}
+		var requirement string
+		if file.RequiresPython == nil || json.Unmarshal(file.RequiresPython, &requirement) != nil ||
+			requirement != "" && !safeRegistrySpec(requirement) {
+			release.EligibilityUnknown = "artifact_runtime_unknown"
+			return release
+		}
+		if python != nil && *python != requirement {
+			release.EligibilityUnknown = "artifact_runtime_ambiguous"
+			return release
+		}
+		python = &requirement
+		artifacts = append(artifacts, file.Filename+":sha256:"+file.Digests["sha256"])
+	}
+	if python == nil {
+		release.EligibilityUnknown = "artifact_target_unknown"
+		return release
+	}
+	if *python != "" {
+		release.Engines["python_full_version"] = *python
+	}
+	slices.Sort(artifacts)
+	release.Artifact = artifacts[0]
+	if len(picked) != 1 {
+		release.DependencyReason = "artifact_dependencies_ambiguous"
+	}
+	return release
+}
+
+func readPyPIRelease(body []byte, name, version string, release *CandidateRelease) {
+	if release.DependencyReason != "" {
+		return
+	}
+	var details pypiResponse
+	if json.Unmarshal(body, &details) != nil || model.PythonPackage(details.Info.Name) != name ||
+		details.Info.Version != version || len(details.URLs) != 1 || pypiArtifact(details.URLs).Artifact != release.Artifact {
+		release.DependencyReason = "release_identity_unverified"
+		return
+	}
+	if details.Info.RequiresPython != nil && *details.Info.RequiresPython != release.Engines["python_full_version"] {
+		release.EligibilityUnknown = "artifact_runtime_ambiguous"
+		return
+	}
+	var requirements []string
+	if details.Info.RequiresDist == nil || json.Unmarshal(details.Info.RequiresDist, &requirements) != nil {
+		release.DependencyReason = "release_dependencies_unknown"
+		return
+	}
+	normalized := []string{}
+	for _, requirement := range requirements {
+		if _, ok := model.ParsePythonRequirement(requirement); !ok {
+			release.Requirements = nil
+			release.DependencyReason = "dependency_selector_unknown"
+			return
+		}
+		normalized = append(normalized, strings.TrimSpace(requirement))
+	}
+	slices.Sort(normalized)
+	release.Requirements = new(slices.Compact(normalized))
+}
+
+func readPackagist(body []byte, name string, now time.Time) CandidatePackage {
+	var data struct {
+		Minified string                                  `json:"minified"`
+		Packages map[string][]map[string]json.RawMessage `json:"packages"`
+	}
+	if json.Unmarshal(body, &data) != nil || len(data.Packages) != 1 || data.Packages[name] == nil ||
+		data.Minified != "" && data.Minified != "composer/2.0" {
+		return CandidatePackage{Reason: "metadata_unavailable"}
+	}
+	record := CandidatePackage{Fetched: now, Complete: true, Releases: map[string]CandidateRelease{}}
+	previous := make(map[string]json.RawMessage)
+	for _, delta := range data.Packages[name] {
+		fields := delta
+		if data.Minified != "" {
+			fields = maps.Clone(previous)
+			for key, value := range delta {
+				if string(value) == `"__unset"` {
+					delete(fields, key)
+				} else {
+					fields[key] = value
+				}
+			}
+			previous = fields
+		}
+		var actual, version string
+		if json.Unmarshal(fields["name"], &actual) != nil || actual != name || json.Unmarshal(fields["version"], &version) != nil {
+			record.Complete, record.Reason = false, "metadata_incomplete"
+			continue
+		}
+		if !model.IsComposerStable(version) {
+			continue
+		}
+		if _, duplicate := record.Releases[version]; duplicate {
+			record.Complete, record.Reason = false, "metadata_incomplete"
+			record.Releases[version] = CandidateRelease{EligibilityUnknown: "release_identity_unverified"}
+			continue
+		}
+		release := CandidateRelease{Dependencies: map[string]string{}, Engines: map[string]string{}}
+		if raw, ok := fields["require"]; ok {
+			var constraints map[string]string
+			if json.Unmarshal(raw, &constraints) != nil || constraints == nil {
+				release.Dependencies, release.DependencyReason = nil, "release_dependencies_unknown"
+			}
+			for key, value := range constraints {
+				switch {
+				case !safeRegistrySpec(value):
+					release.DependencyReason = "dependency_selector_unknown"
+				case model.IsComposerPackage(key):
+					release.Dependencies[key] = value
+				case composerPlatform.MatchString(key):
+					release.Engines[key] = value
+				default:
+					release.DependencyReason = "platform_selector_unknown"
+				}
+			}
+		}
+		for _, field := range []string{"provide", "replace", "conflict"} {
+			if raw, ok := fields[field]; ok && string(raw) != "[]" && string(raw) != "{}" {
+				release.DependencyReason = "virtual_or_conflicting_dependency"
+			}
+		}
+		release.Deprecated = candidateDeprecated(fields["abandoned"])
+		record.Releases[version] = release
+	}
+	return record
+}
+
+var composerPlatform = regexp.MustCompile(`^(php(?:-[a-z0-9-]+)?|(?:ext|lib|composer)-[a-z0-9_.-]+|composer)$`)
+var registrySpec = regexp.MustCompile(`^[a-zA-Z0-9._+*~^<>=|!, -]+$`)
+
+func safeRegistrySpec(value string) bool { return len(value) <= 256 && registrySpec.MatchString(value) }
+
+func validRegistryRelease(ecosystem, version string, release CandidateRelease) bool {
+	if release.Integrity != "" || release.Tarball != "" || len(release.OmittedFields) != 0 ||
+		!slices.Contains([]string{"", "artifact_unavailable", "release_yanked"}, release.Ineligible) ||
+		!slices.Contains([]string{"", "artifact_status_unknown", "artifact_identity_unknown", "artifact_runtime_ambiguous", "artifact_runtime_unknown", "artifact_target_unknown", "release_identity_unverified"}, release.EligibilityUnknown) ||
+		!slices.Contains([]string{"", "artifact_dependencies_ambiguous", "metadata_limit", "metadata_unavailable", "metadata_timeout", "release_identity_unverified", "release_dependencies_unknown", "dependency_selector_unknown", "platform_selector_unknown", "virtual_or_conflicting_dependency"}, release.DependencyReason) {
+		return false
+	}
+	if ecosystem == "python" {
+		if !model.StablePythonVersion(version) {
+			return false
+		}
+		if release.Artifact != "" {
+			file, hash, ok := strings.Cut(release.Artifact, ":sha256:")
+			if !ok || !safeArtifactName.MatchString(file) || !sha256Digest.MatchString(hash) {
+				return false
+			}
+		}
+		if release.Requirements != nil {
+			for _, requirement := range *release.Requirements {
+				if _, ok := model.ParsePythonRequirement(requirement); !ok {
+					return false
+				}
+			}
+		}
+	} else if !model.IsComposerStable(version) || release.Artifact != "" || release.Requirements != nil {
+		return false
+	}
+	for key, value := range release.Engines {
+		if !safeRegistrySpec(value) || ecosystem == "python" && key != "python_full_version" ||
+			ecosystem == "composer" && !composerPlatform.MatchString(key) {
+			return false
+		}
+	}
+	for name, selector := range release.Dependencies {
+		if ecosystem != "composer" || !model.IsComposerPackage(name) || !safeRegistrySpec(selector) {
+			return false
+		}
+	}
+	return release.Bundled == nil && release.OptionalDependencies == nil && release.Overrides == nil && release.PeerDependencies == nil
+}
+
+func timeoutError(err error) bool {
+	var network net.Error
+	return errors.As(err, &network) && network.Timeout()
+}
+
+// EligibleAt checks replay evidence against the original assessment time and
+// cache policy. Live lookups are stamped at assessment time.
+func (s CandidateSnapshot) EligibleAt(assessedAt time.Time, maxAge time.Duration, offline bool) bool {
+	eligible := func(fetched time.Time) bool {
+		if fetched.IsZero() {
+			return true
+		}
+		age := assessedAt.Sub(fetched)
+		return age >= 0 && (age == 0 && !offline || maxAge > 0 && age < maxAge)
+	}
+	for _, packages := range []map[string]CandidatePackage{s.Packages, s.Registries} {
+		for _, p := range packages {
+			if !eligible(p.Fetched) {
+				return false
+			}
+		}
+	}
+	for _, artifact := range s.Artifacts {
+		if !eligible(artifact.Fetched) {
+			return false
+		}
+	}
+	return !assessedAt.IsZero() && maxAge >= 0
+}

@@ -111,7 +111,7 @@ func Assess(graph Graph, project model.Project, scope string, exact map[string][
 			reasons["route_limit"] = true
 		}
 		copy := assessCopy(location, node, scope, reached.scopes[location], productionUncertain, evidence, exact[location], match)
-		copy.Dependents = describeEdges(index.incoming[location], node.Version, match)
+		copy.Dependents = describeEcosystemEdges(index.incoming[location], node.Version, node.Ecosystem, match)
 		copy.Paths = paths
 		if copy.Status == "unknown" && copy.Reason != "out_of_scope" {
 			reasons[copy.Reason] = true
@@ -233,7 +233,7 @@ func assessCopy(location string, node Node, requested string, scopes scopeSet, p
 		copy.Scope = "unknown"
 		copy.Reason = "scope_conflict"
 		return copy
-	case requested == "prod" && node.Scope == "dev",
+	case node.ExcludedBy != "", requested == "prod" && node.Scope == "dev",
 		requested == "dev" && scopes&production != 0:
 		copy.Reason = "out_of_scope"
 		return copy
@@ -316,6 +316,17 @@ func assessCopy(location string, node Node, requested string, scopes scopeSet, p
 }
 
 func describeEdges(incoming []Edge, version string, match rangeMatcher) []Edge {
+	return describeEcosystemEdges(incoming, version, "", match)
+}
+
+func describeEcosystemEdges(incoming []Edge, version, ecosystem string, match rangeMatcher) []Edge {
+	exactVersion := model.IsVersion
+	switch ecosystem {
+	case "python":
+		exactVersion = model.IsPythonVersion
+	case "composer":
+		exactVersion = model.IsComposerStable
+	}
 	edges := append([]Edge{}, incoming...)
 	for i := range edges {
 		declared := strings.TrimSpace(edges[i].Range)
@@ -327,8 +338,11 @@ func describeEdges(incoming []Edge, version string, match rangeMatcher) []Edge {
 			declared = strings.TrimSpace(alias[at+1:])
 		}
 		exact := strings.TrimSpace(strings.TrimPrefix(declared, "="))
+		if ecosystem == "python" || ecosystem == "composer" {
+			exact = strings.TrimSpace(strings.TrimLeft(declared, "="))
+		}
 		switch {
-		case model.IsVersion(exact):
+		case exactVersion(exact):
 			pinned := true
 			edges[i].Pin = &pinned
 		case match != nil && declared != "":

@@ -14,14 +14,19 @@ type Graph struct {
 
 // Node is one locked installation or a local workspace link target.
 type Node struct {
-	Location    string
-	Name        string
-	Version     string
-	Scope       string
-	Public      bool
-	Bundled     *bool
-	BundleOwner string
-	Override    *Override
+	Location                 string
+	Ecosystem                string
+	Environment              map[string]string
+	InventoryOnly            bool
+	ExcludedBy               string
+	Platforms, Architectures []string
+	Name                     string
+	Version                  string
+	Scope                    string
+	Public                   bool
+	Bundled                  *bool
+	BundleOwner              string
+	Override                 *Override
 }
 
 // Override is a recorded declaration that applies to the locked copy.
@@ -35,14 +40,18 @@ type Override struct {
 // Edge records a dependency declaration and its resolved location, when known.
 // A manifest root has an empty From and a project-relative Manifest path.
 type Edge struct {
-	From     string `json:"from,omitempty"`
-	To       string `json:"to,omitempty"`
-	Manifest string `json:"manifest,omitempty"`
-	Name     string `json:"name,omitempty"`
-	Range    string `json:"range,omitempty"`
-	Kind     string `json:"kind,omitempty"`
-	Reason   string `json:"reason,omitempty"`
-	Pin      *bool  `json:"pin,omitempty"`
+	From       string `json:"from,omitempty"`
+	To         string `json:"to,omitempty"`
+	Manifest   string `json:"manifest,omitempty"`
+	Name       string `json:"name,omitempty"`
+	Range      string `json:"range,omitempty"`
+	Kind       string `json:"kind,omitempty"`
+	Reason     string `json:"reason,omitempty"`
+	Pin        *bool  `json:"pin,omitempty"`
+	ExcludedBy string `json:"excluded_by,omitempty"`
+	Group      string `json:"group,omitempty"`
+	Workspace  string `json:"workspace,omitempty"`
+	Marker     string `json:"marker,omitempty"`
 }
 
 // Route is one shortest explanatory path from a manifest declaration.
@@ -125,7 +134,8 @@ func compareEdge(a, b Edge) int {
 	return cmp.Or(
 		cmp.Compare(a.To, b.To), cmp.Compare(a.From, b.From), cmp.Compare(a.Manifest, b.Manifest),
 		cmp.Compare(a.Name, b.Name), cmp.Compare(a.Kind, b.Kind), cmp.Compare(a.Range, b.Range),
-		cmp.Compare(a.Reason, b.Reason),
+		cmp.Compare(a.Reason, b.Reason), cmp.Compare(a.ExcludedBy, b.ExcludedBy),
+		cmp.Compare(a.Group, b.Group), cmp.Compare(a.Workspace, b.Workspace), cmp.Compare(a.Marker, b.Marker),
 	)
 }
 
@@ -146,7 +156,7 @@ func (index graphIndex) reachability() reachability {
 	}
 	var queue []entry
 	follow := func(edge Edge, scope scopeSet) {
-		if reached.scopes[edge.To]&scope != 0 {
+		if edge.ExcludedBy != "" || reached.scopes[edge.To]&scope != 0 {
 			return
 		}
 		_, installed := index.nodes[edge.To]
@@ -173,6 +183,11 @@ func (index graphIndex) reachability() reachability {
 			case edge.Kind != "dev":
 				reached.gaps[edgeGap(edge, "dependency_scope_missing")] |= queue[i].scope
 			}
+		}
+	}
+	for location, node := range index.nodes {
+		if node.InventoryOnly {
+			reached.scopes[location] |= rootScope(node.Scope)
 		}
 	}
 	return reached

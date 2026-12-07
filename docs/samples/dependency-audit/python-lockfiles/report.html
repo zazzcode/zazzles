@@ -78,7 +78,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <header>
 <div class="brand">audit / report</div>
 <h1>Dependency audit</h1>
-<p class="sub"><strong>Python lockfile fixtures</strong> · <a href="https://github.com/google/osv-scanner/tree/v2.7.1/cmd/osv-scanner/scan/source/testdata/locks-scalibr">Source repository</a> · <time>2026-12-05T20:25:34.50971Z</time> · Scope: all</p>
+<p class="sub"><strong>Python lockfile fixtures</strong> · <a href="https://github.com/google/osv-scanner/tree/v2.7.1/cmd/osv-scanner/scan/source/testdata/locks-scalibr">Source repository</a> · <time>2026-12-07T00:13:38.19191Z</time> · Scope: all</p>
 <p class="sub">Audit dev · osv-scanner 2.7.1</p>
 <p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>
 
@@ -91,9 +91,21 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p><strong>25 distinct advisory IDs</strong> · 1 critical · 13 high · 10 moderate · 1 low · 0 info · 0 unknown</p>
 <p>10 affected package-version records · 31 advisory occurrences</p>
 
-
+<p><a href="remediation.json">Installed copy evidence</a></p>
 <div class="stats"><div class="stat"><strong>9</strong>Production records · 24 distinct advisory IDs</div><div class="stat"><strong>1</strong>Development-only records · 5 distinct advisory IDs</div><div class="stat"><strong>10</strong>Records with a fix</div><div class="stat"><strong>0</strong>Records without a fix</div></div>
 
+</section>
+
+<section class="scope" aria-label="Remediation candidates">
+<h2>Remediation candidates</h2>
+<p>0 copy without an available candidates · 10 copy with unknown candidate coverages</p>
+<p>pdm (python) · Candidate coverage partial · lockfile_version</p><p>pipenv-findings (python) · Candidate coverage partial · action_evidence_incomplete, flat_directness_unknown, registry_ineligible</p><p>poetry (python) · Candidate coverage partial · action_evidence_incomplete, inconclusive_search, lockfile_version</p><p>pylock (python) · Candidate coverage partial · action_evidence_incomplete, manifest_missing, registry_ineligible</p><p>uv (python) · Candidate coverage partial · action_evidence_incomplete, inconclusive_search, manifest_missing</p>
+<ul><li>action evidence incomplete · 10</li></ul>
+
+
+<p>pdm (python) · osv-scanner · release source PyPI · FIRST EPSS no captured advisory lookups · CISA KEV no captured advisory lookups · OSV no captured advisory lookups</p><p>pipenv-findings (python) · osv-scanner · release source PyPI · FIRST EPSS fetched · CISA KEV fetched · OSV fetched</p><p>poetry (python) · osv-scanner · release source PyPI · FIRST EPSS fetched · CISA KEV fetched · OSV fetched</p><p>pylock (python) · osv-scanner · release source PyPI · FIRST EPSS fetched, not_applicable · CISA KEV fetched, not_applicable · OSV fetched</p><p>uv (python) · osv-scanner · release source PyPI · FIRST EPSS fetched · CISA KEV fetched · OSV fetched</p>
+
+<ul><li id="candidate-gap-4291d19d005e9b50b9ffa884d94a304b7975cf343dbabdecca5c6177c304b312">pdm (python) · lockfile version at <code>pdm.lock</code> · prod scope · supply-supported-lockfile</li><li id="candidate-gap-206b63c5bc072ac34da3a1c57cb8173b85eeeff05b5099c07ed814f7ca560dc4">pdm (python) · lockfile version at <code>pdm.lock</code> · dev scope · supply-supported-lockfile</li><li id="candidate-gap-5de628ce6860183b46206d7a2dcaeb326d697eb173299acc7394e7d374fe4769">pipenv-findings (python) · flat directness unknown at <code>Pipfile.lock</code> · prod scope · supply-rooted-lock-graph</li><li id="candidate-gap-c5a3b7a623fe2d558ce6a5adacb2b8fe30d65c883f519e176ff7c6dbe63e8b83">pipenv-findings (python) · flat directness unknown at <code>Pipfile.lock</code> · dev scope · supply-rooted-lock-graph</li><li id="candidate-gap-15ef91b545d992a28d1e0cbb6f5ba17a6c2630910cbab14214b2a3b025bc1327">poetry (python) · lockfile version at <code>poetry.lock</code> · prod scope · supply-supported-lockfile</li><li id="candidate-gap-81b83f545dd1ca2b621dcf6fa3af83373b3e15907574f9f62ab5b1a016125b9a">poetry (python) · lockfile version at <code>poetry.lock</code> · dev scope · supply-supported-lockfile</li><li id="candidate-gap-229572fc6ff59fb6cca2653d480187335f9b85af96cd1fa40473c3514911c690">pylock (python) · manifest missing at <code>pylock.toml</code> · prod scope · supply-manifest</li><li id="candidate-gap-f8e7421b52417647d54938ce85c406a223147616f49d51315356e9e0cd2b15ff">pylock (python) · manifest missing at <code>pylock.toml</code> · dev scope · supply-manifest</li><li id="candidate-gap-aef851adfb94553374519a5f8ef17257d8e8ba841b17c34d8271a088dd358c95">uv (python) · manifest missing at <code>uv.lock</code> · prod scope · supply-manifest</li><li id="candidate-gap-ffd319314fec0bff7c94e13e6bbd61093853e7e2739e2d1d42ce0b2b4ea9810b">uv (python) · manifest missing at <code>uv.lock</code> · dev scope · supply-manifest</li></ul>
 </section>
 
 <section class="scope" id="project-0-python">
@@ -177,7 +189,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2018-18074 · 6.93% probability · 94.26% percentile · 2026-12-04</p>
+<p>EPSS CVE-2018-18074 · 6.93% probability · 94.28% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -200,7 +212,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2023-32681 · 2.97% probability · 87.69% percentile · 2026-12-04</p>
+<p>EPSS CVE-2023-32681 · 2.97% probability · 87.72% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -223,7 +235,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2024-35195 · 0.34% probability · 29.44% percentile · 2026-12-04</p>
+<p>EPSS CVE-2024-35195 · 0.34% probability · 29.40% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -246,7 +258,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2024-47081 · 1.02% probability · 64.62% percentile · 2026-12-04</p>
+<p>EPSS CVE-2024-47081 · 1.02% probability · 64.68% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -269,7 +281,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-25645 · 0.31% probability · 25.17% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-25645 · 0.31% probability · 25.12% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -339,7 +351,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-0994 · 0.71% probability · 54.94% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-0994 · 0.71% probability · 55.00% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -362,7 +374,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2025-4565 · 0.26% probability · 18.71% percentile · 2026-12-04</p>
+<p>EPSS CVE-2025-4565 · 0.26% probability · 18.66% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -385,7 +397,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2022-1941 · 1.60% probability · 76.63% percentile · 2026-12-04</p>
+<p>EPSS CVE-2022-1941 · 1.61% probability · 76.87% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -459,7 +471,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-144304 · 0.35% probability · 30.63% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-144304 · 0.35% probability · 30.59% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -502,7 +514,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2025-66418 · 0.73% probability · 55.66% percentile · 2026-12-04</p>
+<p>EPSS CVE-2025-66418 · 0.73% probability · 55.71% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -525,7 +537,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2025-66471 · 0.73% probability · 55.66% percentile · 2026-12-04</p>
+<p>EPSS CVE-2025-66471 · 0.73% probability · 55.71% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -548,7 +560,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-97689 · 0.44% probability · 40.02% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-97689 · 0.44% probability · 39.99% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -571,7 +583,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-97687 · 0.24% probability · 16.73% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-97687 · 0.24% probability · 16.68% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -594,7 +606,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-21441 · 2.92% probability · 87.48% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-21441 · 2.92% probability · 87.51% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -617,7 +629,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2025-50181 · 0.49% probability · 44.05% percentile · 2026-12-04</p>
+<p>EPSS CVE-2025-50181 · 0.49% probability · 44.04% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -640,7 +652,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-44431 · 0.40% probability · 35.87% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-44431 · 0.40% probability · 35.83% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -683,7 +695,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2024-6345 · 1.98% probability · 81.21% percentile · 2026-12-04</p>
+<p>EPSS CVE-2024-6345 · 1.98% probability · 81.25% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -706,7 +718,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2025-47273 · 1.62% probability · 76.91% percentile · 2026-12-04</p>
+<p>EPSS CVE-2025-47273 · 1.62% probability · 76.96% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -729,7 +741,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2022-40897 · 2.65% probability · 86.11% percentile · 2026-12-04</p>
+<p>EPSS CVE-2022-40897 · 2.65% probability · 86.14% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -752,7 +764,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-59890 · 0.53% probability · 46.33% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-59890 · 0.53% probability · 46.33% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -818,7 +830,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2020-29651 · 4.14% probability · 91.13% percentile · 2026-12-04</p>
+<p>EPSS CVE-2020-29651 · 4.14% probability · 91.15% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -861,7 +873,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2025-71176 · 0.15% probability · 4.67% percentile · 2026-12-04</p>
+<p>EPSS CVE-2025-71176 · 0.15% probability · 4.65% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -904,7 +916,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2024-3651 · 1.39% probability · 73.17% percentile · 2026-12-04</p>
+<p>EPSS CVE-2024-3651 · 1.39% probability · 73.22% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -927,7 +939,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-45409 · 0.41% probability · 37.15% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-45409 · 0.41% probability · 37.13% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -970,7 +982,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2023-32681 · 2.97% probability · 87.69% percentile · 2026-12-04</p>
+<p>EPSS CVE-2023-32681 · 2.97% probability · 87.72% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -993,7 +1005,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2024-35195 · 0.34% probability · 29.44% percentile · 2026-12-04</p>
+<p>EPSS CVE-2024-35195 · 0.34% probability · 29.40% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1016,7 +1028,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2024-47081 · 1.02% probability · 64.62% percentile · 2026-12-04</p>
+<p>EPSS CVE-2024-47081 · 1.02% probability · 64.68% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1039,7 +1051,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-25645 · 0.31% probability · 25.17% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-25645 · 0.31% probability · 25.12% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -1113,7 +1125,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-0994 · 0.71% probability · 54.94% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-0994 · 0.71% probability · 55.00% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -1136,7 +1148,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2025-4565 · 0.26% probability · 18.71% percentile · 2026-12-04</p>
+<p>EPSS CVE-2025-4565 · 0.26% probability · 18.66% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>

@@ -33,15 +33,16 @@ const defaultTimeout = 5 * time.Minute
 
 // Env holds the input, clock, and cancellation hooks used by the command.
 type Env struct {
-	Stdin             io.Reader
-	IsTerminal        func() bool
-	Now               func() time.Time
-	Context           context.Context
-	advisoryTransport http.RoundTripper
-	packageTransport  http.RoundTripper
-	advisoryClock     func() time.Time
-	advisoryWait      func(context.Context, time.Duration) error
-	buildInfo         func() (*debug.BuildInfo, bool)
+	Stdin              io.Reader
+	IsTerminal         func() bool
+	Now                func() time.Time
+	Context            context.Context
+	advisoryTransport  http.RoundTripper
+	packageTransport   http.RoundTripper
+	publicPyPIDefaults func(project string) bool
+	advisoryClock      func() time.Time
+	advisoryWait       func(context.Context, time.Duration) error
+	buildInfo          func() (*debug.BuildInfo, bool)
 }
 
 // Run handles one audit command and returns its process exit status.

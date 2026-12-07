@@ -173,3 +173,110 @@ func pythonVersionKey(s string) string {
 	}
 	return key
 }
+
+// StablePythonVersion accepts public PEP 440 releases without pre/dev or local labels.
+func StablePythonVersion(version string) bool {
+	p := pep440.FindStringSubmatch(version)
+	return p != nil && p[3] == "" && p[8] == "" && p[10] == ""
+}
+
+// PythonChangeSize describes the distance between ordinary Python releases.
+func PythonChangeSize(from, to string) string { return pythonVersionChange(from, to) }
+
+// MatchPythonSpecifier evaluates comma-separated PEP 440 specifiers. The
+// double-pipe form represents a union of independently captured OSV intervals.
+func MatchPythonSpecifier(version, specifier string) (bool, bool) {
+	if !IsPythonVersion(version) {
+		return false, false
+	}
+	for _, union := range strings.Split(specifier, "||") {
+		matched := true
+		for _, part := range strings.Split(strings.TrimSpace(union), ",") {
+			result, known := matchPythonSpecifier(version, strings.TrimSpace(part))
+			if !known {
+				return false, false
+			}
+			matched = matched && result
+		}
+		if matched {
+			return true, true
+		}
+	}
+	return false, true
+}
+
+func matchPythonSpecifier(version, spec string) (bool, bool) {
+	if spec == "*" {
+		return true, true
+	}
+	operator := ""
+	for _, prefix := range []string{"===", "==", "!=", "~=", "<=", ">=", "<", ">"} {
+		if strings.HasPrefix(spec, prefix) {
+			operator = prefix
+			break
+		}
+	}
+	value := strings.TrimSpace(strings.TrimPrefix(spec, operator))
+	if operator == "===" {
+		return strings.EqualFold(version, value), value != ""
+	}
+	if strings.HasSuffix(value, ".*") {
+		p := pep440.FindStringSubmatch(strings.TrimSuffix(value, ".*"))
+		v := pep440.FindStringSubmatch(version)
+		if p == nil || !StablePythonVersion(p[0]) || pythonPost(p) != "" || operator != "==" && operator != "!=" {
+			return false, false
+		}
+		want, actual := strings.Split(p[2], "."), strings.Split(v[2]+strings.Repeat(".0", len(p[2])), ".")
+		equal := compareDecimal(p[1], v[1]) == 0
+		for i, segment := range want {
+			equal = equal && compareDecimal(segment, actual[i]) == 0
+		}
+		return equal == (operator == "=="), true
+	}
+	publicVersion := version
+	if !strings.Contains(value, "+") {
+		publicVersion, _, _ = strings.Cut(version, "+")
+	}
+	comparison, known := ComparePythonVersions(publicVersion, value)
+	if !known {
+		return false, false
+	}
+	switch operator {
+	case "==", "":
+		return comparison == 0, true
+	case "!=":
+		return comparison != 0, true
+	case "<=":
+		return comparison <= 0, true
+	case ">=":
+		return comparison >= 0, true
+	case "<":
+		v, p := pep440.FindStringSubmatch(publicVersion), pep440.FindStringSubmatch(value)
+		if p[3] == "" && p[8] == "" && (v[3] != "" || v[8] != "") && compareDecimal(p[1], v[1]) == 0 &&
+			comparePythonRelease(p[2], v[2]) == 0 {
+			return false, true
+		}
+		return comparison < 0, true
+	case ">":
+		v, p := pep440.FindStringSubmatch(publicVersion), pep440.FindStringSubmatch(value)
+		if pythonPost(p) == "" && pythonPost(v) != "" && compareDecimal(p[1], v[1]) == 0 &&
+			comparePythonRelease(p[2], v[2]) == 0 && pythonPre(p) == pythonPre(v) && compareDecimal(p[4], v[4]) == 0 {
+			return false, true
+		}
+		return comparison > 0, true
+	case "~=":
+		p := pep440.FindStringSubmatch(value)
+		release := strings.Split(p[2], ".")
+		if len(release) < 2 || p[10] != "" {
+			return false, false
+		}
+		prefix := strings.Join(release[:len(release)-1], ".")
+		if p[1] != "" {
+			prefix = p[1] + "!" + prefix
+		}
+		compatible, _ := matchPythonSpecifier(version, "=="+prefix+".*")
+		return comparison >= 0 && compatible, true
+	default:
+		return false, false
+	}
+}

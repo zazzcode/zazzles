@@ -1,6 +1,6 @@
 {
   "schema": "zazzles.audit/v1",
-  "generated_at": "2026-12-05T20:25:29.473598Z",
+  "generated_at": "2026-12-07T00:16:50.383569Z",
   "audit_version": "dev",
   "target": "vuln-nextjs",
   "target_revision": "335a717c9ac43b47595a4c78fdb44c80b9ee2fba",
@@ -19852,7 +19852,7 @@
         "epss"
       ],
       "offline": false,
-      "max_age": "24h0m0s",
+      "max_age": "168h0m0s",
       "remediation_facts": true,
       "inspect_artifacts": false,
       "package_freshness": false,
@@ -19865,7 +19865,7 @@
       "--ecosystems=pnpm",
       "--sources=osv,nvd,kev,epss",
       "--offline=false",
-      "--max-age=24h0m0s",
+      "--max-age=168h0m0s",
       "--remediation-facts=true",
       "--inspect-artifacts=false",
       "--package-freshness=false",
@@ -19874,7 +19874,7 @@
     ],
     "build": {
       "audit_version": "dev",
-      "vcs_revision": "cea95071f85675dbd4a1a7d41f8cba9893edec2a",
+      "vcs_revision": "896d1527d44be7d1f877840d32ec0826d80e6ef4",
       "vcs_modified": false
     },
     "tools": [
@@ -19931,7 +19931,7 @@
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "8ed8ffa116067b8ff1284bb35bb65aff8b01c09b3dadd1fdbd5b358e11104245",
+    "sha256": "cc64b65ef996ce8978173dfdd718c43e6c04f657e1285d0e25bd39b1b3ec77d7",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {
@@ -19943,7 +19943,7 @@
     ]
   },
   "platform": {
-    "as_of": "2026-12-05",
+    "as_of": "2026-12-07",
     "table_sha256": "065f194574da55fadd48dfa978136396ff4a17b2bf7907c54f513ae230015b2e",
     "images": [],
     "drivers": [

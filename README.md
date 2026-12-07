@@ -280,6 +280,9 @@ audit run --target "$TARGET" --ecosystems npm,pnpm --no-input --out ./audit-resu
 ```
 
 Open `audit-results/report.html` to review advisories for direct and transitive dependencies.
+Add `--remediation-facts` on npm, pnpm, Python or Composer to see which declared dependency
+could clear known affected copies, which child versions the change requires, and which
+locations still need evidence. [Read candidate recommendations](docs/audit/README.md#read-candidate-recommendations)
 Add `--package-freshness` to check when your direct dependencies were published and whether
 updates are available.
 

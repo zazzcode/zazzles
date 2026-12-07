@@ -1,0 +1,157 @@
+{
+  "schema": "zazzles.audit.run/v1",
+  "audit_version": "dev",
+  "generated_at": "2026-11-29T12:00:00Z",
+  "target": "target",
+  "mode": "run",
+  "advisory_details": "enabled",
+  "advisory_evidence": {
+    "path": "raw/enrichment.json",
+    "sha256": "f9ae52534bf5e8ef13889f83bbf53efcc6aa29eea09860cd576a6684b5e40034"
+  },
+  "scope": "all",
+  "fail_on": "high",
+  "layout": "single",
+  "ecosystems": [
+    "npm"
+  ],
+  "ecosystem_filter": [],
+  "run": {
+    "command": "run",
+    "options": {
+      "scope": "all",
+      "ecosystems": [],
+      "fail_on": "high",
+      "sources": [
+        "osv"
+      ],
+      "offline": false,
+      "max_age": "24h0m0s",
+      "remediation_facts": true,
+      "inspect_artifacts": false,
+      "package_freshness": false,
+      "package_freshness_include": [],
+      "timeout": "5m0s",
+      "no_input": false
+    },
+    "args": [
+      "--scope=all",
+      "--fail-on=high",
+      "--sources=osv",
+      "--offline=false",
+      "--max-age=24h0m0s",
+      "--remediation-facts=true",
+      "--inspect-artifacts=false",
+      "--package-freshness=false",
+      "--timeout=5m0s",
+      "--no-input=false"
+    ],
+    "build": {
+      "audit_version": "dev"
+    },
+    "tools": [
+      {
+        "name": "npm",
+        "version": "12.2.0",
+        "origin": "observed"
+      }
+    ],
+    "prompt_allowed": false
+  },
+  "remediation": {
+    "path": "remediation.json",
+    "sha256": "c5d9a613bba5d013cca3b21e801389e6f8a23090e8b5e11fff4f88e7a2b38b7b",
+    "schema": "zazzles.audit.remediation/v1",
+    "projects": [
+      {
+        "dir": ".",
+        "ecosystem": "npm",
+        "copies": "partial",
+        "reasons": [
+          "unresolved_dependency"
+        ],
+        "candidates": "partial"
+      }
+    ]
+  },
+  "candidate_inputs": {
+    "path": "raw/remediation-inputs.json",
+    "sha256": "325536c37f5150ac013de9da7db517e235b644517b357868a763d36b37e4e25a"
+  },
+  "limits": [],
+  "projects": [
+    {
+      "project": {
+        "dir": ".",
+        "name": "fixture-node",
+        "language": "JavaScript",
+        "ecosystem": "npm",
+        "workspaces": [
+          "."
+        ],
+        "tool": {
+          "name": "npm",
+          "version": "12.2.0"
+        },
+        "status": "",
+        "lockfile": {
+          "path": "package-lock.json",
+          "sha256": "6dc58e8ead34f112e81121818cf819a1d9e5647d68a8014d6addb4088b26319c"
+        },
+        "inputs": [
+          {
+            "path": "raw/projects/1/npm-all.json",
+            "sha256": "bbee8f15b40c0105d8a49354f5a9d62cafa4e76aa1fe25989e9550845cf7ed20",
+            "scope": "all"
+          },
+          {
+            "path": "raw/projects/1/npm-prod.json",
+            "sha256": "bbee8f15b40c0105d8a49354f5a9d62cafa4e76aa1fe25989e9550845cf7ed20",
+            "scope": "prod"
+          }
+        ],
+        "counts": {
+          "critical": 0,
+          "high": 0,
+          "moderate": 0,
+          "low": 0,
+          "info": 0,
+          "unknown": 0,
+          "libraries": 0
+        },
+        "libraries": []
+      },
+      "outcome": "audited",
+      "lock_evidence": {
+        "path": "raw/projects/1/package-lock.json",
+        "sha256": "6dc58e8ead34f112e81121818cf819a1d9e5647d68a8014d6addb4088b26319c",
+        "scope": "lockfile"
+      },
+      "copy_declarations": {
+        "path": "raw/projects/1/declarations.json",
+        "sha256": "47e58c5945a517337c59e4356428aa82efdc0c03ab2ccc13108d216629da24f3",
+        "scope": "declarations"
+      },
+      "passes": [
+        {
+          "scope": "all",
+          "exit": 1,
+          "input": {
+            "path": "raw/projects/1/npm-all.json",
+            "sha256": "bbee8f15b40c0105d8a49354f5a9d62cafa4e76aa1fe25989e9550845cf7ed20",
+            "scope": "all"
+          }
+        },
+        {
+          "scope": "prod",
+          "exit": 1,
+          "input": {
+            "path": "raw/projects/1/npm-prod.json",
+            "sha256": "bbee8f15b40c0105d8a49354f5a9d62cafa4e76aa1fe25989e9550845cf7ed20",
+            "scope": "prod"
+          }
+        }
+      ]
+    }
+  ]
+}

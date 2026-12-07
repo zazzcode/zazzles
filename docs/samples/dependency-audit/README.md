@@ -2,7 +2,9 @@
 
 [Dependency Audit guide](../../audit/README.md) · [Sample results](../README.md)
 
-These saved reports show advisory findings, dependency scope, and upgrade candidates. The
+These saved reports show advisory findings, dependency scope, and candidate recommendations.
+Open **Remediation candidates** in each HTML report to read controller actions, exact
+child versions, and gaps in the available evidence. The
 HTML reports open on GitHub Pages after the sample files merge into `stage`. To preview a report
 from a checkout, open its local HTML file in a browser.
 
@@ -14,16 +16,29 @@ Audit report uses a later upstream revision with committed lockfiles.
 | Application | Input and coverage | Reports |
 | --- | --- | --- |
 | [OWASP Juice Shop](https://github.com/juice-shop/juice-shop/tree/bbcf269708853b5b0456566e66f812e9104117cc) · Node.js | npm 12.2.0 on the root and Angular frontend `package-lock.json` files, including production and development packages. | [Audit HTML](https://zazzcode.github.io/zazzles/dependency-audit/juice-shop/report.html) · [Audit JSON](juice-shop/findings.json) · [Copy and candidate evidence](juice-shop/remediation.json) · [Code Scan](https://zazzcode.github.io/zazzles/juice-shop/findings.html) |
-| [ThreatByte](https://github.com/anotherik/ThreatByte/tree/ede28f27e7e5061866a67b19b6088df4dd11c569) · Python | pip-audit 2.10.1 on the packages pinned in `requirements.txt`. | [Audit HTML](https://zazzcode.github.io/zazzles/dependency-audit/threatbyte/report.html) · [Audit JSON](threatbyte/findings.json) · [Code Scan](https://zazzcode.github.io/zazzles/ThreatByte/findings.html) |
-| [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony/tree/086f81f941501bd1170b249e01107ba99beb2962) · PHP | Composer 2.11.3 on `composer.lock`. Covers 96 production and 35 development packages, including transitive packages. | [Audit HTML](https://zazzcode.github.io/zazzles/dependency-audit/vulnerable-symfony/report.html) · [Audit JSON](vulnerable-symfony/findings.json) · [Code Scan](https://zazzcode.github.io/zazzles/vuln-symfony/findings.html) |
+| [ThreatByte](https://github.com/anotherik/ThreatByte/tree/ede28f27e7e5061866a67b19b6088df4dd11c569) · Python | pip-audit 2.10.1 on the packages pinned in `requirements.txt`. | [Audit HTML](https://zazzcode.github.io/zazzles/dependency-audit/threatbyte/report.html) · [Audit JSON](threatbyte/findings.json) · [Candidate evidence](threatbyte/remediation.json) · [Code Scan](https://zazzcode.github.io/zazzles/ThreatByte/findings.html) |
+| [VulnerableSymfony](https://github.com/Secureaks/VulnerableSymfony/tree/086f81f941501bd1170b249e01107ba99beb2962) · PHP | Composer 2.11.3 on `composer.lock`. Covers 96 production and 35 development packages, including transitive packages. | [Audit HTML](https://zazzcode.github.io/zazzles/dependency-audit/vulnerable-symfony/report.html) · [Audit JSON](vulnerable-symfony/findings.json) · [Candidate evidence](vulnerable-symfony/remediation.json) · [Code Scan](https://zazzcode.github.io/zazzles/vuln-symfony/findings.html) |
 
 ## Additional Audit examples
 
 | Sample | Input and coverage | Reports |
 | --- | --- | --- |
 | vuln-nextjs | pnpm 11.25.0 on `pnpm-lock.yaml`. Production and development, direct and transitive dependencies. | [HTML](https://zazzcode.github.io/zazzles/dependency-audit/vuln-nextjs/report.html) · [JSON](vuln-nextjs/findings.json) · [Copy and candidate evidence](vuln-nextjs/remediation.json) |
-| Capital | pip-audit 2.10.1 on `requirements.txt`. The Yarn frontend is outside this Python-only run. | [HTML](https://zazzcode.github.io/zazzles/dependency-audit/capital/report.html) · [JSON](capital/findings.json) |
-| Python lockfile fixtures | OSV-Scanner 2.7.1 on uv, Poetry, Pipenv, PDM and `pylock.toml` fixtures. The Pipenv input shows development scope. | [HTML](https://zazzcode.github.io/zazzles/dependency-audit/python-lockfiles/report.html) · [JSON](python-lockfiles/findings.json) |
+| Capital | pip-audit 2.10.1 on `requirements.txt`. The Yarn frontend is outside this Python-only run. | [HTML](https://zazzcode.github.io/zazzles/dependency-audit/capital/report.html) · [JSON](capital/findings.json) · [Candidate evidence](capital/remediation.json) |
+| Python lockfile fixtures | OSV-Scanner 2.7.1 on uv, Poetry, Pipenv, PDM and `pylock.toml` fixtures. The Pipenv input shows development scope. | [HTML](https://zazzcode.github.io/zazzles/dependency-audit/python-lockfiles/report.html) · [JSON](python-lockfiles/findings.json) · [Candidate evidence](python-lockfiles/remediation.json) |
+
+## Coordinated recommendation example
+
+This controlled report uses fictional packages, recorded audit inputs and fixture registry
+responses. The npm report keeps a direct fix visible next to an unresolved edge and finds
+the first parent release that admits both clearing children. The pnpm report keeps a
+peer-qualified copy under its separate controller. The rooted Python example shows a PyPI
+child resolution. The Composer example shows separate production and development actions.
+
+[HTML](https://zazzcode.github.io/zazzles/dependency-audit/candidate-recommendations/report.html) ·
+[Findings JSON](candidate-recommendations/findings.json) ·
+[Candidate evidence](candidate-recommendations/remediation.json) ·
+[Report parity test](../../../audit/cli/recommendation_report_test.go)
 
 ## Provenance
 
@@ -50,7 +65,28 @@ Audit report uses a later upstream revision with committed lockfiles.
   per-source status, including the skipped NVD lookups. The reports show the advisory
   data available at capture time.
 
-## December 2026 refresh
+## December 6, 2026 candidate refresh
+
+Audit reran all six pinned targets with `--remediation-facts`. It verified the input
+hashes and checked that the target files stayed unchanged. Each replay reproduced the
+findings apart from the output timestamp and reproduced the companion byte for byte.
+The native package-version, advisory ID and occurrence counts match the prior gallery
+snapshot. VulnerableSymfony and vuln-nextjs reused their verified advisory caches.
+
+| Sample | Records / advisory IDs / occurrences | Candidate evidence in the report |
+| --- | --- | --- |
+| Juice Shop | 53 / 152 / 181 | 49 held controller assessments. Registry proof, runtime bindings, unresolved selectors, frontend overrides and the search bound limit coverage. |
+| ThreatByte | 4 / 22 / 22 | One published PyPI fix group from pinned requirements. Parent and directness are unknown. |
+| VulnerableSymfony | 24 / 75 / 75 | 24 held controller assessments. The report captures Packagist inputs, unresolved platform and provider edges, and bound outcomes. |
+| vuln-nextjs | 11 / 77 / 106 | Five held pnpm controller assessments. The saved graph has missing selectors. Integrity-only lock entries lack the registry provenance required for a candidate lookup. |
+| Capital | 3 / 16 / 16 | Two published PyPI fix groups and a marker-binding gap. Parent and directness are unknown. |
+| Python lockfile fixtures | 10 / 25 / 31 | Typed input-version, manifest and source gaps across uv, Poetry, Pipenv, PDM and pylock. |
+
+The controlled example above supplies exact child targets in cases where the public
+sample snapshots hold coverage. The [candidate rules](../../audit/rules.md#candidate-recommendations)
+explain what Audit needs to establish each action.
+
+## December 5, 2026 advisory refresh
 
 The six reports use the same target revisions, locks and pinned audit tools as the archived
 examples. Offline replay of all six archives reproduced their normalized dependency records,
@@ -89,6 +125,7 @@ Python coverage does not measure release age, publication cadence or publisher d
 offers those package maintenance checks for npm and pnpm. See the
 [maintenance guide](../../audit/README.md#runtime-and-dependency-maintenance).
 
-To rebuild the HTML from a saved findings file, copy the JSON into a scratch directory
-as `findings.json`, then run `audit report --out <directory>`. For an attributed sample, add
-`--source-url` with the upstream repository URL. The renderer regenerates the HTML offline.
+To regenerate a recommendation report, keep the full run folder with its `findings.json`,
+`remediation.json` and `raw/` evidence, then run `audit report --out <directory>`.
+For an attributed sample, add `--source-url` with the upstream repository URL.
+The renderer validates the saved recommendations and regenerates HTML and summary offline.

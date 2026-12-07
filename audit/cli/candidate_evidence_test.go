@@ -9,6 +9,10 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 func TestCandidateReplayAndNetwork(t *testing.T) {
@@ -84,5 +88,67 @@ func TestCandidateEnrichInputs(t *testing.T) {
 	}
 	if _, err := os.Lstat(filepath.Join(out, companionName)); !os.IsNotExist(err) {
 		t.Fatal("findings-only upgrade retained stale companion")
+	}
+}
+
+// npm and pnpm apply overrides only from the root manifest, so overrides a dependency release
+// publishes never reach the evaluator.
+func TestDependencyReleaseOverridesIgnored(t *testing.T) {
+	evidence := &candidateEvidence{snapshot: freshness.CandidateSnapshot{Packages: map[string]freshness.CandidatePackage{
+		"dep": {Complete: true, Releases: map[string]freshness.CandidateRelease{
+			"1.0.0": {Integrity: "sha512-x", Overrides: map[string]string{"child": "9.9.9"}},
+		}},
+	}}}
+	got := evidence.Releases(facts.Node{Name: "dep", Ecosystem: "npm", Public: true})
+	release, ok := got.Releases["1.0.0"]
+	if !ok || release.Overrides == nil || len(release.Overrides) != 0 {
+		t.Fatalf("dependency release overrides reached the evaluator: %+v", release.Overrides)
+	}
+}
+
+// A package's published advisories travel with its release evidence into the saved inputs
+// and reach the evaluator, so replay needs no network.
+func TestCandidateAdvisoriesCapturedAndReplayed(t *testing.T) {
+	evidence := &candidateEvidence{snapshot: freshness.CandidateSnapshot{Packages: map[string]freshness.CandidatePackage{
+		"dep": {Complete: true, AdvisoriesChecked: true,
+			Advisories: []freshness.CandidateAdvisory{{ID: "GHSA-1", Affected: []model.OSVAffected{{Ecosystem: "npm", Package: "dep", Versions: []string{"1.0.0"}}}}},
+			Releases:   map[string]freshness.CandidateRelease{"1.0.0": {Integrity: "sha512-x"}}},
+		"bare": {Complete: true, AdvisoryReason: "advisories_offline", Releases: map[string]freshness.CandidateRelease{"1.0.0": {}}},
+	}}}
+	got := evidence.Releases(facts.Node{Name: "dep", Ecosystem: "npm", Public: true})
+	if !got.AdvisoriesComplete || len(got.Advisories) != 1 || got.Advisories[0].ID != "GHSA-1" {
+		t.Fatalf("advisories did not reach the evaluator: %+v", got)
+	}
+	if bare := evidence.Releases(facts.Node{Name: "bare", Ecosystem: "npm", Public: true}); bare.AdvisoriesComplete || len(bare.Advisories) != 0 {
+		t.Fatalf("missing advisory evidence reported complete: %+v", bare)
+	}
+
+	fakeTools(t, "npm")
+	dir := t.TempDir()
+	target := cloneFixture(t, dir, "npm/mixed")
+	env := testEnv()
+	queries := 0
+	env.advisoryTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
+		if req.Method == http.MethodPost && req.URL.Path == "/v1/query" {
+			queries++
+			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"vulns":[]}`))}, nil
+		}
+		return &http.Response{StatusCode: 404, Body: http.NoBody}, nil
+	})
+	env.packageTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
+		name := strings.TrimPrefix(req.URL.Path, "/")
+		body := fmt.Sprintf(`{"name":%q,"versions":{"99.0.0":{"name":%q,"version":"99.0.0"}}}`, name, name)
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})
+	out := filepath.Join(dir, "out")
+	expect(t, 0, env, "run", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts")
+	if queries == 0 || !bytes.Contains(get(t, filepath.Join(out, "raw", "remediation-inputs.json")), []byte(`"advisories_checked":true`)) {
+		t.Fatalf("advisory evidence was not captured (%d queries)", queries)
+	}
+	captured := queries
+	replay := filepath.Join(dir, "replay")
+	expect(t, 0, env, "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
+	if queries != captured || !bytes.Equal(get(t, filepath.Join(out, companionName)), get(t, filepath.Join(replay, companionName))) {
+		t.Fatal("replay queried advisories or changed the companion")
 	}
 }

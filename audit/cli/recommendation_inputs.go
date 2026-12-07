@@ -20,7 +20,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
-const recommendationEvaluator = 2
+const recommendationEvaluator = 5
 const pythonDeclarationName = "python-declarations.json"
 
 type pythonDeclarations struct {
@@ -144,6 +144,12 @@ func versionPolicy(ecosystem string) facts.VersionPolicy {
 }
 
 func (b bundle) otherCandidateGraphs(index int, p model.Project, scope string) facts.ProjectCandidates {
+	result := b.otherCandidateGraphsOnRuntime(index, p, scope)
+	b.attachRuntime(index, p, &result)
+	return result
+}
+
+func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope string) facts.ProjectCandidates {
 	result := facts.ProjectCandidates{Dir: p.Dir, Ecosystem: p.Ecosystem, Status: "partial",
 		Assessments: []facts.CandidateAssessment{}, Groups: []facts.CandidateGroup{},
 		EdgeGaps: new([]facts.EdgeGap{}), Recommendations: new([]facts.Recommendation{}),
@@ -157,7 +163,11 @@ func (b bundle) otherCandidateGraphs(index int, p model.Project, scope string) f
 			result.Reasons = []string{"declarations_unavailable"}
 			return result
 		}
-		graph, err := composer.CopyGraph(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path])
+		override := ""
+		if base := b.runtimeBaseline(index, "php"); runtimeMove(base) != "" {
+			override = runtimeMove(base)
+		}
+		graph, err := composer.CopyGraphOn(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path], override)
 		if err != nil {
 			result.Reasons = []string{"lockfile_graph_unavailable"}
 			return result
@@ -266,16 +276,18 @@ func (b bundle) recommendationNodeGraph(index int, project model.Project, base f
 		declarations.Reasons = append(declarations.Reasons, reason)
 	}
 
+	baseline := b.runtimeBaseline(index, project.Ecosystem)
 	for location, node := range graph.Nodes {
 		node.Ecosystem = project.Ecosystem
-		node.Environment = maps.Clone(declarations.Environment)
-		if node.Environment == nil {
-			node.Environment = map[string]string{}
-		}
+		node.Environment = environmentOn(declarations.Environment, baseline)
 		if model.IsVersion(project.Tool.Version) {
 			node.Environment[project.Tool.Name] = project.Tool.Version
 		}
-		if node.Override != nil && len(declarations.Reasons) == 0 && node.Override.Range == declarations.Overrides[node.Name] {
+		node.ReleaseAge = nil
+		if age := effectiveReleaseAge(declarations.ReleaseAge, b.releaseAgeFloor()); age.Minutes > 0 {
+			node.ReleaseAge = &facts.ReleaseAgePolicy{Minutes: age.Minutes, FloorMinutes: age.Floor, Exclude: age.Exclude, AssessedAt: b.assessedTime()}
+		}
+		if node.Override != nil && node.Override.Range != "" && len(declarations.Reasons) == 0 && node.Override.Range == declarations.Overrides[node.Name] {
 			override := *node.Override
 			override.Verified, _ = npm.MatchRange(node.Version, override.Range)
 			node.Override = &override

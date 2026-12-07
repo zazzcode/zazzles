@@ -20,6 +20,7 @@ type enrichmentFlags struct {
 	selected         []enrich.Source
 	remediationFacts bool
 	inspectArtifacts bool
+	minReleaseAge    time.Duration
 }
 
 func (o *enrichmentFlags) bind(fs *flag.FlagSet) {
@@ -27,6 +28,7 @@ func (o *enrichmentFlags) bind(fs *flag.FlagSet) {
 	fs.StringVar(&o.sources, "sources", "osv,nvd,kev,epss", "comma-separated advisory sources")
 	fs.DurationVar(&o.maxAge, "max-age", 24*time.Hour, "maximum metadata cache age (0 forces a refresh)")
 	fs.BoolVar(&o.remediationFacts, "remediation-facts", false, "check eligible npm, PyPI and Packagist releases for remediation candidates")
+	fs.DurationVar(&o.minReleaseAge, "min-release-age", 24*time.Hour, "never recommend an npm or pnpm release younger than this (0 disables the floor)")
 	fs.BoolVar(&o.inspectArtifacts, "inspect-artifacts", false, "inspect verified archives for bundled dependency evidence")
 }
 
@@ -37,6 +39,14 @@ func (o *enrichmentFlags) validate(stderr io.Writer) bool {
 	}
 	if o.maxAge < 0 {
 		usage(stderr, "--max-age cannot be negative")
+		return false
+	}
+	if o.minReleaseAge < 0 {
+		usage(stderr, "--min-release-age cannot be negative")
+		return false
+	}
+	if o.minReleaseAge%time.Minute != 0 {
+		usage(stderr, "--min-release-age must be a whole number of minutes")
 		return false
 	}
 	selected, err := enrich.ParseSources(o.sources)

@@ -59,8 +59,8 @@ func TestPNPMCopyGraphKeepsVariantsAndSelectors(t *testing.T) {
 			t.Errorf("variant %q lost its own snapshot identity or evidence: %+v", location, node)
 		}
 	}
-	if graph.Nodes["peer@1.0.0"].Public || graph.Nodes["peer@2.0.0"].Public {
-		t.Fatal("missing and private registry sources were marked public")
+	if !graph.Nodes["peer@1.0.0"].Public || graph.Nodes["peer@2.0.0"].Public {
+		t.Fatal("an integrity-only default-registry copy must be a registry copy and a private registry tarball must not")
 	}
 	for _, expected := range []facts.Edge{
 		{Manifest: "package.json", Name: "leaf-alias", Range: "npm:leaf@^1.0.0", Kind: "prod", To: "leaf@1.0.0(peer@1.0.0)"},

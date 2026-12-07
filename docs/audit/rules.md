@@ -106,7 +106,8 @@ Each lockfile owns one project and its workspace members. Workspace claims come 
 `workspaces` or pnpm's lockfile importers. Nested independently locked projects can be separate.
 A competing Node lockfile or ambiguous membership fails the project. Discovery skips symlinked
 directories, marks relevant symlinked inputs unsupported, and ignores package markers without
-dependency fields and generated directories such as `.next` and `node_modules`.
+dependency fields and generated directories such as `.next` and `node_modules`. It also skips
+`.zazzles`, where Zazzles keeps its run records and previews.
 [Project fields](findings-schema.md#projects)
 
 ### What we recommend
@@ -431,15 +432,15 @@ Use a verified package-manager preview and a new audit to establish installed cl
 
 | Input | Recommendation evidence |
 | --- | --- |
-| npm lockfile v2 and v3 | Manifest roots, nested and hoisted copies, known peer selectors, and public npm registry metadata. A single declared project OS or CPU can rule out an optional locked package with matching platform evidence. |
-| pnpm lockfile v9 | Importers and peer-qualified snapshots. When a snapshot omits a selector, Audit can recover it from the exact installed public release if it admits the locked resolution. |
+| npm lockfile v2 and v3 | Manifest roots, nested and hoisted copies, known peer selectors, and public npm registry metadata. An entry without `resolved` comes from the configured default registry. A single declared project OS or CPU can rule out an optional locked package with matching platform evidence. |
+| pnpm lockfile v9 | Importers and peer-qualified snapshots. An integrity-only resolution comes from the configured default registry. When a snapshot omits a selector, Audit can recover it from the exact installed public release if it admits the locked resolution. |
 | `uv.lock` v1, revisions through 3 | Public registry source, a matching `pyproject.toml`, exact locked references, and captured marker bindings. Workspace members require their own matching declaration. [uv project configuration](https://docs.astral.sh/uv/concepts/projects/config/) |
 | `poetry.lock` 2.1 | Matching `pyproject.toml`, package groups, selectors, and captured marker bindings. |
 | `pdm.lock` 4.5.0 and 4.6.0 | Matching `pyproject.toml`, recorded groups, one recorded target, and dependency selectors. [PDM lock targets](https://pdm-project.org/latest/usage/lock-targets/) |
 | `Pipfile.lock` spec 6 | Published fixes on public pins in the default and develop groups. A flat pin keeps its parent and directness unknown. |
 | `pylock.toml` 1.0 | Published fixes and marker-aware inventory. Controller coverage requires captured roots and dependency references. A missing original selector can leave the minimum unknown. |
 | Flat Python requirements | Public pinned requirements and the saved pip-audit response establish published fixes with unknown parent and directness. |
-| Composer 2 lock with manifest | Production and development declarations, numeric stable releases and Composer constraints, Packagist release metadata, and evidenced PHP or extension versions. Symfony uses this adapter. Ambiguous aliases, virtual providers, or runtime bindings hold the affected paths. [Composer repository metadata](https://getcomposer.org/doc/05-repositories.md#metadata-url-available-packages-and-available-package-patterns) |
+| Composer 2 lock with manifest | Production and development declarations, numeric stable releases and Composer constraints, Packagist release metadata including `conflict`, `provide` and `replace`, and evidenced PHP, extension and plugin API versions. Symfony uses this adapter. Ambiguous aliases, platform conflicts, or unbound runtimes hold the affected paths. [Composer repository metadata](https://getcomposer.org/doc/05-repositories.md#metadata-url-available-packages-and-available-package-patterns) |
 
 Python uses normalized PyPI identities, PEP 440 versions and selectors, and the marker
 values the saved inputs establish. Unknown extras, groups, platform variants, and
@@ -448,6 +449,142 @@ public portable artifact to establish release availability. Clearance through ne
 dependencies needs release metadata tied to the applicable artifact. A pip-audit
 fix list supplies its exact fixed versions. Captured OSV intervals can supply additional
 affected-version evidence.
+
+### How targets are chosen on real graphs
+
+These rules model package-manager behavior and, where the project shows the tool, framework,
+plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#the-three-rule-layers)
+
+- **Default registry.** An npm entry without `resolved`, or a pnpm integrity-only entry, counts
+  as a public copy only when no registry other than the public npm registry is configured in
+  the environment, user, global or project `.npmrc`, or in `pnpm-workspace.yaml`. A scope
+  registry also holds the project.
+- **Runtime floor.** Without an exact pin, Node binds to the lowest version the root
+  `engines.node` admits, and PHP to the lowest version the root `require.php` admits.
+  Extensions bind to that PHP version, and `composer-plugin-api` to the lock's
+  `plugin-api-version`. The declared floor binds the current runtime; only the runtime
+  baseline below can evaluate on a newer supported line. A nested
+  Node project without its own pin or `engines.node` inherits the nearest `.nvmrc`,
+  `.node-version` or `engines.node` in a parent directory up to the target root, and the
+  companion records where the binding came from.
+- **Runtime baseline.** Audit compares the bound Node.js, PHP or Python version with a pinned
+  support schedule. When it is end-of-life, ends within a year or is unbound, Audit recommends
+  the oldest line with at least a year of support left that is not older than the current
+  one, such as Node `24.x` or PHP `8.3.x`. It evaluates the package recommendations on that
+  line's newest release and puts the runtime upgrade first in the plan. It lists the locked
+  packages, the project manifest and any `config.platform.php` pin whose runtime range excludes
+  the new line, or says the lockfile could not be read. Python gets a status and a
+  recommendation only.
+- **Evidenced routes first.** Audit first looks for a plan whose every dependency route is in
+  the lockfile. When none exists because a changed release declares dependencies the lockfile
+  cannot route, or a refreshed child has dependencies of its own, Audit searches again and lets
+  the package manager resolve those dependencies afresh. That plan lists each such dependency
+  as a `dependency-resolution` action and always requires resolution. Its coverage stays
+  partial. A resolved dependency is expected at a locked copy that already satisfies every
+  selector, because package managers keep it; otherwise at the highest admitted release, which
+  must not be one that captured advisories mark as affected. An affected kept copy stays in
+  `remaining`. An affected copy that an evidenced route no longer reaches remains with
+  `requires_resolution`, unless no changed release declares its package and every
+  dependency resolved afresh is a terminal release. Then the copy leaves the install and is
+  covered as `removed_by_target`.
+- **Peers.** An optional peer the project does not install constrains nothing. An optional
+  peer the dependent would resolve to an installed copy of must admit that copy. An installed
+  peer stays in place while the new peer selector still admits it.
+- **Overrides.** npm and pnpm apply overrides only from the project's root manifest, so the
+  overrides a dependency release publishes are ignored. A root override that Audit does not
+  model, such as `lru-cache@^11` or an override scoped to one parent, holds only the packages
+  it can pin. A `$name` value follows the root declaration.
+- **Every published advisory.** When OSV is a selected source, Audit also asks OSV for every
+  advisory published for each package whose releases it looks up, and saves the answer with
+  the release evidence for replay. Every target, next step and resolved release is checked
+  against those advisories as well as the ones found on installed copies, so Audit never names
+  a release that a known advisory covers. Withdrawn advisories are ignored. When the lookup
+  is offline or fails, Audit checks only the advisories found on installed copies.
+- **Advisory bounds.** An npm OSV bound written as `13.0` is read as `13.0.0`. A Composer
+  pre-release bound such as `6.0.0-BETA1` orders every stable release as its base release does.
+- **Composer relations.** A release that conflicts with a locked version is ineligible, and so
+  is a release that a locked package declares a conflict with. A
+  release that changes the packages its installed release provides or replaces stays unknown.
+- **Release age.** Audit never names an npm or pnpm release younger than its floor, one day
+  by default, measured from the registry publish time to the saved assessment time. Compromised
+  and malicious releases are usually found and unpublished within hours, so a day-old minimum
+  keeps a planned upgrade from installing one, and pnpm 11 refuses younger releases by default
+  anyway. The project's own minimum applies when it is longer: pnpm `minimumReleaseAge` in
+  `pnpm-workspace.yaml` (minutes), `minimum-release-age` in `.npmrc` before pnpm 11, the pnpm 11
+  default of 1,440 minutes, or npm `min-release-age` in `.npmrc` (days). The project's
+  `minimumReleaseAgeExclude` entries, including those beside the pnpm 11 default, relax only the
+  project's minimum, never the floor; as in pnpm, `*` in an entry matches any characters. A
+  release that is too new is not a target; when it is the lowest clearing release, the step is
+  `upgrade-blocked` with `release_too_new` and its publish time, so a re-run after the wait
+  names it. A release without a publish time stays unknown, and an installed release is never
+  held. `--min-release-age` takes whole minutes; `0` turns the
+  floor off, and a longer value such as `72h` raises it. Composer and Python releases have no
+  floor yet. A release-age wait, also called a dependency cooldown, is a common defense: pnpm
+  11 turns it on for every install, and Renovate and Dependabot offer it for update pull
+  requests. Dependabot skips its cooldown for security updates; Audit applies the floor to fixes
+  too, because a compromised fix release is the same risk, and shows the waiting fix so you can
+  decide. [pnpm supply-chain security](https://pnpm.io/supply-chain-security) ·
+  [pnpm 11 release notes](https://pnpm.io/blog/releases/11.0) ·
+  [Renovate minimum release age](https://docs.renovatebot.com/key-concepts/minimum-release-age/) ·
+  [Dependabot cooldown](https://github.blog/security/supply-chain-security/the-case-for-a-cooldown-why-dependabot-now-waits-before-issuing-version-updates/) ·
+  [Datadog Security Labs on dependency cooldowns](https://securitylabs.datadoghq.com/articles/dependency-cooldowns/)
+- **Deprecated releases.** A deprecated npm release is never named as a new target or step. A copy
+  whose clearing releases are all deprecated, or whose package's newest release is deprecated
+  with none clearing, gets a `replace` step with `no_clearing_release_deprecated`. An installed
+  release can stay even when deprecated; a controller's flag is reported as
+  `installed_deprecated`. Packagist's `abandoned` flag covers every release of a
+  package, so it does not hold a Composer upgrade.
+- **Plan and next steps.** Audit combines a project's recommendations into one plan that
+  covers the most affected copies, merges identical actions and names conflicting targets.
+  For each copy a recommendation leaves, Audit names the highest compatible eligible clearing
+  release, on the same major line as the lowest one, and how to reach it: a lock refresh when the selectors already admit it, a manifest range to edit,
+  a parent release that admits it, or an override (npm and pnpm only). A parent upgrade is
+  named only when it can be carried out: every selector of that parent admits the new parent
+  release, or is a root declaration the step lists for editing. A refresh also names the
+  release the package manager selects today, the highest stable release every selector
+  admits, and whether that release is clear. The plan lists only actions that change
+  something, and names each recommendation it leaves out with the reason: a conflicting
+  target, no added coverage, or the recommendation's own status. When a clearing release
+  exists but cannot be installed, the step is `upgrade-blocked` and names the unbound runtime,
+  extension, Composer conflict or parent selector. `replace` means no release clears the copy.
+  A copy that depends on what the package manager resolves (`requires_resolution`), or whose
+  release evidence is incomplete, gets no step. When a newer runtime would let the controller clear,
+  the recommendation names that release and its `engines`. When the chosen target is above
+  the lowest candidate release, the minimum is listed as an alternative.
+- **Steps on the planned graph.** Next steps are judged on the graph the recommendation's own
+  plan produces, so a step names the parent release the plan installs, not the one locked
+  today. A parent-upgrade step skips parent releases that a known advisory covers. When the
+  parent is pinned by a single other package, Audit also looks one level higher and names the
+  grandparent release whose refresh installs a clearing copy, listing the releases it expects
+  in `through`, when the parent's other selectors admit that parent release or are root
+  declarations the step lists for editing. When a changed release makes the package manager reuse another locked copy
+  that is still affected, the copy is `becomes_locked_copy` and names that location in
+  `becomes`; that copy's own entry carries the steps. Steps are computed per recommendation,
+  so a step can still change when several recommendations are applied together.
+- **Unmet peers.** A refresh or resolution names the peers a release it installs requires and
+  an installed copy does not satisfy, as `unmet_peers` on the plan action. Every installed copy
+  of the peer is checked, so an entry can name a copy the dependent would not use. They are
+  reported for the planner and do not hold the recommendation.
+- **Change size and refactors.** Each controller action and each manifest edit, parent
+  upgrade, override or blocked upgrade records its `change_size`. A change that crosses a
+  major, or a minor below 1.0, sets `refactor_required`, because such a release may remove or
+  change APIs and the planner writes a refactor specification first. A child moved inside its
+  parent's own range is part of the parent's change and is not flagged.
+- **Highest compatible target.** A controller moves to the highest release on the same major
+  line as the lowest release with the best coverage (the same minor for 0.x), as long as it is
+  eligible, covers at least as many copies and needs no more actions, resolutions or
+  conditional copies. Semver promises such a release needs no rework, and it carries later
+  fixes, so it outlasts the minimum. A new major is never chosen for this reason.
+- **Bounds.** One controller search visits at most 200,000 graph locations, and the
+  resolution search has its own allowance. A trial changes at most two intermediate packages
+  at once. The search on the current declarations may spend a quarter of the remaining
+  allowance and each controller release an eighth, so higher controller releases are still
+  tried on large graphs; a cut-short search leaves the minimum unknown. A tenth of the
+  allowance is kept for the controller's newest stable release, and a controller that leaves
+  copies also tries the exact versions its sibling controllers move to, because publishers
+  release companions in step. A target found only that way leaves the minimum unknown.
+  Evaluated releases held by `range_excludes` name the excluding selectors. A run looks up at most 2,000 packages and 1 GiB of
+  metadata, and keeps at most 256 MiB of candidate evidence for replay.
 
 Public registry requests require evidence of the locked dependency's origin. Private,
 direct-URL, VCS, local, and ambiguous dependencies can leave candidate evidence unavailable.

@@ -62,7 +62,7 @@ enforces the Scan package boundary under `scan/internal/`.
 | `scan/internal/lang*/testdata/`, `scan/internal/pipeline/testdata/` | Small source fixtures and regression repositories (multi-language fixtures in `pipeline`) |
 | `audit/` | Dependency Audit for npm, pnpm, Python and Composer, and its CLI |
 | `agent/`, `probe/` | Landing directories for Remediation Skills and Endpoint Probe |
-| `docs/` | Shared user guides (`README.md`, `contributing.md`, `technical-approach.md`, `philosophy.md`), module docs (`docs/scan/`, `docs/audit/`, `docs/agent/`, `docs/probe/`), and curated sample reports (`docs/samples/`) |
+| `docs/` | Shared user guides (`README.md`, `contributing.md`, `technical-approach.md`, `philosophy.md`, `dependency-remediation-flow.md`), module docs (`docs/scan/`, `docs/audit/`, `docs/agent/`, `docs/probe/`), and curated sample reports (`docs/samples/`) |
 | `.zazz/` | Internal architecture, plans, implementation contracts, and evaluation evidence |
 
 Read the [technical approach](technical-approach.md) for architecture. Load the relevant
@@ -140,11 +140,46 @@ Keep transient execution notes in ignored `.zazz/ephemeral/`; preserve unrelated
 private credentials. The maintained checkout uses the `zazzcode` Git identity and authentication
 profile; verify that profile before publishing from it.
 
+## Audit and remediation rules
+
+### Is it a rule, and which layer?
+
+The [three rule layers](dependency-remediation-flow.md#the-three-rule-layers) divide rules
+between Audit and the Remediation Framework skill. A proposed rule qualifies only when all of
+these hold:
+
+1. **It models a real tool.** The behavior is documented or observable in the package manager,
+   framework or plugin. Link the source in the rule's documentation.
+2. **It applies only where the project shows it.** The lockfile, manifest or configuration
+   evidences the tool. A Flex rule never touches a project without `symfony/flex`.
+3. **It is tested from the pattern.** A fixture with invented package names reproduces the
+   behavior. A sample application's package names never appear in the rule or its test.
+4. **It stays deterministic.** Any new evidence is captured with the run so raw replay gives the
+   same output. A change in output for the same evidence raises `candidate_evaluation_version`.
+
+Then place it:
+
+- If the planner would otherwise have to look up a version, a range or an advisory, the rule
+  belongs in Audit (layer 1 for the manager, layer 2 for a framework, plugin or runtime).
+- If the version is known and the question is the command, the test, the tier or the review, the
+  rule belongs in the framework skill (layer 3).
+- If neither layer can decide, as when no release clears a copy, Audit says so (`replace`,
+  `upgrade-blocked`) and the framework plans the replacement or refactor.
+
+### When the planner still has to research
+
+Each fresh remediation plan is a test of Audit. When a planner records a version, range or
+advisory it had to look up, fix the pattern behind it in Audit, never the sample's package names.
+Add a fixture test, regenerate the samples and confirm raw replay. When the planner had the
+version but chose the wrong command, playbook or tier, the fix goes in the framework skill.
+Record what was learned in the matching Audit rule or skill guide so the next run does not
+repeat it.
+
 ## Documentation ownership
 
 The root README introduces the project, modules, and quick start. `scan/`, `audit/`, `agent/`, and
 `probe/` hold module landing READMEs. `docs/` owns shared user guides (`README.md`, `contributing.md`,
-`technical-approach.md`, `philosophy.md`), module user guides (`docs/scan/`, `docs/audit/`,
+`technical-approach.md`, `philosophy.md`, `dependency-remediation-flow.md`), module user guides (`docs/scan/`, `docs/audit/`,
 `docs/agent/`, `docs/probe/`), and curated sample reports (`docs/samples/`). `.zazz/` owns internal architecture,
 project plans, specifications, evaluation records, and process standards. Keep each topic in its
 owning guide and link to it rather than repeating a detailed implementation ledger in the README.

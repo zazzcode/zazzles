@@ -152,14 +152,22 @@ func TestNodeRecommendationAdapters(t *testing.T) {
 			env := testEnv()
 			env.advisoryTransport = adviceTransport(noAdvisoryLookup)
 			env.packageTransport = adviceTransport(npmRecommendationResponse)
-			expect(t, 0, env, "ingest", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--"+tool+"-all", input, "--"+tool+"-prod", input)
+			expect(t, 0, env, "ingest", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0", "--"+tool+"-all", input, "--"+tool+"-prod", input)
 			data := readRecommendationCompanion(t, out).Candidates[0]
 			i := slices.IndexFunc(*data.Recommendations, func(r facts.Recommendation) bool { return r.Controller.Name == recommendationParent })
 			if i < 0 {
 				t.Fatalf("missing controller: %+v", data)
 			}
 			rec := (*data.Recommendations)[i]
-			if strings.HasSuffix(mode, "override") {
+			if mode == "npm-nested-override" {
+				// A nested override holds only the package it pins; its sibling is still assessed.
+				child := slices.IndexFunc(rec.Remaining, func(copy facts.RecommendationCopy) bool { return copy.Name == "zazzles-fixture-child" })
+				if rec.Coverage == "complete" || child < 0 || rec.Remaining[child].Reason != "override_unverified" ||
+					slices.ContainsFunc(rec.Covered, func(copy facts.RecommendationCopy) bool { return copy.Name == "zazzles-fixture-child" }) {
+					t.Fatalf("nested override was not held for its package: %+v", rec)
+				}
+				return
+			} else if strings.HasSuffix(mode, "override") {
 				if rec.Status != "unknown" || rec.Coverage == "complete" || rec.Reason != "overrides_incompletely_captured" ||
 					len(rec.GapIDs) == 0 || len(rec.Covered) != 0 {
 					t.Fatalf("unprojected override did not hold the recommendation: %+v", rec)
@@ -167,7 +175,7 @@ func TestNodeRecommendationAdapters(t *testing.T) {
 				if mode == "pnpm-override" {
 					historical := filepath.Join(dir, "historical")
 					expect(t, 0, env, "ingest", "--target", target, "--out", historical, "--sources", "osv", "--pnpm-all", input, "--pnpm-prod", input)
-					expect(t, 0, env, "enrich", "--out", historical, "--sources", "osv", "--remediation-facts")
+					expect(t, 0, env, "enrich", "--out", historical, "--sources", "osv", "--remediation-facts", "--min-release-age=0")
 					refreshed := readRecommendationCompanion(t, historical).Candidates[0]
 					if !slices.ContainsFunc(*refreshed.Recommendations, func(r facts.Recommendation) bool {
 						return r.Controller.Name == recommendationParent && r.Reason == "declarations_unavailable" && r.Status == "unknown"
@@ -219,7 +227,7 @@ func TestRecommendationBundleReplay(t *testing.T) {
 	})
 	before := filepath.Join(dir, "before")
 	expect(t, 1, env, "run", "--target", target, "--out", before, "--sources", "osv", "--fail-on", "high")
-	expect(t, 1, env, "run", "--target", target, "--out", out, "--sources", "osv", "--fail-on", "high", "--remediation-facts")
+	expect(t, 1, env, "run", "--target", target, "--out", out, "--sources", "osv", "--fail-on", "high", "--remediation-facts", "--min-release-age=0")
 	data := get(t, filepath.Join(out, companionName))
 	original := findings(t, before)
 	captured := calls
@@ -228,12 +236,20 @@ func TestRecommendationBundleReplay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if b.Manifest.CandidateEvaluationVersion == nil || *b.Manifest.CandidateEvaluationVersion != 2 || calls == 0 {
-		t.Fatal("missing version 2 capture or registry request")
+	if b.Manifest.CandidateEvaluationVersion == nil || *b.Manifest.CandidateEvaluationVersion != recommendationEvaluator || calls == 0 {
+		t.Fatal("missing current evaluator capture or registry request")
+	}
+	// The companion records the evaluator that produced it, so a reader of remediation.json
+	// alone can tell which recommendation fields were computed.
+	var companion struct {
+		Version *int `json:"candidate_evaluation_version"`
+	}
+	if err := json.Unmarshal(data, &companion); err != nil || companion.Version == nil || *companion.Version != recommendationEvaluator {
+		t.Fatalf("companion evaluator version = %v, %v", companion.Version, err)
 	}
 	replay, external := filepath.Join(dir, "replay"), filepath.Join(dir, "external")
 	expect(t, 1, env, "ingest", "--raw", raw, "--out", replay)
-	expect(t, 1, env, "ingest", "--target", target, "--out", external, "--sources", "osv", "--fail-on", "high", "--remediation-facts",
+	expect(t, 1, env, "ingest", "--target", target, "--out", external, "--sources", "osv", "--fail-on", "high", "--remediation-facts", "--min-release-age=0",
 		"--npm-all", filepath.Join(target, "all.json"), "--npm-prod", filepath.Join(target, "prod.json"))
 	for _, folder := range []string{replay, external} {
 		got := findings(t, folder)
@@ -245,7 +261,7 @@ func TestRecommendationBundleReplay(t *testing.T) {
 		t.Fatalf("unexpected replay or external requests: %d (original %d)", calls, captured)
 	}
 	captured = calls
-	expect(t, 1, env, "enrich", "--out", out, "--sources", "osv", "--offline", "--remediation-facts")
+	expect(t, 1, env, "enrich", "--out", out, "--sources", "osv", "--offline", "--remediation-facts", "--min-release-age=0")
 	var online copyCompanion
 	if err := json.Unmarshal(data, &online); err != nil {
 		t.Fatal(err)

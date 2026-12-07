@@ -13,6 +13,16 @@ type ReleaseSnapshot struct {
 	Releases map[string]Release
 	Complete bool
 	Reason   string
+	// Advisories lists every advisory published for the package. AdvisoriesComplete is false
+	// when the list was not captured, so an empty list then means unknown, not none.
+	Advisories         []PackageAdvisory
+	AdvisoriesComplete bool
+}
+
+// PackageAdvisory is one published advisory reduced to its affected entries for the package.
+type PackageAdvisory struct {
+	ID       string
+	Affected []model.OSVAffected
 }
 
 // Release keeps omitted metadata distinct from evidenced empty fields.
@@ -23,10 +33,15 @@ type Release struct {
 	Dependencies                   map[string]string
 	OptionalDependencies           map[string]string
 	PeerDependencies               map[string]string
+	OptionalPeers                  []string
+	Conflicts                      map[string]string
+	Provides, Replaces             []string
 	Overrides                      map[string]string
 	Engines                        map[string]string
 	Bundled                        []string
 	Deprecated                     *bool
+	// Published is the registry's publish time (RFC 3339, UTC); empty when not evidenced.
+	Published string
 }
 
 // ArchiveSnapshot holds the verified inventory of an accepted published archive layout.
@@ -61,6 +76,46 @@ type ProjectCandidates struct {
 	Groups          []CandidateGroup               `json:"groups"`
 	EdgeGaps        *[]EdgeGap                     `json:"edge_gaps,omitempty"`
 	Recommendations *[]Recommendation              `json:"recommendations,omitempty"`
+	Plan            *ConsolidatedPlan              `json:"plan,omitempty"`
+	Runtime         *RuntimeBaseline               `json:"runtime,omitempty"`
+	// ReleaseAge records the effective minimum release age that held too-new releases from
+	// every target, and which source set it.
+	ReleaseAge *ReleaseAgeRecord `json:"release_age,omitempty"`
+}
+
+// ReleaseAgeRecord names the effective minimum release age and the source that set it:
+// "zazzles-floor", "pnpm-workspace.yaml", ".npmrc" or "pnpm-11-default".
+type ReleaseAgeRecord struct {
+	Minutes int    `json:"minutes"`
+	Source  string `json:"source"`
+}
+
+// RuntimeBaseline is the language runtime a project's recommendations are evaluated on. When
+// the bound runtime is past or near the end of upstream support, or is unbound, Audit
+// recommends a supported release line, evaluates candidates on it, and lists the locked
+// packages whose declared runtime range excludes it.
+type RuntimeBaseline struct {
+	Runtime        string          `json:"runtime"`
+	Current        string          `json:"current,omitempty"`
+	CurrentSource  string          `json:"current_source"`
+	CurrentStatus  string          `json:"current_status"`
+	CurrentEOL     string          `json:"current_eol,omitempty"`
+	Recommended    string          `json:"recommended,omitempty"`
+	RecommendedEOL string          `json:"recommended_eol,omitempty"`
+	Evaluated      string          `json:"evaluated,omitempty"`
+	Schedule       string          `json:"schedule"`
+	Impact         []RuntimeImpact `json:"impact,omitempty"`
+	// ImpactUnavailable marks a move whose lockfile could not be read, so an empty Impact is unknown.
+	ImpactUnavailable bool `json:"impact_unavailable,omitempty"`
+}
+
+// RuntimeImpact is a locked package whose declared runtime range excludes the recommended
+// runtime, so moving the runtime also requires changing it.
+type RuntimeImpact struct {
+	Package  string `json:"package"`
+	Version  string `json:"version"`
+	Location string `json:"location"`
+	Requires string `json:"requires"`
 }
 
 // CandidateAssessment describes the searched actions for an affected copy.

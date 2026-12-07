@@ -27,6 +27,9 @@ type AdvisoryOptions struct {
 	MaxAge           string   `json:"max_age"`
 	RemediationFacts *bool    `json:"remediation_facts,omitempty"`
 	InspectArtifacts *bool    `json:"inspect_artifacts,omitempty"`
+	// MinReleaseAge is Audit's own minimum release age floor, recorded with remediation facts.
+	// A saved run without it applied no floor.
+	MinReleaseAge string `json:"min_release_age,omitempty"`
 }
 
 // RunOptions records the effective audit and external-ingest options.
@@ -116,6 +119,9 @@ func (o AdvisoryOptions) Arguments() []string {
 	if o.InspectArtifacts != nil {
 		args = append(args, "--inspect-artifacts="+strconv.FormatBool(*o.InspectArtifacts))
 	}
+	if o.MinReleaseAge != "" {
+		args = append(args, "--min-release-age="+o.MinReleaseAge)
+	}
 	return args
 }
 
@@ -154,6 +160,12 @@ func (o AdvisoryOptions) valid() bool {
 	if err != nil || age < 0 || age.String() != o.MaxAge || len(o.Sources) == 0 ||
 		o.InspectArtifacts != nil && *o.InspectArtifacts && (o.RemediationFacts == nil || !*o.RemediationFacts) {
 		return false
+	}
+	if o.MinReleaseAge != "" {
+		floor, err := time.ParseDuration(o.MinReleaseAge)
+		if err != nil || floor < 0 || floor%time.Minute != 0 || floor.String() != o.MinReleaseAge || o.RemediationFacts == nil || !*o.RemediationFacts {
+			return false
+		}
 	}
 	seen := map[string]bool{}
 	for _, source := range o.Sources {

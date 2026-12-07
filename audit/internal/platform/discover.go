@@ -23,7 +23,7 @@ const (
 	discoveryEntries = 50_000
 )
 
-var skippedPlatformDirs = []string{".git", "node_modules", "vendor", ".venv", "venv", ".next", "dist", "coverage"}
+var skippedPlatformDirs = []string{".zazzles", ".git", "node_modules", "vendor", ".venv", "venv", ".next", "dist", "coverage"}
 
 type imageSite struct {
 	file, source, environment, name, role string

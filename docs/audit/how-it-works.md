@@ -98,6 +98,15 @@ the run's effective options and tool provenance. `report.html` is a standalone r
 `summary.md` is a compact overview for CI. The `raw/` directory holds tool stdout, captured
 input bytes, and the replay manifest. [Run folder rules](rules.md#run-folders)
 
+## Rule layers
+
+Upgrade targets come from rules in three layers. Audit implements the first two in Go:
+package-manager behavior, such as root-only npm and pnpm overrides or Composer conflicts, and
+framework, plugin and runtime conventions, such as Symfony Flex's `extra.symfony.require`, applied
+only when the lockfile or manifest shows the tool. The third layer, how to carry out and verify a
+named change, lives in the Remediation Framework skill. Audit names every version, so a planner
+never researches one. [From audit to fixed dependencies](../dependency-remediation-flow.md#the-three-rule-layers)
+
 ## Database and container declarations
 
 The audit reads Dockerfile stages, Compose services, and supported CI and package-script image

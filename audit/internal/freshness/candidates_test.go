@@ -329,3 +329,43 @@ func testIntegrity512(data []byte) string {
 	sum := sha512.Sum512(data)
 	return "sha512-" + base64.StdEncoding.EncodeToString(sum[:])
 }
+
+func TestCandidatePackageCapturesPublishTimes(t *testing.T) {
+	data := []byte(`{"name":"example","versions":{"1.0.0":{},"1.0.1":{},"1.0.2":{}},` +
+		`"time":{"1.0.0":"2026-06-09T16:00:00.250+02:00","1.0.1":"yesterday","modified":"2026-06-10T00:00:00Z"}}`)
+	record := readCandidatePackage(data, "example", time.Time{})
+	if got := record.Releases["1.0.0"].Published; got != "2026-06-09T14:00:00.25Z" {
+		t.Fatalf("published = %q", got)
+	}
+	if record.Releases["1.0.1"].Published != "" || record.Releases["1.0.2"].Published != "" {
+		t.Fatalf("invalid or missing time must stay empty: %+v", record.Releases)
+	}
+}
+
+// A record cached by a build that did not read publish times is refetched online and
+// expired offline, so the release-age rule never runs on missing times.
+func TestCandidateCacheWithoutPublishTimesIsRefreshed(t *testing.T) {
+	const document = `{"name":"example","versions":{"1.0.0":{}},"time":{"1.0.0":"2026-01-01T00:00:00Z"}}`
+	requests := 0
+	transport := stubTransport(func(*http.Request) (*http.Response, error) {
+		requests++
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(document))}, nil
+	})
+	warm := NewCandidateClient(candidateNow, time.Hour, false, transport, CandidateSnapshot{})
+	fresh := warm.Package(t.Context(), "example", true)
+	if !fresh.PublishTimesRead || fresh.Releases["1.0.0"].Published != "2026-01-01T00:00:00Z" {
+		t.Fatalf("fresh record = %+v", fresh)
+	}
+	old := warm.Snapshot()
+	record := old.Packages["example"]
+	record.PublishTimesRead = false
+	old.Packages["example"] = record
+	online := NewCandidateClient(candidateNow.Add(time.Minute), time.Hour, false, transport, old)
+	if got := online.Package(t.Context(), "example", true); requests != 2 || !got.PublishTimesRead {
+		t.Fatalf("old cache was reused online: requests=%d record=%+v", requests, got)
+	}
+	offline := NewCandidateClient(candidateNow.Add(time.Minute), time.Hour, true, transport, old)
+	if got := offline.Package(t.Context(), "example", true); got.Reason != "metadata_expired" || requests != 2 {
+		t.Fatalf("old cache offline: requests=%d record=%+v", requests, got)
+	}
+}

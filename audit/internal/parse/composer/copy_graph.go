@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -16,6 +17,7 @@ import (
 type dependencyEntry struct {
 	Name, Version             string
 	Require, Provide, Replace map[string]string
+	Conflict                  map[string]string
 	Notification              string `json:"notification-url"`
 	Dist                      struct{ Type, URL, Reference string }
 }
@@ -30,7 +32,12 @@ var sourceReference = regexp.MustCompile(`^[a-f0-9]{40}(?:[a-f0-9]{24})?$`)
 
 // CopyGraph keeps locked package relationships distinct from root prod and dev
 // requirements, using only the validated inputs from the audit.
-func CopyGraph(manifest, lock []byte) (facts.Graph, error) {
+func CopyGraph(manifest, lock []byte) (facts.Graph, error) { return CopyGraphOn(manifest, lock, "") }
+
+// CopyGraphOn is CopyGraph with PHP bound to the given version instead of the declared one.
+// Every platform extension bound to the declared PHP version moves with it, because bundled
+// extensions report the PHP version. An empty version keeps the declared binding.
+func CopyGraphOn(manifest, lock []byte, php string) (facts.Graph, error) {
 	if _, err := ReadManifest(manifest); err != nil {
 		return facts.Graph{}, err
 	}
@@ -44,6 +51,7 @@ func CopyGraph(manifest, lock []byte) (facts.Graph, error) {
 		MinimumStability string         `json:"minimum-stability"`
 		StabilityFlags   map[string]int `json:"stability-flags"`
 		Platform         map[string]any `json:"platform-overrides"`
+		PluginAPI        string         `json:"plugin-api-version"`
 	}
 	var root struct {
 		Require                    map[string]string
@@ -51,6 +59,11 @@ func CopyGraph(manifest, lock []byte) (facts.Graph, error) {
 		Provide, Replace, Conflict map[string]string
 		MinimumStability           string `json:"minimum-stability"`
 		Config                     struct{ Platform map[string]any }
+		Extra                      struct {
+			Symfony struct {
+				Require string `json:"require"`
+			} `json:"symfony"`
+		}
 	}
 	if json.Unmarshal(lock, &input) != nil || json.Unmarshal(manifest, &root) != nil {
 		return facts.Graph{}, errors.New("invalid Composer recommendation evidence")
@@ -65,6 +78,28 @@ func CopyGraph(manifest, lock []byte) (facts.Graph, error) {
 			}
 		}
 	}
+	// The lock records the plugin API of the Composer that resolved it, which is the
+	// Composer the project installs with.
+	if g.environment["composer-plugin-api"] == "" && model.IsComposerStable(input.PluginAPI) {
+		g.environment["composer-plugin-api"] = input.PluginAPI
+	}
+	if php != "" {
+		old := g.environment["php"]
+		if old == "" {
+			old = declaredPHPFloor(root.Require["php"])
+		}
+		for key, version := range g.environment {
+			if strings.HasPrefix(key, "ext-") && version == old {
+				g.environment[key] = php
+			}
+		}
+		g.environment["php"] = php
+	}
+	bindDeclaredRuntime(g.environment, root.Require, append(input.Prod, input.Dev...))
+	flexRequire := ""
+	if slices.ContainsFunc(append(input.Prod, input.Dev...), func(entry dependencyEntry) bool { return canonicalName(entry.Name) == "symfony/flex" }) {
+		flexRequire = strings.TrimSpace(root.Extra.Symfony.Require)
+	}
 	for _, group := range []struct {
 		scope   string
 		entries []dependencyEntry
@@ -72,7 +107,12 @@ func CopyGraph(manifest, lock []byte) (facts.Graph, error) {
 		for _, entry := range group.entries {
 			name := canonicalName(entry.Name)
 			g.Nodes[name] = facts.Node{Location: name, Name: name, Version: entry.Version, Scope: group.scope, Public: publicComposerDist(entry),
-				Ecosystem: "composer", Environment: g.environment}
+				Ecosystem: "composer", Environment: g.environment, Conflicts: lockedConflicts(entry.Conflict)}
+			if flexRequire != "" && strings.HasPrefix(name, "symfony/") {
+				node := g.Nodes[name]
+				node.FlexRequire = flexRequire
+				g.Nodes[name] = node
+			}
 			for _, names := range []map[string]string{entry.Provide, entry.Replace} {
 				for virtual := range names {
 					g.providers[virtual] = append(g.providers[virtual], name)
@@ -104,6 +144,24 @@ func CopyGraph(manifest, lock []byte) (facts.Graph, error) {
 		g.Edges = append(g.Edges, facts.Edge{Manifest: "composer.json", Kind: "prod", Reason: "virtual_or_conflicting_dependency"})
 	}
 	return g.Graph, nil
+}
+
+// lockedConflicts keeps the `conflict` entries of a lock package under canonical package names.
+// A constraint that does not parse is kept as written so that the evaluator holds on it instead
+// of treating the entry as absent.
+func lockedConflicts(conflict map[string]string) map[string]string {
+	var result map[string]string
+	for name, constraint := range conflict {
+		canonical := canonicalName(name)
+		if canonical == "" {
+			continue
+		}
+		if result == nil {
+			result = make(map[string]string)
+		}
+		result[canonical] = strings.TrimSpace(constraint)
+	}
+	return result
 }
 
 func publicComposerDist(entry dependencyEntry) bool {
@@ -158,4 +216,84 @@ func (g *composerCopyReader) addEdges(from, kind string, requires map[string]str
 func isPlatformRequirement(name string) bool {
 	return name == "php" || name == "composer" || strings.HasPrefix(name, "ext-") || strings.HasPrefix(name, "lib-") ||
 		strings.HasPrefix(name, "php-") || strings.HasPrefix(name, "composer-")
+}
+
+// phpLines lists the PHP release lines a declared floor is searched over, oldest first.
+var phpLines = []string{"5.3", "5.4", "5.5", "5.6", "7.0", "7.1", "7.2", "7.3", "7.4", "8.0", "8.1", "8.2", "8.3", "8.4", "8.5", "8.6"}
+
+// bindDeclaredRuntime binds the runtime a candidate release must stay compatible with when the
+// project sets no exact platform version. PHP binds to the lowest release the root `require.php`
+// admits: the declared floor is what binds the current runtime, and the runtime baseline may move the evaluation to a newer supported line. An extension
+// the root declares, or one an installed package already requires, binds to that PHP version,
+// which is the version PHP's bundled extensions report. Other platform packages stay unbound.
+func bindDeclaredRuntime(environment, rootRequire map[string]string, installed []dependencyEntry) {
+	if environment["php"] == "" {
+		if floor := declaredPHPFloor(rootRequire["php"]); floor != "" {
+			environment["php"] = floor
+		}
+	}
+	php := environment["php"]
+	if php == "" || php == "disabled" {
+		return
+	}
+	extensions := map[string]bool{}
+	for name := range rootRequire {
+		extensions[name] = true
+	}
+	for _, entry := range installed {
+		for name := range entry.Require {
+			extensions[name] = true
+		}
+	}
+	for name := range extensions {
+		if strings.HasPrefix(name, "ext-") && environment[name] == "" {
+			environment[name] = php
+		}
+	}
+}
+
+func declaredPHPFloor(constraint string) string {
+	if strings.TrimSpace(constraint) == "" {
+		return ""
+	}
+	for _, line := range phpLines {
+		for patch := 0; patch <= 40; patch++ {
+			version := line + "." + strconv.Itoa(patch)
+			if match, known := model.MatchComposerConstraint(version, constraint); !known {
+				return ""
+			} else if match {
+				return version
+			}
+		}
+	}
+	return ""
+}
+
+// DeclaredPHP returns the PHP version a project binds without an override and where it came
+// from: "platform" for a config.platform pin (the version "disabled" when the platform package
+// is disabled) or "require" for the lowest release the root require.php admits.
+func DeclaredPHP(manifest, lock []byte) (version, source string) {
+	var input struct {
+		Platform map[string]any `json:"platform-overrides"`
+	}
+	var root struct {
+		Require map[string]string
+		Config  struct{ Platform map[string]any }
+	}
+	if json.Unmarshal(lock, &input) != nil || json.Unmarshal(manifest, &root) != nil {
+		return "", ""
+	}
+	for _, values := range []map[string]any{input.Platform, root.Config.Platform} {
+		if pinned, ok := values["php"].(string); ok && model.IsComposerStable(pinned) {
+			version, source = pinned, "platform"
+		} else if values["php"] == false {
+			version, source = "disabled", "platform"
+		}
+	}
+	if version == "" {
+		if floor := declaredPHPFloor(root.Require["php"]); floor != "" {
+			return floor, "require"
+		}
+	}
+	return version, source
 }

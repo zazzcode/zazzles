@@ -62,6 +62,7 @@ func TestSharedParentRecommendation(t *testing.T) {
 		graph, project, evidence := parentCandidateFixture()
 		evidence.packages["owner"].Releases["1.0.1"] = release(map[string]string{"one": "1.1.0", "two": "1.0.0"})
 		evidence.packages["owner"].Releases["1.0.2"] = release(map[string]string{"one": "1.1.0", "two": "1.1.0"})
+		delete(evidence.packages["owner"].Releases, "1.1.0") // keep the minimum as the only compatible candidate
 		if refresh {
 			for i := 1; i < len(graph.Edges); i++ {
 				graph.Edges[i].Range = ">=1.0.0"
@@ -97,6 +98,7 @@ func TestRecommendationCoverageAndMinimum(t *testing.T) {
 			"1.0.1": release(map[string]string{"one": ">=1.0.0"}),
 		})
 		evidence.packages["owner"].Releases["1.0.1"] = release(map[string]string{"one": ">=1.0.0", "two": "1.1.0", "middle": "1.0.1"})
+		delete(evidence.packages["owner"].Releases, "1.1.0")
 		result := recommendFixture(graph, project, evidence)
 		if len(result.Covered) != 2 || len(result.Actions) != 4 || result.Actions[0].Target != "1.0.1" ||
 			result.Actions[1].Action != "intermediate-refresh" || result.Actions[1].Target != "1.0.1" ||
@@ -233,6 +235,9 @@ func TestRecommendationOrderingAndBounds(t *testing.T) {
 	graph.Edges = append(graph.Edges, Edge{Manifest: "package.json", To: "direct", Name: "direct", Kind: "prod", Range: ">=1.0.0"})
 	project.Libraries = append(project.Libraries, flaggedProject("direct", "1.0.0", "1.0.0").Libraries...)
 	evidence.packages["direct"] = available(map[string]Release{"1.0.1": release(nil)})
+	budget := recommendationBudget
+	recommendationBudget = candidateLimit
+	t.Cleanup(func() { recommendationBudget = budget })
 	versions := map[string]Release{}
 	for i := 1; i <= candidateLimit+1; i++ {
 		versions[fmt.Sprintf("1.0.%d", i)] = release(map[string]string{"one": "1.0.0", "two": "1.0.0"})

@@ -30,6 +30,8 @@ type CandidateOverview struct {
 	Recommendations    []CandidateRecommendationSummary
 	EdgeGaps           []CandidateGapSummary
 	Sources            []CandidateProjectSources
+	Plans              []CandidatePlanSummary
+	Runtimes           []CandidateRuntimeSummary
 }
 
 type CandidateGroupSummary struct {
@@ -46,6 +48,8 @@ type CandidateSourceSummary struct {
 type CandidateProjectSources struct {
 	Project, Ecosystem, Tool, Registry string
 	Advisories                         []CandidateSourceSummary
+	// ReleaseAge is the effective minimum release age, as "1440 minutes (Zazzles floor)".
+	ReleaseAge string
 }
 
 type CandidateRecommendationSummary struct {
@@ -56,6 +60,15 @@ type CandidateRecommendationSummary struct {
 	Covered, Remaining                                                         []CandidateLocationSummary
 	ConditionalCopies                                                          int
 	GapIDs                                                                     []string
+	RuntimeOption                                                              *CandidateRuntimeOption
+	Minimum                                                                    *CandidateMinimum
+	// FullCoverage is the later-major release that covers more copies than the chosen
+	// compatible target, the route a refactor specification would take.
+	FullCoverage *CandidateMinimum
+	// InstalledDeprecated is set when the registry flags the controller's installed release.
+	InstalledDeprecated bool
+	// HeldBy lists selectors behind held trials the report shows (non-newest, or when no candidate was found).
+	HeldBy []string
 }
 
 type CandidateActionSummary struct {
@@ -63,14 +76,70 @@ type CandidateActionSummary struct {
 	ManifestEdit                                            bool
 	ManifestEdits                                           []string
 	Selectors                                               []string
+	// ResolvesTo and ResolvesStatus describe what the package manager selects for a refresh.
+	ResolvesTo, ResolvesStatus string
+	ChangeSize                 string
+	RefactorRequired           bool
+	UnmetPeers                 []string
 }
 
 type CandidateLocationSummary struct {
 	Location, Package, Version, Target, Reason string
 	AdvisoryIDs, Selectors                     []string
+	NextSteps                                  []string
+	// Becomes is the locked location the copy resolves to once the plan is applied.
+	Becomes string
 }
 
 type CandidateGapSummary struct {
 	Project, Ecosystem, ID, Location, Target, Package, Selector, Kind, Scope, Reason, NextStep string
 	Excluded                                                                                   bool
+}
+
+// CandidateRuntimeOption is the lowest controller release that clears but needs a newer runtime.
+type CandidateRuntimeOption struct {
+	Target  string
+	Engines []string
+}
+
+// CandidateMinimum is the lowest release that clears the controller's own copy.
+type CandidateMinimum struct {
+	Target, ChangeSize, Coverage string
+	Covered                      int
+}
+
+// CandidatePlanSummary is one project's consolidated, ordered set of actions.
+type CandidatePlanSummary struct {
+	Project, Ecosystem string
+	Recommendations    []string
+	Actions            []CandidatePlanAction
+	Conflicts          []CandidatePlanConflict
+	Covered            int
+	Remaining          []CandidateLocationSummary
+	Excluded           []CandidatePlanExclusion
+}
+
+// CandidatePlanExclusion is a recommendation the plan leaves out and the reason.
+type CandidatePlanExclusion struct{ Recommendation, Reason string }
+
+type CandidatePlanAction struct {
+	CandidateActionSummary
+	Recommendations []string
+}
+
+type CandidatePlanConflict struct {
+	Package, Location        string
+	Targets, Recommendations []string
+}
+
+// CandidateRuntimeSummary is the runtime baseline a project's recommendations were evaluated on.
+type CandidateRuntimeSummary struct {
+	Project, Ecosystem, Runtime, Current, CurrentSource, CurrentStatus, CurrentEOL string
+	Recommended, RecommendedEOL, Evaluated, Schedule                               string
+	Impact                                                                         []CandidateRuntimeImpact
+	ImpactUnavailable                                                              bool
+}
+
+type CandidateRuntimeImpact struct {
+	Package, Version, Location, Requires string
 }

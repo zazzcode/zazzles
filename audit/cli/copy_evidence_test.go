@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -113,6 +114,10 @@ func TestCopyDeclarationsProjection(t *testing.T) {
 		"scripts":{"test":"private-script-text"},
 		"overrides":{"safe-package":"~1.2.3","nested":{"child":"1.0.0"},"private":"https://example.invalid/secret"}
 	}`))
+	put(t, filepath.Join(dir, "scoped.json"), []byte(`{"overrides":{
+		"lru-cache@^11":"~11.2.7","peer-host":{"@angular/core":"$@angular/core"},"foo":"$foo","parent":{".":"2.0.0"}
+	}}`))
+	put(t, filepath.Join(dir, "unknown.json"), []byte(`{"overrides":{"not a package":"1.0.0"}}`))
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		t.Fatal(err)
@@ -125,9 +130,23 @@ func TestCopyDeclarationsProjection(t *testing.T) {
 		t.Fatal(err)
 	}
 	saved, ok := loadCopyDeclarations(data)
+	// A nested override and a non-registry override are held for the packages they pin, not
+	// for the whole project, and the projection keeps only their names.
 	if !ok || saved.Overrides["safe-package"] != "~1.2.3" || len(saved.Overrides) != 1 ||
-		len(saved.Reasons) != 1 || bytes.Contains(data, []byte("secret")) || bytes.Contains(data, []byte("private-script-text")) {
+		!slices.Equal(saved.UncapturedOverrides, []string{"child", "private"}) || len(saved.Reasons) != 0 ||
+		bytes.Contains(data, []byte("secret")) || bytes.Contains(data, []byte("private-script-text")) {
 		t.Fatalf("unexpected projection: %s", data)
+	}
+	var scoped copyDeclarations
+	scoped.readOverrides(root, "scoped.json")
+	// A `$name` reference, top level or nested, forces every copy of the package onto the root spec, so it is held (rule C2).
+	if !slices.Equal(scoped.UncapturedOverrides, []string{"@angular/core", "foo", "lru-cache", "parent"}) || len(scoped.Reasons) != 0 || len(scoped.Overrides) != 0 {
+		t.Fatalf("scoped overrides were not held per package: %+v", scoped)
+	}
+	var unknown copyDeclarations
+	unknown.readOverrides(root, "unknown.json")
+	if !slices.Equal(unknown.Reasons, []string{"overrides_incompletely_captured"}) {
+		t.Fatalf("an override npm does not define did not hold the project: %+v", unknown)
 	}
 }
 

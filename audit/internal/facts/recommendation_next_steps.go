@@ -1,0 +1,333 @@
+package facts
+
+import (
+	"maps"
+	"slices"
+	"strings"
+)
+
+// nextStepVisits bounds the release scans of one recommendation's next-step search. It is
+// local because the coordinated search budget may already be spent.
+const nextStepVisits = 20000
+
+// nextStepSkipped lists remaining-copy reasons for which no release lookup can name a step.
+var nextStepSkipped = []string{
+	separateControllerReason, "requires_resolution", "override_unverified", "override_removal_requires_resolution",
+	"unmatched_record", "recommendation_limit", "bundle_unverified", "verified_archive", "becomes_locked_copy",
+}
+
+// addNextSteps sets NextSteps on each remaining copy of a recommendation: the lowest eligible
+// release that clears the copy and what would have to change to install it.
+func (s *coordinatedSearch) addNextSteps(r *Recommendation) {
+	s.useAfterGraph(r)
+	defer func() { s.after, s.afterChanged = nil, nil }()
+	local := nextStepVisits
+	for i := range r.Remaining {
+		copy := &r.Remaining[i]
+		if copy.Record == nil || slices.Contains(nextStepSkipped, copy.Reason) {
+			continue
+		}
+		if steps := s.copySteps(*copy, &local); len(steps) != 0 {
+			copy.NextSteps = steps
+		}
+	}
+}
+
+func (s *coordinatedSearch) copySteps(copy RecommendationCopy, local *int) []RecommendationStep {
+	node, ok := s.graph.nodes[copy.Location]
+	if !ok || !node.Public || s.policy == nil {
+		return nil
+	}
+	node.Location = copy.Location
+	snapshot := s.snapshot(node)
+	versions := s.versions(snapshot)
+	subject := Copy{Name: copy.Name, Location: copy.Location, Record: copy.Record, Version: copy.Version}
+	var clearing []string
+	var blocked *RecommendationStep
+	deprecated := false
+	for _, version := range versions {
+		if !spendVisit(local) {
+			return nil
+		}
+		if !s.newer(copy.Version, version) || !s.policy.Stable(version) {
+			continue
+		}
+		if outcome, _ := s.classifyVersion(subject, version); outcome != clears {
+			continue
+		}
+		// Rule: a named target is clear of every advisory Audit knows for the package, not only the record's.
+		if status, _ := s.proposedAdvisories(node, version); status == rejected {
+			continue
+		}
+		if eligibility, reason := s.eligibilityAt(node, version, snapshot.Releases[version]); eligibility != "eligible" {
+			if reason == "deprecated" {
+				// Rule: a deprecated release is never named; if only deprecated releases clear, replace the package.
+				deprecated = true
+				continue
+			}
+			if blocked == nil {
+				blocked = &RecommendationStep{Action: "upgrade-blocked", Package: copy.Name, Location: copy.Location,
+					Target: version, Reason: s.blockedReason(node, version, snapshot.Releases[version], reason)}
+			}
+			continue
+		}
+		clearing = append(clearing, version)
+	}
+	if len(clearing) == 0 {
+		if blocked != nil {
+			// A release clears the copy but cannot be installed as the project stands; replacing
+			// the package would be the wrong advice.
+			return []RecommendationStep{*blocked}
+		}
+		if !snapshot.Complete || len(versions) == 0 {
+			return nil
+		}
+		reason := "no_clearing_release"
+		if newest := snapshot.Releases[versions[len(versions)-1]]; deprecated || newest.Deprecated != nil && *newest.Deprecated {
+			reason = "no_clearing_release_deprecated"
+		}
+		return []RecommendationStep{{Action: "replace", Package: copy.Name, Location: copy.Location, Reason: reason}}
+	}
+	// Rule: a step names the highest compatible clearing release (same major as the lowest fix),
+	// since it needs no rework and carries later fixes. A refresh stays a refresh: its target is
+	// the highest compatible clearing release the current selectors already admit.
+	selectors := s.stepSelecting(copy.Location)
+	excluding := func(target string) (manifest, parents []Edge) {
+		for _, edge := range selectors {
+			if outcome, _ := s.checkSelector(node, target, edge, false); outcome == clears {
+				continue
+			}
+			if edge.From == "" {
+				manifest = append(manifest, edge)
+			} else {
+				parents = append(parents, edge)
+			}
+		}
+		return manifest, parents
+	}
+	target := clearing[0]
+	manifest, parents := excluding(target)
+	for _, version := range slices.Backward(clearing) {
+		if !s.compatible(clearing[0], version) {
+			continue
+		}
+		if m, p := excluding(version); len(manifest) == 0 && len(parents) == 0 {
+			if len(m) == 0 && len(p) == 0 {
+				target = version
+				break
+			}
+		} else {
+			target, manifest, parents = version, m, p
+			break
+		}
+	}
+	if len(manifest) == 0 && len(parents) == 0 {
+		// Rule: a refresh names the release the manager picks (highest stable release every selector admits) and its status.
+		step := RecommendationStep{Action: "refresh", Package: copy.Name, Location: copy.Location, Target: target, Reason: "selectors_admit"}
+		step.ResolvesTo, step.ResolvesStatus = s.resolvesTo(node, selectors)
+		return []RecommendationStep{step}
+	}
+	slices.SortFunc(manifest, compareEdge)
+	slices.SortFunc(parents, compareEdge)
+	var steps []RecommendationStep
+	if len(manifest) != 0 {
+		steps = append(steps, RecommendationStep{Action: "manifest-edit", Package: copy.Name, Location: copy.Location, Target: target, Selectors: manifest})
+	}
+	if len(parents) != 0 {
+		parentSteps := s.parentSteps(node, parents, clearing, local)
+		steps = append(steps, parentSteps...)
+		if s.policy.NPM {
+			steps = append(steps, RecommendationStep{Action: "override", Package: copy.Name, Location: copy.Location, Target: target, Selectors: parents})
+		} else {
+			// Rule: Composer has no override, so a parent selector that no parent release admits is a blocked upgrade.
+			steps = append(steps, s.blockedParents(copy, target, parents, parentSteps)...)
+		}
+	}
+	return steps
+}
+
+// blockedParents names an upgrade-blocked step for each parent location that has no parent-upgrade step.
+func (s *coordinatedSearch) blockedParents(copy RecommendationCopy, target string, parents []Edge, upgrades []RecommendationStep) []RecommendationStep {
+	var steps []RecommendationStep
+	seen := map[string]bool{}
+	for _, edge := range parents {
+		upgraded := slices.ContainsFunc(upgrades, func(step RecommendationStep) bool { return step.Location == edge.From })
+		if upgraded || seen[edge.From] {
+			continue
+		}
+		seen[edge.From] = true
+		steps = append(steps, RecommendationStep{Action: "upgrade-blocked", Package: copy.Name, Location: copy.Location, Target: target,
+			Selectors: []Edge{edge}, Reason: "parent_selector_excludes:" + s.graph.nodes[edge.From].Name + " " + edge.Range})
+	}
+	return steps
+}
+
+// parentSteps names, per distinct parent location, the lowest eligible stable parent release
+// whose declaration of the copy's package admits some clearing version.
+func (s *coordinatedSearch) parentSteps(child Node, edges []Edge, clearing []string, local *int) []RecommendationStep {
+	var locations []string
+	byParent := make(map[string][]Edge)
+	for _, edge := range edges {
+		if _, seen := byParent[edge.From]; !seen {
+			locations = append(locations, edge.From)
+		}
+		byParent[edge.From] = append(byParent[edge.From], edge)
+	}
+	slices.Sort(locations)
+	var steps []RecommendationStep
+	for _, location := range locations {
+		parent, ok := s.stepNode(location)
+		if !ok || !parent.Public {
+			continue
+		}
+		snapshot := s.snapshot(parent)
+		// held maps admitting parent releases that another package's selector excludes to the
+		// child version installed under them, for a step one level up.
+		held := map[string]string{}
+		emitted := false
+		for _, version := range s.versions(snapshot) {
+			if !spendVisit(local) {
+				return steps
+			}
+			if !s.newer(parent.Version, version) || !s.policy.Stable(version) {
+				continue
+			}
+			release := snapshot.Releases[version]
+			if eligibility, _ := s.eligibilityAt(parent, version, release); eligibility != "eligible" {
+				continue
+			}
+			// Rule: a parent release that a known advisory covers is never named.
+			if status, _ := s.proposedAdvisories(parent, version); status == rejected {
+				continue
+			}
+			if admitted := s.admittedClearing(child, byParent[location], clearing, release); admitted != "" {
+				// Rule: emit a parent-upgrade only when it is executable. Every selector selecting the
+				// parent must admit the parent target (a lock refresh reaches it) or be a root
+				// declaration (a manifest edit, named in Selectors). A non-root selector that excludes
+				// the target would need its own override, so that release is recorded in held for a
+				// step one level up and the next release is tried; the first executable one is named.
+				if edits, ok := s.parentEdits(parent, version); ok {
+					steps = append(steps, RecommendationStep{Action: "parent-upgrade", Package: parent.Name, Location: location,
+						Current: parent.Version, Target: version, Selectors: edits, Reason: "admits_" + admitted})
+					emitted = true
+					break
+				}
+				if installed := s.expectedChild(release, child.Name); slices.Contains(clearing, installed) {
+					held[version] = installed
+				}
+			}
+		}
+		// Rule: when another package pins the parent, refreshing that package can still clear
+		// the copy, as an in-range refresh of an intermediate does once the plan is applied.
+		if !emitted && len(held) > 0 && ancestorDepth > 1 {
+			steps = append(steps, s.grandparentSteps(child, parent, held, local)...)
+		}
+	}
+	return steps
+}
+
+// parentEdits returns the root declarations that must change to install the parent release, and
+// false when a non-root selector of the parent excludes it.
+func (s *coordinatedSearch) parentEdits(parent Node, version string) ([]Edge, bool) {
+	var edits []Edge
+	for _, edge := range s.stepSelecting(parent.Location) {
+		if edge.From == "" {
+			if outcome, _ := s.checkSelector(parent, version, edge, false); outcome != clears {
+				edits = append(edits, edge)
+			}
+			continue
+		}
+		if outcome, _ := s.checkSelector(parent, version, edge, false); outcome != clears {
+			return nil, false
+		}
+	}
+	slices.SortFunc(edits, compareEdge)
+	return edits, true
+}
+
+// admittedClearing returns the lowest clearing version that the release's non-peer declarations
+// admit for every edge from that parent, or "" when there is none.
+func (s *coordinatedSearch) admittedClearing(child Node, edges []Edge, clearing []string, release Release) string {
+	dependencies, complete := releaseDependencies(release)
+	if !complete {
+		return ""
+	}
+	for _, version := range clearing {
+		all := true
+		for _, edge := range edges {
+			found := false
+			for _, dependency := range dependencies {
+				if dependency.kind == "peer" || dependency.name != edge.Name {
+					continue
+				}
+				name, selector := s.constraint(dependency.name, dependency.selector)
+				if name != child.Name || strings.TrimSpace(selector) == "" {
+					continue
+				}
+				if match, supported := s.match(version, selector); supported && match {
+					found = true
+					break
+				}
+			}
+			if !found {
+				all = false
+				break
+			}
+		}
+		if all {
+			return version
+		}
+	}
+	return ""
+}
+
+// blockedReason names the runtime or extension a release needs when that is what blocks it, as
+// in runtime_unbound:ext-xml, so the planner knows what to confirm or install.
+func (s *coordinatedSearch) blockedReason(node Node, version string, release Release, reason string) string {
+	if reason == "conflicting_dependency" {
+		// Name the locked package the release conflicts with, as in
+		// conflicting_dependency:symfony/property-info v6.4.22 (<6.4.30).
+		for _, name := range slices.Sorted(maps.Keys(release.Conflicts)) {
+			for _, location := range s.graph.byName[name] {
+				locked := s.graph.nodes[location]
+				if match, known := s.match(locked.Version, release.Conflicts[name]); known && match {
+					return reason + ":" + name + " " + locked.Version + " (" + release.Conflicts[name] + ")"
+				}
+			}
+		}
+		// A locked package can conflict with this release instead, as Composer checks both ways.
+		for _, location := range s.graph.conflictors[node.Name] {
+			if location == node.Location {
+				continue
+			}
+			locked := s.graph.nodes[location]
+			if match, known := s.match(version, locked.Conflicts[node.Name]); known && match {
+				return reason + ":" + locked.Name + " " + locked.Version + " conflicts " + node.Name + " " + locked.Conflicts[node.Name]
+			}
+		}
+		return reason
+	}
+	if reason == "flex_require_excludes" {
+		return reason + ":" + node.FlexRequire
+	}
+	if reason == "release_too_new" && release.Published != "" {
+		// Name the publish time, so the planner knows when the release becomes installable.
+		return reason + ":" + release.Published
+	}
+	if reason != "runtime_unbound" && reason != "runtime_incompatible" {
+		return reason
+	}
+	for _, runtime := range slices.Sorted(maps.Keys(release.Engines)) {
+		bound := node.Environment[runtime]
+		if bound == "" && reason == "runtime_unbound" {
+			return reason + ":" + runtime
+		}
+		if bound == "" || reason != "runtime_incompatible" {
+			continue
+		}
+		if matches, known := s.match(bound, release.Engines[runtime]); bound == "disabled" || known && !matches {
+			return reason + ":" + runtime + " " + release.Engines[runtime]
+		}
+	}
+	return reason
+}

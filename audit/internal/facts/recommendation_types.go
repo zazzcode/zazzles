@@ -21,7 +21,90 @@ type Recommendation struct {
 	AlternativesReason string                      `json:"alternatives_reason,omitempty"`
 	ConditionalCopies  int                         `json:"conditional_copies"`
 	Evaluated          []RecommendationTrial       `json:"evaluated,omitempty"`
-	searchIncomplete   bool
+	// RuntimeOption names the lowest controller release that clears the controller's own copy
+	// but needs a newer runtime than the project declares. It is reported only when the
+	// controller itself is affected.
+	RuntimeOption *RecommendationRuntimeOption `json:"runtime_option,omitempty"`
+	// InstalledDeprecated is the registry's deprecation flag for the controller's installed
+	// release, so a planner sees when a route keeps a deprecated controller.
+	InstalledDeprecated *bool `json:"installed_deprecated,omitempty"`
+	searchIncomplete    bool
+	// changed and resolved record the releases the chosen plan installs, so next steps are
+	// judged on the graph the plan produces.
+	changed  map[string]releaseChoice
+	resolved bool
+}
+
+// RecommendationRuntimeOption is a controller release held only because it requires a runtime
+// version the project does not declare. Engines lists what that release requires.
+type RecommendationRuntimeOption struct {
+	Target  string            `json:"target"`
+	Engines map[string]string `json:"engines"`
+}
+
+// RecommendationStep is a concrete next step for a copy the recommendation does not cover.
+// Action is "refresh" (the selectors already admit Target; refresh the lock), "manifest-edit"
+// (a root declaration excludes Target), "parent-upgrade" (a parent release admits a clearing
+// version), "override" (npm and pnpm only: force Target past the parent selectors),
+// "upgrade-blocked" (the lowest clearing release cannot be installed as the project stands;
+// Reason names why, such as runtime_unbound:ext-xml, or for Composer, which has no override,
+// parent_selector_excludes:<parent> <selector> when no parent release admits the fix) or "replace" (no clearing release exists). Target is the exact
+// release; Selectors are the declarations to change.
+type RecommendationStep struct {
+	Action    string `json:"action"`
+	Package   string `json:"package"`
+	Location  string `json:"location,omitempty"`
+	Target    string `json:"target,omitempty"`
+	Selectors []Edge `json:"selectors,omitempty"`
+	Reason    string `json:"reason,omitempty"`
+	// ResolvesTo is the release the package manager selects for a refresh today: the highest
+	// stable release every selector admits. ResolvesStatus is "clears", "affected" or "unknown"
+	// against every captured advisory for the package.
+	ResolvesTo     string `json:"resolves_to,omitempty"`
+	ResolvesStatus string `json:"resolves_status,omitempty"`
+	// Current is the installed release the step changes; for a parent-upgrade, the parent's
+	// release once the plan is applied. ChangeSize compares it with Target, and
+	// RefactorRequired is set when the change crosses a major (or a 0.x minor).
+	Current          string `json:"current,omitempty"`
+	ChangeSize       string `json:"change_size,omitempty"`
+	RefactorRequired bool   `json:"refactor_required,omitempty"`
+	// Through names, for a parent-upgrade of an ancestor, the releases the package manager is
+	// expected to install below it down to the clearing copy, as "name version".
+	Through []string `json:"through,omitempty"`
+}
+
+// ConsolidatedPlan combines a project's candidate recommendations into one ordered set of
+// actions that covers the most affected copies, with conflicting targets and uncovered copies.
+type ConsolidatedPlan struct {
+	Recommendations []string             `json:"recommendations"`
+	Actions         []PlanAction         `json:"actions"`
+	Conflicts       []PlanConflict       `json:"conflicts,omitempty"`
+	Covered         []string             `json:"covered"`
+	Remaining       []RecommendationCopy `json:"remaining"`
+	// Excluded names each recommendation the plan does not use and why.
+	Excluded []PlanExclusion `json:"excluded,omitempty"`
+}
+
+// PlanExclusion is a recommendation left out of the plan: "conflict" (it wants another target
+// for a package an earlier pick changes), "no_added_coverage" (picked recommendations already
+// cover its copies) or its own status when it found no candidate.
+type PlanExclusion struct {
+	Recommendation string `json:"recommendation"`
+	Reason         string `json:"reason"`
+}
+
+// PlanAction is one deduplicated action and the recommendations that propose it.
+type PlanAction struct {
+	RecommendationAction
+	Recommendations []string `json:"recommendations"`
+}
+
+// PlanConflict is a location that chosen recommendations move to different targets.
+type PlanConflict struct {
+	Package         string   `json:"package"`
+	Location        string   `json:"location"`
+	Targets         []string `json:"targets"`
+	Recommendations []string `json:"recommendations"`
 }
 
 type RecommendationAction struct {
@@ -34,6 +117,18 @@ type RecommendationAction struct {
 	ManifestEdits []Edge `json:"manifest_edits,omitempty"`
 	ManifestEdit  bool   `json:"manifest_edit"`
 	Selectors     []Edge `json:"selectors,omitempty"`
+	// ResolvesTo and ResolvesStatus are set on refresh actions as on RecommendationStep: the
+	// release the package manager selects when it may pick above Target.
+	ResolvesTo     string `json:"resolves_to,omitempty"`
+	ResolvesStatus string `json:"resolves_status,omitempty"`
+	// ChangeSize compares Current with Target. RefactorRequired is set on a change of an
+	// application declaration that crosses a major (or a 0.x minor); a child moved inside its
+	// parent's own range is part of the parent's change.
+	ChangeSize       string `json:"change_size,omitempty"`
+	RefactorRequired bool   `json:"refactor_required,omitempty"`
+	// UnmetPeers lists peers that a release the action installs requires and an installed copy
+	// does not satisfy, as "dependent version → peer selector (installed version)".
+	UnmetPeers []string `json:"unmet_peers,omitempty"`
 }
 
 type RecommendationCopy struct {
@@ -45,6 +140,12 @@ type RecommendationCopy struct {
 	Selectors   []Edge     `json:"selectors"`
 	Target      string     `json:"target,omitempty"`
 	Reason      string     `json:"reason"`
+	// NextSteps is set on remaining copies: what would clear the copy outside this plan.
+	NextSteps []RecommendationStep `json:"next_steps,omitempty"`
+	// Becomes is the locked location this copy resolves to once the plan is applied, when the
+	// plan's changed releases select another installed copy that is still affected. That copy's
+	// own entry carries the next steps.
+	Becomes string `json:"becomes,omitempty"`
 }
 
 type RecommendationRelease struct {
@@ -59,6 +160,9 @@ type RecommendationRelease struct {
 }
 
 type RecommendationAlternative struct {
+	// Kind is "minimum" for the lowest release that covers the controller's own copy when the
+	// recommended target is higher; empty for a same-line patch alternative.
+	Kind       string `json:"kind,omitempty"`
 	Target     string `json:"target"`
 	ChangeSize string `json:"change_size"`
 	Coverage   string `json:"coverage"`
@@ -73,4 +177,7 @@ type RecommendationTrial struct {
 	Eligibility string   `json:"eligibility"`
 	Covered     int      `json:"covered"`
 	Held        []string `json:"held,omitempty"`
+	// Blockers names the selectors behind a range_excludes or peer hold, such as
+	// "eslint-plugin-react-hooks → eslint ^8.0.0", so the planner need not look them up.
+	Blockers []string `json:"blockers,omitempty"`
 }

@@ -21,23 +21,33 @@ const (
 	parentUpgrade   = "parent-upgrade"
 	ancestorUpgrade = "ancestor-upgrade"
 	bundleUpgrade   = "bundle-owner-upgrade"
+	// dependencyResolution names a dependency of a changed release that the package manager
+	// resolves afresh, because no evidenced lock route admits its declared selector.
+	dependencyResolution = "dependency-resolution"
 
 	candidateLimit = 500
 )
 
+// recommendationBudget bounds the graph visits of one controller's coordinated search. Real
+// lock graphs reach hundreds of locked packages under one framework controller, and each
+// assessed release re-walks the proposed subtree, so the bound is sized for those graphs.
+var recommendationBudget = 200_000
+
 type candidateSearch struct {
-	graph           graphIndex
-	reach           reachability
-	scope           scopeSet
-	source          CandidateSource
-	match           rangeMatcher
-	packages        map[string]*packageEvidence
-	snapshots       map[string]ReleaseSnapshot
-	archives        map[archiveKey]ArchiveSnapshot
-	policy          *VersionPolicy
-	osv             map[string][]model.OSVAffected
-	exactFixes      map[string]map[string][]string
-	declarationHold string
+	graph      graphIndex
+	reach      reachability
+	scope      scopeSet
+	source     CandidateSource
+	match      rangeMatcher
+	packages   map[string]*packageEvidence
+	snapshots  map[string]ReleaseSnapshot
+	archives   map[archiveKey]ArchiveSnapshot
+	policy     *VersionPolicy
+	osv        map[string][]model.OSVAffected
+	exactFixes map[string]map[string][]string
+	// advisoriesLoaded marks the package names whose published advisories were merged into osv.
+	advisoriesLoaded map[string]bool
+	declarationHold  string
 }
 
 type archiveKey struct{ location, version string }
@@ -74,6 +84,9 @@ func evaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 	if copies.Status == "unsupported" || copies.Status == "not_requested" {
 		result.Status, result.Reasons = copies.Status, slices.Clone(copies.Reasons)
 		return result
+	}
+	if policy != nil {
+		graph = recoverPNPMSelectors(graph, source, policy)
 	}
 	index := indexGraph(graph)
 	packages, _ := indexFindings(graph, project.Libraries)
@@ -133,6 +146,7 @@ func evaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 	}
 	if policy != nil && source != nil && match != nil {
 		*result.Recommendations = search.recommendations(project, locked, *result.EdgeGaps)
+		result.Plan = consolidatePlan(*result.Recommendations)
 		for _, item := range *result.Recommendations {
 			if item.Status == unknown || item.Coverage != "complete" || item.Status == candidateFound && !item.MinimumKnown {
 				reasons[fallbackReason(item.Reason, "recommendation_incomplete")] = true
@@ -320,6 +334,7 @@ func (s *candidateSearch) snapshot(node Node) ReleaseSnapshot {
 	}
 	snapshot := s.source.Releases(node)
 	s.snapshots[node.Location] = snapshot
+	s.mergeAdvisories(node.Name, snapshot)
 	return snapshot
 }
 
@@ -391,6 +406,7 @@ func fallbackReason(reason, fallback string) string {
 }
 
 func (s *candidateSearch) classifyVersion(copy Copy, version string) (string, string) {
+	s.loadAdvisories(copy.Name)
 	pkg := s.packages[copy.Name]
 	if pkg == nil || len(pkg.advisory) == 0 || !s.validVersion(version) {
 		return unknown, "advisory_range_unknown"
@@ -485,4 +501,21 @@ func (s *candidateSearch) constraint(name, selector string) (string, string) {
 		return name, strings.TrimSpace(selector)
 	}
 	return registryConstraint(name, selector)
+}
+
+// recoverPNPMSelectors fills the range of each pnpm lock edge whose snapshot records only the
+// resolved version. The range comes from the parent's exact installed release metadata, and is
+// kept only when it admits the locked target. Recovering every edge once, before evaluation,
+// gives every check and the edge gap list the same selectors. It reads only the evidence source,
+// so raw replay recovers the same ranges.
+func recoverPNPMSelectors(graph Graph, source CandidateSource, policy *VersionPolicy) Graph {
+	search := candidateSearch{graph: graphIndex{nodes: graph.Nodes}, source: source, policy: policy, match: policy.Match, snapshots: map[string]ReleaseSnapshot{}}
+	edges := slices.Clone(graph.Edges)
+	for i, edge := range edges {
+		if edge.Range == "" && edge.Reason == "unavailable_range" && graph.Nodes[edge.From].Ecosystem == "pnpm" {
+			edges[i] = search.pnpmLockedSelector(edge)
+		}
+	}
+	graph.Edges = edges
+	return graph
 }

@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
@@ -29,17 +31,30 @@ const (
 )
 
 type copyCompanion struct {
-	Schema     string                    `json:"schema"`
-	Projects   []facts.ProjectCopies     `json:"projects"`
-	Candidates []facts.ProjectCandidates `json:"candidates,omitempty"`
+	Schema string `json:"schema"`
+	// CandidateEvaluationVersion repeats the raw manifest's evaluator version, so a reader of
+	// the companion alone can tell which evaluator produced the recommendations.
+	CandidateEvaluationVersion *int                      `json:"candidate_evaluation_version,omitempty"`
+	Projects                   []facts.ProjectCopies     `json:"projects"`
+	Candidates                 []facts.ProjectCandidates `json:"candidates,omitempty"`
 }
 
 type copyDeclarations struct {
 	PNPMOverridesChecked bool              `json:"pnpm_overrides_checked,omitempty"`
 	Environment          map[string]string `json:"environment,omitempty"`
-	PublicRegistry       bool              `json:"public_registry"`
-	Overrides            map[string]string `json:"overrides,omitempty"`
-	Reasons              []string          `json:"reasons,omitempty"`
+	// EnvironmentSources records where each bound runtime came from: "pin", "engines",
+	// "ancestor-pin:<dir>" or "ancestor-engines:<dir>" (dir relative to the target, "." for the root).
+	EnvironmentSources map[string]string `json:"environment_sources,omitempty"`
+	PublicRegistry     bool              `json:"public_registry"`
+	Overrides          map[string]string `json:"overrides,omitempty"`
+	// ReleaseAge is the package manager's minimum release age, which holds a release published
+	// too recently from every target.
+	ReleaseAge *releaseAgeDeclaration `json:"release_age,omitempty"`
+	// UncapturedOverrides names packages that a scoped or nested npm override may pin to a
+	// version Audit does not model. Their copies are held as unverified overrides; the rest
+	// of the project is still assessed.
+	UncapturedOverrides []string `json:"uncaptured_overrides,omitempty"`
+	Reasons             []string `json:"reasons,omitempty"`
 }
 
 func (b *bundle) captureCopyDeclarations(target string, candidates bool) {
@@ -57,6 +72,7 @@ func (b *bundle) captureCopyDeclarations(target string, candidates bool) {
 		declarations := copyDeclarations{PublicRegistry: freshness.PublicRegistryDefaults(filepath.Join(target, p.Dir))}
 		if candidates {
 			declarations.readNodeTarget(root, p.Dir, len(p.Workspaces) <= 1)
+			declarations.readReleaseAge(root, p)
 		}
 		if p.Ecosystem == "npm" {
 			declarations.readOverrides(root, path.Join(p.Dir, "package.json"))
@@ -90,17 +106,69 @@ func (d *copyDeclarations) readOverrides(root *os.Root, name string) {
 		d.Reasons = []string{"declarations_unavailable"}
 		return
 	}
-	for name, raw := range manifest.Overrides {
+	uncaptured := map[string]bool{}
+	for key, raw := range manifest.Overrides {
 		var selector string
-		if !model.IsNPMPackageName(name) || json.Unmarshal(raw, &selector) != nil || !safeOverride(selector) {
-			d.Reasons = []string{"overrides_incompletely_captured"}
+		if model.IsNPMPackageName(key) && json.Unmarshal(raw, &selector) == nil && safeOverride(selector) {
+			if d.Overrides == nil {
+				d.Overrides = map[string]string{}
+			}
+			d.Overrides[key] = selector
 			continue
 		}
-		if d.Overrides == nil {
-			d.Overrides = map[string]string{}
+		if !scopedOverride(key, raw, uncaptured) {
+			d.Reasons = []string{"overrides_incompletely_captured"}
 		}
-		d.Overrides[name] = selector
 	}
+	d.UncapturedOverrides = slices.Sorted(maps.Keys(uncaptured))
+}
+
+// scopedOverride records the packages that an npm override Audit does not model can pin: a
+// key limited to a version range, such as `lru-cache@^11`, or an object scoped to a parent's
+// subtree. A `$name` value is held too: npm forces every copy of the key's package in the tree
+// onto the root's declared spec, whatever the lock currently resolves. It reports false for any shape npm does not
+// define, which holds the whole project.
+func scopedOverride(key string, raw json.RawMessage, uncaptured map[string]bool) bool {
+	name := overrideName(key)
+	if name == "" {
+		return false
+	}
+	var selector string
+	if json.Unmarshal(raw, &selector) == nil {
+		if selector == "" || len(selector) > 256 || model.HasFilePath(selector) {
+			return false
+		}
+		uncaptured[name] = true
+		return true
+	}
+	var nested map[string]json.RawMessage
+	if json.Unmarshal(raw, &nested) != nil || len(nested) == 0 {
+		return false
+	}
+	for child, value := range nested {
+		if child == "." {
+			child = name
+		}
+		if !scopedOverride(child, value, uncaptured) {
+			return false
+		}
+	}
+	return true
+}
+
+// overrideName returns the package an npm override key names, without its version range.
+func overrideName(key string) string {
+	if model.IsNPMPackageName(key) {
+		return key
+	}
+	at := strings.LastIndexByte(key, '@')
+	if at <= 0 || !model.IsNPMPackageName(key[:at]) {
+		return ""
+	}
+	if _, supported := npm.MatchRange("0.0.0", key[at+1:]); !supported {
+		return ""
+	}
+	return key[:at]
 }
 
 func safeOverride(selector string) bool {
@@ -132,8 +200,21 @@ func loadCopyDeclarations(data []byte) (copyDeclarations, bool) {
 			return d, false
 		}
 	}
+	for key, source := range d.EnvironmentSources {
+		if _, bound := d.Environment[key]; !bound || key != "node" || !validEnvironmentSource(source) {
+			return d, false
+		}
+	}
 	for name, value := range d.Overrides {
 		if !model.IsNPMPackageName(name) || !safeOverride(value) {
+			return d, false
+		}
+	}
+	if !validReleaseAge(d.ReleaseAge) {
+		return d, false
+	}
+	for i, name := range d.UncapturedOverrides {
+		if !model.IsNPMPackageName(name) || i > 0 && d.UncapturedOverrides[i-1] >= name {
 			return d, false
 		}
 	}
@@ -183,6 +264,8 @@ func (b bundle) assessProjectCopies(i int, p model.Project, scope string) (facts
 		node.Public = node.Public && declarations.PublicRegistry
 		if selector := declarations.Overrides[node.Name]; selector != "" {
 			node.Override = &facts.Override{Source: "package.json", Selector: node.Name, Range: selector}
+		} else if slices.Contains(declarations.UncapturedOverrides, node.Name) {
+			node.Override = &facts.Override{Source: "package.json", Selector: node.Name}
 		}
 		graph.Nodes[location] = node
 	}
@@ -237,6 +320,8 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, error) {
 						updated.Complete, updated.Status = false, "partial"
 					}
 					candidates = facts.EvaluateRecommendations(graphV2, p, updated, f.Scope, b.candidates, versionPolicy(p.Ecosystem))
+					b.attachRuntime(i, p, &candidates)
+					b.attachReleaseAge(i, p, &candidates)
 					recordCandidateSources(&candidates, p, f.Run)
 				} else {
 					candidates = facts.EvaluateCandidates(*graph, p, assessment, f.Scope, b.candidates, npm.MatchRange)
@@ -271,6 +356,9 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, error) {
 	if !available {
 		displayCandidates(f, nil)
 		return nil, nil
+	}
+	if b.candidates != nil && b.candidates.evaluator == recommendationEvaluator && len(companion.Candidates) > 0 {
+		companion.CandidateEvaluationVersion = new(recommendationEvaluator)
 	}
 	data, err := json.MarshalIndent(companion, "", "  ")
 	if err != nil {

@@ -18,7 +18,7 @@ import (
 
 const (
 	candidateSchema        = "zazzles.audit.candidate-inputs/v1"
-	candidateEvidenceBytes = 32 << 20
+	CandidateEvidenceBytes = 256 << 20
 )
 
 // CandidateCacheFile is separate from the release dates used by package freshness.
@@ -38,6 +38,15 @@ type CandidatePackage struct {
 	Complete bool                        `json:"complete"`
 	Releases map[string]CandidateRelease `json:"releases"`
 	Reason   string                      `json:"reason,omitempty"`
+	// Advisories lists every non-withdrawn OSV advisory published for the package, not only
+	// those found on installed copies. AdvisoriesChecked distinguishes an evidenced empty
+	// list from an absent one; AdvisoryReason says why the list is absent.
+	Advisories        []CandidateAdvisory `json:"advisories,omitempty"`
+	AdvisoriesChecked bool                `json:"advisories_checked,omitempty"`
+	AdvisoryReason    string              `json:"advisory_reason,omitempty"`
+	// PublishTimesRead marks a record read by a build that captures release publish times. A
+	// cached record without it predates the release-age rule and is fetched again.
+	PublishTimesRead bool `json:"publish_times_read,omitempty"`
 }
 
 // CandidateRelease keeps nil fields distinct from evidenced empty maps or lists.
@@ -50,13 +59,22 @@ type CandidateRelease struct {
 	Dependencies         map[string]string `json:"dependencies"`
 	OptionalDependencies map[string]string `json:"optional_dependencies"`
 	PeerDependencies     map[string]string `json:"peer_dependencies"`
-	Engines              map[string]string `json:"engines"`
-	Overrides            map[string]string `json:"overrides"`
-	Bundled              []string          `json:"bundled"`
-	Deprecated           *bool             `json:"deprecated"`
-	OmittedFields        []string          `json:"omitted_fields,omitempty"`
-	Tarball              string            `json:"tarball,omitempty"`
-	Integrity            string            `json:"integrity,omitempty"`
+	OptionalPeers        []string          `json:"optional_peers,omitempty"`
+	// Conflicts, Provides and Replaces carry a Packagist release's conflict constraints and
+	// the virtual and replaced package names it declares.
+	Conflicts     map[string]string `json:"conflicts,omitempty"`
+	Provides      []string          `json:"provides,omitempty"`
+	Replaces      []string          `json:"replaces,omitempty"`
+	Engines       map[string]string `json:"engines"`
+	Overrides     map[string]string `json:"overrides"`
+	Bundled       []string          `json:"bundled"`
+	Deprecated    *bool             `json:"deprecated"`
+	OmittedFields []string          `json:"omitted_fields,omitempty"`
+	Tarball       string            `json:"tarball,omitempty"`
+	Integrity     string            `json:"integrity,omitempty"`
+	// Published is the registry's publish time for the release, normalized to UTC RFC 3339.
+	// It is empty when the registry document carried no valid time.
+	Published string `json:"published,omitempty"`
 }
 
 // Omitted reports whether a self-identifying full release manifest omitted the field.
@@ -69,6 +87,8 @@ type candidateLimits struct {
 	lookups, archives, entries     int
 	metadata, compressed, unpacked int64
 	manifest                       int64
+	// advisories is the remaining byte budget for OSV advisory pages.
+	advisories int64
 }
 
 // CandidateClient gathers deterministic evidence in the caller's stable work order.
@@ -80,6 +100,9 @@ type CandidateClient struct {
 	client      *http.Client
 	cache, used CandidateSnapshot
 	limits      candidateLimits
+	// withAdvisories is set by CheckAdvisories.
+	withAdvisories bool
+	osvClient      *http.Client
 }
 
 // NewCandidateClient prepares an empty evidence set and receives an optional prior cache.
@@ -90,8 +113,8 @@ func NewCandidateClient(now time.Time, maxAge time.Duration, offline bool, trans
 	return &CandidateClient{
 		now: now.UTC(), maxAge: maxAge, offline: offline, client: registryClient(transport), cache: cache,
 		used: CandidateSnapshot{Schema: candidateSchema, Packages: map[string]CandidatePackage{}, Artifacts: map[string]CandidateArchive{}},
-		limits: candidateLimits{lookups: 100, archives: 50, entries: 20_000, metadata: 128 << 20,
-			compressed: 128 << 20, unpacked: 512 << 20, manifest: 1 << 20},
+		limits: candidateLimits{lookups: 2000, archives: 50, entries: 20_000, metadata: 1 << 30,
+			compressed: 128 << 20, unpacked: 512 << 20, manifest: 1 << 20, advisories: advisoryTotalBytes},
 	}
 }
 
@@ -103,7 +126,7 @@ func (c *CandidateClient) Package(ctx context.Context, name string, eligible boo
 	if record, ok := c.used.Packages[name]; ok {
 		return record
 	}
-	record := c.packageEvidence(ctx, name)
+	record := c.attachAdvisories(ctx, c.packageEvidence(ctx, name), "npm", name)
 	c.used.Packages[name] = record
 	return record
 }
@@ -114,11 +137,14 @@ func (c *CandidateClient) packageEvidence(ctx context.Context, name string) Cand
 	}
 	c.limits.lookups--
 	saved, found := c.cache.Packages[name]
-	if found && saved.Releases != nil && c.current(saved.Fetched) {
+	found = found && saved.Releases != nil
+	// A record cached before publish times were captured cannot answer the release-age rule,
+	// so it is treated as expired.
+	if found && saved.PublishTimesRead && c.current(saved.Fetched) {
 		return saved
 	}
 	if c.offline {
-		if found && saved.Releases != nil {
+		if found {
 			return CandidatePackage{Reason: "metadata_expired"}
 		}
 		return CandidatePackage{Reason: "metadata_missing"}
@@ -184,7 +210,7 @@ func EncodeCandidateSnapshot(snapshot CandidateSnapshot) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(data) > candidateEvidenceBytes {
+	if len(data) > CandidateEvidenceBytes {
 		return nil, errors.New("candidate evidence exceeds size limit")
 	}
 	return data, nil
@@ -194,7 +220,7 @@ func EncodeCandidateSnapshot(snapshot CandidateSnapshot) ([]byte, error) {
 func DecodeCandidateSnapshot(data []byte) (CandidateSnapshot, error) {
 	var snapshot CandidateSnapshot
 	invalid := errors.New("invalid candidate evidence")
-	if len(data) > candidateEvidenceBytes || json.Unmarshal(data, &snapshot) != nil ||
+	if len(data) > CandidateEvidenceBytes || json.Unmarshal(data, &snapshot) != nil ||
 		snapshot.Schema != candidateSchema || snapshot.Packages == nil || snapshot.Artifacts == nil {
 		return CandidateSnapshot{}, invalid
 	}
@@ -203,7 +229,7 @@ func DecodeCandidateSnapshot(data []byte) (CandidateSnapshot, error) {
 		return CandidateSnapshot{}, invalid
 	}
 	for name, pkg := range snapshot.Packages {
-		if !model.IsNPMPackageName(name) || pkg.Complete && (pkg.Releases == nil || pkg.Reason != "") ||
+		if !model.IsNPMPackageName(name) || !validCandidateAdvisories(pkg) || pkg.Complete && (pkg.Releases == nil || pkg.Reason != "") ||
 			pkg.Releases != nil && pkg.Fetched.IsZero() ||
 			!slices.Contains([]string{"", "metadata_limit", "metadata_missing", "metadata_expired", "metadata_unavailable", "metadata_incomplete", "metadata_timeout"}, pkg.Reason) {
 			return CandidateSnapshot{}, invalid
@@ -216,7 +242,7 @@ func DecodeCandidateSnapshot(data []byte) (CandidateSnapshot, error) {
 	}
 	for key, pkg := range snapshot.Registries {
 		ecosystem, _ := splitRegistryKey(key)
-		if ecosystem == "" || pkg.Complete && (pkg.Releases == nil || pkg.Reason != "") ||
+		if ecosystem == "" || !validCandidateAdvisories(pkg) || pkg.Complete && (pkg.Releases == nil || pkg.Reason != "") ||
 			pkg.Releases != nil && pkg.Fetched.IsZero() ||
 			!slices.Contains([]string{"", "metadata_limit", "metadata_missing", "metadata_expired", "metadata_unavailable", "metadata_incomplete", "metadata_timeout"}, pkg.Reason) {
 			return CandidateSnapshot{}, invalid
@@ -245,16 +271,23 @@ func readCandidatePackage(data []byte, name string, fetched time.Time) Candidate
 	var input struct {
 		Name     string                     `json:"name"`
 		Versions map[string]json.RawMessage `json:"versions"`
+		Time     map[string]any             `json:"time"`
 	}
 	if json.Unmarshal(data, &input) != nil || input.Name != name || input.Versions == nil {
 		return CandidatePackage{Reason: "metadata_unavailable"}
 	}
-	record := CandidatePackage{Fetched: fetched, Complete: true, Releases: make(map[string]CandidateRelease, len(input.Versions))}
+	record := CandidatePackage{Fetched: fetched, Complete: true, PublishTimesRead: true,
+		Releases: make(map[string]CandidateRelease, len(input.Versions))}
 	for version, raw := range input.Versions {
 		release, ok := readCandidateRelease(raw, name, version)
 		if !ok {
 			record.Complete, record.Reason = false, "metadata_incomplete"
 			continue
+		}
+		if text, isText := input.Time[version].(string); isText {
+			if published, err := time.Parse(time.RFC3339Nano, text); err == nil {
+				release.Published = published.UTC().Format(time.RFC3339Nano)
+			}
 		}
 		record.Releases[version] = release
 	}
@@ -273,6 +306,7 @@ func readCandidateRelease(data json.RawMessage, name, version string) (Candidate
 		Overrides: candidateSelectors(fields["overrides"]), Deprecated: candidateDeprecated(fields["deprecated"]),
 	}
 	release.Bundled = candidateBundled(fields, release.Dependencies, release.OptionalDependencies)
+	release.OptionalPeers = candidateOptionalPeers(fields["peerDependenciesMeta"], release.PeerDependencies)
 	var dist struct{ Tarball, Integrity string }
 	if json.Unmarshal(fields["dist"], &dist) == nil && canonicalCandidateTarball(name, version, dist.Tarball) {
 		release.Tarball, release.Integrity = dist.Tarball, canonicalIntegrity(dist.Integrity)
@@ -452,4 +486,22 @@ func validCandidateRelease(name, version string, release CandidateRelease) bool 
 		}
 	}
 	return true
+}
+
+// candidateOptionalPeers lists the declared peers that peerDependenciesMeta marks optional.
+func candidateOptionalPeers(data json.RawMessage, peers map[string]string) []string {
+	var meta map[string]struct {
+		Optional bool `json:"optional"`
+	}
+	if len(data) == 0 || json.Unmarshal(data, &meta) != nil {
+		return nil
+	}
+	var optional []string
+	for name, entry := range meta {
+		if _, declared := peers[name]; declared && entry.Optional && model.IsNPMPackageName(name) {
+			optional = append(optional, name)
+		}
+	}
+	slices.Sort(optional)
+	return optional
 }

@@ -48,6 +48,9 @@ browser; no install or API key is needed. The [Code Scan samples](samples/README
 
 ## Fix findings
 
+- [From audit to fixed dependencies](dependency-remediation-flow.md) explains what Dependency Audit
+  decides, what the Remediation Framework plans and what your coding agent does, and the three
+  rule layers behind them.
 - [Remediation philosophy](philosophy.md) explains how to fix a finding while preserving intended
   behavior and existing protection.
 - [Remediation Skills](agent/README.md), in work, will guide your coding agent to fix every finding
@@ -88,4 +91,6 @@ browser; no install or API key is needed. The [Code Scan samples](samples/README
 
 - [Contributing](contributing.md) covers development setup, repository layout, verification, pull
   requests and documentation ownership.
+- [Audit and remediation rules](contributing.md#audit-and-remediation-rules) explains where a new
+  package-manager, framework or remediation rule belongs and how it is tested.
 - [Markdown linting](markdown-linting.md) explains the documentation checks run in CI.

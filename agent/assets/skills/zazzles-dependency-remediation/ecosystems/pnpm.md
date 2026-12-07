@@ -38,6 +38,9 @@ for an exact declaration as appropriate.
 | Direct dependency, target outside its range | `pnpm add <package>@<target> --save-exact --lockfile-only` |
 | Transitive refresh within its parents' ranges | `pnpm update <package> --depth Infinity --no-save --lockfile-only` |
 | Parent bump | `pnpm add <parent>@<target> --save-exact --lockfile-only` |
+| Workspace member dependency | `pnpm --filter <member> add <package>@<target> --save-exact --lockfile-only` |
+| Root dependency in a workspace | `pnpm add -w <package>@<target> --save-exact --lockfile-only` (`--workspace-root`; pnpm refuses a root add in a workspace without it) |
+| Override past parent selectors | Add `overrides: {<package>: <target>}` to `pnpm-workspace.yaml` (or `pnpm.overrides` in a root `package.json` without a workspace file), then `pnpm install --lockfile-only` |
 
 Pass only a package name for a transitive refresh. Check every affected path since the solver
 chooses the compatible version itself. Check the intended direct target and require unchanged

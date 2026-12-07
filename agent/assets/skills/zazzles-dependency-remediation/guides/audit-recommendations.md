@@ -17,9 +17,9 @@ clearance on the candidate lockfile. Follow the existing investigation for older
 companions or unresolved evidence. Python and Composer recommendations belong in
 the out-of-scope findings note for this npm/pnpm plan.
 
-## Evaluator 3 companions
+## Evaluator 3 and 4 companions
 
-A companion with `candidate_evaluation_version: 3` names the targets, so the planner does
+A companion with `candidate_evaluation_version` 3 or 4 names the targets, so the planner does
 no registry version research for the paths it covers. Research only where a copy has
 neither an action nor a next step, or the recommendation is `unknown`.
 
@@ -29,6 +29,7 @@ neither an action nor a next step, or the recommendation is `unknown`.
 | `plan` | The starting route set. Its `actions` are deduplicated across recommendations, in apply order, with the runtime upgrade first when there is one. Each action lists the recommendations it serves. Resolve every entry in `conflicts` before you form items. |
 | `plan.remaining[].next_steps` | The residual route for each uncovered copy, with exact targets |
 | `alternatives[]` with `kind: minimum` | The lowest candidate release. Offer it at plan approval when the chosen target is a larger change. |
+| `alternatives[]` with `kind: full_coverage` | A later major that would clear more copies than the chosen compatible target (evaluator 4). It is never the default route: the chosen target is a compatible bump, and the copies it leaves carry next steps. Offer the major only as a refactor route (below). |
 | `runtime_option` | A release that clears the controller only on a newer runtime than the one evaluated. Record it as a migration route, not a ready item. |
 
 Route each next step:
@@ -44,3 +45,27 @@ Route each next step:
 
 A copy left with `requires_resolution` needs the package-manager preview to confirm the
 resolved version. It has no next step because the target depends on that resolution.
+
+### Evaluator 4 additions
+
+Evaluator 4 checks every target against every advisory OSV publishes for the package, so a
+named target needs no further advisory research. It prefers compatible upgrades: each target
+is the highest release on its line that adds no work, and a compatible bump that clears a
+controller's own copy is chosen over a later major.
+
+| Field | Use it as |
+| --- | --- |
+| `resolves_to`, `resolves_status` | On a `refresh` step or a refresh action, the release the package manager installs today. Record it beside the target; the preview must resolve to it or to a later release that is still clear. "Exact" applies to manifest-declared targets only. |
+| `covered[].reason: removed_by_target` | The copy leaves the install with the target; the preview must show it gone. |
+| `plan.excluded` | Why each recommendation is not in the plan. Do not re-plan an excluded one unless the owner asks. |
+| `evaluated[].blockers` | The selectors or installed peers that hold a controller release. An `override` step with these recorded satisfies the parent-candidate rule in `playbooks/parent-upgrade.md`. |
+| `installed_deprecated` | The installed controller is deprecated. Record it, and present the controller's own upgrade as the refactor route beside an override that keeps it. |
+| `dependency-resolution` action | A dependency the package manager resolves afresh; it needs no command of its own. |
+| absent `runtime.impact` | Nothing excludes the recommended runtime line. |
+
+**Majors need a refactor specification.** A major version may remove APIs or deprecated
+features. Whenever clearing a vulnerability needs a major (a target or step whose change
+crosses a major, a `0.x` minor, or a `full_coverage` alternative the owner chooses), plan a
+`refactor` specification item from `playbooks/compatible-major-upgrade.md` before the upgrade
+item, even when breaking-change mapping finds no used API, so the evidence is reviewed. A
+compatible version bump never needs one.

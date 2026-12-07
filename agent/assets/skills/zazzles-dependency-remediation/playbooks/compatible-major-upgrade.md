@@ -11,6 +11,9 @@ boundary and the application's actual requirements are preserved.
   facts first). For a tooling or framework major, also changed build defaults, configuration
   discovery, entry points and peers. A linter migration compares file coverage and active rules and
   verifies a real install and lint. A clean lockfile audit is separate from these checks.
+- **Refactor specification.** Owner rule: every major crossed to clear a vulnerability gets a
+  `refactor` specification item before the upgrade item, even when the mapping finds no used
+  API. Prefer a compatible bump with residual next steps when Audit offers one.
 - **Prerequisites.** An ordinary boundary check that exercises the affected behavior, from the
   frozen baseline or existing tests. With none, plan a separate `test` item before the upgrade.
   Required application changes become a `refactor`; required runtime or service changes become a

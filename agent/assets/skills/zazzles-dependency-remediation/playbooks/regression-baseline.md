@@ -98,13 +98,19 @@ For an authorized teaching-scenario retirement, apply the specific check transit
 assertions. Record both baseline and candidate results so the review shows the reason for
 every intentionally changed check.
 
-The baseline is usable when each planned unit maps to at least one check that ran, reached the
-dependency and has a recorded result. Check that:
+An item's baseline is usable when its required checks ran, reached the affected behavior and
+produced recorded results. Record blocked checks with their dependent items. A watcher can use
+a benign child to prove startup, restart and shutdown while a blocked database holds session
+checks. Preserve each item's required behavior and any repository-required checks. Check that:
 
 - No suite counted as coverage found zero tests or continued past a failed seed. Such a command
   is recorded as a gap and another check is chosen.
 - A repeat run uses the recorded inputs and gives the same results. Confirm versions and
-  platforms using actual runtime evidence before claiming equivalence. A shared image name,
+  platforms using actual runtime evidence before claiming equivalence. For a nested hook, record
+  the resolved executable path and version inside the runner, whether the platform is native or emulated,
+  and the actual subprocess result. A wrapper can select a different executable through `PATH`.
+  A subprocess stand-in proves the observed invocation or status handling. Live fixture or browser
+  behavior needs its own evidence when the item depends on it. A shared image name,
   requested platform or host metadata alone leaves actual service parity unverified. Run resource-heavy suites one at a
   time. A timeout under parallel load is a harness finding to retry serially with the original
   limits.
@@ -131,7 +137,7 @@ retaining the evidence.
   past it. Prefer running the install and checks in the runtime the project declares in its CI or
   container files, in a disposable container, with the project's own defaults. When only part of
   the dependency set is blocked, a narrower install the project already uses, such as a
-  production-only install, may verify items in thwhen setting scope. Mark a unit with omitted checks
+  production-only install, may verify items whose behavior is available in that install. Mark a unit with omitted checks
   `partial` if other checks prove some of its required behavior, or `none` if none ran. Keep
   items blocked when their required checks are unavailable. Any change of install policy, even for
   one command, needs the committer's own answer.

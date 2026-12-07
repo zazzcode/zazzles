@@ -24,6 +24,9 @@ retained evidence. The review does not require running the application.
   Trace each applicable item from its actual start through its prerequisites, gate and
   expected result. Check expected held residuals separately from final clearance. Trace
   alternate sequences and overrides when the plan proposes or relies on them.
+- Check that a blocked gate holds its dependent items and that any independent item retains
+  its required checks. Verify each stacked layer uses an actual unmerged prerequisite and each
+  independent draft has evidence on its intended base.
 - Check that retained previews identify their commands, inputs and bases, including any cache
   or tool needed for replay. A planned future measurement can satisfy plan approval when its producer
   is feasible, comes before the consuming gate and has a recorded source, expected result,
@@ -31,6 +34,7 @@ retained evidence. The review does not require running the application.
 - Check invocation chains, including optional setup, for excluded actions. Check that tests
   reach the affected behavior and fail on a plausible fallback. For fixture
   or environment changes, trace the bindings and checks that establish the claimed setup.
+  Check the effective nested executable and platform when the wrapper can change either.
   Review the scope, decisions and publication authority against the recorded grant.
 - For a seed or reset gate, trace the effective hook to the actual producer, including wrappers.
   Require fresh expected fixture state and a control that propagates real producer failure through

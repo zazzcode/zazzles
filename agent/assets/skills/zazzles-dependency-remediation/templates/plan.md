@@ -50,6 +50,7 @@ state. Keep procedures and acceptance commands in their owning sections or docum
 | Code Scan inputs, if requested | `<path, schema, scope, scanned SHA and digest>` |
 | Audit command | `<exact command line, or inferred options marked as inferred>` |
 | Audit tool | `<absolute path, SHA-256, reported version, tool versions it used, fallback if unavailable>` |
+| Release-age policy | `<effective minimum, source and applicable exclusions for each package manager>` |
 | Planner | `<identity as reported by the harness, or not recorded>` |
 | Run mode and draft grant | `<just do it or review the plan first; draft pull requests granted or not; the committer's own words quoted>` |
 | First plan | `.zazzles/runs/<run-id>/plan-first.md` and `.zazzles/runs/<run-id>/plan-first/`, digests in `.zazzles/runs/<run-id>/plan-first.sha256` (linked; no digest embedded here) |
@@ -168,8 +169,8 @@ before dependent implementation approvals. The Lead records the authorized safe 
 acceptance criterion, or an explicit blocker with the checks and work it leaves pending.
 Use the run's plan change authority for any narrower baseline or pre-existing failure decision before
 greenlighting affected work. Record the W00 exit with evidence for each completed step and the
-disposition of each unmet check. Work with satisfied prerequisites may continue after the Lead
-records that exit.
+disposition of each unmet check with dependent item IDs. Work with satisfied prerequisites may
+continue after the Lead records that exit.
 
 ### Packaging inputs and artifact identity
 

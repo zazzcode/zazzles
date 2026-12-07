@@ -270,16 +270,17 @@ context fills. A new session can resume from those files alone.
 ## 6. Draft pull requests and stacks
 
 Each approved work item can become a draft pull request. Compatible changes can share an item
-when the combined preview and verification support the batch. Items are built as an ordered local sequence on one integration branch, so each item's
-lockfile is generated on the previous item's reviewed head. Each draft body opens with a title line, **Summary**, **What was done**,
+when the combined preview and verification support the batch. Work on an item starts from its
+reviewed base. If that base changes at integration, regenerate its lockfile and rerun its checks.
+Each draft body opens with a title line, **Summary**, **What was done**,
 **Why (justification)** and **Incidental security effects**, before the evidence tables, so you
 can understand the change and its reasons from those sections alone. See
 [pull request bodies](remediation-program.md#pull-request-bodies).
 
-When your start request grants draft pull requests (Publish, draft publication), the sequence is published by default as a stack: the bottom
-pull request targets the repository's integration branch and each higher one its predecessor.
-Sequential pull requests, each opened after its predecessor merges, are the alternative. The pull
-request body names the parent branch and commit, and the evidence says it was tested on top of it. If
+When your start request grants draft publication, independent items can target the integration
+branch after verification there. A draft that needs an unmerged prerequisite can target its
+parent branch as part of a stack or wait for the prerequisite to merge. Each layer names its
+tested parent branch and commit. If
 the GitHub CLI stack extension (`gh stack`) is installed, the `zazzles-stacked-prs` skill uses it
 to manage the layers. Otherwise it sets each pull request's base to its parent branch. Install
 the extension yourself with `gh extension install github/gh-stack`. The agent never installs it.

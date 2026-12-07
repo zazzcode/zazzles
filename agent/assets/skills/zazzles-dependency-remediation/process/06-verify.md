@@ -45,6 +45,8 @@ Map each targeted advisory's IDs and aliases to its package, project and affecte
 resolution. Record each target as `cleared` or `remaining` from comparable results. List every
 advisory present after and absent before, or record `none`. Compare IDs and aliases as the same
 advisory so a renamed record cannot look like clearance or a new finding. Record missing coverage
-or unclear identity explicitly. Incomplete or unavailable audit evidence leaves the change not
+or unclear identity explicitly. For a moved affected copy, record the original and new paths,
+versions, scope and controlling parent. An existing advisory at the destination remains open
+even when the overall count falls. Incomplete or unavailable audit evidence leaves the change not
 verified. Record the overall result in the specification, item run log and PR package. State when
 build and audit are the only verification available under an approved manual strategy.

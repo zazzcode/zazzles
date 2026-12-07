@@ -262,7 +262,11 @@ check and missing coverage. Keep a known bundle with unverified patch status ope
 ### Exact preview evidence
 
 For each permitted order and base, the retained preview receipt owns the exact command and
-bindings, manifest and lockfile outputs, and their digests. Link it from the acceptance row
+bindings, solver version, manifest and lockfile outputs, and their digests. Report the effective
+release-age setting and source near the top of the run. Use the project's declared policy.
+When the project leaves it unset, use Audit's recorded minimum or the verified default of its
+pinned build. If the policy is unknown or the approved solver cannot express it, hold the affected
+resolution pending the missing evidence or required decision. Link the receipt from the acceptance row
 and other plan documents. Check that structural assertions agree with those bytes, including
 whether a relevant property or container is absent, empty or populated. When an exact digest
 is required, a normalized comparison alone cannot validate it. If the expected bytes differ
@@ -325,6 +329,10 @@ gate's run directory, and raw audits under the ignored audit evidence directory.
 writing, verify that the selected attempt directory and output paths are unused, then reserve
 that attempt for the running gate. A final or independent check on an item’s existing SHA
 gets its own receipt. Link item and final functional receipts to the W00 comparison.
+
+For a wrapper with a required child, bind the child's resolved executable path and version,
+platform and execution mode, and its own exit result in the receipt. Show that the wrapper
+selected the intended entry and that the declared scope covers the observed behavior.
 
 After a hold, failure or retry, allocate a new `ATTEMPT` and rebind every write path for that
 execution, including logs and audit output. Retain earlier attempts and link both when

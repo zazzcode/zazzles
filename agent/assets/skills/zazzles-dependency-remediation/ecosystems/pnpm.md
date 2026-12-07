@@ -48,7 +48,8 @@ other parents and needs approval for that broader scope. [pnpm override settings
 
 Pass only a package name for a transitive refresh. Check every affected path since the solver
 chooses the compatible version itself. Check the intended direct target and require unchanged
-manifests for refreshes. Return a question about changing the plan when the result cannot meet the approved target and
+manifests for refreshes. Apply the effective release-age policy from Exact preview evidence in
+`templates/plan-phase.md` to the preview and the lockfile write. Return a question about changing the plan when the result cannot meet the approved target and
 scope. Use the repository's existing locked install command, typically `pnpm install --frozen-lockfile`,
 and keep its lifecycle, build allowlist and release-age settings as configured.
 

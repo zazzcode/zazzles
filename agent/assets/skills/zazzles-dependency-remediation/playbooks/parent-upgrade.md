@@ -60,7 +60,8 @@ whose consumer cannot be exercised is not verified by a passing audit alone.
 
 1. **Preview on a disposable copy.** Copy the current manifest and lockfile outside the audited
    target, then run the approved command there with install scripts disabled and lockfile-only
-   resolution. Save the command and diff in the item run directory, with any full copy archived.
+   resolution. Bind the base, solver and effective release-age setting in Exact preview evidence
+   in `templates/plan-phase.md`. Save the diff and archive any full copy in the run directory.
 2. **Inspect the preview.** Compare every path of the targeted packages, every added, removed or
    re-versioned entry, and both lockfile representations when the format keeps two. Save the diff.
    Compare the predicted advisory change with the specification.
@@ -68,9 +69,13 @@ whose consumer cannot be exercised is not verified by a passing audit alone.
    when a consumer check shows that every package that used a removed copy now resolves to the
    same version as before, or to one that satisfies its declared range and is not affected.
    Save that check with the preview and list the removals in the specification.
+   Check engines, peers and platform constraints throughout the changed dependency closure
+   against the required CI and deployment lanes. A compatible parent can select a child that
+   excludes a required runtime. Record declared compatibility separately from actual test runs.
 3. **Stop on a mismatch.** A vulnerable copy that stays, a version above the approved target,
    removed or moved packages the specification did not predict, or a changed integrity value on
-   an untouched version returns a question about changing the plan with the saved diff. For a metadata-only change on
+   an untouched version holds that attempt. Try a narrower preview within the approved scope before
+   asking about changing the plan. For a metadata-only change on
    an untouched version, verify the same artifact against both digests before proposing to accept.
 4. **Apply.** When the preview matches, run the same command in the target on the item branch and
    confirm the resulting lockfile equals the preview. Then install with the repository's locked
@@ -98,9 +103,9 @@ Follow `process/06-verify.md`. In addition:
 
 Restore the item's manifest and lockfile from the recorded baseline, keep the failed diff and
 output, and record the attempt in the candidate ledger. Then try the next narrower strategy in a
-fresh preview, one at a time: a package-scoped update, a different install layout, or an exact
-version selected by a per-command publication cutoff. Accept such a strategy only for the reviewed
-command and its reviewed diff. It is never saved as project configuration.
+fresh preview, one at a time, for example a scoped update or a different install layout. Keep
+the approved release policy and change scope. Record the command and reviewed diff for the
+selected attempt. Get the required decision before changing a policy or the approved contract.
 
 An override or resolution entry is a contract change. Offer it at plan change only with separate
 compatibility evidence for the forced pair, an expiry condition, and proof that it reaches the

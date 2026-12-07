@@ -384,6 +384,29 @@ func TestFixtureProducerPlanningContract(t *testing.T) {
 	}
 }
 
+func TestScopedRemediationExecutionContract(t *testing.T) {
+	for _, check := range []struct {
+		file  string
+		terms []string
+	}{
+		{"process/03-plan.md", []string{"applicable baseline checks", "continue other ready, authorized items"}},
+		{"playbooks/runtime-upgrade.md", []string{"current runtime", "independently supported route"}},
+		{"guides/pr-topology.md", []string{"unmerged prerequisite", "A shared lockfile can conflict at integration"}},
+		{"playbooks/parent-upgrade.md", []string{"effective release-age setting", "changed dependency closure"}},
+		{"playbooks/regression-baseline.md", []string{"resolved executable path", "native or emulated"}},
+		{"process/06-verify.md", []string{"moved affected copy", "original and new paths"}},
+	} {
+		t.Run(check.file, func(t *testing.T) {
+			text := strings.Join(strings.Fields(readAsset(t, leadSkill, check.file)), " ")
+			for _, term := range check.terms {
+				if !strings.Contains(text, term) {
+					t.Errorf("missing execution contract %q", term)
+				}
+			}
+		})
+	}
+}
+
 func TestGuardrails(t *testing.T) {
 	checkHeadings(t, readAsset(t, leadSkill, "guides/guardrails.md"), []string{
 		"Always", "Never without the committer's own answer", "Use the audit's facts, spend effort on the application",

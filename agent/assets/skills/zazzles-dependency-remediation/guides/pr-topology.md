@@ -1,17 +1,20 @@
 # Pull request topology
 
-The plan's items are an ordered local sequence on one integration branch (`process/03-plan.md`,
-Choose each pull request's base). This guide decides how that sequence is published, which is a draft publication
-decision recorded with the destination and refs. Record the answer in the plan's **Work items**
-notes and repeat it in the specification and PR body.
+The local apply order and each reviewed start come from `process/03-plan.md`. Choose the PR
+base from the item's prerequisites and evidence. Record the decision, destination and refs in
+the plan's **Work items**, specification and PR body.
 
-## Default: deliver the sequence as a stack
+## Choose the base from the prerequisite
 
-When publication is authorized, the ordered sequence goes out as a stack: the bottom PR targets
-the repository's integration branch and every higher PR targets its immediate predecessor. The
-alternative is sequential PRs, each opened against the repository's integration branch after its
-predecessor merges. Independent PRs from the starting base are valid only for items that share no
-file at all. The `zazzles-stacked-prs` skill holds the mechanics.
+Use an independent draft when an item can pass its specification on the integration base.
+When a child requires an unmerged prerequisite, stack it on the branch that provides it or
+wait for that prerequisite to land. The bottom draft targets the integration branch and
+each higher draft targets its immediate parent. Follow `zazzles-stacked-prs` for mechanics.
+
+A shared lockfile can conflict at integration. For example, two compatible bumps can pass
+independently on the same base. After one lands, regenerate the other lockfile on the updated
+base with the package manager and rerun affected checks. A dependency bump that needs a fixture
+added by an unmerged PR uses that fixture branch as its base.
 
 ## Independent delivery from a different framework setup
 
@@ -30,9 +33,7 @@ base already supplies everything the item needs.
 
 ## Record each layer
 
-Convenience or review order alone is not a reason to stack; the sequence is stacked because its
-items share a lockfile or generated files, or an item needs an unmerged prerequisite. Record for
-every layer:
+Record for every layer:
 
 - The reason, the integration branch, the parent branch and its commit.
 - The checks run on this layer and the parent-to-child diff that was reviewed.

@@ -17,6 +17,24 @@ clearance on the candidate lockfile. Follow the existing investigation for older
 companions or unresolved evidence. Python and Composer recommendations belong in
 the out-of-scope findings note for this npm/pnpm plan.
 
+## Who owns which rule
+
+Rules come in three layers. Audit owns the first two in deterministic Go, so its targets
+already reflect them:
+
+1. **Package-manager behavior**, such as root-only overrides, kept copies that satisfy every
+   selector, the release a refresh installs, and Composer `conflict`, `provide` and `replace`.
+2. **Framework, plugin and runtime conventions**, applied only when the lockfile or manifest
+   shows the tool, such as Symfony Flex `extra.symfony.require` and the runtime support baseline.
+3. **Remediation guidance**: how to carry out, verify and review a named change. This skill owns
+   it, in `ecosystems/<manager>.md` for commands and in the playbooks for tiers, specifications and
+   checks.
+
+Do not re-derive a layer 1 or 2 decision in the plan. When a target looks wrong, or the plan needs a
+version, range or advisory the companion does not give, record it in the plan as an Audit gap with
+the copy and what was missing, then research only that copy. When the target is right but a
+command, playbook or tier is missing, record it as a framework gap.
+
 ## Evaluator 3 and 4 companions
 
 A companion with `candidate_evaluation_version` 3 or 4 names the targets, so the planner does

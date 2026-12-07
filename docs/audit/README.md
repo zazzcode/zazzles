@@ -111,7 +111,7 @@ evidence it captured.
   --remediation-facts --out ./audit-candidates
 ```
 
-Open **Remediation candidates** in `report.html` or `summary.md`. The per-library
+Open **Remediation candidates** at the end of `report.html` or `summary.md`. The per-library
 **Recommended upgrade** column still shows the original advisory fix hint. The
 candidate section compares the changes that could clear known affected locations.
 
@@ -124,7 +124,9 @@ candidate section compares the changes that could clear known affected locations
 | Edge gaps and sources | A missing selector, unresolved dependency, ambiguous provider or unbound runtime can hold coverage. The report identifies the missing evidence and the available advisory and registry sources. |
 
 Pinned Python requirements can show a published fix while the parent's identity and
-the package's directness remain unknown. The lock formats and source requirements are
+the package's directness remain unknown. Open a controller to check exact locations and
+constraints. The expandable lock-edge details help trace a gap that affects your
+change. The lock formats and source requirements are
 listed in the [candidate rules](rules.md#candidate-recommendations).
 
 Keep `findings.json`, the digest-linked `remediation.json` and the `raw/` folder

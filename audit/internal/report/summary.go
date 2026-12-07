@@ -49,9 +49,6 @@ func WriteSummary(w io.Writer, f model.Findings) error {
 	fmt.Fprintf(&b, "\nProduction records: %d (%s). Development-only records: %d (%s).\n",
 		totals.RecordsProd, quantity(totals.AdvisoriesProd, "distinct advisory ID"), totals.RecordsDev, quantity(totals.AdvisoriesDev, "distinct advisory ID"))
 	fmt.Fprintf(&b, "\nRecords with a fix: %d. Records without a fix: %d.\n", totals.RecordsWithFix, totals.RecordsWithoutFix)
-	if candidates := f.CandidateReport; candidates != nil {
-		summarizeCandidates(&b, candidates)
-	}
 	if f.AdvisoryDetails == "offline" {
 		b.WriteString("\nAdvisory detail was not fetched (offline).\n")
 	}
@@ -88,26 +85,29 @@ func WriteSummary(w io.Writer, f model.Findings) error {
 				markdown(hit.Package), markdown(hit.Version), markdown(hit.ID), markdown(hit.Severity), note)
 		}
 	}
+	if candidates := f.CandidateReport; candidates != nil {
+		summarizeCandidates(&b, candidates)
+	}
 	fmt.Fprintf(&b, "\nSee [report.html](report.html) for details and [Dependency Audit rules](%s) for how to read the results.\n", rulesURL)
 	_, err := io.WriteString(w, b.String())
 	return err
 }
 
 func summarizeCandidates(b *strings.Builder, candidates *model.CandidateOverview) {
-	fmt.Fprintf(b, "\n### Remediation candidates\n\nCopies without an available candidate: %d. Copies with unknown candidate coverage: %d.\n",
+	fmt.Fprintf(b, "\n## Remediation candidates\n\nCopies without an available candidate: %d. Copies with unknown candidate coverage: %d.\n",
 		candidates.NoneAvailable, candidates.Unknown)
 	for _, p := range candidates.Projects {
 		if p.Candidates != "computed" {
 			fmt.Fprintf(b, "\n- %s (%s) · Candidate coverage %s", markdown(p.Dir), markdown(p.Ecosystem), markdown(statusLabel(p.Candidates)))
 			if len(p.Reasons) != 0 {
-				fmt.Fprintf(b, " · %s", markdown(strings.Join(p.Reasons, ", ")))
+				fmt.Fprintf(b, " · %s", markdown(strings.Join(candidateReasonLabels(p.Reasons), ", ")))
 			}
 			b.WriteString("\n")
 		}
 	}
 	for _, reasons := range []map[string]int{candidates.UnknownReasons, candidates.NoCandidateReasons} {
 		for _, reason := range slices.Sorted(maps.Keys(reasons)) {
-			fmt.Fprintf(b, "\n- %s · %d", markdown(statusLabel(reason)), reasons[reason])
+			fmt.Fprintf(b, "\n- %s · %d", markdown(candidateReasonLabel(reason)), reasons[reason])
 		}
 		if len(reasons) > 0 {
 			b.WriteString("\n")

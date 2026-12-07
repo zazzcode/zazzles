@@ -78,7 +78,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <header>
 <div class="brand">audit / report</div>
 <h1>Dependency audit</h1>
-<p class="sub"><strong>fixture</strong> · <time>2026-12-07T00:10:51.464845Z</time> · Scope: all</p>
+<p class="sub"><strong>fixture</strong> · <time>2026-12-07T00:50:36.431719Z</time> · Scope: all</p>
 <p class="sub">Audit dev · composer unknown, npm unknown, osv-scanner unknown, pip-audit unknown, pnpm unknown</p>
 <p>Advisory detail was not fetched (offline).</p>
 
@@ -92,95 +92,8 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p>10 affected package-version records · 10 advisory occurrences</p>
 
 <p><a href="remediation.json">Installed copy evidence</a></p>
-<div class="stats"><div class="stat"><strong>9</strong>Production records · 6 distinct advisory IDs</div><div class="stat"><strong>1</strong>Development-only records · 1 distinct advisory ID</div><div class="stat"><strong>8</strong>Records with a fix</div><div class="stat"><strong>2</strong>Records without a fix</div></div>
+<p><a href="#remediation-candidates">Remediation candidates</a> shows controller changes and the copies to verify.</p><div class="stats"><div class="stat"><strong>9</strong>Production records · 6 distinct advisory IDs</div><div class="stat"><strong>1</strong>Development-only records · 1 distinct advisory ID</div><div class="stat"><strong>8</strong>Records with a fix</div><div class="stat"><strong>2</strong>Records without a fix</div></div>
 
-</section>
-
-<section class="scope" aria-label="Remediation candidates">
-<h2>Remediation candidates</h2>
-<p>0 copy without an available candidates · 1 copy with unknown candidate coverage</p>
-<p>node (npm) · Candidate coverage partial · minimum_unknown, unresolved_dependency, unresolved_edges</p><p>pins (python) · Candidate coverage partial · action_evidence_incomplete, flat_directness_unknown, inconclusive_search</p><p>pnpm (pnpm) · Candidate coverage partial · inconclusive_search, minimum_unknown, unavailable_range</p>
-<ul><li>action evidence incomplete · 1</li></ul>
-
-
-<div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
-<tbody><tr><td>node</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>zazzles-fixture-parent</code></td><td><code>1.0.0 → 1.0.1</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr><tr><td>node</td><td>range-refresh <small>Application-declared package</small></td><td><code>zazzles-fixture-direct</code></td><td><code>1.0.0 → 1.1.0</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>node</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>zazzles-fixture-parent</code></td><td><code>1.0.0 → 1.0.2</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr><tr><td>php</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>fixture/framework</code></td><td><code>1.0.0 → 1.0.2</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr><tr><td>php</td><td>range-refresh <small>Application-declared package</small></td><td><code>fixture/testkit</code></td><td><code>1.0.0 → 1.1.0</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>pnpm</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>zazzles-fixture-parent</code></td><td><code>1.0.0 → 1.0.2</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr><tr><td>pnpm</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>zazzles-fixture-retainer</code></td><td><code>1.0.0 → 1.1.0</code></td><td>minor</td><td>1 covered · 1 uncovered</td></tr><tr><td>pnpm</td><td>range-refresh <small>Application-declared package</small></td><td><code>zazzles-fixture-direct</code></td><td><code>1.0.0 → 1.1.0</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>pnpm</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>zazzles-fixture-parent</code></td><td><code>1.0.0 → 1.0.1</code></td><td>patch</td><td>1 covered · 1 uncovered</td></tr><tr><td>python</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>zazzles-fixture-parent</code></td><td><code>1.0.0 → 1.0.2</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr></tbody></table></div>
-
-<p>node (npm) · npm audit · release source npm registry · FIRST EPSS unavailable · CISA KEV unavailable · NVD unavailable · OSV unavailable</p><p>php (php) · composer audit · release source Packagist · FIRST EPSS unavailable · CISA KEV unavailable · NVD unavailable · OSV unavailable</p><p>pins (python) · pip-audit · release source PyPI · FIRST EPSS unavailable · CISA KEV unavailable · NVD unavailable · OSV unavailable</p><p>pnpm (pnpm) · pnpm audit · release source npm registry · FIRST EPSS unavailable · CISA KEV unavailable · NVD unavailable · OSV unavailable</p><p>python (python) · osv-scanner · release source PyPI · FIRST EPSS unavailable · CISA KEV unavailable · NVD unavailable · OSV unavailable</p>
-
-<details>
-<summary>node (npm) · zazzles-fixture-direct at node_modules/zazzles-fixture-direct · candidate-found · partial coverage · 1 covered · 0 require a named child resolution · 0 remaining</summary>
-<p>package.json <code>^1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial · unresolved edges · Minimum unknown</p>
-<ul><li>range-refresh <code>zazzles-fixture-direct</code> at <code>node_modules/zazzles-fixture-direct</code> · <code>1.0.0 → 1.1.0</code> · package.json → zazzles-fixture-direct ^1.0.0 (prod)</li></ul>
-<ul><li>Covered <code>node_modules/zazzles-fixture-direct</code> · requires child resolution · <code>1.1.0</code> · npm-advisory:102 · package.json → zazzles-fixture-direct ^1.0.0 (prod)</li></ul>
-
-<p>Unresolved edges · <a href="#candidate-gap-e0b0d279be72eb2e4277744dfa86f6baf0ff9c91b2d53ccb7405a4f556013d2f">gap</a></p>
-<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
-</details>
-<details>
-<summary>node (npm) · zazzles-fixture-parent at node_modules/zazzles-fixture-parent · candidate-found · partial coverage · 2 covered · 2 require a named child resolution · 0 remaining</summary>
-<p>package.json <code>1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial · minimum unknown · Minimum unknown</p>
-<ul><li>parent-upgrade <code>zazzles-fixture-parent</code> at <code>node_modules/zazzles-fixture-parent</code> · <code>1.0.0 → 1.0.2</code> · Manifest edit · package.json → zazzles-fixture-parent 1.0.0 (prod) · package.json → zazzles-fixture-parent 1.0.0 (prod)</li><li>child-refresh <code>zazzles-fixture-child</code> at <code>node_modules/zazzles-fixture-child</code> · <code>1.0.0 → 1.1.0</code> · node_modules/zazzles-fixture-parent → zazzles-fixture-child ^1.1.0 (prod)</li><li>child-refresh <code>zazzles-fixture-second</code> at <code>node_modules/zazzles-fixture-second</code> · <code>1.0.0 → 1.1.0</code> · node_modules/zazzles-fixture-parent → zazzles-fixture-second ^1.1.0 (prod)</li></ul>
-<ul><li>Covered <code>node_modules/zazzles-fixture-child</code> · requires child resolution · <code>1.1.0</code> · npm-advisory:100 · node_modules/zazzles-fixture-parent → zazzles-fixture-child ^1.1.0 (prod)</li><li>Covered <code>node_modules/zazzles-fixture-second</code> · requires child resolution · <code>1.1.0</code> · npm-advisory:101 · node_modules/zazzles-fixture-parent → zazzles-fixture-second ^1.1.0 (prod)</li></ul>
-
-<p>Unresolved edges · <a href="#candidate-gap-e0b0d279be72eb2e4277744dfa86f6baf0ff9c91b2d53ccb7405a4f556013d2f">gap</a></p>
-<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
-</details>
-<details>
-<summary>php (php) · fixture/framework at fixture/framework · candidate-found · complete coverage · 1 covered · 1 require a named child resolution · 0 remaining</summary>
-<p>composer.json <code>1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial</p>
-<ul><li>parent-upgrade <code>fixture/framework</code> at <code>fixture/framework</code> · <code>1.0.0 → 1.0.2</code> · Manifest edit · composer.json → fixture/framework 1.0.0 (prod) · composer.json → fixture/framework 1.0.0 (prod)</li><li>child-refresh <code>fixture/cache</code> at <code>fixture/cache</code> · <code>1.0.0 → 1.1.0</code> · fixture/framework → fixture/cache ^1.1 (prod)</li></ul>
-<ul><li>Covered <code>fixture/cache</code> · requires child resolution · <code>1.1.0</code> · PKSA-test-0001-0000 · fixture/framework → fixture/cache ^1.1 (prod)</li></ul>
-
-
-<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
-</details>
-<details>
-<summary>php (php) · fixture/testkit at fixture/testkit · candidate-found · complete coverage · 1 covered · 0 require a named child resolution · 0 remaining</summary>
-<p>composer.json <code>^1.0</code> · dev scope · Eligibility eligible · Advisory evidence partial</p>
-<ul><li>range-refresh <code>fixture/testkit</code> at <code>fixture/testkit</code> · <code>1.0.0 → 1.1.0</code> · composer.json → fixture/testkit ^1.0 (dev)</li></ul>
-<ul><li>Covered <code>fixture/testkit</code> · requires child resolution · <code>1.1.0</code> · PKSA-test-0002-0000 · composer.json → fixture/testkit ^1.0 (dev)</li></ul>
-
-
-<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
-</details>
-<details>
-<summary>pnpm (pnpm) · zazzles-fixture-direct at zazzles-fixture-direct@1.0.0 · candidate-found · complete coverage · 1 covered · 0 require a named child resolution · 0 remaining</summary>
-<p>package.json <code>^1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial</p>
-<ul><li>range-refresh <code>zazzles-fixture-direct</code> at <code>zazzles-fixture-direct@1.0.0</code> · <code>1.0.0 → 1.1.0</code> · package.json → zazzles-fixture-direct ^1.0.0 (prod)</li></ul>
-<ul><li>Covered <code>zazzles-fixture-direct@1.0.0</code> · requires child resolution · <code>1.1.0</code> · npm-advisory:102 · package.json → zazzles-fixture-direct ^1.0.0 (prod)</li></ul>
-
-
-<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
-</details>
-<details>
-<summary>pnpm (pnpm) · zazzles-fixture-parent at zazzles-fixture-parent@1.0.0 · candidate-found · partial coverage · 2 covered · 2 require a named child resolution · 1 remaining</summary>
-<p>package.json <code>1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial · minimum unknown · Minimum unknown</p>
-<ul><li>parent-upgrade <code>zazzles-fixture-parent</code> at <code>zazzles-fixture-parent@1.0.0</code> · <code>1.0.0 → 1.0.2</code> · Manifest edit · package.json → zazzles-fixture-parent 1.0.0 (prod) · package.json → zazzles-fixture-parent 1.0.0 (prod)</li><li>child-refresh <code>zazzles-fixture-child</code> at <code>zazzles-fixture-child@1.0.0</code> · <code>1.0.0 → 1.1.0</code> · zazzles-fixture-parent@1.0.0 → zazzles-fixture-child ^1.1.0 (prod)</li><li>child-refresh <code>zazzles-fixture-second</code> at <code>zazzles-fixture-second@1.0.0</code> · <code>1.0.0 → 1.1.0</code> · zazzles-fixture-parent@1.0.0 → zazzles-fixture-second ^1.1.0 (prod)</li></ul>
-<ul><li>Covered <code>zazzles-fixture-child@1.0.0</code> · requires child resolution · <code>1.1.0</code> · npm-advisory:100 · zazzles-fixture-parent@1.0.0 → zazzles-fixture-child ^1.1.0 (prod)</li><li>Covered <code>zazzles-fixture-second@1.0.0</code> · requires child resolution · <code>1.1.0</code> · npm-advisory:101 · zazzles-fixture-parent@1.0.0 → zazzles-fixture-second ^1.1.0 (prod)</li></ul>
-<ul><li>Remaining <code>zazzles-fixture-child@1.0.0(zazzles-fixture-peer@1.0.0)</code> · separate controller · zazzles-fixture-retainer@1.0.0 → zazzles-fixture-child (prod)</li></ul>
-
-<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
-</details>
-<details>
-<summary>pnpm (pnpm) · zazzles-fixture-retainer at zazzles-fixture-retainer@1.0.0 · candidate-found · partial coverage · 1 covered · 0 require a named child resolution · 1 remaining</summary>
-<p>package.json <code>1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial · minimum unknown · Minimum unknown</p>
-<ul><li>parent-upgrade <code>zazzles-fixture-retainer</code> at <code>zazzles-fixture-retainer@1.0.0</code> · <code>1.0.0 → 1.1.0</code> · Manifest edit · package.json → zazzles-fixture-retainer 1.0.0 (prod) · package.json → zazzles-fixture-retainer 1.0.0 (prod)</li></ul>
-<ul><li>Covered <code>zazzles-fixture-child@1.0.0(zazzles-fixture-peer@1.0.0)</code> · route removed · npm-advisory:100</li></ul>
-<ul><li>Remaining <code>zazzles-fixture-child@1.0.0</code> · separate controller · zazzles-fixture-parent@1.0.0 → zazzles-fixture-child (prod)</li></ul>
-
-<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
-</details>
-<details>
-<summary>python (python) · zazzles-fixture-parent at uv.lock#zazzles-fixture-parent@1.0.0:3 · candidate-found · complete coverage · 1 covered · 1 require a named child resolution · 0 remaining</summary>
-<p>pyproject.toml <code>==1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial</p>
-<ul><li>parent-upgrade <code>zazzles-fixture-parent</code> at <code>uv.lock#zazzles-fixture-parent@1.0.0:3</code> · <code>1.0.0 → 1.0.2</code> · Manifest edit · pyproject.toml → zazzles-fixture-parent ==1.0.0 (prod) · pyproject.toml → zazzles-fixture-parent ==1.0.0 (prod)</li><li>child-refresh <code>zazzles-fixture-child</code> at <code>uv.lock#zazzles-fixture-child@1.0.0:1</code> · <code>1.0.0 → 1.2.0</code> · uv.lock#zazzles-fixture-parent@1.0.0:3 → zazzles-fixture-child ==1.2.0 (prod)</li></ul>
-<ul><li>Covered <code>uv.lock#zazzles-fixture-child@1.0.0:1</code> · requires child resolution · <code>1.2.0</code> · FIXTURE-2026-1 · uv.lock#zazzles-fixture-parent@1.0.0:3 → zazzles-fixture-child ==1.2.0 (prod)</li></ul>
-
-
-<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
-</details>
-<ul><li id="candidate-gap-e0b0d279be72eb2e4277744dfa86f6baf0ff9c91b2d53ccb7405a4f556013d2f">node (npm) · unresolved dependency at <code>node_modules/zazzles-fixture-other</code> · <code>zazzles-fixture-missing ^1.0.0</code> · prod edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-96c9ba49f7fde7e2112a170f6a4af911b46e55be8185a6a79560c39815a61ee4">pins (python) · flat directness unknown at <code>requirements.txt</code> · prod scope · supply-rooted-lock-graph</li><li id="candidate-gap-06d7e1ba21bbc60eaadde47532a020e67bf2450addc505d3e4584e384369ed2b">pins (python) · flat directness unknown at <code>requirements.txt</code> · dev scope · supply-rooted-lock-graph</li><li id="candidate-gap-6eba74a89895b6fb24d678498d7811395b07ce9b55b5363101ab47ca7547f297">pnpm (pnpm) · unavailable range at <code>zazzles-fixture-parent@1.0.0</code> · <code>zazzles-fixture-child </code> → <code>zazzles-fixture-child@1.0.0</code> · prod edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-33b09fca3139dbcd8815057d006d256be01b9ff576bf123045d3aa3482501813">pnpm (pnpm) · unavailable range at <code>zazzles-fixture-parent@1.0.0</code> · <code>zazzles-fixture-second </code> → <code>zazzles-fixture-second@1.0.0</code> · prod edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-214b0c5839053b6d4c0a198f69c629863d66543109d4686750b2207de9c4495d">pnpm (pnpm) · unavailable range at <code>zazzles-fixture-retainer@1.0.0</code> · <code>zazzles-fixture-child </code> → <code>zazzles-fixture-child@1.0.0(zazzles-fixture-peer@1.0.0)</code> · prod edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-8594d9cc9e58d519adc7d00c23a96e47b1b935c7e8ecec8455d3ad1f4d57bed7">python (python) · marker excluded at <code>uv.lock</code> · <code>zazzles-fixture-child </code> → <code>uv.lock#zazzles-fixture-child@1.0.3:2</code> · prod edge · prod scope · retain-exclusion-evidence</li></ul>
 </section>
 
 <section class="scope" id="project-0-npm">
@@ -652,6 +565,135 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </section>
 <section class="scope"><h2>Project status</h2><ul></ul></section>
 <section class="scope"><h2>Scope and limits</h2><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul><li>pins (python): only listed packages were audited; transitive dependencies not listed are outside coverage</li><li>pins (python): directness is unknown from flattened requirements pins</li><li>python (python): TOML lockfiles report all packages as production; development dependencies were not told apart</li><li>external audit evidence provenance is supplied by the caller; target revision is checkout metadata</li><li>node (npm): historical audit tool version is unknown</li><li>php (php): historical audit tool version is unknown</li><li>pins (python): historical audit tool version is unknown</li><li>pins (python): historical interpreter marker environment is unknown</li><li>pnpm (pnpm): historical audit tool version is unknown</li><li>python (python): historical audit tool version is unknown</li><li>node (npm): npm dependency graph skipped 1 missing or unsupported edges</li></ul><p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p></section>
+<section class="scope" aria-labelledby="remediation-candidates">
+<h2 id="remediation-candidates">Remediation candidates</h2>
+<p>Preview a parent change to verify which copies it clears. Audit the resulting lockfile and track any remaining copies separately.</p>
+<p>0 copy without an available candidates · 1 copy with unknown candidate coverage</p>
+
+<details><summary>10 exact-version candidate groups</summary>
+<div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
+<tbody><tr><td>node</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>zazzles-fixture-parent</code></td><td><code>1.0.0 → 1.0.1</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr><tr><td>node</td><td>range-refresh <small>Application-declared package</small></td><td><code>zazzles-fixture-direct</code></td><td><code>1.0.0 → 1.1.0</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>node</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>zazzles-fixture-parent</code></td><td><code>1.0.0 → 1.0.2</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr><tr><td>php</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>fixture/framework</code></td><td><code>1.0.0 → 1.0.2</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr><tr><td>php</td><td>range-refresh <small>Application-declared package</small></td><td><code>fixture/testkit</code></td><td><code>1.0.0 → 1.1.0</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>pnpm</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>zazzles-fixture-parent</code></td><td><code>1.0.0 → 1.0.2</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr><tr><td>pnpm</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>zazzles-fixture-retainer</code></td><td><code>1.0.0 → 1.1.0</code></td><td>minor</td><td>1 covered · 1 uncovered</td></tr><tr><td>pnpm</td><td>range-refresh <small>Application-declared package</small></td><td><code>zazzles-fixture-direct</code></td><td><code>1.0.0 → 1.1.0</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>pnpm</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>zazzles-fixture-parent</code></td><td><code>1.0.0 → 1.0.1</code></td><td>patch</td><td>1 covered · 1 uncovered</td></tr><tr><td>python</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>zazzles-fixture-parent</code></td><td><code>1.0.0 → 1.0.2</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr></tbody></table></div></details>
+
+
+<div class="scroll"><table>
+<thead><tr><th scope="col">Controller</th><th scope="col">Declaration and scope</th><th scope="col">Action or blocker</th><th scope="col">Copies to verify</th></tr></thead>
+<tbody><tr>
+<td><code>zazzles-fixture-direct</code><br><small>node (npm)</small></td>
+<td><code>package.json</code> · prod</td>
+<td>
+<code>1.0.0 → 1.1.0</code> · partial coverage
+</td>
+<td><details><summary>1 covered · 0 require a named child resolution · 0 remaining</summary>
+<p>package.json <code>^1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial · unresolved edges · Minimum unknown</p>
+<p>Proposed actions</p><ul><li>range-refresh <code>zazzles-fixture-direct</code> at <code>node_modules/zazzles-fixture-direct</code> · <code>1.0.0 → 1.1.0</code> · package.json → zazzles-fixture-direct ^1.0.0 (prod)</li></ul>
+<ul><li>Covered <code>node_modules/zazzles-fixture-direct</code> · requires child resolution · <code>1.1.0</code> · npm-advisory:102 · package.json → zazzles-fixture-direct ^1.0.0 (prod)</li></ul>
+
+<p>1 linked unresolved edge · <a href="remediation.json">Recommendation evidence</a></p>
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details></td></tr><tr>
+<td><code>zazzles-fixture-parent</code><br><small>node (npm)</small></td>
+<td><code>package.json</code> · prod</td>
+<td>
+<code>1.0.0 → 1.0.2</code> · partial coverage
+</td>
+<td><details><summary>2 covered · 2 require a named child resolution · 0 remaining</summary>
+<p>package.json <code>1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial · minimum unknown · Minimum unknown</p>
+<p>Proposed actions</p><ul><li>parent-upgrade <code>zazzles-fixture-parent</code> at <code>node_modules/zazzles-fixture-parent</code> · <code>1.0.0 → 1.0.2</code> · Manifest edit · package.json → zazzles-fixture-parent 1.0.0 (prod) · package.json → zazzles-fixture-parent 1.0.0 (prod)</li><li>child-refresh <code>zazzles-fixture-child</code> at <code>node_modules/zazzles-fixture-child</code> · <code>1.0.0 → 1.1.0</code> · node_modules/zazzles-fixture-parent → zazzles-fixture-child ^1.1.0 (prod)</li><li>child-refresh <code>zazzles-fixture-second</code> at <code>node_modules/zazzles-fixture-second</code> · <code>1.0.0 → 1.1.0</code> · node_modules/zazzles-fixture-parent → zazzles-fixture-second ^1.1.0 (prod)</li></ul>
+<ul><li>Covered <code>node_modules/zazzles-fixture-child</code> · requires child resolution · <code>1.1.0</code> · npm-advisory:100 · node_modules/zazzles-fixture-parent → zazzles-fixture-child ^1.1.0 (prod)</li><li>Covered <code>node_modules/zazzles-fixture-second</code> · requires child resolution · <code>1.1.0</code> · npm-advisory:101 · node_modules/zazzles-fixture-parent → zazzles-fixture-second ^1.1.0 (prod)</li></ul>
+
+<p>1 linked unresolved edge · <a href="remediation.json">Recommendation evidence</a></p>
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details></td></tr><tr>
+<td><code>fixture/framework</code><br><small>php (php)</small></td>
+<td><code>composer.json</code> · prod</td>
+<td>
+<code>1.0.0 → 1.0.2</code> · complete coverage
+</td>
+<td><details><summary>1 covered · 1 require a named child resolution · 0 remaining</summary>
+<p>composer.json <code>1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial</p>
+<p>Proposed actions</p><ul><li>parent-upgrade <code>fixture/framework</code> at <code>fixture/framework</code> · <code>1.0.0 → 1.0.2</code> · Manifest edit · composer.json → fixture/framework 1.0.0 (prod) · composer.json → fixture/framework 1.0.0 (prod)</li><li>child-refresh <code>fixture/cache</code> at <code>fixture/cache</code> · <code>1.0.0 → 1.1.0</code> · fixture/framework → fixture/cache ^1.1 (prod)</li></ul>
+<ul><li>Covered <code>fixture/cache</code> · requires child resolution · <code>1.1.0</code> · PKSA-test-0001-0000 · fixture/framework → fixture/cache ^1.1 (prod)</li></ul>
+
+
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details></td></tr><tr>
+<td><code>zazzles-fixture-direct</code><br><small>pnpm (pnpm)</small></td>
+<td><code>package.json</code> · prod</td>
+<td>
+<code>1.0.0 → 1.1.0</code> · complete coverage
+</td>
+<td><details><summary>1 covered · 0 require a named child resolution · 0 remaining</summary>
+<p>package.json <code>^1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial</p>
+<p>Proposed actions</p><ul><li>range-refresh <code>zazzles-fixture-direct</code> at <code>zazzles-fixture-direct@1.0.0</code> · <code>1.0.0 → 1.1.0</code> · package.json → zazzles-fixture-direct ^1.0.0 (prod)</li></ul>
+<ul><li>Covered <code>zazzles-fixture-direct@1.0.0</code> · requires child resolution · <code>1.1.0</code> · npm-advisory:102 · package.json → zazzles-fixture-direct ^1.0.0 (prod)</li></ul>
+
+
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details></td></tr><tr>
+<td><code>zazzles-fixture-parent</code><br><small>pnpm (pnpm)</small></td>
+<td><code>package.json</code> · prod</td>
+<td>
+<code>1.0.0 → 1.0.2</code> · partial coverage
+</td>
+<td><details><summary>2 covered · 2 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial · minimum unknown · Minimum unknown</p>
+<p>Proposed actions</p><ul><li>parent-upgrade <code>zazzles-fixture-parent</code> at <code>zazzles-fixture-parent@1.0.0</code> · <code>1.0.0 → 1.0.2</code> · Manifest edit · package.json → zazzles-fixture-parent 1.0.0 (prod) · package.json → zazzles-fixture-parent 1.0.0 (prod)</li><li>child-refresh <code>zazzles-fixture-child</code> at <code>zazzles-fixture-child@1.0.0</code> · <code>1.0.0 → 1.1.0</code> · zazzles-fixture-parent@1.0.0 → zazzles-fixture-child ^1.1.0 (prod)</li><li>child-refresh <code>zazzles-fixture-second</code> at <code>zazzles-fixture-second@1.0.0</code> · <code>1.0.0 → 1.1.0</code> · zazzles-fixture-parent@1.0.0 → zazzles-fixture-second ^1.1.0 (prod)</li></ul>
+<ul><li>Covered <code>zazzles-fixture-child@1.0.0</code> · requires child resolution · <code>1.1.0</code> · npm-advisory:100 · zazzles-fixture-parent@1.0.0 → zazzles-fixture-child ^1.1.0 (prod)</li><li>Covered <code>zazzles-fixture-second@1.0.0</code> · requires child resolution · <code>1.1.0</code> · npm-advisory:101 · zazzles-fixture-parent@1.0.0 → zazzles-fixture-second ^1.1.0 (prod)</li></ul>
+<ul><li>Remaining <code>zazzles-fixture-child@1.0.0(zazzles-fixture-peer@1.0.0)</code> · separate controller · zazzles-fixture-retainer@1.0.0 → zazzles-fixture-child (prod)</li></ul>
+
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details></td></tr><tr>
+<td><code>zazzles-fixture-retainer</code><br><small>pnpm (pnpm)</small></td>
+<td><code>package.json</code> · prod</td>
+<td>
+<code>1.0.0 → 1.1.0</code> · partial coverage
+</td>
+<td><details><summary>1 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial · minimum unknown · Minimum unknown</p>
+<p>Proposed actions</p><ul><li>parent-upgrade <code>zazzles-fixture-retainer</code> at <code>zazzles-fixture-retainer@1.0.0</code> · <code>1.0.0 → 1.1.0</code> · Manifest edit · package.json → zazzles-fixture-retainer 1.0.0 (prod) · package.json → zazzles-fixture-retainer 1.0.0 (prod)</li></ul>
+<ul><li>Covered <code>zazzles-fixture-child@1.0.0(zazzles-fixture-peer@1.0.0)</code> · route removed · npm-advisory:100</li></ul>
+<ul><li>Remaining <code>zazzles-fixture-child@1.0.0</code> · separate controller · zazzles-fixture-parent@1.0.0 → zazzles-fixture-child (prod)</li></ul>
+
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details></td></tr><tr>
+<td><code>zazzles-fixture-parent</code><br><small>python (python)</small></td>
+<td><code>pyproject.toml</code> · prod</td>
+<td>
+<code>1.0.0 → 1.0.2</code> · complete coverage
+</td>
+<td><details><summary>1 covered · 1 require a named child resolution · 0 remaining</summary>
+<p>pyproject.toml <code>==1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial</p>
+<p>Proposed actions</p><ul><li>parent-upgrade <code>zazzles-fixture-parent</code> at <code>uv.lock#zazzles-fixture-parent@1.0.0:3</code> · <code>1.0.0 → 1.0.2</code> · Manifest edit · pyproject.toml → zazzles-fixture-parent ==1.0.0 (prod) · pyproject.toml → zazzles-fixture-parent ==1.0.0 (prod)</li><li>child-refresh <code>zazzles-fixture-child</code> at <code>uv.lock#zazzles-fixture-child@1.0.0:1</code> · <code>1.0.0 → 1.2.0</code> · uv.lock#zazzles-fixture-parent@1.0.0:3 → zazzles-fixture-child ==1.2.0 (prod)</li></ul>
+<ul><li>Covered <code>uv.lock#zazzles-fixture-child@1.0.0:1</code> · requires child resolution · <code>1.2.0</code> · FIXTURE-2026-1 · uv.lock#zazzles-fixture-parent@1.0.0:3 → zazzles-fixture-child ==1.2.0 (prod)</li></ul>
+
+
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details></td></tr><tr>
+<td><code>fixture/testkit</code><br><small>php (php)</small></td>
+<td><code>composer.json</code> · dev</td>
+<td>
+<code>1.0.0 → 1.1.0</code> · complete coverage
+</td>
+<td><details><summary>1 covered · 0 require a named child resolution · 0 remaining</summary>
+<p>composer.json <code>^1.0</code> · dev scope · Eligibility eligible · Advisory evidence partial</p>
+<p>Proposed actions</p><ul><li>range-refresh <code>fixture/testkit</code> at <code>fixture/testkit</code> · <code>1.0.0 → 1.1.0</code> · composer.json → fixture/testkit ^1.0 (dev)</li></ul>
+<ul><li>Covered <code>fixture/testkit</code> · requires child resolution · <code>1.1.0</code> · PKSA-test-0002-0000 · composer.json → fixture/testkit ^1.0 (dev)</li></ul>
+
+
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details></td></tr></tbody></table></div>
+
+<details><summary>Assessment details</summary>
+<p>node (npm) · Candidate coverage partial · minimum unknown, unresolved dependency, unresolved edges</p><p>pins (python) · Candidate coverage partial · candidate evidence incomplete, flat directness unknown, inconclusive search</p><p>pnpm (pnpm) · Candidate coverage partial · inconclusive search, minimum unknown, missing dependency selector</p>
+<ul><li>candidate evidence incomplete · 1</li></ul>
+
+<p>node (npm) · npm audit · release source npm registry · FIRST EPSS unavailable · CISA KEV unavailable · NVD unavailable · OSV unavailable</p><p>php (php) · composer audit · release source Packagist · FIRST EPSS unavailable · CISA KEV unavailable · NVD unavailable · OSV unavailable</p><p>pins (python) · pip-audit · release source PyPI · FIRST EPSS unavailable · CISA KEV unavailable · NVD unavailable · OSV unavailable</p><p>pnpm (pnpm) · pnpm audit · release source npm registry · FIRST EPSS unavailable · CISA KEV unavailable · NVD unavailable · OSV unavailable</p><p>python (python) · osv-scanner · release source PyPI · FIRST EPSS unavailable · CISA KEV unavailable · NVD unavailable · OSV unavailable</p>
+</details>
+<details id="candidate-edge-details"><summary>7 lock edge details</summary>
+<p>Use these diagnostics to trace missing selectors and other evidence gaps in an affected path.</p>
+<ul><li>flat directness unknown · 2</li><li>marker excluded · 1</li><li>missing dependency selector · 3</li><li>unresolved dependency · 1</li></ul>
+<ul><li id="candidate-gap-e0b0d279be72eb2e4277744dfa86f6baf0ff9c91b2d53ccb7405a4f556013d2f">node (npm) · unresolved dependency at <code>node_modules/zazzles-fixture-other</code> · <code>zazzles-fixture-missing ^1.0.0</code> · prod edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-96c9ba49f7fde7e2112a170f6a4af911b46e55be8185a6a79560c39815a61ee4">pins (python) · flat directness unknown at <code>requirements.txt</code> · prod scope · supply-rooted-lock-graph</li><li id="candidate-gap-06d7e1ba21bbc60eaadde47532a020e67bf2450addc505d3e4584e384369ed2b">pins (python) · flat directness unknown at <code>requirements.txt</code> · dev scope · supply-rooted-lock-graph</li><li id="candidate-gap-6eba74a89895b6fb24d678498d7811395b07ce9b55b5363101ab47ca7547f297">pnpm (pnpm) · missing dependency selector at <code>zazzles-fixture-parent@1.0.0</code> · <code>zazzles-fixture-child </code> → <code>zazzles-fixture-child@1.0.0</code> · prod edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-33b09fca3139dbcd8815057d006d256be01b9ff576bf123045d3aa3482501813">pnpm (pnpm) · missing dependency selector at <code>zazzles-fixture-parent@1.0.0</code> · <code>zazzles-fixture-second </code> → <code>zazzles-fixture-second@1.0.0</code> · prod edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-214b0c5839053b6d4c0a198f69c629863d66543109d4686750b2207de9c4495d">pnpm (pnpm) · missing dependency selector at <code>zazzles-fixture-retainer@1.0.0</code> · <code>zazzles-fixture-child </code> → <code>zazzles-fixture-child@1.0.0(zazzles-fixture-peer@1.0.0)</code> · prod edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-8594d9cc9e58d519adc7d00c23a96e47b1b935c7e8ecec8455d3ad1f4d57bed7">python (python) · marker excluded at <code>uv.lock</code> · <code>zazzles-fixture-child </code> → <code>uv.lock#zazzles-fixture-child@1.0.3:2</code> · prod edge · prod scope · retain-exclusion-evidence</li></ul></details>
+</section>
 <footer>Generated by Zazzles Dependency Audit</footer>
 </main><script>// Stable in-place sorting and accessible sort state adapted from scan/internal/report/report-sort.js.
 (() => {

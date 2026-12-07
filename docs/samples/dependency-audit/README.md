@@ -3,8 +3,9 @@
 [Dependency Audit guide](../../audit/README.md) · [Sample results](../README.md)
 
 These saved reports show advisory findings, dependency scope, and candidate recommendations.
-Open **Remediation candidates** in each HTML report to read controller actions, exact
-child versions, and gaps in the available evidence. The
+Open **Remediation candidates** at the end of each HTML report. Start with the
+controller, manifest and affected versions to verify. Expand the lock-edge details
+to trace gaps along an affected path. The
 HTML reports open on GitHub Pages after the sample files merge into `stage`. To preview a report
 from a checkout, open its local HTML file in a browser.
 

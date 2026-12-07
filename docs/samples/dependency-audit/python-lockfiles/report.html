@@ -78,7 +78,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <header>
 <div class="brand">audit / report</div>
 <h1>Dependency audit</h1>
-<p class="sub"><strong>Python lockfile fixtures</strong> · <a href="https://github.com/google/osv-scanner/tree/v2.7.1/cmd/osv-scanner/scan/source/testdata/locks-scalibr">Source repository</a> · <time>2026-12-07T00:13:38.19191Z</time> · Scope: all</p>
+<p class="sub"><strong>Python lockfile fixtures</strong> · <a href="https://github.com/google/osv-scanner/tree/v2.7.1/cmd/osv-scanner/scan/source/testdata/locks-scalibr">Source repository</a> · <time>2026-12-07T00:46:16.228312Z</time> · Scope: all</p>
 <p class="sub">Audit dev · osv-scanner 2.7.1</p>
 <p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>
 
@@ -92,20 +92,8 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p>10 affected package-version records · 31 advisory occurrences</p>
 
 <p><a href="remediation.json">Installed copy evidence</a></p>
-<div class="stats"><div class="stat"><strong>9</strong>Production records · 24 distinct advisory IDs</div><div class="stat"><strong>1</strong>Development-only records · 5 distinct advisory IDs</div><div class="stat"><strong>10</strong>Records with a fix</div><div class="stat"><strong>0</strong>Records without a fix</div></div>
+<p><a href="#remediation-candidates">Remediation candidates</a> shows controller changes and the copies to verify.</p><div class="stats"><div class="stat"><strong>9</strong>Production records · 24 distinct advisory IDs</div><div class="stat"><strong>1</strong>Development-only records · 5 distinct advisory IDs</div><div class="stat"><strong>10</strong>Records with a fix</div><div class="stat"><strong>0</strong>Records without a fix</div></div>
 
-</section>
-
-<section class="scope" aria-label="Remediation candidates">
-<h2>Remediation candidates</h2>
-<p>0 copy without an available candidates · 10 copy with unknown candidate coverages</p>
-<p>pdm (python) · Candidate coverage partial · lockfile_version</p><p>pipenv-findings (python) · Candidate coverage partial · action_evidence_incomplete, flat_directness_unknown, registry_ineligible</p><p>poetry (python) · Candidate coverage partial · action_evidence_incomplete, inconclusive_search, lockfile_version</p><p>pylock (python) · Candidate coverage partial · action_evidence_incomplete, manifest_missing, registry_ineligible</p><p>uv (python) · Candidate coverage partial · action_evidence_incomplete, inconclusive_search, manifest_missing</p>
-<ul><li>action evidence incomplete · 10</li></ul>
-
-
-<p>pdm (python) · osv-scanner · release source PyPI · FIRST EPSS no captured advisory lookups · CISA KEV no captured advisory lookups · OSV no captured advisory lookups</p><p>pipenv-findings (python) · osv-scanner · release source PyPI · FIRST EPSS fetched · CISA KEV fetched · OSV fetched</p><p>poetry (python) · osv-scanner · release source PyPI · FIRST EPSS fetched · CISA KEV fetched · OSV fetched</p><p>pylock (python) · osv-scanner · release source PyPI · FIRST EPSS fetched, not_applicable · CISA KEV fetched, not_applicable · OSV fetched</p><p>uv (python) · osv-scanner · release source PyPI · FIRST EPSS fetched · CISA KEV fetched · OSV fetched</p>
-
-<ul><li id="candidate-gap-4291d19d005e9b50b9ffa884d94a304b7975cf343dbabdecca5c6177c304b312">pdm (python) · lockfile version at <code>pdm.lock</code> · prod scope · supply-supported-lockfile</li><li id="candidate-gap-206b63c5bc072ac34da3a1c57cb8173b85eeeff05b5099c07ed814f7ca560dc4">pdm (python) · lockfile version at <code>pdm.lock</code> · dev scope · supply-supported-lockfile</li><li id="candidate-gap-5de628ce6860183b46206d7a2dcaeb326d697eb173299acc7394e7d374fe4769">pipenv-findings (python) · flat directness unknown at <code>Pipfile.lock</code> · prod scope · supply-rooted-lock-graph</li><li id="candidate-gap-c5a3b7a623fe2d558ce6a5adacb2b8fe30d65c883f519e176ff7c6dbe63e8b83">pipenv-findings (python) · flat directness unknown at <code>Pipfile.lock</code> · dev scope · supply-rooted-lock-graph</li><li id="candidate-gap-15ef91b545d992a28d1e0cbb6f5ba17a6c2630910cbab14214b2a3b025bc1327">poetry (python) · lockfile version at <code>poetry.lock</code> · prod scope · supply-supported-lockfile</li><li id="candidate-gap-81b83f545dd1ca2b621dcf6fa3af83373b3e15907574f9f62ab5b1a016125b9a">poetry (python) · lockfile version at <code>poetry.lock</code> · dev scope · supply-supported-lockfile</li><li id="candidate-gap-229572fc6ff59fb6cca2653d480187335f9b85af96cd1fa40473c3514911c690">pylock (python) · manifest missing at <code>pylock.toml</code> · prod scope · supply-manifest</li><li id="candidate-gap-f8e7421b52417647d54938ce85c406a223147616f49d51315356e9e0cd2b15ff">pylock (python) · manifest missing at <code>pylock.toml</code> · dev scope · supply-manifest</li><li id="candidate-gap-aef851adfb94553374519a5f8ef17257d8e8ba841b17c34d8271a088dd358c95">uv (python) · manifest missing at <code>uv.lock</code> · prod scope · supply-manifest</li><li id="candidate-gap-ffd319314fec0bff7c94e13e6bbd61093853e7e2739e2d1d42ce0b2b4ea9810b">uv (python) · manifest missing at <code>uv.lock</code> · dev scope · supply-manifest</li></ul>
 </section>
 
 <section class="scope" id="project-0-python">
@@ -1177,6 +1165,23 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </section>
 <section class="scope"><h2>Project status</h2><ul></ul></section>
 <section class="scope"><h2>Scope and limits</h2><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul><li>pdm (python): TOML lockfiles report all packages as production; development dependencies were not told apart</li><li>poetry (python): TOML lockfiles report all packages as production; development dependencies were not told apart</li><li>pylock (python): TOML lockfiles report all packages as production; development dependencies were not told apart</li><li>uv (python): TOML lockfiles report all packages as production; development dependencies were not told apart</li></ul><p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p></section>
+<section class="scope" aria-labelledby="remediation-candidates">
+<h2 id="remediation-candidates">Remediation candidates</h2>
+<p>Preview a parent change to verify which copies it clears. Audit the resulting lockfile and track any remaining copies separately.</p>
+<p>0 copy without an available candidates · 10 copy with unknown candidate coverages</p>
+
+
+<details><summary>Assessment details</summary>
+<p>pdm (python) · Candidate coverage partial · lockfile version</p><p>pipenv-findings (python) · Candidate coverage partial · candidate evidence incomplete, flat directness unknown, public registry provenance unavailable</p><p>poetry (python) · Candidate coverage partial · candidate evidence incomplete, inconclusive search, lockfile version</p><p>pylock (python) · Candidate coverage partial · candidate evidence incomplete, manifest missing, public registry provenance unavailable</p><p>uv (python) · Candidate coverage partial · candidate evidence incomplete, inconclusive search, manifest missing</p>
+<ul><li>candidate evidence incomplete · 10</li></ul>
+
+<p>pdm (python) · osv-scanner · release source PyPI · FIRST EPSS no captured advisory lookups · CISA KEV no captured advisory lookups · OSV no captured advisory lookups</p><p>pipenv-findings (python) · osv-scanner · release source PyPI · FIRST EPSS fetched · CISA KEV fetched · OSV fetched</p><p>poetry (python) · osv-scanner · release source PyPI · FIRST EPSS fetched · CISA KEV fetched · OSV fetched</p><p>pylock (python) · osv-scanner · release source PyPI · FIRST EPSS fetched, not_applicable · CISA KEV fetched, not_applicable · OSV fetched</p><p>uv (python) · osv-scanner · release source PyPI · FIRST EPSS fetched · CISA KEV fetched · OSV fetched</p>
+</details>
+<details id="candidate-edge-details"><summary>10 lock edge details</summary>
+<p>Use these diagnostics to trace missing selectors and other evidence gaps in an affected path.</p>
+<ul><li>flat directness unknown · 2</li><li>lockfile version · 4</li><li>manifest missing · 4</li></ul>
+<ul><li id="candidate-gap-4291d19d005e9b50b9ffa884d94a304b7975cf343dbabdecca5c6177c304b312">pdm (python) · lockfile version at <code>pdm.lock</code> · prod scope · supply-supported-lockfile</li><li id="candidate-gap-206b63c5bc072ac34da3a1c57cb8173b85eeeff05b5099c07ed814f7ca560dc4">pdm (python) · lockfile version at <code>pdm.lock</code> · dev scope · supply-supported-lockfile</li><li id="candidate-gap-5de628ce6860183b46206d7a2dcaeb326d697eb173299acc7394e7d374fe4769">pipenv-findings (python) · flat directness unknown at <code>Pipfile.lock</code> · prod scope · supply-rooted-lock-graph</li><li id="candidate-gap-c5a3b7a623fe2d558ce6a5adacb2b8fe30d65c883f519e176ff7c6dbe63e8b83">pipenv-findings (python) · flat directness unknown at <code>Pipfile.lock</code> · dev scope · supply-rooted-lock-graph</li><li id="candidate-gap-15ef91b545d992a28d1e0cbb6f5ba17a6c2630910cbab14214b2a3b025bc1327">poetry (python) · lockfile version at <code>poetry.lock</code> · prod scope · supply-supported-lockfile</li><li id="candidate-gap-81b83f545dd1ca2b621dcf6fa3af83373b3e15907574f9f62ab5b1a016125b9a">poetry (python) · lockfile version at <code>poetry.lock</code> · dev scope · supply-supported-lockfile</li><li id="candidate-gap-229572fc6ff59fb6cca2653d480187335f9b85af96cd1fa40473c3514911c690">pylock (python) · manifest missing at <code>pylock.toml</code> · prod scope · supply-manifest</li><li id="candidate-gap-f8e7421b52417647d54938ce85c406a223147616f49d51315356e9e0cd2b15ff">pylock (python) · manifest missing at <code>pylock.toml</code> · dev scope · supply-manifest</li><li id="candidate-gap-aef851adfb94553374519a5f8ef17257d8e8ba841b17c34d8271a088dd358c95">uv (python) · manifest missing at <code>uv.lock</code> · prod scope · supply-manifest</li><li id="candidate-gap-ffd319314fec0bff7c94e13e6bbd61093853e7e2739e2d1d42ce0b2b4ea9810b">uv (python) · manifest missing at <code>uv.lock</code> · dev scope · supply-manifest</li></ul></details>
+</section>
 <footer>Generated by Zazzles Dependency Audit</footer>
 </main><script>// Stable in-place sorting and accessible sort state adapted from scan/internal/report/report-sort.js.
 (() => {

@@ -1,6 +1,6 @@
 {
   "schema": "zazzles.audit/v1",
-  "generated_at": "2026-12-07T00:13:34.112374Z",
+  "generated_at": "2026-12-07T00:46:15.697014Z",
   "audit_version": "dev",
   "target": "capital",
   "scope": "all",
@@ -26,7 +26,7 @@
       "inputs": [
         {
           "path": "raw/projects/1/python/1/stdout.json",
-          "sha256": "5ac583bd9382882ec74b2cfdf4edacce45a118b3bfdb63f4d19d3ad5f5c13ad6",
+          "sha256": "cde02b10b60f32977627a72c848597b29d89a49cd27a1df77cb573d6f1af50a9",
           "scope": "prod"
         }
       ],
@@ -2769,7 +2769,7 @@
           },
           "output": {
             "path": "raw/projects/1/python/1/stdout.json",
-            "sha256": "5ac583bd9382882ec74b2cfdf4edacce45a118b3bfdb63f4d19d3ad5f5c13ad6",
+            "sha256": "cde02b10b60f32977627a72c848597b29d89a49cd27a1df77cb573d6f1af50a9",
             "scope": "prod"
           }
         }
@@ -2821,7 +2821,7 @@
         "epss"
       ],
       "offline": false,
-      "max_age": "24h0m0s",
+      "max_age": "168h0m0s",
       "remediation_facts": true,
       "inspect_artifacts": false,
       "package_freshness": false,
@@ -2834,7 +2834,7 @@
       "--ecosystems=python",
       "--sources=osv,kev,epss",
       "--offline=false",
-      "--max-age=24h0m0s",
+      "--max-age=168h0m0s",
       "--remediation-facts=true",
       "--inspect-artifacts=false",
       "--package-freshness=false",
@@ -2843,8 +2843,8 @@
     ],
     "build": {
       "audit_version": "dev",
-      "vcs_revision": "896d1527d44be7d1f877840d32ec0826d80e6ef4",
-      "vcs_modified": false
+      "vcs_revision": "bd583b79a2f06df1c597aca76154fed1de73bfae",
+      "vcs_modified": true
     },
     "tools": [
       {

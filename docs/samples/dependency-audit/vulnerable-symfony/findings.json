@@ -1,6 +1,6 @@
 {
   "schema": "zazzles.audit/v1",
-  "generated_at": "2026-12-07T00:16:50.381Z",
+  "generated_at": "2026-12-07T00:46:14.292096Z",
   "audit_version": "dev",
   "target": "VulnerableSymfony",
   "target_revision": "086f81f941501bd1170b249e01107ba99beb2962",
@@ -33962,8 +33962,8 @@
     ],
     "build": {
       "audit_version": "dev",
-      "vcs_revision": "896d1527d44be7d1f877840d32ec0826d80e6ef4",
-      "vcs_modified": false
+      "vcs_revision": "bd583b79a2f06df1c597aca76154fed1de73bfae",
+      "vcs_modified": true
     },
     "tools": [
       {

@@ -1,0 +1,212 @@
+package model
+
+import (
+	"regexp"
+	"strings"
+)
+
+var pythonRequirement = regexp.MustCompile(`^\s*([a-zA-Z0-9][a-zA-Z0-9._-]*)(\[[a-zA-Z0-9_,. -]+\])?\s*(.*?)\s*$`)
+var pythonSpecText = regexp.MustCompile(`^[a-zA-Z0-9.*+!<>=~_, -]+$`)
+var pythonMarkerToken = regexp.MustCompile(`^\s*('([^']*)'|"([^"]*)"|[a-zA-Z_][a-zA-Z_0-9]*|[!<>=~]{1,3}|[()])`)
+
+type PythonRequirement struct {
+	Name, Specifier, Marker string
+	Extras                  bool
+}
+
+// ParsePythonRequirement extracts a registry requirement. URL requirements
+// retain their recognizable name but provide no registry selector.
+func ParsePythonRequirement(text string) (PythonRequirement, bool) {
+	base, marker, _ := strings.Cut(text, ";")
+	p := pythonRequirement.FindStringSubmatch(base)
+	if p == nil {
+		return PythonRequirement{}, false
+	}
+	r := PythonRequirement{Name: PythonPackage(p[1]), Extras: p[2] != "", Marker: strings.TrimSpace(marker)}
+	spec := strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(p[3]), "("), ")"))
+	if spec == "" {
+		spec = "*"
+	}
+	if r.Name == "" || len(spec) > 256 || !pythonSpecText.MatchString(spec) || !SafePythonMarker(r.Marker) {
+		return r, false
+	}
+	r.Specifier = spec
+	return r, true
+}
+
+func SafePythonMarker(marker string) bool {
+	if len(marker) > 512 {
+		return false
+	}
+	_, ok := pythonMarkerTokens(marker)
+	return ok && !strings.ContainsAny(marker, ":/@\\")
+}
+
+type markerToken struct {
+	value   string
+	literal bool
+}
+
+func pythonMarkerTokens(marker string) ([]markerToken, bool) {
+	var tokens []markerToken
+	for marker = strings.TrimSpace(marker); marker != ""; marker = strings.TrimSpace(marker) {
+		part := pythonMarkerToken.FindStringSubmatch(marker)
+		if part == nil {
+			return nil, false
+		}
+		token := markerToken{value: part[1]}
+		if strings.HasPrefix(part[1], "'") || strings.HasPrefix(part[1], `"`) {
+			token = markerToken{value: part[1][1 : len(part[1])-1], literal: true}
+		}
+		tokens = append(tokens, token)
+		marker = marker[len(part[0]):]
+	}
+	return tokens, true
+}
+
+// PythonMarker evaluates a marker only against captured bindings. Unknown
+// operands propagate unless another branch decides the boolean expression.
+func PythonMarker(marker string, environment map[string]string) (bool, bool) {
+	if marker == "" {
+		return true, true
+	}
+	tokens, ok := pythonMarkerTokens(marker)
+	if !ok || len(tokens) > 120 {
+		return false, false
+	}
+	parser := markerParser{tokens: tokens, env: environment}
+	result := parser.expression(false)
+	return result == markerTrue, !parser.invalid && len(parser.tokens) == 0 && result != markerUnknown
+}
+
+const (
+	markerUnknown = iota
+	markerFalse
+	markerTrue
+)
+
+type markerParser struct {
+	tokens  []markerToken
+	env     map[string]string
+	invalid bool
+}
+
+func (p *markerParser) take() markerToken {
+	if len(p.tokens) == 0 {
+		p.invalid = true
+		return markerToken{}
+	}
+	token := p.tokens[0]
+	p.tokens = p.tokens[1:]
+	return token
+}
+
+func (p *markerParser) accept(value string) bool {
+	if len(p.tokens) != 0 && !p.tokens[0].literal && p.tokens[0].value == value {
+		p.take()
+		return true
+	}
+	return false
+}
+
+func (p *markerParser) expression(and bool) int {
+	if and {
+		result := p.atom()
+		for p.accept("and") {
+			next := p.atom()
+			if result == markerFalse || next == markerFalse {
+				result = markerFalse
+			} else {
+				result = min(result, next)
+			}
+		}
+		return result
+	}
+	result := p.expression(true)
+	for p.accept("or") {
+		next := p.expression(true)
+		if result == markerTrue || next == markerTrue {
+			result = markerTrue
+		} else {
+			result = min(result, next)
+		}
+	}
+	return result
+}
+
+func (p *markerParser) atom() int {
+	if p.accept("(") {
+		value := p.expression(false)
+		p.invalid = !p.accept(")") || p.invalid
+		return value
+	}
+	left, op := p.take(), p.take()
+	if op.value == "not" && p.accept("in") {
+		op.value = "not in"
+	}
+	right := p.take()
+	if left.value == "" && !left.literal || right.value == "" && !right.literal || op.literal {
+		p.invalid = true
+		return markerUnknown
+	}
+	resolve := func(token markerToken) (string, bool) {
+		if token.literal {
+			return token.value, true
+		}
+		value, ok := p.env[token.value]
+		return value, ok
+	}
+	a, okA := resolve(left)
+	b, okB := resolve(right)
+	if !okA || !okB {
+		return markerUnknown
+	}
+	version := left.value == "python_version" || left.value == "python_full_version" || left.value == "implementation_version" ||
+		right.value == "python_version" || right.value == "python_full_version" || right.value == "implementation_version"
+	var active bool
+	switch {
+	case op.value == "in" || op.value == "not in":
+		active = strings.Contains(b, a) == (op.value == "in")
+	case version:
+		ok, known := MatchPythonSpecifier(a, op.value+b)
+		if !known {
+			return markerUnknown
+		}
+		active = ok
+	default:
+		switch op.value {
+		case "==", "===":
+			active = a == b
+		case "!=":
+			active = a != b
+		case "<":
+			active = a < b
+		case ">":
+			active = a > b
+		case "<=":
+			active = a <= b
+		case ">=":
+			active = a >= b
+		default:
+			return markerUnknown
+		}
+	}
+	if active {
+		return markerTrue
+	}
+	return markerFalse
+}
+
+// BindPythonVersion records runtime marker values from an exact captured pin.
+func BindPythonVersion(env map[string]string, exact string) {
+	version := strings.TrimSpace(strings.TrimPrefix(exact, "=="))
+	if !StablePythonVersion(version) {
+		return
+	}
+	parts := strings.Split(version, ".")
+	if len(parts) < 3 {
+		return
+	}
+	env["python_full_version"] = version
+	env["python_version"] = strings.Join(parts[:2], ".")
+}

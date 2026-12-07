@@ -1,5 +1,7 @@
 package facts
 
+import "github.com/zazzcode/zazzles/audit/internal/model"
+
 // CandidateSource supplies normalized evidence. Its implementation may use a saved snapshot.
 type CandidateSource interface {
 	Releases(node Node) ReleaseSnapshot
@@ -15,13 +17,16 @@ type ReleaseSnapshot struct {
 
 // Release keeps omitted metadata distinct from evidenced empty fields.
 type Release struct {
-	Dependencies         map[string]string
-	OptionalDependencies map[string]string
-	PeerDependencies     map[string]string
-	Overrides            map[string]string
-	Engines              map[string]string
-	Bundled              []string
-	Deprecated           *bool
+	Source, Artifact               string
+	Ineligible, EligibilityUnknown string
+	DependencyReason               string
+	Dependencies                   map[string]string
+	OptionalDependencies           map[string]string
+	PeerDependencies               map[string]string
+	Overrides                      map[string]string
+	Engines                        map[string]string
+	Bundled                        []string
+	Deprecated                     *bool
 }
 
 // ArchiveSnapshot holds the verified inventory of an accepted published archive layout.
@@ -45,12 +50,17 @@ type ArchivePackage struct {
 
 // ProjectCandidates records candidate actions and their evidenced coverage.
 type ProjectCandidates struct {
-	Dir         string                `json:"dir"`
-	Ecosystem   string                `json:"ecosystem"`
-	Status      string                `json:"status"`
-	Reasons     []string              `json:"reasons,omitempty"`
-	Assessments []CandidateAssessment `json:"assessments"`
-	Groups      []CandidateGroup      `json:"groups"`
+	Tool            string                         `json:"tool,omitempty"`
+	Registry        string                         `json:"registry,omitempty"`
+	AdvisorySources []model.CandidateSourceSummary `json:"advisory_sources,omitempty"`
+	Dir             string                         `json:"dir"`
+	Ecosystem       string                         `json:"ecosystem"`
+	Status          string                         `json:"status"`
+	Reasons         []string                       `json:"reasons,omitempty"`
+	Assessments     []CandidateAssessment          `json:"assessments"`
+	Groups          []CandidateGroup               `json:"groups"`
+	EdgeGaps        *[]EdgeGap                     `json:"edge_gaps,omitempty"`
+	Recommendations *[]Recommendation              `json:"recommendations,omitempty"`
 }
 
 // CandidateAssessment describes the searched actions for an affected copy.
@@ -60,6 +70,7 @@ type CandidateAssessment struct {
 	Status   string            `json:"status"`
 	Reason   string            `json:"reason,omitempty"`
 	Results  []CandidateResult `json:"results"`
+	GapIDs   []string          `json:"gap_ids,omitempty"`
 }
 
 // CandidateResult keeps an action, change size, and assessment status independent.

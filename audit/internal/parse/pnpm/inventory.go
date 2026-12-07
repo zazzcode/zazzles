@@ -32,6 +32,8 @@ type inventoryImporter struct {
 }
 
 type inventoryPackage struct {
+	OS               yaml.Node         `yaml:"os"`
+	CPU              yaml.Node         `yaml:"cpu"`
 	PeerDependencies map[string]string `yaml:"peerDependencies"`
 	Resolution       struct {
 		Tarball   string `yaml:"tarball"`

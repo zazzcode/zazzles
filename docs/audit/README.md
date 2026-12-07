@@ -100,6 +100,43 @@ abandonment evidence. Review `require` and `require-dev` in `composer.json` for 
 upgrade constraints.
 [How audit works](how-it-works.md)
 
+## Read candidate recommendations
+
+Add `--remediation-facts` to a run or to an external-file ingest. Audit checks eligible
+public releases on npm, PyPI and Packagist using the manifests, lockfiles and advisory
+evidence it captured.
+
+```bash
+./bin/audit run --target "$TARGET" --scope all --no-input \
+  --remediation-facts --out ./audit-candidates
+```
+
+Open **Remediation candidates** at the end of `report.html` or `summary.md`. The per-library
+**Recommended upgrade** column still shows the original advisory fix hint. The
+candidate section compares the changes that could clear known affected locations.
+
+| Report evidence | How to read it |
+|---|---|
+| Controller and actions | The dependency declaration you can change. Audit checks refreshes within current declarations first, then looks for an eligible parent upgrade. |
+| Child and intermediate targets | Exact versions and selecting constraints to check in a package-manager preview. A declared range can still admit an affected release. |
+| Covered, conditional and remaining copies | Counts refer to locked locations. A conditional copy requires a named resolution. Remaining rows name the affected location and its reason. |
+| Coverage and minimum | Complete coverage refers to the known graph under the listed actions. An earlier inconclusive release can leave the minimum unknown. |
+| Edge gaps and sources | A missing selector, unresolved dependency, ambiguous provider or unbound runtime can hold coverage. The report identifies the missing evidence and the available advisory and registry sources. |
+
+Pinned Python requirements can show a published fix while the parent's identity and
+the package's directness remain unknown. Open a controller to check exact locations and
+constraints. The expandable lock-edge details help trace a gap that affects your
+change. The lock formats and source requirements are
+listed in the [candidate rules](rules.md#candidate-recommendations).
+
+Keep `findings.json`, the digest-linked `remediation.json` and the `raw/` folder
+together. They support evidence validation, network-free replay, and report
+regeneration. Use `audit enrich --out ./audit-candidates --remediation-facts` to
+refresh candidate evidence with the inputs already saved in a bundle. When the
+old bundle lacks a required manifest or binding, run Audit against the same pinned
+target to capture it. Audit leaves the target tree unchanged. Verify installed
+clearance in a package-manager preview, then audit the resulting lockfile.
+
 ## Advisory enrichment
 
 Normal runs and external-file ingest look up advisories from OSV, NVD, KEV, and EPSS. Each

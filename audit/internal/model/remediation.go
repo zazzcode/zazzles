@@ -27,10 +27,50 @@ type CandidateOverview struct {
 	NoneAvailable      int
 	UnknownReasons     map[string]int
 	NoCandidateReasons map[string]int
+	Recommendations    []CandidateRecommendationSummary
+	EdgeGaps           []CandidateGapSummary
+	Sources            []CandidateProjectSources
 }
 
 type CandidateGroupSummary struct {
 	Project, Ecosystem, Action, Package, Current, Target, ChangeSize string
 	Declared                                                         bool
 	Covered, Uncovered                                               int
+}
+
+type CandidateSourceSummary struct {
+	Name   string `json:"name"`
+	Status string `json:"status"`
+}
+
+type CandidateProjectSources struct {
+	Project, Ecosystem, Tool, Registry string
+	Advisories                         []CandidateSourceSummary
+}
+
+type CandidateRecommendationSummary struct {
+	Project, Ecosystem, ID, Controller, Location, Manifest, Declaration, Scope string
+	Status, Coverage, Eligibility, AdvisoryScope, Reason                       string
+	MinimumKnown, RequiresResolution                                           bool
+	Actions                                                                    []CandidateActionSummary
+	Covered, Remaining                                                         []CandidateLocationSummary
+	ConditionalCopies                                                          int
+	GapIDs                                                                     []string
+}
+
+type CandidateActionSummary struct {
+	Action, Package, Location, Current, Target, Declaration string
+	ManifestEdit                                            bool
+	ManifestEdits                                           []string
+	Selectors                                               []string
+}
+
+type CandidateLocationSummary struct {
+	Location, Package, Version, Target, Reason string
+	AdvisoryIDs, Selectors                     []string
+}
+
+type CandidateGapSummary struct {
+	Project, Ecosystem, ID, Location, Target, Package, Selector, Kind, Scope, Reason, NextStep string
+	Excluded                                                                                   bool
 }

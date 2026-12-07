@@ -26,14 +26,18 @@ const (
 )
 
 type candidateSearch struct {
-	graph     graphIndex
-	reach     reachability
-	scope     scopeSet
-	source    CandidateSource
-	match     rangeMatcher
-	packages  map[string]*packageEvidence
-	snapshots map[string]ReleaseSnapshot
-	archives  map[archiveKey]ArchiveSnapshot
+	graph           graphIndex
+	reach           reachability
+	scope           scopeSet
+	source          CandidateSource
+	match           rangeMatcher
+	packages        map[string]*packageEvidence
+	snapshots       map[string]ReleaseSnapshot
+	archives        map[archiveKey]ArchiveSnapshot
+	policy          *VersionPolicy
+	osv             map[string][]model.OSVAffected
+	exactFixes      map[string]map[string][]string
+	declarationHold string
 }
 
 type archiveKey struct{ location, version string }
@@ -47,9 +51,25 @@ type actionPlan struct {
 // The caller supplies already captured project scope and a normalized evidence source.
 func EvaluateCandidates(graph Graph, project model.Project, copies ProjectCopies, scope string,
 	source CandidateSource, match rangeMatcher) ProjectCandidates {
+	return evaluateCandidates(graph, project, copies, scope, source, match, nil)
+}
+
+// EvaluateRecommendations uses evaluator version 2. EvaluateCandidates remains
+// the evaluator for archived version 08 companions.
+func EvaluateRecommendations(graph Graph, project model.Project, copies ProjectCopies, scope string,
+	source CandidateSource, policy VersionPolicy) ProjectCandidates {
+	return evaluateCandidates(graph, project, copies, scope, source, policy.Match, &policy)
+}
+
+func evaluateCandidates(graph Graph, project model.Project, copies ProjectCopies, scope string,
+	source CandidateSource, match rangeMatcher, policy *VersionPolicy) ProjectCandidates {
 	result := ProjectCandidates{
 		Dir: project.Dir, Ecosystem: project.Ecosystem, Status: "computed",
 		Assessments: []CandidateAssessment{}, Groups: []CandidateGroup{},
+	}
+	if policy != nil {
+		result.EdgeGaps = new([]EdgeGap{})
+		result.Recommendations = new([]Recommendation{})
 	}
 	if copies.Status == "unsupported" || copies.Status == "not_requested" {
 		result.Status, result.Reasons = copies.Status, slices.Clone(copies.Reasons)
@@ -59,7 +79,7 @@ func EvaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 	packages, _ := indexFindings(graph, project.Libraries)
 	search := candidateSearch{
 		graph: index, reach: index.reachability(), scope: candidateScope(scope),
-		source: source, match: match, packages: packages,
+		source: source, match: match, packages: packages, policy: policy,
 		snapshots: make(map[string]ReleaseSnapshot), archives: make(map[archiveKey]ArchiveSnapshot),
 	}
 	reasons := make(map[string]bool)
@@ -70,11 +90,37 @@ func EvaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 	}
 	locked := slices.Clone(copies.Copies)
 	slices.SortFunc(locked, func(a, b Copy) int { return cmp.Compare(a.Location, b.Location) })
+	if policy != nil {
+		for _, reason := range []string{"overrides_incompletely_captured", "declarations_unavailable"} {
+			if reasons[reason] {
+				search.declarationHold = reason
+				break
+			}
+		}
+		search.osv = candidateOSV(project)
+		search.exactFixes = candidateExactFixes(project)
+		*result.EdgeGaps = search.edgeGaps(project)
+		for _, gap := range *result.EdgeGaps {
+			if !gap.Excluded && candidateScope(gap.Scope)&search.scope != 0 {
+				reasons[gap.Reason] = true
+			}
+		}
+		// Reserve the evidence request budget for known direct copies first.
+		for _, copy := range locked {
+			if copy.Status == "affected" && (search.declared(copy.Location) || search.graph.nodes[copy.Location].InventoryOnly) && source != nil {
+				search.snapshot(search.graph.nodes[copy.Location])
+			}
+		}
+	}
 	for _, copy := range locked {
 		if copy.Status != "affected" || copy.Record == nil {
 			continue
 		}
 		assessment := search.assess(copy, reasons)
+		if policy != nil {
+			budget := candidateLimit
+			assessment.GapIDs = search.relevantGaps(*result.EdgeGaps, copy.Location, &budget)
+		}
 		if assessment.Status == unknown {
 			reasons[assessment.Reason] = true
 		}
@@ -84,6 +130,14 @@ func EvaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 			}
 		}
 		result.Assessments = append(result.Assessments, assessment)
+	}
+	if policy != nil && source != nil && match != nil {
+		*result.Recommendations = search.recommendations(project, locked, *result.EdgeGaps)
+		for _, item := range *result.Recommendations {
+			if item.Status == unknown || item.Coverage != "complete" || item.Status == candidateFound && !item.MinimumKnown {
+				reasons[fallbackReason(item.Reason, "recommendation_incomplete")] = true
+			}
+		}
 	}
 	if len(reasons) != 0 {
 		result.Status = "partial"
@@ -111,7 +165,7 @@ func (s *candidateSearch) assess(copy Copy, gaps map[string]bool) CandidateAsses
 		result.Reason = "candidate_evidence_unavailable"
 	case s.packages[copy.Name] == nil || s.graph.nodes[copy.Location].Name != copy.Name:
 		result.Reason = "unmatched_copy"
-	case s.unresolvedRoutes():
+	case s.policy == nil && s.unresolvedRoutes():
 		result.Reason = "unresolved_route"
 	case gaps["overrides_incompletely_captured"] || gaps["declarations_unavailable"]:
 		result.Reason = "declarations_incomplete"
@@ -141,11 +195,15 @@ func (s *candidateSearch) assess(copy Copy, gaps map[string]bool) CandidateAsses
 	case result.Reason == "":
 		result.Reason = "action_evidence_incomplete"
 	}
-	slices.SortStableFunc(result.Results, compareCandidateResults)
+	compare := model.CompareVersions
+	if s.policy != nil {
+		compare = s.policy.Compare
+	}
+	slices.SortStableFunc(result.Results, func(a, b CandidateResult) int { return compareCandidateResults(a, b, compare) })
 	return result
 }
 
-func compareCandidateResults(a, b CandidateResult) int {
+func compareCandidateResults(a, b CandidateResult, compare func(string, string) int) int {
 	if a.Status != candidateFound && b.Status != candidateFound {
 		return 0
 	}
@@ -154,7 +212,7 @@ func compareCandidateResults(a, b CandidateResult) int {
 		prioritize(a.Action == rangeRefresh, b.Action == rangeRefresh),
 		prioritize(a.Declared, b.Declared),
 		cmp.Compare(changeSizeRank(a.ChangeSize), changeSizeRank(b.ChangeSize)),
-		model.CompareVersions(a.Target, b.Target),
+		compare(a.Target, b.Target),
 		cmp.Compare(a.Location, b.Location),
 	)
 }
@@ -198,6 +256,8 @@ func (s *candidateSearch) planActions(copy Copy) ([]actionPlan, bool) {
 			return nil, true
 		}
 		plans = append(plans, actionPlan{bundleUpgrade, copy.BundleOwner, s.declared(copy.BundleOwner)})
+	} else if s.policy != nil && s.graph.nodes[copy.Location].InventoryOnly {
+		return []actionPlan{{"published-fix", copy.Location, false}}, true
 	} else {
 		direct := s.declared(copy.Location)
 		plans = append(plans, actionPlan{rangeRefresh, copy.Location, direct})
@@ -236,6 +296,9 @@ func (s *candidateSearch) planActions(copy Copy) ([]actionPlan, bool) {
 func (s *candidateSearch) selecting(location string) []Edge {
 	var selected []Edge
 	for _, edge := range s.graph.incoming[location] {
+		if s.policy != nil && edge.ExcludedBy != "" {
+			continue
+		}
 		if edge.From == "" && edge.Manifest != "" && rootScope(edge.Kind)&s.scope != 0 ||
 			edge.From != "" && traversable(edge.Kind) && s.reach.scopes[edge.From]&s.scope != 0 {
 			selected = append(selected, edge)
@@ -249,7 +312,7 @@ func (s *candidateSearch) declared(location string) bool {
 }
 
 func (s *candidateSearch) snapshot(node Node) ReleaseSnapshot {
-	if !node.Public || !model.IsNPMPackageName(node.Name) {
+	if !node.Public || s.policy == nil && !model.IsNPMPackageName(node.Name) {
 		return ReleaseSnapshot{Reason: "registry_ineligible"}
 	}
 	if saved, ok := s.snapshots[node.Location]; ok {
@@ -267,7 +330,7 @@ func (s *candidateSearch) evaluate(copy Copy, plan actionPlan) CandidateResult {
 		Action: plan.action, Package: node.Name, Location: plan.location, Current: node.Version,
 		Status: unknown, Declared: plan.declared, Ledger: []CandidateEntry{},
 	}
-	if !model.IsVersion(node.Version) || node.Name == "" {
+	if !s.validVersion(node.Version) || node.Name == "" {
 		result.Reason = "locked_release_unknown"
 		return result
 	}
@@ -286,12 +349,12 @@ func (s *candidateSearch) evaluate(copy Copy, plan actionPlan) CandidateResult {
 		result.Reason = fallbackReason(snapshot.Reason, "metadata_missing")
 		return result
 	}
-	versions := slices.SortedFunc(maps.Keys(snapshot.Releases), model.CompareVersions)
+	versions := s.versions(snapshot)
 	incomplete := !snapshot.Complete
 	remaining := candidateLimit
 	for _, version := range versions {
-		size := model.VersionChange(node.Version, version)
-		if size == "unknown" {
+		size := s.changeSize(node.Version, version)
+		if !s.newer(node.Version, version) || s.policy != nil && !s.policy.Stable(version) {
 			continue
 		}
 		if !spendVisit(&remaining) {
@@ -329,13 +392,18 @@ func fallbackReason(reason, fallback string) string {
 
 func (s *candidateSearch) classifyVersion(copy Copy, version string) (string, string) {
 	pkg := s.packages[copy.Name]
-	if pkg == nil || len(pkg.advisory) == 0 || !model.IsVersion(version) {
+	if pkg == nil || len(pkg.advisory) == 0 || !s.validVersion(version) {
 		return unknown, "advisory_range_unknown"
 	}
 	missing := false
-	for _, advisory := range pkg.advisory {
+	for id, advisory := range pkg.advisory {
 		for selector := range advisory.ranges {
 			if selector == "" {
+				if s.policy != nil && slices.ContainsFunc(s.exactFixes[copy.Name][id], func(exact string) bool {
+					return s.validVersion(exact) && s.policy.Compare(version, exact) == 0
+				}) {
+					continue
+				}
 				missing = true
 				continue
 			}
@@ -346,6 +414,13 @@ func (s *candidateSearch) classifyVersion(copy Copy, version string) (string, st
 				return rejected, "affected_release"
 			}
 		}
+	}
+	if s.policy != nil {
+		affected, known := s.classifyOSV(copy.Name, version)
+		if affected {
+			return rejected, "affected_release"
+		}
+		missing = missing || !known
 	}
 	if missing {
 		return unknown, "advisory_range_unknown"
@@ -363,4 +438,51 @@ func registryConstraint(name, selector string) (actual, constraint string) {
 		return "", ""
 	}
 	return raw[:at], strings.TrimSpace(raw[at+1:])
+}
+
+// VersionPolicy isolates ecosystem-specific release rules from graph reasoning.
+type VersionPolicy struct {
+	NPM        bool
+	Match      rangeMatcher
+	Compare    func(a, b string) int
+	Valid      func(string) bool
+	Stable     func(string) bool
+	ChangeSize func(from, to string) string
+}
+
+func (s *candidateSearch) validVersion(version string) bool {
+	if s.policy != nil {
+		return s.policy.Valid(version)
+	}
+	return model.IsVersion(version)
+}
+
+func (s *candidateSearch) changeSize(from, to string) string {
+	if s.policy != nil {
+		return s.policy.ChangeSize(from, to)
+	}
+	return model.VersionChange(from, to)
+}
+
+func (s *candidateSearch) versions(snapshot ReleaseSnapshot) []string {
+	if s.policy != nil {
+		return slices.SortedFunc(maps.Keys(snapshot.Releases), func(a, b string) int {
+			return cmp.Or(s.policy.Compare(a, b), cmp.Compare(a, b))
+		})
+	}
+	return slices.SortedFunc(maps.Keys(snapshot.Releases), model.CompareVersions)
+}
+
+func (s *candidateSearch) newer(from, to string) bool {
+	if s.policy != nil {
+		return s.policy.Valid(to) && s.policy.Compare(from, to) < 0
+	}
+	return model.VersionChange(from, to) != "unknown"
+}
+
+func (s *candidateSearch) constraint(name, selector string) (string, string) {
+	if s.policy != nil && !s.policy.NPM {
+		return name, strings.TrimSpace(selector)
+	}
+	return registryConstraint(name, selector)
 }

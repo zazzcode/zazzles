@@ -1,6 +1,6 @@
 {
   "schema": "zazzles.audit/v1",
-  "generated_at": "2026-12-05T20:33:01.386424Z",
+  "generated_at": "2026-12-07T00:46:14.292096Z",
   "audit_version": "dev",
   "target": "VulnerableSymfony",
   "target_revision": "086f81f941501bd1170b249e01107ba99beb2962",
@@ -33940,8 +33940,8 @@
         "epss"
       ],
       "offline": false,
-      "max_age": "24h0m0s",
-      "remediation_facts": false,
+      "max_age": "168h0m0s",
+      "remediation_facts": true,
       "inspect_artifacts": false,
       "package_freshness": false,
       "package_freshness_include": [],
@@ -33953,8 +33953,8 @@
       "--ecosystems=php",
       "--sources=osv,nvd,kev,epss",
       "--offline=false",
-      "--max-age=24h0m0s",
-      "--remediation-facts=false",
+      "--max-age=168h0m0s",
+      "--remediation-facts=true",
       "--inspect-artifacts=false",
       "--package-freshness=false",
       "--timeout=5m0s",
@@ -33962,8 +33962,8 @@
     ],
     "build": {
       "audit_version": "dev",
-      "vcs_revision": "cea95071f85675dbd4a1a7d41f8cba9893edec2a",
-      "vcs_modified": false
+      "vcs_revision": "bd583b79a2f06df1c597aca76154fed1de73bfae",
+      "vcs_modified": true
     },
     "tools": [
       {
@@ -34017,6 +34017,9 @@
     "band_source": "ordering"
   },
   "remediation": {
+    "path": "remediation.json",
+    "sha256": "93212fecafdc0df682cdb56d225ed9d38fcf0367f3106c2bf9b11f77ba9473d4",
+    "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {
         "dir": ".",
@@ -34024,12 +34027,13 @@
         "copies": "unsupported",
         "reasons": [
           "ecosystem"
-        ]
+        ],
+        "candidates": "partial"
       }
     ]
   },
   "platform": {
-    "as_of": "2026-12-05",
+    "as_of": "2026-12-07",
     "table_sha256": "065f194574da55fadd48dfa978136396ff4a17b2bf7907c54f513ae230015b2e",
     "images": [
       {

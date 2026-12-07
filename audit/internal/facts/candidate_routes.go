@@ -9,9 +9,13 @@ import (
 )
 
 func (s *candidateSearch) checkAlternateRoute(target, changed string) string {
+	budget := candidateLimit
+	return s.alternateRoute(target, changed, &budget)
+}
+
+func (s *candidateSearch) alternateRoute(target, changed string, remaining *int) string {
 	queue := []string{target}
 	seen := make(map[string]bool)
-	remaining := candidateLimit
 	for i := 0; i < len(queue); i++ {
 		location := queue[i]
 		if location == changed || seen[location] {
@@ -19,7 +23,7 @@ func (s *candidateSearch) checkAlternateRoute(target, changed string) string {
 		}
 		seen[location] = true
 		for _, edge := range s.selecting(location) {
-			if !spendVisit(&remaining) {
+			if !spendVisit(remaining) {
 				return "route_limit"
 			}
 			if edge.Manifest != "" {
@@ -60,6 +64,30 @@ func (s *candidateSearch) reachesTarget(starts []string, target, changed string,
 func (s *candidateSearch) evaluateRelease(copy Copy, plan actionPlan, node Node, version string,
 	release Release, remaining *int) (CandidateEntry, *bool) {
 	entry := CandidateEntry{Version: version}
+	if s.policy != nil {
+		eligibility, reason := s.eligibility(node, release)
+		if eligibility != "eligible" {
+			entry.Result, entry.Reason = unknown, reason
+			if eligibility == "ineligible" {
+				entry.Result = rejected
+			}
+			return entry, nil
+		}
+	}
+	if s.policy != nil && plan.location != copy.Location {
+		if result, reason := s.proposedAdvisories(node, version); result != clears {
+			entry.Result, entry.Reason = result, reason
+			return entry, nil
+		}
+	}
+
+	if plan.action == "published-fix" {
+		entry.Result, entry.Reason = s.classifyVersion(copy, version)
+		if entry.Result == clears {
+			entry.Basis = "published_release_directness_unknown"
+		}
+		return entry, nil
+	}
 	allowEdit := plan.action != rangeRefresh
 	selection, reason, edit, edges := s.checkSelection(node, version, allowEdit)
 	if selection == clears && plan.action == directUpgrade && !edit {
@@ -118,7 +146,7 @@ func (s *candidateSearch) checkSelection(node Node, version string, allowEdit bo
 }
 
 func (s *candidateSearch) checkSelector(node Node, version string, edge Edge, allowEdit bool) (string, string) {
-	name, selector := registryConstraint(edge.Name, edge.Range)
+	name, selector := s.constraint(edge.Name, edge.Range)
 	if name != node.Name || selector == "" {
 		return unknown, "selector_unavailable"
 	}
@@ -159,7 +187,7 @@ func releaseDependencies(release Release) ([]releaseDependency, bool) {
 }
 
 func completeRelease(release Release) bool {
-	return release.Dependencies != nil && release.OptionalDependencies != nil && release.PeerDependencies != nil &&
+	return release.DependencyReason == "" && release.Dependencies != nil && release.OptionalDependencies != nil && release.PeerDependencies != nil &&
 		release.Overrides != nil && release.Bundled != nil
 }
 
@@ -172,7 +200,7 @@ func (s *candidateSearch) checkChangedRoutes(copy Copy, changed string, release 
 	remaining *int) (string, string, []CandidateEdgeResult) {
 	dependencies, known := releaseDependencies(release)
 	if !known {
-		return unknown, "release_dependencies_unknown", nil
+		return unknown, fallbackReason(release.DependencyReason, "release_dependencies_unknown"), nil
 	}
 	if len(release.Overrides) > 0 {
 		return unknown, "override_unverified", nil
@@ -201,7 +229,7 @@ func (s *candidateSearch) checkChangedRoutes(copy Copy, changed string, release 
 
 func (s *candidateSearch) checkChangedRoute(copy Copy, changed string, dependency releaseDependency,
 	bundled map[string]string, remaining *int) (string, string) {
-	name, selector := registryConstraint(dependency.name, dependency.selector)
+	name, selector := s.constraint(dependency.name, dependency.selector)
 	if name == "" || selector == "" {
 		return unknown, "dependency_selector_unknown"
 	}
@@ -258,7 +286,7 @@ func (s *candidateSearch) checkChangedLeaf(changed string, dep releaseDependency
 		return fallbackReason(snapshot.Reason, "changed_dependency_route")
 	}
 	observed := false
-	for _, version := range slices.SortedFunc(maps.Keys(snapshot.Releases), model.CompareVersions) {
+	for _, version := range s.versions(snapshot) {
 		if !spendVisit(remaining) {
 			return "release_limit"
 		}
@@ -287,12 +315,12 @@ func (s *candidateSearch) retainedDependency(changed string, dep releaseDependen
 			continue
 		}
 		old := s.graph.nodes[current.To]
-		actual, prior := registryConstraint(current.Name, current.Range)
+		actual, prior := s.constraint(current.Name, current.Range)
 		if old.Name != name || actual != name || old.Override != nil {
 			continue
 		}
 		locked := strings.TrimSpace(strings.TrimPrefix(selector, "="))
-		exactRetained := old.Public && model.IsVersion(locked) && model.CompareVersions(locked, old.Version) == 0
+		exactRetained := old.Public && s.validVersion(locked) && s.matchExact(locked, old.Version)
 		if selector != prior && !exactRetained {
 			continue
 		}
@@ -325,7 +353,7 @@ func (s *candidateSearch) checkChildRange(copy Copy, selector string, remaining 
 		return unknown, fallbackReason(snapshot.Reason, "child_metadata_incomplete")
 	}
 	admitted := false
-	for _, version := range slices.SortedFunc(maps.Keys(snapshot.Releases), model.CompareVersions) {
+	for _, version := range s.versions(snapshot) {
 		if !spendVisit(remaining) {
 			return unknown, "release_limit"
 		}
@@ -403,4 +431,11 @@ func (s *candidateSearch) checkArchive(copy Copy, owner Node, version, action st
 		return unknown, evidenceGap, archive.Integrity
 	}
 	return clears, "", archive.Integrity
+}
+
+func (s *candidateSearch) matchExact(a, b string) bool {
+	if s.policy != nil {
+		return s.policy.Compare(a, b) == 0
+	}
+	return model.CompareVersions(a, b) == 0
 }

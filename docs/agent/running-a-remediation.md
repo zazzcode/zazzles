@@ -141,6 +141,12 @@ the path to the original `findings.json` and retain its referenced companion at 
 path. The agent checks the current lockfile, the companion's schema and digest, and records any
 missing evidence. It reuses verified audit facts and investigates gaps that affect a decision.
 
+For an npm or pnpm planning run, enable `--remediation-facts` when gathering release
+evidence. Bring the companion and raw bundle to the agent. It can use Audit’s controller,
+exact child targets, selectors and remaining copies to shape the plan. Carry each named
+resolution into the lockfile preview and keep linked gaps open until verified. The
+[Audit report guide](../audit/README.md#read-candidate-recommendations) explains the fields.
+
 ## 2. State the objective and confirm the scope
 
 The agent records Scope after auditing, with counts by record, path, scope, advisory and
@@ -235,8 +241,9 @@ change or database migration is planned and held with its evidence and next step
 
 ## What the audit does and what the agent does
 
-Dependency Audit reports coverage, affected resolutions and paths, controlling packages and
-known fixing versions. Independent artifact evidence may be needed for bundled copies absent
+Dependency Audit reports coverage, affected resolutions and paths, controlling packages,
+and evidence for coordinated refreshes or upgrades. The agent verifies each proposed
+resolution in a package-manager preview and re-audits the resulting lockfile. Independent artifact evidence may be needed for bundled copies absent
 from the lock graph. The agent verifies a sample of those facts and then spends its effort on what only it
 can do: reading how your application uses each package, checking your tests, agreeing the grouping
 with you, and making and verifying each change. It researches only what the audit could not

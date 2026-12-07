@@ -133,7 +133,8 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	b.recordOrigin("ingest", options, detail, packageFreshness, 0, nil, nil, env)
 	f := b.normalize()
 	b.recordOutcomes(f)
-	b.captureCopyDeclarations(target)
+	b.captureCopyDeclarations(target, detail.remediationFacts)
+	b.captureRecommendationInputs(target, detail, env)
 	f.Remediation = &model.Remediation{}
 	b.candidates = newCandidateEvidence(out, detail, env)
 	cache := enrichFindings(&f, out, detail, env)
@@ -303,6 +304,14 @@ func readBundle(source string) (bundle, error) {
 				}
 			}
 		}
+		if input := p.PythonDeclarations; input != nil {
+			if err := readEvidence(input.Path, input.SHA256, copyFileLimit); err != nil {
+				return bundle{}, err
+			}
+			if _, valid := loadPythonDeclarations(b.Raw[input.Path]); !valid {
+				return bundle{}, errors.New("invalid saved Python declarations")
+			}
+		}
 		if input := p.CopyDeclarations; input != nil {
 			if err := readEvidence(input.Path, input.SHA256, copyFileLimit); err != nil {
 				return bundle{}, err
@@ -391,6 +400,14 @@ func (b bundle) validateManifest() error {
 		}
 	}
 	enabled, _ := m.Run.CandidateOptions()
+	if m.CandidateEvaluationVersion != nil {
+		if _, err := time.Parse(time.RFC3339Nano, m.CandidateAssessedAt); err != nil ||
+			*m.CandidateEvaluationVersion != recommendationEvaluator || !enabled {
+			return invalid
+		}
+	} else if m.CandidateAssessedAt != "" {
+		return invalid
+	}
 	if enabled != (m.CandidateInputs != nil) {
 		return invalid
 	}
@@ -404,6 +421,11 @@ func (b bundle) validateManifest() error {
 	}
 	for i, entry := range m.Projects {
 		if !validDeclaration(i, entry, m) {
+			return invalid
+		}
+		if input := entry.PythonDeclarations; input != nil &&
+			(entry.Project.Ecosystem != "python" || len(entry.Python) == 0 ||
+				!validEvidence(i, *input, pythonDeclarationName, "declarations")) {
 			return invalid
 		}
 		if input := entry.CopyDeclarations; input != nil &&

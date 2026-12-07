@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-7ObeUQewbJwO7K7GkgNF22&#43;xLHrMOtNIbSZgVOhIC70='; base-uri 'none'; form-action 'none'">
+<title>audit · Dependency report</title>
+<style>
+:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,sans-serif}
+main{max-width:1440px;margin:auto;padding:38px 32px 80px}.brand{color:var(--green);font-size:18px;font-weight:800;letter-spacing:.08em}
+h1{font-size:38px;letter-spacing:-.04em;line-height:1.15;margin:12px 0}h2{font-size:22px}h3{font-size:18px}
+p{margin:8px 0}a{color:var(--green)}code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
+.sub,footer{color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:28px 0}
+.stat{border-top:3px solid var(--green);padding:15px 20px;background:var(--paper);border-radius:4px}.stat strong{display:block;font-size:28px}
+.scope{background:white;border:1px solid var(--line);border-radius:8px;padding:16px 22px;margin-top:24px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.dependency-nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0 20px;font-weight:600}
+.dependency-group{margin-top:24px}
+.maintenance-scroll{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.maintenance-table{min-width:61rem;table-layout:fixed;font-size:14px;line-height:1.45}
+.runtime-table{min-width:48rem}
+.maintenance-table th{background:#edf4f1;color:var(--ink);white-space:nowrap}
+.maintenance-table td{padding:10px 12px}
+.maintenance-table :is(th,td){overflow-wrap:normal}
+.maintenance-table tbody tr:nth-child(even){background:#f7faf9}
+.maintenance-table tbody tr:last-child td{border-bottom:0}
+.maintenance-table :is(.package-name,.maintenance-evidence){overflow-wrap:anywhere}
+.maintenance-table .compact-data{white-space:nowrap;font-variant-numeric:tabular-nums}
+.maintenance-table .package-name{font-weight:600}
+.maintenance-note{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.maintenance-disclosure{margin-top:14px}
+.maintenance-disclosure>summary{width:fit-content;color:var(--green);font-weight:650;padding:6px 0}
+.maintenance-flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:650;white-space:normal}
+.maintenance-evidence p{margin:4px 0 0}
+.maintenance-evidence p:first-child{margin-top:0}
+
+.dependency-heading{margin:0;scroll-margin-top:16px;padding:10px 12px;border-left:4px solid var(--green);border-radius:4px;background:#eaf4f0}
+.dependency-group.dev .dependency-heading{border-left-color:#546798;background:#edf0f7}
+.dependency-table{min-width:56rem}
+.dependency-scroll{container-type:inline-size}
+.dependency-table.row-toggle .library-row{cursor:pointer}
+@media(hover:hover){.dependency-table.row-toggle .library-row:hover{background:#f3f8f6}}
+.row-toggle .detail-row:has(>td>.library-details:not([open])){display:none}
+.row-toggle .library-details>summary{display:none}
+.detail-row>td{padding:0;background:#f5f9f8}
+.library-details{position:sticky;left:0;max-width:100cqw;padding:14px 22px 20px}
+.library-details h4{margin:0 0 8px;font-size:16px}
+.library-details ul{padding-inline-start:22px}
+.library-details .advisory-list{margin:0;padding:0;list-style:none}
+.advisory-list>li+li{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.library-details .dependency-paths{margin-top:20px}
+.advisory-title{margin:0 0 6px}
+.advisory-severity{text-transform:capitalize}
+.advisory-range{margin:2px 0}
+.source-evidence{margin:8px 0;padding:5px 10px;border-left:2px solid var(--line)}
+.source-evidence>summary{color:var(--green);font-weight:600}
+.fix-target{display:block;font-weight:600}
+.fix-note{display:block;color:var(--muted);font-size:13px}
+.details-toggle{color:var(--green);font-weight:600}
+.details-toggle::before{content:"▸";display:inline-block;margin-inline-end:.4em}
+.details-toggle[aria-expanded=true]::before{content:"▾"}
+.dependency-table .library-column{width:24%;min-width:13rem}
+.dependency-table .version-column{width:8rem}
+.dependency-table .scope-column{width:5.5rem}
+.dependency-table .severity-column{width:7rem}
+.dependency-table .fix-column{width:17%}
+.dependency-table :is(.version-column,.scope-column,.severity-column){white-space:nowrap;overflow-wrap:normal}
+.dependency-table .version-column{font-variant-numeric:tabular-nums}
+.dependency-kind{display:block;color:var(--muted);font-size:13px}
+summary,button{cursor:pointer}button{border:0;background:none;color:inherit;font:inherit;padding:0;text-align:left}
+button:disabled{cursor:default}summary:focus-visible,button:focus-visible{outline:3px solid #268476;outline-offset:3px}
+footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 16px}.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:30px}}
+</style>
+</head>
+<body><main>
+<header>
+<div class="brand">audit / report</div>
+<h1>Dependency audit</h1>
+<p class="sub"><strong>fixture</strong> · <time>2026-12-07T00:50:36.431719Z</time> · Scope: all</p>
+<p class="sub">Audit dev · composer unknown, npm unknown, osv-scanner unknown, pip-audit unknown, pnpm unknown</p>
+<p>Advisory detail was not fetched (offline).</p>
+
+</header>
+<section class="scope"><h2>Repository overview</h2><p>Layout: monorepo · Ecosystems: npm, php, pnpm, python</p>
+<div class="scroll"><table><thead><tr><th>Directory</th><th>Project</th><th>Language</th><th>Tool</th><th>Status</th><th>Advisories by severity</th><th>Fixes</th></tr></thead>
+<tbody><tr><td><a href="#project-0-npm">node</a></td><td>fixture-node</td><td>JavaScript</td><td>npm unknown</td><td>audited</td><td>0 critical · 3 high · 0 moderate · 0 low · 0 info · 0 unknown</td><td>3</td></tr><tr><td><a href="#project-1-php">php</a></td><td>php</td><td>PHP</td><td>composer unknown</td><td>audited</td><td>0 critical · 2 high · 0 moderate · 0 low · 0 info · 0 unknown</td><td>0</td></tr><tr><td><a href="#project-2-python">pins</a></td><td>pins</td><td>Python</td><td>pip-audit unknown</td><td>audited</td><td>0 critical · 0 high · 0 moderate · 0 low · 0 info · 1 unknown</td><td>1</td></tr><tr><td><a href="#project-3-pnpm">pnpm</a></td><td>fixture-node</td><td>JavaScript</td><td>pnpm unknown</td><td>audited</td><td>0 critical · 3 high · 0 moderate · 0 low · 0 info · 0 unknown</td><td>3</td></tr><tr><td><a href="#project-4-python">python</a></td><td>python</td><td>Python</td><td>osv-scanner unknown</td><td>audited</td><td>0 critical · 0 high · 0 moderate · 0 low · 0 info · 1 unknown</td><td>1</td></tr></tbody></table></div></section>
+<section aria-label="Summary">
+
+<p><strong>7 distinct advisory IDs</strong> · 0 critical · 5 high · 0 moderate · 0 low · 0 info · 2 unknown</p>
+<p>10 affected package-version records · 10 advisory occurrences</p>
+
+<p><a href="remediation.json">Installed copy evidence</a></p>
+<p><a href="#remediation-candidates">Remediation candidates</a> shows controller changes and the copies to verify.</p><div class="stats"><div class="stat"><strong>9</strong>Production records · 6 distinct advisory IDs</div><div class="stat"><strong>1</strong>Development-only records · 1 distinct advisory ID</div><div class="stat"><strong>8</strong>Records with a fix</div><div class="stat"><strong>2</strong>Records without a fix</div></div>
+
+</section>
+
+<section class="scope" id="project-0-npm">
+<h2>fixture-node <small>node · npm</small></h2>
+<p>Members: . · Status: audited</p>
+
+
+<nav class="dependency-nav" aria-label="Dependency sections"><a href="#dependencies-0-prod">Production dependencies</a><a href="#dependencies-0-dev">Development and test dependencies</a></nav>
+
+<section class="dependency-group prod" aria-labelledby="dependencies-0-prod">
+<h3 class="dependency-heading" id="dependencies-0-prod">Production dependencies</h3>
+
+<p class="sub">Advisories by severity · 0 critical · 3 high · 0 moderate · 0 low · 0 info · 0 unknown</p>
+
+
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable aria-labelledby="dependencies-0-prod">
+<thead><tr>
+<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
+<th class="version-column" scope="col">Version</th>
+<th class="scope-column" scope="col">Scope</th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
+<th class="fix-column" scope="col">Recommended upgrade</th><th scope="col">Advisories and paths</th>
+</tr></thead>
+<tbody>
+<tr class="library-row" data-name="zazzles-fixture-child" data-severity="4">
+<td class="library-column"><code>zazzles-fixture-child</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">1.0.0</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-note">Fix version unspecified</span>
+
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-0" hidden>1 advisories · 1 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-0"><summary>1 advisories · 1 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(npm)</small> · Fixture advisory · <a href="https://github.com/advisories/GHSA-xxxx-xxxx-xxxx">GHSA-xxxx-xxxx-xxxx, npm-advisory:100</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;1.1.0</code></p>
+
+
+
+
+
+
+</li></ul>
+<section class="dependency-paths"><h4>Dependency paths</h4>
+<ul><li><code>. · zazzles-fixture-parent &gt; zazzles-fixture-child</code></li></ul></section>
+<p>Unresolved: GHSA-xxxx-xxxx-xxxx</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-name="zazzles-fixture-direct" data-severity="4">
+<td class="library-column"><code>zazzles-fixture-direct</code><span class="dependency-kind">Direct</span></td>
+<td class="version-column">1.0.0</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-note">Fix version unspecified</span>
+
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-1" hidden>1 advisories · 1 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-1"><summary>1 advisories · 1 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(npm)</small> · Fixture advisory · <a href="https://github.com/advisories/GHSA-xxxx-xxxx-xxxx">GHSA-xxxx-xxxx-xxxx, npm-advisory:102</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;1.1.0</code></p>
+
+
+
+
+
+
+</li></ul>
+<section class="dependency-paths"><h4>Dependency paths</h4>
+<ul><li><code>. · zazzles-fixture-direct</code></li></ul></section>
+<p>Unresolved: GHSA-xxxx-xxxx-xxxx</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-name="zazzles-fixture-second" data-severity="4">
+<td class="library-column"><code>zazzles-fixture-second</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">1.0.0</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-note">Fix version unspecified</span>
+
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-2" hidden>1 advisories · 1 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-2"><summary>1 advisories · 1 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(npm)</small> · Fixture advisory · <a href="https://github.com/advisories/GHSA-xxxx-xxxx-xxxx">GHSA-xxxx-xxxx-xxxx, npm-advisory:101</a></p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;1.1.0</code></p>
+
+
+
+
+
+
+</li></ul>
+<section class="dependency-paths"><h4>Dependency paths</h4>
+<ul><li><code>. · zazzles-fixture-parent &gt; zazzles-fixture-second</code></li></ul></section>
+<p>Unresolved: GHSA-xxxx-xxxx-xxxx</p>
+</details></td></tr></tbody></table></div>
+
+
+</section>
+<section class="dependency-group dev" aria-labelledby="dependencies-0-dev">
+<h3 class="dependency-heading" id="dependencies-0-dev">Development and test dependencies</h3>
+<p class="sub">No vulnerable dependencies found in this scope.</p>
+</section>
+</section><section class="scope" id="project-1-php">
+<h2>php <small>php · php</small></h2>
+<p>Members: . · Status: audited</p>
+
+
+<nav class="dependency-nav" aria-label="Dependency sections"><a href="#dependencies-1-prod">Production dependencies</a><a href="#dependencies-1-dev">Development and test dependencies</a></nav>
+
+<section class="dependency-group prod" aria-labelledby="dependencies-1-prod">
+<h3 class="dependency-heading" id="dependencies-1-prod">Production dependencies</h3>
+
+<p class="sub">Advisories by severity · 0 critical · 1 high · 0 moderate · 0 low · 0 info · 0 unknown</p>
+
+
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable aria-labelledby="dependencies-1-prod">
+<thead><tr>
+<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
+<th class="version-column" scope="col">Version</th>
+<th class="scope-column" scope="col">Scope</th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
+<th class="fix-column" scope="col">Recommended upgrade</th><th scope="col">Advisories and paths</th>
+</tr></thead>
+<tbody>
+<tr class="library-row" data-name="fixture/cache" data-severity="4">
+<td class="library-column"><code>fixture/cache</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">1.0.0</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-1-prod-detail-0" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-1-prod-detail-0"><summary>1 advisories · 0 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(composer)</small> · PKSA-test-0001-0000</p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;1.1.0</code></p>
+
+
+
+
+
+
+</li></ul>
+
+<p>Unresolved: PKSA-test-0001-0000</p>
+</details></td></tr></tbody></table></div>
+
+
+</section>
+<section class="dependency-group dev" aria-labelledby="dependencies-1-dev">
+<h3 class="dependency-heading" id="dependencies-1-dev">Development and test dependencies</h3>
+
+<p class="sub">Advisories by severity · 0 critical · 1 high · 0 moderate · 0 low · 0 info · 0 unknown</p>
+
+
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable aria-labelledby="dependencies-1-dev">
+<thead><tr>
+<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
+<th class="version-column" scope="col">Version</th>
+<th class="scope-column" scope="col">Scope</th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
+<th class="fix-column" scope="col">Recommended upgrade</th><th scope="col">Advisories and paths</th>
+</tr></thead>
+<tbody>
+<tr class="library-row" data-name="fixture/testkit" data-severity="4">
+<td class="library-column"><code>fixture/testkit</code><span class="dependency-kind">Direct</span></td>
+<td class="version-column">1.0.0</td>
+<td class="scope-column">dev</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-1-dev-detail-0" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-1-dev-detail-0"><summary>1 advisories · 0 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(composer)</small> · PKSA-test-0002-0000</p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;1.1.0</code></p>
+
+
+
+
+
+
+</li></ul>
+
+<p>Unresolved: PKSA-test-0002-0000</p>
+</details></td></tr></tbody></table></div>
+
+
+</section>
+</section><section class="scope" id="project-2-python">
+<h2>pins <small>pins · python</small></h2>
+<p>Members: . · Status: audited</p>
+<p>Scope rule: single file, all production</p>
+<ul><li><code>requirements.txt</code> · prod · audited</li></ul>
+
+
+<nav class="dependency-nav" aria-label="Dependency sections"><a href="#dependencies-2-prod">Production dependencies</a><a href="#dependencies-2-dev">Development and test dependencies</a></nav>
+
+<section class="dependency-group prod" aria-labelledby="dependencies-2-prod">
+<h3 class="dependency-heading" id="dependencies-2-prod">Production dependencies</h3>
+
+<p class="sub">Advisories by severity · 0 critical · 0 high · 0 moderate · 0 low · 0 info · 1 unknown</p>
+
+
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable aria-labelledby="dependencies-2-prod">
+<thead><tr>
+<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
+<th class="version-column" scope="col">Version</th>
+<th class="scope-column" scope="col">Scope</th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
+<th class="fix-column" scope="col">Recommended upgrade</th><th scope="col">Advisories and paths</th>
+</tr></thead>
+<tbody>
+<tr class="library-row" data-name="zazzles-fixture-child" data-severity="0">
+<td class="library-column"><code>zazzles-fixture-child</code><span class="dependency-kind">Directness unknown</span></td>
+<td class="version-column">1.0.0</td>
+<td class="scope-column">prod</td><td class="severity-column">unknown</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>zazzles-fixture-child 1.1.0</code></span>
+<span class="fix-note">minor</span>
+
+
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-2-prod-detail-0" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-2-prod-detail-0"><summary>1 advisories · 0 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">unknown</strong> <small class="sub">(pip-audit)</small> · CVE-2026-11111</p>
+
+
+
+
+
+<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-11111">NVD record CVE-2026-11111</a> · skipped<br>
+
+</li></ul>
+
+
+</details></td></tr></tbody></table></div>
+
+
+</section>
+<section class="dependency-group dev" aria-labelledby="dependencies-2-dev">
+<h3 class="dependency-heading" id="dependencies-2-dev">Development and test dependencies</h3>
+<p class="sub">No vulnerable dependencies found in this scope.</p>
+</section>
+</section><section class="scope" id="project-3-pnpm">
+<h2>fixture-node <small>pnpm · pnpm</small></h2>
+<p>Members: . · Status: audited</p>
+
+
+<nav class="dependency-nav" aria-label="Dependency sections"><a href="#dependencies-3-prod">Production dependencies</a><a href="#dependencies-3-dev">Development and test dependencies</a></nav>
+
+<section class="dependency-group prod" aria-labelledby="dependencies-3-prod">
+<h3 class="dependency-heading" id="dependencies-3-prod">Production dependencies</h3>
+
+<p class="sub">Advisories by severity · 0 critical · 3 high · 0 moderate · 0 low · 0 info · 0 unknown</p>
+
+
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable aria-labelledby="dependencies-3-prod">
+<thead><tr>
+<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
+<th class="version-column" scope="col">Version</th>
+<th class="scope-column" scope="col">Scope</th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
+<th class="fix-column" scope="col">Recommended upgrade</th><th scope="col">Advisories and paths</th>
+</tr></thead>
+<tbody>
+<tr class="library-row" data-name="zazzles-fixture-child" data-severity="4">
+<td class="library-column"><code>zazzles-fixture-child</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">1.0.0</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>zazzles-fixture-child 1.1.0</code></span>
+<span class="fix-note">minor</span>
+
+
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-3-prod-detail-0" hidden>1 advisories · 1 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-3-prod-detail-0"><summary>1 advisories · 1 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(pnpm)</small> · Fixture advisory · npm-advisory:100</p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;1.1.0</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=1.1.0</code></p>
+
+
+
+
+
+</li></ul>
+<section class="dependency-paths"><h4>Dependency paths</h4>
+<ul><li><code>. · zazzles-fixture-parent &gt; zazzles-fixture-child</code></li></ul></section>
+
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-name="zazzles-fixture-direct" data-severity="4">
+<td class="library-column"><code>zazzles-fixture-direct</code><span class="dependency-kind">Direct</span></td>
+<td class="version-column">1.0.0</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>zazzles-fixture-direct 1.1.0</code></span>
+<span class="fix-note">minor</span>
+
+
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-3-prod-detail-1" hidden>1 advisories · 1 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-3-prod-detail-1"><summary>1 advisories · 1 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(pnpm)</small> · Fixture advisory · npm-advisory:102</p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;1.1.0</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=1.1.0</code></p>
+
+
+
+
+
+</li></ul>
+<section class="dependency-paths"><h4>Dependency paths</h4>
+<ul><li><code>. · zazzles-fixture-direct</code></li></ul></section>
+
+</details></td></tr></tbody><tbody>
+<tr class="library-row" data-name="zazzles-fixture-second" data-severity="4">
+<td class="library-column"><code>zazzles-fixture-second</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">1.0.0</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>zazzles-fixture-second 1.1.0</code></span>
+<span class="fix-note">minor</span>
+
+
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-3-prod-detail-2" hidden>1 advisories · 1 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-3-prod-detail-2"><summary>1 advisories · 1 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">high</strong> <small class="sub">(pnpm)</small> · Fixture advisory · npm-advisory:101</p>
+<p class="advisory-range"><strong>Affected</strong> <code>&lt;1.1.0</code></p>
+<p class="advisory-range"><strong>Patched</strong> <code>&gt;=1.1.0</code></p>
+
+
+
+
+
+</li></ul>
+<section class="dependency-paths"><h4>Dependency paths</h4>
+<ul><li><code>. · zazzles-fixture-parent &gt; zazzles-fixture-second</code></li></ul></section>
+
+</details></td></tr></tbody></table></div>
+
+
+</section>
+<section class="dependency-group dev" aria-labelledby="dependencies-3-dev">
+<h3 class="dependency-heading" id="dependencies-3-dev">Development and test dependencies</h3>
+<p class="sub">No vulnerable dependencies found in this scope.</p>
+</section>
+</section><section class="scope" id="project-4-python">
+<h2>python <small>python · python</small></h2>
+<p>Members: . · Status: audited</p>
+<p>Scope rule: lockfile has no split</p>
+<ul><li><code>uv.lock</code> · all · audited</li></ul>
+
+
+<nav class="dependency-nav" aria-label="Dependency sections"><a href="#dependencies-4-prod">Production dependencies</a><a href="#dependencies-4-dev">Development and test dependencies</a></nav>
+
+<section class="dependency-group prod" aria-labelledby="dependencies-4-prod">
+<h3 class="dependency-heading" id="dependencies-4-prod">Production dependencies</h3>
+
+<p class="sub">Advisories by severity · 0 critical · 0 high · 0 moderate · 0 low · 0 info · 1 unknown</p>
+
+
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable aria-labelledby="dependencies-4-prod">
+<thead><tr>
+<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
+<th class="version-column" scope="col">Version</th>
+<th class="scope-column" scope="col">Scope</th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
+<th class="fix-column" scope="col">Recommended upgrade</th><th scope="col">Advisories and paths</th>
+</tr></thead>
+<tbody>
+<tr class="library-row" data-name="zazzles-fixture-child" data-severity="0">
+<td class="library-column"><code>zazzles-fixture-child</code><span class="dependency-kind">Directness unknown</span></td>
+<td class="version-column">1.0.0</td>
+<td class="scope-column">prod</td><td class="severity-column">unknown</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>zazzles-fixture-child 1.1.0</code></span>
+<span class="fix-note">minor</span>
+
+
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-4-prod-detail-0" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-4-prod-detail-0"><summary>1 advisories · 0 paths</summary>
+<h4>Advisories</h4>
+<ul class="advisory-list"><li>
+<p class="advisory-title"><strong class="advisory-severity">unknown</strong> <small class="sub">(osv-scanner)</small> · FIXTURE-2026-1</p>
+
+
+
+
+
+
+
+</li></ul>
+
+
+</details></td></tr></tbody></table></div>
+
+
+</section>
+<section class="dependency-group dev" aria-labelledby="dependencies-4-dev">
+<h3 class="dependency-heading" id="dependencies-4-dev">Development and test dependencies</h3>
+<p class="sub">No vulnerable dependencies found in this scope.</p>
+</section>
+</section>
+
+<section class="scope"><h2>No fix available</h2>
+
+<section class="dependency-group prod" aria-labelledby="no-fix-prod">
+<h3 class="dependency-heading" id="no-fix-prod">Production dependencies</h3>
+<ul><li><strong>high</strong> · php · <code>fixture/cache</code> 1.0.0</li></ul>
+
+</section>
+<section class="dependency-group dev" aria-labelledby="no-fix-dev">
+<h3 class="dependency-heading" id="no-fix-dev">Development and test dependencies</h3>
+<ul><li><strong>high</strong> · php · <code>fixture/testkit</code> 1.0.0</li></ul>
+
+</section>
+</section>
+<section class="scope"><h2>Project status</h2><ul></ul></section>
+<section class="scope"><h2>Scope and limits</h2><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul><li>pins (python): only listed packages were audited; transitive dependencies not listed are outside coverage</li><li>pins (python): directness is unknown from flattened requirements pins</li><li>python (python): TOML lockfiles report all packages as production; development dependencies were not told apart</li><li>external audit evidence provenance is supplied by the caller; target revision is checkout metadata</li><li>node (npm): historical audit tool version is unknown</li><li>php (php): historical audit tool version is unknown</li><li>pins (python): historical audit tool version is unknown</li><li>pins (python): historical interpreter marker environment is unknown</li><li>pnpm (pnpm): historical audit tool version is unknown</li><li>python (python): historical audit tool version is unknown</li><li>node (npm): npm dependency graph skipped 1 missing or unsupported edges</li></ul><p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p></section>
+<section class="scope" aria-labelledby="remediation-candidates">
+<h2 id="remediation-candidates">Remediation candidates</h2>
+<p>Preview a parent change to verify which copies it clears. Audit the resulting lockfile and track any remaining copies separately.</p>
+<p>0 copy without an available candidates · 1 copy with unknown candidate coverage</p>
+
+<details><summary>10 exact-version candidate groups</summary>
+<div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
+<tbody><tr><td>node</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>zazzles-fixture-parent</code></td><td><code>1.0.0 → 1.0.1</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr><tr><td>node</td><td>range-refresh <small>Application-declared package</small></td><td><code>zazzles-fixture-direct</code></td><td><code>1.0.0 → 1.1.0</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>node</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>zazzles-fixture-parent</code></td><td><code>1.0.0 → 1.0.2</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr><tr><td>php</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>fixture/framework</code></td><td><code>1.0.0 → 1.0.2</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr><tr><td>php</td><td>range-refresh <small>Application-declared package</small></td><td><code>fixture/testkit</code></td><td><code>1.0.0 → 1.1.0</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>pnpm</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>zazzles-fixture-parent</code></td><td><code>1.0.0 → 1.0.2</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr><tr><td>pnpm</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>zazzles-fixture-retainer</code></td><td><code>1.0.0 → 1.1.0</code></td><td>minor</td><td>1 covered · 1 uncovered</td></tr><tr><td>pnpm</td><td>range-refresh <small>Application-declared package</small></td><td><code>zazzles-fixture-direct</code></td><td><code>1.0.0 → 1.1.0</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>pnpm</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>zazzles-fixture-parent</code></td><td><code>1.0.0 → 1.0.1</code></td><td>patch</td><td>1 covered · 1 uncovered</td></tr><tr><td>python</td><td>parent-upgrade <small>Application-declared package</small></td><td><code>zazzles-fixture-parent</code></td><td><code>1.0.0 → 1.0.2</code></td><td>patch</td><td>1 covered · 0 uncovered</td></tr></tbody></table></div></details>
+
+
+<div class="scroll"><table>
+<thead><tr><th scope="col">Controller</th><th scope="col">Declaration and scope</th><th scope="col">Action or blocker</th><th scope="col">Copies to verify</th></tr></thead>
+<tbody><tr>
+<td><code>zazzles-fixture-direct</code><br><small>node (npm)</small></td>
+<td><code>package.json</code> · prod</td>
+<td>
+<code>1.0.0 → 1.1.0</code> · partial coverage
+</td>
+<td><details><summary>1 covered · 0 require a named child resolution · 0 remaining</summary>
+<p>package.json <code>^1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial · unresolved edges · Minimum unknown</p>
+<p>Proposed actions</p><ul><li>range-refresh <code>zazzles-fixture-direct</code> at <code>node_modules/zazzles-fixture-direct</code> · <code>1.0.0 → 1.1.0</code> · package.json → zazzles-fixture-direct ^1.0.0 (prod)</li></ul>
+<ul><li>Covered <code>node_modules/zazzles-fixture-direct</code> · requires child resolution · <code>1.1.0</code> · npm-advisory:102 · package.json → zazzles-fixture-direct ^1.0.0 (prod)</li></ul>
+
+<p>1 linked unresolved edge · <a href="remediation.json">Recommendation evidence</a></p>
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details></td></tr><tr>
+<td><code>zazzles-fixture-parent</code><br><small>node (npm)</small></td>
+<td><code>package.json</code> · prod</td>
+<td>
+<code>1.0.0 → 1.0.2</code> · partial coverage
+</td>
+<td><details><summary>2 covered · 2 require a named child resolution · 0 remaining</summary>
+<p>package.json <code>1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial · minimum unknown · Minimum unknown</p>
+<p>Proposed actions</p><ul><li>parent-upgrade <code>zazzles-fixture-parent</code> at <code>node_modules/zazzles-fixture-parent</code> · <code>1.0.0 → 1.0.2</code> · Manifest edit · package.json → zazzles-fixture-parent 1.0.0 (prod) · package.json → zazzles-fixture-parent 1.0.0 (prod)</li><li>child-refresh <code>zazzles-fixture-child</code> at <code>node_modules/zazzles-fixture-child</code> · <code>1.0.0 → 1.1.0</code> · node_modules/zazzles-fixture-parent → zazzles-fixture-child ^1.1.0 (prod)</li><li>child-refresh <code>zazzles-fixture-second</code> at <code>node_modules/zazzles-fixture-second</code> · <code>1.0.0 → 1.1.0</code> · node_modules/zazzles-fixture-parent → zazzles-fixture-second ^1.1.0 (prod)</li></ul>
+<ul><li>Covered <code>node_modules/zazzles-fixture-child</code> · requires child resolution · <code>1.1.0</code> · npm-advisory:100 · node_modules/zazzles-fixture-parent → zazzles-fixture-child ^1.1.0 (prod)</li><li>Covered <code>node_modules/zazzles-fixture-second</code> · requires child resolution · <code>1.1.0</code> · npm-advisory:101 · node_modules/zazzles-fixture-parent → zazzles-fixture-second ^1.1.0 (prod)</li></ul>
+
+<p>1 linked unresolved edge · <a href="remediation.json">Recommendation evidence</a></p>
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details></td></tr><tr>
+<td><code>fixture/framework</code><br><small>php (php)</small></td>
+<td><code>composer.json</code> · prod</td>
+<td>
+<code>1.0.0 → 1.0.2</code> · complete coverage
+</td>
+<td><details><summary>1 covered · 1 require a named child resolution · 0 remaining</summary>
+<p>composer.json <code>1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial</p>
+<p>Proposed actions</p><ul><li>parent-upgrade <code>fixture/framework</code> at <code>fixture/framework</code> · <code>1.0.0 → 1.0.2</code> · Manifest edit · composer.json → fixture/framework 1.0.0 (prod) · composer.json → fixture/framework 1.0.0 (prod)</li><li>child-refresh <code>fixture/cache</code> at <code>fixture/cache</code> · <code>1.0.0 → 1.1.0</code> · fixture/framework → fixture/cache ^1.1 (prod)</li></ul>
+<ul><li>Covered <code>fixture/cache</code> · requires child resolution · <code>1.1.0</code> · PKSA-test-0001-0000 · fixture/framework → fixture/cache ^1.1 (prod)</li></ul>
+
+
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details></td></tr><tr>
+<td><code>zazzles-fixture-direct</code><br><small>pnpm (pnpm)</small></td>
+<td><code>package.json</code> · prod</td>
+<td>
+<code>1.0.0 → 1.1.0</code> · complete coverage
+</td>
+<td><details><summary>1 covered · 0 require a named child resolution · 0 remaining</summary>
+<p>package.json <code>^1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial</p>
+<p>Proposed actions</p><ul><li>range-refresh <code>zazzles-fixture-direct</code> at <code>zazzles-fixture-direct@1.0.0</code> · <code>1.0.0 → 1.1.0</code> · package.json → zazzles-fixture-direct ^1.0.0 (prod)</li></ul>
+<ul><li>Covered <code>zazzles-fixture-direct@1.0.0</code> · requires child resolution · <code>1.1.0</code> · npm-advisory:102 · package.json → zazzles-fixture-direct ^1.0.0 (prod)</li></ul>
+
+
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details></td></tr><tr>
+<td><code>zazzles-fixture-parent</code><br><small>pnpm (pnpm)</small></td>
+<td><code>package.json</code> · prod</td>
+<td>
+<code>1.0.0 → 1.0.2</code> · partial coverage
+</td>
+<td><details><summary>2 covered · 2 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial · minimum unknown · Minimum unknown</p>
+<p>Proposed actions</p><ul><li>parent-upgrade <code>zazzles-fixture-parent</code> at <code>zazzles-fixture-parent@1.0.0</code> · <code>1.0.0 → 1.0.2</code> · Manifest edit · package.json → zazzles-fixture-parent 1.0.0 (prod) · package.json → zazzles-fixture-parent 1.0.0 (prod)</li><li>child-refresh <code>zazzles-fixture-child</code> at <code>zazzles-fixture-child@1.0.0</code> · <code>1.0.0 → 1.1.0</code> · zazzles-fixture-parent@1.0.0 → zazzles-fixture-child ^1.1.0 (prod)</li><li>child-refresh <code>zazzles-fixture-second</code> at <code>zazzles-fixture-second@1.0.0</code> · <code>1.0.0 → 1.1.0</code> · zazzles-fixture-parent@1.0.0 → zazzles-fixture-second ^1.1.0 (prod)</li></ul>
+<ul><li>Covered <code>zazzles-fixture-child@1.0.0</code> · requires child resolution · <code>1.1.0</code> · npm-advisory:100 · zazzles-fixture-parent@1.0.0 → zazzles-fixture-child ^1.1.0 (prod)</li><li>Covered <code>zazzles-fixture-second@1.0.0</code> · requires child resolution · <code>1.1.0</code> · npm-advisory:101 · zazzles-fixture-parent@1.0.0 → zazzles-fixture-second ^1.1.0 (prod)</li></ul>
+<ul><li>Remaining <code>zazzles-fixture-child@1.0.0(zazzles-fixture-peer@1.0.0)</code> · separate controller · zazzles-fixture-retainer@1.0.0 → zazzles-fixture-child (prod)</li></ul>
+
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details></td></tr><tr>
+<td><code>zazzles-fixture-retainer</code><br><small>pnpm (pnpm)</small></td>
+<td><code>package.json</code> · prod</td>
+<td>
+<code>1.0.0 → 1.1.0</code> · partial coverage
+</td>
+<td><details><summary>1 covered · 0 require a named child resolution · 1 remaining</summary>
+<p>package.json <code>1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial · minimum unknown · Minimum unknown</p>
+<p>Proposed actions</p><ul><li>parent-upgrade <code>zazzles-fixture-retainer</code> at <code>zazzles-fixture-retainer@1.0.0</code> · <code>1.0.0 → 1.1.0</code> · Manifest edit · package.json → zazzles-fixture-retainer 1.0.0 (prod) · package.json → zazzles-fixture-retainer 1.0.0 (prod)</li></ul>
+<ul><li>Covered <code>zazzles-fixture-child@1.0.0(zazzles-fixture-peer@1.0.0)</code> · route removed · npm-advisory:100</li></ul>
+<ul><li>Remaining <code>zazzles-fixture-child@1.0.0</code> · separate controller · zazzles-fixture-parent@1.0.0 → zazzles-fixture-child (prod)</li></ul>
+
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details></td></tr><tr>
+<td><code>zazzles-fixture-parent</code><br><small>python (python)</small></td>
+<td><code>pyproject.toml</code> · prod</td>
+<td>
+<code>1.0.0 → 1.0.2</code> · complete coverage
+</td>
+<td><details><summary>1 covered · 1 require a named child resolution · 0 remaining</summary>
+<p>pyproject.toml <code>==1.0.0</code> · prod scope · Eligibility eligible · Advisory evidence partial</p>
+<p>Proposed actions</p><ul><li>parent-upgrade <code>zazzles-fixture-parent</code> at <code>uv.lock#zazzles-fixture-parent@1.0.0:3</code> · <code>1.0.0 → 1.0.2</code> · Manifest edit · pyproject.toml → zazzles-fixture-parent ==1.0.0 (prod) · pyproject.toml → zazzles-fixture-parent ==1.0.0 (prod)</li><li>child-refresh <code>zazzles-fixture-child</code> at <code>uv.lock#zazzles-fixture-child@1.0.0:1</code> · <code>1.0.0 → 1.2.0</code> · uv.lock#zazzles-fixture-parent@1.0.0:3 → zazzles-fixture-child ==1.2.0 (prod)</li></ul>
+<ul><li>Covered <code>uv.lock#zazzles-fixture-child@1.0.0:1</code> · requires child resolution · <code>1.2.0</code> · FIXTURE-2026-1 · uv.lock#zazzles-fixture-parent@1.0.0:3 → zazzles-fixture-child ==1.2.0 (prod)</li></ul>
+
+
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details></td></tr><tr>
+<td><code>fixture/testkit</code><br><small>php (php)</small></td>
+<td><code>composer.json</code> · dev</td>
+<td>
+<code>1.0.0 → 1.1.0</code> · complete coverage
+</td>
+<td><details><summary>1 covered · 0 require a named child resolution · 0 remaining</summary>
+<p>composer.json <code>^1.0</code> · dev scope · Eligibility eligible · Advisory evidence partial</p>
+<p>Proposed actions</p><ul><li>range-refresh <code>fixture/testkit</code> at <code>fixture/testkit</code> · <code>1.0.0 → 1.1.0</code> · composer.json → fixture/testkit ^1.0 (dev)</li></ul>
+<ul><li>Covered <code>fixture/testkit</code> · requires child resolution · <code>1.1.0</code> · PKSA-test-0002-0000 · composer.json → fixture/testkit ^1.0 (dev)</li></ul>
+
+
+<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>
+</details></td></tr></tbody></table></div>
+
+<details><summary>Assessment details</summary>
+<p>node (npm) · Candidate coverage partial · minimum unknown, unresolved dependency, unresolved edges</p><p>pins (python) · Candidate coverage partial · candidate evidence incomplete, flat directness unknown, inconclusive search</p><p>pnpm (pnpm) · Candidate coverage partial · inconclusive search, minimum unknown, missing dependency selector</p>
+<ul><li>candidate evidence incomplete · 1</li></ul>
+
+<p>node (npm) · npm audit · release source npm registry · FIRST EPSS unavailable · CISA KEV unavailable · NVD unavailable · OSV unavailable</p><p>php (php) · composer audit · release source Packagist · FIRST EPSS unavailable · CISA KEV unavailable · NVD unavailable · OSV unavailable</p><p>pins (python) · pip-audit · release source PyPI · FIRST EPSS unavailable · CISA KEV unavailable · NVD unavailable · OSV unavailable</p><p>pnpm (pnpm) · pnpm audit · release source npm registry · FIRST EPSS unavailable · CISA KEV unavailable · NVD unavailable · OSV unavailable</p><p>python (python) · osv-scanner · release source PyPI · FIRST EPSS unavailable · CISA KEV unavailable · NVD unavailable · OSV unavailable</p>
+</details>
+<details id="candidate-edge-details"><summary>7 lock edge details</summary>
+<p>Use these diagnostics to trace missing selectors and other evidence gaps in an affected path.</p>
+<ul><li>flat directness unknown · 2</li><li>marker excluded · 1</li><li>missing dependency selector · 3</li><li>unresolved dependency · 1</li></ul>
+<ul><li id="candidate-gap-e0b0d279be72eb2e4277744dfa86f6baf0ff9c91b2d53ccb7405a4f556013d2f">node (npm) · unresolved dependency at <code>node_modules/zazzles-fixture-other</code> · <code>zazzles-fixture-missing ^1.0.0</code> · prod edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-96c9ba49f7fde7e2112a170f6a4af911b46e55be8185a6a79560c39815a61ee4">pins (python) · flat directness unknown at <code>requirements.txt</code> · prod scope · supply-rooted-lock-graph</li><li id="candidate-gap-06d7e1ba21bbc60eaadde47532a020e67bf2450addc505d3e4584e384369ed2b">pins (python) · flat directness unknown at <code>requirements.txt</code> · dev scope · supply-rooted-lock-graph</li><li id="candidate-gap-6eba74a89895b6fb24d678498d7811395b07ce9b55b5363101ab47ca7547f297">pnpm (pnpm) · missing dependency selector at <code>zazzles-fixture-parent@1.0.0</code> · <code>zazzles-fixture-child </code> → <code>zazzles-fixture-child@1.0.0</code> · prod edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-33b09fca3139dbcd8815057d006d256be01b9ff576bf123045d3aa3482501813">pnpm (pnpm) · missing dependency selector at <code>zazzles-fixture-parent@1.0.0</code> · <code>zazzles-fixture-second </code> → <code>zazzles-fixture-second@1.0.0</code> · prod edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-214b0c5839053b6d4c0a198f69c629863d66543109d4686750b2207de9c4495d">pnpm (pnpm) · missing dependency selector at <code>zazzles-fixture-retainer@1.0.0</code> · <code>zazzles-fixture-child </code> → <code>zazzles-fixture-child@1.0.0(zazzles-fixture-peer@1.0.0)</code> · prod edge · prod scope · resolve-lock-edge</li><li id="candidate-gap-8594d9cc9e58d519adc7d00c23a96e47b1b935c7e8ecec8455d3ad1f4d57bed7">python (python) · marker excluded at <code>uv.lock</code> · <code>zazzles-fixture-child </code> → <code>uv.lock#zazzles-fixture-child@1.0.3:2</code> · prod edge · prod scope · retain-exclusion-evidence</li></ul></details>
+</section>
+<footer>Generated by Zazzles Dependency Audit</footer>
+</main><script>// Stable in-place sorting and accessible sort state adapted from scan/internal/report/report-sort.js.
+(() => {
+  for (const table of document.querySelectorAll('[data-sortable]')) {
+    const rows = Array.from(table.tBodies, (group, index) => {
+      const row = group.querySelector('.library-row');
+      const detail = group.querySelector('.library-details');
+      const toggle = row.querySelector('.details-toggle');
+      const flip = () => {
+        detail.open = !detail.open;
+        toggle.setAttribute('aria-expanded', String(detail.open));
+      };
+      toggle.addEventListener('click', flip);
+      toggle.hidden = false;
+      row.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.target.closest('a, button, input, select, textarea, label')) return;
+        const selection = window.getSelection();
+        if (selection && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(row)) return;
+        flip();
+      });
+      return {group, element: row, index};
+    });
+    table.classList.add('row-toggle');
+    const buttons = Array.from(table.querySelectorAll('[data-sort]'));
+    let column = 'severity';
+    let descending = true;
+    for (const button of buttons) {
+      button.disabled = false;
+      button.addEventListener('click', () => {
+        const next = button.dataset.sort;
+        descending = next === column ? !descending : next === 'severity';
+        column = next;
+        rows.sort((a, b) => {
+          const x = a.element.dataset[column];
+          const y = b.element.dataset[column];
+          const diff = column === 'severity' ? Number(x) - Number(y) : (x < y ? -1 : x > y ? 1 : 0);
+          return diff * (descending ? -1 : 1) || a.index - b.index;
+        });
+        for (const row of rows) table.append(row.group);
+        for (const control of buttons) {
+          const active = control === button;
+          control.closest('th').setAttribute('aria-sort', active ? (descending ? 'descending' : 'ascending') : 'none');
+          control.querySelector('span').textContent = active ? (descending ? ' ↓' : ' ↑') : ' ↕';
+        }
+      });
+    }
+  }
+  for (const table of document.querySelectorAll('[data-maintenance]')) {
+    const button = table.querySelector('[data-release-age]');
+    const body = table.tBodies[0];
+    let descending = false;
+    button.disabled = false;
+    button.addEventListener('click', () => {
+      descending = !descending;
+      const rows = Array.from(body.rows);
+      rows.sort((a, b) => {
+        const x = a.dataset.age;
+        const y = b.dataset.age;
+        if (x === '' || y === '') return Number(x === '') - Number(y === '');
+        return (Number(x) - Number(y)) * (descending ? -1 : 1);
+      });
+      body.append(...rows);
+      button.closest('th').setAttribute('aria-sort', descending ? 'descending' : 'ascending');
+      button.querySelector('span').textContent = descending ? '↓' : '↑';
+    });
+  }
+})();
+</script></body>
+</html>

@@ -191,3 +191,43 @@ func comparePythonLibrary(a, b Library) int {
 	}
 	return CompareVersions(a.Version, b.Version)
 }
+
+// PythonAdvisorySpecifier translates captured affected intervals into a union.
+// Discrete published fix targets are checked separately from affected ranges.
+func PythonAdvisorySpecifier(a Advisory) string {
+	var union []string
+	if e := a.PythonFix; e != nil {
+		if e.Incomplete {
+			return ""
+		}
+		for _, interval := range e.Intervals {
+			var parts []string
+			if interval.Introduced != "0" {
+				parts = append(parts, ">="+interval.Introduced)
+			}
+			if interval.End != "" {
+				operator := "<"
+				switch interval.Close {
+				case "limit", "fixed":
+				case "last_affected":
+					operator = "<="
+				default:
+					return ""
+				}
+				parts = append(parts, operator+interval.End)
+			}
+			if len(parts) == 0 {
+				return "*"
+			}
+			union = append(union, strings.Join(parts, ","))
+		}
+		for _, affected := range e.Affected {
+			union = append(union, "=="+affected)
+		}
+	}
+	if len(union) == 0 {
+		return ""
+	}
+	slices.Sort(union)
+	return strings.Join(slices.Compact(union), " || ")
+}

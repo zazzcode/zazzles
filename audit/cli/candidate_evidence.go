@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
@@ -13,10 +14,12 @@ const candidateInputsPath = "raw/remediation-inputs.json"
 const candidateInputLimit = 32 << 20
 
 type candidateEvidence struct {
-	ctx      context.Context
-	inspect  bool
-	live     *freshness.CandidateClient
-	snapshot freshness.CandidateSnapshot
+	evaluator  int
+	assessedAt time.Time
+	ctx        context.Context
+	inspect    bool
+	live       *freshness.CandidateClient
+	snapshot   freshness.CandidateSnapshot
 }
 
 func newCandidateEvidence(out string, options enrichmentFlags, env Env) *candidateEvidence {
@@ -27,9 +30,10 @@ func newCandidateEvidence(out string, options enrichmentFlags, env Env) *candida
 	if data, err := boundedRawFile(out, freshness.CandidateCacheFile, candidateInputLimit); err == nil {
 		cache, _ = freshness.DecodeCandidateSnapshot(data)
 	}
+	now := env.Now().UTC()
 	return &candidateEvidence{
-		ctx: env.Context, inspect: options.inspectArtifacts,
-		live: freshness.NewCandidateClient(env.Now(), options.maxAge, options.offline, env.packageTransport, cache),
+		assessedAt: now, evaluator: recommendationEvaluator, ctx: env.Context, inspect: options.inspectArtifacts,
+		live: freshness.NewCandidateClient(now, options.maxAge, options.offline, env.packageTransport, cache),
 	}
 }
 
@@ -37,8 +41,14 @@ func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {
 	if !node.Public {
 		return facts.ReleaseSnapshot{Reason: "registry_ineligible"}
 	}
+	key := freshness.RegistryCandidateKey(node.Ecosystem, node.Name)
 	pkg, ok := s.snapshot.Packages[node.Name]
-	if s.live != nil {
+	if key != "" {
+		pkg, ok = s.snapshot.Registries[key]
+		if s.live != nil {
+			pkg, ok = s.live.RegistryPackage(s.ctx, node.Ecosystem, node.Name, node.Public), true
+		}
+	} else if s.live != nil {
 		pkg, ok = s.live.Package(s.ctx, node.Name, node.Public), true
 	}
 	if !ok {
@@ -46,6 +56,10 @@ func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {
 	}
 	result := facts.ReleaseSnapshot{Complete: pkg.Complete, Reason: pkg.Reason, Releases: make(map[string]facts.Release, len(pkg.Releases))}
 	for version, release := range pkg.Releases {
+		if key != "" {
+			result.Releases[version] = foreignRelease(node, release)
+			continue
+		}
 		bundled := release.Bundled
 		if bundled == nil && release.Omitted("bundled") {
 			bundled = []string{}
@@ -56,6 +70,7 @@ func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {
 			deprecated = &no
 		}
 		result.Releases[version] = facts.Release{
+			Source: "npm-registry", Artifact: release.Integrity,
 			Dependencies:         knownSelectors(release, "dependencies", release.Dependencies),
 			OptionalDependencies: knownSelectors(release, "optional_dependencies", release.OptionalDependencies),
 			PeerDependencies:     knownSelectors(release, "peer_dependencies", release.PeerDependencies),
@@ -75,7 +90,7 @@ func knownSelectors(release freshness.CandidateRelease, field string, value map[
 }
 
 func (s *candidateEvidence) Inspect(node facts.Node, version string) facts.ArchiveSnapshot {
-	if !s.inspect || !node.Public {
+	if !s.inspect || !node.Public || freshness.RegistryCandidateKey(node.Ecosystem, node.Name) != "" {
 		return facts.ArchiveSnapshot{Reason: "bundle_unverified"}
 	}
 	archive, ok := s.snapshot.Artifacts[node.Name+"@"+version]
@@ -106,6 +121,9 @@ func (s *candidateEvidence) encode() ([]byte, error) {
 func (s *candidateEvidence) useLimitedSnapshot() {
 	s.live = nil
 	s.snapshot.Artifacts = map[string]freshness.CandidateArchive{}
+	for name := range s.snapshot.Registries {
+		s.snapshot.Registries[name] = freshness.CandidatePackage{Reason: "metadata_limit"}
+	}
 	for name := range s.snapshot.Packages {
 		s.snapshot.Packages[name] = freshness.CandidatePackage{Reason: "metadata_limit"}
 	}
@@ -123,6 +141,20 @@ func (b *bundle) restoreCandidateInputs() error {
 	}
 	_, inspect := b.Manifest.Run.CandidateOptions()
 	b.candidates = &candidateEvidence{inspect: inspect, snapshot: snapshot}
+	if v := b.Manifest.CandidateEvaluationVersion; v != nil {
+		if *v != recommendationEvaluator {
+			return errors.New("unknown saved candidate evaluator")
+		}
+		when, err := time.Parse(time.RFC3339Nano, b.Manifest.CandidateAssessedAt)
+		options := b.Manifest.Run.EffectiveAdvisoryOptions()
+		maxAge, ageErr := time.ParseDuration(options.MaxAge)
+		if err != nil || ageErr != nil || !snapshot.EligibleAt(when, maxAge, options.Offline) {
+			return errors.New("saved release evidence is ineligible at the captured candidate assessment time")
+		}
+		b.candidates.evaluator, b.candidates.assessedAt = *v, when
+	} else if len(snapshot.Registries) != 0 {
+		return errors.New("legacy candidate evaluator cannot use non-npm registry inputs")
+	}
 	return nil
 }
 
@@ -135,6 +167,7 @@ func displayCandidates(f *model.Findings, candidates []facts.ProjectCandidates) 
 	type identity struct{ dir, ecosystem string }
 	byProject := make(map[identity][]string)
 	for _, entry := range candidates {
+		projectCandidateView(overview, entry)
 		byProject[identity{entry.Dir, entry.Ecosystem}] = entry.Reasons
 		for _, a := range entry.Assessments {
 			switch a.Status {
@@ -171,4 +204,41 @@ func displayCandidates(f *model.Findings, candidates []facts.ProjectCandidates) 
 		return
 	}
 	f.CandidateReport = overview
+}
+
+func foreignRelease(node facts.Node, release freshness.CandidateRelease) facts.Release {
+	out := facts.Release{
+		Source: freshness.Packagist, Artifact: release.Artifact, Dependencies: release.Dependencies,
+		Engines: release.Engines, Deprecated: release.Deprecated,
+		Ineligible: release.Ineligible, EligibilityUnknown: release.EligibilityUnknown, DependencyReason: release.DependencyReason,
+		OptionalDependencies: map[string]string{}, PeerDependencies: map[string]string{}, Overrides: map[string]string{}, Bundled: []string{},
+	}
+	if node.Ecosystem != "python" {
+		return out
+	}
+	out.Source = freshness.PyPI
+	if release.Requirements == nil {
+		return out
+	}
+	out.Dependencies = make(map[string]string)
+	for _, raw := range *release.Requirements {
+		req, valid := model.ParsePythonRequirement(raw)
+		active, known := model.PythonMarker(req.Marker, node.Environment)
+		if !valid || !known || active && req.Extras {
+			out.Dependencies = nil
+			out.DependencyReason = "marker_or_extra_unbound"
+			return out
+		}
+		if !active {
+			continue
+		}
+		if existing := out.Dependencies[req.Name]; existing != "" && existing != "*" {
+			if req.Specifier != "*" {
+				out.Dependencies[req.Name] = existing + "," + req.Specifier
+			}
+		} else {
+			out.Dependencies[req.Name] = req.Specifier
+		}
+	}
+	return out
 }

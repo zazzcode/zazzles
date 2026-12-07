@@ -16,6 +16,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
+	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
 const (
@@ -34,12 +35,14 @@ type copyCompanion struct {
 }
 
 type copyDeclarations struct {
-	PublicRegistry bool              `json:"public_registry"`
-	Overrides      map[string]string `json:"overrides,omitempty"`
-	Reasons        []string          `json:"reasons,omitempty"`
+	PNPMOverridesChecked bool              `json:"pnpm_overrides_checked,omitempty"`
+	Environment          map[string]string `json:"environment,omitempty"`
+	PublicRegistry       bool              `json:"public_registry"`
+	Overrides            map[string]string `json:"overrides,omitempty"`
+	Reasons              []string          `json:"reasons,omitempty"`
 }
 
-func (b *bundle) captureCopyDeclarations(target string) {
+func (b *bundle) captureCopyDeclarations(target string, candidates bool) {
 	root, err := os.OpenRoot(target)
 	if err != nil {
 		return
@@ -52,8 +55,13 @@ func (b *bundle) captureCopyDeclarations(target string) {
 			continue
 		}
 		declarations := copyDeclarations{PublicRegistry: freshness.PublicRegistryDefaults(filepath.Join(target, p.Dir))}
+		if candidates {
+			declarations.readNodeTarget(root, p.Dir, len(p.Workspaces) <= 1)
+		}
 		if p.Ecosystem == "npm" {
 			declarations.readOverrides(root, path.Join(p.Dir, "package.json"))
+		} else if candidates {
+			declarations.readPNPMOverrides(root, p, b.Raw[pr.Lock.Path])
 		}
 		data, err := json.Marshal(declarations)
 		if err == nil {
@@ -110,6 +118,20 @@ func loadCopyDeclarations(data []byte) (copyDeclarations, bool) {
 	if len(data) > copyFileLimit || reader.Decode(&d) != nil || reader.Decode(new(any)) != io.EOF {
 		return d, false
 	}
+	for key, version := range d.Environment {
+		switch key {
+		case "node":
+			if !model.IsStableVersion(version) {
+				return d, false
+			}
+		case "os", "cpu":
+			if !nodePlatformToken.MatchString(version) {
+				return d, false
+			}
+		default:
+			return d, false
+		}
+	}
 	for name, value := range d.Overrides {
 		if !model.IsNPMPackageName(name) || !safeOverride(value) {
 			return d, false
@@ -164,20 +186,7 @@ func (b bundle) assessProjectCopies(i int, p model.Project, scope string) (facts
 		}
 		graph.Nodes[location] = node
 	}
-	var exact map[string][]string
-	if p.Ecosystem == "npm" {
-		passScope := "all"
-		if scope == "prod" {
-			passScope = "prod"
-		}
-		for _, pass := range pr.Passes {
-			if pass.Scope == passScope && pass.Reason == "" {
-				exact = npm.ExactCopyAdvisories(b.Raw[pass.Input.Path], graph)
-				break
-			}
-		}
-	}
-	assessment := facts.Assess(graph, p, scope, exact, npm.MatchRange)
+	assessment := facts.Assess(graph, p, scope, b.npmExact(i, p, scope, graph), npm.MatchRange)
 	if len(declarations.Reasons) != 0 {
 		assessment.Status, assessment.Complete = "partial", false
 		assessment.Reasons = append(assessment.Reasons, declarations.Reasons...)
@@ -185,6 +194,22 @@ func (b bundle) assessProjectCopies(i int, p model.Project, scope string) (facts
 		assessment.Reasons = slices.Compact(assessment.Reasons)
 	}
 	return assessment, &graph
+}
+
+func (b bundle) npmExact(i int, p model.Project, scope string, graph facts.Graph) map[string][]string {
+	if p.Ecosystem != "npm" {
+		return nil
+	}
+	passScope := "all"
+	if scope == "prod" {
+		passScope = "prod"
+	}
+	for _, pass := range b.Manifest.Projects[i].Passes {
+		if pass.Scope == passScope && pass.Reason == "" {
+			return npm.ExactCopyAdvisories(b.Raw[pass.Input.Path], graph)
+		}
+	}
+	return nil
 }
 
 func (b bundle) deriveCopies(f *model.Findings) ([]byte, error) {
@@ -201,10 +226,30 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, error) {
 		}
 		if b.candidates != nil {
 			status.Candidates = assessment.Status
-			if graph != nil {
-				candidates := facts.EvaluateCandidates(*graph, p, assessment, f.Scope, b.candidates, npm.MatchRange)
+			switch {
+			case graph != nil:
+				var candidates facts.ProjectCandidates
+				if b.candidates.evaluator == recommendationEvaluator {
+					graphV2 := b.recommendationNodeGraph(i, p, *graph)
+					updated := facts.Assess(graphV2, p, f.Scope, b.npmExact(i, p, f.Scope, graphV2), npm.MatchRange)
+					if !assessment.Complete {
+						updated.Reasons = slices.Compact(slices.Sorted(slices.Values(append(updated.Reasons, assessment.Reasons...))))
+						updated.Complete, updated.Status = false, "partial"
+					}
+					candidates = facts.EvaluateRecommendations(graphV2, p, updated, f.Scope, b.candidates, versionPolicy(p.Ecosystem))
+					recordCandidateSources(&candidates, p, f.Run)
+				} else {
+					candidates = facts.EvaluateCandidates(*graph, p, assessment, f.Scope, b.candidates, npm.MatchRange)
+				}
 				status.Candidates = candidates.Status
 				companion.Candidates = append(companion.Candidates, candidates)
+			case b.candidates.evaluator == recommendationEvaluator && p.Status != "excluded" &&
+				(p.Ecosystem == "python" || p.Ecosystem == "php" && p.Tool.Name == run.Composer):
+				candidates := b.otherCandidateGraphs(i, p, f.Scope)
+				recordCandidateSources(&candidates, p, f.Run)
+				status.Candidates = candidates.Status
+				companion.Candidates = append(companion.Candidates, candidates)
+				available = true
 			}
 		}
 		reference.Projects = append(reference.Projects, status)
@@ -317,6 +362,20 @@ func checkCompanionForReport(out string, f *model.Findings) {
 			f.CopyDetailsUnavailable = true
 			return
 		}
+	}
+	if slices.ContainsFunc(companion.Candidates, func(c facts.ProjectCandidates) bool { return c.Recommendations != nil }) {
+		b, savedErr := readBundle(filepath.Join(out, "raw"))
+		if savedErr != nil || !reflect.DeepEqual(b.Manifest.Remediation, record) {
+			f.CopyDetailsUnavailable = true
+			return
+		}
+		validated, replayErr := b.replay()
+		if replayErr != nil {
+			f.CopyDetailsUnavailable = true
+			return
+		}
+		f.CandidateReport = validated.CandidateReport
+		return
 	}
 	displayCandidates(f, companion.Candidates)
 }

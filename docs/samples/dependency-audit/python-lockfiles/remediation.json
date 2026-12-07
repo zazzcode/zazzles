@@ -1,0 +1,1171 @@
+{
+  "schema": "zazzles.audit.remediation/v1",
+  "projects": [
+    {
+      "dir": "pdm",
+      "ecosystem": "python",
+      "status": "unsupported",
+      "reasons": [
+        "ecosystem"
+      ],
+      "copies": [],
+      "records": [],
+      "complete": false
+    },
+    {
+      "dir": "pipenv-findings",
+      "ecosystem": "python",
+      "status": "unsupported",
+      "reasons": [
+        "ecosystem"
+      ],
+      "copies": [],
+      "records": [],
+      "complete": false
+    },
+    {
+      "dir": "poetry",
+      "ecosystem": "python",
+      "status": "unsupported",
+      "reasons": [
+        "ecosystem"
+      ],
+      "copies": [],
+      "records": [],
+      "complete": false
+    },
+    {
+      "dir": "pylock",
+      "ecosystem": "python",
+      "status": "unsupported",
+      "reasons": [
+        "ecosystem"
+      ],
+      "copies": [],
+      "records": [],
+      "complete": false
+    },
+    {
+      "dir": "uv",
+      "ecosystem": "python",
+      "status": "unsupported",
+      "reasons": [
+        "ecosystem"
+      ],
+      "copies": [],
+      "records": [],
+      "complete": false
+    }
+  ],
+  "candidates": [
+    {
+      "tool": "osv-scanner",
+      "registry": "PyPI",
+      "advisory_sources": [
+        {
+          "name": "FIRST EPSS",
+          "status": "no captured advisory lookups"
+        },
+        {
+          "name": "CISA KEV",
+          "status": "no captured advisory lookups"
+        },
+        {
+          "name": "OSV",
+          "status": "no captured advisory lookups"
+        }
+      ],
+      "dir": "pdm",
+      "ecosystem": "python",
+      "status": "partial",
+      "reasons": [
+        "lockfile_version"
+      ],
+      "assessments": [],
+      "groups": [],
+      "edge_gaps": [
+        {
+          "id": "4291d19d005e9b50b9ffa884d94a304b7975cf343dbabdecca5c6177c304b312",
+          "edge": {
+            "manifest": "pdm.lock",
+            "reason": "lockfile_version"
+          },
+          "scope": "prod",
+          "reason": "lockfile_version",
+          "next_step": "supply-supported-lockfile"
+        },
+        {
+          "id": "206b63c5bc072ac34da3a1c57cb8173b85eeeff05b5099c07ed814f7ca560dc4",
+          "edge": {
+            "manifest": "pdm.lock",
+            "reason": "lockfile_version"
+          },
+          "scope": "dev",
+          "reason": "lockfile_version",
+          "next_step": "supply-supported-lockfile"
+        }
+      ],
+      "recommendations": []
+    },
+    {
+      "tool": "osv-scanner",
+      "registry": "PyPI",
+      "advisory_sources": [
+        {
+          "name": "FIRST EPSS",
+          "status": "fetched"
+        },
+        {
+          "name": "CISA KEV",
+          "status": "fetched"
+        },
+        {
+          "name": "OSV",
+          "status": "fetched"
+        }
+      ],
+      "dir": "pipenv-findings",
+      "ecosystem": "python",
+      "status": "partial",
+      "reasons": [
+        "action_evidence_incomplete",
+        "flat_directness_unknown",
+        "registry_ineligible"
+      ],
+      "assessments": [
+        {
+          "location": "Pipfile.lock#requests@2.19.1:develop",
+          "record": {
+            "name": "requests",
+            "version": "2.19.1"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "requests",
+              "location": "Pipfile.lock#requests@2.19.1:develop",
+              "current": "2.19.1",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            }
+          ],
+          "gap_ids": [
+            "5de628ce6860183b46206d7a2dcaeb326d697eb173299acc7394e7d374fe4769",
+            "c5a3b7a623fe2d558ce6a5adacb2b8fe30d65c883f519e176ff7c6dbe63e8b83"
+          ]
+        }
+      ],
+      "groups": [],
+      "edge_gaps": [
+        {
+          "id": "5de628ce6860183b46206d7a2dcaeb326d697eb173299acc7394e7d374fe4769",
+          "edge": {
+            "manifest": "Pipfile.lock",
+            "reason": "flat_directness_unknown"
+          },
+          "scope": "prod",
+          "reason": "flat_directness_unknown",
+          "next_step": "supply-rooted-lock-graph"
+        },
+        {
+          "id": "c5a3b7a623fe2d558ce6a5adacb2b8fe30d65c883f519e176ff7c6dbe63e8b83",
+          "edge": {
+            "manifest": "Pipfile.lock",
+            "reason": "flat_directness_unknown"
+          },
+          "scope": "dev",
+          "reason": "flat_directness_unknown",
+          "next_step": "supply-rooted-lock-graph"
+        }
+      ],
+      "recommendations": []
+    },
+    {
+      "tool": "osv-scanner",
+      "registry": "PyPI",
+      "advisory_sources": [
+        {
+          "name": "FIRST EPSS",
+          "status": "fetched"
+        },
+        {
+          "name": "CISA KEV",
+          "status": "fetched"
+        },
+        {
+          "name": "OSV",
+          "status": "fetched"
+        }
+      ],
+      "dir": "poetry",
+      "ecosystem": "python",
+      "status": "partial",
+      "reasons": [
+        "action_evidence_incomplete",
+        "inconclusive_search",
+        "lockfile_version"
+      ],
+      "assessments": [
+        {
+          "location": "poetry.lock#protobuf@4.21.5:2",
+          "record": {
+            "name": "protobuf",
+            "version": "4.21.5"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "protobuf",
+              "location": "poetry.lock#protobuf@4.21.5:2",
+              "current": "4.21.5",
+              "status": "unknown",
+              "reason": "inconclusive_search",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": [
+                {
+                  "version": "4.21.6",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.21.7",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.21.8",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.21.9",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.21.10",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.21.11",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.21.12",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.22.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.22.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.22.3",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.22.4",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.22.5",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.23.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.23.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.23.2",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.23.3",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.23.4",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.24.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.24.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.24.2",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.24.3",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.24.4",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.25.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.25.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.25.2",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.25.3",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.25.4",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.25.5",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.25.6",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.25.7",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.25.8",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.25.9",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.26.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.26.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.27.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.27.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.27.2",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.27.3",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.27.4",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.27.5",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.28.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.28.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.28.2",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.28.3",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.29.0",
+                  "result": "rejected",
+                  "reason": "release_yanked"
+                },
+                {
+                  "version": "5.29.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.29.2",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.29.3",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.29.4",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.29.5",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.29.6",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.30.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.30.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.30.2",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.31.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.31.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.32.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.32.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.33.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.33.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.33.2",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.33.3",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.33.4",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.33.5",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.33.6",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "7.34.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "7.34.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "7.34.2",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "7.35.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "7.35.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "7.36.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "7.36.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "7.36.2",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                }
+              ]
+            }
+          ],
+          "gap_ids": [
+            "15ef91b545d992a28d1e0cbb6f5ba17a6c2630910cbab14214b2a3b025bc1327",
+            "81b83f545dd1ca2b621dcf6fa3af83373b3e15907574f9f62ab5b1a016125b9a"
+          ]
+        }
+      ],
+      "groups": [],
+      "edge_gaps": [
+        {
+          "id": "15ef91b545d992a28d1e0cbb6f5ba17a6c2630910cbab14214b2a3b025bc1327",
+          "edge": {
+            "manifest": "poetry.lock",
+            "reason": "lockfile_version"
+          },
+          "scope": "prod",
+          "reason": "lockfile_version",
+          "next_step": "supply-supported-lockfile"
+        },
+        {
+          "id": "81b83f545dd1ca2b621dcf6fa3af83373b3e15907574f9f62ab5b1a016125b9a",
+          "edge": {
+            "manifest": "poetry.lock",
+            "reason": "lockfile_version"
+          },
+          "scope": "dev",
+          "reason": "lockfile_version",
+          "next_step": "supply-supported-lockfile"
+        }
+      ],
+      "recommendations": []
+    },
+    {
+      "tool": "osv-scanner",
+      "registry": "PyPI",
+      "advisory_sources": [
+        {
+          "name": "FIRST EPSS",
+          "status": "fetched, not_applicable"
+        },
+        {
+          "name": "CISA KEV",
+          "status": "fetched, not_applicable"
+        },
+        {
+          "name": "OSV",
+          "status": "fetched"
+        }
+      ],
+      "dir": "pylock",
+      "ecosystem": "python",
+      "status": "partial",
+      "reasons": [
+        "action_evidence_incomplete",
+        "manifest_missing",
+        "registry_ineligible"
+      ],
+      "assessments": [
+        {
+          "location": "pylock.toml#certifi@2025.1.31:1",
+          "record": {
+            "name": "certifi",
+            "version": "2025.1.31"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "certifi",
+              "location": "pylock.toml#certifi@2025.1.31:1",
+              "current": "2025.1.31",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            }
+          ],
+          "gap_ids": [
+            "229572fc6ff59fb6cca2653d480187335f9b85af96cd1fa40473c3514911c690",
+            "f8e7421b52417647d54938ce85c406a223147616f49d51315356e9e0cd2b15ff"
+          ]
+        },
+        {
+          "location": "pylock.toml#idna@2.7:5",
+          "record": {
+            "name": "idna",
+            "version": "2.7"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "idna",
+              "location": "pylock.toml#idna@2.7:5",
+              "current": "2.7",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            }
+          ],
+          "gap_ids": [
+            "229572fc6ff59fb6cca2653d480187335f9b85af96cd1fa40473c3514911c690",
+            "f8e7421b52417647d54938ce85c406a223147616f49d51315356e9e0cd2b15ff"
+          ]
+        },
+        {
+          "location": "pylock.toml#py@1.4.34:6",
+          "record": {
+            "name": "py",
+            "version": "1.4.34"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "py",
+              "location": "pylock.toml#py@1.4.34:6",
+              "current": "1.4.34",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            }
+          ],
+          "gap_ids": [
+            "229572fc6ff59fb6cca2653d480187335f9b85af96cd1fa40473c3514911c690",
+            "f8e7421b52417647d54938ce85c406a223147616f49d51315356e9e0cd2b15ff"
+          ]
+        },
+        {
+          "location": "pylock.toml#pytest@3.2.5:7",
+          "record": {
+            "name": "pytest",
+            "version": "3.2.5"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "pytest",
+              "location": "pylock.toml#pytest@3.2.5:7",
+              "current": "3.2.5",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            }
+          ],
+          "gap_ids": [
+            "229572fc6ff59fb6cca2653d480187335f9b85af96cd1fa40473c3514911c690",
+            "f8e7421b52417647d54938ce85c406a223147616f49d51315356e9e0cd2b15ff"
+          ]
+        },
+        {
+          "location": "pylock.toml#requests@2.27.1:8",
+          "record": {
+            "name": "requests",
+            "version": "2.27.1"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "requests",
+              "location": "pylock.toml#requests@2.27.1:8",
+              "current": "2.27.1",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            }
+          ],
+          "gap_ids": [
+            "229572fc6ff59fb6cca2653d480187335f9b85af96cd1fa40473c3514911c690",
+            "f8e7421b52417647d54938ce85c406a223147616f49d51315356e9e0cd2b15ff"
+          ]
+        },
+        {
+          "location": "pylock.toml#setuptools@39.2.0:9",
+          "record": {
+            "name": "setuptools",
+            "version": "39.2.0"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "setuptools",
+              "location": "pylock.toml#setuptools@39.2.0:9",
+              "current": "39.2.0",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            }
+          ],
+          "gap_ids": [
+            "229572fc6ff59fb6cca2653d480187335f9b85af96cd1fa40473c3514911c690",
+            "f8e7421b52417647d54938ce85c406a223147616f49d51315356e9e0cd2b15ff"
+          ]
+        },
+        {
+          "location": "pylock.toml#urllib3@1.26.20:10",
+          "record": {
+            "name": "urllib3",
+            "version": "1.26.20"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "urllib3",
+              "location": "pylock.toml#urllib3@1.26.20:10",
+              "current": "1.26.20",
+              "status": "unknown",
+              "reason": "registry_ineligible",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": []
+            }
+          ],
+          "gap_ids": [
+            "229572fc6ff59fb6cca2653d480187335f9b85af96cd1fa40473c3514911c690",
+            "f8e7421b52417647d54938ce85c406a223147616f49d51315356e9e0cd2b15ff"
+          ]
+        }
+      ],
+      "groups": [],
+      "edge_gaps": [
+        {
+          "id": "229572fc6ff59fb6cca2653d480187335f9b85af96cd1fa40473c3514911c690",
+          "edge": {
+            "manifest": "pylock.toml",
+            "reason": "manifest_missing"
+          },
+          "scope": "prod",
+          "reason": "manifest_missing",
+          "next_step": "supply-manifest"
+        },
+        {
+          "id": "f8e7421b52417647d54938ce85c406a223147616f49d51315356e9e0cd2b15ff",
+          "edge": {
+            "manifest": "pylock.toml",
+            "reason": "manifest_missing"
+          },
+          "scope": "dev",
+          "reason": "manifest_missing",
+          "next_step": "supply-manifest"
+        }
+      ],
+      "recommendations": []
+    },
+    {
+      "tool": "osv-scanner",
+      "registry": "PyPI",
+      "advisory_sources": [
+        {
+          "name": "FIRST EPSS",
+          "status": "fetched"
+        },
+        {
+          "name": "CISA KEV",
+          "status": "fetched"
+        },
+        {
+          "name": "OSV",
+          "status": "fetched"
+        }
+      ],
+      "dir": "uv",
+      "ecosystem": "python",
+      "status": "partial",
+      "reasons": [
+        "action_evidence_incomplete",
+        "inconclusive_search",
+        "manifest_missing"
+      ],
+      "assessments": [
+        {
+          "location": "uv.lock#protobuf@4.25.5:2",
+          "record": {
+            "name": "protobuf",
+            "version": "4.25.5"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "protobuf",
+              "location": "uv.lock#protobuf@4.25.5:2",
+              "current": "4.25.5",
+              "status": "unknown",
+              "reason": "inconclusive_search",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": [
+                {
+                  "version": "4.25.6",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.25.7",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.25.8",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "4.25.9",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.26.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.26.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.27.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.27.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.27.2",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.27.3",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.27.4",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.27.5",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.28.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.28.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.28.2",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.28.3",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.29.0",
+                  "result": "rejected",
+                  "reason": "release_yanked"
+                },
+                {
+                  "version": "5.29.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.29.2",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.29.3",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.29.4",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.29.5",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "5.29.6",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.30.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.30.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.30.2",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.31.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.31.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.32.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.32.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.33.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.33.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.33.2",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.33.3",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.33.4",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.33.5",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "6.33.6",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "7.34.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "7.34.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "7.34.2",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "7.35.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "7.35.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "7.36.0",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "7.36.1",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                },
+                {
+                  "version": "7.36.2",
+                  "result": "unknown",
+                  "reason": "runtime_unbound"
+                }
+              ]
+            }
+          ],
+          "gap_ids": [
+            "aef851adfb94553374519a5f8ef17257d8e8ba841b17c34d8271a088dd358c95",
+            "ffd319314fec0bff7c94e13e6bbd61093853e7e2739e2d1d42ce0b2b4ea9810b"
+          ]
+        }
+      ],
+      "groups": [],
+      "edge_gaps": [
+        {
+          "id": "aef851adfb94553374519a5f8ef17257d8e8ba841b17c34d8271a088dd358c95",
+          "edge": {
+            "manifest": "uv.lock",
+            "reason": "manifest_missing"
+          },
+          "scope": "prod",
+          "reason": "manifest_missing",
+          "next_step": "supply-manifest"
+        },
+        {
+          "id": "ffd319314fec0bff7c94e13e6bbd61093853e7e2739e2d1d42ce0b2b4ea9810b",
+          "edge": {
+            "manifest": "uv.lock",
+            "reason": "manifest_missing"
+          },
+          "scope": "dev",
+          "reason": "manifest_missing",
+          "next_step": "supply-manifest"
+        }
+      ],
+      "recommendations": []
+    }
+  ]
+}

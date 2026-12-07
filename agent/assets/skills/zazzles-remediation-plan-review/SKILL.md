@@ -32,6 +32,11 @@ retained evidence. The review does not require running the application.
   reach the affected behavior and fail on a plausible fallback. For fixture
   or environment changes, trace the bindings and checks that establish the claimed setup.
   Review the scope, decisions and publication authority against the recorded grant.
+- For a seed or reset gate, trace the effective hook to the actual producer, including wrappers.
+  Require fresh expected fixture state and a control that propagates real producer failure through
+  that hook even with valid-looking state. Check sanitized receipts and hold conditions. Treat
+  masked producer failure on a runnable path as a material defect. Verify required tracked target
+  changes have a refactor item with explicit test dispositions and prerequisites for its specification.
 - Read each item a lower-cost implementer will carry out (see the lead skill's roles guide)
   as that implementer would. Its runbook or specification names the exact versions or
   disposition, files, commands, expected results and stop conditions. Treat any analysis,

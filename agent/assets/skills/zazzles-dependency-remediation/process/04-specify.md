@@ -14,6 +14,11 @@ the baseline and for other items. The implementer copies the greenlit specificat
 tracked path as the first commit on the item branch. Set the plan state to `specifying` and
 record both paths.
 
+An approved fixture prerequisite refactor can start from W00's recorded blocked exit. Its separate
+specification names the failing hook, the producer status contract and the test dispositions. Hold
+dependent work until the affected baseline passes on the original dependencies with the reviewed
+fixture change. Record both baseline revisions and keep their dependency inputs identical.
+
 When an item combines several commands, or commands taken from different investigations, the Lead
 runs the exact sequence once on a disposable copy outside the audited target, with lockfile-only
 resolution and install scripts disabled, and writes the expected lockfile change into the

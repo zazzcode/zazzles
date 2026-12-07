@@ -351,6 +351,36 @@ func TestPlaybookSections(t *testing.T) {
 	}
 }
 
+func TestFixtureProducerPlanningContract(t *testing.T) {
+	for _, check := range []struct {
+		skill string
+		file  string
+		terms []string
+	}{
+		{leadSkill, "playbooks/regression-baseline.md", []string{
+			"actual producer exit", "same effective hook", "otherwise valid fixture state",
+		}},
+		{leadSkill, "templates/plan-phase.md", []string{
+			"fixture status receipt", "inner producer", "playbooks/regression-baseline.md",
+		}},
+		{leadSkill, "process/03-plan.md", []string{
+			"tracked target change", "standalone `refactor`", "test dispositions",
+		}},
+		{"zazzles-remediation-plan-review", "SKILL.md", []string{
+			"masked producer failure", "effective hook", "material defect",
+		}},
+	} {
+		t.Run(check.file, func(t *testing.T) {
+			text := readAsset(t, check.skill, check.file)
+			for _, term := range check.terms {
+				if !strings.Contains(text, term) {
+					t.Errorf("missing planning contract %q", term)
+				}
+			}
+		})
+	}
+}
+
 func TestGuardrails(t *testing.T) {
 	checkHeadings(t, readAsset(t, leadSkill, "guides/guardrails.md"), []string{
 		"Always", "Never without the committer's own answer", "Use the audit's facts, spend effort on the application",

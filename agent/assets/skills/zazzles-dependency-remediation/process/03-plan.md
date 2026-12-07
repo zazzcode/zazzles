@@ -67,20 +67,16 @@ Load each template only when you write its document. For a track document load t
 | `.zazzles/runs/<run-id>/plan/integration.md` | Overview's integration section | Integration branch, apply order, held items and the combined checks |
 | Item specifications | The `zazzles-spec-builder` skill's `templates/remediation-spec.md` | One per work item, written at `process/04-specify.md` |
 
-The phase brief owns acceptance and checks. The ledger's **Requires** column owns prerequisites.
-Integration owns apply order and starts. Each track links its integration rows and selects its lock
-rule per item. Use `guides/parallel-work.md` for lanes. Group items by risk and dependency
-chain into a handful of test or sequence tracks. A one-item track is valid. W00 and investigations
-are gates, not tracks. At dispatch give the agent the overview, phase, track and greenlit spec.
-Keep the overview, context file and run state (`templates/run-state.md`) as the Lead's working
-index. Planning times go in the **Overall objective** row of `.zazzles/runs/<run-id>/phase-timing.md`.
+Phase briefs own acceptance. **Requires** lists prerequisites. Integration owns apply order and
+starts. Link each track to its integration rows and lock rules. Group work by risk and dependency
+chain. W00 and investigations are gates. Use `guides/parallel-work.md` for lanes. Dispatch with the
+overview, phase, track and greenlit spec. The Lead keeps the overview, context and
+`templates/run-state.md` as its index. Record planning times in **Overall objective** in `.zazzles/runs/<run-id>/phase-timing.md`.
 
-Complete the root plan’s summary and assignment links from the finished plan set before freezing it.
-Review the root plan, overview, each in-scope phase and track at plan approval. The ledger maps every record and affected
-path to a phase, track, item and owner or a named unresolved action. Each phase has its own evidence
-and gate. Mark excluded phases. A phase already complete from supplied evidence gets one overview row with
-its evidence link and exit state, and no brief.
-Use a change-log entry on the owning plan document when a decision changes.
+Before freezing, complete the root summary and assignment links. Review the whole in-scope plan
+at approval. Map each record and path to its phase, track, item and owner or unresolved action.
+Each phase owns its evidence and gate. Mark exclusions. A completed phase needs only an overview
+row with evidence and exit state. Record changed decisions in the owning document's change log.
 
 ## Plan test dispositions
 
@@ -108,7 +104,8 @@ readiness rationale beside the units table. Record deferred members and the comm
   `per-severity` groups compatible units of the same severity within the batch limits. Keep
   uncovered sites visible. Add a prerequisite `test` item if the committer asks for tests.
 - **Baseline.** Plan `W00`, kind `baseline`, ahead of every other item, from
-  `playbooks/regression-baseline.md`. Every other item depends on it.
+  `playbooks/regression-baseline.md`. Dependency changes require applicable checks. If a fixture
+  refactor is needed, link W00's blocked result, prerequisite owner and repeat check on unchanged dependencies.
 - **Parent groups.** Route each group by the route table in the Planning card of
   `playbooks/parent-upgrade.md`. Every group has an accountable item or a named next action. None
   is left as a note.
@@ -121,15 +118,14 @@ readiness rationale beside the units table. Record deferred members and the comm
   within one tier. Place a `test` item with its own planned PR ahead of each Tier 2 or Tier 3 item
   containing a `partial` or `none` unit. Share a test item only for units in the same project with
   shared call sites.
-- **Readiness and test items.** A check in the run's frozen baseline harness counts toward
-  readiness when it reaches the affected call site or boundary and asserts observable behavior,
-  even though the harness is not a tracked test. Plan a `test` item only where no existing test
-  and no baseline check does that. Use a separate `test` item when the missing proof is of ordinary behavior needed before the
-  change; use in-item replacement when the only affected test is the payload test that same item
-  disables. Follow `playbooks/test-work-item.md` (card) for test selection,
-  proof and any PR prerequisite. A `test` item adds new test files through its own
-  specification and review. That is ordinary planned work. It is different from changing an
-  existing test or assertion, which always needs the committer's own answer.
+- A tracked target change required to enable or verify the upgrade belongs in a standalone `refactor`,
+  even for a patch or minor. Scope source, fixture, runner and test adaptations in its test dispositions.
+- **Readiness and test items.** A frozen baseline check counts when it reaches the affected
+  boundary and asserts observable behavior. If existing tests and baseline lack ordinary proof,
+  plan a separate `test` item before the change. Keep any replacement check in its retirement item.
+  Follow `playbooks/test-work-item.md` for selection, proof and PR prerequisites. Adding test files
+  needs its own specification and review. Editing an existing test or assertion requires the
+  committer's own answer.
 - For `no test setup`, offer the manual checklist by default with verification limited to build
   and audit, or a prerequisite test item for a minimal setup using the ecosystem's standard
   runner. Record the chosen option and build/test boundaries. Include the configured test bound

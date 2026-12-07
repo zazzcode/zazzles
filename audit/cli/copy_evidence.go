@@ -342,6 +342,9 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, error) {
 		displayCandidates(f, nil)
 		return nil, nil
 	}
+	if b.candidates != nil && b.candidates.evaluator == recommendationEvaluator && len(companion.Candidates) > 0 {
+		companion.CandidateEvaluationVersion = new(recommendationEvaluator)
+	}
 	data, err := json.MarshalIndent(companion, "", "  ")
 	if err != nil {
 		return nil, err

@@ -236,8 +236,8 @@ func TestRecommendationBundleReplay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if b.Manifest.CandidateEvaluationVersion == nil || *b.Manifest.CandidateEvaluationVersion != 2 || calls == 0 {
-		t.Fatal("missing version 2 capture or registry request")
+	if b.Manifest.CandidateEvaluationVersion == nil || *b.Manifest.CandidateEvaluationVersion != recommendationEvaluator || calls == 0 {
+		t.Fatal("missing current evaluator capture or registry request")
 	}
 	replay, external := filepath.Join(dir, "replay"), filepath.Join(dir, "external")
 	expect(t, 1, env, "ingest", "--raw", raw, "--out", replay)

@@ -65,6 +65,33 @@ type ProjectCandidates struct {
 	EdgeGaps        *[]EdgeGap                     `json:"edge_gaps,omitempty"`
 	Recommendations *[]Recommendation              `json:"recommendations,omitempty"`
 	Plan            *ConsolidatedPlan              `json:"plan,omitempty"`
+	Runtime         *RuntimeBaseline               `json:"runtime,omitempty"`
+}
+
+// RuntimeBaseline is the language runtime a project's recommendations are evaluated on. When
+// the bound runtime is past or near the end of upstream support, or is unbound, Audit
+// recommends a supported release line, evaluates candidates on it, and lists the locked
+// packages whose declared runtime range excludes it.
+type RuntimeBaseline struct {
+	Runtime        string          `json:"runtime"`
+	Current        string          `json:"current,omitempty"`
+	CurrentSource  string          `json:"current_source"`
+	CurrentStatus  string          `json:"current_status"`
+	CurrentEOL     string          `json:"current_eol,omitempty"`
+	Recommended    string          `json:"recommended,omitempty"`
+	RecommendedEOL string          `json:"recommended_eol,omitempty"`
+	Evaluated      string          `json:"evaluated,omitempty"`
+	Schedule       string          `json:"schedule"`
+	Impact         []RuntimeImpact `json:"impact,omitempty"`
+}
+
+// RuntimeImpact is a locked package whose declared runtime range excludes the recommended
+// runtime, so moving the runtime also requires changing it.
+type RuntimeImpact struct {
+	Package  string `json:"package"`
+	Version  string `json:"version"`
+	Location string `json:"location"`
+	Requires string `json:"requires"`
 }
 
 // CandidateAssessment describes the searched actions for an affected copy.

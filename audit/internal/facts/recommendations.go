@@ -15,6 +15,9 @@ type coordinatedSearch struct {
 	subtree   map[string]bool
 	gaps      []EdgeGap
 	budget    int
+	// resolve lets a changed release's dependency without an evidenced lock route be resolved
+	// afresh by the package manager. It is set only after the evidenced search finds no plan.
+	resolve bool
 }
 
 func (s *candidateSearch) recommendations(project model.Project, locked []Copy, gaps []EdgeGap) []Recommendation {
@@ -94,7 +97,28 @@ func (s *coordinatedSearch) base() Recommendation {
 	}
 }
 
+// choose prefers a plan whose every route is evidenced in the lockfile. Only when that search
+// finds no plan because a changed release declares dependencies the lockfile cannot route, or
+// a refreshed child has dependencies of its own, does it search again, with its own visit
+// budget, letting the package manager resolve those dependencies afresh. Such a plan always
+// requires resolution and never claims complete coverage.
 func (s *coordinatedSearch) choose() Recommendation {
+	evidenced := s.chooseOnce()
+	if evidenced.Status == candidateFound || !slices.ContainsFunc(evidenced.Evaluated, func(trial RecommendationTrial) bool {
+		return slices.Contains(trial.Held, "changed_dependency_route") || slices.Contains(trial.Held, "child_routes_unverified")
+	}) {
+		return evidenced
+	}
+	s.resolve, s.budget = true, recommendationBudget
+	resolved := s.chooseOnce()
+	s.resolve = false
+	if resolved.Status == candidateFound {
+		return resolved
+	}
+	return evidenced
+}
+
+func (s *coordinatedSearch) chooseOnce() Recommendation {
 	node := s.graph.nodes[s.root.To]
 	best := s.tryController("", Release{})
 	trials := []RecommendationTrial{recommendationTrial("", best)}
@@ -180,13 +204,22 @@ func (s *coordinatedSearch) tryController(version string, release Release) Recom
 		best.Eligibility == unknown {
 		return best
 	}
+	// Only a controller release can clear the controller's own affected copy, and only an
+	// intermediate on a path to a remaining copy can change how that copy resolves.
+	remaining := make(map[string]bool, len(best.Remaining))
+	for _, copy := range best.Remaining {
+		remaining[copy.Location] = true
+	}
+	if remaining[s.root.To] {
+		return best
+	}
 	var intermediates []string
 	for location := range s.subtree {
 		if location == s.root.To || slices.ContainsFunc(s.members, func(copy Copy) bool { return copy.Location == location }) {
 			continue
 		}
 		node := s.graph.nodes[location]
-		if node.Public && len(s.graph.outgoing[location]) > 0 && s.validVersion(node.Version) {
+		if node.Public && len(s.graph.outgoing[location]) > 0 && s.validVersion(node.Version) && s.reachesAny(location, remaining) {
 			intermediates = append(intermediates, location)
 		}
 	}
@@ -252,4 +285,23 @@ func recommendationTrial(target string, result Recommendation) RecommendationTri
 		Target: target, Status: result.Status, Coverage: result.Coverage, Eligibility: result.Eligibility,
 		Covered: len(result.Covered), Held: slices.Compact(held),
 	}
+}
+
+// reachesAny reports whether a locked location has a dependency path to any of the targets.
+func (s *coordinatedSearch) reachesAny(location string, targets map[string]bool) bool {
+	seen := map[string]bool{location: true}
+	queue := []string{location}
+	for i := 0; i < len(queue); i++ {
+		for _, edge := range s.graph.outgoing[queue[i]] {
+			if edge.To == "" || seen[edge.To] || !traversable(edge.Kind) {
+				continue
+			}
+			if targets[edge.To] {
+				return true
+			}
+			seen[edge.To] = true
+			queue = append(queue, edge.To)
+		}
+	}
+	return false
 }

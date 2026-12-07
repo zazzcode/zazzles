@@ -11,7 +11,7 @@ import (
 )
 
 const candidateInputsPath = "raw/remediation-inputs.json"
-const candidateInputLimit = 32 << 20
+const candidateInputLimit = freshness.CandidateEvidenceBytes
 
 type candidateEvidence struct {
 	evaluator  int
@@ -74,9 +74,12 @@ func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {
 			Dependencies:         knownSelectors(release, "dependencies", release.Dependencies),
 			OptionalDependencies: knownSelectors(release, "optional_dependencies", release.OptionalDependencies),
 			PeerDependencies:     knownSelectors(release, "peer_dependencies", release.PeerDependencies),
-			Overrides:            knownSelectors(release, "overrides", release.Overrides),
-			Engines:              knownSelectors(release, "engines", release.Engines),
-			Bundled:              bundled, Deprecated: deprecated,
+			OptionalPeers:        release.OptionalPeers,
+			// npm and pnpm apply overrides only from the project's root manifest, so the
+			// overrides a dependency release publishes never change how it installs.
+			Overrides: map[string]string{},
+			Engines:   knownSelectors(release, "engines", release.Engines),
+			Bundled:   bundled, Deprecated: deprecated,
 		}
 	}
 	return result
@@ -210,6 +213,7 @@ func foreignRelease(node facts.Node, release freshness.CandidateRelease) facts.R
 	out := facts.Release{
 		Source: freshness.Packagist, Artifact: release.Artifact, Dependencies: release.Dependencies,
 		Engines: release.Engines, Deprecated: release.Deprecated,
+		Conflicts: release.Conflicts, Provides: release.Provides, Replaces: release.Replaces,
 		Ineligible: release.Ineligible, EligibilityUnknown: release.EligibilityUnknown, DependencyReason: release.DependencyReason,
 		OptionalDependencies: map[string]string{}, PeerDependencies: map[string]string{}, Overrides: map[string]string{}, Bundled: []string{},
 	}

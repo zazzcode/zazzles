@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
@@ -39,7 +41,11 @@ type copyDeclarations struct {
 	Environment          map[string]string `json:"environment,omitempty"`
 	PublicRegistry       bool              `json:"public_registry"`
 	Overrides            map[string]string `json:"overrides,omitempty"`
-	Reasons              []string          `json:"reasons,omitempty"`
+	// UncapturedOverrides names packages that a scoped or nested npm override may pin to a
+	// version Audit does not model. Their copies are held as unverified overrides; the rest
+	// of the project is still assessed.
+	UncapturedOverrides []string `json:"uncaptured_overrides,omitempty"`
+	Reasons             []string `json:"reasons,omitempty"`
 }
 
 func (b *bundle) captureCopyDeclarations(target string, candidates bool) {
@@ -90,17 +96,71 @@ func (d *copyDeclarations) readOverrides(root *os.Root, name string) {
 		d.Reasons = []string{"declarations_unavailable"}
 		return
 	}
-	for name, raw := range manifest.Overrides {
+	uncaptured := map[string]bool{}
+	for key, raw := range manifest.Overrides {
 		var selector string
-		if !model.IsNPMPackageName(name) || json.Unmarshal(raw, &selector) != nil || !safeOverride(selector) {
-			d.Reasons = []string{"overrides_incompletely_captured"}
+		if model.IsNPMPackageName(key) && json.Unmarshal(raw, &selector) == nil && safeOverride(selector) {
+			if d.Overrides == nil {
+				d.Overrides = map[string]string{}
+			}
+			d.Overrides[key] = selector
 			continue
 		}
-		if d.Overrides == nil {
-			d.Overrides = map[string]string{}
+		if !scopedOverride(key, raw, uncaptured) {
+			d.Reasons = []string{"overrides_incompletely_captured"}
 		}
-		d.Overrides[name] = selector
 	}
+	d.UncapturedOverrides = slices.Sorted(maps.Keys(uncaptured))
+}
+
+// scopedOverride records the packages that an npm override Audit does not model can pin: a
+// key limited to a version range, such as `lru-cache@^11`, or an object scoped to a parent's
+// subtree. A `$name` value follows the root manifest's own declaration of name, so it pins
+// nothing that the root declaration does not. It reports false for any shape npm does not
+// define, which holds the whole project.
+func scopedOverride(key string, raw json.RawMessage, uncaptured map[string]bool) bool {
+	name := overrideName(key)
+	if name == "" {
+		return false
+	}
+	var selector string
+	if json.Unmarshal(raw, &selector) == nil {
+		if selector == "" || len(selector) > 256 || model.HasFilePath(selector) {
+			return false
+		}
+		if !strings.HasPrefix(selector, "$") {
+			uncaptured[name] = true
+		}
+		return true
+	}
+	var nested map[string]json.RawMessage
+	if json.Unmarshal(raw, &nested) != nil || len(nested) == 0 {
+		return false
+	}
+	for child, value := range nested {
+		if child == "." {
+			child = name
+		}
+		if !scopedOverride(child, value, uncaptured) {
+			return false
+		}
+	}
+	return true
+}
+
+// overrideName returns the package an npm override key names, without its version range.
+func overrideName(key string) string {
+	if model.IsNPMPackageName(key) {
+		return key
+	}
+	at := strings.LastIndexByte(key, '@')
+	if at <= 0 || !model.IsNPMPackageName(key[:at]) {
+		return ""
+	}
+	if _, supported := npm.MatchRange("0.0.0", key[at+1:]); !supported {
+		return ""
+	}
+	return key[:at]
 }
 
 func safeOverride(selector string) bool {
@@ -134,6 +194,11 @@ func loadCopyDeclarations(data []byte) (copyDeclarations, bool) {
 	}
 	for name, value := range d.Overrides {
 		if !model.IsNPMPackageName(name) || !safeOverride(value) {
+			return d, false
+		}
+	}
+	for i, name := range d.UncapturedOverrides {
+		if !model.IsNPMPackageName(name) || i > 0 && d.UncapturedOverrides[i-1] >= name {
 			return d, false
 		}
 	}
@@ -183,6 +248,8 @@ func (b bundle) assessProjectCopies(i int, p model.Project, scope string) (facts
 		node.Public = node.Public && declarations.PublicRegistry
 		if selector := declarations.Overrides[node.Name]; selector != "" {
 			node.Override = &facts.Override{Source: "package.json", Selector: node.Name, Range: selector}
+		} else if slices.Contains(declarations.UncapturedOverrides, node.Name) {
+			node.Override = &facts.Override{Source: "package.json", Selector: node.Name}
 		}
 		graph.Nodes[location] = node
 	}

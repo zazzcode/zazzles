@@ -18,7 +18,7 @@ import (
 
 const (
 	candidateSchema        = "zazzles.audit.candidate-inputs/v1"
-	candidateEvidenceBytes = 32 << 20
+	CandidateEvidenceBytes = 256 << 20
 )
 
 // CandidateCacheFile is separate from the release dates used by package freshness.
@@ -50,13 +50,19 @@ type CandidateRelease struct {
 	Dependencies         map[string]string `json:"dependencies"`
 	OptionalDependencies map[string]string `json:"optional_dependencies"`
 	PeerDependencies     map[string]string `json:"peer_dependencies"`
-	Engines              map[string]string `json:"engines"`
-	Overrides            map[string]string `json:"overrides"`
-	Bundled              []string          `json:"bundled"`
-	Deprecated           *bool             `json:"deprecated"`
-	OmittedFields        []string          `json:"omitted_fields,omitempty"`
-	Tarball              string            `json:"tarball,omitempty"`
-	Integrity            string            `json:"integrity,omitempty"`
+	OptionalPeers        []string          `json:"optional_peers,omitempty"`
+	// Conflicts, Provides and Replaces carry a Packagist release's conflict constraints and
+	// the virtual and replaced package names it declares.
+	Conflicts     map[string]string `json:"conflicts,omitempty"`
+	Provides      []string          `json:"provides,omitempty"`
+	Replaces      []string          `json:"replaces,omitempty"`
+	Engines       map[string]string `json:"engines"`
+	Overrides     map[string]string `json:"overrides"`
+	Bundled       []string          `json:"bundled"`
+	Deprecated    *bool             `json:"deprecated"`
+	OmittedFields []string          `json:"omitted_fields,omitempty"`
+	Tarball       string            `json:"tarball,omitempty"`
+	Integrity     string            `json:"integrity,omitempty"`
 }
 
 // Omitted reports whether a self-identifying full release manifest omitted the field.
@@ -184,7 +190,7 @@ func EncodeCandidateSnapshot(snapshot CandidateSnapshot) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(data) > candidateEvidenceBytes {
+	if len(data) > CandidateEvidenceBytes {
 		return nil, errors.New("candidate evidence exceeds size limit")
 	}
 	return data, nil
@@ -194,7 +200,7 @@ func EncodeCandidateSnapshot(snapshot CandidateSnapshot) ([]byte, error) {
 func DecodeCandidateSnapshot(data []byte) (CandidateSnapshot, error) {
 	var snapshot CandidateSnapshot
 	invalid := errors.New("invalid candidate evidence")
-	if len(data) > candidateEvidenceBytes || json.Unmarshal(data, &snapshot) != nil ||
+	if len(data) > CandidateEvidenceBytes || json.Unmarshal(data, &snapshot) != nil ||
 		snapshot.Schema != candidateSchema || snapshot.Packages == nil || snapshot.Artifacts == nil {
 		return CandidateSnapshot{}, invalid
 	}
@@ -273,6 +279,7 @@ func readCandidateRelease(data json.RawMessage, name, version string) (Candidate
 		Overrides: candidateSelectors(fields["overrides"]), Deprecated: candidateDeprecated(fields["deprecated"]),
 	}
 	release.Bundled = candidateBundled(fields, release.Dependencies, release.OptionalDependencies)
+	release.OptionalPeers = candidateOptionalPeers(fields["peerDependenciesMeta"], release.PeerDependencies)
 	var dist struct{ Tarball, Integrity string }
 	if json.Unmarshal(fields["dist"], &dist) == nil && canonicalCandidateTarball(name, version, dist.Tarball) {
 		release.Tarball, release.Integrity = dist.Tarball, canonicalIntegrity(dist.Integrity)
@@ -452,4 +459,22 @@ func validCandidateRelease(name, version string, release CandidateRelease) bool 
 		}
 	}
 	return true
+}
+
+// candidateOptionalPeers lists the declared peers that peerDependenciesMeta marks optional.
+func candidateOptionalPeers(data json.RawMessage, peers map[string]string) []string {
+	var meta map[string]struct {
+		Optional bool `json:"optional"`
+	}
+	if len(data) == 0 || json.Unmarshal(data, &meta) != nil {
+		return nil
+	}
+	var optional []string
+	for name, entry := range meta {
+		if _, declared := peers[name]; declared && entry.Optional && model.IsNPMPackageName(name) {
+			optional = append(optional, name)
+		}
+	}
+	slices.Sort(optional)
+	return optional
 }

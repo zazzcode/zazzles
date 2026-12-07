@@ -275,7 +275,7 @@ func (b bundle) recommendationNodeGraph(index int, project model.Project, base f
 		if model.IsVersion(project.Tool.Version) {
 			node.Environment[project.Tool.Name] = project.Tool.Version
 		}
-		if node.Override != nil && len(declarations.Reasons) == 0 && node.Override.Range == declarations.Overrides[node.Name] {
+		if node.Override != nil && node.Override.Range != "" && len(declarations.Reasons) == 0 && node.Override.Range == declarations.Overrides[node.Name] {
 			override := *node.Override
 			override.Verified, _ = npm.MatchRange(node.Version, override.Range)
 			node.Override = &override

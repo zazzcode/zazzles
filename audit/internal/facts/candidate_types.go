@@ -23,6 +23,9 @@ type Release struct {
 	Dependencies                   map[string]string
 	OptionalDependencies           map[string]string
 	PeerDependencies               map[string]string
+	OptionalPeers                  []string
+	Conflicts                      map[string]string
+	Provides, Replaces             []string
 	Overrides                      map[string]string
 	Engines                        map[string]string
 	Bundled                        []string

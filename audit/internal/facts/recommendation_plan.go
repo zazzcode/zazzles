@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"maps"
 	"slices"
+	"strings"
 )
 
 func (s *coordinatedSearch) evaluatePlan(changed map[string]releaseChoice) Recommendation {
@@ -54,7 +55,7 @@ func (s *coordinatedSearch) evaluatePlan(changed map[string]releaseChoice) Recom
 		}
 		return result
 	}
-	proposed, reason := s.proposedEdges(changed)
+	proposed, resolutions, reason := s.proposedEdges(changed)
 	if reason != "" {
 		result.Reason = reason
 		for _, copy := range s.members {
@@ -90,10 +91,21 @@ func (s *coordinatedSearch) evaluatePlan(changed map[string]releaseChoice) Recom
 		}
 		result.ReleaseEvidence = append(result.ReleaseEvidence, s.releaseEvidence(node, choice))
 	}
+	for _, edge := range resolutions {
+		if status, reason := s.resolvedAdvisories(edge); status != clears {
+			return s.holdAdvisory(result, status, reason)
+		}
+		result.Actions = append(result.Actions, RecommendationAction{
+			Action: dependencyResolution, Package: edge.Name, Location: edge.From, Declaration: edge.Range,
+		})
+	}
 	incomplete := false
 	for _, copy := range s.members {
 		selected := proposed[copy.Location]
 		entry, release, outcome := s.evaluateMember(copy, selected, changed)
+		if _, replaced := changed[copy.Location]; len(selected) == 0 && len(resolutions) > 0 && !replaced {
+			entry, release, outcome = s.resolvedMember(copy, resolutions)
+		}
 		if outcome == clears {
 			result.Covered = append(result.Covered, entry)
 			if entry.Target != "" && copy.Location == s.root.To && rootChoice.version == "" {
@@ -148,9 +160,19 @@ func (s *coordinatedSearch) evaluatePlan(changed map[string]releaseChoice) Recom
 	slices.SortFunc(result.Remaining, func(a, b RecommendationCopy) int { return cmp.Compare(a.Location, b.Location) })
 	result.searchIncomplete = incomplete
 	result.RequiresResolution = len(result.Covered) > 0 || slices.ContainsFunc(result.Actions, func(a RecommendationAction) bool { return a.Action == "remove-override" })
+	resolved := len(resolutions) > 0 || slices.ContainsFunc(result.Covered, func(copy RecommendationCopy) bool {
+		return copy.Reason == "requires_resolution"
+	})
+	if resolved {
+		result.RequiresResolution = true
+	}
 	switch {
 	case len(result.Covered) > 0:
 		result.Status, result.Coverage = candidateFound, "complete"
+		if resolved {
+			result.Coverage = "partial"
+			result.Reason = fallbackReason(result.Reason, "requires_resolution")
+		}
 		if len(result.Remaining) > 0 || len(result.GapIDs) > 0 {
 			result.Coverage = "partial"
 			if len(result.GapIDs) > 0 {
@@ -245,4 +267,98 @@ func (s *coordinatedSearch) holdAdvisory(result Recommendation, status, reason s
 		result.Remaining = append(result.Remaining, s.copyEvidence(copy, s.selecting(copy.Location), "", reason))
 	}
 	return result
+}
+
+// resolvedMember assesses an affected copy that no evidenced route reaches once the changed
+// releases are installed, while some of their dependencies are resolved afresh. A resolved
+// dependency of the same package is expected at the highest stable release that every resolved
+// selector admits, as npm, pnpm and Composer choose without a lock entry. Without one, the copy
+// may still be reached through a resolved subtree, which the snapshot does not show.
+func (s *coordinatedSearch) resolvedMember(copy Copy, resolutions []Edge) (RecommendationCopy, Release, string) {
+	var selectors []Edge
+	for _, edge := range resolutions {
+		if name, _ := s.constraint(edge.Name, edge.Range); name == copy.Name {
+			selectors = append(selectors, edge)
+		}
+	}
+	child := s.graph.nodes[copy.Location]
+	if len(selectors) == 0 || !child.Public {
+		return s.copyEvidence(copy, selectors, "", "requires_resolution"), Release{}, unknown
+	}
+	snapshot := s.snapshot(child)
+	if !snapshot.Complete {
+		return s.copyEvidence(copy, selectors, "", fallbackReason(snapshot.Reason, "requires_resolution")), Release{}, unknown
+	}
+	versions := s.versions(snapshot)
+	for i := len(versions) - 1; i >= 0; i-- {
+		version := versions[i]
+		if !spendVisit(&s.budget) {
+			return s.copyEvidence(copy, selectors, "", "recommendation_limit"), Release{}, unknown
+		}
+		if !s.policy.Stable(version) {
+			continue
+		}
+		admitted := true
+		for _, edge := range selectors {
+			_, selector := s.constraint(edge.Name, edge.Range)
+			if match, known := s.match(version, selector); !known {
+				return s.copyEvidence(copy, selectors, "", "dependency_selector_unknown"), Release{}, unknown
+			} else if !match {
+				admitted = false
+				break
+			}
+		}
+		if !admitted {
+			continue
+		}
+		release := snapshot.Releases[version]
+		if status, reason := s.classifyVersion(copy, version); status != clears {
+			return s.copyEvidence(copy, selectors, version, reason), release, status
+		}
+		if eligibility, reason := s.eligibility(child, release); eligibility != "eligible" {
+			return s.copyEvidence(copy, selectors, version, reason), release, eligibilityOutcome(eligibility)
+		}
+		return s.copyEvidence(copy, selectors, version, "requires_resolution"), release, clears
+	}
+	return s.copyEvidence(copy, selectors, "", "range_excludes"), Release{}, rejected
+}
+
+func eligibilityOutcome(eligibility string) string {
+	if eligibility == "ineligible" {
+		return rejected
+	}
+	return unknown
+}
+
+// resolvedAdvisories checks the release a resolved dependency is expected at against captured
+// advisory evidence: the exact version its selector pins, or the highest stable release that
+// the selector admits in a locked copy's release evidence. A resolved dependency must not
+// install a release that the audit already knows is affected.
+func (s *coordinatedSearch) resolvedAdvisories(edge Edge) (string, string) {
+	name, selector := s.constraint(edge.Name, edge.Range)
+	expected := strings.TrimSpace(strings.TrimPrefix(selector, "="))
+	if !s.validVersion(expected) {
+		expected = ""
+		for _, location := range slices.Sorted(maps.Keys(s.graph.nodes)) {
+			node := s.graph.nodes[location]
+			if node.Name != name || !node.Public {
+				continue
+			}
+			snapshot := s.snapshot(node)
+			versions := s.versions(snapshot)
+			for i := len(versions) - 1; i >= 0 && expected == ""; i-- {
+				if match, known := s.match(versions[i], selector); known && match && s.policy.Stable(versions[i]) {
+					expected = versions[i]
+				}
+			}
+			break
+		}
+	}
+	if expected == "" {
+		return clears, ""
+	}
+	if status, reason := s.proposedAdvisories(Node{Name: name}, expected); status == rejected {
+		return status, reason
+	}
+	return clears, ""
 }

@@ -298,15 +298,50 @@ func readPackagist(body []byte, name string, now time.Time) CandidatePackage {
 				}
 			}
 		}
-		for _, field := range []string{"provide", "replace", "conflict"} {
-			if raw, ok := fields[field]; ok && string(raw) != "[]" && string(raw) != "{}" {
+		for _, field := range []string{"conflict", "provide", "replace"} {
+			raw, ok := fields[field]
+			if !ok || string(raw) == "[]" || string(raw) == "{}" {
+				continue
+			}
+			if !composerRelations(field, raw, &release) {
+				release.Conflicts, release.Provides, release.Replaces = nil, nil, nil
 				release.DependencyReason = "virtual_or_conflicting_dependency"
+				break
 			}
 		}
 		release.Deprecated = candidateDeprecated(fields["abandoned"])
 		record.Releases[version] = release
 	}
 	return record
+}
+
+// composerRelations records a release's conflict constraints on packages, and the package
+// names it provides or replaces. A platform conflict or any entry outside that shape keeps the
+// release's dependencies unknown.
+func composerRelations(field string, raw json.RawMessage, release *CandidateRelease) bool {
+	var entries map[string]string
+	if json.Unmarshal(raw, &entries) != nil || entries == nil {
+		return false
+	}
+	for name, value := range entries {
+		if !model.IsComposerPackage(name) || !safeRegistrySpec(value) {
+			return false
+		}
+		switch field {
+		case "conflict":
+			if release.Conflicts == nil {
+				release.Conflicts = map[string]string{}
+			}
+			release.Conflicts[name] = value
+		case "provide":
+			release.Provides = append(release.Provides, name)
+		case "replace":
+			release.Replaces = append(release.Replaces, name)
+		}
+	}
+	slices.Sort(release.Provides)
+	slices.Sort(release.Replaces)
+	return true
 }
 
 var composerPlatform = regexp.MustCompile(`^(php(?:-[a-z0-9-]+)?|(?:ext|lib|composer)-[a-z0-9_.-]+|composer)$`)
@@ -350,6 +385,18 @@ func validRegistryRelease(ecosystem, version string, release CandidateRelease) b
 	for name, selector := range release.Dependencies {
 		if ecosystem != "composer" || !model.IsComposerPackage(name) || !safeRegistrySpec(selector) {
 			return false
+		}
+	}
+	for name, selector := range release.Conflicts {
+		if ecosystem != "composer" || !model.IsComposerPackage(name) || !safeRegistrySpec(selector) {
+			return false
+		}
+	}
+	for _, names := range [][]string{release.Provides, release.Replaces} {
+		for i, name := range names {
+			if ecosystem != "composer" || !model.IsComposerPackage(name) || i > 0 && names[i-1] >= name {
+				return false
+			}
 		}
 	}
 	return release.Bundled == nil && release.OptionalDependencies == nil && release.Overrides == nil && release.PeerDependencies == nil

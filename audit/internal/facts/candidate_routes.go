@@ -215,6 +215,11 @@ func (s *candidateSearch) checkChangedRoutes(copy Copy, changed string, release 
 			break
 		}
 		outcome, detail := s.checkChangedRoute(copy, changed, dependency, bundled, remaining)
+		if outcome != clears && dependency.kind == "peer" && slices.Contains(release.OptionalPeers, dependency.name) &&
+			!slices.ContainsFunc(s.graph.outgoing[changed], func(edge Edge) bool { return edge.Kind == "peer" && edge.Name == dependency.name }) {
+			// An optional peer that the project does not install constrains nothing.
+			outcome, detail = clears, ""
+		}
 		if outcome == rejected && result != rejected || outcome == unknown && result == clears {
 			result, reason = outcome, detail
 		}

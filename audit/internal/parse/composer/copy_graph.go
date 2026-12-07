@@ -45,6 +45,7 @@ func CopyGraph(manifest, lock []byte) (facts.Graph, error) {
 		MinimumStability string         `json:"minimum-stability"`
 		StabilityFlags   map[string]int `json:"stability-flags"`
 		Platform         map[string]any `json:"platform-overrides"`
+		PluginAPI        string         `json:"plugin-api-version"`
 	}
 	var root struct {
 		Require                    map[string]string
@@ -65,6 +66,11 @@ func CopyGraph(manifest, lock []byte) (facts.Graph, error) {
 				g.environment[key] = "disabled"
 			}
 		}
+	}
+	// The lock records the plugin API of the Composer that resolved it, which is the
+	// Composer the project installs with.
+	if g.environment["composer-plugin-api"] == "" && model.IsComposerStable(input.PluginAPI) {
+		g.environment["composer-plugin-api"] = input.PluginAPI
 	}
 	bindDeclaredRuntime(g.environment, root.Require, append(input.Prod, input.Dev...))
 	for _, group := range []struct {

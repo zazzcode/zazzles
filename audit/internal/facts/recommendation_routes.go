@@ -6,8 +6,13 @@ import (
 	"strings"
 )
 
-func (s *coordinatedSearch) proposedEdges(changed map[string]releaseChoice) (map[string][]Edge, string) {
+// proposedEdges returns the selectors that reach each location after the changed releases are
+// installed, and the dependencies of changed releases that the package manager must resolve
+// afresh because no evidenced lock route admits them. A resolved dependency's subtree is not
+// evidenced, so it is not traversed.
+func (s *coordinatedSearch) proposedEdges(changed map[string]releaseChoice) (map[string][]Edge, []Edge, string) {
 	incoming := make(map[string][]Edge)
+	var resolutions []Edge
 	reached := make(map[string]bool)
 	queue := []string{s.root.To}
 	for i := 0; i < len(queue); i++ {
@@ -19,17 +24,19 @@ func (s *coordinatedSearch) proposedEdges(changed map[string]releaseChoice) (map
 		edges := s.graph.outgoing[location]
 		if choice, ok := changed[location]; ok {
 			var reason string
-			edges, reason = s.releaseEdges(location, choice, changed)
+			var resolved []Edge
+			edges, resolved, reason = s.releaseEdges(location, choice, changed)
 			if reason != "" {
-				return nil, reason
+				return nil, nil, reason
 			}
+			resolutions = append(resolutions, resolved...)
 		}
 		for _, edge := range edges {
 			if edge.Range == "" && edge.Reason == "unavailable_range" && s.graph.nodes[location].Ecosystem == "pnpm" {
 				edge = s.pnpmLockedSelector(edge)
 			}
 			if !spendVisit(&s.budget) {
-				return nil, "recommendation_limit"
+				return nil, nil, "recommendation_limit"
 			}
 			if !traversable(edge.Kind) || edge.ExcludedBy != "" || edge.To == "" {
 				continue
@@ -43,7 +50,7 @@ func (s *coordinatedSearch) proposedEdges(changed map[string]releaseChoice) (map
 	for location := range s.subtree {
 		for _, edge := range s.selecting(location) {
 			if !spendVisit(&s.budget) {
-				return nil, "recommendation_limit"
+				return nil, nil, "recommendation_limit"
 			}
 			switch {
 			case edge.From == "" || !s.subtree[edge.From]:
@@ -51,7 +58,7 @@ func (s *coordinatedSearch) proposedEdges(changed map[string]releaseChoice) (map
 			case !reached[edge.From]:
 				switch s.alternateRoute(edge.From, s.root.To, &s.budget) {
 				case "route_limit":
-					return nil, "recommendation_limit"
+					return nil, nil, "recommendation_limit"
 				case "alternate_route":
 					incoming[location] = append(incoming[location], edge)
 				}
@@ -60,21 +67,21 @@ func (s *coordinatedSearch) proposedEdges(changed map[string]releaseChoice) (map
 		slices.SortFunc(incoming[location], compareEdge)
 		incoming[location] = slices.CompactFunc(incoming[location], equalEdge)
 	}
-	return incoming, ""
+	return incoming, resolutions, ""
 }
 
-func (s *coordinatedSearch) releaseEdges(location string, choice releaseChoice, changed map[string]releaseChoice) ([]Edge, string) {
+func (s *coordinatedSearch) releaseEdges(location string, choice releaseChoice, changed map[string]releaseChoice) ([]Edge, []Edge, string) {
 	release := choice.release
 	deps, known := releaseDependencies(release)
 	if !known {
-		return nil, fallbackReason(release.DependencyReason, "release_dependencies_unknown")
+		return nil, nil, fallbackReason(release.DependencyReason, "release_dependencies_unknown")
 	}
 	bundled := make(map[string]string)
 	if len(release.Bundled) > 0 {
 		owner := s.graph.nodes[location]
 		for _, copy := range s.members {
 			if !spendVisit(&s.budget) {
-				return nil, "recommendation_limit"
+				return nil, nil, "recommendation_limit"
 			}
 			action := parentUpgrade
 			if copy.BundleOwner == location {
@@ -82,51 +89,64 @@ func (s *coordinatedSearch) releaseEdges(location string, choice releaseChoice, 
 			}
 			status, reason, _ := s.checkArchive(copy, owner, choice.version, action, bundled)
 			if status != clears {
-				return nil, reason
+				return nil, nil, reason
 			}
 		}
 	}
 	if len(release.Overrides) > 0 {
-		return nil, "override_unverified"
+		return nil, nil, "override_unverified"
 	}
-	var edges []Edge
+	var edges, resolutions []Edge
 	for _, dep := range deps {
 		if !spendVisit(&s.budget) {
-			return nil, "recommendation_limit"
+			return nil, nil, "recommendation_limit"
 		}
 		name, selector := s.constraint(dep.name, dep.selector)
 		if version := bundled[dep.name]; version != "" && name == dep.name && dep.kind != "peer" {
 			if admitted, known := s.match(version, selector); !known || !admitted {
-				return nil, "bundle_selector_conflict"
+				return nil, nil, "bundle_selector_conflict"
 			}
 			continue
 		}
 		target := ""
 		for _, old := range s.graph.outgoing[location] {
 			if !spendVisit(&s.budget) {
-				return nil, "recommendation_limit"
+				return nil, nil, "recommendation_limit"
 			}
 			if old.Name == dep.name && old.Kind == dep.kind && s.graph.nodes[old.To].Name == name && old.ExcludedBy == "" {
 				if target != "" && target != old.To {
-					return nil, "ambiguous_dependency_route"
+					return nil, nil, "ambiguous_dependency_route"
 				}
 				target = old.To
 			}
 		}
-		if target == "" {
-			return nil, "changed_dependency_route"
-		}
-		if !slices.ContainsFunc(s.members, func(copy Copy) bool { return copy.Location == target }) {
+		if target != "" && !slices.ContainsFunc(s.members, func(copy Copy) bool { return copy.Location == target }) {
 			node := s.graph.nodes[target]
 			version := node.Version
+			retained := true
 			if selected, ok := changed[target]; ok {
 				version = selected.version
-			} else if s.retainedDependency(location, dep, name, selector) != target {
-				return nil, "changed_dependency_route"
+			} else if dep.kind != "peer" {
+				// The dependent supplies a peer from its own scope, so a widened peer selector keeps
+				// the installed peer whenever it still admits it. An installed dependency is kept
+				// only on an unchanged selector or an exact pin of the locked version.
+				retained = s.retainedDependency(location, dep, name, selector) == target
 			}
-			if admitted, known := s.match(version, selector); !known || !admitted {
-				return nil, "changed_dependency_route"
+			if admitted, known := s.match(version, selector); !retained || !known || !admitted {
+				target = ""
 			}
+		}
+		if target == "" && dep.kind == "peer" && slices.Contains(release.OptionalPeers, dep.name) {
+			// An optional peer that the project does not install constrains nothing.
+			continue
+		}
+		if target == "" {
+			// A peer is not installed by its dependent, so a changed peer route stays unverified.
+			if !s.resolve || dep.kind == "peer" || name == "" || selector == "" {
+				return nil, nil, "changed_dependency_route"
+			}
+			resolutions = append(resolutions, Edge{From: location, Name: dep.name, Kind: dep.kind, Range: dep.selector})
+			continue
 		}
 		edge := Edge{From: location, To: target, Name: dep.name, Kind: dep.kind, Range: dep.selector}
 		for _, previous := range s.graph.outgoing[location] {
@@ -137,7 +157,7 @@ func (s *coordinatedSearch) releaseEdges(location string, choice releaseChoice, 
 		}
 		edges = append(edges, edge)
 	}
-	return edges, ""
+	return edges, resolutions, ""
 }
 
 func (s *coordinatedSearch) evaluateMember(copy Copy, selectors []Edge, changed map[string]releaseChoice) (RecommendationCopy, Release, string) {
@@ -200,7 +220,7 @@ func (s *coordinatedSearch) evaluateMember(copy Copy, selectors []Edge, changed 
 		}
 		// The refreshed child must not introduce an unassessed path to
 		// another affected copy.
-		if !terminalRelease(release) {
+		if !terminalRelease(release) && !s.resolvedChild(release) {
 			reason, incomplete = "child_routes_unverified", true
 			continue
 		}
@@ -209,6 +229,9 @@ func (s *coordinatedSearch) evaluateMember(copy Copy, selectors []Edge, changed 
 				reason = "override_unverified"
 			}
 			return makeResult(version, reason, unknown, release)
+		}
+		if !terminalRelease(release) {
+			return makeResult(version, "requires_resolution", clears, release)
 		}
 		return makeResult(version, "requires_child_resolution", clears, release)
 	}
@@ -238,6 +261,9 @@ func (s *candidateSearch) eligibility(node Node, release Release) (string, strin
 	if release.EligibilityUnknown != "" {
 		return unknown, release.EligibilityUnknown
 	}
+	if eligibility, reason := s.composerRelations(node, release); eligibility != "eligible" {
+		return eligibility, reason
+	}
 	for _, runtime := range slices.Sorted(maps.Keys(release.Engines)) {
 		version := node.Environment[runtime]
 		if version == "" {
@@ -264,6 +290,10 @@ func (s *candidateSearch) eligibility(node Node, release Release) (string, strin
 				}
 				version = locked
 			}
+		}
+		if version == "" && slices.Contains(release.OptionalPeers, peer) {
+			// An optional peer the application does not install places no requirement.
+			continue
 		}
 		matches, known := s.match(version, release.PeerDependencies[peer])
 		if !known || version == "" {
@@ -297,4 +327,52 @@ func (s *coordinatedSearch) pnpmLockedSelector(edge Edge) Edge {
 		}
 	}
 	return edge
+}
+
+// resolvedChild reports whether, in a search that lets the package manager resolve
+// dependencies afresh, a refreshed child release with dependencies may be installed: none of
+// its dependencies is expected at a release that captured advisories mark as affected.
+func (s *coordinatedSearch) resolvedChild(release Release) bool {
+	deps, known := releaseDependencies(release)
+	if !s.resolve || !known || len(release.Overrides) > 0 || len(release.Bundled) > 0 {
+		return false
+	}
+	for _, dep := range deps {
+		if dep.kind == "peer" {
+			continue
+		}
+		if status, _ := s.resolvedAdvisories(Edge{Name: dep.name, Kind: dep.kind, Range: dep.selector}); status != clears {
+			return false
+		}
+	}
+	return true
+}
+
+// composerRelations holds a Packagist release that conflicts with a locked package version,
+// and one that changes the virtual or replaced packages its installed release declares, since
+// either changes how Composer resolves the rest of the project.
+func (s *candidateSearch) composerRelations(node Node, release Release) (string, string) {
+	for _, name := range slices.Sorted(maps.Keys(release.Conflicts)) {
+		for _, location := range slices.Sorted(maps.Keys(s.graph.nodes)) {
+			locked := s.graph.nodes[location]
+			if locked.Name != name {
+				continue
+			}
+			match, known := s.match(locked.Version, release.Conflicts[name])
+			if !known {
+				return unknown, "conflict_selector_unknown"
+			}
+			if match {
+				return "ineligible", "conflicting_dependency"
+			}
+		}
+	}
+	if len(release.Provides) == 0 && len(release.Replaces) == 0 {
+		return "eligible", ""
+	}
+	installed, found := s.snapshot(node).Releases[node.Version]
+	if !found || !slices.Equal(installed.Provides, release.Provides) || !slices.Equal(installed.Replaces, release.Replaces) {
+		return unknown, "virtual_dependency_changed"
+	}
+	return "eligible", ""
 }

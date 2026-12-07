@@ -21,6 +21,9 @@ const (
 	parentUpgrade   = "parent-upgrade"
 	ancestorUpgrade = "ancestor-upgrade"
 	bundleUpgrade   = "bundle-owner-upgrade"
+	// dependencyResolution names a dependency of a changed release that the package manager
+	// resolves afresh, because no evidenced lock route admits its declared selector.
+	dependencyResolution = "dependency-resolution"
 
 	candidateLimit = 500
 )
@@ -79,6 +82,9 @@ func evaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 	if copies.Status == "unsupported" || copies.Status == "not_requested" {
 		result.Status, result.Reasons = copies.Status, slices.Clone(copies.Reasons)
 		return result
+	}
+	if policy != nil {
+		graph = recoverPNPMSelectors(graph, source, policy)
 	}
 	index := indexGraph(graph)
 	packages, _ := indexFindings(graph, project.Libraries)
@@ -490,4 +496,37 @@ func (s *candidateSearch) constraint(name, selector string) (string, string) {
 		return name, strings.TrimSpace(selector)
 	}
 	return registryConstraint(name, selector)
+}
+
+// recoverPNPMSelectors fills the range of each pnpm lock edge whose snapshot records only the
+// resolved version. The range comes from the parent's exact installed release metadata, and is
+// kept only when it admits the locked target. Recovering every edge once, before evaluation,
+// gives every check and the edge gap list the same selectors. It reads only the evidence source,
+// so raw replay recovers the same ranges.
+func recoverPNPMSelectors(graph Graph, source CandidateSource, policy *VersionPolicy) Graph {
+	search := candidateSearch{source: source, policy: policy, match: policy.Match, snapshots: map[string]ReleaseSnapshot{}}
+	edges := slices.Clone(graph.Edges)
+	for i, edge := range edges {
+		parent, ok := graph.Nodes[edge.From]
+		target, known := graph.Nodes[edge.To]
+		if !ok || !known || edge.Range != "" || edge.Reason != "unavailable_range" || parent.Ecosystem != "pnpm" || !parent.Public {
+			continue
+		}
+		release, found := search.snapshot(parent).Releases[parent.Version]
+		dependencies, complete := releaseDependencies(release)
+		if !found || !complete {
+			continue
+		}
+		for _, dependency := range dependencies {
+			if dependency.name != edge.Name || dependency.kind != edge.Kind {
+				continue
+			}
+			name, selector := search.constraint(dependency.name, dependency.selector)
+			if match, valid := policy.Match(target.Version, selector); valid && match && name == target.Name {
+				edges[i].Range, edges[i].Reason = dependency.selector, ""
+			}
+		}
+	}
+	graph.Edges = edges
+	return graph
 }

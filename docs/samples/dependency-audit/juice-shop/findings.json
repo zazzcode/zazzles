@@ -1,6 +1,6 @@
 {
   "schema": "zazzles.audit/v1",
-  "generated_at": "2026-12-07T17:07:23.058236Z",
+  "generated_at": "2026-12-07T19:03:58.456921Z",
   "audit_version": "dev",
   "target": "juice-shop",
   "scope": "all",
@@ -29,18 +29,18 @@
       "inputs": [
         {
           "path": "raw/projects/1/npm-all.json",
-          "sha256": "1712a4e48cc261a93312ede5e191580803ca7298b4fa1f9d8cd7dac92a85d2ee",
+          "sha256": "68d298ade10e3445ac45d53b9eb4d517021077d7dea5bce84de522d4728a9348",
           "scope": "all"
         },
         {
           "path": "raw/projects/1/npm-prod.json",
-          "sha256": "9baf632359c66d4f211c66e99da088a1c16b3e7534d70fd5a97461a062ac9aa0",
+          "sha256": "e07dc04627a99c6ffe0690fb9fb1254cf4b633ab8ecd56711f1986e48a1a6b6f",
           "scope": "prod"
         }
       ],
       "counts": {
         "critical": 10,
-        "high": 71,
+        "high": 73,
         "moderate": 55,
         "low": 6,
         "info": 0,
@@ -156,7 +156,7 @@
                   {
                     "cve": "CVE-2026-106446",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -276,7 +276,7 @@
                   {
                     "cve": "CVE-2026-106445",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -398,7 +398,7 @@
                   {
                     "cve": "CVE-2026-106444",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -618,7 +618,7 @@
                   {
                     "cve": "CVE-2026-137199",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -780,7 +780,7 @@
                   {
                     "cve": "CVE-2026-137198",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -931,7 +931,7 @@
                   {
                     "cve": "CVE-2026-137197",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -1109,7 +1109,7 @@
                   {
                     "cve": "CVE-2019-10744",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -1277,7 +1277,7 @@
                   {
                     "cve": "CVE-2021-23337",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -1382,7 +1382,7 @@
                   {
                     "cve": "CVE-2018-16487",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -1501,7 +1501,7 @@
                   {
                     "cve": "CVE-2018-3721",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -1650,7 +1650,7 @@
                   {
                     "cve": "CVE-2023-46233",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -1768,7 +1768,7 @@
                   {
                     "cve": "CVE-2026-71851",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -1952,7 +1952,7 @@
                   {
                     "cve": "CVE-2026-90711",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -2096,7 +2096,7 @@
                   {
                     "cve": "CVE-2015-9235",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -2213,7 +2213,7 @@
                   {
                     "cve": "CVE-2022-23539",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -2335,7 +2335,7 @@
                   {
                     "cve": "CVE-2022-23540",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -2459,7 +2459,7 @@
                   {
                     "cve": "CVE-2022-23541",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -2594,7 +2594,7 @@
                   {
                     "cve": "CVE-2015-9235",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -2711,7 +2711,7 @@
                   {
                     "cve": "CVE-2022-23539",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -2833,7 +2833,7 @@
                   {
                     "cve": "CVE-2022-23540",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -2957,7 +2957,7 @@
                   {
                     "cve": "CVE-2022-23541",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -3190,7 +3190,7 @@
                   {
                     "cve": "CVE-2026-23950",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -3306,7 +3306,7 @@
                   {
                     "cve": "CVE-2026-24842",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -3416,7 +3416,7 @@
                   {
                     "cve": "CVE-2026-23745",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -3528,7 +3528,7 @@
                   {
                     "cve": "CVE-2026-29786",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -3638,7 +3638,7 @@
                   {
                     "cve": "CVE-2026-31802",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -3763,7 +3763,7 @@
                   {
                     "cve": "CVE-2026-59873",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -3883,7 +3883,7 @@
                   {
                     "cve": "CVE-2026-73566",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -4008,7 +4008,7 @@
                   {
                     "cve": "CVE-2026-59874",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -4124,7 +4124,7 @@
                   {
                     "cve": "CVE-2026-140238",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -4240,7 +4240,7 @@
                   {
                     "cve": "CVE-2026-140247",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -4356,7 +4356,7 @@
                   {
                     "cve": "CVE-2026-140246",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -4472,7 +4472,7 @@
                   {
                     "cve": "CVE-2026-140244",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -4586,7 +4586,7 @@
                   {
                     "cve": "CVE-2026-140236",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -4702,7 +4702,7 @@
                   {
                     "cve": "CVE-2026-140239",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -4824,7 +4824,7 @@
                   {
                     "cve": "CVE-2026-140240",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -4938,7 +4938,7 @@
                   {
                     "cve": "CVE-2026-140230",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -5056,7 +5056,7 @@
                   {
                     "cve": "CVE-2026-140229",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -5076,6 +5076,122 @@
                 "cve_status": [
                   {
                     "cve": "CVE-2026-140229",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 7.1,
+                "source": "osv_cvss_4.0",
+                "band": "high"
+              }
+            },
+            {
+              "ids": [
+                "GHSA-5qxq-cgm8-6j7r",
+                "npm-advisory:1251785"
+              ],
+              "severity": "high",
+              "cwe": [
+                "CWE-400",
+                "CWE-407"
+              ],
+              "title": "node-tar async extract: deep symlink linkpath reaches quadratic getDirs, causing uncatchable heap-exhaustion DoS",
+              "url": "https://github.com/advisories/GHSA-5qxq-cgm8-6j7r",
+              "affected": "\u003c8.0.0",
+              "source": "npm",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-140119"
+                ],
+                "osv": {
+                  "id": "GHSA-5qxq-cgm8-6j7r",
+                  "mechanism": {
+                    "text": "## Summary node-tar's default asynchronous extractor (`tar.extract({file})` and the `Unpack` stream) serializes overlapping filesystem operations through a `PathReservations` system. For a symbolic-link or hardlink entry, the filesystem check reserves both the entry path and its link target (`entry.linkpath`), and `reserve()` expands every reserved path into its full chain of ancestor directories via the `getDirs` helper in `src/path-reservations.ts`. `getDirs` rebuilds a growing path prefix with `join()` once per path segment, so it costs O(N^2) time and retains O(N^2) memory in the number of segments. The depth limit that bounds how deep an entry may be (added when the folders-depth denial-of-service issue was remediated) is applied only to `entry.path`; `entry.linkpath` is passed through the absolute-path stripper, which only rejects `..`. An unauthenticated attacker who supplies a crafted archive whose single member is a symlink with a very deep `linkpath` of the form `a/a/a/...` r",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-400",
+                    "CWE-407"
+                  ],
+                  "severity": "HIGH",
+                  "cvss": [
+                    {
+                      "version": "4.0",
+                      "base_score": 7.1,
+                      "severity": "high",
+                      "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "npm",
+                      "package": "tar",
+                      "ranges": [
+                        {
+                          "type": "SEMVER",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "8.0.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/isaacs/node-tar/security/advisories/GHSA-5qxq-cgm8-6j7r",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-140119",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/isaacs/node-tar/commit/73b352e0010d6c99794ea7374800816a46d3bdb2",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/isaacs/node-tar",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/isaacs/node-tar/releases/tag/v8.0.0",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-140119",
+                    "listed": false,
+                    "catalog_version": "2026.12.07"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-140119",
+                    "score": 0.00774,
+                    "percentile": 0.57207,
+                    "date": "2026-12-07"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-140119",
                     "nvd": "skipped",
                     "kev": "fetched",
                     "epss": "fetched"
@@ -5170,7 +5286,7 @@
                   {
                     "cve": "CVE-2026-140234",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -5286,7 +5402,7 @@
                   {
                     "cve": "CVE-2026-140231",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -5306,6 +5422,122 @@
                 "cve_status": [
                   {
                     "cve": "CVE-2026-140231",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 7.1,
+                "source": "osv_cvss_4.0",
+                "band": "high"
+              }
+            },
+            {
+              "ids": [
+                "GHSA-343g-5v7x-x325",
+                "npm-advisory:1251786"
+              ],
+              "severity": "high",
+              "cwe": [
+                "CWE-400",
+                "CWE-407"
+              ],
+              "title": "node-tar: Uncapped linkpath drives quadratic getDirs in async path reservation causing uncatchable OOM DoS",
+              "url": "https://github.com/advisories/GHSA-343g-5v7x-x325",
+              "affected": "\u003c8.0.0",
+              "source": "npm",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-140118"
+                ],
+                "osv": {
+                  "id": "GHSA-343g-5v7x-x325",
+                  "mechanism": {
+                    "text": "## Summary `tar`'s asynchronous extract path (`tar.x`, `tar.extract`, `new Unpack()`) runs an uncapped, quadratic `PathReservations.getDirs()` over `entry.linkpath`. An attacker who supplies a tar archive with a deeply-nested link target (delivered via a GNU `'K'` long-linkpath meta entry, bounded only by `maxMetaEntrySize` = 1 MB) causes O(n^2) CPU work and unbounded transient memory on the main thread, freezing the event loop and then triggering an **uncatchable** `FATAL ERROR: heap out of memory` that kills the whole Node process. A ~42 KB archive reliably crashes a default-heap Node process (verified: exit code 134 / SIGABRT; neither `try/catch` nor `process.on('uncaughtException')` intercepts). ## Root Cause The CVE-2024-28863 fix (GHSA-f5x3-32g6-xq36) added a `maxDepth` (default 1024) component-count cap in `Unpack[CHECKPATH]` (`src/unpack.ts:342`), but the cap is computed from `entry.path` ONLY — `parts = normalizeWindowsPath(entry.path).split('/')` (`src/unpack.ts:321-322`). `e",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-400",
+                    "CWE-407"
+                  ],
+                  "severity": "HIGH",
+                  "cvss": [
+                    {
+                      "version": "4.0",
+                      "base_score": 7.1,
+                      "severity": "high",
+                      "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "npm",
+                      "package": "tar",
+                      "ranges": [
+                        {
+                          "type": "SEMVER",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "8.0.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/isaacs/node-tar/security/advisories/GHSA-343g-5v7x-x325",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-140118",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/isaacs/node-tar/commit/73b352e0010d6c99794ea7374800816a46d3bdb2",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/isaacs/node-tar",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/isaacs/node-tar/releases/tag/v8.0.0",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-140118",
+                    "listed": false,
+                    "catalog_version": "2026.12.07"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-140118",
+                    "score": 0.00517,
+                    "percentile": 0.45548,
+                    "date": "2026-12-07"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-140118",
                     "nvd": "skipped",
                     "kev": "fetched",
                     "epss": "fetched"
@@ -5404,7 +5636,7 @@
                   {
                     "cve": "CVE-2026-26960",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -5506,7 +5738,7 @@
                   {
                     "cve": "CVE-2026-53655",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -5624,7 +5856,7 @@
                   {
                     "cve": "CVE-2026-59871",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -5742,7 +5974,7 @@
                   {
                     "cve": "CVE-2026-59875",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -5893,7 +6125,7 @@
                   {
                     "cve": "CVE-2016-1000223",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "status": {
@@ -6031,7 +6263,7 @@
                   {
                     "cve": "CVE-2025-65945",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -6167,7 +6399,7 @@
                   {
                     "cve": "CVE-2026-55849",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -6281,7 +6513,7 @@
                   {
                     "cve": "CVE-2026-71538",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -6424,7 +6656,7 @@
                   {
                     "cve": "CVE-2026-102990",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -6540,7 +6772,7 @@
                   {
                     "cve": "CVE-2026-126346",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -6656,7 +6888,7 @@
                   {
                     "cve": "CVE-2026-126345",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -6804,7 +7036,7 @@
                   {
                     "cve": "CVE-2020-15084",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -6980,7 +7212,7 @@
                   {
                     "cve": "CVE-2022-24785",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -7110,7 +7342,7 @@
                   {
                     "cve": "CVE-2017-18214",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -7256,7 +7488,7 @@
                   {
                     "cve": "CVE-2016-4055",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -7400,7 +7632,7 @@
                   {
                     "cve": "CVE-2022-25887",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -7522,7 +7754,7 @@
                   {
                     "cve": "CVE-2016-1000237",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -7644,7 +7876,7 @@
                   {
                     "cve": "CVE-2019-25225",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -7762,7 +7994,7 @@
                   {
                     "cve": "CVE-2026-63670",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -7880,7 +8112,7 @@
                   {
                     "cve": "CVE-2026-113661",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -8002,7 +8234,7 @@
                   {
                     "cve": "CVE-2021-26539",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -8116,7 +8348,7 @@
                   {
                     "cve": "CVE-2021-26540",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -8256,7 +8488,7 @@
                   {
                     "cve": "CVE-2024-21501",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -8370,7 +8602,7 @@
                   {
                     "cve": "CVE-2026-113654",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -8483,7 +8715,7 @@
                   {
                     "cve": "CVE-2017-16016",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -8661,7 +8893,7 @@
                   {
                     "cve": "CVE-2026-1526",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -8804,7 +9036,7 @@
                   {
                     "cve": "CVE-2026-2229",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -9086,7 +9318,7 @@
                   {
                     "cve": "CVE-2026-12151",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -9260,7 +9492,7 @@
                   {
                     "cve": "CVE-2026-87018",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -9432,7 +9664,7 @@
                   {
                     "cve": "CVE-2026-109383",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -9575,7 +9807,7 @@
                   {
                     "cve": "CVE-2026-1525",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -9706,7 +9938,7 @@
                   {
                     "cve": "CVE-2026-22036",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -9882,7 +10114,7 @@
                   {
                     "cve": "CVE-2026-109932",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -10030,7 +10262,7 @@
                   {
                     "cve": "CVE-2026-9679",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -10202,7 +10434,7 @@
                   {
                     "cve": "CVE-2026-16729",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -10390,7 +10622,7 @@
                   {
                     "cve": "CVE-2026-16728",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -10525,7 +10757,7 @@
                   {
                     "cve": "CVE-2026-1527",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -10697,7 +10929,7 @@
                   {
                     "cve": "CVE-2026-15157",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -10877,7 +11109,7 @@
                   {
                     "cve": "CVE-2026-18540",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -11025,7 +11257,7 @@
                   {
                     "cve": "CVE-2026-11525",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -11193,7 +11425,7 @@
                   {
                     "cve": "CVE-2026-6733",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -11361,7 +11593,7 @@
                   {
                     "cve": "CVE-2026-137200",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -11479,7 +11711,7 @@
                   {
                     "cve": "CVE-2026-144306",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -11711,7 +11943,7 @@
                   {
                     "cve": "CVE-2026-140009",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -11949,7 +12181,7 @@
                   {
                     "cve": "CVE-2026-140009",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -12147,7 +12379,7 @@
                   {
                     "cve": "CVE-2026-111181",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -12351,7 +12583,7 @@
                   {
                     "cve": "CVE-2026-84375",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -12665,7 +12897,7 @@
                   {
                     "cve": "CVE-2026-84375",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -13016,7 +13248,7 @@
                   {
                     "cve": "CVE-2026-102276",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -13191,7 +13423,7 @@
                   {
                     "cve": "CVE-2026-102278",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -13370,7 +13602,7 @@
                   {
                     "cve": "CVE-2026-102277",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -13592,7 +13824,7 @@
                   {
                     "cve": "CVE-2026-102276",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -13767,7 +13999,7 @@
                   {
                     "cve": "CVE-2026-102278",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -13946,7 +14178,7 @@
                   {
                     "cve": "CVE-2026-102277",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -14174,7 +14406,7 @@
                   {
                     "cve": "CVE-2026-102276",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -14349,7 +14581,7 @@
                   {
                     "cve": "CVE-2026-102278",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -14528,7 +14760,7 @@
                   {
                     "cve": "CVE-2026-102277",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -14688,7 +14920,7 @@
                   {
                     "cve": "CVE-2026-87776",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -14846,7 +15078,7 @@
                   {
                     "cve": "CVE-2026-113872",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -15084,12 +15316,12 @@
                   {
                     "cve": "CVE-2026-41907",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   },
                   {
                     "cve": "CVE-2026-41988",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -15261,7 +15493,7 @@
                   {
                     "cve": "CVE-2026-19481",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -15383,7 +15615,7 @@
                   {
                     "cve": "CVE-2026-74866",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -15584,7 +15816,7 @@
                   {
                     "cve": "CVE-2026-84292",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -15756,7 +15988,7 @@
                   {
                     "cve": "CVE-2026-75931",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -15928,7 +16160,7 @@
                   {
                     "cve": "CVE-2026-76172",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -16102,7 +16334,7 @@
                   {
                     "cve": "CVE-2026-75975",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -16276,7 +16508,7 @@
                   {
                     "cve": "CVE-2026-75899",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -16450,7 +16682,7 @@
                   {
                     "cve": "CVE-2026-110306",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -16624,7 +16856,7 @@
                   {
                     "cve": "CVE-2026-110180",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -16788,7 +17020,7 @@
                   {
                     "cve": "CVE-2026-86472",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -16958,7 +17190,7 @@
                   {
                     "cve": "CVE-2026-110725",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -17142,7 +17374,7 @@
                   {
                     "cve": "CVE-2026-110095",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -17332,7 +17564,7 @@
                   {
                     "cve": "CVE-2023-54404",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "status": {
@@ -17477,7 +17709,7 @@
                   {
                     "cve": "CVE-2026-140238",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -17591,7 +17823,7 @@
                   {
                     "cve": "CVE-2026-140245",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -17707,7 +17939,7 @@
                   {
                     "cve": "CVE-2026-140250",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -17823,7 +18055,7 @@
                   {
                     "cve": "CVE-2026-140249",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -17939,7 +18171,7 @@
                   {
                     "cve": "CVE-2026-140247",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -18055,7 +18287,7 @@
                   {
                     "cve": "CVE-2026-140246",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -18169,7 +18401,7 @@
                   {
                     "cve": "CVE-2026-140248",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -18285,7 +18517,7 @@
                   {
                     "cve": "CVE-2026-140244",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -18401,7 +18633,7 @@
                   {
                     "cve": "CVE-2026-140235",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -18515,7 +18747,7 @@
                   {
                     "cve": "CVE-2026-140236",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -18631,7 +18863,7 @@
                   {
                     "cve": "CVE-2026-140239",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -18745,7 +18977,7 @@
                   {
                     "cve": "CVE-2026-140242",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -18867,7 +19099,7 @@
                   {
                     "cve": "CVE-2026-140240",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -18983,7 +19215,7 @@
                   {
                     "cve": "CVE-2026-140241",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -19097,7 +19329,7 @@
                   {
                     "cve": "CVE-2026-140230",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -19215,7 +19447,7 @@
                   {
                     "cve": "CVE-2026-140229",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -19235,6 +19467,122 @@
                 "cve_status": [
                   {
                     "cve": "CVE-2026-140229",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 7.1,
+                "source": "osv_cvss_4.0",
+                "band": "high"
+              }
+            },
+            {
+              "ids": [
+                "GHSA-5qxq-cgm8-6j7r",
+                "npm-advisory:1251785"
+              ],
+              "severity": "high",
+              "cwe": [
+                "CWE-400",
+                "CWE-407"
+              ],
+              "title": "node-tar async extract: deep symlink linkpath reaches quadratic getDirs, causing uncatchable heap-exhaustion DoS",
+              "url": "https://github.com/advisories/GHSA-5qxq-cgm8-6j7r",
+              "affected": "\u003c8.0.0",
+              "source": "npm",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-140119"
+                ],
+                "osv": {
+                  "id": "GHSA-5qxq-cgm8-6j7r",
+                  "mechanism": {
+                    "text": "## Summary node-tar's default asynchronous extractor (`tar.extract({file})` and the `Unpack` stream) serializes overlapping filesystem operations through a `PathReservations` system. For a symbolic-link or hardlink entry, the filesystem check reserves both the entry path and its link target (`entry.linkpath`), and `reserve()` expands every reserved path into its full chain of ancestor directories via the `getDirs` helper in `src/path-reservations.ts`. `getDirs` rebuilds a growing path prefix with `join()` once per path segment, so it costs O(N^2) time and retains O(N^2) memory in the number of segments. The depth limit that bounds how deep an entry may be (added when the folders-depth denial-of-service issue was remediated) is applied only to `entry.path`; `entry.linkpath` is passed through the absolute-path stripper, which only rejects `..`. An unauthenticated attacker who supplies a crafted archive whose single member is a symlink with a very deep `linkpath` of the form `a/a/a/...` r",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-400",
+                    "CWE-407"
+                  ],
+                  "severity": "HIGH",
+                  "cvss": [
+                    {
+                      "version": "4.0",
+                      "base_score": 7.1,
+                      "severity": "high",
+                      "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "npm",
+                      "package": "tar",
+                      "ranges": [
+                        {
+                          "type": "SEMVER",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "8.0.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/isaacs/node-tar/security/advisories/GHSA-5qxq-cgm8-6j7r",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-140119",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/isaacs/node-tar/commit/73b352e0010d6c99794ea7374800816a46d3bdb2",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/isaacs/node-tar",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/isaacs/node-tar/releases/tag/v8.0.0",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-140119",
+                    "listed": false,
+                    "catalog_version": "2026.12.07"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-140119",
+                    "score": 0.00774,
+                    "percentile": 0.57207,
+                    "date": "2026-12-07"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-140119",
                     "nvd": "skipped",
                     "kev": "fetched",
                     "epss": "fetched"
@@ -19329,7 +19677,7 @@
                   {
                     "cve": "CVE-2026-140234",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -19443,7 +19791,7 @@
                   {
                     "cve": "CVE-2026-140252",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -19559,7 +19907,7 @@
                   {
                     "cve": "CVE-2026-140231",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -19675,7 +20023,7 @@
                   {
                     "cve": "CVE-2026-140251",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -19695,6 +20043,122 @@
                 "cve_status": [
                   {
                     "cve": "CVE-2026-140251",
+                    "nvd": "skipped",
+                    "kev": "fetched",
+                    "epss": "fetched"
+                  }
+                ]
+              },
+              "ordering": {
+                "score": 7.1,
+                "source": "osv_cvss_4.0",
+                "band": "high"
+              }
+            },
+            {
+              "ids": [
+                "GHSA-343g-5v7x-x325",
+                "npm-advisory:1251786"
+              ],
+              "severity": "high",
+              "cwe": [
+                "CWE-400",
+                "CWE-407"
+              ],
+              "title": "node-tar: Uncapped linkpath drives quadratic getDirs in async path reservation causing uncatchable OOM DoS",
+              "url": "https://github.com/advisories/GHSA-343g-5v7x-x325",
+              "affected": "\u003c8.0.0",
+              "source": "npm",
+              "enrichment": {
+                "aliases": [
+                  "CVE-2026-140118"
+                ],
+                "osv": {
+                  "id": "GHSA-343g-5v7x-x325",
+                  "mechanism": {
+                    "text": "## Summary `tar`'s asynchronous extract path (`tar.x`, `tar.extract`, `new Unpack()`) runs an uncapped, quadratic `PathReservations.getDirs()` over `entry.linkpath`. An attacker who supplies a tar archive with a deeply-nested link target (delivered via a GNU `'K'` long-linkpath meta entry, bounded only by `maxMetaEntrySize` = 1 MB) causes O(n^2) CPU work and unbounded transient memory on the main thread, freezing the event loop and then triggering an **uncatchable** `FATAL ERROR: heap out of memory` that kills the whole Node process. A ~42 KB archive reliably crashes a default-heap Node process (verified: exit code 134 / SIGABRT; neither `try/catch` nor `process.on('uncaughtException')` intercepts). ## Root Cause The CVE-2024-28863 fix (GHSA-f5x3-32g6-xq36) added a `maxDepth` (default 1024) component-count cap in `Unpack[CHECKPATH]` (`src/unpack.ts:342`), but the cap is computed from `entry.path` ONLY — `parts = normalizeWindowsPath(entry.path).split('/')` (`src/unpack.ts:321-322`). `e",
+                    "source_field": "details"
+                  },
+                  "cwe": [
+                    "CWE-400",
+                    "CWE-407"
+                  ],
+                  "severity": "HIGH",
+                  "cvss": [
+                    {
+                      "version": "4.0",
+                      "base_score": 7.1,
+                      "severity": "high",
+                      "vector": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N",
+                      "source": "osv"
+                    }
+                  ],
+                  "affected": [
+                    {
+                      "ecosystem": "npm",
+                      "package": "tar",
+                      "ranges": [
+                        {
+                          "type": "SEMVER",
+                          "events": [
+                            {
+                              "introduced": "0"
+                            },
+                            {
+                              "fixed": "8.0.0"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "references": [
+                    {
+                      "url": "https://github.com/isaacs/node-tar/security/advisories/GHSA-343g-5v7x-x325",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-140118",
+                      "type": "ADVISORY"
+                    },
+                    {
+                      "url": "https://github.com/isaacs/node-tar/commit/73b352e0010d6c99794ea7374800816a46d3bdb2",
+                      "type": "WEB"
+                    },
+                    {
+                      "url": "https://github.com/isaacs/node-tar",
+                      "type": "PACKAGE"
+                    },
+                    {
+                      "url": "https://github.com/isaacs/node-tar/releases/tag/v8.0.0",
+                      "type": "WEB"
+                    }
+                  ]
+                },
+                "kev": [
+                  {
+                    "cve": "CVE-2026-140118",
+                    "listed": false,
+                    "catalog_version": "2026.12.07"
+                  }
+                ],
+                "epss": [
+                  {
+                    "cve": "CVE-2026-140118",
+                    "score": 0.00517,
+                    "percentile": 0.45548,
+                    "date": "2026-12-07"
+                  }
+                ],
+                "status": {
+                  "osv": "fetched",
+                  "nvd": "skipped",
+                  "kev": "fetched",
+                  "epss": "fetched"
+                },
+                "cve_status": [
+                  {
+                    "cve": "CVE-2026-140118",
                     "nvd": "skipped",
                     "kev": "fetched",
                     "epss": "fetched"
@@ -19789,7 +20253,7 @@
                   {
                     "cve": "CVE-2026-140237",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -19943,7 +20407,7 @@
                   {
                     "cve": "CVE-2026-118764",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -20057,7 +20521,7 @@
                   {
                     "cve": "CVE-2026-140006",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -20216,7 +20680,7 @@
                   {
                     "cve": "CVE-2026-118764",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -20330,7 +20794,7 @@
                   {
                     "cve": "CVE-2026-140006",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -20497,7 +20961,7 @@
                   {
                     "cve": "CVE-2026-101910",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -20613,7 +21077,7 @@
                   {
                     "cve": "CVE-2026-101913",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -20733,7 +21197,7 @@
                   {
                     "cve": "CVE-2026-101911",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -20849,7 +21313,7 @@
                   {
                     "cve": "CVE-2026-101912",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -20963,7 +21427,7 @@
                   {
                     "cve": "CVE-2026-111997",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -21115,7 +21579,7 @@
                   {
                     "cve": "CVE-2021-23771",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -21290,7 +21754,7 @@
                   {
                     "cve": "CVE-2026-144291",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -21437,7 +21901,7 @@
                   {
                     "cve": "CVE-2026-144291",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -21576,7 +22040,7 @@
                   {
                     "cve": "CVE-2026-118773",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -21736,7 +22200,7 @@
                   {
                     "cve": "CVE-2026-17495",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -21922,7 +22386,7 @@
                   {
                     "cve": "CVE-2026-110816",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -22045,7 +22509,7 @@
                   {
                     "cve": "CVE-2026-82417",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -22170,7 +22634,7 @@
                   {
                     "cve": "CVE-2026-82562",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -22320,7 +22784,7 @@
                   {
                     "cve": "CVE-2026-31808",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -22468,7 +22932,7 @@
                   {
                     "cve": "CVE-2026-87859",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -22590,7 +23054,7 @@
                   {
                     "cve": "CVE-2026-15603",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -22739,7 +23203,7 @@
                   {
                     "cve": "CVE-2021-32822",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -23027,7 +23491,7 @@
                   {
                     "cve": "CVE-2026-3449",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -23262,7 +23726,7 @@
                   {
                     "cve": "CVE-2026-137199",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -23424,7 +23888,7 @@
                   {
                     "cve": "CVE-2026-137198",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -23575,7 +24039,7 @@
                   {
                     "cve": "CVE-2026-137197",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -23809,7 +24273,7 @@
                   {
                     "cve": "CVE-2026-112942",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -23948,7 +24412,7 @@
                   {
                     "cve": "CVE-2026-112947",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -24148,7 +24612,7 @@
                   {
                     "cve": "CVE-2026-112946",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -24334,7 +24798,7 @@
                   {
                     "cve": "CVE-2026-112944",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -24520,7 +24984,7 @@
                   {
                     "cve": "CVE-2026-112943",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -24702,7 +25166,7 @@
                   {
                     "cve": "CVE-2026-112945",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -24997,7 +25461,7 @@
                   {
                     "cve": "CVE-2026-48779",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -25192,7 +25656,7 @@
                   {
                     "cve": "CVE-2026-140009",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -25306,7 +25770,7 @@
                   {
                     "cve": "CVE-2026-45736",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -25529,7 +25993,7 @@
                   {
                     "cve": "CVE-2026-140009",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -25688,7 +26152,7 @@
                   {
                     "cve": "CVE-2026-118764",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -25802,7 +26266,7 @@
                   {
                     "cve": "CVE-2026-140006",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -26050,7 +26514,7 @@
                   {
                     "cve": "CVE-2026-110306",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -26224,7 +26688,7 @@
                   {
                     "cve": "CVE-2026-110180",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -26394,7 +26858,7 @@
                   {
                     "cve": "CVE-2026-110725",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -26578,7 +27042,7 @@
                   {
                     "cve": "CVE-2026-110095",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -26766,7 +27230,7 @@
                   {
                     "cve": "CVE-2026-104844",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -26932,7 +27396,7 @@
                   {
                     "cve": "CVE-2025-14505",
                     "listed": false,
-                    "catalog_version": "2026.12.04"
+                    "catalog_version": "2026.12.07"
                   }
                 ],
                 "epss": [
@@ -27004,6 +27468,7 @@
       "max_age": "24h0m0s",
       "remediation_facts": true,
       "inspect_artifacts": false,
+      "min_release_age": "24h0m0s",
       "package_freshness": false,
       "package_freshness_include": [],
       "timeout": "5m0s",
@@ -27017,13 +27482,14 @@
       "--max-age=24h0m0s",
       "--remediation-facts=true",
       "--inspect-artifacts=false",
+      "--min-release-age=24h0m0s",
       "--package-freshness=false",
       "--timeout=5m0s",
       "--no-input=true"
     ],
     "build": {
       "audit_version": "dev",
-      "vcs_revision": "6ffb9891d95619026217db7c066802745ba8ce20",
+      "vcs_revision": "9fa178dcd11327c518aca0b7cab25a0ef91a538d",
       "vcs_modified": true
     },
     "tools": [
@@ -27043,17 +27509,17 @@
     "records_without_fix": 3,
     "advisories": {
       "critical": 9,
-      "high": 75,
+      "high": 77,
       "moderate": 60,
       "low": 8,
       "info": 0,
       "unknown": 0
     },
-    "advisories_prod": 118,
-    "advisories_dev": 50,
+    "advisories_prod": 120,
+    "advisories_dev": 52,
     "advisories_by_tool_severity": {
       "critical": 10,
-      "high": 73,
+      "high": 75,
       "moderate": 61,
       "low": 8,
       "info": 0,
@@ -27061,7 +27527,7 @@
     },
     "occurrences": {
       "critical": 11,
-      "high": 91,
+      "high": 95,
       "moderate": 69,
       "low": 10,
       "info": 0,
@@ -27069,7 +27535,7 @@
     },
     "project_advisory_sum": {
       "critical": 10,
-      "high": 78,
+      "high": 80,
       "moderate": 64,
       "low": 10,
       "info": 0,
@@ -27079,7 +27545,7 @@
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "f391fb83ac9ca55b17cd3d9537835708215b5cf2ddd404f6fc5bf34a9de5d693",
+    "sha256": "9a6cf73bcccb1b26ea60e2bb752f89a946b5b32ff9a12d2ee6c682d6ede8a356",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {

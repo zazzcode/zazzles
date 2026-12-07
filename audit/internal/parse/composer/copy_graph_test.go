@@ -31,3 +31,19 @@ func TestCopyGraphBindsDeclaredRuntimeFloor(t *testing.T) {
 		}
 	}
 }
+
+// Rule: a locked package's own `conflict` entries are kept under canonical names for the evaluator.
+func TestCopyGraphKeepsLockedConflicts(t *testing.T) {
+	manifest := []byte(`{"require":{"doctrine/doctrine-bundle":"^2.0"}}`)
+	lock := []byte(`{"packages":[{"name":"doctrine/doctrine-bundle","version":"2.10.0","conflict":{"Doctrine/ORM":">=3.0"}},{"name":"doctrine/orm","version":"2.15.0"}],"packages-dev":[]}`)
+	graph, err := CopyGraph(manifest, lock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := graph.Nodes["doctrine/doctrine-bundle"].Conflicts; len(got) != 1 || got["doctrine/orm"] != ">=3.0" {
+		t.Fatalf("conflicts not parsed: %v", got)
+	}
+	if graph.Nodes["doctrine/orm"].Conflicts != nil {
+		t.Fatalf("conflicts invented: %v", graph.Nodes["doctrine/orm"].Conflicts)
+	}
+}

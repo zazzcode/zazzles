@@ -5,18 +5,15 @@ import (
 	"sort"
 )
 
-const (
-	rangeRefreshAction         = "range-refresh"
-	dependencyResolutionAction = "dependency-resolution"
-	separateControllerReason   = "separate_controller"
-)
+// separateControllerReason marks a remaining copy owned by a different controller.
+const separateControllerReason = "separate_controller"
 
 // consolidatePlan combines a project's recommendations into one plan, or returns nil.
 func consolidatePlan(recommendations []Recommendation) *ConsolidatedPlan {
 	if len(recommendations) == 0 {
 		return nil
 	}
-	picked, covered := pickCoverage(recommendations)
+	picked, covered, rejected := pickCoverage(recommendations)
 	plan := &ConsolidatedPlan{
 		Recommendations: []string{},
 		Actions:         []PlanAction{},
@@ -31,19 +28,26 @@ func consolidatePlan(recommendations []Recommendation) *ConsolidatedPlan {
 	}
 	sort.Strings(plan.Covered)
 	plan.Actions, plan.Conflicts = planActions(picked)
+	plan.Conflicts = mergeConflicts(plan.Conflicts, rejected)
 	plan.Remaining = planRemaining(recommendations, covered)
 	return plan
 }
 
-// pickCoverage greedily selects candidates that add the most uncovered locations.
-func pickCoverage(recommendations []Recommendation) ([]Recommendation, map[string]bool) {
+// pickCoverage greedily selects candidates that add the most uncovered locations. A candidate
+// whose targets conflict with an already picked one is not picked and is returned as conflicts.
+func pickCoverage(recommendations []Recommendation) ([]Recommendation, map[string]bool, []PlanConflict) {
 	covered := map[string]bool{}
 	used := make([]bool, len(recommendations))
+	targets := map[pkgLocation]planTarget{}
 	var picked []Recommendation
 	for {
 		best, bestAdds := -1, 0
 		for i, r := range recommendations {
 			if used[i] || r.Status != candidateFound {
+				continue
+			}
+			// Rule: a recommendation conflicting with a picked one is never picked, so covered counts picked actions only.
+			if len(actionConflicts(r, targets)) != 0 {
 				continue
 			}
 			adds := newLocations(r, covered)
@@ -57,14 +61,76 @@ func pickCoverage(recommendations []Recommendation) ([]Recommendation, map[strin
 			}
 		}
 		if best < 0 {
-			return picked, covered
+			break
 		}
 		used[best] = true
 		picked = append(picked, recommendations[best])
+		for _, a := range recommendations[best].Actions {
+			if a.Target != "" {
+				targets[pkgLocation{a.Package, a.Location}] = planTarget{a.Target, recommendations[best].ID}
+			}
+		}
 		for _, copy := range recommendations[best].Covered {
 			covered[copy.Location] = true
 		}
 	}
+	// Rule: a skipped conflicting recommendation is recorded only when it would still add coverage.
+	var rejected []PlanConflict
+	for i, r := range recommendations {
+		if !used[i] && r.Status == candidateFound && newLocations(r, covered) != 0 {
+			rejected = append(rejected, actionConflicts(r, targets)...)
+		}
+	}
+	return picked, covered, rejected
+}
+
+type pkgLocation struct{ pkg, location string }
+
+// actionConflicts lists where r's targets differ from the picked targets at the same package location.
+func actionConflicts(r Recommendation, picked map[pkgLocation]planTarget) []PlanConflict {
+	var conflicts []PlanConflict
+	for _, a := range r.Actions {
+		loc := pkgLocation{a.Package, a.Location}
+		if first, ok := picked[loc]; ok && a.Target != "" && first.target != a.Target {
+			conflicts = append(conflicts, PlanConflict{Package: a.Package, Location: a.Location,
+				Targets: []string{first.target, a.Target}, Recommendations: []string{first.id, r.ID}})
+		}
+	}
+	return conflicts
+}
+
+// mergeConflicts joins conflicts per package location with sorted, deduplicated targets and IDs.
+func mergeConflicts(lists ...[]PlanConflict) []PlanConflict {
+	merged := map[pkgLocation]*PlanConflict{}
+	var order []pkgLocation
+	for _, list := range lists {
+		for _, c := range list {
+			loc := pkgLocation{c.Package, c.Location}
+			if merged[loc] == nil {
+				merged[loc] = &PlanConflict{Package: c.Package, Location: c.Location}
+				order = append(order, loc)
+			}
+			m := merged[loc]
+			m.Targets = append(m.Targets, c.Targets...)
+			m.Recommendations = append(m.Recommendations, c.Recommendations...)
+		}
+	}
+	var conflicts []PlanConflict
+	for _, loc := range order {
+		m := merged[loc]
+		sort.Strings(m.Targets)
+		m.Targets = slices.Compact(m.Targets)
+		sort.Strings(m.Recommendations)
+		m.Recommendations = slices.Compact(m.Recommendations)
+		conflicts = append(conflicts, *m)
+	}
+	sort.Slice(conflicts, func(i, j int) bool {
+		if conflicts[i].Package != conflicts[j].Package {
+			return conflicts[i].Package < conflicts[j].Package
+		}
+		return conflicts[i].Location < conflicts[j].Location
+	})
+	return conflicts
 }
 
 func newLocations(r Recommendation, covered map[string]bool) int {
@@ -94,12 +160,11 @@ func planActions(picked []Recommendation) ([]PlanAction, []PlanConflict) {
 	type actionKey struct{ action, pkg, location, declaration string }
 	actions := []PlanAction{}
 	slots := map[actionKey]int{}
-	type pkgLocation struct{ pkg, location string }
 	firstTarget := map[pkgLocation]string{}
 	proposals := map[pkgLocation][]planTarget{}
 	for _, r := range picked {
 		for _, a := range r.Actions {
-			if a.Action == rangeRefreshAction && a.Target == "" && changed[a.Location] {
+			if a.Action == rangeRefresh && a.Target == "" && changed[a.Location] {
 				continue
 			}
 			loc := pkgLocation{a.Package, a.Location}
@@ -111,7 +176,7 @@ func planActions(picked []Recommendation) ([]PlanAction, []PlanConflict) {
 				firstTarget[loc] = a.Target
 			}
 			key := actionKey{action: a.Action, pkg: a.Package, location: a.Location}
-			if a.Action == dependencyResolutionAction {
+			if a.Action == dependencyResolution {
 				key.declaration = a.Declaration
 			}
 			if slot, ok := slots[key]; ok {

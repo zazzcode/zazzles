@@ -9,6 +9,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 )
 
 func TestCandidateReplayAndNetwork(t *testing.T) {
@@ -84,5 +87,20 @@ func TestCandidateEnrichInputs(t *testing.T) {
 	}
 	if _, err := os.Lstat(filepath.Join(out, companionName)); !os.IsNotExist(err) {
 		t.Fatal("findings-only upgrade retained stale companion")
+	}
+}
+
+// npm and pnpm apply overrides only from the root manifest, so overrides a dependency release
+// publishes never reach the evaluator.
+func TestDependencyReleaseOverridesIgnored(t *testing.T) {
+	evidence := &candidateEvidence{snapshot: freshness.CandidateSnapshot{Packages: map[string]freshness.CandidatePackage{
+		"dep": {Complete: true, Releases: map[string]freshness.CandidateRelease{
+			"1.0.0": {Integrity: "sha512-x", Overrides: map[string]string{"child": "9.9.9"}},
+		}},
+	}}}
+	got := evidence.Releases(facts.Node{Name: "dep", Ecosystem: "npm", Public: true})
+	release, ok := got.Releases["1.0.0"]
+	if !ok || release.Overrides == nil || len(release.Overrides) != 0 {
+		t.Fatalf("dependency release overrides reached the evaluator: %+v", release.Overrides)
 	}
 }

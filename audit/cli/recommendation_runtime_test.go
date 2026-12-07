@@ -90,6 +90,8 @@ func TestBuildBaselineMovePolicy(t *testing.T) {
 		{"node supported", "node", "24.2.0", "24.2.0", "supported", model.CompareVersions},
 		// An unbound runtime is evaluated on the recommendation.
 		{"node unbound", "node", "", "24.x", "unknown", model.CompareVersions},
+		// An end-of-life runtime newer than the recommended line still moves, to the oldest qualifying line at or above it.
+		{"node eol newer than recommended", "node", "25.1.0", "26.x", "eol", model.CompareVersions},
 		{"php eol", "php", "8.1.0", "8.3.x", "eol", model.CompareComposerVersions},
 		// Never move to a lower release than the declared one.
 		{"php newer than recommended", "php", "8.5.0", "8.5.0", "supported", model.CompareComposerVersions},
@@ -119,18 +121,33 @@ func TestRuntimeImpactListsPackagesExcludingRecommendedRuntime(t *testing.T) {
 	 "node_modules/legacy":{"version":"2.0.0","engines":["node"]},
 	 "node_modules/fine":{"version":"1.0.0","engines":{"node":">=18"}},
 	 "node_modules/odd":{"version":"1.0.0","engines":{"node":"nonsense range"}}}}`
-	got := nodeLockImpact([]byte(npmLock), "npm", "24.0.0")
+	got, _ := nodeLockImpact([]byte(npmLock), "npm", "24.0.0")
 	if len(got) != 2 || got[0].Package != "old" || got[0].Location != "node_modules/old" || got[0].Requires != "<=20" ||
 		got[1].Package != "app" || got[1].Location != "package.json" {
 		t.Fatalf("npm impact: %+v", got)
 	}
 	pnpmLock := "lockfileVersion: '9.0'\npackages:\n  a@1.0.0:\n    engines: {node: '>=12 <22'}\n  b@1.0.0:\n    engines: {node: '>=12'}\n"
-	if got := nodeLockImpact([]byte(pnpmLock), "pnpm", "24.0.0"); len(got) != 1 || got[0].Package != "a" || got[0].Version != "1.0.0" {
+	if got, ok := nodeLockImpact([]byte(pnpmLock), "pnpm", "24.0.0"); !ok || len(got) != 1 || got[0].Package != "a" || got[0].Version != "1.0.0" {
 		t.Fatalf("pnpm impact: %+v", got)
+	}
+	// A lock that starts with an extra YAML document is read from the document that holds the packages (rule C3).
+	multi := "lockfileVersion: '9.0'\n---\nlockfileVersion: '9.0'\nimporters:\n  .: {}\npackages:\n  a@1.0.0:\n    engines: {node: '>=12 <22'}\n"
+	if got, ok := nodeLockImpact([]byte(multi), "pnpm", "24.0.0"); !ok || len(got) != 1 || got[0].Package != "a" {
+		t.Fatalf("multi-document pnpm impact: %+v %v", got, ok)
+	}
+	// An unreadable lock is unavailable, never an empty impact (rule C3).
+	if got, ok := nodeLockImpact([]byte("packages: [unterminated"), "pnpm", "24.0.0"); ok || got != nil {
+		t.Fatalf("unparsable pnpm lock: %+v %v", got, ok)
+	}
+	if _, ok := nodeLockImpact([]byte("{not json"), "npm", "24.0.0"); ok {
+		t.Fatal("unparsable npm lock reported available")
+	}
+	if _, ok := composerLockImpact([]byte(`{}`), []byte("{not json"), "8.3.0"); ok {
+		t.Fatal("unparsable composer lock reported available")
 	}
 	composerLock := `{"packages":[{"name":"Vendor/Old","version":"1.0.0","require":{"php":"<8.2"}},{"name":"vendor/new","version":"2.0.0","require":{"php":">=8.1"}}],
 	 "packages-dev":[{"name":"vendor/dev","version":"1.0.0","require":{"php":"^7.4"}}]}`
-	got = composerLockImpact([]byte(`{"require":{"php":"~8.1.0"}}`), []byte(composerLock), "8.3.0")
+	got, _ = composerLockImpact([]byte(`{"require":{"php":"~8.1.0"}}`), []byte(composerLock), "8.3.0")
 	if len(got) != 3 || got[0].Location != "composer.json" || got[0].Package != "php" ||
 		got[1].Location != "vendor/dev" || got[2].Location != "vendor/old" {
 		t.Fatalf("composer impact: %+v", got)
@@ -162,6 +179,7 @@ func TestComposerRuntimeBaselineEvaluatesOnRecommendedAndReplays(t *testing.T) {
 	dir := t.TempDir()
 	target, out := filepath.Join(dir, "target"), filepath.Join(dir, "out")
 	manifest, lock, all, prod := phpRecommendationFixture()
+	// A project that pins config.platform.php lists the pin as impact of the move (rule C9).
 	// Pin PHP to a line that is ending at the fixed assessment time.
 	manifest = strings.ReplaceAll(manifest, "8.4.1", "8.2.4")
 	lock = strings.Replace(lock, `"name":"fixture/cache"`, `"require":{"php":"<8.3"},"name":"fixture/cache"`, 1)
@@ -184,7 +202,8 @@ func TestComposerRuntimeBaselineEvaluatesOnRecommendedAndReplays(t *testing.T) {
 	entry := readRecommendationCompanion(t, out).Candidates[0]
 	base := entry.Runtime
 	if base == nil || base.Runtime != "php" || base.Current != "8.2.4" || base.CurrentSource != "platform" || base.CurrentStatus != "ending" ||
-		base.Recommended != "8.3.x" || base.Evaluated != "8.3.x" || len(base.Impact) != 1 || base.Impact[0].Package != "fixture/cache" {
+		base.Recommended != "8.3.x" || base.Evaluated != "8.3.x" || len(base.Impact) != 2 || base.Impact[0].Package != "php" || base.Impact[0].Location != "composer.json config.platform" ||
+		base.Impact[0].Requires != "8.2.4" || base.Impact[1].Package != "fixture/cache" {
 		t.Fatalf("unexpected baseline: %+v", base)
 	}
 	if entry.Plan == nil || len(entry.Plan.Actions) == 0 || entry.Plan.Actions[0].Action != "runtime-upgrade" ||

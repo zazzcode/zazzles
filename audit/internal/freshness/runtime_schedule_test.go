@@ -1,6 +1,7 @@
 package freshness
 
 import (
+	"slices"
 	"testing"
 	"time"
 )
@@ -34,5 +35,27 @@ func TestRuntimeScheduleStatusAndRecommendation(t *testing.T) {
 	}
 	if rec, _ := RecommendedRuntime("ruby", at); rec != "" {
 		t.Fatalf("unknown runtime recommended %q", rec)
+	}
+}
+
+func TestRecommendedRuntimeFromFloorAndOrder(t *testing.T) {
+	at := time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)
+	// A recommendation never goes below the floor line: Node 25 is past support, so the next qualifying line wins.
+	if rec, _ := RecommendedRuntimeFrom("node", at, "25.1.0"); rec != "26.0.0" {
+		t.Errorf("node from 25 = %q", rec)
+	}
+	if rec, _ := RecommendedRuntimeFrom("node", at, "18"); rec != "24.0.0" {
+		t.Errorf("node from 18 = %q", rec)
+	}
+	if rec, _ := RecommendedRuntimeFrom("php", at, "banana"); rec != "8.3.0" {
+		t.Errorf("php unknown floor = %q", rec)
+	}
+	// Line listing is ordered by start date then key, without the Node prefix.
+	lines := RuntimeLines("python")
+	if len(lines) == 0 || lines[0] != "3.8" || lines[len(lines)-1] != "3.14" {
+		t.Errorf("python lines = %v", lines)
+	}
+	if lines := RuntimeLines("node"); slices.Contains(lines, "v24") || !slices.Contains(lines, "24") {
+		t.Errorf("node lines = %v", lines)
 	}
 }

@@ -117,6 +117,7 @@ type CandidateRuntimeSummary struct {
 	Project, Ecosystem, Runtime, Current, CurrentSource, CurrentStatus, CurrentEOL string
 	Recommended, RecommendedEOL, Evaluated, Schedule                               string
 	Impact                                                                         []CandidateRuntimeImpact
+	ImpactUnavailable                                                              bool
 }
 
 type CandidateRuntimeImpact struct {

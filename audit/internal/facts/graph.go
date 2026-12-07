@@ -27,6 +27,9 @@ type Node struct {
 	Bundled                  *bool
 	BundleOwner              string
 	Override                 *Override
+	// Conflicts maps a package name to the version constraint this locked copy refuses to
+	// coexist with (Composer `conflict`). Nil when the lock evidences none.
+	Conflicts map[string]string
 }
 
 // Override is a recorded declaration that applies to the locked copy.
@@ -101,11 +104,28 @@ type graphIndex struct {
 	roots    []Edge
 	incoming map[string][]Edge
 	outgoing map[string][]Edge
+	// byName lists the sorted locations of every locked node of a package name.
+	byName map[string][]string
+	// conflictors lists the sorted locations of nodes whose Conflicts name a package.
+	conflictors map[string][]string
 }
 
 func indexGraph(graph Graph) graphIndex {
 	index := graphIndex{
 		nodes: graph.Nodes, incoming: make(map[string][]Edge), outgoing: make(map[string][]Edge),
+		byName: make(map[string][]string), conflictors: make(map[string][]string),
+	}
+	for location, node := range graph.Nodes {
+		index.byName[node.Name] = append(index.byName[node.Name], location)
+		for name := range node.Conflicts {
+			index.conflictors[name] = append(index.conflictors[name], location)
+		}
+	}
+	for _, locations := range index.byName {
+		slices.Sort(locations)
+	}
+	for _, locations := range index.conflictors {
+		slices.Sort(locations)
 	}
 	for _, edge := range graph.Edges {
 		if edge.From == "" {

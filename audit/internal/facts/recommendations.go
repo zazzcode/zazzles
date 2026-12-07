@@ -165,7 +165,7 @@ func (s *coordinatedSearch) chooseOnce() Recommendation {
 				}, covers
 			}
 		}
-		if runtimeOption == nil && result.Eligibility == "ineligible" && result.Reason == "runtime_incompatible" {
+		if runtimeOption == nil && rootMember && result.Eligibility == "ineligible" && result.Reason == "runtime_incompatible" {
 			if status, _ := s.proposedAdvisories(node, version); status == clears {
 				runtimeOption = &RecommendationRuntimeOption{Target: version, Engines: snapshot.Releases[version].Engines}
 			}

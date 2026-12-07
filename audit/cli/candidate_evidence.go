@@ -20,6 +20,8 @@ type candidateEvidence struct {
 	inspect    bool
 	live       *freshness.CandidateClient
 	snapshot   freshness.CandidateSnapshot
+	// runtimes holds each project's runtime baseline, built once per assessment.
+	runtimes map[int]*facts.RuntimeBaseline
 }
 
 func newCandidateEvidence(out string, options enrichmentFlags, env Env) *candidateEvidence {

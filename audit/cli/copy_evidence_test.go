@@ -115,7 +115,7 @@ func TestCopyDeclarationsProjection(t *testing.T) {
 		"overrides":{"safe-package":"~1.2.3","nested":{"child":"1.0.0"},"private":"https://example.invalid/secret"}
 	}`))
 	put(t, filepath.Join(dir, "scoped.json"), []byte(`{"overrides":{
-		"lru-cache@^11":"~11.2.7","peer-host":{"@angular/core":"$@angular/core"},"parent":{".":"2.0.0"}
+		"lru-cache@^11":"~11.2.7","peer-host":{"@angular/core":"$@angular/core"},"foo":"$foo","parent":{".":"2.0.0"}
 	}}`))
 	put(t, filepath.Join(dir, "unknown.json"), []byte(`{"overrides":{"not a package":"1.0.0"}}`))
 	root, err := os.OpenRoot(dir)
@@ -139,7 +139,8 @@ func TestCopyDeclarationsProjection(t *testing.T) {
 	}
 	var scoped copyDeclarations
 	scoped.readOverrides(root, "scoped.json")
-	if !slices.Equal(scoped.UncapturedOverrides, []string{"lru-cache", "parent"}) || len(scoped.Reasons) != 0 || len(scoped.Overrides) != 0 {
+	// A `$name` reference, top level or nested, forces every copy of the package onto the root spec, so it is held (rule C2).
+	if !slices.Equal(scoped.UncapturedOverrides, []string{"@angular/core", "foo", "lru-cache", "parent"}) || len(scoped.Reasons) != 0 || len(scoped.Overrides) != 0 {
 		t.Fatalf("scoped overrides were not held per package: %+v", scoped)
 	}
 	var unknown copyDeclarations

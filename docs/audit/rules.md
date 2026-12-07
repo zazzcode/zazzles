@@ -458,26 +458,31 @@ affected-version evidence.
 - **Runtime floor.** Without an exact pin, Node binds to the lowest version the root
   `engines.node` admits, and PHP to the lowest version the root `require.php` admits.
   Extensions bind to that PHP version, and `composer-plugin-api` to the lock's
-  `plugin-api-version`. A recommended release never raises the declared floor. A nested
+  `plugin-api-version`. The declared floor binds the current runtime; only the runtime
+  baseline below can evaluate on a newer supported line. A nested
   Node project without its own pin or `engines.node` inherits the nearest `.nvmrc`,
   `.node-version` or `engines.node` in a parent directory up to the target root, and the
   companion records where the binding came from.
 - **Runtime baseline.** Audit compares the bound Node.js, PHP or Python version with a pinned
   support schedule. When it is end-of-life, ends within a year or is unbound, Audit recommends
-  the oldest line with at least a year of support left, such as Node `24.x` or PHP `8.3.x`,
-  evaluates the package recommendations on that line's newest release, and puts the runtime
-  upgrade first in the plan. It lists the locked
-  packages whose declared runtime range excludes the new version. Python gets a status and a
+  the oldest line with at least a year of support left that is not older than the current
+  one, such as Node `24.x` or PHP `8.3.x`. It evaluates the package recommendations on that
+  line's newest release and puts the runtime upgrade first in the plan. It lists the locked
+  packages, the project manifest and any `config.platform.php` pin whose runtime range excludes
+  the new line, or says the lockfile could not be read. Python gets a status and a
   recommendation only.
 - **Evidenced routes first.** Audit first looks for a plan whose every dependency route is in
   the lockfile. When none exists because a changed release declares dependencies the lockfile
   cannot route, or a refreshed child has dependencies of its own, Audit searches again and lets
   the package manager resolve those dependencies afresh. That plan lists each such dependency
   as a `dependency-resolution` action and always requires resolution. Its coverage stays
-  partial. A resolved dependency must not be expected at a release that captured advisories
-  mark as affected. An affected copy that an evidenced route no longer reaches remains with
+  partial. A resolved dependency is expected at a locked copy that already satisfies every
+  selector, because package managers keep it; otherwise at the highest admitted release, which
+  must not be one that captured advisories mark as affected. An affected kept copy stays in
+  `remaining`. An affected copy that an evidenced route no longer reaches remains with
   `requires_resolution`.
-- **Peers.** An optional peer the project does not install constrains nothing. An installed
+- **Peers.** An optional peer the project does not install constrains nothing. An optional
+  peer the dependent would resolve to an installed copy of must admit that copy. An installed
   peer stays in place while the new peer selector still admits it.
 - **Overrides.** npm and pnpm apply overrides only from the project's root manifest, so the
   overrides a dependency release publishes are ignored. A root override that Audit does not
@@ -485,13 +490,18 @@ affected-version evidence.
   it can pin. A `$name` value follows the root declaration.
 - **Advisory bounds.** An npm OSV bound written as `13.0` is read as `13.0.0`. A Composer
   pre-release bound such as `6.0.0-BETA1` orders every stable release as its base release does.
-- **Composer relations.** A release that conflicts with a locked version is ineligible. A
+- **Composer relations.** A release that conflicts with a locked version is ineligible, and so
+  is a release that a locked package declares a conflict with. A
   release that changes the packages its installed release provides or replaces stays unknown.
 - **Plan and next steps.** Audit combines a project's recommendations into one plan that
   covers the most affected copies, merges identical actions and names conflicting targets.
   For each copy a recommendation leaves, Audit names the lowest eligible clearing release and
-  what blocks it: a manifest range to edit, a parent release that admits it, an override, or
-  `replace` when no release clears it. When a newer runtime would let the controller clear,
+  how to reach it: a lock refresh when the selectors already admit it, a manifest range to edit,
+  a parent release that admits it, or an override (npm and pnpm only). When a clearing release
+  exists but cannot be installed, the step is `upgrade-blocked` and names the unbound runtime,
+  extension, Composer conflict or parent selector. `replace` means no release clears the copy.
+  A copy that depends on what the package manager resolves (`requires_resolution`), or whose
+  release evidence is incomplete, gets no step. When a newer runtime would let the controller clear,
   the recommendation names that release and its `engines`. When the chosen target is above
   the lowest candidate release, the minimum is listed as an alternative.
 - **Bounds.** One controller search visits at most 200,000 graph locations, and the

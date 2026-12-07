@@ -93,9 +93,6 @@ func (s *coordinatedSearch) releaseEdges(location string, choice releaseChoice, 
 			}
 		}
 	}
-	if len(release.Overrides) > 0 {
-		return nil, nil, "override_unverified"
-	}
 	var edges, resolutions []Edge
 	for _, dep := range deps {
 		if !spendVisit(&s.budget) {
@@ -137,7 +134,11 @@ func (s *coordinatedSearch) releaseEdges(location string, choice releaseChoice, 
 			}
 		}
 		if target == "" && dep.kind == "peer" && slices.Contains(release.OptionalPeers, dep.name) {
-			// An optional peer that the project does not install constrains nothing.
+			// An optional peer that the project does not install constrains nothing, but one the
+			// dependent resolves to an installed copy must still admit it.
+			if reason := s.installedPeerConflict(location, dep.name, selector); reason != "" {
+				return nil, nil, reason
+			}
 			continue
 		}
 		if target == "" {
@@ -213,7 +214,7 @@ func (s *coordinatedSearch) evaluateMember(copy Copy, selectors []Edge, changed 
 			reason = fallbackReason(reason, detail)
 			continue
 		}
-		if eligibility, detail := s.eligibility(child, release); eligibility != "eligible" {
+		if eligibility, detail := s.eligibilityAt(child, version, release); eligibility != "eligible" {
 			incomplete = incomplete || eligibility == unknown
 			reason = fallbackReason(reason, detail)
 			continue
@@ -254,14 +255,17 @@ func (s *coordinatedSearch) admitted(node Node, version string, edges []Edge) st
 	return ""
 }
 
-func (s *candidateSearch) eligibility(node Node, release Release) (string, string) {
+// eligibility assesses a release without knowing its version, so it cannot apply the conflicts
+// that locked Composer packages declare against the candidate version. Callers that know the
+// version use eligibilityAt.
+func (s *candidateSearch) eligibilityAt(node Node, version string, release Release) (string, string) {
 	if release.Ineligible != "" {
 		return "ineligible", release.Ineligible
 	}
 	if release.EligibilityUnknown != "" {
 		return unknown, release.EligibilityUnknown
 	}
-	if eligibility, reason := s.composerRelations(node, release); eligibility != "eligible" {
+	if eligibility, reason := s.composerRelations(node, version, release); eligibility != "eligible" {
 		return eligibility, reason
 	}
 	for _, runtime := range slices.Sorted(maps.Keys(release.Engines)) {
@@ -281,22 +285,29 @@ func (s *candidateSearch) eligibility(node Node, release Release) (string, strin
 		}
 	}
 	for _, peer := range slices.Sorted(maps.Keys(release.PeerDependencies)) {
-		var version string
+		var peerVersion string
 		for _, edge := range s.graph.outgoing[node.Location] {
 			if edge.Kind == "peer" && edge.Name == peer && !strings.Contains(edge.To, "patch_hash=") {
 				locked := s.graph.nodes[edge.To].Version
-				if version != "" && version != locked {
+				if peerVersion != "" && peerVersion != locked {
 					return unknown, "peer_context_unbound"
 				}
-				version = locked
+				peerVersion = locked
 			}
 		}
-		if version == "" && slices.Contains(release.OptionalPeers, peer) {
-			// An optional peer the application does not install places no requirement.
+		if peerVersion == "" && slices.Contains(release.OptionalPeers, peer) {
+			// An optional peer the application does not install places no requirement, but one
+			// the dependent resolves to an installed copy must admit it.
+			if reason := s.installedPeerConflict(node.Location, peer, release.PeerDependencies[peer]); reason != "" {
+				if reason == "peer_incompatible" {
+					return "ineligible", reason
+				}
+				return unknown, reason
+			}
 			continue
 		}
-		matches, known := s.match(version, release.PeerDependencies[peer])
-		if !known || version == "" {
+		matches, known := s.match(peerVersion, release.PeerDependencies[peer])
+		if !known || peerVersion == "" {
 			return unknown, "peer_context_unbound"
 		}
 		if !matches {
@@ -306,8 +317,15 @@ func (s *candidateSearch) eligibility(node Node, release Release) (string, strin
 	return "eligible", ""
 }
 
-func (s *coordinatedSearch) pnpmLockedSelector(edge Edge) Edge {
+// pnpmLockedSelector recovers the range of a pnpm lock edge whose snapshot records only the
+// resolved version. The range comes from the parent's exact installed release metadata, and is
+// kept only when it admits the locked target. It reads only the evidence source, so raw replay
+// recovers the same ranges.
+func (s *candidateSearch) pnpmLockedSelector(edge Edge) Edge {
 	parent := s.graph.nodes[edge.From]
+	if !parent.Public {
+		return edge
+	}
 	release, ok := s.snapshot(parent).Releases[parent.Version]
 	if !ok {
 		return edge
@@ -329,12 +347,61 @@ func (s *coordinatedSearch) pnpmLockedSelector(edge Edge) Edge {
 	return edge
 }
 
+// installedPeerConflict checks an optional peer that a release adds against the copy the
+// dependent resolves to. npm resolves a peer from the nearest enclosing node_modules; pnpm
+// locations carry no path, so any locked copy of the name is used and differing versions are
+// ambiguous. It returns "" when no copy is installed or the copy satisfies the selector.
+func (s *candidateSearch) installedPeerConflict(dependent, peer, selector string) string {
+	var found []string
+	if s.graph.nodes[dependent].Ecosystem == "pnpm" {
+		for _, location := range s.graph.byName[peer] {
+			found = append(found, s.graph.nodes[location].Version)
+		}
+	} else {
+		dir := dependent
+		for {
+			candidate := "node_modules/" + peer
+			if dir != "" {
+				candidate = dir + "/" + candidate
+			}
+			if node, ok := s.graph.nodes[candidate]; ok && node.Name == peer {
+				found = append(found, node.Version)
+				break
+			}
+			if dir == "" {
+				break
+			}
+			if cut := strings.LastIndex(dir, "/node_modules/"); cut >= 0 {
+				dir = dir[:cut]
+			} else {
+				dir = ""
+			}
+		}
+	}
+	if len(found) == 0 {
+		return ""
+	}
+	for _, version := range found[1:] {
+		if version != found[0] {
+			return "peer_context_unbound"
+		}
+	}
+	match, known := s.match(found[0], selector)
+	switch {
+	case !known || found[0] == "":
+		return "peer_context_unbound"
+	case !match:
+		return "peer_incompatible"
+	}
+	return ""
+}
+
 // resolvedChild reports whether, in a search that lets the package manager resolve
 // dependencies afresh, a refreshed child release with dependencies may be installed: none of
 // its dependencies is expected at a release that captured advisories mark as affected.
 func (s *coordinatedSearch) resolvedChild(release Release) bool {
 	deps, known := releaseDependencies(release)
-	if !s.resolve || !known || len(release.Overrides) > 0 || len(release.Bundled) > 0 {
+	if !s.resolve || !known || len(release.Bundled) > 0 {
 		return false
 	}
 	for _, dep := range deps {
@@ -349,16 +416,28 @@ func (s *coordinatedSearch) resolvedChild(release Release) bool {
 }
 
 // composerRelations holds a Packagist release that conflicts with a locked package version,
-// and one that changes the virtual or replaced packages its installed release declares, since
-// either changes how Composer resolves the rest of the project.
-func (s *candidateSearch) composerRelations(node Node, release Release) (string, string) {
+// a release that a locked package's own `conflict` entry refuses, and one that changes the
+// virtual or replaced packages its installed release declares, since each changes how Composer
+// resolves the rest of the project. version is empty when the caller does not know it.
+func (s *candidateSearch) composerRelations(node Node, version string, release Release) (string, string) {
 	for _, name := range slices.Sorted(maps.Keys(release.Conflicts)) {
-		for _, location := range slices.Sorted(maps.Keys(s.graph.nodes)) {
+		for _, location := range s.graph.byName[name] {
 			locked := s.graph.nodes[location]
-			if locked.Name != name {
+			match, known := s.match(locked.Version, release.Conflicts[name])
+			if !known {
+				return unknown, "conflict_selector_unknown"
+			}
+			if match {
+				return "ineligible", "conflicting_dependency"
+			}
+		}
+	}
+	if version != "" {
+		for _, location := range s.graph.conflictors[node.Name] {
+			if location == node.Location {
 				continue
 			}
-			match, known := s.match(locked.Version, release.Conflicts[name])
+			match, known := s.match(version, s.graph.nodes[location].Conflicts[node.Name])
 			if !known {
 				return unknown, "conflict_selector_unknown"
 			}

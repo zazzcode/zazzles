@@ -43,8 +43,8 @@ remediation planning continues; version and target identification belongs in the
 - **Declared runtime floor.** Without an exact pin, Node binds to the lowest version the root
   `engines.node` admits, and PHP to the lowest version the root `require.php` admits. An
   extension the root declares, or one an installed package already requires, binds to that PHP
-  version. A recommended release therefore never raises the project's declared runtime floor.
-  Raising the floor is a separate migration decision.
+  version. That binding describes the current runtime. Evaluating on a newer supported line
+  is the separate runtime baseline decision below.
 - **Bounds sized for real graphs.** 200,000 visits per controller search, with a separate
   allowance for the resolution search; 2,000 metadata lookups and 1 GiB of metadata per run; and
   256 MiB of candidate evidence, the same cap for capture and replay. The search stays bounded
@@ -65,8 +65,11 @@ remediation planning continues; version and target identification belongs in the
   starts with a `runtime-upgrade` action and its blast radius: the locked packages whose
   declared runtime range excludes it. Python reports status only.
 - **One plan per project.** A greedy cover over the candidate recommendations, with identical
-  actions merged and conflicting targets listed. Each remaining copy names its next step
-  (`refresh`, `manifest-edit`, `parent-upgrade`, `override` or `replace`) with exact versions.
+  actions merged; a recommendation whose targets conflict with an earlier pick is listed as a
+  conflict, not merged. Each remaining copy names its next step (`refresh`, `manifest-edit`,
+  `parent-upgrade`, `override` for npm and pnpm, `upgrade-blocked` with its blocker, or
+  `replace`) with exact versions. A copy whose target depends on the package manager's
+  resolution, or whose release evidence is incomplete, gets no step.
   When no release clears a copy, the remediation planner writes a refactor or replacement
   spec; that guidance belongs in the remediation framework, not Audit.
 - **No decision model in Audit.** Audit stays deterministic Go and spends no model tokens.
@@ -136,7 +139,7 @@ frontend binds Node from the repository root.
 | Target | Found | Runtime baseline | Plan | Remaining copies and next steps |
 | --- | --- | --- | --- | --- |
 | vuln-nextjs (pnpm) | 5 of 5 | Node 24.0.0 from `engines`, supported; no move | 4 recommendations, 34 actions, 7 covered | 4: 3 `override`, 1 `parent-upgrade`; 1 `requires_resolution` |
-| Juice Shop (npm) | 38 of 49 | Node 22 from `engines` (frontend: `ancestor-engines:.`), support ends 2027-04-30; evaluated on 24.x, no locked package excludes it | Root: 16 recommendations, 47 actions, 22 covered; frontend: 2 recommendations | Root 27 and frontend 6, each with `override`, `parent-upgrade`, `refresh`, `manifest-edit` or `replace` (`hbs`, `marsdb`, `notevil` deprecated, `elliptic`) |
+| Juice Shop (npm) | 38 of 49 | Node 22 from `engines` (frontend: `ancestor-engines:.`), support ends 2027-04-30; evaluated on 24.x, no locked package excludes it | Root: 16 recommendations, 47 actions, 22 covered; frontend: 2 recommendations | Root 27 and frontend 6. All but one root copy (`requires_resolution`) have an `override`, `parent-upgrade`, `refresh`, `manifest-edit` or `replace` step (`hbs`, `marsdb`, `notevil` deprecated, `elliptic`) |
 | VulnerableSymfony (Composer) | 23 of 24 | PHP 8.1 from `require.php`, end-of-life 2025-12-31; evaluated on 8.3.x, no locked package excludes it | 13 recommendations, 25 actions, 20 covered, runtime upgrade first | 4: `symfony/polyfill-intl-idn` refresh to v1.38.1; `doctrine-bridge`, `framework-bundle` and `serializer` v6.4.51 `upgrade-blocked` by named Composer conflicts (for example `symfony/console` v6.4.22 against `<6.4.43`) |
 
 A recommended runtime is a line, such as Node `24.x` or PHP `8.3.x`, evaluated as its newest

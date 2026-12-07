@@ -83,6 +83,8 @@ type RuntimeBaseline struct {
 	Evaluated      string          `json:"evaluated,omitempty"`
 	Schedule       string          `json:"schedule"`
 	Impact         []RuntimeImpact `json:"impact,omitempty"`
+	// ImpactUnavailable marks a move whose lockfile could not be read, so an empty Impact is unknown.
+	ImpactUnavailable bool `json:"impact_unavailable,omitempty"`
 }
 
 // RuntimeImpact is a locked package whose declared runtime range excludes the recommended

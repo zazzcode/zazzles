@@ -17,6 +17,7 @@ import (
 type dependencyEntry struct {
 	Name, Version             string
 	Require, Provide, Replace map[string]string
+	Conflict                  map[string]string
 	Notification              string `json:"notification-url"`
 	Dist                      struct{ Type, URL, Reference string }
 }
@@ -97,7 +98,7 @@ func CopyGraphOn(manifest, lock []byte, php string) (facts.Graph, error) {
 		for _, entry := range group.entries {
 			name := canonicalName(entry.Name)
 			g.Nodes[name] = facts.Node{Location: name, Name: name, Version: entry.Version, Scope: group.scope, Public: publicComposerDist(entry),
-				Ecosystem: "composer", Environment: g.environment}
+				Ecosystem: "composer", Environment: g.environment, Conflicts: lockedConflicts(entry.Conflict)}
 			for _, names := range []map[string]string{entry.Provide, entry.Replace} {
 				for virtual := range names {
 					g.providers[virtual] = append(g.providers[virtual], name)
@@ -129,6 +130,24 @@ func CopyGraphOn(manifest, lock []byte, php string) (facts.Graph, error) {
 		g.Edges = append(g.Edges, facts.Edge{Manifest: "composer.json", Kind: "prod", Reason: "virtual_or_conflicting_dependency"})
 	}
 	return g.Graph, nil
+}
+
+// lockedConflicts keeps the `conflict` entries of a lock package under canonical package names.
+// A constraint that does not parse is kept as written so that the evaluator holds on it instead
+// of treating the entry as absent.
+func lockedConflicts(conflict map[string]string) map[string]string {
+	var result map[string]string
+	for name, constraint := range conflict {
+		canonical := canonicalName(name)
+		if canonical == "" {
+			continue
+		}
+		if result == nil {
+			result = make(map[string]string)
+		}
+		result[canonical] = strings.TrimSpace(constraint)
+	}
+	return result
 }
 
 func publicComposerDist(entry dependencyEntry) bool {
@@ -190,7 +209,7 @@ var phpLines = []string{"5.3", "5.4", "5.5", "5.6", "7.0", "7.1", "7.2", "7.3", 
 
 // bindDeclaredRuntime binds the runtime a candidate release must stay compatible with when the
 // project sets no exact platform version. PHP binds to the lowest release the root `require.php`
-// admits, so a recommended release never raises the project's declared PHP floor. An extension
+// admits: the declared floor is what binds the current runtime, and the runtime baseline may move the evaluation to a newer supported line. An extension
 // the root declares, or one an installed package already requires, binds to that PHP version,
 // which is the version PHP's bundled extensions report. Other platform packages stay unbound.
 func bindDeclaredRuntime(environment, rootRequire map[string]string, installed []dependencyEntry) {

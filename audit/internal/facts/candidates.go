@@ -505,27 +505,11 @@ func (s *candidateSearch) constraint(name, selector string) (string, string) {
 // gives every check and the edge gap list the same selectors. It reads only the evidence source,
 // so raw replay recovers the same ranges.
 func recoverPNPMSelectors(graph Graph, source CandidateSource, policy *VersionPolicy) Graph {
-	search := candidateSearch{source: source, policy: policy, match: policy.Match, snapshots: map[string]ReleaseSnapshot{}}
+	search := candidateSearch{graph: graphIndex{nodes: graph.Nodes}, source: source, policy: policy, match: policy.Match, snapshots: map[string]ReleaseSnapshot{}}
 	edges := slices.Clone(graph.Edges)
 	for i, edge := range edges {
-		parent, ok := graph.Nodes[edge.From]
-		target, known := graph.Nodes[edge.To]
-		if !ok || !known || edge.Range != "" || edge.Reason != "unavailable_range" || parent.Ecosystem != "pnpm" || !parent.Public {
-			continue
-		}
-		release, found := search.snapshot(parent).Releases[parent.Version]
-		dependencies, complete := releaseDependencies(release)
-		if !found || !complete {
-			continue
-		}
-		for _, dependency := range dependencies {
-			if dependency.name != edge.Name || dependency.kind != edge.Kind {
-				continue
-			}
-			name, selector := search.constraint(dependency.name, dependency.selector)
-			if match, valid := policy.Match(target.Version, selector); valid && match && name == target.Name {
-				edges[i].Range, edges[i].Reason = dependency.selector, ""
-			}
+		if edge.Range == "" && edge.Reason == "unavailable_range" && graph.Nodes[edge.From].Ecosystem == "pnpm" {
+			edges[i] = search.pnpmLockedSelector(edge)
 		}
 	}
 	graph.Edges = edges

@@ -12,7 +12,7 @@ const nextStepVisits = 20000
 
 // nextStepSkipped lists remaining-copy reasons for which no release lookup can name a step.
 var nextStepSkipped = []string{
-	"separate_controller", "requires_resolution", "override_unverified", "override_removal_requires_resolution",
+	separateControllerReason, "requires_resolution", "override_unverified", "override_removal_requires_resolution",
 	"unmatched_record", "recommendation_limit", "bundle_unverified", "verified_archive",
 }
 
@@ -52,10 +52,10 @@ func (s *coordinatedSearch) copySteps(copy RecommendationCopy, local *int) []Rec
 		if outcome, _ := s.classifyVersion(subject, version); outcome != clears {
 			continue
 		}
-		if eligibility, reason := s.eligibility(node, snapshot.Releases[version]); eligibility != "eligible" {
+		if eligibility, reason := s.eligibilityAt(node, version, snapshot.Releases[version]); eligibility != "eligible" {
 			if blocked == nil {
 				blocked = &RecommendationStep{Action: "upgrade-blocked", Package: copy.Name, Location: copy.Location,
-					Target: version, Reason: s.blockedReason(node, snapshot.Releases[version], reason)}
+					Target: version, Reason: s.blockedReason(node, version, snapshot.Releases[version], reason)}
 			}
 			continue
 		}
@@ -98,8 +98,30 @@ func (s *coordinatedSearch) copySteps(copy RecommendationCopy, local *int) []Rec
 		steps = append(steps, RecommendationStep{Action: "manifest-edit", Package: copy.Name, Location: copy.Location, Target: target, Selectors: manifest})
 	}
 	if len(parents) != 0 {
-		steps = append(steps, s.parentSteps(node, parents, clearing, local)...)
-		steps = append(steps, RecommendationStep{Action: "override", Package: copy.Name, Location: copy.Location, Target: target, Selectors: parents})
+		parentSteps := s.parentSteps(node, parents, clearing, local)
+		steps = append(steps, parentSteps...)
+		if s.policy.NPM {
+			steps = append(steps, RecommendationStep{Action: "override", Package: copy.Name, Location: copy.Location, Target: target, Selectors: parents})
+		} else {
+			// Rule: Composer has no override, so a parent selector that no parent release admits is a blocked upgrade.
+			steps = append(steps, s.blockedParents(copy, target, parents, parentSteps)...)
+		}
+	}
+	return steps
+}
+
+// blockedParents names an upgrade-blocked step for each parent location that has no parent-upgrade step.
+func (s *coordinatedSearch) blockedParents(copy RecommendationCopy, target string, parents []Edge, upgrades []RecommendationStep) []RecommendationStep {
+	var steps []RecommendationStep
+	seen := map[string]bool{}
+	for _, edge := range parents {
+		upgraded := slices.ContainsFunc(upgrades, func(step RecommendationStep) bool { return step.Location == edge.From })
+		if upgraded || seen[edge.From] {
+			continue
+		}
+		seen[edge.From] = true
+		steps = append(steps, RecommendationStep{Action: "upgrade-blocked", Package: copy.Name, Location: copy.Location, Target: target,
+			Selectors: []Edge{edge}, Reason: "parent_selector_excludes:" + s.graph.nodes[edge.From].Name + " " + edge.Range})
 	}
 	return steps
 }
@@ -132,7 +154,7 @@ func (s *coordinatedSearch) parentSteps(child Node, edges []Edge, clearing []str
 				continue
 			}
 			release := snapshot.Releases[version]
-			if eligibility, _ := s.eligibility(parent, release); eligibility != "eligible" {
+			if eligibility, _ := s.eligibilityAt(parent, version, release); eligibility != "eligible" {
 				continue
 			}
 			if admitted := s.admittedClearing(child, byParent[location], clearing, release); admitted != "" {
@@ -183,16 +205,26 @@ func (s *coordinatedSearch) admittedClearing(child Node, edges []Edge, clearing 
 
 // blockedReason names the runtime or extension a release needs when that is what blocks it, as
 // in runtime_unbound:ext-xml, so the planner knows what to confirm or install.
-func (s *coordinatedSearch) blockedReason(node Node, release Release, reason string) string {
+func (s *coordinatedSearch) blockedReason(node Node, version string, release Release, reason string) string {
 	if reason == "conflicting_dependency" {
 		// Name the locked package the release conflicts with, as in
 		// conflicting_dependency:symfony/property-info v6.4.22 (<6.4.30).
 		for _, name := range slices.Sorted(maps.Keys(release.Conflicts)) {
-			for _, location := range slices.Sorted(maps.Keys(s.graph.nodes)) {
+			for _, location := range s.graph.byName[name] {
 				locked := s.graph.nodes[location]
-				if match, known := s.match(locked.Version, release.Conflicts[name]); locked.Name == name && known && match {
+				if match, known := s.match(locked.Version, release.Conflicts[name]); known && match {
 					return reason + ":" + name + " " + locked.Version + " (" + release.Conflicts[name] + ")"
 				}
+			}
+		}
+		// A locked package can conflict with this release instead, as Composer checks both ways.
+		for _, location := range s.graph.conflictors[node.Name] {
+			if location == node.Location {
+				continue
+			}
+			locked := s.graph.nodes[location]
+			if match, known := s.match(version, locked.Conflicts[node.Name]); known && match {
+				return reason + ":" + locked.Name + " " + locked.Version + " conflicts " + node.Name + " " + locked.Conflicts[node.Name]
 			}
 		}
 		return reason
@@ -201,14 +233,14 @@ func (s *coordinatedSearch) blockedReason(node Node, release Release, reason str
 		return reason
 	}
 	for _, runtime := range slices.Sorted(maps.Keys(release.Engines)) {
-		version := node.Environment[runtime]
-		if version == "" && reason == "runtime_unbound" {
+		bound := node.Environment[runtime]
+		if bound == "" && reason == "runtime_unbound" {
 			return reason + ":" + runtime
 		}
-		if version == "" || reason != "runtime_incompatible" {
+		if bound == "" || reason != "runtime_incompatible" {
 			continue
 		}
-		if matches, known := s.match(version, release.Engines[runtime]); version == "disabled" || known && !matches {
+		if matches, known := s.match(bound, release.Engines[runtime]); bound == "disabled" || known && !matches {
 			return reason + ":" + runtime + " " + release.Engines[runtime]
 		}
 	}

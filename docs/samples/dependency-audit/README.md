@@ -77,7 +77,7 @@ changes.
 
 | Sample | Recommendations found | Runtime baseline | Plan and remaining copies |
 | --- | --- | --- | --- |
-| Juice Shop | 38 of 49 (was 0) | Node 22 ends 2027-04-30; evaluated on 24.x, which no locked package excludes. The frontend inherits the root `engines`. | Root: 47 actions cover 22 copies; 27 remain, each with an override, parent upgrade, refresh, manifest edit or replace step. Frontend: 2 covered, 6 remain. |
+| Juice Shop | 38 of 49 (was 0) | Node 22 ends 2027-04-30; evaluated on 24.x, which no locked package excludes. The frontend inherits the root `engines`. | Root: 47 actions cover 22 copies; 27 remain, all but one with an override, parent upgrade, refresh, manifest edit or replace step; the other awaits package-manager resolution. Frontend: 2 covered, 6 remain. |
 | VulnerableSymfony | 23 of 24 (was 0) | PHP 8.1 reached end of life on 2025-12-31; evaluated on 8.3.x. | 25 actions with the PHP upgrade first cover 20 copies. Three components are blocked by named Composer conflicts; one needs a refresh. |
 | vuln-nextjs | 5 of 5 (was 0) | Node 24, supported; no move. | 34 actions, led by `next` 15.0.4 → 16.4.5, cover 7 copies; 4 remain with override and parent-upgrade steps. |
 

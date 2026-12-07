@@ -10,7 +10,11 @@ import (
 // nextSteps runs addNextSteps for every affected copy as a remaining copy with the given reason.
 func nextSteps(t *testing.T, graph Graph, project model.Project, evidence *candidateEvidence, reason string) map[string][]RecommendationStep {
 	t.Helper()
-	policy := fixturePolicy()
+	return nextStepsWithPolicy(t, graph, project, evidence, reason, fixturePolicy())
+}
+
+func nextStepsWithPolicy(t *testing.T, graph Graph, project model.Project, evidence *candidateEvidence, reason string, policy VersionPolicy) map[string][]RecommendationStep {
+	t.Helper()
 	copies := Assess(graph, project, "all", nil, candidateMatch)
 	index := indexGraph(graph)
 	packages, _ := indexFindings(graph, project.Libraries)
@@ -65,6 +69,28 @@ func TestNextStepsOverrideAndParentUpgrade(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("steps = %+v, want %+v", got, want)
+	}
+}
+
+// Composer has no override: parent upgrades only, or upgrade-blocked naming the parent selector.
+func TestNextStepsComposerHasNoOverride(t *testing.T) {
+	for _, admits := range []bool{true, false} {
+		graph, project, evidence := pinnedChildFixture()
+		if !admits {
+			delete(evidence.packages["owner"].Releases, "1.1.0")
+			delete(evidence.packages["owner"].Releases, "1.2.0")
+		}
+		composer := fixturePolicy()
+		composer.NPM = false
+		got := nextStepsWithPolicy(t, graph, project, evidence, "range_excludes", composer)["one"]
+		want := []RecommendationStep{{Action: "parent-upgrade", Package: "owner", Location: "owner", Target: "1.1.0", Reason: "admits_1.0.2"}}
+		if !admits {
+			want = []RecommendationStep{{Action: "upgrade-blocked", Package: "one", Location: "one", Target: "1.0.2",
+				Selectors: []Edge{{From: "owner", To: "one", Name: "one", Range: "1.0.0", Kind: "prod"}}, Reason: "parent_selector_excludes:owner 1.0.0"}}
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("admits=%v: steps = %+v, want %+v", admits, got, want)
+		}
 	}
 }
 

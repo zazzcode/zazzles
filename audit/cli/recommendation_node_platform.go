@@ -89,8 +89,9 @@ func (d *copyDeclarations) readNodeTarget(root *os.Root, dir string, single bool
 			}
 		}
 	}
-	// Without an exact pin, bind Node to the lowest version the engines field admits, so a
-	// recommended release never raises the project's declared Node floor.
+	// Without an exact pin, bind Node to the lowest version the engines field admits: the declared
+	// floor is what binds the current runtime. The runtime baseline may still move the evaluation
+	// to a newer supported line when that floor is end-of-life, ending, or unbound.
 	if d.Environment["node"] == "" && manifestOK {
 		if floor := enginesFloor(manifest.Engines.Node); floor != "" {
 			bind(floor, "engines")

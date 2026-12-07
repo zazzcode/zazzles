@@ -35,8 +35,12 @@ type RecommendationRuntimeOption struct {
 }
 
 // RecommendationStep is a concrete next step for a copy the recommendation does not cover.
-// Action is "override", "parent-upgrade" or "replace". Target is the exact release for an
-// override or parent upgrade; Selectors are the declarations the step must change.
+// Action is "refresh" (the selectors already admit Target; refresh the lock), "manifest-edit"
+// (a root declaration excludes Target), "parent-upgrade" (a parent release admits a clearing
+// version), "override" (force Target past the parent selectors), "upgrade-blocked" (the lowest
+// clearing release cannot be installed as the project stands; Reason names why, such as
+// runtime_unbound:ext-xml) or "replace" (no clearing release exists). Target is the exact
+// release; Selectors are the declarations to change.
 type RecommendationStep struct {
 	Action    string `json:"action"`
 	Package   string `json:"package"`

@@ -285,7 +285,7 @@ override-dependencies = ["zazzles-fixture-child==1.0.0"]
 
 func phpRecommendationFixture() (manifest, lock, all, prod string) {
 	manifest = `{"require":{"fixture/framework":"1.0.0","php":"^8.2","ext-json":"*"},
-	 "require-dev":{"fixture/testkit":"^1.0"},"config":{"platform":{"php":"8.2.4","ext-json":"8.2.4"}}}`
+	 "require-dev":{"fixture/testkit":"^1.0"},"config":{"platform":{"php":"8.4.1","ext-json":"8.4.1"}}}`
 	dist := func(pkg string) string {
 		ref := strings.Repeat("a", 40)
 		return fmt.Sprintf(`"notification-url":"https://packagist.org/downloads/","dist":{
@@ -309,7 +309,7 @@ func packagistFixtureResponse(req *http.Request) (*http.Response, error) {
 	if name == "fixture/framework" {
 		versions = []map[string]any{
 			{"name": name, "version": "1.0.2", "require": map[string]string{"fixture/cache": "^1.1", "php": "^8.2", "ext-json": "*"}},
-			{"version": "1.0.1", "require": map[string]string{"fixture/cache": "^1.1", "php": "^8.3"}},
+			{"version": "1.0.1", "require": map[string]string{"fixture/cache": "^1.1", "php": "^8.5"}},
 			{"version": "1.0.0", "require": map[string]string{"fixture/cache": "1.0.0", "php": "^8.2"}},
 		}
 	}

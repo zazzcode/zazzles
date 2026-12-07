@@ -2,6 +2,10 @@ package cli
 
 import (
 	"bytes"
+	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/report"
+	"html"
 	"io"
 	"net/http"
 	"path/filepath"
@@ -141,5 +145,70 @@ func TestRecommendationReportParity(t *testing.T) {
 	expect(t, 0, env, "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
 	if calls != captured || !bytes.Equal(get(t, filepath.Join(out, companionName)), get(t, filepath.Join(replay, companionName))) {
 		t.Fatal("mixed replay changed normalized evidence or used live registry")
+	}
+}
+
+// Rule: both outputs carry runtime baseline, then consolidated plan, then per-recommendation details, with next steps, runtime option and minimum release.
+func TestRecommendationReportPlanningParity(t *testing.T) {
+	deprecated := facts.RecommendationCopy{Location: "node_modules/x/node_modules/lodash", Name: "lodash", Version: "4.17.4", Reason: "no_clearing_release",
+		NextSteps: []facts.RecommendationStep{
+			{Action: "override", Package: "lodash", Location: "node_modules/x/node_modules/lodash", Target: "4.17.21",
+				Selectors: []facts.Edge{{From: "node_modules/x", Name: "lodash", Range: "4.17.4"}}},
+			{Action: "parent-upgrade", Package: "x", Location: "node_modules/x", Target: "2.3.0", Reason: "admits_4.17.21"},
+			{Action: "replace", Package: "left-pad"},
+		}}
+	entry := facts.ProjectCandidates{
+		Dir: "web", Ecosystem: "npm",
+		Runtime: &facts.RuntimeBaseline{Runtime: "node", Current: "22.0.0", CurrentSource: "engines", CurrentStatus: "ending", CurrentEOL: "2027-04-30",
+			Recommended: "24.x", RecommendedEOL: "2028-04-30", Evaluated: "24.x", Schedule: "https://example.test/node-schedule",
+			Impact: []facts.RuntimeImpact{{Package: "oldlib", Version: "1.2.3", Location: "node_modules/oldlib", Requires: "<=20"}}},
+		Plan: &facts.ConsolidatedPlan{
+			Recommendations: []string{"rec-1"},
+			Actions: []facts.PlanAction{
+				{RecommendationAction: facts.RecommendationAction{Action: "runtime-upgrade", Package: "node", Current: "22.0.0", Target: "24.x"}},
+				{RecommendationAction: facts.RecommendationAction{Action: "parent-upgrade", Package: "parent", Location: "node_modules/parent", Current: "1.0.0", Target: "2.0.0"}, Recommendations: []string{"rec-1"}},
+			},
+			Conflicts: []facts.PlanConflict{{Package: "lodash", Location: "node_modules/lodash", Targets: []string{"4.17.20", "4.17.21"}, Recommendations: []string{"rec-1", "rec-2"}}},
+			Covered:   []string{"a", "b"},
+			Remaining: []facts.RecommendationCopy{deprecated},
+		},
+		Recommendations: &[]facts.Recommendation{{
+			ID: "rec-1", Controller: facts.Edge{Name: "parent", To: "node_modules/parent", Manifest: "package.json", Range: "^1.0.0"},
+			Scope: "prod", Status: "candidate-found", Coverage: "complete", Eligibility: "eligible", AdvisoryScope: "complete", MinimumKnown: true,
+			Actions:       []facts.RecommendationAction{{Action: "parent-upgrade", Package: "parent", Location: "node_modules/parent", Current: "1.0.0", Target: "2.0.0"}},
+			Remaining:     []facts.RecommendationCopy{deprecated},
+			RuntimeOption: &facts.RecommendationRuntimeOption{Target: "3.0.0", Engines: map[string]string{"node": ">=24"}},
+			Alternatives:  []facts.RecommendationAlternative{{Kind: "minimum", Target: "1.5.0", ChangeSize: "minor", Coverage: "complete", Covered: 2}},
+		}},
+	}
+	overview := &model.CandidateOverview{}
+	projectCandidateView(overview, entry)
+	f := model.Findings{CandidateReport: overview}
+	var md, page bytes.Buffer
+	if err := report.WriteSummary(&md, f); err != nil {
+		t.Fatal(err)
+	}
+	if err := report.WriteHTML(&page, f); err != nil {
+		t.Fatal(err)
+	}
+	for name, doc := range map[string]string{"summary.md": md.String(), "report.html": page.String()} {
+		prev, prevNeedle := -1, ""
+		for _, needle := range []string{"Runtime baseline", "support ends 2027-04-30", "Recommendations evaluated on node 24.x (its newest release)", "oldlib 1.2.3",
+			"Consolidated plan", "Upgrade node 22.0.0 → 24.x (22.0.0 ending, support ends 2027-04-30; 24.x supported until 2028-04-30)", "serves rec-1", "Conflict: lodash",
+			"Next step: override lodash", "blocked by node_modules/x", "Next step: upgrade parent x", "(admits 4.17.21)",
+			"Next step: replace left-pad: no clearing release", "Clears on 3.0.0 with engines node", "requires runtime upgrade",
+			"Minimum clearing release: 1.5.0 (covers 2, change size minor)"} {
+			i := strings.Index(html.UnescapeString(doc), needle)
+			if i < 0 {
+				t.Errorf("%s missing %q", name, needle)
+				continue
+			}
+			if needle == "Runtime baseline" || needle == "Consolidated plan" || needle == "Clears on 3.0.0 with engines node" {
+				if i < prev {
+					t.Errorf("%s: %q appears before %q", name, needle, prevNeedle)
+				}
+				prev, prevNeedle = i, needle
+			}
+		}
 	}
 }

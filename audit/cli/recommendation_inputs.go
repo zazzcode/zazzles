@@ -144,6 +144,12 @@ func versionPolicy(ecosystem string) facts.VersionPolicy {
 }
 
 func (b bundle) otherCandidateGraphs(index int, p model.Project, scope string) facts.ProjectCandidates {
+	result := b.otherCandidateGraphsOnRuntime(index, p, scope)
+	b.attachRuntime(index, p, &result)
+	return result
+}
+
+func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope string) facts.ProjectCandidates {
 	result := facts.ProjectCandidates{Dir: p.Dir, Ecosystem: p.Ecosystem, Status: "partial",
 		Assessments: []facts.CandidateAssessment{}, Groups: []facts.CandidateGroup{},
 		EdgeGaps: new([]facts.EdgeGap{}), Recommendations: new([]facts.Recommendation{}),
@@ -157,7 +163,11 @@ func (b bundle) otherCandidateGraphs(index int, p model.Project, scope string) f
 			result.Reasons = []string{"declarations_unavailable"}
 			return result
 		}
-		graph, err := composer.CopyGraph(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path])
+		override := ""
+		if base := b.phpBaseline(index); runtimeMove(base) != "" {
+			override = runtimeMove(base)
+		}
+		graph, err := composer.CopyGraphOn(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path], override)
 		if err != nil {
 			result.Reasons = []string{"lockfile_graph_unavailable"}
 			return result
@@ -266,12 +276,10 @@ func (b bundle) recommendationNodeGraph(index int, project model.Project, base f
 		declarations.Reasons = append(declarations.Reasons, reason)
 	}
 
+	baseline := b.nodeBaseline(index)
 	for location, node := range graph.Nodes {
 		node.Ecosystem = project.Ecosystem
-		node.Environment = maps.Clone(declarations.Environment)
-		if node.Environment == nil {
-			node.Environment = map[string]string{}
-		}
+		node.Environment = environmentOn(declarations.Environment, baseline)
 		if model.IsVersion(project.Tool.Version) {
 			node.Environment[project.Tool.Name] = project.Tool.Version
 		}

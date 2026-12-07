@@ -42,8 +42,11 @@ type copyCompanion struct {
 type copyDeclarations struct {
 	PNPMOverridesChecked bool              `json:"pnpm_overrides_checked,omitempty"`
 	Environment          map[string]string `json:"environment,omitempty"`
-	PublicRegistry       bool              `json:"public_registry"`
-	Overrides            map[string]string `json:"overrides,omitempty"`
+	// EnvironmentSources records where each bound runtime came from: "pin", "engines",
+	// "ancestor-pin:<dir>" or "ancestor-engines:<dir>" (dir relative to the target, "." for the root).
+	EnvironmentSources map[string]string `json:"environment_sources,omitempty"`
+	PublicRegistry     bool              `json:"public_registry"`
+	Overrides          map[string]string `json:"overrides,omitempty"`
 	// UncapturedOverrides names packages that a scoped or nested npm override may pin to a
 	// version Audit does not model. Their copies are held as unverified overrides; the rest
 	// of the project is still assessed.
@@ -195,6 +198,11 @@ func loadCopyDeclarations(data []byte) (copyDeclarations, bool) {
 			return d, false
 		}
 	}
+	for key, source := range d.EnvironmentSources {
+		if _, bound := d.Environment[key]; !bound || key != "node" || !validEnvironmentSource(source) {
+			return d, false
+		}
+	}
 	for name, value := range d.Overrides {
 		if !model.IsNPMPackageName(name) || !safeOverride(value) {
 			return d, false
@@ -307,6 +315,7 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, error) {
 						updated.Complete, updated.Status = false, "partial"
 					}
 					candidates = facts.EvaluateRecommendations(graphV2, p, updated, f.Scope, b.candidates, versionPolicy(p.Ecosystem))
+					b.attachRuntime(i, p, &candidates)
 					recordCandidateSources(&candidates, p, f.Run)
 				} else {
 					candidates = facts.EvaluateCandidates(*graph, p, assessment, f.Scope, b.candidates, npm.MatchRange)

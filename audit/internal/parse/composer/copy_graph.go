@@ -31,7 +31,12 @@ var sourceReference = regexp.MustCompile(`^[a-f0-9]{40}(?:[a-f0-9]{24})?$`)
 
 // CopyGraph keeps locked package relationships distinct from root prod and dev
 // requirements, using only the validated inputs from the audit.
-func CopyGraph(manifest, lock []byte) (facts.Graph, error) {
+func CopyGraph(manifest, lock []byte) (facts.Graph, error) { return CopyGraphOn(manifest, lock, "") }
+
+// CopyGraphOn is CopyGraph with PHP bound to the given version instead of the declared one.
+// Every platform extension bound to the declared PHP version moves with it, because bundled
+// extensions report the PHP version. An empty version keeps the declared binding.
+func CopyGraphOn(manifest, lock []byte, php string) (facts.Graph, error) {
 	if _, err := ReadManifest(manifest); err != nil {
 		return facts.Graph{}, err
 	}
@@ -71,6 +76,18 @@ func CopyGraph(manifest, lock []byte) (facts.Graph, error) {
 	// Composer the project installs with.
 	if g.environment["composer-plugin-api"] == "" && model.IsComposerStable(input.PluginAPI) {
 		g.environment["composer-plugin-api"] = input.PluginAPI
+	}
+	if php != "" {
+		old := g.environment["php"]
+		if old == "" {
+			old = declaredPHPFloor(root.Require["php"])
+		}
+		for key, version := range g.environment {
+			if strings.HasPrefix(key, "ext-") && version == old {
+				g.environment[key] = php
+			}
+		}
+		g.environment["php"] = php
 	}
 	bindDeclaredRuntime(g.environment, root.Require, append(input.Prod, input.Dev...))
 	for _, group := range []struct {
@@ -217,4 +234,33 @@ func declaredPHPFloor(constraint string) string {
 		}
 	}
 	return ""
+}
+
+// DeclaredPHP returns the PHP version a project binds without an override and where it came
+// from: "platform" for a config.platform pin (the version "disabled" when the platform package
+// is disabled) or "require" for the lowest release the root require.php admits.
+func DeclaredPHP(manifest, lock []byte) (version, source string) {
+	var input struct {
+		Platform map[string]any `json:"platform-overrides"`
+	}
+	var root struct {
+		Require map[string]string
+		Config  struct{ Platform map[string]any }
+	}
+	if json.Unmarshal(lock, &input) != nil || json.Unmarshal(manifest, &root) != nil {
+		return "", ""
+	}
+	for _, values := range []map[string]any{input.Platform, root.Config.Platform} {
+		if pinned, ok := values["php"].(string); ok && model.IsComposerStable(pinned) {
+			version, source = pinned, "platform"
+		} else if values["php"] == false {
+			version, source = "disabled", "platform"
+		}
+	}
+	if version == "" {
+		if floor := declaredPHPFloor(root.Require["php"]); floor != "" {
+			return floor, "require"
+		}
+	}
+	return version, source
 }

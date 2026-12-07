@@ -143,6 +143,12 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
 <tbody>{{range .Groups}}<tr><td>{{.Project}}</td><td>{{.Action}}{{if eq .Action "published-fix"}} <small>Parent and directness unknown</small>{{else if .Declared}} <small>Application-declared package</small>{{end}}</td><td><code>{{.Package}}</code></td><td><code>{{.Current}} → {{.Target}}</code></td><td>{{.ChangeSize}}</td><td>{{.Covered}} covered · {{.Uncovered}} uncovered</td></tr>{{end}}</tbody></table></div></details>
 {{end}}
+{{range planningBlocks .}}{{$rt := .Runtime}}
+{{with .Runtime}}<h3>Runtime baseline · {{.Project}} ({{.Ecosystem}})</h3><ul>{{range runtimeLines .}}<li>{{.}}</li>{{end}}</ul>{{end}}
+{{with .Plan}}<h3>Consolidated plan · {{.Project}} ({{.Ecosystem}})</h3><p>{{planSummaryLine .}}</p>
+{{if .Actions}}<ol>{{range .Actions}}<li>{{planActionLine $rt .}}</li>{{end}}</ol>{{end}}
+{{if or .Conflicts .Remaining}}<ul>{{range .Conflicts}}<li>{{planConflictLine .}}</li>{{end}}{{range .Remaining}}<li>Remaining <code>{{.Location}}</code> · {{candidateReasonLabel .Reason}}{{if .NextSteps}}<ul>{{range .NextSteps}}<li>Next step: {{.}}</li>{{end}}</ul>{{end}}</li>{{end}}</ul>{{end}}{{end}}
+{{end}}
 {{if .Recommendations}}
 <div class="scroll"><table>
 <thead><tr><th scope="col">Controller</th><th scope="col">Declaration and scope</th><th scope="col">Action or blocker</th><th scope="col">Copies to verify</th></tr></thead>
@@ -155,8 +161,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <td><details><summary>{{if eq .Status "candidate-found"}}{{len .Covered}} covered · {{.ConditionalCopies}} require a named child resolution · {{end}}{{len .Remaining}} remaining{{with candidateRemainingVersions .Remaining}} · Check {{.}}{{end}}</summary>
 <p>{{.Manifest}} <code>{{.Declaration}}</code> · {{.Scope}} scope · Eligibility {{.Eligibility}} · Advisory evidence {{.AdvisoryScope}}{{if eq .Status "candidate-found"}}{{if .Reason}} · {{candidateReasonLabel .Reason}}{{end}}{{end}}{{if and (eq .Status "candidate-found") (not .MinimumKnown)}} · Minimum unknown{{end}}</p>
 {{if .Actions}}<p>{{if eq .Status "candidate-found"}}Proposed actions{{else}}Actions assessed{{end}}</p><ul>{{range .Actions}}<li>{{.Action}} <code>{{.Package}}</code> at <code>{{.Location}}</code>{{if .Target}} · <code>{{.Current}} → {{.Target}}</code>{{else if .Declaration}} · <code>{{.Declaration}}</code>{{end}}{{if .ManifestEdit}} · Manifest edit{{if .ManifestEdits}} · {{join .ManifestEdits ", "}}{{end}}{{end}}{{if .Selectors}} · {{join .Selectors ", "}}{{end}}</li>{{end}}</ul>{{end}}
+{{with runtimeOptionLine .}}<p>{{.}}</p>{{end}}{{with minimumLine .}}<p>{{.}}</p>{{end}}
 {{if .Covered}}<ul>{{range .Covered}}<li>Covered <code>{{.Location}}</code> · {{statusLabel .Reason}}{{if .Target}} · <code>{{.Target}}</code>{{end}}{{if .AdvisoryIDs}} · {{join .AdvisoryIDs ", "}}{{end}}{{if .Selectors}} · {{join .Selectors ", "}}{{end}}</li>{{end}}</ul>{{end}}
-{{if .Remaining}}<ul>{{range .Remaining}}<li>Remaining <code>{{.Location}}</code> · {{statusLabel .Reason}}{{if .Selectors}} · {{join .Selectors ", "}}{{end}}</li>{{end}}</ul>{{end}}
+{{if .Remaining}}<ul>{{range .Remaining}}<li>Remaining <code>{{.Location}}</code> · {{statusLabel .Reason}}{{if .Selectors}} · {{join .Selectors ", "}}{{end}}{{if .NextSteps}}<ul>{{range .NextSteps}}<li>Next step: {{.}}</li>{{end}}</ul>{{end}}</li>{{end}}</ul>{{end}}
 {{if .GapIDs}}<p>{{quantity (len .GapIDs) "linked unresolved edge"}} · <a href="remediation.json">Recommendation evidence</a></p>{{end}}
 {{if .RequiresResolution}}<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>{{end}}
 </details></td></tr>{{end}}</tbody></table></div>

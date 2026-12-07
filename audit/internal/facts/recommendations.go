@@ -142,6 +142,10 @@ func (s *coordinatedSearch) chooseOnce() Recommendation {
 	incomplete := !snapshot.Complete || best.Status == unknown || best.searchIncomplete
 	var alternatives []RecommendationAlternative
 	found := false
+	var minimum *RecommendationAlternative
+	ownMinimum := false
+	var runtimeOption *RecommendationRuntimeOption
+	rootMember := slices.ContainsFunc(s.members, func(copy Copy) bool { return copy.Location == s.root.To })
 	for _, version := range s.versions(snapshot) {
 		if !spendVisit(&s.budget) {
 			break
@@ -151,6 +155,21 @@ func (s *coordinatedSearch) chooseOnce() Recommendation {
 		}
 		result := s.tryController(version, snapshot.Releases[version])
 		trials = append(trials, recommendationTrial(version, result))
+		if result.Status == candidateFound {
+			// Versions ascend, so the first release covering the controller's own copy (or, when
+			// the controller is not a member, the first candidate-found release) is the minimum.
+			covers := slices.ContainsFunc(result.Covered, func(copy RecommendationCopy) bool { return copy.Location == s.root.To })
+			if minimum == nil || rootMember && covers && !ownMinimum {
+				minimum, ownMinimum = &RecommendationAlternative{
+					Kind: "minimum", Target: version, Coverage: result.Coverage, Covered: len(result.Covered), Reason: result.Reason,
+				}, covers
+			}
+		}
+		if runtimeOption == nil && result.Eligibility == "ineligible" && result.Reason == "runtime_incompatible" {
+			if status, _ := s.proposedAdvisories(node, version); status == clears {
+				runtimeOption = &RecommendationRuntimeOption{Target: version, Engines: snapshot.Releases[version].Engines}
+			}
+		}
 		if found {
 			if size := s.changeSize(best.Actions[0].Target, version); size == "patch" {
 				alternatives = append(alternatives, RecommendationAlternative{
@@ -172,6 +191,13 @@ func (s *coordinatedSearch) chooseOnce() Recommendation {
 		incomplete = incomplete || result.Status == unknown || result.searchIncomplete
 	}
 	best.Alternatives = alternatives
+	if minimum != nil && len(best.Actions) > 0 && best.Actions[0].Target != minimum.Target {
+		minimum.ChangeSize = s.changeSize(node.Version, minimum.Target)
+		best.Alternatives = append([]RecommendationAlternative{*minimum}, alternatives...)
+	}
+	if runtimeOption != nil && !s.clearsController(best) {
+		best.RuntimeOption = runtimeOption
+	}
 	best.Evaluated = trials
 	switch {
 	case s.budget == 0 && found:
@@ -189,6 +215,10 @@ func (s *coordinatedSearch) chooseOnce() Recommendation {
 	}
 	return best
 }
+
+// maxChangedIntermediates bounds how many intermediate packages one trial changes at once.
+// Combinations beyond it grow exponentially on real graphs and are reported as an incomplete search.
+const maxChangedIntermediates = 2
 
 type releaseChoice struct {
 	version string
@@ -226,18 +256,34 @@ func (s *coordinatedSearch) tryController(version string, release Release) Recom
 	}
 	slices.Sort(intermediates)
 	incomplete := false
-	var visit func(int) bool
-	visit = func(start int) bool {
+	// The search for the current declarations may spend a quarter of the remaining budget and each
+	// controller release an eighth, so later releases are still tried on large graphs.
+	share := 8
+	if version == "" {
+		share = 4
+	}
+	floor := s.budget - s.budget/share
+	spend := func() bool {
+		if s.budget <= floor {
+			if s.budget > 0 {
+				incomplete = true
+			}
+			return false
+		}
+		return spendVisit(&s.budget)
+	}
+	var visit func(int, int) bool
+	visit = func(start, depth int) bool {
 		for i := start; i < len(intermediates); i++ {
 			location := intermediates[i]
 			node := s.graph.nodes[location]
-			if !spendVisit(&s.budget) {
+			if !spend() {
 				return false
 			}
 			snapshot := s.snapshot(node)
 			incomplete = incomplete || !snapshot.Complete
 			for _, version := range s.versions(snapshot) {
-				if !spendVisit(&s.budget) {
+				if !spend() {
 					return false
 				}
 				if !s.newer(node.Version, version) || !s.policy.Stable(version) {
@@ -254,7 +300,9 @@ func (s *coordinatedSearch) tryController(version string, release Release) Recom
 					best = plan
 				}
 				incomplete = incomplete || plan.Status == unknown || plan.searchIncomplete
-				if visit(i + 1) {
+				if depth+1 >= maxChangedIntermediates {
+					incomplete = incomplete || i+1 < len(intermediates)
+				} else if visit(i+1, depth+1) {
 					return true
 				}
 				delete(choices, location)
@@ -262,7 +310,7 @@ func (s *coordinatedSearch) tryController(version string, release Release) Recom
 		}
 		return false
 	}
-	visit(0)
+	visit(0, 0)
 	best.searchIncomplete = best.searchIncomplete || incomplete
 	return best
 }

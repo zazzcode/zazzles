@@ -121,13 +121,35 @@ minimum search, and `alternatives` describes evaluated higher releases on the sa
 line. When the search is bounded or metadata is incomplete, the companion records the
 reason. Candidate release and advisory source status is separate from native finding totals.
 
+Evaluator version 3 adds planner-facing fields:
+
+| Field | Meaning |
+|---|---|
+| `alternatives[].kind` | `minimum` names the lowest candidate release that covers the controller's own copy when the chosen target is higher; patch alternatives omit it |
+| `runtime_option` | The lowest controller release that clears the controller's advisories but needs a newer runtime, with its `engines` |
+| `remaining[].next_steps` | What would clear a copy the recommendation leaves: `refresh`, `manifest-edit`, `parent-upgrade`, `override`, `upgrade-blocked` or `replace`, each with the package, location, exact target, blocking selectors and reason |
+| `plan` | One project plan built from the recommendations: picked recommendation IDs, deduplicated `actions` with the recommendations each serves, `conflicts` where two recommendations want different targets, `covered` locations and `remaining` copies |
+| `runtime` | The project's runtime baseline: the bound version and its source, support status and end date, the recommended supported line, the version the recommendations were evaluated on, the schedule source, and `impact`, the locked packages whose declared runtime range excludes the recommended version |
+
+An `upgrade-blocked` step names the lowest clearing release that cannot be installed as the
+project stands and why, such as `runtime_unbound:ext-xml`. A `replace` step means no release
+clears the copy; its reason ends in `_deprecated`
+when the newest release is deprecated. A `parent-upgrade` step names the lowest parent release
+whose declaration admits a clearing version, and its reason names that version. When the bound
+runtime is end-of-life, ends within a year or is unbound, the recommendations are evaluated on
+the recommended runtime line, such as `24.x`, taken as its newest release, and the plan starts
+with a `runtime-upgrade` action. The recommended line is the oldest one with at least a year of support left at the assessment time, so the
+move is as small as possible. Schedules are pinned in the audit binary for Node.js, PHP and
+Python; Python reports status and a recommendation without rebinding.
+
 The raw manifest binds normalized release and artifact evidence through `candidate_inputs`.
-Version 2 captures `candidate_evaluation_version: 2` and `candidate_assessed_at`. Replay
+Versions 2 and 3 capture `candidate_evaluation_version` and `candidate_assessed_at`, and
+version 3 also records `candidate_evaluation_version` in the companion. An audit build reads
+only its own evaluator version, so an older raw bundle needs a fresh run. Replay
 checks the saved options and evidence times, selects the recorded evaluator, and re-derives
 the companion before validating its bytes. An absent evaluator marker identifies the
-original evaluator. Replay and version 2 report regeneration use saved evidence and make
-no registry requests. Report regeneration needs the raw bundle to validate version 2
-recommendations. The candidate metadata cache is separate from package freshness.
+original evaluator. Replay and report regeneration use saved evidence and make
+no registry requests. Report regeneration needs the raw bundle to validate recommendations. The candidate metadata cache is separate from package freshness.
 Legacy npm cache records carry npm public-registry identity through their original schema
 and still require proof of public provenance from the locked input. PyPI and Packagist
 records use distinct registry and package keys. A Packagist release records its `conflicts`
@@ -135,7 +157,10 @@ constraints and sorted `provides` and `replaces` names. A conflict with a locked
 holds the release as `conflicting_dependency`, and a change to the names its installed
 release provides or replaces holds it as `virtual_dependency_changed`. The copy declarations
 record `uncaptured_overrides`, the packages a scoped or nested root override can pin. Their
-copies are held as unverified overrides.
+copies are held as unverified overrides. `environment_sources` records where each runtime
+binding came from: `pin`, `engines`, `ancestor-pin:<dir>` or `ancestor-engines:<dir>` for
+Node.js (a nested project inherits the nearest version file or `engines.node` up to the
+target root), and `platform` or `require` for PHP.
 
 ### Database and image declarations
 

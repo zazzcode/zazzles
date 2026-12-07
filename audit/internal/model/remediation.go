@@ -30,6 +30,8 @@ type CandidateOverview struct {
 	Recommendations    []CandidateRecommendationSummary
 	EdgeGaps           []CandidateGapSummary
 	Sources            []CandidateProjectSources
+	Plans              []CandidatePlanSummary
+	Runtimes           []CandidateRuntimeSummary
 }
 
 type CandidateGroupSummary struct {
@@ -56,6 +58,8 @@ type CandidateRecommendationSummary struct {
 	Covered, Remaining                                                         []CandidateLocationSummary
 	ConditionalCopies                                                          int
 	GapIDs                                                                     []string
+	RuntimeOption                                                              *CandidateRuntimeOption
+	Minimum                                                                    *CandidateMinimum
 }
 
 type CandidateActionSummary struct {
@@ -68,9 +72,53 @@ type CandidateActionSummary struct {
 type CandidateLocationSummary struct {
 	Location, Package, Version, Target, Reason string
 	AdvisoryIDs, Selectors                     []string
+	NextSteps                                  []string
 }
 
 type CandidateGapSummary struct {
 	Project, Ecosystem, ID, Location, Target, Package, Selector, Kind, Scope, Reason, NextStep string
 	Excluded                                                                                   bool
+}
+
+// CandidateRuntimeOption is the lowest controller release that clears but needs a newer runtime.
+type CandidateRuntimeOption struct {
+	Target  string
+	Engines []string
+}
+
+// CandidateMinimum is the lowest release that clears the controller's own copy.
+type CandidateMinimum struct {
+	Target, ChangeSize, Coverage string
+	Covered                      int
+}
+
+// CandidatePlanSummary is one project's consolidated, ordered set of actions.
+type CandidatePlanSummary struct {
+	Project, Ecosystem string
+	Recommendations    []string
+	Actions            []CandidatePlanAction
+	Conflicts          []CandidatePlanConflict
+	Covered            int
+	Remaining          []CandidateLocationSummary
+}
+
+type CandidatePlanAction struct {
+	CandidateActionSummary
+	Recommendations []string
+}
+
+type CandidatePlanConflict struct {
+	Package, Location        string
+	Targets, Recommendations []string
+}
+
+// CandidateRuntimeSummary is the runtime baseline a project's recommendations were evaluated on.
+type CandidateRuntimeSummary struct {
+	Project, Ecosystem, Runtime, Current, CurrentSource, CurrentStatus, CurrentEOL string
+	Recommended, RecommendedEOL, Evaluated, Schedule                               string
+	Impact                                                                         []CandidateRuntimeImpact
+}
+
+type CandidateRuntimeImpact struct {
+	Package, Version, Location, Requires string
 }

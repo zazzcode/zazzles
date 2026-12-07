@@ -458,7 +458,17 @@ affected-version evidence.
 - **Runtime floor.** Without an exact pin, Node binds to the lowest version the root
   `engines.node` admits, and PHP to the lowest version the root `require.php` admits.
   Extensions bind to that PHP version, and `composer-plugin-api` to the lock's
-  `plugin-api-version`. A recommended release never raises the declared floor.
+  `plugin-api-version`. A recommended release never raises the declared floor. A nested
+  Node project without its own pin or `engines.node` inherits the nearest `.nvmrc`,
+  `.node-version` or `engines.node` in a parent directory up to the target root, and the
+  companion records where the binding came from.
+- **Runtime baseline.** Audit compares the bound Node.js, PHP or Python version with a pinned
+  support schedule. When it is end-of-life, ends within a year or is unbound, Audit recommends
+  the oldest line with at least a year of support left, such as Node `24.x` or PHP `8.3.x`,
+  evaluates the package recommendations on that line's newest release, and puts the runtime
+  upgrade first in the plan. It lists the locked
+  packages whose declared runtime range excludes the new version. Python gets a status and a
+  recommendation only.
 - **Evidenced routes first.** Audit first looks for a plan whose every dependency route is in
   the lockfile. When none exists because a changed release declares dependencies the lockfile
   cannot route, or a refreshed child has dependencies of its own, Audit searches again and lets
@@ -477,8 +487,18 @@ affected-version evidence.
   pre-release bound such as `6.0.0-BETA1` orders every stable release as its base release does.
 - **Composer relations.** A release that conflicts with a locked version is ineligible. A
   release that changes the packages its installed release provides or replaces stays unknown.
+- **Plan and next steps.** Audit combines a project's recommendations into one plan that
+  covers the most affected copies, merges identical actions and names conflicting targets.
+  For each copy a recommendation leaves, Audit names the lowest eligible clearing release and
+  what blocks it: a manifest range to edit, a parent release that admits it, an override, or
+  `replace` when no release clears it. When a newer runtime would let the controller clear,
+  the recommendation names that release and its `engines`. When the chosen target is above
+  the lowest candidate release, the minimum is listed as an alternative.
 - **Bounds.** One controller search visits at most 200,000 graph locations, and the
-  resolution search has its own allowance. A run looks up at most 2,000 packages and 1 GiB of
+  resolution search has its own allowance. A trial changes at most two intermediate packages
+  at once. The search on the current declarations may spend a quarter of the remaining
+  allowance and each controller release an eighth, so higher controller releases are still
+  tried on large graphs; a cut-short search leaves the minimum unknown. A run looks up at most 2,000 packages and 1 GiB of
   metadata, and keeps at most 256 MiB of candidate evidence for replay.
 
 Public registry requests require evidence of the locked dependency's origin. Private,

@@ -26,6 +26,10 @@ remediation planning continues; version and target identification belongs in the
 | A11 | A dependency release's published `overrides` made it incomplete or held it. npm and pnpm ignore them. | 1,307 vuln-nextjs releases could not be used. |
 | A12 | Any root npm override Audit did not model, such as `lru-cache@^11` or a nested `$` reference, held the whole project. | 14 Juice Shop frontend recommendations held as `overrides_incompletely_captured`. |
 | A13 | Packagist `conflict`, `provide` and `replace` made every release's dependencies unknown, and `composer-plugin-api` was never bound. | Most Symfony component refreshes and `symfony/runtime` stayed unknown. |
+| A14 | The intermediate search tried every combination during the first trial and spent the whole visit budget there. | Higher controller releases were never tried (`recommendation_limit` with one trial). |
+| A15 | Recommendations were per controller, and remaining copies carried only a reason. | A planner had to merge overlapping plans and research what would clear each remaining copy. |
+| A16 | Audit bound the declared runtime floor but never compared it with a support schedule, and a nested project without `engines` was unbound. | Recommendations were evaluated on end-of-life runtimes, and the Juice Shop frontend stayed `runtime_unbound`. |
+| A17 | The companion did not record which evaluator produced it. | A reader could not tell whether recommendation fields were absent or not computed. |
 
 ## Decisions
 
@@ -52,6 +56,25 @@ remediation planning continues; version and target identification belongs in the
   exact controller target and the copies a post-resolution audit must confirm.
 - **Scoped holds.** Overrides Audit cannot model hold only the packages they can pin. Packagist
   conflicts hold a release only when they match a locked version.
+- **Supported runtime first.** The owner directed on 2026-12-07 that a runtime bump is
+  acceptable when remediation needs it, that an end-of-life runtime goes first in the plan,
+  and that the report recommends a supported version to build on. Audit recommends the
+  oldest line with at least a year of support left at the assessment time, from schedules
+  pinned in the binary (Node.js, PHP, Python). When the bound runtime is end-of-life, ends
+  within a year or is unbound, recommendations are evaluated on that version and the plan
+  starts with a `runtime-upgrade` action and its blast radius: the locked packages whose
+  declared runtime range excludes it. Python reports status only.
+- **One plan per project.** A greedy cover over the candidate recommendations, with identical
+  actions merged and conflicting targets listed. Each remaining copy names its next step
+  (`refresh`, `manifest-edit`, `parent-upgrade`, `override` or `replace`) with exact versions.
+  When no release clears a copy, the remediation planner writes a refactor or replacement
+  spec; that guidance belongs in the remediation framework, not Audit.
+- **No decision model in Audit.** Audit stays deterministic Go and spends no model tokens.
+  Judgment over the named options belongs to the remediation planner.
+- **Bounded intermediate search.** At most two intermediates change in one trial; the current
+  declarations may spend a quarter of the remaining allowance and each controller release an
+  eighth. A cut-short search leaves `minimum_known` false. Evaluator version 3 records its
+  version in the companion.
 
 ## Scope
 
@@ -60,7 +83,8 @@ remediation planning continues; version and target identification belongs in the
 | `audit/internal/parse/npm/`, `audit/internal/parse/pnpm/` | Default-registry provenance and tests. |
 | `audit/internal/parse/composer/copy_graph.go`, `audit/cli/recommendation_node_platform.go` | Declared runtime floor. |
 | `audit/internal/facts/`, `audit/internal/freshness/` | Search and metadata bounds, OSV bound normalization, resolution search, peers, Composer relations, and tests. |
-| `audit/cli/` | Evidence cap shared with replay, dependency-release overrides, scoped root overrides, and tests. |
+| `audit/cli/` | Evidence cap shared with replay, dependency-release overrides, scoped root overrides, runtime baseline and ancestor binding, report rendering, and tests. |
+| `audit/internal/report/`, `audit/internal/model/` | Plan, runtime baseline, next steps, runtime option and minimum alternative in `summary.md` and `report.html`. |
 | `audit/testdata/` | Regenerated goldens. |
 | `docs/audit/`, `docs/samples/dependency-audit/` | Rules, schema notes and regenerated real-target samples. |
 
@@ -102,3 +126,20 @@ Each remaining Juice Shop reason gives the planner a next step without version r
 - `no_clearing_child_release`: no published release clears the copy (`marsdb`, `notevil`).
 - `range_excludes`: another parent's selector pins the affected copy, and the selector is named.
 - `runtime_unbound`: the frontend declares no `engines.node`.
+
+### Evaluator 3 (iteration 18)
+
+Same command and targets, with planner-facing fields. Juice Shop rises to 38 of 49
+`candidate-found` because the bounded search now reaches higher controller releases and the
+frontend binds Node from the repository root.
+
+| Target | Found | Runtime baseline | Plan | Remaining copies and next steps |
+| --- | --- | --- | --- | --- |
+| vuln-nextjs (pnpm) | 5 of 5 | Node 24.0.0 from `engines`, supported; no move | 4 recommendations, 34 actions, 7 covered | 4: 3 `override`, 1 `parent-upgrade`; 1 `requires_resolution` |
+| Juice Shop (npm) | 38 of 49 | Node 22 from `engines` (frontend: `ancestor-engines:.`), support ends 2027-04-30; evaluated on 24.x, no locked package excludes it | Root: 16 recommendations, 47 actions, 22 covered; frontend: 2 recommendations | Root 27 and frontend 6, each with `override`, `parent-upgrade`, `refresh`, `manifest-edit` or `replace` (`hbs`, `marsdb`, `notevil` deprecated, `elliptic`) |
+| VulnerableSymfony (Composer) | 23 of 24 | PHP 8.1 from `require.php`, end-of-life 2025-12-31; evaluated on 8.3.x, no locked package excludes it | 13 recommendations, 25 actions, 20 covered, runtime upgrade first | 4: `symfony/polyfill-intl-idn` refresh to v1.38.1; `doctrine-bridge`, `framework-bundle` and `serializer` v6.4.51 `upgrade-blocked` by named Composer conflicts (for example `symfony/console` v6.4.22 against `<6.4.43`) |
+
+A recommended runtime is a line, such as Node `24.x` or PHP `8.3.x`, evaluated as its newest
+release. Iteration 15 evaluated on 24.0.0 and listed 34 Angular packages as excluded because
+they declare `^24.15.0`. Raw replay of the iteration 18 Symfony run reproduces its companion
+byte for byte.

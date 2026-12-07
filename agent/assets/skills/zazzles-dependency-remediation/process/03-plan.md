@@ -103,9 +103,10 @@ readiness rationale beside the units table. Record deferred members and the comm
   path. Split when waiting would delay a ready urgent fix. `per-library` splits the units.
   `per-severity` groups compatible units of the same severity within the batch limits. Keep
   uncovered sites visible. Add a prerequisite `test` item if the committer asks for tests.
-- **Baseline.** Plan `W00`, kind `baseline`, ahead of every other item, from
-  `playbooks/regression-baseline.md`. Dependency changes require applicable checks. If a fixture
-  refactor is needed, link W00's blocked result, prerequisite owner and repeat check on unchanged dependencies.
+- **Baseline.** Plan `W00`, kind `baseline`, using `playbooks/regression-baseline.md`.
+  Bind each item to its applicable baseline checks on the starting tree.
+  Record blocked checks and the items they gate, then continue other ready, authorized items.
+  Link a failing fixture to its prerequisite refactor and repeat check on unchanged dependencies.
 - **Parent groups.** Route each group by the route table in the Planning card of
   `playbooks/parent-upgrade.md`. Every group has an accountable item or a named next action. None
   is left as a note.
@@ -148,16 +149,14 @@ The default is one local integration branch from the starting commit. The audite
 evidence; the starting commit is the checkout's current head when that head differs from it only
 in files that are not dependency inputs (manifests, lockfiles, workspace config). Record that the
 diff is empty for dependency inputs. An older commit that would swap the installed skills or other
-tooling under the run is wrong. The branch name is a numbered plan approval
-question with a default such as `zazzles/<run-id>-integration`. Items run one at a time in apply
-order. Each branches from the integration head, is implemented, verified and independently
-reviewed, and then the Lead fast-forwards the integration branch to its reviewed head. That
-fast-forward is local, part of run authority for an approved plan, and neither a merge to a
-protected branch nor publication. An item's start is the starting commit or "integration head after
-`<previous item>`", and its acceptance numbers are computed for that start. A held or failed item blocks its dependents. For independent work use Alternate sequences in `templates/plan-overview.md`. The final head is the combined candidate. Publication form is a draft publication
-decision (default when granted: a stack, each draft targeting its predecessor). Items that share no file at all may be independent PRs from the
-starting base, and a committer may choose independent branches plus a combined candidate at plan approval for
-a run with separate checkouts.
+tooling under the run is wrong. The branch name is a numbered plan approval question with a default
+such as `zazzles/<run-id>-integration`. Use one writer per checkout. Each item branches from its
+recorded start, is implemented, verified and independently reviewed.
+For the combined candidate, the Lead fast-forwards only from the reviewed integration start.
+Regenerate and reverify a resolution when integration changes its start. A held item blocks its
+dependents. Use Alternate sequences in `templates/plan-overview.md` for independent starts.
+For publication, stack items with a real unmerged prerequisite. An independent item may target
+the integration base after verification there, including when another item touches the lockfile.
 
 ## Recommend an order
 

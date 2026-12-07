@@ -54,7 +54,8 @@ Confirm the command keeps the existing dependency class. When replacing a declar
 
 Preview every parent-led change, and any refresh that earlier moved unrelated packages, on a copy
 of the manifest and lockfile in the run directory with `--package-lock-only --ignore-scripts`.
-Diff the whole lockfile before running the command in the target.
+Apply the effective release-age policy from Exact preview evidence in `templates/plan-phase.md`
+to the preview and the lockfile write. Diff the whole lockfile before running the command in the target.
 
 When a plain update moves or removes unrelated paths, restore and try narrower strategies in a
 fresh preview, one at a time. `--install-strategy=nested` on the single command can keep other

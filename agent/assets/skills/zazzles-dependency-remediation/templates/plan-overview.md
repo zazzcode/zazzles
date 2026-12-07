@@ -85,8 +85,9 @@ otherwise; (1) create the
 local integration branch from the starting commit (its name is a numbered plan approval question with a
 default; the commit is the checkout's current head, with the dependency-input diff from the audited
 revision recorded as empty, per `process/03-plan.md`); (2)
-per item in apply order: branch from the integration head, implement, verify, review independently,
-then the Lead fast-forwards the branch to the reviewed head locally. Derive the combined scope from the union of applied item path lists. Link each item's track for its lock rule. (3) Run the combined checks `AC-INT` on the final head,
+per item in apply order: branch from the reviewed start, implement, verify and review independently.
+For integration, regenerate and verify changes whose start differs, then the Lead fast-forwards
+the integration branch to the reviewed head locally. Derive the combined scope from the union of applied item path lists. Link each item's track for its lock rule. (3) Run the combined checks `AC-INT` on the final head,
 with start, readiness and stop commands (or the repository script) for server-backed checks.
 Distinguish native advisory entries, distinct advisory IDs and occurrences. Name the unit of each count, with the production and development split when computable. Link the
 current phase handoff.
@@ -121,8 +122,8 @@ preview result is missing, or changed results require a new decision.
 
 ### Rules common to every track
 
-Tracks restate none of these. **Deliverable:** one local branch per item, each from the integration
-head after the previous item; the delivery form is a draft publication decision (default when granted: a stack, each draft targeting its predecessor). **Start:**
+Tracks restate none of these. **Deliverable:** one local branch per item from the reviewed start.
+Record independent drafts and prerequisite stacks per `process/03-plan.md`. **Start:**
 the integration table above owns order and starts; tracks link it. Write exact commits and branch
 names, or `pending implementation approval` for a spec, branch or PR that does not exist yet; an unrendered placeholder
 or "unset" fails the plan approval readiness check (placeholders such as `{{BASE}}` belong only in PR bodies). Acceptance
@@ -131,8 +132,8 @@ the plan states the chain's expected results without it; the ledger's Requires l
 prerequisites only. **Lock rule:** the package manager generates each item's lock on its start;
 locks are never merged by hand. **Gates:** the phase brief's rows; a stacked layer's scope command
 is `git diff --name-only --no-renames <layer base>..HEAD`; heavy checks name their resource lane.
-**Entry and exit:** entry is implementation approval and the previous item fast-forwarded; exit is the item
-reviewed and the integration head advanced. **Agent:** one agent owns a track end to end
+**Entry and exit:** entry is implementation approval and satisfied prerequisites at the listed start.
+Record independent review and, for combined verification, the integration head advanced. **Agent:** one agent owns a track end to end
 (implementation, body fixes, CI repair), reporting about 15 lines per event; reviews stay with
 separate reviewers. **Handoff prompt:** at planning write "handoff prompt: written at dispatch";
 at dispatch link the prompt rendered from `templates/handoff-prompt.md`.

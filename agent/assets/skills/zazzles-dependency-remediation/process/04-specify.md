@@ -1,8 +1,8 @@
 # Specify the work item
 
-After plan approval, start the baseline item `W00` with `playbooks/regression-baseline.md` and record
-its exit and any item blockers under W00 setup and exit in `templates/plan.md` before
-greenlighting any other item. Then select the next item with satisfied prerequisites. The Lead may draft later specifications while an item is implemented. Read the
+After plan approval, start `W00` with `playbooks/regression-baseline.md`. Record the exit, completed
+checks and item blockers under W00 setup and exit in `templates/plan.md`. Greenlight an item after
+its required checks and prerequisites pass. The Lead may draft later specifications during implementation. Read the
 whole playbook for the item's kind, past its Planning card, for specification sections and exit
 conditions. A `replacement` design
 uses `playbooks/no-upgrade-replacement.md` and ends at implementation approval. Send only the greenlit `refactor` item

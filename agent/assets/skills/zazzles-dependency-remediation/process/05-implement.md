@@ -10,10 +10,11 @@ per item using `templates/run-log.md`. The Lead never runs the implementation co
 
 ## One agent per track, end to end
 
-The track agent works through its items in the track's order, each branched from the integration
-head after the previous one. It owns every item to its end: implementation, body fixes from review,
-hosted CI repair, and one status line to the Lead; after independent review the Lead fast-forwards
-the integration branch. Each item has its own branch, specification, run log, evidence and draft.
+The track agent works through its eligible items in order from their reviewed starts. Record a held
+item's blocker and resume condition, then dispatch the next authorized item with satisfied
+prerequisites. It owns each item through implementation, body fixes from review,
+hosted CI repair and reporting to the Lead. Advance integration only with a candidate verified
+and reviewed on that integration start. Each item has its own branch, specification, run log, evidence and draft.
 Reviews always go to separate reviewers. When the Lead's
 tool cannot be woken by hosted CI on a draft, the track agent waits on and triages its own checks.
 

@@ -30,6 +30,9 @@ A planning session stops reading here; the rest is for specify and implement.
 
 ## Specify and implement
 
+- Keep work on the current runtime available through an independently supported route. Verify its
+  exact candidate and applicable checks there before proceeding. Keep a target that depends on
+  Audit's destination-runtime assessment behind the migration until the dependency is proved or removed.
 - For example, a build plugin excludes the destination runtime. A compatible plugin release
   that passes checks on both runtimes can be a prerequisite on the current runtime. If its
   replacement needs the new runtime, verify both changes together in the migration.

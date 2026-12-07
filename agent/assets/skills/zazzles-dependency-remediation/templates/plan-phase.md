@@ -135,6 +135,12 @@ of isolation only when the full call chain stays within the permitted actions. I
 reaches an excluded action, remove the invocation from the runnable plan and name an
 independent benign producer or check, or record an explicit hold.
 
+For a seed or reset, link the fixture status receipt from
+`playbooks/regression-baseline.md` (Fixture status). Name the active hook and inner producer,
+and bind fresh expected state, a failing producer control through that hook, sanitized evidence
+and the stop condition. If the checked hook requires a tracked change, link its refactor and
+the applicable test dispositions before any dependent check or upgrade.
+
 Record each wrapper's disposition and rationale, or group named wrappers that share both.
 Link wrappers to the affected test dispositions and coverage gaps to their item and criterion.
 

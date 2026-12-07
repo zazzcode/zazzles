@@ -3,7 +3,7 @@
 ## Planning card
 
 Plan one baseline item, `W00`, kind `baseline`, before dependency work. Freeze its checks
-on the original lockfile. Plan approval authorizes W00 without a specification or implementation approval. It changes no tracked file.
+on the original lockfile. Run it only under the run's execution authority. It changes no tracked file.
 
 - Read the package scripts, CI workflow, container and deployment files together. Record the
   install command and policy, build and test commands with working directories, runtime and
@@ -18,6 +18,9 @@ on the original lockfile. Plan approval authorizes W00 without a specification o
   boundary, reuse existing checks, record real service versus test double, and plan an early
   tests-only item for gaps that block later items.
 - Pre-check the audit tool: it exists and its digest equals the one recorded in the ledger.
+- For a seed or reset, trace the effective test hook through wrappers to the actual producer.
+  Plan its pass and failure controls as described under Fixture status. Hold affected checks
+  until the runner exposes producer failure. Route required tracked target changes to a refactor.
 
 Run ordinary repository checks against disposable services. Classify exploit-positive assertions by
 reading and plan a benign ordinary or defensive check for the affected behavior.
@@ -37,7 +40,8 @@ A planning session stops reading here. Continue below when specifying or impleme
 ## Specification
 
 The baseline changes no tracked file, so it needs no work-item specification. Its contract is the
-**Baseline** section of the approved plan, filled in from the planning card above. Adding or improving tracked tests is a separate `test` work item with its own specification and PR.
+**Baseline** section of the approved plan. Adding missing ordinary proof on the original dependency
+can be a separate `test` item. A tracked compatibility change belongs in its own refactor contract.
 
 ## TDD entry point
 
@@ -70,6 +74,22 @@ writes retained evidence only under `.zazzles/runs/<run-id>/baseline/`. It saves
 Helper scripts, fixtures and assertions live in one harness directory with a checksum list. That
 exact snapshot is used for every later before and after run. A harness change is its own recorded
 step, followed by a new baseline run before any comparison.
+
+### Fixture status
+
+Bind the initial seed and each in-scope reset to the effective hook, actual producer command,
+fixture identity and isolated service. Trace wrappers that catch errors, ignore nonzero status or
+substitute an exit result. Capture the actual producer exit before any wrapper can mask it.
+Verify that the runner uses the checked handler, including any replacement of a stock hook.
+Use the same checked producer for initial setup and subsequent resets.
+
+Record two controls through the same effective hook. A successful producer must yield the exact
+fresh fixture state the tests require. Force the real producer to fail in the isolated harness
+with otherwise valid fixture state and require the runner to fail before dependent checks run.
+An outer-wrapper failure alone does not exercise a swallowed inner failure. Retain sanitized
+producer and runner results, fixture assertions and the control receipt. Filter output before
+the wrapper or runner can persist it. If the binding, failure path or capture cannot be proven,
+hold the affected checks and their dependent work.
 
 ## Verification
 

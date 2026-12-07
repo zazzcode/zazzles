@@ -40,6 +40,7 @@ specification below.
 | 03.4 | [Phased remediation plan](03-4-phased-remediation-plan.md) | Input provenance, phase acceptance, C2 readiness and scoped test dispositions | 03.3 | In progress |
 | 03.6 | [Dependency remediation planning on a second target](03-6-second-target-planner.md) | Independently reviewed C2 planning from a frozen audit and reusable workflow improvements | 03.4 | In progress |
 | 03.7 | [Plan from the Audit report](03-7-plan-from-audit-report.md) | Planner routes from the evaluator 3 runtime baseline, plan and next steps | 03.6, Audit 10 | In progress |
+| 03.8 | [Fail-closed fixture planning](03-8-fail-closed-fixture-planning.md) | Fixture producer status, planning review and refactor routing for tracked target changes | 03.7 | Draft |
 | 04 | [Tier 2 and test work items](04-tier-2-major-bumps.md) | The Tier 2 playbook, changelog and migration review against the usage inventory; test work items with the test specification, readiness grading, the 5-test bound, test PRs and their review; overrides for transitive majors | 03 | Draft |
 | 05 | [Tier 3 and replacement](05-tier-3-and-replacement.md) | The Tier 3 playbook (approach choice, test item first, refactor, deprecation warnings, review of changed calls) and the no-upgrade playbook that writes a replacement specification | 04 | Draft |
 | 06 | [Python, Composer and closure](06-python-composer-closure.md) | Python and Composer ecosystem files, user documentation in `docs/agent/`, answer keys for the Python and PHP samples, and the closing trial across every sample | 05 | Draft |

@@ -15,6 +15,10 @@ narrowest test that exercises the real behavior on the original dependency:
 | Request handling, sessions, persistence or service interoperability | Direct API, HTTP or other integration test against disposable fixtures |
 | Rendering, navigation or interaction that only a browser can observe | Focused browser test within the project’s normal suite |
 
+For HTTP behavior that lacks sufficient regression coverage, default to a versioned Postman
+Collection v2.1 run with pinned Newman. This applies to any application language. Use the
+existing suite where it already proves the required behavior.
+
 Include representative normal and error behavior the change can affect. A mocked dependency is
 supporting evidence only when the real boundary still lacks a check. Gates: independent
 specification review and implementation approval before tests are added, and each new assertion shown to detect a wrong
@@ -30,6 +34,13 @@ Name the missing behavior, the dependency path it exercises, exact commands, ass
 fixtures, allowed files and configured test bound. Define how to show that each new assertion
 detects a representative wrong outcome without weakening existing tests. Obtain independent
 specification review and implementation approval before adding tests.
+
+For a collection, bind the exact collection and runner versions, app URL, disposable fixture,
+checked seed and required assertions. Run pinned Newman outside the application with a trusted
+local environment and a nonzero result on failure. Document how to run the same collection in Postman
+with equivalent inputs. Keep credentials and session data outside the collection and logs.
+Run the same collection before and after the refactor or upgrade. Keep browser-only checks
+in the browser suite.
 
 ## TDD entry point
 

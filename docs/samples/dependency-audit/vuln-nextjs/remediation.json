@@ -1,6 +1,6 @@
 {
   "schema": "zazzles.audit.remediation/v1",
-  "candidate_evaluation_version": 3,
+  "candidate_evaluation_version": 4,
   "projects": [
     {
       "dir": ".",
@@ -13241,6 +13241,11 @@
                 },
                 {
                   "version": "8.74.0",
+                  "result": "rejected",
+                  "reason": "peer_incompatible"
+                },
+                {
+                  "version": "8.75.0",
                   "result": "rejected",
                   "reason": "peer_incompatible"
                 }
@@ -31352,7 +31357,7 @@
       "edge_gaps": [],
       "recommendations": [
         {
-          "id": "31a21530278051aa7a989486395743ddf7ce800665b6bbb071059533a3ff4c2c",
+          "id": "3667994de15d50ec9142bd2357ccba0c65978204a81a9d174d0faa7ab4e1e83c",
           "controller": {
             "to": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
             "manifest": "package.json",
@@ -31396,7 +31401,9 @@
                   "range": "^7.0.2",
                   "kind": "prod"
                 }
-              ]
+              ],
+              "resolves_to": "7.1.2",
+              "resolves_status": "clears"
             }
           ],
           "minimum_known": false,
@@ -31459,7 +31466,7 @@
                   "action": "override",
                   "package": "glob",
                   "location": "glob@7.1.7",
-                  "target": "14.0.6",
+                  "target": "14.0.8",
                   "selectors": [
                     {
                       "from": "@next/eslint-plugin-next@13.4.19",
@@ -31495,17 +31502,10 @@
               "reason": "range_excludes",
               "next_steps": [
                 {
-                  "action": "parent-upgrade",
-                  "package": "rimraf",
-                  "location": "rimraf@3.0.2",
-                  "target": "6.1.4",
-                  "reason": "admits_14.0.6"
-                },
-                {
                   "action": "override",
                   "package": "glob",
                   "location": "glob@7.2.3",
-                  "target": "14.0.6",
+                  "target": "14.0.8",
                   "selectors": [
                     {
                       "from": "rimraf@3.0.2",
@@ -31548,7 +31548,7 @@
                   "action": "override",
                   "package": "minimatch",
                   "location": "minimatch@9.0.3",
-                  "target": "11.0.8",
+                  "target": "11.0.10",
                   "selectors": [
                     {
                       "from": "@typescript-eslint/typescript-estree@6.21.0(supports-color@7.2.0)(typescript@7.0.2)",
@@ -31775,19 +31775,44 @@
             },
             {
               "target": "14.0.4",
+              "status": "unknown",
+              "coverage": "unknown",
+              "eligibility": "eligible",
+              "covered": 0,
+              "held": [
+                "recommendation_limit"
+              ]
+            },
+            {
+              "target": "15.5.29",
               "status": "candidate-found",
               "coverage": "partial",
               "eligibility": "eligible",
               "covered": 1,
               "held": [
-                "recommendation_limit",
+                "range_excludes",
                 "requires_resolution"
               ]
+            },
+            {
+              "target": "16.5.1",
+              "status": "none-available",
+              "coverage": "unknown",
+              "eligibility": "ineligible",
+              "covered": 0,
+              "held": [
+                "peer_incompatible"
+              ],
+              "blockers": [
+                "eslint-config-next → eslint \u003e=9.0.0 (peer; installed 8.48.0)",
+                "eslint-config-next → typescript \u003e=4.8.4 \u003c6.1.0 (peer; installed 7.0.2)"
+              ]
             }
-          ]
+          ],
+          "installed_deprecated": false
         },
         {
-          "id": "dfe378765e42436d4942fa1f52b1aaa9a5b415b2d3b1626a5ecb3af216c2ac44",
+          "id": "74e0b2710a3c53d8c000664981bdda4e079d4f68b5aa444c8b87a5f9dbeb628f",
           "controller": {
             "to": "eslint@8.48.0(supports-color@7.2.0)",
             "manifest": "package.json",
@@ -31894,7 +31919,9 @@
                   "range": "^7.0.2",
                   "kind": "prod"
                 }
-              ]
+              ],
+              "resolves_to": "7.1.2",
+              "resolves_status": "clears"
             }
           ],
           "minimum_known": false,
@@ -31976,17 +32003,10 @@
               "reason": "range_excludes",
               "next_steps": [
                 {
-                  "action": "parent-upgrade",
-                  "package": "rimraf",
-                  "location": "rimraf@3.0.2",
-                  "target": "6.1.4",
-                  "reason": "admits_14.0.6"
-                },
-                {
                   "action": "override",
                   "package": "glob",
                   "location": "glob@7.2.3",
-                  "target": "14.0.6",
+                  "target": "14.0.8",
                   "selectors": [
                     {
                       "from": "rimraf@3.0.2",
@@ -32154,6 +32174,12 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32164,6 +32190,12 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32174,6 +32206,12 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32184,6 +32222,12 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32194,6 +32238,12 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32204,6 +32254,12 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32214,6 +32270,12 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32224,6 +32286,12 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32234,6 +32302,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32244,6 +32317,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32254,6 +32332,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32264,6 +32347,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32274,6 +32362,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32284,6 +32377,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32294,6 +32392,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32304,6 +32407,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32314,6 +32422,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32324,6 +32437,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32334,6 +32452,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32344,6 +32467,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32354,6 +32482,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32364,6 +32497,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32374,6 +32512,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32384,6 +32527,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32394,6 +32542,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32404,6 +32557,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32414,6 +32572,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32424,6 +32587,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32434,6 +32602,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32444,6 +32617,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32454,6 +32632,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32464,6 +32647,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32474,6 +32662,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32484,6 +32677,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32494,6 +32692,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32504,6 +32707,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32514,6 +32722,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32524,6 +32737,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32534,6 +32752,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32544,6 +32767,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32554,6 +32782,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32564,6 +32797,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32574,6 +32812,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32584,6 +32827,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32594,6 +32842,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32604,6 +32857,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32614,6 +32872,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32624,6 +32887,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32634,6 +32902,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32644,6 +32917,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32654,6 +32932,11 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-react-hooks → eslint ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0-0"
               ]
             },
             {
@@ -32664,6 +32947,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32674,6 +32965,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32684,6 +32983,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32694,6 +33001,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32704,6 +33019,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32714,6 +33037,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32724,6 +33055,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32734,6 +33073,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32744,6 +33091,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32754,6 +33109,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32764,6 +33127,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32774,6 +33145,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32784,6 +33163,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32794,6 +33181,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32804,6 +33199,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32814,6 +33217,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32824,6 +33235,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32834,6 +33253,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32844,6 +33271,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32854,6 +33289,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32864,6 +33307,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32874,6 +33325,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32884,6 +33343,14 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             },
             {
@@ -32894,12 +33361,21 @@
               "covered": 0,
               "held": [
                 "range_excludes"
+              ],
+              "blockers": [
+                "@typescript-eslint/parser → eslint ^7.0.0 || ^8.0.0",
+                "eslint-config-next → eslint ^7.23.0 || ^8.0.0",
+                "eslint-plugin-import → eslint ^2 || ^3 || ^4 || ^5 || ^6 || ^7.2.0 || ^8 || ^9",
+                "eslint-plugin-jsx-a11y → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9",
+                "eslint-plugin-react → eslint ^3 || ^4 || ^5 || ^6 || ^7 || ^8 || ^9.7",
+                "+1 more"
               ]
             }
-          ]
+          ],
+          "installed_deprecated": true
         },
         {
-          "id": "a6f81930b81e4d6eb0f5fd6fcc8bb6632ec502239b183b9978a5f4e0a672f879",
+          "id": "b2f70f09a7f725fe5671efff3b6d332da6b286e1e9f65a89804d32ca3844c697",
           "controller": {
             "to": "isomorphic-dompurify@4.7.0",
             "manifest": "package.json",
@@ -32943,7 +33419,9 @@
                   "range": "^3.4.17",
                   "kind": "prod"
                 }
-              ]
+              ],
+              "resolves_to": "3.5.1",
+              "resolves_status": "clears"
             }
           ],
           "minimum_known": true,
@@ -33000,10 +33478,11 @@
                 "requires_resolution"
               ]
             }
-          ]
+          ],
+          "installed_deprecated": false
         },
         {
-          "id": "47dec07ddf471aee11c8b90415b321efbe5ceccaf73cccccfe22e299d83fec24",
+          "id": "02dd33529312073d87c0559258904ea371bcb3b566f408dc5b63dd22dcb677ed",
           "controller": {
             "to": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
             "manifest": "package.json",
@@ -33019,7 +33498,7 @@
               "package": "next",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "13.4.19",
-              "target": "16.4.5",
+              "target": "15.5.29",
               "declaration": "13.4.19",
               "manifest_edits": [
                 {
@@ -33048,7 +33527,7 @@
               "package": "@next/env",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "",
-              "declaration": "16.4.5",
+              "declaration": "15.5.29",
               "manifest_edit": false
             },
             {
@@ -33056,15 +33535,7 @@
               "package": "@swc/helpers",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "",
-              "declaration": "0.5.23",
-              "manifest_edit": false
-            },
-            {
-              "action": "dependency-resolution",
-              "package": "baseline-browser-mapping",
-              "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
-              "current": "",
-              "declaration": "^2.9.19",
+              "declaration": "0.5.15",
               "manifest_edit": false
             },
             {
@@ -33088,7 +33559,7 @@
               "package": "@next/swc-darwin-arm64",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "",
-              "declaration": "16.4.5",
+              "declaration": "15.5.29",
               "manifest_edit": false
             },
             {
@@ -33096,7 +33567,7 @@
               "package": "@next/swc-darwin-x64",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "",
-              "declaration": "16.4.5",
+              "declaration": "15.5.29",
               "manifest_edit": false
             },
             {
@@ -33104,7 +33575,7 @@
               "package": "@next/swc-linux-arm64-gnu",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "",
-              "declaration": "16.4.5",
+              "declaration": "15.5.29",
               "manifest_edit": false
             },
             {
@@ -33112,7 +33583,7 @@
               "package": "@next/swc-linux-arm64-musl",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "",
-              "declaration": "16.4.5",
+              "declaration": "15.5.29",
               "manifest_edit": false
             },
             {
@@ -33120,7 +33591,7 @@
               "package": "@next/swc-linux-x64-gnu",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "",
-              "declaration": "16.4.5",
+              "declaration": "15.5.29",
               "manifest_edit": false
             },
             {
@@ -33128,7 +33599,7 @@
               "package": "@next/swc-linux-x64-musl",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "",
-              "declaration": "16.4.5",
+              "declaration": "15.5.29",
               "manifest_edit": false
             },
             {
@@ -33136,7 +33607,7 @@
               "package": "@next/swc-win32-arm64-msvc",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "",
-              "declaration": "16.4.5",
+              "declaration": "15.5.29",
               "manifest_edit": false
             },
             {
@@ -33144,7 +33615,7 @@
               "package": "@next/swc-win32-x64-msvc",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "",
-              "declaration": "16.4.5",
+              "declaration": "15.5.29",
               "manifest_edit": false
             },
             {
@@ -33152,28 +33623,11 @@
               "package": "sharp",
               "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
               "current": "",
-              "declaration": "^0.35.5",
+              "declaration": "^0.34.3 || ^0.35.5",
               "manifest_edit": false
-            },
-            {
-              "action": "child-refresh",
-              "package": "postcss",
-              "location": "postcss@8.4.14",
-              "current": "8.4.14",
-              "target": "8.5.23",
-              "manifest_edit": false,
-              "selectors": [
-                {
-                  "from": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
-                  "to": "postcss@8.4.14",
-                  "name": "postcss",
-                  "range": "8.5.23",
-                  "kind": "prod"
-                }
-              ]
             }
           ],
-          "minimum_known": false,
+          "minimum_known": true,
           "requires_resolution": true,
           "status": "candidate-found",
           "coverage": "partial",
@@ -33239,35 +33693,23 @@
                   "workspace": "."
                 }
               ],
-              "target": "16.4.5",
+              "target": "15.5.29",
               "reason": "clearing_controller_release"
             },
             {
-              "location": "postcss@8.4.14",
+              "location": "zod@3.21.4",
               "record": {
-                "name": "postcss",
-                "version": "8.4.14"
+                "name": "zod",
+                "version": "3.21.4"
               },
-              "name": "postcss",
-              "version": "8.4.14",
+              "name": "zod",
+              "version": "3.21.4",
               "advisory_ids": [
-                "npm-advisory:1109574",
-                "npm-advisory:1117015",
-                "npm-advisory:1124252",
-                "npm-advisory:1130709",
-                "npm-advisory:1139510"
+                "npm-advisory:1099462",
+                "npm-advisory:1243066"
               ],
-              "selectors": [
-                {
-                  "from": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
-                  "to": "postcss@8.4.14",
-                  "name": "postcss",
-                  "range": "8.5.23",
-                  "kind": "prod"
-                }
-              ],
-              "target": "8.5.23",
-              "reason": "requires_resolution"
+              "selectors": [],
+              "reason": "removed_by_target"
             }
           ],
           "remaining": [
@@ -33336,6 +33778,66 @@
               "reason": "separate_controller"
             },
             {
+              "location": "postcss@8.4.14",
+              "record": {
+                "name": "postcss",
+                "version": "8.4.14"
+              },
+              "name": "postcss",
+              "version": "8.4.14",
+              "advisory_ids": [
+                "npm-advisory:1109574",
+                "npm-advisory:1117015",
+                "npm-advisory:1124252",
+                "npm-advisory:1130709",
+                "npm-advisory:1139510"
+              ],
+              "selectors": [
+                {
+                  "from": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+                  "to": "postcss@8.4.14",
+                  "name": "postcss",
+                  "range": "8.4.31",
+                  "kind": "prod"
+                }
+              ],
+              "reason": "range_excludes",
+              "next_steps": [
+                {
+                  "action": "parent-upgrade",
+                  "package": "next",
+                  "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+                  "target": "16.3.0",
+                  "selectors": [
+                    {
+                      "to": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+                      "manifest": "package.json",
+                      "name": "next",
+                      "range": "13.4.19",
+                      "kind": "prod",
+                      "workspace": "."
+                    }
+                  ],
+                  "reason": "admits_8.5.23"
+                },
+                {
+                  "action": "override",
+                  "package": "postcss",
+                  "location": "postcss@8.4.14",
+                  "target": "8.5.34",
+                  "selectors": [
+                    {
+                      "from": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+                      "to": "postcss@8.4.14",
+                      "name": "postcss",
+                      "range": "8.4.14",
+                      "kind": "prod"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
               "location": "postcss@8.4.31",
               "record": {
                 "name": "postcss",
@@ -33359,32 +33861,17 @@
                 }
               ],
               "reason": "separate_controller"
-            },
-            {
-              "location": "zod@3.21.4",
-              "record": {
-                "name": "zod",
-                "version": "3.21.4"
-              },
-              "name": "zod",
-              "version": "3.21.4",
-              "advisory_ids": [
-                "npm-advisory:1099462",
-                "npm-advisory:1243066"
-              ],
-              "selectors": [],
-              "reason": "requires_resolution"
             }
           ],
-          "reason": "requires_resolution",
+          "reason": "range_excludes",
           "release_evidence": [
             {
               "package": "next",
-              "version": "16.4.5",
+              "version": "15.5.29",
               "source": "npm-registry",
-              "artifact": "sha512-rmdfsWosjTUO+6R0S3KokoIk6Kj0sWDRTe86tZHdqaWH/oXq/udX3/4xb+YQi7aWbyEFoglDU54kaifLCdXbBw==",
+              "artifact": "sha512-93AMszTCdi9Az7fD5VzcWy46SHCdQF45+i53K0LpDc4dDXCwB9P1SxP1wBYZKW6dF3HJnz41jyEni1vmgCluiw==",
               "engines": {
-                "node": "\u003e=20.9.0"
+                "node": "^18.18.0 || ^19.8.0 || \u003e= 20.0.0"
               },
               "peers": {
                 "@opentelemetry/api": "^1.1.0",
@@ -33396,30 +33883,19 @@
               },
               "deprecated": false,
               "support": "unknown"
-            },
-            {
-              "package": "postcss",
-              "version": "8.5.23",
-              "source": "npm-registry",
-              "artifact": "sha512-g50586zr4bZmwFiTlflMu8E0bDTb5I5gertgwAKmsdUlTQIhZtunzUlD1WSzwcVWPoAVpsrA6vlfCD7oXvRwgg==",
-              "engines": {
-                "node": "^10 || ^12 || \u003e=14"
-              },
-              "deprecated": false,
-              "support": "unknown"
             }
           ],
           "alternatives": [
             {
-              "kind": "minimum",
-              "target": "15.5.29",
+              "kind": "full_coverage",
+              "target": "16.4.6",
               "change_size": "major",
               "coverage": "partial",
-              "covered": 1,
-              "reason": "range_excludes"
+              "covered": 3,
+              "reason": "requires_resolution"
             }
           ],
-          "conditional_copies": 1,
+          "conditional_copies": 0,
           "evaluated": [
             {
               "status": "none-available",
@@ -34836,10 +35312,9 @@
               "status": "candidate-found",
               "coverage": "partial",
               "eligibility": "eligible",
-              "covered": 1,
+              "covered": 2,
               "held": [
                 "range_excludes",
-                "requires_resolution",
                 "separate_controller"
               ]
             },
@@ -35318,7 +35793,7 @@
               "status": "candidate-found",
               "coverage": "partial",
               "eligibility": "eligible",
-              "covered": 2,
+              "covered": 3,
               "held": [
                 "requires_resolution",
                 "separate_controller"
@@ -35329,7 +35804,7 @@
               "status": "candidate-found",
               "coverage": "partial",
               "eligibility": "eligible",
-              "covered": 2,
+              "covered": 3,
               "held": [
                 "requires_resolution",
                 "separate_controller"
@@ -35340,7 +35815,7 @@
               "status": "candidate-found",
               "coverage": "partial",
               "eligibility": "eligible",
-              "covered": 2,
+              "covered": 3,
               "held": [
                 "requires_resolution",
                 "separate_controller"
@@ -35351,16 +35826,17 @@
               "status": "candidate-found",
               "coverage": "partial",
               "eligibility": "eligible",
-              "covered": 2,
+              "covered": 3,
               "held": [
                 "requires_resolution",
                 "separate_controller"
               ]
             }
-          ]
+          ],
+          "installed_deprecated": true
         },
         {
-          "id": "c7e2d49c24b4d21cec4c9a7bee677b0a2713352d394d5850c48fe2d47857904e",
+          "id": "9e2bb69370a726db6908112f9cf0e619a6030702b4eae26b82a3839251854745",
           "controller": {
             "to": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
             "manifest": "targets/react2shell/package.json",
@@ -35376,7 +35852,7 @@
               "package": "next",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "15.0.4",
-              "target": "16.4.5",
+              "target": "15.5.29",
               "declaration": "15.0.4",
               "manifest_edits": [
                 {
@@ -35405,7 +35881,7 @@
               "package": "@next/env",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "",
-              "declaration": "16.4.5",
+              "declaration": "15.5.29",
               "manifest_edit": false
             },
             {
@@ -35413,15 +35889,7 @@
               "package": "@swc/helpers",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "",
-              "declaration": "0.5.23",
-              "manifest_edit": false
-            },
-            {
-              "action": "dependency-resolution",
-              "package": "baseline-browser-mapping",
-              "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
-              "current": "",
-              "declaration": "^2.9.19",
+              "declaration": "0.5.15",
               "manifest_edit": false
             },
             {
@@ -35429,7 +35897,7 @@
               "package": "@next/swc-darwin-arm64",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "",
-              "declaration": "16.4.5",
+              "declaration": "15.5.29",
               "manifest_edit": false
             },
             {
@@ -35437,7 +35905,7 @@
               "package": "@next/swc-darwin-x64",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "",
-              "declaration": "16.4.5",
+              "declaration": "15.5.29",
               "manifest_edit": false
             },
             {
@@ -35445,7 +35913,7 @@
               "package": "@next/swc-linux-arm64-gnu",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "",
-              "declaration": "16.4.5",
+              "declaration": "15.5.29",
               "manifest_edit": false
             },
             {
@@ -35453,7 +35921,7 @@
               "package": "@next/swc-linux-arm64-musl",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "",
-              "declaration": "16.4.5",
+              "declaration": "15.5.29",
               "manifest_edit": false
             },
             {
@@ -35461,7 +35929,7 @@
               "package": "@next/swc-linux-x64-gnu",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "",
-              "declaration": "16.4.5",
+              "declaration": "15.5.29",
               "manifest_edit": false
             },
             {
@@ -35469,7 +35937,7 @@
               "package": "@next/swc-linux-x64-musl",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "",
-              "declaration": "16.4.5",
+              "declaration": "15.5.29",
               "manifest_edit": false
             },
             {
@@ -35477,7 +35945,7 @@
               "package": "@next/swc-win32-arm64-msvc",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "",
-              "declaration": "16.4.5",
+              "declaration": "15.5.29",
               "manifest_edit": false
             },
             {
@@ -35485,25 +35953,8 @@
               "package": "@next/swc-win32-x64-msvc",
               "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
               "current": "",
-              "declaration": "16.4.5",
+              "declaration": "15.5.29",
               "manifest_edit": false
-            },
-            {
-              "action": "child-refresh",
-              "package": "postcss",
-              "location": "postcss@8.4.31",
-              "current": "8.4.31",
-              "target": "8.5.23",
-              "manifest_edit": false,
-              "selectors": [
-                {
-                  "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
-                  "to": "postcss@8.4.31",
-                  "name": "postcss",
-                  "range": "8.5.23",
-                  "kind": "prod"
-                }
-              ]
             },
             {
               "action": "child-refresh",
@@ -35517,10 +35968,12 @@
                   "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
                   "to": "sharp@0.33.5",
                   "name": "sharp",
-                  "range": "^0.35.5",
+                  "range": "^0.34.3 || ^0.35.5",
                   "kind": "optional"
                 }
-              ]
+              ],
+              "resolves_to": "0.35.6",
+              "resolves_status": "clears"
             }
           ],
           "minimum_known": true,
@@ -35592,34 +36045,8 @@
                   "workspace": "targets/react2shell"
                 }
               ],
-              "target": "16.4.5",
+              "target": "15.5.29",
               "reason": "clearing_controller_release"
-            },
-            {
-              "location": "postcss@8.4.31",
-              "record": {
-                "name": "postcss",
-                "version": "8.4.31"
-              },
-              "name": "postcss",
-              "version": "8.4.31",
-              "advisory_ids": [
-                "npm-advisory:1117015",
-                "npm-advisory:1124252",
-                "npm-advisory:1130709",
-                "npm-advisory:1139510"
-              ],
-              "selectors": [
-                {
-                  "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
-                  "to": "postcss@8.4.31",
-                  "name": "postcss",
-                  "range": "8.5.23",
-                  "kind": "prod"
-                }
-              ],
-              "target": "8.5.23",
-              "reason": "requires_resolution"
             },
             {
               "location": "sharp@0.33.5",
@@ -35639,7 +36066,7 @@
                   "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
                   "to": "sharp@0.33.5",
                   "name": "sharp",
-                  "range": "^0.35.5",
+                  "range": "^0.34.3 || ^0.35.5",
                   "kind": "optional"
                 }
               ],
@@ -35734,17 +36161,76 @@
                 }
               ],
               "reason": "separate_controller"
+            },
+            {
+              "location": "postcss@8.4.31",
+              "record": {
+                "name": "postcss",
+                "version": "8.4.31"
+              },
+              "name": "postcss",
+              "version": "8.4.31",
+              "advisory_ids": [
+                "npm-advisory:1117015",
+                "npm-advisory:1124252",
+                "npm-advisory:1130709",
+                "npm-advisory:1139510"
+              ],
+              "selectors": [
+                {
+                  "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+                  "to": "postcss@8.4.31",
+                  "name": "postcss",
+                  "range": "8.4.31",
+                  "kind": "prod"
+                }
+              ],
+              "reason": "range_excludes",
+              "next_steps": [
+                {
+                  "action": "parent-upgrade",
+                  "package": "next",
+                  "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+                  "target": "16.3.0",
+                  "selectors": [
+                    {
+                      "to": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+                      "manifest": "targets/react2shell/package.json",
+                      "name": "next",
+                      "range": "15.0.4",
+                      "kind": "prod",
+                      "workspace": "targets/react2shell"
+                    }
+                  ],
+                  "reason": "admits_8.5.23"
+                },
+                {
+                  "action": "override",
+                  "package": "postcss",
+                  "location": "postcss@8.4.31",
+                  "target": "8.5.34",
+                  "selectors": [
+                    {
+                      "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+                      "to": "postcss@8.4.31",
+                      "name": "postcss",
+                      "range": "8.4.31",
+                      "kind": "prod"
+                    }
+                  ]
+                }
+              ]
             }
           ],
-          "reason": "requires_resolution",
+          "reason": "range_excludes",
           "release_evidence": [
             {
               "package": "next",
-              "version": "16.4.5",
+              "version": "15.5.29",
               "source": "npm-registry",
-              "artifact": "sha512-rmdfsWosjTUO+6R0S3KokoIk6Kj0sWDRTe86tZHdqaWH/oXq/udX3/4xb+YQi7aWbyEFoglDU54kaifLCdXbBw==",
+              "artifact": "sha512-93AMszTCdi9Az7fD5VzcWy46SHCdQF45+i53K0LpDc4dDXCwB9P1SxP1wBYZKW6dF3HJnz41jyEni1vmgCluiw==",
               "engines": {
-                "node": "\u003e=20.9.0"
+                "node": "^18.18.0 || ^19.8.0 || \u003e= 20.0.0"
               },
               "peers": {
                 "@opentelemetry/api": "^1.1.0",
@@ -35753,17 +36239,6 @@
                 "react": "^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0",
                 "react-dom": "^18.2.0 || 19.0.0-rc-de68d2f4-20241204 || ^19.0.0",
                 "sass": "^1.3.0"
-              },
-              "deprecated": false,
-              "support": "unknown"
-            },
-            {
-              "package": "postcss",
-              "version": "8.5.23",
-              "source": "npm-registry",
-              "artifact": "sha512-g50586zr4bZmwFiTlflMu8E0bDTb5I5gertgwAKmsdUlTQIhZtunzUlD1WSzwcVWPoAVpsrA6vlfCD7oXvRwgg==",
-              "engines": {
-                "node": "^10 || ^12 || \u003e=14"
               },
               "deprecated": false,
               "support": "unknown"
@@ -35782,22 +36257,15 @@
           ],
           "alternatives": [
             {
-              "kind": "minimum",
-              "target": "15.5.29",
-              "change_size": "minor",
-              "coverage": "partial",
-              "covered": 2,
-              "reason": "range_excludes"
-            },
-            {
+              "kind": "full_coverage",
               "target": "16.4.6",
-              "change_size": "patch",
+              "change_size": "major",
               "coverage": "partial",
               "covered": 3,
               "reason": "requires_resolution"
             }
           ],
-          "conditional_copies": 2,
+          "conditional_copies": 1,
           "evaluated": [
             {
               "status": "none-available",
@@ -37104,15 +37572,16 @@
                 "separate_controller"
               ]
             }
-          ]
+          ],
+          "installed_deprecated": true
         }
       ],
       "plan": {
         "recommendations": [
-          "c7e2d49c24b4d21cec4c9a7bee677b0a2713352d394d5850c48fe2d47857904e",
-          "47dec07ddf471aee11c8b90415b321efbe5ceccaf73cccccfe22e299d83fec24",
-          "31a21530278051aa7a989486395743ddf7ce800665b6bbb071059533a3ff4c2c",
-          "a6f81930b81e4d6eb0f5fd6fcc8bb6632ec502239b183b9978a5f4e0a672f879"
+          "9e2bb69370a726db6908112f9cf0e619a6030702b4eae26b82a3839251854745",
+          "02dd33529312073d87c0559258904ea371bcb3b566f408dc5b63dd22dcb677ed",
+          "3667994de15d50ec9142bd2357ccba0c65978204a81a9d174d0faa7ab4e1e83c",
+          "b2f70f09a7f725fe5671efff3b6d332da6b286e1e9f65a89804d32ca3844c697"
         ],
         "actions": [
           {
@@ -37120,7 +37589,7 @@
             "package": "next",
             "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
             "current": "15.0.4",
-            "target": "16.4.5",
+            "target": "15.5.29",
             "declaration": "15.0.4",
             "manifest_edits": [
               {
@@ -37144,148 +37613,7 @@
               }
             ],
             "recommendations": [
-              "c7e2d49c24b4d21cec4c9a7bee677b0a2713352d394d5850c48fe2d47857904e"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "@next/env",
-            "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
-            "current": "",
-            "declaration": "16.4.5",
-            "manifest_edit": false,
-            "recommendations": [
-              "c7e2d49c24b4d21cec4c9a7bee677b0a2713352d394d5850c48fe2d47857904e"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "@swc/helpers",
-            "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
-            "current": "",
-            "declaration": "0.5.23",
-            "manifest_edit": false,
-            "recommendations": [
-              "c7e2d49c24b4d21cec4c9a7bee677b0a2713352d394d5850c48fe2d47857904e"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "baseline-browser-mapping",
-            "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
-            "current": "",
-            "declaration": "^2.9.19",
-            "manifest_edit": false,
-            "recommendations": [
-              "c7e2d49c24b4d21cec4c9a7bee677b0a2713352d394d5850c48fe2d47857904e"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "@next/swc-darwin-arm64",
-            "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
-            "current": "",
-            "declaration": "16.4.5",
-            "manifest_edit": false,
-            "recommendations": [
-              "c7e2d49c24b4d21cec4c9a7bee677b0a2713352d394d5850c48fe2d47857904e"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "@next/swc-darwin-x64",
-            "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
-            "current": "",
-            "declaration": "16.4.5",
-            "manifest_edit": false,
-            "recommendations": [
-              "c7e2d49c24b4d21cec4c9a7bee677b0a2713352d394d5850c48fe2d47857904e"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "@next/swc-linux-arm64-gnu",
-            "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
-            "current": "",
-            "declaration": "16.4.5",
-            "manifest_edit": false,
-            "recommendations": [
-              "c7e2d49c24b4d21cec4c9a7bee677b0a2713352d394d5850c48fe2d47857904e"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "@next/swc-linux-arm64-musl",
-            "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
-            "current": "",
-            "declaration": "16.4.5",
-            "manifest_edit": false,
-            "recommendations": [
-              "c7e2d49c24b4d21cec4c9a7bee677b0a2713352d394d5850c48fe2d47857904e"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "@next/swc-linux-x64-gnu",
-            "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
-            "current": "",
-            "declaration": "16.4.5",
-            "manifest_edit": false,
-            "recommendations": [
-              "c7e2d49c24b4d21cec4c9a7bee677b0a2713352d394d5850c48fe2d47857904e"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "@next/swc-linux-x64-musl",
-            "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
-            "current": "",
-            "declaration": "16.4.5",
-            "manifest_edit": false,
-            "recommendations": [
-              "c7e2d49c24b4d21cec4c9a7bee677b0a2713352d394d5850c48fe2d47857904e"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "@next/swc-win32-arm64-msvc",
-            "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
-            "current": "",
-            "declaration": "16.4.5",
-            "manifest_edit": false,
-            "recommendations": [
-              "c7e2d49c24b4d21cec4c9a7bee677b0a2713352d394d5850c48fe2d47857904e"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "@next/swc-win32-x64-msvc",
-            "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
-            "current": "",
-            "declaration": "16.4.5",
-            "manifest_edit": false,
-            "recommendations": [
-              "c7e2d49c24b4d21cec4c9a7bee677b0a2713352d394d5850c48fe2d47857904e"
-            ]
-          },
-          {
-            "action": "child-refresh",
-            "package": "postcss",
-            "location": "postcss@8.4.31",
-            "current": "8.4.31",
-            "target": "8.5.23",
-            "manifest_edit": false,
-            "selectors": [
-              {
-                "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
-                "to": "postcss@8.4.31",
-                "name": "postcss",
-                "range": "8.5.23",
-                "kind": "prod"
-              }
-            ],
-            "recommendations": [
-              "c7e2d49c24b4d21cec4c9a7bee677b0a2713352d394d5850c48fe2d47857904e"
+              "9e2bb69370a726db6908112f9cf0e619a6030702b4eae26b82a3839251854745"
             ]
           },
           {
@@ -37300,12 +37628,14 @@
                 "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
                 "to": "sharp@0.33.5",
                 "name": "sharp",
-                "range": "^0.35.5",
+                "range": "^0.34.3 || ^0.35.5",
                 "kind": "optional"
               }
             ],
+            "resolves_to": "0.35.6",
+            "resolves_status": "clears",
             "recommendations": [
-              "c7e2d49c24b4d21cec4c9a7bee677b0a2713352d394d5850c48fe2d47857904e"
+              "9e2bb69370a726db6908112f9cf0e619a6030702b4eae26b82a3839251854745"
             ]
           },
           {
@@ -37313,7 +37643,7 @@
             "package": "next",
             "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
             "current": "13.4.19",
-            "target": "16.4.5",
+            "target": "15.5.29",
             "declaration": "13.4.19",
             "manifest_edits": [
               {
@@ -37337,202 +37667,7 @@
               }
             ],
             "recommendations": [
-              "47dec07ddf471aee11c8b90415b321efbe5ceccaf73cccccfe22e299d83fec24"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "@next/env",
-            "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
-            "current": "",
-            "declaration": "16.4.5",
-            "manifest_edit": false,
-            "recommendations": [
-              "47dec07ddf471aee11c8b90415b321efbe5ceccaf73cccccfe22e299d83fec24"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "@swc/helpers",
-            "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
-            "current": "",
-            "declaration": "0.5.23",
-            "manifest_edit": false,
-            "recommendations": [
-              "47dec07ddf471aee11c8b90415b321efbe5ceccaf73cccccfe22e299d83fec24"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "baseline-browser-mapping",
-            "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
-            "current": "",
-            "declaration": "^2.9.19",
-            "manifest_edit": false,
-            "recommendations": [
-              "47dec07ddf471aee11c8b90415b321efbe5ceccaf73cccccfe22e299d83fec24"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "caniuse-lite",
-            "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
-            "current": "",
-            "declaration": "^1.0.30001579",
-            "manifest_edit": false,
-            "recommendations": [
-              "47dec07ddf471aee11c8b90415b321efbe5ceccaf73cccccfe22e299d83fec24"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "styled-jsx",
-            "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
-            "current": "",
-            "declaration": "5.1.6",
-            "manifest_edit": false,
-            "recommendations": [
-              "47dec07ddf471aee11c8b90415b321efbe5ceccaf73cccccfe22e299d83fec24"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "@next/swc-darwin-arm64",
-            "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
-            "current": "",
-            "declaration": "16.4.5",
-            "manifest_edit": false,
-            "recommendations": [
-              "47dec07ddf471aee11c8b90415b321efbe5ceccaf73cccccfe22e299d83fec24"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "@next/swc-darwin-x64",
-            "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
-            "current": "",
-            "declaration": "16.4.5",
-            "manifest_edit": false,
-            "recommendations": [
-              "47dec07ddf471aee11c8b90415b321efbe5ceccaf73cccccfe22e299d83fec24"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "@next/swc-linux-arm64-gnu",
-            "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
-            "current": "",
-            "declaration": "16.4.5",
-            "manifest_edit": false,
-            "recommendations": [
-              "47dec07ddf471aee11c8b90415b321efbe5ceccaf73cccccfe22e299d83fec24"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "@next/swc-linux-arm64-musl",
-            "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
-            "current": "",
-            "declaration": "16.4.5",
-            "manifest_edit": false,
-            "recommendations": [
-              "47dec07ddf471aee11c8b90415b321efbe5ceccaf73cccccfe22e299d83fec24"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "@next/swc-linux-x64-gnu",
-            "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
-            "current": "",
-            "declaration": "16.4.5",
-            "manifest_edit": false,
-            "recommendations": [
-              "47dec07ddf471aee11c8b90415b321efbe5ceccaf73cccccfe22e299d83fec24"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "@next/swc-linux-x64-musl",
-            "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
-            "current": "",
-            "declaration": "16.4.5",
-            "manifest_edit": false,
-            "recommendations": [
-              "47dec07ddf471aee11c8b90415b321efbe5ceccaf73cccccfe22e299d83fec24"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "@next/swc-win32-arm64-msvc",
-            "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
-            "current": "",
-            "declaration": "16.4.5",
-            "manifest_edit": false,
-            "recommendations": [
-              "47dec07ddf471aee11c8b90415b321efbe5ceccaf73cccccfe22e299d83fec24"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "@next/swc-win32-x64-msvc",
-            "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
-            "current": "",
-            "declaration": "16.4.5",
-            "manifest_edit": false,
-            "recommendations": [
-              "47dec07ddf471aee11c8b90415b321efbe5ceccaf73cccccfe22e299d83fec24"
-            ]
-          },
-          {
-            "action": "dependency-resolution",
-            "package": "sharp",
-            "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
-            "current": "",
-            "declaration": "^0.35.5",
-            "manifest_edit": false,
-            "recommendations": [
-              "47dec07ddf471aee11c8b90415b321efbe5ceccaf73cccccfe22e299d83fec24"
-            ]
-          },
-          {
-            "action": "child-refresh",
-            "package": "postcss",
-            "location": "postcss@8.4.14",
-            "current": "8.4.14",
-            "target": "8.5.23",
-            "manifest_edit": false,
-            "selectors": [
-              {
-                "from": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
-                "to": "postcss@8.4.14",
-                "name": "postcss",
-                "range": "8.5.23",
-                "kind": "prod"
-              }
-            ],
-            "recommendations": [
-              "47dec07ddf471aee11c8b90415b321efbe5ceccaf73cccccfe22e299d83fec24"
-            ]
-          },
-          {
-            "action": "range-refresh",
-            "package": "eslint-config-next",
-            "location": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
-            "current": "13.4.19",
-            "declaration": "13.4.19",
-            "manifest_edit": false,
-            "selectors": [
-              {
-                "to": "eslint-config-next@13.4.19(eslint@8.48.0(supports-color@7.2.0))(supports-color@7.2.0)(typescript@7.0.2)",
-                "manifest": "package.json",
-                "name": "eslint-config-next",
-                "range": "13.4.19",
-                "kind": "dev",
-                "workspace": "."
-              }
-            ],
-            "recommendations": [
-              "31a21530278051aa7a989486395743ddf7ce800665b6bbb071059533a3ff4c2c"
+              "02dd33529312073d87c0559258904ea371bcb3b566f408dc5b63dd22dcb677ed"
             ]
           },
           {
@@ -37551,29 +37686,10 @@
                 "kind": "prod"
               }
             ],
+            "resolves_to": "7.1.2",
+            "resolves_status": "clears",
             "recommendations": [
-              "31a21530278051aa7a989486395743ddf7ce800665b6bbb071059533a3ff4c2c"
-            ]
-          },
-          {
-            "action": "range-refresh",
-            "package": "isomorphic-dompurify",
-            "location": "isomorphic-dompurify@4.7.0",
-            "current": "4.7.0",
-            "declaration": "4.7.0",
-            "manifest_edit": false,
-            "selectors": [
-              {
-                "to": "isomorphic-dompurify@4.7.0",
-                "manifest": "package.json",
-                "name": "isomorphic-dompurify",
-                "range": "4.7.0",
-                "kind": "prod",
-                "workspace": "."
-              }
-            ],
-            "recommendations": [
-              "a6f81930b81e4d6eb0f5fd6fcc8bb6632ec502239b183b9978a5f4e0a672f879"
+              "3667994de15d50ec9142bd2357ccba0c65978204a81a9d174d0faa7ab4e1e83c"
             ]
           },
           {
@@ -37592,8 +37708,10 @@
                 "kind": "prod"
               }
             ],
+            "resolves_to": "3.5.1",
+            "resolves_status": "clears",
             "recommendations": [
-              "a6f81930b81e4d6eb0f5fd6fcc8bb6632ec502239b183b9978a5f4e0a672f879"
+              "b2f70f09a7f725fe5671efff3b6d332da6b286e1e9f65a89804d32ca3844c697"
             ]
           }
         ],
@@ -37602,9 +37720,8 @@
           "dompurify@3.4.18",
           "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
           "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
-          "postcss@8.4.14",
-          "postcss@8.4.31",
-          "sharp@0.33.5"
+          "sharp@0.33.5",
+          "zod@3.21.4"
         ],
         "remaining": [
           {
@@ -37633,7 +37750,7 @@
                 "action": "override",
                 "package": "glob",
                 "location": "glob@7.1.7",
-                "target": "14.0.6",
+                "target": "14.0.8",
                 "selectors": [
                   {
                     "from": "@next/eslint-plugin-next@13.4.19",
@@ -37669,17 +37786,10 @@
             "reason": "range_excludes",
             "next_steps": [
               {
-                "action": "parent-upgrade",
-                "package": "rimraf",
-                "location": "rimraf@3.0.2",
-                "target": "6.1.4",
-                "reason": "admits_14.0.6"
-              },
-              {
                 "action": "override",
                 "package": "glob",
                 "location": "glob@7.2.3",
-                "target": "14.0.6",
+                "target": "14.0.8",
                 "selectors": [
                   {
                     "from": "rimraf@3.0.2",
@@ -37722,7 +37832,7 @@
                 "action": "override",
                 "package": "minimatch",
                 "location": "minimatch@9.0.3",
-                "target": "11.0.8",
+                "target": "11.0.10",
                 "selectors": [
                   {
                     "from": "@typescript-eslint/typescript-estree@6.21.0(supports-color@7.2.0)(typescript@7.0.2)",
@@ -37736,19 +37846,129 @@
             ]
           },
           {
-            "location": "zod@3.21.4",
+            "location": "postcss@8.4.14",
             "record": {
-              "name": "zod",
-              "version": "3.21.4"
+              "name": "postcss",
+              "version": "8.4.14"
             },
-            "name": "zod",
-            "version": "3.21.4",
+            "name": "postcss",
+            "version": "8.4.14",
             "advisory_ids": [
-              "npm-advisory:1099462",
-              "npm-advisory:1243066"
+              "npm-advisory:1109574",
+              "npm-advisory:1117015",
+              "npm-advisory:1124252",
+              "npm-advisory:1130709",
+              "npm-advisory:1139510"
             ],
-            "selectors": [],
-            "reason": "requires_resolution"
+            "selectors": [
+              {
+                "from": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+                "to": "postcss@8.4.14",
+                "name": "postcss",
+                "range": "8.4.31",
+                "kind": "prod"
+              }
+            ],
+            "reason": "range_excludes",
+            "next_steps": [
+              {
+                "action": "parent-upgrade",
+                "package": "next",
+                "location": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+                "target": "16.3.0",
+                "selectors": [
+                  {
+                    "to": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+                    "manifest": "package.json",
+                    "name": "next",
+                    "range": "13.4.19",
+                    "kind": "prod",
+                    "workspace": "."
+                  }
+                ],
+                "reason": "admits_8.5.23"
+              },
+              {
+                "action": "override",
+                "package": "postcss",
+                "location": "postcss@8.4.14",
+                "target": "8.5.34",
+                "selectors": [
+                  {
+                    "from": "next@13.4.19(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+                    "to": "postcss@8.4.14",
+                    "name": "postcss",
+                    "range": "8.4.14",
+                    "kind": "prod"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "location": "postcss@8.4.31",
+            "record": {
+              "name": "postcss",
+              "version": "8.4.31"
+            },
+            "name": "postcss",
+            "version": "8.4.31",
+            "advisory_ids": [
+              "npm-advisory:1117015",
+              "npm-advisory:1124252",
+              "npm-advisory:1130709",
+              "npm-advisory:1139510"
+            ],
+            "selectors": [
+              {
+                "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+                "to": "postcss@8.4.31",
+                "name": "postcss",
+                "range": "8.4.31",
+                "kind": "prod"
+              }
+            ],
+            "reason": "range_excludes",
+            "next_steps": [
+              {
+                "action": "parent-upgrade",
+                "package": "next",
+                "location": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+                "target": "16.3.0",
+                "selectors": [
+                  {
+                    "to": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+                    "manifest": "targets/react2shell/package.json",
+                    "name": "next",
+                    "range": "15.0.4",
+                    "kind": "prod",
+                    "workspace": "targets/react2shell"
+                  }
+                ],
+                "reason": "admits_8.5.23"
+              },
+              {
+                "action": "override",
+                "package": "postcss",
+                "location": "postcss@8.4.31",
+                "target": "8.5.34",
+                "selectors": [
+                  {
+                    "from": "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)",
+                    "to": "postcss@8.4.31",
+                    "name": "postcss",
+                    "range": "8.4.31",
+                    "kind": "prod"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "excluded": [
+          {
+            "recommendation": "74e0b2710a3c53d8c000664981bdda4e079d4f68b5aa444c8b87a5f9dbeb628f",
+            "reason": "no_added_coverage"
           }
         ]
       },

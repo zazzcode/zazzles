@@ -1,6 +1,6 @@
 {
   "schema": "zazzles.audit/v1",
-  "generated_at": "2026-12-07T14:41:44.637436Z",
+  "generated_at": "2026-12-07T17:07:23.045713Z",
   "audit_version": "dev",
   "target": "vulnerable-symfony",
   "scope": "all",
@@ -33959,8 +33959,8 @@
     ],
     "build": {
       "audit_version": "dev",
-      "vcs_revision": "9e671df48fc82240df29e013857d242ed0b702fb",
-      "vcs_modified": false
+      "vcs_revision": "6ffb9891d95619026217db7c066802745ba8ce20",
+      "vcs_modified": true
     },
     "tools": [
       {
@@ -34015,7 +34015,7 @@
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "3813829e58f4ee281fcd2dd5883e1ea760cf8031f9fd5d3a73c6ba059b93b920",
+    "sha256": "081f784eb0e159749d98718e510f92df4be607d0316b6c51a243ea645e99a37e",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {

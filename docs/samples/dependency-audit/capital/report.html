@@ -78,7 +78,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <header>
 <div class="brand">audit / report</div>
 <h1>Dependency audit</h1>
-<p class="sub"><strong>capital</strong> · <a href="https://github.com/Checkmarx/capital">Source repository</a> · <time>2026-12-07T00:13:34.112374Z</time> · Scope: all</p>
+<p class="sub"><strong>capital</strong> · <a href="https://github.com/Checkmarx/capital">Source repository</a> · <time>2026-12-07T00:46:15.697014Z</time> · Scope: all</p>
 <p class="sub">Audit dev · pip-audit 2.10.1</p>
 <p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>
 
@@ -92,23 +92,8 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p>3 affected package-version records · 16 advisory occurrences</p>
 
 <p><a href="remediation.json">Installed copy evidence</a></p>
-<div class="stats"><div class="stat"><strong>3</strong>Production records · 16 distinct advisory IDs</div><div class="stat"><strong>0</strong>Development-only records · 0 distinct advisory IDs</div><div class="stat"><strong>3</strong>Records with a fix</div><div class="stat"><strong>0</strong>Records without a fix</div></div>
+<p><a href="#remediation-candidates">Remediation candidates</a> shows controller changes and the copies to verify.</p><div class="stats"><div class="stat"><strong>3</strong>Production records · 16 distinct advisory IDs</div><div class="stat"><strong>0</strong>Development-only records · 0 distinct advisory IDs</div><div class="stat"><strong>3</strong>Records with a fix</div><div class="stat"><strong>0</strong>Records without a fix</div></div>
 
-</section>
-
-<section class="scope" aria-label="Remediation candidates">
-<h2>Remediation candidates</h2>
-<p>0 copy without an available candidates · 1 copy with unknown candidate coverage</p>
-<p>. (python) · Candidate coverage partial · action_evidence_incomplete, flat_directness_unknown, inconclusive_search, marker_unbound</p><p>frontend (yarn) · Candidate coverage not requested</p>
-<ul><li>action evidence incomplete · 1</li></ul>
-
-
-<div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
-<tbody><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>fastapi</code></td><td><code>0.79.0 → 0.109.1</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>pydantic</code></td><td><code>1.9.1 → 1.10.13</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr></tbody></table></div>
-
-<p>. (python) · pip-audit · release source PyPI · FIRST EPSS fetched, not_applicable · CISA KEV fetched, not_applicable · OSV fetched</p>
-
-<ul><li id="candidate-gap-bacc641474220aa04f8614d44001eabd41fce64a497e70eb405ef9b9379b9f57">. (python) · flat directness unknown at <code>requirements.txt</code> · prod scope · supply-rooted-lock-graph</li><li id="candidate-gap-5d1b6622f2aafdb923f86d1d87641cdb957161ab4a0495a9f73871cfc2e81678">. (python) · flat directness unknown at <code>requirements.txt</code> · dev scope · supply-rooted-lock-graph</li><li id="candidate-gap-c7030986cea5bf8c6d0211fd561e6366570ef09ecf428c3276fc61c495c9e385">. (python) · marker unbound at <code>requirements.txt</code> · prod scope · supply-environment-binding</li><li id="candidate-gap-cf741520f6ceac984237eb60548c9f8ee0529db609c5c1d1bd242bd6f36e7923">. (python) · marker unbound at <code>requirements.txt</code> · dev scope · supply-environment-binding</li></ul>
 </section>
 
 <section class="scope" id="project-0-python">
@@ -612,6 +597,27 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </section>
 <section class="scope"><h2>Project status</h2><ul><li>frontend · yarn · excluded · excluded by --ecosystems</li></ul></section>
 <section class="scope"><h2>Scope and limits</h2><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul><li>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</li><li>. (python): directness is unknown from flattened requirements pins</li></ul><p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p></section>
+<section class="scope" aria-labelledby="remediation-candidates">
+<h2 id="remediation-candidates">Remediation candidates</h2>
+<p>Preview a parent change to verify which copies it clears. Audit the resulting lockfile and track any remaining copies separately.</p>
+<p>0 copy without an available candidates · 1 copy with unknown candidate coverage</p>
+
+<details open><summary>2 exact-version candidate groups</summary>
+<div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
+<tbody><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>fastapi</code></td><td><code>0.79.0 → 0.109.1</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>pydantic</code></td><td><code>1.9.1 → 1.10.13</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr></tbody></table></div></details>
+
+
+<details><summary>Assessment details</summary>
+<p>. (python) · Candidate coverage partial · candidate evidence incomplete, flat directness unknown, inconclusive search, marker unbound</p><p>frontend (yarn) · Candidate coverage not requested</p>
+<ul><li>candidate evidence incomplete · 1</li></ul>
+
+<p>. (python) · pip-audit · release source PyPI · FIRST EPSS fetched, not_applicable · CISA KEV fetched, not_applicable · OSV fetched</p>
+</details>
+<details id="candidate-edge-details"><summary>4 lock edge details</summary>
+<p>Use these diagnostics to trace missing selectors and other evidence gaps in an affected path.</p>
+<ul><li>flat directness unknown · 2</li><li>marker unbound · 2</li></ul>
+<ul><li id="candidate-gap-bacc641474220aa04f8614d44001eabd41fce64a497e70eb405ef9b9379b9f57">. (python) · flat directness unknown at <code>requirements.txt</code> · prod scope · supply-rooted-lock-graph</li><li id="candidate-gap-5d1b6622f2aafdb923f86d1d87641cdb957161ab4a0495a9f73871cfc2e81678">. (python) · flat directness unknown at <code>requirements.txt</code> · dev scope · supply-rooted-lock-graph</li><li id="candidate-gap-c7030986cea5bf8c6d0211fd561e6366570ef09ecf428c3276fc61c495c9e385">. (python) · marker unbound at <code>requirements.txt</code> · prod scope · supply-environment-binding</li><li id="candidate-gap-cf741520f6ceac984237eb60548c9f8ee0529db609c5c1d1bd242bd6f36e7923">. (python) · marker unbound at <code>requirements.txt</code> · dev scope · supply-environment-binding</li></ul></details>
+</section>
 <footer>Generated by Zazzles Dependency Audit</footer>
 </main><script>// Stable in-place sorting and accessible sort state adapted from scan/internal/report/report-sort.js.
 (() => {

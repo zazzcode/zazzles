@@ -1,6 +1,6 @@
 {
   "schema": "zazzles.audit/v1",
-  "generated_at": "2026-12-07T00:13:38.19191Z",
+  "generated_at": "2026-12-07T00:46:16.228312Z",
   "audit_version": "dev",
   "target": "Python lockfile fixtures",
   "scope": "all",
@@ -74,7 +74,7 @@
       "inputs": [
         {
           "path": "raw/projects/2/python/1/stdout.json",
-          "sha256": "aaab10e6ff5554f33f7f27cffc1c8232f8fd204354937354850b953cade84da6",
+          "sha256": "fa3c5c38046580cfe81fbfa8017c27c6fb62356252fc7e1c7d3bf4b8cfefb85e",
           "scope": "all"
         }
       ],
@@ -1463,7 +1463,7 @@
           },
           "output": {
             "path": "raw/projects/2/python/1/stdout.json",
-            "sha256": "aaab10e6ff5554f33f7f27cffc1c8232f8fd204354937354850b953cade84da6",
+            "sha256": "fa3c5c38046580cfe81fbfa8017c27c6fb62356252fc7e1c7d3bf4b8cfefb85e",
             "scope": "all"
           }
         }
@@ -1485,7 +1485,7 @@
       "inputs": [
         {
           "path": "raw/projects/3/python/1/stdout.json",
-          "sha256": "4e4b0258df23ca14f3ceb9c6a479971c440703833b72c3ec54a85dddbe052bc8",
+          "sha256": "4f6ad690da68ceeaff4f225e613f39ba938625222803095bd9963c40181c8a70",
           "scope": "all"
         }
       ],
@@ -2530,7 +2530,7 @@
           },
           "output": {
             "path": "raw/projects/3/python/1/stdout.json",
-            "sha256": "4e4b0258df23ca14f3ceb9c6a479971c440703833b72c3ec54a85dddbe052bc8",
+            "sha256": "4f6ad690da68ceeaff4f225e613f39ba938625222803095bd9963c40181c8a70",
             "scope": "all"
           }
         }
@@ -2552,7 +2552,7 @@
       "inputs": [
         {
           "path": "raw/projects/4/python/1/stdout.json",
-          "sha256": "40494931781e58fc56270fb65aa90a89151d96204983fd4cadffccc98b314165",
+          "sha256": "0171606d7e7e1ddf6e874db32537813b8da1bf079855309a006cfd8ded30aad8",
           "scope": "all"
         }
       ],
@@ -9392,7 +9392,7 @@
           },
           "output": {
             "path": "raw/projects/4/python/1/stdout.json",
-            "sha256": "40494931781e58fc56270fb65aa90a89151d96204983fd4cadffccc98b314165",
+            "sha256": "0171606d7e7e1ddf6e874db32537813b8da1bf079855309a006cfd8ded30aad8",
             "scope": "all"
           }
         }
@@ -9414,7 +9414,7 @@
       "inputs": [
         {
           "path": "raw/projects/5/python/1/stdout.json",
-          "sha256": "ac94af0668577e5129df9ad48bcc08ee6eb4383afacd490db320d4153236ee7e",
+          "sha256": "e86b1b97888e7ef95c260911df27acdfa58ef47fe08e238bc8f73b0a132fe73a",
           "scope": "all"
         }
       ],
@@ -10160,7 +10160,7 @@
           },
           "output": {
             "path": "raw/projects/5/python/1/stdout.json",
-            "sha256": "ac94af0668577e5129df9ad48bcc08ee6eb4383afacd490db320d4153236ee7e",
+            "sha256": "e86b1b97888e7ef95c260911df27acdfa58ef47fe08e238bc8f73b0a132fe73a",
             "scope": "all"
           }
         }
@@ -10188,7 +10188,7 @@
         "epss"
       ],
       "offline": false,
-      "max_age": "24h0m0s",
+      "max_age": "168h0m0s",
       "remediation_facts": true,
       "inspect_artifacts": false,
       "package_freshness": false,
@@ -10201,7 +10201,7 @@
       "--ecosystems=python",
       "--sources=osv,kev,epss",
       "--offline=false",
-      "--max-age=24h0m0s",
+      "--max-age=168h0m0s",
       "--remediation-facts=true",
       "--inspect-artifacts=false",
       "--package-freshness=false",
@@ -10210,8 +10210,8 @@
     ],
     "build": {
       "audit_version": "dev",
-      "vcs_revision": "896d1527d44be7d1f877840d32ec0826d80e6ef4",
-      "vcs_modified": false
+      "vcs_revision": "bd583b79a2f06df1c597aca76154fed1de73bfae",
+      "vcs_modified": true
     },
     "tools": [
       {

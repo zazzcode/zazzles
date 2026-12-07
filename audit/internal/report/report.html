@@ -93,34 +93,10 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p>{{quantity .Records "affected package-version record"}} · {{quantity .Occurrences.Total "advisory occurrence"}}</p>
 {{with .Copies}}<p>{{quantity . "affected installed copy"}}</p>{{end}}
 {{if $.CopyDetailsUnavailable}}<p>Installed copy details are unavailable.</p>{{else if $.Remediation}}{{with $.Remediation.Path}}<p><a href="{{.}}">Installed copy evidence</a></p>{{end}}{{end}}
-<div class="stats"><div class="stat"><strong>{{.RecordsProd}}</strong>Production records · {{quantity .AdvisoriesProd "distinct advisory ID"}}</div><div class="stat"><strong>{{.RecordsDev}}</strong>Development-only records · {{quantity .AdvisoriesDev "distinct advisory ID"}}</div><div class="stat"><strong>{{.RecordsWithFix}}</strong>Records with a fix</div><div class="stat"><strong>{{.RecordsWithoutFix}}</strong>Records without a fix</div></div>
+{{if $.CandidateReport}}<p><a href="#remediation-candidates">Remediation candidates</a> shows controller changes and the copies to verify.</p>{{end}}<div class="stats"><div class="stat"><strong>{{.RecordsProd}}</strong>Production records · {{quantity .AdvisoriesProd "distinct advisory ID"}}</div><div class="stat"><strong>{{.RecordsDev}}</strong>Development-only records · {{quantity .AdvisoriesDev "distinct advisory ID"}}</div><div class="stat"><strong>{{.RecordsWithFix}}</strong>Records with a fix</div><div class="stat"><strong>{{.RecordsWithoutFix}}</strong>Records without a fix</div></div>
 {{end}}
 </section>
-{{with .CandidateReport}}
-<section class="scope" aria-label="Remediation candidates">
-<h2>Remediation candidates</h2>
-<p>{{quantity .NoneAvailable "copy without an available candidate"}} · {{quantity .Unknown "copy with unknown candidate coverage"}}</p>
-{{range .Projects}}{{if ne .Candidates "computed"}}<p>{{.Dir}} ({{.Ecosystem}}) · Candidate coverage {{statusLabel .Candidates}}{{if .Reasons}} · {{join .Reasons ", "}}{{end}}</p>{{end}}{{end}}
-{{if .UnknownReasons}}<ul>{{range $reason, $count := .UnknownReasons}}<li>{{statusLabel $reason}} · {{$count}}</li>{{end}}</ul>{{end}}
-{{if .NoCandidateReasons}}<ul>{{range $reason, $count := .NoCandidateReasons}}<li>{{statusLabel $reason}} · {{$count}}</li>{{end}}</ul>{{end}}
-{{if .Groups}}
-<div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
-<tbody>{{range .Groups}}<tr><td>{{.Project}}</td><td>{{.Action}}{{if eq .Action "published-fix"}} <small>Parent and directness unknown</small>{{else if .Declared}} <small>Application-declared package</small>{{end}}</td><td><code>{{.Package}}</code></td><td><code>{{.Current}} → {{.Target}}</code></td><td>{{.ChangeSize}}</td><td>{{.Covered}} covered · {{.Uncovered}} uncovered</td></tr>{{end}}</tbody></table></div>
-{{end}}
-{{range .Sources}}<p>{{.Project}} ({{.Ecosystem}}) · {{.Tool}} · release source {{.Registry}}{{range .Advisories}} · {{.Name}} {{.Status}}{{end}}</p>{{end}}
-{{range .Recommendations}}
-<details>
-<summary>{{.Project}} ({{.Ecosystem}}) · {{.Controller}} at {{.Location}} · {{.Status}} · {{.Coverage}} coverage · {{len .Covered}} covered · {{.ConditionalCopies}} require a named child resolution · {{len .Remaining}} remaining</summary>
-<p>{{.Manifest}} <code>{{.Declaration}}</code> · {{.Scope}} scope · Eligibility {{.Eligibility}} · Advisory evidence {{.AdvisoryScope}}{{if .Reason}} · {{statusLabel .Reason}}{{end}}{{if and (eq .Status "candidate-found") (not .MinimumKnown)}} · Minimum unknown{{end}}</p>
-{{if .Actions}}<ul>{{range .Actions}}<li>{{.Action}} <code>{{.Package}}</code> at <code>{{.Location}}</code>{{if .Target}} · <code>{{.Current}} → {{.Target}}</code>{{else if .Declaration}} · <code>{{.Declaration}}</code>{{end}}{{if .ManifestEdit}} · Manifest edit{{if .ManifestEdits}} · {{join .ManifestEdits ", "}}{{end}}{{end}}{{if .Selectors}} · {{join .Selectors ", "}}{{end}}</li>{{end}}</ul>{{end}}
-{{if .Covered}}<ul>{{range .Covered}}<li>Covered <code>{{.Location}}</code> · {{statusLabel .Reason}}{{if .Target}} · <code>{{.Target}}</code>{{end}}{{if .AdvisoryIDs}} · {{join .AdvisoryIDs ", "}}{{end}}{{if .Selectors}} · {{join .Selectors ", "}}{{end}}</li>{{end}}</ul>{{end}}
-{{if .Remaining}}<ul>{{range .Remaining}}<li>Remaining <code>{{.Location}}</code> · {{statusLabel .Reason}}{{if .Selectors}} · {{join .Selectors ", "}}{{end}}</li>{{end}}</ul>{{end}}
-{{if .GapIDs}}<p>Unresolved edges{{range .GapIDs}} · <a href="#candidate-gap-{{.}}">gap</a>{{end}}</p>{{end}}
-{{if .RequiresResolution}}<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>{{end}}
-</details>{{end}}
-{{if .EdgeGaps}}<ul>{{range .EdgeGaps}}<li id="candidate-gap-{{.ID}}">{{.Project}} ({{.Ecosystem}}) · {{statusLabel .Reason}} at <code>{{.Location}}</code>{{if .Package}} · <code>{{.Package}} {{.Selector}}</code>{{end}}{{if .Target}} → <code>{{.Target}}</code>{{end}}{{if .Kind}} · {{.Kind}} edge{{end}} · {{.Scope}} scope · {{statusLabel .NextStep}}</li>{{end}}</ul>{{end}}
-</section>
-{{end}}
+
 {{range $i, $p := .Projects}}<section class="scope" id="project-{{$i}}-{{$p.Ecosystem}}">
 <h2>{{$p.Name}} <small>{{$p.Dir}} · {{$p.Ecosystem}}</small></h2>
 <p>Members: {{join $p.Workspaces ", "}} · Status: {{$p.Status}}{{if $p.Reason}} · {{$p.Reason}}{{end}}</p>{{if $p.ScopeRule}}
@@ -155,9 +131,48 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </section>
 <section class="scope"><h2>Project status</h2><ul>{{range .Projects}}{{if ne .Status "audited"}}<li>{{.Dir}} · {{.Ecosystem}} · {{.Status}} · {{.Reason}}</li>{{end}}{{end}}</ul></section>
 <section class="scope"><h2>Scope and limits</h2><p>Scope: {{.Scope}}. Reachability was not assessed. An empty report is not a safety verdict.</p><ul>{{range .Limits}}<li>{{.}}</li>{{end}}</ul><p><a href="{{.Rules}}">Dependency Audit rules</a></p></section>
-<footer>Generated by Zazzles Dependency Audit</footer>
+{{with .CandidateReport}}{{template "candidateRecommendations" .}}{{end}}<footer>Generated by Zazzles Dependency Audit</footer>
 </main><script>{{.Script}}</script></body>
 </html>
+{{define "candidateRecommendations"}}<section class="scope" aria-labelledby="remediation-candidates">
+<h2 id="remediation-candidates">Remediation candidates</h2>
+<p>Preview a parent change to verify which copies it clears. Audit the resulting lockfile and track any remaining copies separately.</p>
+<p>{{quantity .NoneAvailable "copy without an available candidate"}} · {{quantity .Unknown "copy with unknown candidate coverage"}}</p>
+{{if .Groups}}
+<details{{if not .Recommendations}} open{{end}}><summary>{{quantity (len .Groups) "exact-version candidate group"}}</summary>
+<div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
+<tbody>{{range .Groups}}<tr><td>{{.Project}}</td><td>{{.Action}}{{if eq .Action "published-fix"}} <small>Parent and directness unknown</small>{{else if .Declared}} <small>Application-declared package</small>{{end}}</td><td><code>{{.Package}}</code></td><td><code>{{.Current}} → {{.Target}}</code></td><td>{{.ChangeSize}}</td><td>{{.Covered}} covered · {{.Uncovered}} uncovered</td></tr>{{end}}</tbody></table></div></details>
+{{end}}
+{{if .Recommendations}}
+<div class="scroll"><table>
+<thead><tr><th scope="col">Controller</th><th scope="col">Declaration and scope</th><th scope="col">Action or blocker</th><th scope="col">Copies to verify</th></tr></thead>
+<tbody>{{range orderedRecommendations .Recommendations}}<tr>
+<td><code>{{.Controller}}</code><br><small>{{.Project}} ({{.Ecosystem}})</small></td>
+<td><code>{{.Manifest}}</code> · {{.Scope}}</td>
+<td>{{if eq .Status "candidate-found"}}
+{{with .Actions}}{{with index . 0}}{{if .Target}}<code>{{.Current}} → {{.Target}}</code>{{else if .Declaration}}Refresh within <code>{{.Declaration}}</code>{{else}}{{statusLabel .Action}}{{end}}{{end}}{{end}} · {{.Coverage}} coverage
+{{else}}{{if eq .Status "unknown"}}Target unverified{{else}}No clearing candidate found{{end}}{{if .Reason}} · {{candidateReasonLabel .Reason}}{{end}}{{end}}</td>
+<td><details><summary>{{if eq .Status "candidate-found"}}{{len .Covered}} covered · {{.ConditionalCopies}} require a named child resolution · {{end}}{{len .Remaining}} remaining{{with candidateRemainingVersions .Remaining}} · Check {{.}}{{end}}</summary>
+<p>{{.Manifest}} <code>{{.Declaration}}</code> · {{.Scope}} scope · Eligibility {{.Eligibility}} · Advisory evidence {{.AdvisoryScope}}{{if eq .Status "candidate-found"}}{{if .Reason}} · {{candidateReasonLabel .Reason}}{{end}}{{end}}{{if and (eq .Status "candidate-found") (not .MinimumKnown)}} · Minimum unknown{{end}}</p>
+{{if .Actions}}<p>{{if eq .Status "candidate-found"}}Proposed actions{{else}}Actions assessed{{end}}</p><ul>{{range .Actions}}<li>{{.Action}} <code>{{.Package}}</code> at <code>{{.Location}}</code>{{if .Target}} · <code>{{.Current}} → {{.Target}}</code>{{else if .Declaration}} · <code>{{.Declaration}}</code>{{end}}{{if .ManifestEdit}} · Manifest edit{{if .ManifestEdits}} · {{join .ManifestEdits ", "}}{{end}}{{end}}{{if .Selectors}} · {{join .Selectors ", "}}{{end}}</li>{{end}}</ul>{{end}}
+{{if .Covered}}<ul>{{range .Covered}}<li>Covered <code>{{.Location}}</code> · {{statusLabel .Reason}}{{if .Target}} · <code>{{.Target}}</code>{{end}}{{if .AdvisoryIDs}} · {{join .AdvisoryIDs ", "}}{{end}}{{if .Selectors}} · {{join .Selectors ", "}}{{end}}</li>{{end}}</ul>{{end}}
+{{if .Remaining}}<ul>{{range .Remaining}}<li>Remaining <code>{{.Location}}</code> · {{statusLabel .Reason}}{{if .Selectors}} · {{join .Selectors ", "}}{{end}}</li>{{end}}</ul>{{end}}
+{{if .GapIDs}}<p>{{quantity (len .GapIDs) "linked unresolved edge"}} · <a href="remediation.json">Recommendation evidence</a></p>{{end}}
+{{if .RequiresResolution}}<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>{{end}}
+</details></td></tr>{{end}}</tbody></table></div>
+{{end}}
+<details><summary>Assessment details</summary>
+{{range .Projects}}{{if ne .Candidates "computed"}}<p>{{.Dir}} ({{.Ecosystem}}) · Candidate coverage {{statusLabel .Candidates}}{{if .Reasons}} · {{range $i, $reason := .Reasons}}{{if $i}}, {{end}}{{candidateReasonLabel $reason}}{{end}}{{end}}</p>{{end}}{{end}}
+{{if .UnknownReasons}}<ul>{{range $reason, $count := .UnknownReasons}}<li>{{candidateReasonLabel $reason}} · {{$count}}</li>{{end}}</ul>{{end}}
+{{if .NoCandidateReasons}}<ul>{{range $reason, $count := .NoCandidateReasons}}<li>{{candidateReasonLabel $reason}} · {{$count}}</li>{{end}}</ul>{{end}}
+{{range .Sources}}<p>{{.Project}} ({{.Ecosystem}}) · {{.Tool}} · release source {{.Registry}}{{range .Advisories}} · {{.Name}} {{.Status}}{{end}}</p>{{end}}
+</details>
+{{if .EdgeGaps}}<details id="candidate-edge-details"><summary>{{quantity (len .EdgeGaps) "lock edge detail"}}</summary>
+<p>Use these diagnostics to trace missing selectors and other evidence gaps in an affected path.</p>
+<ul>{{range $reason, $count := candidateGapCounts .EdgeGaps}}<li>{{candidateReasonLabel $reason}} · {{$count}}</li>{{end}}</ul>
+<ul>{{range .EdgeGaps}}<li id="candidate-gap-{{.ID}}">{{.Project}} ({{.Ecosystem}}) · {{candidateReasonLabel .Reason}} at <code>{{.Location}}</code>{{if .Package}} · <code>{{.Package}} {{.Selector}}</code>{{end}}{{if .Target}} → <code>{{.Target}}</code>{{end}}{{if .Kind}} · {{.Kind}} edge{{end}} · {{.Scope}} scope · {{statusLabel .NextStep}}</li>{{end}}</ul></details>{{end}}
+</section>
+{{end -}}
 {{define "counts"}}{{.Critical}} critical · {{.High}} high · {{.Moderate}} moderate · {{.Low}} low · {{.Info}} info · {{.Unknown}} unknown{{end -}}
 {{define "dependencyTable"}}
 <div class="scroll dependency-scroll"><table class="dependency-table" data-sortable aria-labelledby="{{.ID}}">

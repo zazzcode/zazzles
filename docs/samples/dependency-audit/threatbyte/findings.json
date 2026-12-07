@@ -1,6 +1,6 @@
 {
   "schema": "zazzles.audit/v1",
-  "generated_at": "2026-12-07T00:13:21.649664Z",
+  "generated_at": "2026-12-07T00:46:14.288386Z",
   "audit_version": "dev",
   "target": "ThreatByte",
   "target_revision": "ede28f27e7e5061866a67b19b6088df4dd11c569",
@@ -26,7 +26,7 @@
       "inputs": [
         {
           "path": "raw/projects/1/python/1/stdout.json",
-          "sha256": "91185c47941650d029a96297df1f6d0f3be8fdad67a1a5e9a97d1d6b87486df6",
+          "sha256": "75202653743b284ed423ed89d0934912cfd4c8fe974718ee46c29b5b7b33fc5a",
           "scope": "prod"
         }
       ],
@@ -3965,7 +3965,7 @@
           },
           "output": {
             "path": "raw/projects/1/python/1/stdout.json",
-            "sha256": "91185c47941650d029a96297df1f6d0f3be8fdad67a1a5e9a97d1d6b87486df6",
+            "sha256": "75202653743b284ed423ed89d0934912cfd4c8fe974718ee46c29b5b7b33fc5a",
             "scope": "prod"
           }
         }
@@ -3992,7 +3992,7 @@
         "epss"
       ],
       "offline": false,
-      "max_age": "24h0m0s",
+      "max_age": "168h0m0s",
       "remediation_facts": true,
       "inspect_artifacts": false,
       "package_freshness": false,
@@ -4005,7 +4005,7 @@
       "--ecosystems=python",
       "--sources=osv,kev,epss",
       "--offline=false",
-      "--max-age=24h0m0s",
+      "--max-age=168h0m0s",
       "--remediation-facts=true",
       "--inspect-artifacts=false",
       "--package-freshness=false",
@@ -4014,8 +4014,8 @@
     ],
     "build": {
       "audit_version": "dev",
-      "vcs_revision": "896d1527d44be7d1f877840d32ec0826d80e6ef4",
-      "vcs_modified": false
+      "vcs_revision": "bd583b79a2f06df1c597aca76154fed1de73bfae",
+      "vcs_modified": true
     },
     "tools": [
       {

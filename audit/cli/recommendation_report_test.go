@@ -113,6 +113,28 @@ func TestRecommendationReportParity(t *testing.T) {
 				t.Errorf("%s missing %q", name, needle)
 			}
 		}
+		if name == "report.html" {
+			if findings, guidance := bytes.Index(rendered, []byte("<h2>Scope and limits</h2>")), bytes.Index(rendered, []byte(`id="remediation-candidates"`)); findings < 0 || guidance < findings {
+				t.Error("remediation guidance must follow the findings and scope")
+			}
+			for _, column := range []string{"Declaration and scope", "Action or blocker", "Copies to verify"} {
+				if !bytes.Contains(rendered, []byte(`<th scope="col">`+column+`</th>`)) {
+					t.Errorf("remediation table missing %q column", column)
+				}
+			}
+			if !bytes.Contains(rendered, []byte(`<details id="candidate-edge-details">`)) || bytes.Contains(rendered, []byte(`href="#candidate-gap-`)) {
+				t.Error("exact edge diagnostics must start collapsed without repeated gap links")
+			}
+			for _, project := range verified.Candidates {
+				for _, gap := range *project.EdgeGaps {
+					if count := bytes.Count(rendered, []byte(`id="candidate-gap-`+gap.ID+`"`)); count != 1 {
+						t.Errorf("gap %s appears %d times in the HTML; want once", gap.ID, count)
+					}
+				}
+			}
+		} else if findings, guidance := bytes.Index(rendered, []byte("## Project status")), bytes.Index(rendered, []byte("## Remediation candidates")); findings < 0 || guidance < findings {
+			t.Error("summary remediation guidance must follow the findings")
+		}
 	}
 	captured := calls
 	replay := filepath.Join(dir, "replayed")

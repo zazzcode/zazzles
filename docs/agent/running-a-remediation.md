@@ -1,6 +1,6 @@
 # Run a remediation from objective to closeout
 
-[Zazzles Remediation Agent Framework](README.md) · [Tiers](remediation-tiers.md) ·
+[Remediation Framework](README.md) · [Tiers](remediation-tiers.md) ·
 [Checkpoints](checkpoints.md) · [Agents and reviews](agents-and-reviews.md)
 
 Use this guide when starting or resuming a dependency remediation run. Start with the

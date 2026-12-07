@@ -1,6 +1,7 @@
-# Zazzles Remediation Agent Framework specifications: dependency remediation MVP
+# Remediation Framework specifications: dependency remediation MVP
 
-The Zazzles Remediation Agent Framework (`agent/`) is the deliverable name. Its installed
+The Remediation Framework (`agent/`) is the deliverable name (renamed from Zazzles Remediation
+Agent Framework on 2026-12-07; closed contracts keep the old name). Its installed
 Remediation Skills are skills, playbooks, guides and templates installed into a target
 repository. The user's own coding agent follows them to fix security findings through draft pull
 requests a person reviews. They run no model of their own. The [implementation plan](../../project/implementation-plan.md#next-up)
@@ -194,7 +195,7 @@ path-level meaning of fixed (§2.6), the investigator, baseline implementer and 
 roles (§7.2), the objective, run-scoped delegation of C1 to C4 and advance C5 and C6 answers (§2.3,
 §9), the `pull_requests.stacking` setting, the optional sixth skill `zazzles-stacked-prs`, and the
 new files and run folders (§10). Delegation amends invariant 3 and awaits the owner's confirmation
-([03.1 OQ-2](03-1-parent-upgrades-and-closeout.md#10-open-questions)). The deliverable name is
+([03.1 OQ-2](03-1-parent-upgrades-and-closeout.md#10-open-questions)). The deliverable name was
 Zazzles Remediation Agent Framework; skill identifiers and paths are unchanged. Service, image and
 operating-system coverage is specified for Dependency Audit in
 [Audit 05](../audit/05-services-images-os.md).

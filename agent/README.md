@@ -1,9 +1,9 @@
-# Zazzles Remediation Agent Framework
+# Remediation Framework
 
 [Zazzles modules](../README.md#modules) · [User documentation](../docs/agent/README.md) ·
 [Remediation philosophy](../docs/philosophy.md)
 
-The Zazzles Remediation Agent Framework provides the installed skills and playbooks for
+The Remediation Framework provides the installed skills and playbooks for
 npm and pnpm findings from [Dependency Audit](../audit/README.md). Use the
 [worked user workflow](../docs/agent/running-a-remediation.md#worked-local-run-for-a-known-vulnerable-lab)
 for installation through execution. Use the skill table below to load only the files for the

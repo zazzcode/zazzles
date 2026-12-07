@@ -1,4 +1,4 @@
-# Zazzles Remediation Agent Framework user documentation
+# Remediation Framework user documentation
 
 [Zazzles documentation](../README.md) · [Framework module](../../agent/README.md) ·
 [Remediation philosophy](../philosophy.md)
@@ -8,7 +8,7 @@ for a first run. Use [the program phases](remediation-program.md#phases) to choo
 or code remediation, and [checkpoints](checkpoints.md) to see what you say at the start and what you decide at pull request review.
 Terms are defined in the [glossary](#glossary).
 
-The Zazzles Remediation Agent Framework is a set of Remediation Skills, with playbooks, guides and
+The Remediation Framework is a set of Remediation Skills, with playbooks, guides and
 templates, that your own coding agent follows in your repository. [Install the skills](installing.md),
 then follow the generated `.zazzles/SETUP.md`. The framework plans npm and pnpm dependency
 upgrades for production and development dependencies, captures a regression baseline before any

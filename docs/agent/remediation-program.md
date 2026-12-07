@@ -1,6 +1,6 @@
 # The remediation program
 
-[Zazzles Remediation Agent Framework](README.md) · [Run a remediation](running-a-remediation.md) ·
+[Remediation Framework](README.md) · [Run a remediation](running-a-remediation.md) ·
 [Checkpoints](checkpoints.md) · [Specifications](remediation-specs.md)
 
 Use this guide to choose [program phases](#phases), plan a

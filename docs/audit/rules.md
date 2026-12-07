@@ -452,6 +452,9 @@ affected-version evidence.
 
 ### How targets are chosen on real graphs
 
+These rules model package-manager behavior and, where the project shows the tool, framework,
+plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#the-three-rule-layers)
+
 - **Default registry.** An npm entry without `resolved`, or a pnpm integrity-only entry, counts
   as a public copy only when no registry other than the public npm registry is configured in
   the environment, user, global or project `.npmrc`, or in `pnpm-workspace.yaml`. A scope

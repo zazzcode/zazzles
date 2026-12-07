@@ -9,6 +9,10 @@ affected paths, or whose clearing line is end-of-life (never an eligible target;
 scheduling a replacement. An empty audit suggestion, a stale release or an abandoned transitive
 leaf alone leaves the candidate unproven.
 
+An evaluator 3 Audit companion supplies the candidate state directly. A `replace` next step is
+"No suitable maintained release on the path". An `upgrade-blocked` step is "Clearing release with
+prerequisites", and its reason names the prerequisite.
+
 | Candidate state | Evidence and next step |
 | --- | --- |
 | Evidence incomplete | Record uncovered candidates, unpublished metadata or ambiguous controlling paths and name the next targeted check. |

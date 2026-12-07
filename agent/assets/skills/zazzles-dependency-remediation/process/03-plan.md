@@ -32,7 +32,8 @@ hold ready work for an unfinished investigation.
 
 ## Plan to zero before forming items
 
-Find the smallest change set that clears the in-scope findings.
+Find the smallest change set that clears the in-scope findings. An evaluator 3 Audit companion
+supplies the runtime move, starting routes and residual steps (`guides/audit-recommendations.md`).
 
 1. **Reachability.** For every direct dependency record whether it is used, by what, and at
    runtime, in development or only by hand.
@@ -133,7 +134,8 @@ readiness rationale beside the units table. Record deferred members and the comm
   runner. Record the chosen option and build/test boundaries. Include the configured test bound
   in test item notes.
 - For each dependency with no suitable upgrade, plan the items listed in the Planning card of
-  `playbooks/no-upgrade-replacement.md`.
+  `playbooks/no-upgrade-replacement.md`. The planner owns the refactor or replacement design.
+- A moved Audit runtime baseline is the first item (`playbooks/runtime-upgrade.md` card).
 
 Use ledger item kinds and prerequisite IDs. Record each PR base and reason under
 [Choose each base](#choose-each-pull-requests-base). Use `pending implementation approval` until a specification,

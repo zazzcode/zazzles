@@ -32,6 +32,10 @@ retained evidence. The review does not require running the application.
   reach the affected behavior and fail on a plausible fallback. For fixture
   or environment changes, trace the bindings and checks that establish the claimed setup.
   Review the scope, decisions and publication authority against the recorded grant.
+- Read each item a lower-cost implementer will carry out (see the lead skill's roles guide)
+  as that implementer would. Its runbook or specification names the exact versions or
+  disposition, files, commands, expected results and stop conditions. Treat any analysis,
+  version choice, research or interpretation left to the implementer as material.
 - For routine Tier 1 in-range work, focus on the frozen base, scoped lockfile delta, targeted
   behavior and final gates. Follow deeper fixture, alternate-sequence or override evidence
   only when the plan depends on it.

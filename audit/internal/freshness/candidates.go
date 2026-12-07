@@ -90,7 +90,7 @@ func NewCandidateClient(now time.Time, maxAge time.Duration, offline bool, trans
 	return &CandidateClient{
 		now: now.UTC(), maxAge: maxAge, offline: offline, client: registryClient(transport), cache: cache,
 		used: CandidateSnapshot{Schema: candidateSchema, Packages: map[string]CandidatePackage{}, Artifacts: map[string]CandidateArchive{}},
-		limits: candidateLimits{lookups: 100, archives: 50, entries: 20_000, metadata: 128 << 20,
+		limits: candidateLimits{lookups: 2000, archives: 50, entries: 20_000, metadata: 1 << 30,
 			compressed: 128 << 20, unpacked: 512 << 20, manifest: 1 << 20},
 	}
 }

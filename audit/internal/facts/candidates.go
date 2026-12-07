@@ -25,6 +25,11 @@ const (
 	candidateLimit = 500
 )
 
+// recommendationBudget bounds the graph visits of one controller's coordinated search. Real
+// lock graphs reach hundreds of locked packages under one framework controller, and each
+// assessed release re-walks the proposed subtree, so the bound is sized for those graphs.
+var recommendationBudget = 200_000
+
 type candidateSearch struct {
 	graph           graphIndex
 	reach           reachability

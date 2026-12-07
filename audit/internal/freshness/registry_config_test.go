@@ -1,0 +1,37 @@
+package freshness
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+// The parsers treat an npm entry without `resolved` and a pnpm integrity-only entry as copies
+// from the configured default registry. This gate is what makes that safe: any configured
+// registry other than the public npm registry, including a scope registry, holds the project.
+func TestPublicRegistryDefaultsHoldsConfiguredRegistries(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	for _, cases := range []struct {
+		name, file, content string
+		public              bool
+	}{
+		{"no registry settings", ".npmrc", "save-exact=true\n", true},
+		{"explicit public registry", ".npmrc", "registry=https://registry.npmjs.org/\n", true},
+		{"private default registry", ".npmrc", "registry=https://npm.example.test/\n", false},
+		{"private scope registry", ".npmrc", "@acme:registry=https://npm.example.test/\n", false},
+		{"pnpm workspace registry", "pnpm-workspace.yaml", "packages:\n  - apps/*\nregistry: https://npm.example.test/\n", false},
+		{"pnpm workspace without registry", "pnpm-workspace.yaml", "packages:\n  - apps/*\n", true},
+	} {
+		t.Run(cases.name, func(t *testing.T) {
+			project := t.TempDir()
+			if err := os.WriteFile(filepath.Join(project, cases.file), []byte(cases.content), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if got := PublicRegistryDefaults(project); got != cases.public {
+				t.Fatalf("PublicRegistryDefaults = %v, want %v", got, cases.public)
+			}
+		})
+	}
+}

@@ -36,7 +36,7 @@ func (s *candidateSearch) recommendations(project model.Project, locked []Copy, 
 			controller.Name == "" || !s.validVersion(controller.Version) {
 			continue
 		}
-		search := coordinatedSearch{candidateSearch: s, root: root, gaps: gaps, affected: affected, uncertain: uncertain, budget: candidateLimit}
+		search := coordinatedSearch{candidateSearch: s, root: root, gaps: gaps, affected: affected, uncertain: uncertain, budget: recommendationBudget}
 		search.indexMembers()
 		if len(search.members) == 0 && search.budget > 0 {
 			continue

@@ -233,6 +233,9 @@ func TestRecommendationOrderingAndBounds(t *testing.T) {
 	graph.Edges = append(graph.Edges, Edge{Manifest: "package.json", To: "direct", Name: "direct", Kind: "prod", Range: ">=1.0.0"})
 	project.Libraries = append(project.Libraries, flaggedProject("direct", "1.0.0", "1.0.0").Libraries...)
 	evidence.packages["direct"] = available(map[string]Release{"1.0.1": release(nil)})
+	budget := recommendationBudget
+	recommendationBudget = candidateLimit
+	t.Cleanup(func() { recommendationBudget = budget })
 	versions := map[string]Release{}
 	for i := 1; i <= candidateLimit+1; i++ {
 		versions[fmt.Sprintf("1.0.%d", i)] = release(map[string]string{"one": "1.0.0", "two": "1.0.0"})

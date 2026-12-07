@@ -58,12 +58,10 @@ func Inventory(data []byte, members []string, scope string) ([]model.LockedPacka
 		if !entry.Dev {
 			row.Scope = "prod"
 		}
-		if entry.Resolved != "" {
-			if model.IsPublicNPMTarball(name, entry.Version, entry.Resolved) {
-				row.Public = true
-			} else {
-				conflict[k] = true
-			}
+		if registryCopy(name, entry.Version, entry.Resolved, entry.InBundle) {
+			row.Public = true
+		} else if entry.Resolved != "" {
+			conflict[k] = true
 		}
 		row.Direct = row.Direct || len(direct[location]) > 0
 		row.Ranges = append(row.Ranges, direct[location]...)
@@ -113,4 +111,19 @@ func MinimumVersion(declared string) string {
 		}
 	}
 	return ""
+}
+
+// registryCopy reports whether a lock entry installs from an npm registry. npm leaves
+// `resolved` out for registry packages when omit-lockfile-registry-resolved is set, and
+// such an entry installs from the configured default registry. A bundled copy ships inside
+// its parent's tarball and is not a registry copy of its own. The caller proves the
+// configured default registry is the public npm registry before treating a copy as public.
+func registryCopy(name, version, resolved string, bundled bool) bool {
+	if bundled {
+		return false
+	}
+	if resolved == "" {
+		return model.IsNPMPackageName(name) && model.IsVersion(version)
+	}
+	return model.IsPublicNPMTarball(name, version, resolved)
 }

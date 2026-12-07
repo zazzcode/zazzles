@@ -36,6 +36,7 @@ type inventoryPackage struct {
 	CPU              yaml.Node         `yaml:"cpu"`
 	PeerDependencies map[string]string `yaml:"peerDependencies"`
 	Resolution       struct {
+		Integrity string `yaml:"integrity"`
 		Tarball   string `yaml:"tarball"`
 		Repo      string `yaml:"repo"`
 		Type      string `yaml:"type"`
@@ -131,9 +132,20 @@ func Inventory(data []byte, members []string, scope string) ([]model.LockedPacka
 	return result, nil
 }
 
+// publicRegistry reports whether the lock entry resolves from an npm registry rather than a
+// git, directory or other non-registry source. pnpm omits the tarball for packages from the
+// configured default registry and records only their integrity, so an integrity-only
+// resolution names that registry. The caller proves the configured default registry is the
+// public npm registry before it treats such a copy as public.
 func (p inventoryPackage) publicRegistry(name, version string) bool {
-	return p.Resolution.Type == "" && p.Resolution.Repo == "" && p.Resolution.Directory == "" &&
-		model.IsPublicNPMTarball(name, version, p.Resolution.Tarball)
+	r := p.Resolution
+	if r.Type != "" || r.Repo != "" || r.Directory != "" {
+		return false
+	}
+	if r.Tarball == "" {
+		return r.Integrity != "" && model.IsNPMPackageName(name) && model.IsVersion(version)
+	}
+	return model.IsPublicNPMTarball(name, version, r.Tarball)
 }
 
 func registryReference(name, ref string) (string, string, string, string) {

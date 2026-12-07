@@ -74,7 +74,7 @@ func CopyGraph(data []byte, members []string) (facts.Graph, error) {
 		}
 		if model.IsVersion(entry.Version) {
 			node.Version = entry.Version
-			node.Public = installed && model.IsPublicNPMTarball(name, entry.Version, entry.Resolved)
+			node.Public = installed && registryCopy(name, entry.Version, entry.Resolved, entry.InBundle)
 		}
 		graph.Nodes[location] = node
 	}

@@ -9,6 +9,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 )
 
 var nodePlatformToken = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
@@ -25,12 +26,22 @@ func (d *copyDeclarations) readNodeTarget(root *os.Root, dir string, single bool
 			d.Environment["node"] = version
 		}
 	}
-	if !single {
+	data, err := readBoundDeclaration(root, path.Join(dir, "package.json"))
+	var manifest struct {
+		OS, CPU []string
+		Engines struct{ Node string }
+	}
+	if err != nil || json.Unmarshal(data, &manifest) != nil {
 		return
 	}
-	data, err := readBoundDeclaration(root, path.Join(dir, "package.json"))
-	var manifest struct{ OS, CPU []string }
-	if err != nil || json.Unmarshal(data, &manifest) != nil {
+	// Without an exact pin, bind Node to the lowest version the root engines field admits,
+	// so a recommended release never raises the project's declared Node floor.
+	if _, pinned := d.Environment["node"]; !pinned {
+		if floor := npm.MinimumVersion(manifest.Engines.Node); model.IsStableVersion(floor) && floor != "0.0.0" {
+			d.Environment["node"] = floor
+		}
+	}
+	if !single {
 		return
 	}
 	for key, values := range map[string][]string{"os": manifest.OS, "cpu": manifest.CPU} {

@@ -431,15 +431,15 @@ Use a verified package-manager preview and a new audit to establish installed cl
 
 | Input | Recommendation evidence |
 | --- | --- |
-| npm lockfile v2 and v3 | Manifest roots, nested and hoisted copies, known peer selectors, and public npm registry metadata. A single declared project OS or CPU can rule out an optional locked package with matching platform evidence. |
-| pnpm lockfile v9 | Importers and peer-qualified snapshots. When a snapshot omits a selector, Audit can recover it from the exact installed public release if it admits the locked resolution. |
+| npm lockfile v2 and v3 | Manifest roots, nested and hoisted copies, known peer selectors, and public npm registry metadata. An entry without `resolved` comes from the configured default registry. A single declared project OS or CPU can rule out an optional locked package with matching platform evidence. |
+| pnpm lockfile v9 | Importers and peer-qualified snapshots. An integrity-only resolution comes from the configured default registry. When a snapshot omits a selector, Audit can recover it from the exact installed public release if it admits the locked resolution. |
 | `uv.lock` v1, revisions through 3 | Public registry source, a matching `pyproject.toml`, exact locked references, and captured marker bindings. Workspace members require their own matching declaration. [uv project configuration](https://docs.astral.sh/uv/concepts/projects/config/) |
 | `poetry.lock` 2.1 | Matching `pyproject.toml`, package groups, selectors, and captured marker bindings. |
 | `pdm.lock` 4.5.0 and 4.6.0 | Matching `pyproject.toml`, recorded groups, one recorded target, and dependency selectors. [PDM lock targets](https://pdm-project.org/latest/usage/lock-targets/) |
 | `Pipfile.lock` spec 6 | Published fixes on public pins in the default and develop groups. A flat pin keeps its parent and directness unknown. |
 | `pylock.toml` 1.0 | Published fixes and marker-aware inventory. Controller coverage requires captured roots and dependency references. A missing original selector can leave the minimum unknown. |
 | Flat Python requirements | Public pinned requirements and the saved pip-audit response establish published fixes with unknown parent and directness. |
-| Composer 2 lock with manifest | Production and development declarations, numeric stable releases and Composer constraints, Packagist release metadata, and evidenced PHP or extension versions. Symfony uses this adapter. Ambiguous aliases, virtual providers, or runtime bindings hold the affected paths. [Composer repository metadata](https://getcomposer.org/doc/05-repositories.md#metadata-url-available-packages-and-available-package-patterns) |
+| Composer 2 lock with manifest | Production and development declarations, numeric stable releases and Composer constraints, Packagist release metadata including `conflict`, `provide` and `replace`, and evidenced PHP, extension and plugin API versions. Symfony uses this adapter. Ambiguous aliases, platform conflicts, or unbound runtimes hold the affected paths. [Composer repository metadata](https://getcomposer.org/doc/05-repositories.md#metadata-url-available-packages-and-available-package-patterns) |
 
 Python uses normalized PyPI identities, PEP 440 versions and selectors, and the marker
 values the saved inputs establish. Unknown extras, groups, platform variants, and
@@ -448,6 +448,38 @@ public portable artifact to establish release availability. Clearance through ne
 dependencies needs release metadata tied to the applicable artifact. A pip-audit
 fix list supplies its exact fixed versions. Captured OSV intervals can supply additional
 affected-version evidence.
+
+### How targets are chosen on real graphs
+
+- **Default registry.** An npm entry without `resolved`, or a pnpm integrity-only entry, counts
+  as a public copy only when no registry other than the public npm registry is configured in
+  the environment, user, global or project `.npmrc`, or in `pnpm-workspace.yaml`. A scope
+  registry also holds the project.
+- **Runtime floor.** Without an exact pin, Node binds to the lowest version the root
+  `engines.node` admits, and PHP to the lowest version the root `require.php` admits.
+  Extensions bind to that PHP version, and `composer-plugin-api` to the lock's
+  `plugin-api-version`. A recommended release never raises the declared floor.
+- **Evidenced routes first.** Audit first looks for a plan whose every dependency route is in
+  the lockfile. When none exists because a changed release declares dependencies the lockfile
+  cannot route, or a refreshed child has dependencies of its own, Audit searches again and lets
+  the package manager resolve those dependencies afresh. That plan lists each such dependency
+  as a `dependency-resolution` action and always requires resolution. Its coverage stays
+  partial. A resolved dependency must not be expected at a release that captured advisories
+  mark as affected. An affected copy that an evidenced route no longer reaches remains with
+  `requires_resolution`.
+- **Peers.** An optional peer the project does not install constrains nothing. An installed
+  peer stays in place while the new peer selector still admits it.
+- **Overrides.** npm and pnpm apply overrides only from the project's root manifest, so the
+  overrides a dependency release publishes are ignored. A root override that Audit does not
+  model, such as `lru-cache@^11` or an override scoped to one parent, holds only the packages
+  it can pin. A `$name` value follows the root declaration.
+- **Advisory bounds.** An npm OSV bound written as `13.0` is read as `13.0.0`. A Composer
+  pre-release bound such as `6.0.0-BETA1` orders every stable release as its base release does.
+- **Composer relations.** A release that conflicts with a locked version is ineligible. A
+  release that changes the packages its installed release provides or replaces stays unknown.
+- **Bounds.** One controller search visits at most 200,000 graph locations, and the
+  resolution search has its own allowance. A run looks up at most 2,000 packages and 1 GiB of
+  metadata, and keeps at most 256 MiB of candidate evidence for replay.
 
 Public registry requests require evidence of the locked dependency's origin. Private,
 direct-URL, VCS, local, and ambiguous dependencies can leave candidate evidence unavailable.

@@ -105,7 +105,11 @@ A recommendation identifies the controller and its manifest declaration. The ord
 `actions` include exact child and intermediate targets, the selectors those targets must
 satisfy, and any manifest edits. `covered` and `remaining` identify unique locked locations,
 applicable advisory IDs, and selecting edges. An observed copy whose finding record could
-not be matched can appear in `remaining` without a `record` reference. `conditional_copies`
+not be matched can appear in `remaining` without a `record` reference. A
+`dependency-resolution` action names a dependency of a changed release that the package
+manager resolves afresh, with the selector it must satisfy. Such a recommendation sets
+`requires_resolution`, keeps `coverage` partial and uses the reason `requires_resolution`
+when nothing else holds it. `conditional_copies`
 counts the covered locations that require a named child resolution. A complete path result
 describes known copies under the listed actions. Verify installed clearance in a
 package-manager preview and an audit of the resulting lockfile.
@@ -126,7 +130,12 @@ no registry requests. Report regeneration needs the raw bundle to validate versi
 recommendations. The candidate metadata cache is separate from package freshness.
 Legacy npm cache records carry npm public-registry identity through their original schema
 and still require proof of public provenance from the locked input. PyPI and Packagist
-records use distinct registry and package keys.
+records use distinct registry and package keys. A Packagist release records its `conflicts`
+constraints and sorted `provides` and `replaces` names. A conflict with a locked version
+holds the release as `conflicting_dependency`, and a change to the names its installed
+release provides or replaces holds it as `virtual_dependency_changed`. The copy declarations
+record `uncaptured_overrides`, the packages a scoped or nested root override can pin. Their
+copies are held as unverified overrides.
 
 ### Database and image declarations
 

@@ -19,6 +19,13 @@ remediation planning continues; version and target identification belongs in the
 | A3 | Composer releases require `php` and `ext-*`. Audit bound them only from an exact `config.platform` or `platform-overrides` version, which most projects do not set. | Every Packagist candidate was `runtime_unbound`. |
 | A3n | npm releases declare `engines.node`. Audit bound Node only from an exact `.node-version` or `.nvmrc`, and read `package.json` only for single-workspace projects. | Candidates with engines were `runtime_unbound`. |
 | A6 | The coordinated search allowed 500 graph visits per controller, and the candidate client allowed 100 metadata lookups and 128 MiB per run. A framework controller reaches hundreds of locked packages. | Searches ended at `recommendation_limit`, and lookups ended at `metadata_limit`. |
+| A7 | Candidate evidence over 32 MiB replaced every snapshot with `metadata_limit`, and raw replay read at most 32 MiB (vuln-nextjs: 43 MiB). | Every release looked unknown, and a real bundle could not replay. |
+| A8 | OSV bounds such as npm `introduced: "13.0"` and Composer `6.0.0-BETA1` failed version validation. | Every later release of `next` and of most Symfony components was `advisory_range_unknown`. |
+| A9 | A plan was accepted only when every dependency of a changed release mapped to an existing lock route, and a refreshed child had to have no dependencies. | Framework upgrades, such as `next` 13 to 16, and most child refreshes stopped at `changed_dependency_route` or `child_routes_unverified`. |
+| A10 | A missing optional peer, and a widened peer selector over an installed peer, held the plan. | Every `next` release stopped at `changed_dependency_route`. |
+| A11 | A dependency release's published `overrides` made it incomplete or held it. npm and pnpm ignore them. | 1,307 vuln-nextjs releases could not be used. |
+| A12 | Any root npm override Audit did not model, such as `lru-cache@^11` or a nested `$` reference, held the whole project. | 14 Juice Shop frontend recommendations held as `overrides_incompletely_captured`. |
+| A13 | Packagist `conflict`, `provide` and `replace` made every release's dependencies unknown, and `composer-plugin-api` was never bound. | Most Symfony component refreshes and `symfony/runtime` stayed unknown. |
 
 ## Decisions
 
@@ -34,8 +41,17 @@ remediation planning continues; version and target identification belongs in the
   extension the root declares, or one an installed package already requires, binds to that PHP
   version. A recommended release therefore never raises the project's declared runtime floor.
   Raising the floor is a separate migration decision.
-- **Bounds sized for real graphs.** 200,000 visits per controller search, and 2,000 metadata
-  lookups and 1 GiB of metadata per run. The search stays bounded and raw replay stays exact.
+- **Bounds sized for real graphs.** 200,000 visits per controller search, with a separate
+  allowance for the resolution search; 2,000 metadata lookups and 1 GiB of metadata per run; and
+  256 MiB of candidate evidence, the same cap for capture and replay. The search stays bounded
+  and raw replay stays exact.
+- **Evidenced routes first, then resolution.** A plan that keeps every route evidenced wins.
+  Only when none exists does Audit let the package manager resolve changed dependencies
+  afresh. That plan names each `dependency-resolution`, requires resolution, stays partial, and
+  never installs a release that captured advisories mark as affected. The planner gets an
+  exact controller target and the copies a post-resolution audit must confirm.
+- **Scoped holds.** Overrides Audit cannot model hold only the packages they can pin. Packagist
+  conflicts hold a release only when they match a locked version.
 
 ## Scope
 
@@ -43,7 +59,8 @@ remediation planning continues; version and target identification belongs in the
 | --- | --- |
 | `audit/internal/parse/npm/`, `audit/internal/parse/pnpm/` | Default-registry provenance and tests. |
 | `audit/internal/parse/composer/copy_graph.go`, `audit/cli/recommendation_node_platform.go` | Declared runtime floor. |
-| `audit/internal/facts/`, `audit/internal/freshness/` | Search and metadata bounds; registry-configuration gate tests. |
+| `audit/internal/facts/`, `audit/internal/freshness/` | Search and metadata bounds, OSV bound normalization, resolution search, peers, Composer relations, and tests. |
+| `audit/cli/` | Evidence cap shared with replay, dependency-release overrides, scoped root overrides, and tests. |
 | `audit/testdata/` | Regenerated goldens. |
 | `docs/audit/`, `docs/samples/dependency-audit/` | Rules, schema notes and regenerated real-target samples. |
 
@@ -58,4 +75,30 @@ remediation planning continues; version and target identification belongs in the
 
 ## Results
 
-Recorded as iterations complete.
+Fourteen iterations ran on 2026-12-07 with `audit run --target . --scope all --remediation-facts
+--no-input --sources osv,kev,epss`. NVD was left out only to avoid its unauthenticated pacing;
+it does not affect recommendations. Baseline counts come from the stage samples at `95f28fc2`.
+
+| Target | Baseline | Result | Edge gaps | Remaining unknown reasons |
+| --- | --- | --- | --- | --- |
+| vuln-nextjs (pnpm) | 5 of 5 `unknown` | 5 of 5 `candidate-found` | 1,015 to 0 | — |
+| Juice Shop (npm) | 49 of 49 `unknown` | 35 of 49 `candidate-found` | 72 to 70 | `range_excludes` 7, `no_clearing_child_release` 4, `affected_release` 2, `recommendation_limit` 1 |
+| VulnerableSymfony (Composer) | 24 of 24 `unknown` | 23 of 24 `candidate-found` | 228 to 27 | `affected_release` 1 |
+
+Every found recommendation is partial: it names the exact targets and the copies that remain,
+each with a reason. Examples:
+
+- `next` 13.4.19 to 16.4.5, which also moves `postcss` from 8.4.14 to 8.5.23. Fourteen
+  `dependency-resolution` actions are listed, and `zod` 3.21.4 remains `requires_resolution`.
+  Release 15.5.29 is the lowest one that clears `next`'s own advisories, but it still pins
+  `postcss` 8.4.31, which is affected.
+- `doctrine/doctrine-bundle`: refresh `symfony/http-kernel` and `symfony/routing` to v6.4.51,
+  `symfony/http-foundation`, `config` and `filesystem` to v6.4.50, and `symfony/cache` to
+  v6.4.40. All stay within the PHP 8.1 floor.
+- `isomorphic-dompurify`: refresh `dompurify` from 3.4.18 to 3.5.0.
+
+Each remaining Juice Shop reason gives the planner a next step without version research:
+
+- `no_clearing_child_release`: no published release clears the copy (`marsdb`, `notevil`).
+- `range_excludes`: another parent's selector pins the affected copy, and the selector is named.
+- `runtime_unbound`: the frontend declares no `engines.node`.

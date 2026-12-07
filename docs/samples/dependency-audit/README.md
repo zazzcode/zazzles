@@ -70,7 +70,7 @@ child resolution. The Composer example shows separate production and development
 ## December 7, 2026 real-target recommendations
 
 Juice Shop, VulnerableSymfony and vuln-nextjs were rerun with evaluator version 3 at the same
-pinned revisions, the same sources (NVD with an API key) and the same advisory counts. Raw
+pinned revisions and sources, with NVD keyed where the original run used it, and the same advisory counts. Raw
 replay reproduces each companion byte for byte. The
 [real-target rules](../../audit/rules.md#how-targets-are-chosen-on-real-graphs) explain the
 changes.
@@ -79,7 +79,7 @@ changes.
 | --- | --- | --- | --- |
 | Juice Shop | 38 of 49 (was 0) | Node 22 ends 2027-04-30; evaluated on 24.x, which no locked package excludes. The frontend inherits the root `engines`. | Root: 47 actions cover 22 copies; 27 remain, all but one with an override, parent upgrade, refresh, manifest edit or replace step; the other awaits package-manager resolution. Frontend: 2 covered, 6 remain. |
 | VulnerableSymfony | 23 of 24 (was 0) | PHP 8.1 reached end of life on 2025-12-31; evaluated on 8.3.x. | 25 actions with the PHP upgrade first cover 20 copies. Three components are blocked by named Composer conflicts; one needs a refresh. |
-| vuln-nextjs | 5 of 5 (was 0) | Node 24, supported; no move. | 34 actions, led by `next` 15.0.4 → 16.4.5, cover 7 copies; 4 remain with override and parent-upgrade steps. |
+| vuln-nextjs | 5 of 5 (was 0) | Node 24, supported; no move. | 34 actions, led by `next` 15.0.4 → 16.4.5, cover 7 copies. Of the 4 that remain, 3 have override or parent-upgrade steps and `zod` awaits package-manager resolution. |
 
 The Python samples keep their December 6 companions from evaluator version 2.
 

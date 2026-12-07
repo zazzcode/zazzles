@@ -18382,7 +18382,7 @@
               "package": "symfony/runtime",
               "location": "symfony/runtime",
               "current": "v6.4.22",
-              "target": "v7.0.0",
+              "target": "v7.1.6",
               "change_size": "major",
               "status": "candidate-found",
               "basis": "declared_ranges_and_locked_routes",
@@ -18426,6 +18426,36 @@
                 },
                 {
                   "version": "v7.0.0",
+                  "result": "rejected",
+                  "reason": "conflicting_dependency"
+                },
+                {
+                  "version": "v7.0.3",
+                  "result": "rejected",
+                  "reason": "conflicting_dependency"
+                },
+                {
+                  "version": "v7.0.7",
+                  "result": "rejected",
+                  "reason": "conflicting_dependency"
+                },
+                {
+                  "version": "v7.0.8",
+                  "result": "rejected",
+                  "reason": "conflicting_dependency"
+                },
+                {
+                  "version": "v7.1.0",
+                  "result": "rejected",
+                  "reason": "conflicting_dependency"
+                },
+                {
+                  "version": "v7.1.1",
+                  "result": "rejected",
+                  "reason": "conflicting_dependency"
+                },
+                {
+                  "version": "v7.1.6",
                   "result": "clears",
                   "basis": "declared_ranges_and_locked_routes",
                   "edges": [
@@ -19805,38 +19835,12 @@
                 {
                   "version": "v7.0.1",
                   "result": "rejected",
-                  "reason": "range_excludes",
-                  "edges": [
-                    {
-                      "edge": {
-                        "to": "symfony/serializer",
-                        "manifest": "composer.json",
-                        "name": "symfony/serializer",
-                        "range": "6.4.*",
-                        "kind": "prod"
-                      },
-                      "result": "rejected",
-                      "reason": "range_excludes"
-                    }
-                  ]
+                  "reason": "conflicting_dependency"
                 },
                 {
                   "version": "v7.0.2",
                   "result": "rejected",
-                  "reason": "range_excludes",
-                  "edges": [
-                    {
-                      "edge": {
-                        "to": "symfony/serializer",
-                        "manifest": "composer.json",
-                        "name": "symfony/serializer",
-                        "range": "6.4.*",
-                        "kind": "prod"
-                      },
-                      "result": "rejected",
-                      "reason": "range_excludes"
-                    }
-                  ]
+                  "reason": "conflicting_dependency"
                 },
                 {
                   "version": "v7.0.3",
@@ -20965,38 +20969,12 @@
                 {
                   "version": "v7.0.1",
                   "result": "rejected",
-                  "reason": "affected_release",
-                  "edges": [
-                    {
-                      "edge": {
-                        "to": "symfony/serializer",
-                        "manifest": "composer.json",
-                        "name": "symfony/serializer",
-                        "range": "6.4.*",
-                        "kind": "prod"
-                      },
-                      "result": "clears",
-                      "reason": "manifest_edit"
-                    }
-                  ]
+                  "reason": "conflicting_dependency"
                 },
                 {
                   "version": "v7.0.2",
                   "result": "rejected",
-                  "reason": "affected_release",
-                  "edges": [
-                    {
-                      "edge": {
-                        "to": "symfony/serializer",
-                        "manifest": "composer.json",
-                        "name": "symfony/serializer",
-                        "range": "6.4.*",
-                        "kind": "prod"
-                      },
-                      "result": "clears",
-                      "reason": "manifest_edit"
-                    }
-                  ]
+                  "reason": "conflicting_dependency"
                 },
                 {
                   "version": "v7.0.3",
@@ -25704,17 +25682,17 @@
       ],
       "groups": [
         {
-          "id": "de84ecd2d6a13e69b178115e37c48ca257f53562ef1599f6fce6cc8f02c87b4d",
-          "action": "range-refresh",
+          "id": "d82b5c1c9018da6a494eca8db75b9aec5f852842f3a1977f5900fda1a6c9d3b6",
+          "action": "direct-upgrade",
           "package": "symfony/runtime",
           "location": "symfony/runtime",
           "current": "v6.4.22",
-          "target": "v6.4.40",
-          "change_size": "patch",
+          "target": "v7.1.6",
+          "change_size": "major",
           "scope": "prod",
           "basis": "declared_ranges_and_locked_routes",
           "application_declared": true,
-          "manifest_edit": false,
+          "manifest_edit": true,
           "covered": [
             {
               "location": "symfony/runtime",
@@ -25727,17 +25705,17 @@
           "uncovered": []
         },
         {
-          "id": "e10908390b09a9d2bea3153678c9ae97fd4a659ec34229332293869cb253e720",
-          "action": "direct-upgrade",
+          "id": "de84ecd2d6a13e69b178115e37c48ca257f53562ef1599f6fce6cc8f02c87b4d",
+          "action": "range-refresh",
           "package": "symfony/runtime",
           "location": "symfony/runtime",
           "current": "v6.4.22",
-          "target": "v7.0.0",
-          "change_size": "major",
+          "target": "v6.4.40",
+          "change_size": "patch",
           "scope": "prod",
           "basis": "declared_ranges_and_locked_routes",
           "application_declared": true,
-          "manifest_edit": true,
+          "manifest_edit": false,
           "covered": [
             {
               "location": "symfony/runtime",
@@ -28550,13 +28528,7 @@
                 "runtime_incompatible"
               ]
             }
-          ],
-          "runtime_option": {
-            "target": "4.0.0",
-            "engines": {
-              "php": "^8.4"
-            }
-          }
+          ]
         },
         {
           "id": "709413dc4c90995cb3ef8088519ca0597e276383e6ddfc166cf8bba63f97f096",
@@ -37270,20 +37242,20 @@
               "target": "v7.0.1",
               "status": "none-available",
               "coverage": "unknown",
-              "eligibility": "eligible",
+              "eligibility": "ineligible",
               "covered": 0,
               "held": [
-                "affected_release"
+                "conflicting_dependency"
               ]
             },
             {
               "target": "v7.0.2",
               "status": "none-available",
               "coverage": "unknown",
-              "eligibility": "eligible",
+              "eligibility": "ineligible",
               "covered": 0,
               "held": [
-                "affected_release"
+                "conflicting_dependency"
               ]
             },
             {

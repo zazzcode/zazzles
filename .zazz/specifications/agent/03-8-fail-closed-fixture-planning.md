@@ -33,7 +33,7 @@ seed process succeeded. An outer-child canary misses the masked inner failure pa
 
 ## 3. Scope and review shape
 
-One framework draft PR to `stage`. In scope are the baseline playbook, phase template, work-item
+One framework draft PR to `stage`. In scope are the baseline and test-work-item playbooks, phase template, work-item
 routing, independent planning review, focused agent asset checks and the relevant specification
 index. The owning rules live in the framework assets. Target repositories, Audit, package-manager
 policy, app-specific commands and hosted runs are outside this implementation.
@@ -57,6 +57,10 @@ policy, app-specific commands and hosted runs are outside this implementation.
    prerequisites for independent work. The reviewer treats an executable route with an
    unresolved masking path as material and C2 approval never grants execution when the run is
    planning-only.
+6. When an HTTP-facing refactor lacks sufficient regression coverage, default to a versioned
+   Postman Collection v2.1 with pinned Newman in a separate runner environment. A person can run
+   the same collection in Postman. The runner works independently of the target language, so the
+   app does not need a test-library integration. Keep adequate existing tests and browser-only checks.
 
 ## 5. Implementation rules
 
@@ -72,6 +76,7 @@ existing budgets. Use the documented review shape and verify the scoped diff bef
 | AC2 | Plans hold masked or unbound status and name the owner, safe receipt and follow-up. The independent reviewer returns `revise` if a known masking path is treated as an executable gate. | Scoped asset checks and walkthrough |
 | AC3 | Required tracked target changes use a refactor spec with test dispositions, approval and a named dependency order. In-place test changes preserve unrelated proof. A disposable-only check or an independent additive test follows its own path. | Scoped asset checks and walkthrough |
 | AC4 | Installed asset discovery, planning-card budgets and phase layout remain valid. | `go test -count=1 ./agent/...`, agent asset Markdown lint |
+| AC5 | A missing or insufficient HTTP baseline routes to a versioned collection with equivalent interactive and CI inputs, a checked fixture, no committed credentials and fail-on-assertion behavior. The same assertions run before and after. Existing sufficient checks and browser-only coverage retain their own routes. | `TestFixtureProducerPlanningContract` and static walkthrough |
 
 ## 7. Test strategy
 
@@ -79,7 +84,9 @@ Use focused structural tests for the rule, its planner entry points and reviewer
 Walk two synthetic plan scenarios against the resulting instructions: a wrapper that returns
 success after producer failure, and a patch whose compatibility requires changing target code
 and adapting an existing test. Check the approved disposable-harness alternative separately
-in the walkthrough. No application fixture needs to run for an asset-instruction change.
+in the walkthrough. Verify a synthetic HTTP coverage gap selects the same versioned collection
+for both runners and leaves fixture setup accountable. No application fixture needs to run for
+an asset-instruction change.
 
 ## 8. TDD entry point and sequence
 
@@ -90,7 +97,7 @@ asset check and a scope diff before opening the draft.
 
 ## 9. Definition of done
 
-- [ ] AC1–AC4 verified against the shipped assets.
+- [ ] AC1–AC5 verified against the shipped assets.
 - [ ] Draft PR contains the framework contract, scoped guidance changes and verification evidence.
 - [ ] Target checkout and Audit implementation are outside the staged diff.
 
@@ -112,4 +119,13 @@ prove. Publish the scoped result as a draft PR to `stage`.
 
 ## 13. Implementation and review change log
 
-No implementation changes recorded.
+### 2026-12-07 — Portable HTTP regression baseline
+
+**Source.** Deliverable Owner steering on Postman and Newman.
+
+**Changed sections.** Scope, Decision 6, AC5 and test strategy.
+
+**Rationale.** One versioned HTTP collection can exercise the same behavior in interactive and
+automated runs while the application stays on its own runtime.
+
+**Verification.** Added the collection and runner guidance to the focused planning contract test.

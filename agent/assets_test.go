@@ -366,12 +366,15 @@ func TestFixtureProducerPlanningContract(t *testing.T) {
 		{leadSkill, "process/03-plan.md", []string{
 			"tracked target change", "standalone `refactor`", "test dispositions",
 		}},
+		{leadSkill, "playbooks/test-work-item.md", []string{
+			"Postman Collection v2.1", "pinned Newman", "outside the application", "same collection in Postman",
+		}},
 		{"zazzles-remediation-plan-review", "SKILL.md", []string{
 			"masked producer failure", "effective hook", "material defect",
 		}},
 	} {
 		t.Run(check.file, func(t *testing.T) {
-			text := readAsset(t, check.skill, check.file)
+			text := strings.Join(strings.Fields(readAsset(t, check.skill, check.file)), " ")
 			for _, term := range check.terms {
 				if !strings.Contains(text, term) {
 					t.Errorf("missing planning contract %q", term)

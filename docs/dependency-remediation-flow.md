@@ -56,6 +56,17 @@ holds the full mapping. In short:
 | `replace` | A replacement or refactor design, behavior proof, then the change |
 | `requires_resolution` | No step; the package-manager preview confirms the resolved version |
 
+### New releases wait a day
+
+Audit names only releases published at least a day before the run, or longer when the project's
+package manager requires it. Compromised packages are usually published as new releases and
+removed within hours, and pnpm 11 refuses releases younger than a day by default. When the only
+clearing release is newer, Audit names it as `upgrade-blocked` with its publish time, and a later
+run names it as the target. Run with `--min-release-age 0` when an urgent fix cannot wait.
+This wait, often called a dependency cooldown, is common practice: pnpm, Renovate and Dependabot
+all offer it. [Release-age rule and references](audit/rules.md#how-targets-are-chosen-on-real-graphs) ·
+[pnpm supply-chain security](https://pnpm.io/supply-chain-security)
+
 ### Compatible first, majors need a refactor specification
 
 Audit picks the highest release on the lowest clearing release's major line that adds no work.
@@ -74,15 +85,19 @@ The [vuln-nextjs sample](samples/dependency-audit/README.md) is one pnpm workspa
 of `next`, 15.0.4 and 13.4.19.
 
 1. **Audit.** Node 24 is supported, so there is no runtime move. The plan moves both `next`
-   copies to 15.5.29 and refreshes `sharp`, `cross-spawn` and `dompurify` inside their ranges.
-   Each refresh names the release pnpm installs, such as `cross-spawn` 7.1.2. For the 15.0.4 copy
-   15.5.29 is a minor change that clears its own copy; Next 16.4.6 would cover more and is listed
-   as `full_coverage`, a major.
-2. **Remaining copies.** `glob` and `minimatch` get overrides to 14.0.8 and 11.0.10, releases no
-   known advisory covers. `postcss` gets two steps: an override to 8.5.34, or upgrading `next` to
-   16.3.0, which admits a clearing `postcss`.
+   copies and `eslint-config-next` to 15.5.29 and refreshes `sharp`, `cross-spawn` and
+   `dompurify` inside their ranges. Each refresh names the release pnpm installs, such as
+   `cross-spawn` 7.1.2. For the 15.0.4 copy 15.5.29 is a minor change that clears its own copy;
+   Next 16.4.6 would cover more and is listed as `full_coverage`, a major. The 13.4.19 moves are
+   flagged `refactor_required`, and the `eslint-config-next` action lists three `unmet_peers`
+   for the planner, such as the `@typescript-eslint/parser` its new plugin release expects.
+2. **Remaining copies.** `glob` and `minimatch` get overrides to 14.0.7 and 11.0.10, releases no
+   known advisory covers and at least a day old. The `postcss` copy 8.4.14 becomes the locked
+   8.4.31 once `next` moves, so its steps are on that copy: an override to 8.5.34, or upgrading
+   `next` to 16.4.5, which admits a clearing `postcss`. The `glob` and `minimatch` overrides and
+   the `next` 16 move cross a major, so each is flagged `refactor_required`.
 3. **Framework.** The 15.0.4 → 15.5.29 upgrade and the refreshes are Tier 1 items. The
-   13.4.19 → 15.5.29 upgrade crosses two majors, so it gets a refactor specification and its own
+   13.4.19 → 15.5.29 upgrades cross two majors, so they get a refactor specification and their own
    pull request. Each override becomes a reviewed item using the pnpm guide's commands. The
    `next` 16 route is another refactor specification, planned only if you choose it.
 4. **Your coding agent.** It captures the regression baseline, applies each greenlit item, runs

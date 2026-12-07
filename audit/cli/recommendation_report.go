@@ -3,6 +3,7 @@ package cli
 import (
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -75,6 +76,7 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 	if entry.Tool != "" {
 		overview.Sources = append(overview.Sources, model.CandidateProjectSources{
 			Project: entry.Dir, Ecosystem: entry.Ecosystem, Tool: entry.Tool, Registry: entry.Registry, Advisories: entry.AdvisorySources,
+			ReleaseAge: releaseAgeView(entry.ReleaseAge),
 		})
 	}
 	if entry.EdgeGaps != nil {
@@ -159,11 +161,33 @@ func actionView(action facts.RecommendationAction) model.CandidateActionSummary 
 	return model.CandidateActionSummary{
 		Action: action.Action, Package: action.Package, Location: action.Location, Current: action.Current,
 		Target: action.Target, Declaration: action.Declaration, ManifestEdit: action.ManifestEdit, ResolvesTo: action.ResolvesTo, ResolvesStatus: action.ResolvesStatus, ManifestEdits: selectorView(action.ManifestEdits), Selectors: selectorView(action.Selectors),
+		ChangeSize: action.ChangeSize, RefactorRequired: action.RefactorRequired, UnmetPeers: action.UnmetPeers,
 	}
 }
 
-// stepView words a next step so a planner needs no registry lookup.
+// releaseAgeView words the effective minimum release age and what set it.
+func releaseAgeView(record *facts.ReleaseAgeRecord) string {
+	if record == nil || record.Minutes <= 0 {
+		return ""
+	}
+	source := map[string]string{"zazzles-floor": "Zazzles floor", "pnpm-11-default": "pnpm 11 default"}[record.Source]
+	if source == "" {
+		source = record.Source
+	}
+	return strconv.Itoa(record.Minutes) + " minutes (" + source + ")"
+}
+
+// stepView words a next step so a planner needs no registry lookup, and says when the change
+// needs a refactor specification.
 func stepView(step facts.RecommendationStep) string {
+	text := stepText(step)
+	if step.RefactorRequired {
+		text += " · major change: refactor specification"
+	}
+	return text
+}
+
+func stepText(step facts.RecommendationStep) string {
 	at := step.Package
 	if step.Location != "" {
 		at += " at " + step.Location
@@ -186,13 +210,18 @@ func stepView(step facts.RecommendationStep) string {
 		return "edit the declaration so " + at + " admits " + step.Target + " (" + blockers + ")"
 	case "parent-upgrade":
 		text := "upgrade parent " + at + " → " + step.Target
-		if admitted, ok := strings.CutPrefix(step.Reason, "admits_"); ok {
+		if len(step.Through) > 0 {
+			text += " (installs " + strings.Join(step.Through, ", ") + ")"
+		} else if admitted, ok := strings.CutPrefix(step.Reason, "admits_"); ok {
 			text += " (admits " + admitted + ")"
 		}
 		return text
 	case "override":
 		return "override " + at + " → " + step.Target + " (blocked by " + blockers + ")"
 	case "upgrade-blocked":
+		if published, ok := strings.CutPrefix(step.Reason, "release_too_new:"); ok {
+			return at + " → " + step.Target + " clears it but is newer than the minimum release age (published " + published + ")"
+		}
 		return at + " → " + step.Target + " clears it but is blocked: " + strings.ReplaceAll(step.Reason, "_", " ")
 	case "replace":
 		text := "replace " + step.Package + ": no clearing release"
@@ -241,7 +270,7 @@ func locationView(copies []facts.RecommendationCopy) []model.CandidateLocationSu
 		out = append(out, model.CandidateLocationSummary{
 			Location: copy.Location, Package: copy.Name, Version: copy.Version,
 			Target: copy.Target, Reason: copy.Reason, AdvisoryIDs: copy.AdvisoryIDs, Selectors: selectorView(copy.Selectors),
-			NextSteps: stepTexts(copy.NextSteps),
+			NextSteps: stepTexts(copy.NextSteps), Becomes: copy.Becomes,
 		})
 	}
 	return out

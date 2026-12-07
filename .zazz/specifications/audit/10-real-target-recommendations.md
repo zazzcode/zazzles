@@ -38,6 +38,13 @@ remediation planning continues; version and target identification belongs in the
 | A23 | The plan listed no-op `range-refresh` actions and dropped recommendations silently. | Planners ignored actions and read every recommendation to learn why one was missing. |
 | A24 | Composer resolution ignored Symfony Flex's `extra.symfony.require` and the platform. | Symfony refreshes appeared to resolve to v7.4 in a project that Flex holds to 6.4. |
 | A25 | Discovery scanned `.zazzles`, and the library table's upgrade column disagreed with the plan. | A planner preview under `.zazzles/runs/` became a project, and `next` showed 15.5.29 beside a 16.4.5 plan. |
+| A26 | Audit ignored release age. pnpm 11 refuses releases younger than 1,440 minutes by default, and a day-old wait keeps newly compromised releases out. | `glob` 14.0.8, hours old, was named; pnpm would not install it. |
+| A27 | Next steps were judged on the graph locked today, not the one the plan produces, and never looked above the direct parent. | `postcss` named the `next` 16.3.0 parent upgrade from 13.4.19 although the plan moves `next` to 15.5.29; a copy pinned two levels down had no refresh route. |
+| A28 | A parent-upgrade step did not check the parent release against known advisories. | A `next` release that an advisory covers could be the named parent. |
+| A29 | Peers that a refreshed or resolved release requires were not reported. | The planner found the unmet `@typescript-eslint/parser` and `eslint` peers of the `eslint-config-next` route itself. |
+| A30 | A deprecated release could be a new target or step. | A planner had to check deprecation on every named release. |
+| A31 | A copy that a changed release makes the package manager reuse as another locked, still affected copy kept its own steps. | `postcss` 8.4.14 carried steps although it becomes the locked 8.4.31 once `next` moves. |
+| A32 | Plans and steps did not say when a change crosses a major. | The planner had to classify each change to decide which needed a refactor specification. |
 
 ## Decisions
 
@@ -102,7 +109,18 @@ remediation planning continues; version and target identification belongs in the
 - **Bounded intermediate search.** At most two intermediates change in one trial; the current
   declarations may spend a quarter of the remaining allowance and each controller release an
   eighth. A cut-short search leaves `minimum_known` false. Evaluator version 3 records its
-  version in the companion; version 4 adds the re-plan fields (A18–A25).
+  version in the companion; version 4 adds the re-plan fields (A18–A25) and version 5 the
+  round-3 fields (A26–A32).
+- **Release-age floor.** Owner decision (2026-12-07): never name an npm or pnpm release younger
+  than one day (`--min-release-age`, default `24h`, `0` disables), recorded in the run options
+  and judged against the saved assessment time. The effective minimum is the larger of the
+  floor and the project's pnpm or npm minimum; the project's exclusions relax only its own
+  part. A too-new lowest clearing release is `upgrade-blocked` with `release_too_new` and its
+  publish time. Composer and Python are out of scope for now.
+- **Unmet peers report, not hold.** Unmet peers on a refresh or resolution are listed for the
+  planner; holding on them would hide otherwise valid routes.
+- **Steps per recommendation.** Next steps use each recommendation's own planned graph, one
+  ancestor level above a singly pinned parent; the combined plan is not re-judged.
 
 ## Scope
 
@@ -126,6 +144,7 @@ remediation planning continues; version and target identification belongs in the
 | Real targets | On Juice Shop `bbcf269`, vuln-nextjs `335a717` and VulnerableSymfony `086f81f`, each recommendation names exact target versions, or names a specific remaining reason that a planner can act on without version research. Before and after counts of recommendation status, coverage and reasons are recorded below. |
 | Planner fields (A14–A17) | Unit tests cover the bounded search reaching controller releases, the minimum alternative and runtime option, every next-step kind including blocked and Composer cases, plan consolidation with conflicts, the runtime move policy and schedules, ancestor binding, lockfile impact including unreadable locks, report parity, and the companion's evaluator version. |
 | Re-plan fields (A18–A25) | Unit tests cover package-level advisory capture, replay and offline reasons; targets skipping a published advisory; executable parent-upgrades; `resolves_to` for npm and Composer; removal through a resolved subtree; newest-release and sibling-paired trials; range and peer blockers; controller deprecation; plan exclusions and no-op actions; Flex binding; and the library table's plan target. A Fable planner re-plans vuln-nextjs from the new report without version research. |
+| Round-3 fields (A26–A32) | Unit tests cover release-age sources, units, exclusions, the floor and replay; deprecated targets; planned-graph parent steps, grandparent `through` and the parent advisory skip; unmet peers; `becomes_locked_copy`; and change size and refactor flags on actions and steps. |
 | Regression | `go test -count=1 ./audit/...`, `go vet ./audit/...` and Markdown lint pass. Raw replay reproduces each regenerated sample companion byte for byte. |
 
 ## Results
@@ -194,3 +213,19 @@ On the re-plan's own target copy, `zod` is covered as `removed_by_target`, the u
 `rimraf` parent-upgrade is gone, `eslint-config-next` 16.4.5 is evaluated and named as held by
 the installed `eslint` 8.48.0 peer, and a preview folder under `.zazzles/runs/` is no longer
 scanned.
+
+### Evaluator 5 (iteration 29, after the round-3 re-plan)
+
+The round-3 Fable re-plan of the vuln-nextjs fixed target found A26–A32. Evaluator 5 closes them
+and adds the owner's release-age floor. Same command, targets and sources; raw replay of each
+regenerated sample reproduces its companion byte for byte.
+
+| Target | Found | Plan | Remaining copies and next steps |
+| --- | --- | --- | --- |
+| vuln-nextjs (pnpm) | 5 of 5 | 6 actions, 7 covered; the 13.4.19 `next` and `eslint-config-next` moves flagged `refactor_required`, three unmet peers listed | 4: `glob` override to 14.0.7 (14.0.8 is under a day old), `minimatch` to 11.0.10, `postcss` 8.4.14 `becomes` the locked 8.4.31, which gets an override to 8.5.34 or the `next` 16.4.5 parent upgrade (16.3.0 is affected). Release age from the pnpm 11 default |
+| Juice Shop (npm) | 38 of 49 | Root: 22 actions, 22 covered, five flagged `refactor_required`; frontend: 3 actions, 2 covered | Root 27 and frontend 6, every one with a step; a `jws` step names the `jsonwebtoken` 9.0.3 refresh in `through`. Release age from the Zazzles floor |
+| VulnerableSymfony (Composer) | 23 of 24 | Unchanged | Unchanged; Composer has no release-age floor yet |
+
+`minimatch` keeps its override because every newer `@typescript-eslint/typescript-estree`
+release is peer-incompatible with the installed TypeScript 7.0.2, so no ancestor route exists.
+

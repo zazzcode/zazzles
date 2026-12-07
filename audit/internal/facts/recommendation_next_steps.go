@@ -13,12 +13,14 @@ const nextStepVisits = 20000
 // nextStepSkipped lists remaining-copy reasons for which no release lookup can name a step.
 var nextStepSkipped = []string{
 	separateControllerReason, "requires_resolution", "override_unverified", "override_removal_requires_resolution",
-	"unmatched_record", "recommendation_limit", "bundle_unverified", "verified_archive",
+	"unmatched_record", "recommendation_limit", "bundle_unverified", "verified_archive", "becomes_locked_copy",
 }
 
 // addNextSteps sets NextSteps on each remaining copy of a recommendation: the lowest eligible
 // release that clears the copy and what would have to change to install it.
 func (s *coordinatedSearch) addNextSteps(r *Recommendation) {
+	s.useAfterGraph(r)
+	defer func() { s.after, s.afterChanged = nil, nil }()
 	local := nextStepVisits
 	for i := range r.Remaining {
 		copy := &r.Remaining[i]
@@ -42,6 +44,7 @@ func (s *coordinatedSearch) copySteps(copy RecommendationCopy, local *int) []Rec
 	subject := Copy{Name: copy.Name, Location: copy.Location, Record: copy.Record, Version: copy.Version}
 	var clearing []string
 	var blocked *RecommendationStep
+	deprecated := false
 	for _, version := range versions {
 		if !spendVisit(local) {
 			return nil
@@ -57,6 +60,11 @@ func (s *coordinatedSearch) copySteps(copy RecommendationCopy, local *int) []Rec
 			continue
 		}
 		if eligibility, reason := s.eligibilityAt(node, version, snapshot.Releases[version]); eligibility != "eligible" {
+			if reason == "deprecated" {
+				// Rule: a deprecated release is never named; if only deprecated releases clear, replace the package.
+				deprecated = true
+				continue
+			}
 			if blocked == nil {
 				blocked = &RecommendationStep{Action: "upgrade-blocked", Package: copy.Name, Location: copy.Location,
 					Target: version, Reason: s.blockedReason(node, version, snapshot.Releases[version], reason)}
@@ -75,7 +83,7 @@ func (s *coordinatedSearch) copySteps(copy RecommendationCopy, local *int) []Rec
 			return nil
 		}
 		reason := "no_clearing_release"
-		if newest := snapshot.Releases[versions[len(versions)-1]]; newest.Deprecated != nil && *newest.Deprecated {
+		if newest := snapshot.Releases[versions[len(versions)-1]]; deprecated || newest.Deprecated != nil && *newest.Deprecated {
 			reason = "no_clearing_release_deprecated"
 		}
 		return []RecommendationStep{{Action: "replace", Package: copy.Name, Location: copy.Location, Reason: reason}}
@@ -83,7 +91,7 @@ func (s *coordinatedSearch) copySteps(copy RecommendationCopy, local *int) []Rec
 	// Rule: a step names the highest compatible clearing release (same major as the lowest fix),
 	// since it needs no rework and carries later fixes. A refresh stays a refresh: its target is
 	// the highest compatible clearing release the current selectors already admit.
-	selectors := s.selecting(copy.Location)
+	selectors := s.stepSelecting(copy.Location)
 	excluding := func(target string) (manifest, parents []Edge) {
 		for _, edge := range selectors {
 			if outcome, _ := s.checkSelector(node, target, edge, false); outcome == clears {
@@ -116,7 +124,7 @@ func (s *coordinatedSearch) copySteps(copy RecommendationCopy, local *int) []Rec
 	if len(manifest) == 0 && len(parents) == 0 {
 		// Rule: a refresh names the release the manager picks (highest stable release every selector admits) and its status.
 		step := RecommendationStep{Action: "refresh", Package: copy.Name, Location: copy.Location, Target: target, Reason: "selectors_admit"}
-		step.ResolvesTo, step.ResolvesStatus = s.resolvesTo(node, s.selecting(copy.Location))
+		step.ResolvesTo, step.ResolvesStatus = s.resolvesTo(node, selectors)
 		return []RecommendationStep{step}
 	}
 	slices.SortFunc(manifest, compareEdge)
@@ -168,12 +176,15 @@ func (s *coordinatedSearch) parentSteps(child Node, edges []Edge, clearing []str
 	slices.Sort(locations)
 	var steps []RecommendationStep
 	for _, location := range locations {
-		parent, ok := s.graph.nodes[location]
+		parent, ok := s.stepNode(location)
 		if !ok || !parent.Public {
 			continue
 		}
-		parent.Location = location
 		snapshot := s.snapshot(parent)
+		// held maps admitting parent releases that another package's selector excludes to the
+		// child version installed under them, for a step one level up.
+		held := map[string]string{}
+		emitted := false
 		for _, version := range s.versions(snapshot) {
 			if !spendVisit(local) {
 				return steps
@@ -185,6 +196,10 @@ func (s *coordinatedSearch) parentSteps(child Node, edges []Edge, clearing []str
 			if eligibility, _ := s.eligibilityAt(parent, version, release); eligibility != "eligible" {
 				continue
 			}
+			// Rule: a parent release that a known advisory covers is never named.
+			if status, _ := s.proposedAdvisories(parent, version); status == rejected {
+				continue
+			}
 			if admitted := s.admittedClearing(child, byParent[location], clearing, release); admitted != "" {
 				// Rule: emit a parent-upgrade only when it is executable. Every selector selecting the
 				// parent must admit the parent target (a lock refresh reaches it) or be a root
@@ -193,10 +208,19 @@ func (s *coordinatedSearch) parentSteps(child Node, edges []Edge, clearing []str
 				// admitting release decides, since higher ones are excluded in practice.
 				if edits, ok := s.parentEdits(parent, version); ok {
 					steps = append(steps, RecommendationStep{Action: "parent-upgrade", Package: parent.Name, Location: location,
-						Target: version, Selectors: edits, Reason: "admits_" + admitted})
+						Current: parent.Version, Target: version, Selectors: edits, Reason: "admits_" + admitted})
+					emitted = true
+					break
 				}
-				break
+				if installed := s.expectedChild(release, child.Name); slices.Contains(clearing, installed) {
+					held[version] = installed
+				}
 			}
+		}
+		// Rule: when another package pins the parent, refreshing that package can still clear
+		// the copy, as an in-range refresh of an intermediate does once the plan is applied.
+		if !emitted && len(held) > 0 && ancestorDepth > 1 {
+			steps = append(steps, s.grandparentSteps(child, parent, held, local)...)
 		}
 	}
 	return steps
@@ -206,7 +230,7 @@ func (s *coordinatedSearch) parentSteps(child Node, edges []Edge, clearing []str
 // false when a non-root selector of the parent excludes it.
 func (s *coordinatedSearch) parentEdits(parent Node, version string) ([]Edge, bool) {
 	var edits []Edge
-	for _, edge := range s.selecting(parent.Location) {
+	for _, edge := range s.stepSelecting(parent.Location) {
 		if edge.From == "" {
 			if outcome, _ := s.checkSelector(parent, version, edge, false); outcome != clears {
 				edits = append(edits, edge)
@@ -285,6 +309,10 @@ func (s *coordinatedSearch) blockedReason(node Node, version string, release Rel
 	}
 	if reason == "flex_require_excludes" {
 		return reason + ":" + node.FlexRequire
+	}
+	if reason == "release_too_new" && release.Published != "" {
+		// Name the publish time, so the planner knows when the release becomes installable.
+		return reason + ":" + release.Published
 	}
 	if reason != "runtime_unbound" && reason != "runtime_incompatible" {
 		return reason

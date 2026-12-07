@@ -9,6 +9,12 @@ import (
 )
 
 func (s *coordinatedSearch) evaluatePlan(changed map[string]releaseChoice) Recommendation {
+	result := s.planFor(changed)
+	result.changed, result.resolved = maps.Clone(changed), s.resolve
+	return result
+}
+
+func (s *coordinatedSearch) planFor(changed map[string]releaseChoice) Recommendation {
 	result := s.base()
 	node := s.graph.nodes[s.root.To]
 	rootChoice := changed[s.root.To]
@@ -88,6 +94,7 @@ func (s *coordinatedSearch) evaluatePlan(changed map[string]releaseChoice) Recom
 		}
 		result.Actions = append(result.Actions, RecommendationAction{
 			Action: "intermediate-refresh", Package: node.Name, Location: location, Current: node.Version, Target: choice.version, Selectors: selected,
+			UnmetPeers: s.unmetPeers(node.Name, choice.version, choice.release, changed),
 		})
 		if status, reason := s.proposedAdvisories(node, choice.version); status != clears {
 			return s.holdAdvisory(result, status, reason)
@@ -101,9 +108,11 @@ func (s *coordinatedSearch) evaluatePlan(changed map[string]releaseChoice) Recom
 		if status, reason := s.resolvedAdvisories(edge); status != clears {
 			return s.holdAdvisory(result, status, reason)
 		}
-		result.Actions = append(result.Actions, RecommendationAction{
-			Action: dependencyResolution, Package: edge.Name, Location: edge.From, Declaration: edge.Range,
-		})
+		resolution := RecommendationAction{Action: dependencyResolution, Package: edge.Name, Location: edge.From, Declaration: edge.Range}
+		if version, release, ok := s.expectedVersion(edge.Name, edge.Range); ok {
+			resolution.UnmetPeers = s.unmetPeers(edge.Name, version, release, changed)
+		}
+		result.Actions = append(result.Actions, resolution)
 	}
 	incomplete := false
 	for _, copy := range s.members {
@@ -125,6 +134,7 @@ func (s *coordinatedSearch) evaluatePlan(changed map[string]releaseChoice) Recom
 					Action: "child-refresh", Package: child.Name, Location: copy.Location, Current: copy.Version, Target: entry.Target, Selectors: selected,
 				}
 				s.noteResolves(&refresh, child)
+				refresh.UnmetPeers = s.unmetPeers(child.Name, entry.Target, release, changed)
 				result.Actions = append(result.Actions, refresh)
 				result.ReleaseEvidence = append(result.ReleaseEvidence, s.releaseEvidence(child, releaseChoice{entry.Target, release}))
 				result.ConditionalCopies++
@@ -556,6 +566,12 @@ func (s *coordinatedSearch) resolvedTreeDeclares(name string, resolutions []Edge
 // a selector: a locked copy that satisfies it, else the highest admitted stable release. An
 // unlocked package is looked up on the controller's registry.
 func (s *coordinatedSearch) expectedRelease(name, selector string) (Release, bool) {
+	_, release, ok := s.expectedVersion(name, selector)
+	return release, ok
+}
+
+// expectedVersion is expectedRelease with the version it selects.
+func (s *coordinatedSearch) expectedVersion(name, selector string) (string, Release, bool) {
 	node := Node{}
 	for _, location := range s.graph.byName[name] {
 		if candidate := s.graph.nodes[location]; candidate.Public {
@@ -566,19 +582,20 @@ func (s *coordinatedSearch) expectedRelease(name, selector string) (Release, boo
 	if node.Name == "" {
 		controller := s.graph.nodes[s.root.To]
 		if !controller.Public {
-			return Release{}, false
+			return "", Release{}, false
 		}
-		node = Node{Location: "resolved:" + name, Name: name, Ecosystem: controller.Ecosystem, Public: true, Environment: controller.Environment}
+		node = Node{Location: "resolved:" + name, Name: name, Ecosystem: controller.Ecosystem, Public: true, Environment: controller.Environment,
+			ReleaseAge: controller.ReleaseAge}
 	}
 	snapshot := s.snapshot(node)
 	if kept, found, known := s.lockedResolution(name, []string{selector}); !known {
-		return Release{}, false
+		return "", Release{}, false
 	} else if found {
 		release, ok := snapshot.Releases[kept]
-		return release, ok
+		return kept, release, ok
 	}
 	if !snapshot.Complete {
-		return Release{}, false
+		return "", Release{}, false
 	}
 	versions := s.versions(snapshot)
 	for i := len(versions) - 1; i >= 0; i-- {
@@ -587,16 +604,41 @@ func (s *coordinatedSearch) expectedRelease(name, selector string) (Release, boo
 		}
 		match, known := s.match(versions[i], selector)
 		if !known {
-			return Release{}, false
+			return "", Release{}, false
 		}
-		if eligibility, _ := s.eligibilityAt(node, versions[i], snapshot.Releases[versions[i]]); match && !s.policy.NPM && eligibility == "ineligible" {
+		if !match {
 			continue
 		}
-		if match {
-			return snapshot.Releases[versions[i]], true
+		// Composer skips ineligible releases; npm and pnpm skip only those their release-age
+		// policy holds, since they install a release regardless of its engines or peers.
+		if eligibility, reason := s.eligibilityAt(node, versions[i], snapshot.Releases[versions[i]]); eligibility == "ineligible" &&
+			(!s.policy.NPM || reason == "release_too_new") {
+			continue
+		}
+		return versions[i], snapshot.Releases[versions[i]], true
+	}
+	return "", Release{}, false
+}
+
+// unmetPeers lists the non-optional peers of a release the plan installs that an installed
+// copy does not satisfy, unless the plan changes that copy. pnpm installs with a warning and
+// npm refuses the install, so either way the planner must resolve them.
+func (s *coordinatedSearch) unmetPeers(name, version string, release Release, changed map[string]releaseChoice) []string {
+	var out []string
+	for _, peer := range slices.Sorted(maps.Keys(release.PeerDependencies)) {
+		selector := release.PeerDependencies[peer]
+		for _, location := range s.graph.byName[peer] {
+			if _, moved := changed[location]; moved {
+				continue
+			}
+			installed := s.graph.nodes[location].Version
+			if match, known := s.match(installed, selector); known && !match {
+				out = append(out, name+" "+version+" → "+peer+" "+selector+" (installed "+installed+")")
+			}
 		}
 	}
-	return Release{}, false
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 // notePeerBlockers records the installed peers a controller release does not admit, as in

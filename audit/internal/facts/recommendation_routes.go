@@ -240,7 +240,43 @@ func (s *coordinatedSearch) evaluateMember(copy Copy, selectors []Edge, changed 
 	if incomplete {
 		outcome = unknown
 	}
+	// Rule: once a changed release selects the package anew, the package manager reuses a
+	// locked copy that satisfies every selector. When that copy is still affected, the record
+	// becomes that copy, whose own entry carries the next steps.
+	if outcome == rejected && slices.ContainsFunc(selectors, func(edge Edge) bool { _, moved := changed[edge.From]; return moved }) {
+		if location := s.reusedCopy(copy, selectors); location != "" {
+			entry := s.copyEvidence(copy, selectors, s.graph.nodes[location].Version, "becomes_locked_copy")
+			entry.Becomes = location
+			return entry, Release{}, rejected
+		}
+	}
 	return makeResult("", fallbackReason(reason, "no_clearing_child_release"), outcome, Release{})
+}
+
+// reusedCopy returns the other locked location the package manager reuses for the selectors,
+// when it is still affected, or "".
+func (s *coordinatedSearch) reusedCopy(copy Copy, selectors []Edge) string {
+	ranges := make([]string, 0, len(selectors))
+	for _, edge := range selectors {
+		_, selector := s.constraint(edge.Name, edge.Range)
+		if strings.TrimSpace(selector) == "" {
+			return ""
+		}
+		ranges = append(ranges, selector)
+	}
+	version, found, known := s.lockedResolution(copy.Name, ranges)
+	if !found || !known || version == copy.Version {
+		return ""
+	}
+	if status, _ := s.classifyVersion(copy, version); status != rejected {
+		return ""
+	}
+	for _, location := range s.graph.byName[copy.Name] {
+		if location != copy.Location && s.graph.nodes[location].Version == version {
+			return location
+		}
+	}
+	return ""
 }
 
 func (s *coordinatedSearch) admitted(node Node, version string, edges []Edge) string {
@@ -264,6 +300,16 @@ func (s *candidateSearch) eligibilityAt(node Node, version string, release Relea
 	}
 	if release.EligibilityUnknown != "" {
 		return unknown, release.EligibilityUnknown
+	}
+	if version != "" && version != node.Version {
+		// Rule: a deprecated release is never a new target; the installed release stays assessable.
+		if release.Deprecated != nil && *release.Deprecated {
+			return "ineligible", "deprecated"
+		}
+		// Rule: the package manager's minimum release age holds releases published too recently.
+		if eligibility, reason := s.releaseAge(node, version, release); eligibility != "eligible" {
+			return eligibility, reason
+		}
 	}
 	if eligibility, reason := s.composerRelations(node, version, release); eligibility != "eligible" {
 		return eligibility, reason

@@ -147,7 +147,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{with .Runtime}}<h3>Runtime baseline · {{.Project}} ({{.Ecosystem}})</h3><ul>{{range runtimeLines .}}<li>{{.}}</li>{{end}}</ul>{{end}}
 {{with .Plan}}<h3>Consolidated plan · {{.Project}} ({{.Ecosystem}})</h3><p>{{planSummaryLine .}}</p>
 {{if .Actions}}<ol>{{range .Actions}}<li{{with planActionTitle .}} title="{{.}}"{{end}}>{{planActionLine $rt $labels .}}</li>{{end}}</ol>{{end}}
-{{if or .Conflicts .Remaining .Excluded}}<ul>{{range .Conflicts}}<li>{{planConflictLine $labels .}}</li>{{end}}{{range .Excluded}}<li{{with .Recommendation}} title="recommendation {{.}}"{{end}}>{{planExclusionLine $labels .}}</li>{{end}}{{range .Remaining}}<li>Remaining <code{{if ne (shortLocation .Location) .Location}} title="{{.Location}}"{{end}}>{{shortLocation .Location}}</code> · {{candidateReasonLabel .Reason}}{{if .NextSteps}}<ul>{{range .NextSteps}}<li>Next step: {{.}}</li>{{end}}</ul>{{end}}</li>{{end}}</ul>{{end}}{{end}}
+{{if or .Conflicts .Remaining .Excluded}}<ul>{{range .Conflicts}}<li>{{planConflictLine $labels .}}</li>{{end}}{{range .Excluded}}<li{{with .Recommendation}} title="recommendation {{.}}"{{end}}>{{planExclusionLine $labels .}}</li>{{end}}{{range .Remaining}}<li>Remaining <code{{if ne (shortLocation .Location) .Location}} title="{{.Location}}"{{end}}>{{shortLocation .Location}}</code> · {{candidateReasonLabel .Reason}}{{becomesNote .Becomes}}{{if .NextSteps}}<ul>{{range .NextSteps}}<li>Next step: {{.}}</li>{{end}}</ul>{{end}}</li>{{end}}</ul>{{end}}{{end}}
 {{end}}
 {{if .Recommendations}}
 <div class="scroll"><table>
@@ -163,7 +163,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{if .Actions}}<p>{{if eq .Status "candidate-found"}}Proposed actions{{else}}Actions assessed{{end}}</p><ul>{{range recommendationActions .Actions}}<li{{with .Title}} title="{{.}}"{{end}}>{{if .Resolved}}Resolved afresh by the package manager: {{join .Resolved ", "}}{{else}}{{.Label}} <code>{{.Package}}</code> at <code{{with .FullLocation}} title="{{.}}"{{end}}>{{.Location}}</code>{{with .Change}} · <code>{{.}}</code>{{end}}{{with .Note}} ({{.}}){{end}}{{if .ManifestEdit}} · Manifest edit{{end}}{{if .Edits}} · {{join .Edits ", "}}{{end}}{{end}}</li>{{end}}</ul>{{end}}
 {{with runtimeOptionLine .}}<p>{{.}}</p>{{end}}{{with minimumLine .}}<p>{{.}}</p>{{end}}{{with heldByLine .}}<p>{{.}}</p>{{end}}
 {{if .Covered}}<ul>{{range .Covered}}<li>Covered <code{{if ne (shortLocation .Location) .Location}} title="{{.Location}}"{{end}}>{{shortLocation .Location}}</code> · {{candidateReasonLabel .Reason}}{{if .Target}} · <code>{{.Target}}</code>{{end}}{{if .AdvisoryIDs}} · {{join .AdvisoryIDs ", "}}{{end}}{{if .Selectors}} · {{join (shortList .Selectors) ", "}}{{end}}</li>{{end}}</ul>{{end}}
-{{if .Remaining}}<ul>{{range .Remaining}}<li>Remaining <code{{if ne (shortLocation .Location) .Location}} title="{{.Location}}"{{end}}>{{shortLocation .Location}}</code> · {{candidateReasonLabel .Reason}}{{if .Selectors}} · {{join (shortList .Selectors) ", "}}{{end}}{{if .NextSteps}}<ul>{{range .NextSteps}}<li>Next step: {{.}}</li>{{end}}</ul>{{end}}</li>{{end}}</ul>{{end}}
+{{if .Remaining}}<ul>{{range .Remaining}}<li>Remaining <code{{if ne (shortLocation .Location) .Location}} title="{{.Location}}"{{end}}>{{shortLocation .Location}}</code> · {{candidateReasonLabel .Reason}}{{becomesNote .Becomes}}{{if .Selectors}} · {{join (shortList .Selectors) ", "}}{{end}}{{if .NextSteps}}<ul>{{range .NextSteps}}<li>Next step: {{.}}</li>{{end}}</ul>{{end}}</li>{{end}}</ul>{{end}}
 {{if .GapIDs}}<p>{{quantity (len .GapIDs) "linked unresolved edge"}} · <a href="remediation.json">Recommendation evidence</a></p>{{end}}
 {{if .RequiresResolution}}<p>Verify the required resolutions in a package-manager preview and audit the resulting lockfile.</p>{{end}}
 </details></td></tr>{{end}}</tbody></table></div>
@@ -172,7 +172,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{range .Projects}}{{if ne .Candidates "computed"}}<p>{{.Dir}} ({{.Ecosystem}}) · Candidate coverage {{statusLabel .Candidates}}{{if .Reasons}} · {{range $i, $reason := .Reasons}}{{if $i}}, {{end}}{{candidateReasonLabel $reason}}{{end}}{{end}}</p>{{end}}{{end}}
 {{if .UnknownReasons}}<ul>{{range $reason, $count := .UnknownReasons}}<li>{{candidateReasonLabel $reason}} · {{$count}}</li>{{end}}</ul>{{end}}
 {{if .NoCandidateReasons}}<ul>{{range $reason, $count := .NoCandidateReasons}}<li>{{candidateReasonLabel $reason}} · {{$count}}</li>{{end}}</ul>{{end}}
-{{range .Sources}}<p>{{.Project}} ({{.Ecosystem}}) · {{.Tool}} · release source {{.Registry}}{{range .Advisories}} · {{.Name}} {{.Status}}{{end}}</p>{{end}}
+{{range .Sources}}<p>{{.Project}} ({{.Ecosystem}}) · {{.Tool}} · release source {{.Registry}}{{with .ReleaseAge}} · minimum release age {{.}}{{end}}{{range .Advisories}} · {{.Name}} {{.Status}}{{end}}</p>{{end}}
 </details>
 {{if .EdgeGaps}}<details id="candidate-edge-details"><summary>{{quantity (len .EdgeGaps) "lock edge detail"}}</summary>
 <p>Use these diagnostics to trace missing selectors and other evidence gaps in an affected path.</p>

@@ -19,10 +19,12 @@ const candidateInputLimit = freshness.CandidateEvidenceBytes
 type candidateEvidence struct {
 	evaluator  int
 	assessedAt time.Time
-	ctx        context.Context
-	inspect    bool
-	live       *freshness.CandidateClient
-	snapshot   freshness.CandidateSnapshot
+	// floor is Audit's own minimum release age, applied whatever the package manager enforces.
+	floor    time.Duration
+	ctx      context.Context
+	inspect  bool
+	live     *freshness.CandidateClient
+	snapshot freshness.CandidateSnapshot
 	// runtimes holds each project's runtime baseline, built once per assessment.
 	runtimes map[int]*facts.RuntimeBaseline
 }
@@ -42,7 +44,7 @@ func newCandidateEvidence(out string, options enrichmentFlags, env Env) *candida
 		live.CheckAdvisories(env.advisoryTransport)
 	}
 	return &candidateEvidence{
-		assessedAt: now, evaluator: recommendationEvaluator, ctx: env.Context, inspect: options.inspectArtifacts, live: live,
+		assessedAt: now, floor: options.minReleaseAge, evaluator: recommendationEvaluator, ctx: env.Context, inspect: options.inspectArtifacts, live: live,
 	}
 }
 
@@ -94,7 +96,7 @@ func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {
 			// overrides a dependency release publishes never change how it installs.
 			Overrides: map[string]string{},
 			Engines:   knownSelectors(release, "engines", release.Engines),
-			Bundled:   bundled, Deprecated: deprecated,
+			Bundled:   bundled, Deprecated: deprecated, Published: release.Published,
 		}
 	}
 	return result
@@ -170,6 +172,9 @@ func (b *bundle) restoreCandidateInputs() error {
 			return errors.New("saved release evidence is ineligible at the captured candidate assessment time")
 		}
 		b.candidates.evaluator, b.candidates.assessedAt = *v, when
+		if options.MinReleaseAge != "" {
+			b.candidates.floor, _ = time.ParseDuration(options.MinReleaseAge)
+		}
 	} else if len(snapshot.Registries) != 0 {
 		return errors.New("legacy candidate evaluator cannot use non-npm registry inputs")
 	}

@@ -69,6 +69,9 @@ type CandidateRelease struct {
 	OmittedFields []string          `json:"omitted_fields,omitempty"`
 	Tarball       string            `json:"tarball,omitempty"`
 	Integrity     string            `json:"integrity,omitempty"`
+	// Published is the registry's publish time for the release, normalized to UTC RFC 3339.
+	// It is empty when the registry document carried no valid time.
+	Published string `json:"published,omitempty"`
 }
 
 // Omitted reports whether a self-identifying full release manifest omitted the field.
@@ -262,6 +265,7 @@ func readCandidatePackage(data []byte, name string, fetched time.Time) Candidate
 	var input struct {
 		Name     string                     `json:"name"`
 		Versions map[string]json.RawMessage `json:"versions"`
+		Time     map[string]any             `json:"time"`
 	}
 	if json.Unmarshal(data, &input) != nil || input.Name != name || input.Versions == nil {
 		return CandidatePackage{Reason: "metadata_unavailable"}
@@ -272,6 +276,11 @@ func readCandidatePackage(data []byte, name string, fetched time.Time) Candidate
 		if !ok {
 			record.Complete, record.Reason = false, "metadata_incomplete"
 			continue
+		}
+		if text, isText := input.Time[version].(string); isText {
+			if published, err := time.Parse(time.RFC3339Nano, text); err == nil {
+				release.Published = published.UTC().Format(time.RFC3339Nano)
+			}
 		}
 		record.Releases[version] = release
 	}

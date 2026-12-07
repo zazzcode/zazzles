@@ -69,20 +69,20 @@ child resolution. The Composer example shows separate production and development
 
 ## December 7, 2026 real-target recommendations
 
-Juice Shop, VulnerableSymfony and vuln-nextjs were rerun with evaluator version 4 at the same
+Juice Shop, VulnerableSymfony and vuln-nextjs were rerun with evaluator version 5 at the same
 pinned revisions and sources, with NVD keyed where the original run used it, and the same
 advisory counts. Raw replay reproduces each companion byte for byte. The
 [real-target rules](../../audit/rules.md#how-targets-are-chosen-on-real-graphs) explain the
-changes. Every target is checked against every advisory OSV publishes for the package, and
-each controller moves to the highest compatible release. A compatible bump that clears the
-controller's own copy is preferred to a later major, which is listed as the full-coverage
-alternative.
+changes. Every target is checked against every advisory OSV publishes for the package, each
+controller moves to the highest compatible release, and no npm or pnpm release younger than
+one day is named. Next steps are judged on the graph each plan produces, and every change that
+crosses a major is flagged `refactor_required`.
 
 | Sample | Recommendations found | Runtime baseline | Plan and remaining copies |
 | --- | --- | --- | --- |
-| Juice Shop | 38 of 49 (was 0) | Node 22 ends 2027-04-30; evaluated on 24.x, which no locked package excludes. The frontend inherits the root `engines`. | Root: 23 actions cover 22 copies; each of the 27 that remain has an override, parent upgrade, refresh, manifest edit or replace step. Frontend: 2 covered, 6 remain, each with a step. `express-jwt` moves to 6.1.2, with 7.7.8 as the full-coverage major. |
-| VulnerableSymfony | 23 of 24 (was 0) | PHP 8.1 reached end of life on 2025-12-31; evaluated on 8.3.x. | 21 actions with the PHP upgrade first cover 20 copies, and every refresh resolves within Symfony Flex's `6.4.*`. Three components are blocked by named Composer conflicts; one needs a refresh. |
-| vuln-nextjs | 5 of 5 (was 0) | Node 24, supported; no move. | 5 actions, led by `next` 15.0.4 → 15.5.29, a minor bump, cover 6 copies; 16.4.6 is the full-coverage major. Each of the 5 that remain has a step: `glob` and `minimatch` overrides (11.0.10, clear of every published advisory), and `postcss` an override to 8.5.34 or the `next` 16.3.0 major. |
+| Juice Shop | 38 of 49 (was 0) | Node 22 ends 2027-04-30; evaluated on 24.x, which no locked package excludes. The frontend inherits the root `engines`. | Root: 22 actions cover 22 copies; each of the 27 that remain has an override, parent upgrade, refresh, manifest edit or replace step, and a `jws` step names the `jsonwebtoken` refresh it needs (`through`). Five actions need a refactor, such as `express-jwt` 0.1.3 → 6.1.2, with 7.7.8 as the full-coverage major. Frontend: 2 covered, 6 remain, each with a step. Release age: the one-day floor. |
+| VulnerableSymfony | 23 of 24 (was 0) | PHP 8.1 reached end of life on 2025-12-31; evaluated on 8.3.x. | 21 actions with the PHP upgrade first cover 20 copies, and every refresh resolves within Symfony Flex's `6.4.*`. Three components are blocked by named Composer conflicts; one needs a refresh. Composer has no release-age floor yet. |
+| vuln-nextjs | 5 of 5 (was 0) | Node 24, supported; no move. | 6 actions, led by `next` 15.0.4 → 15.5.29, a minor bump, cover 7 copies; 16.4.6 is the full-coverage major. The 13.4.19 moves need a refactor, and `eslint-config-next` lists three unmet peers. Of the 4 that remain, `glob` and `minimatch` get overrides (14.0.7 and 11.0.10), `postcss` 8.4.14 becomes the locked 8.4.31, and that copy gets an override to 8.5.34 or the `next` 16.4.5 major. Release age: pnpm 11's one-day default. |
 
 The Python samples keep their December 6 companions from evaluator version 2.
 

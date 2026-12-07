@@ -48,6 +48,8 @@ type CandidateSourceSummary struct {
 type CandidateProjectSources struct {
 	Project, Ecosystem, Tool, Registry string
 	Advisories                         []CandidateSourceSummary
+	// ReleaseAge is the effective minimum release age, as "1440 minutes (Zazzles floor)".
+	ReleaseAge string
 }
 
 type CandidateRecommendationSummary struct {
@@ -76,12 +78,17 @@ type CandidateActionSummary struct {
 	Selectors                                               []string
 	// ResolvesTo and ResolvesStatus describe what the package manager selects for a refresh.
 	ResolvesTo, ResolvesStatus string
+	ChangeSize                 string
+	RefactorRequired           bool
+	UnmetPeers                 []string
 }
 
 type CandidateLocationSummary struct {
 	Location, Package, Version, Target, Reason string
 	AdvisoryIDs, Selectors                     []string
 	NextSteps                                  []string
+	// Becomes is the locked location the copy resolves to once the plan is applied.
+	Becomes string
 }
 
 type CandidateGapSummary struct {

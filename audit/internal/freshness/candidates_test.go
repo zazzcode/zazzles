@@ -329,3 +329,15 @@ func testIntegrity512(data []byte) string {
 	sum := sha512.Sum512(data)
 	return "sha512-" + base64.StdEncoding.EncodeToString(sum[:])
 }
+
+func TestCandidatePackageCapturesPublishTimes(t *testing.T) {
+	data := []byte(`{"name":"example","versions":{"1.0.0":{},"1.0.1":{},"1.0.2":{}},` +
+		`"time":{"1.0.0":"2026-06-09T16:00:00.250+02:00","1.0.1":"yesterday","modified":"2026-06-10T00:00:00Z"}}`)
+	record := readCandidatePackage(data, "example", time.Time{})
+	if got := record.Releases["1.0.0"].Published; got != "2026-06-09T14:00:00.25Z" {
+		t.Fatalf("published = %q", got)
+	}
+	if record.Releases["1.0.1"].Published != "" || record.Releases["1.0.2"].Published != "" {
+		t.Fatalf("invalid or missing time must stay empty: %+v", record.Releases)
+	}
+}

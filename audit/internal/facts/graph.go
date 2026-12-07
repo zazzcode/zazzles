@@ -34,6 +34,9 @@ type Node struct {
 	// set on symfony/* copies when symfony/flex is locked. Flex filters those packages to it, so
 	// it binds a copy whose locked version already satisfies it.
 	FlexRequire string
+	// ReleaseAge is the package manager's minimum release age for this project, nil when none
+	// applies or it is not evidenced.
+	ReleaseAge *ReleaseAgePolicy
 }
 
 // Override is a recorded declaration that applies to the locked copy.

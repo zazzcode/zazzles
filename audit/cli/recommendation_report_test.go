@@ -22,7 +22,7 @@ func TestRecommendationReportParity(t *testing.T) {
 		put(t, file, []byte(body))
 		return file
 	}
-	args := []string{"ingest", "--target", target, "--out", out, "--sources", "osv,nvd,kev,epss", "--remediation-facts"}
+	args := []string{"ingest", "--target", target, "--out", out, "--sources", "osv,nvd,kev,epss", "--remediation-facts", "--min-release-age=0"}
 	add := func(flag, project, file string) { args = append(args, flag, project+"="+file) }
 	manifest, lock := nodeRecommendationLock(true)
 	write("node/package.json", manifest)

@@ -47,6 +47,9 @@ type copyDeclarations struct {
 	EnvironmentSources map[string]string `json:"environment_sources,omitempty"`
 	PublicRegistry     bool              `json:"public_registry"`
 	Overrides          map[string]string `json:"overrides,omitempty"`
+	// ReleaseAge is the package manager's minimum release age, which holds a release published
+	// too recently from every target.
+	ReleaseAge *releaseAgeDeclaration `json:"release_age,omitempty"`
 	// UncapturedOverrides names packages that a scoped or nested npm override may pin to a
 	// version Audit does not model. Their copies are held as unverified overrides; the rest
 	// of the project is still assessed.
@@ -69,6 +72,7 @@ func (b *bundle) captureCopyDeclarations(target string, candidates bool) {
 		declarations := copyDeclarations{PublicRegistry: freshness.PublicRegistryDefaults(filepath.Join(target, p.Dir))}
 		if candidates {
 			declarations.readNodeTarget(root, p.Dir, len(p.Workspaces) <= 1)
+			declarations.readReleaseAge(root, p)
 		}
 		if p.Ecosystem == "npm" {
 			declarations.readOverrides(root, path.Join(p.Dir, "package.json"))
@@ -206,6 +210,9 @@ func loadCopyDeclarations(data []byte) (copyDeclarations, bool) {
 			return d, false
 		}
 	}
+	if !validReleaseAge(d.ReleaseAge) {
+		return d, false
+	}
 	for i, name := range d.UncapturedOverrides {
 		if !model.IsNPMPackageName(name) || i > 0 && d.UncapturedOverrides[i-1] >= name {
 			return d, false
@@ -314,6 +321,7 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, error) {
 					}
 					candidates = facts.EvaluateRecommendations(graphV2, p, updated, f.Scope, b.candidates, versionPolicy(p.Ecosystem))
 					b.attachRuntime(i, p, &candidates)
+					b.attachReleaseAge(i, p, &candidates)
 					recordCandidateSources(&candidates, p, f.Run)
 				} else {
 					candidates = facts.EvaluateCandidates(*graph, p, assessment, f.Scope, b.candidates, npm.MatchRange)

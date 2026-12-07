@@ -112,6 +112,13 @@ evidence it captured.
   --remediation-facts --out ./audit-candidates
 ```
 
+Audit never recommends an npm or pnpm release published less than a day before the run. New
+releases are where compromised packages appear, and most are caught and removed within hours.
+A project's own longer minimum, such as pnpm 11's default or `minimumReleaseAge`, also applies.
+A fix that is still too new is shown as blocked with its publish time. Use
+`--min-release-age 72h` to wait longer or `--min-release-age 0` to turn the floor off.
+[Release-age rule](rules.md#how-targets-are-chosen-on-real-graphs)
+
 Open **Remediation candidates** at the end of `report.html` or `summary.md`. The per-library
 **Lowest fix** column shows the advisory fix for that record and, when they differ, the plan
 target. The candidate section compares the changes that could clear known affected locations.

@@ -29,6 +29,10 @@ type Recommendation struct {
 	// release, so a planner sees when a route keeps a deprecated controller.
 	InstalledDeprecated *bool `json:"installed_deprecated,omitempty"`
 	searchIncomplete    bool
+	// changed and resolved record the releases the chosen plan installs, so next steps are
+	// judged on the graph the plan produces.
+	changed  map[string]releaseChoice
+	resolved bool
 }
 
 // RecommendationRuntimeOption is a controller release held only because it requires a runtime
@@ -58,6 +62,15 @@ type RecommendationStep struct {
 	// against every captured advisory for the package.
 	ResolvesTo     string `json:"resolves_to,omitempty"`
 	ResolvesStatus string `json:"resolves_status,omitempty"`
+	// Current is the installed release the step changes; for a parent-upgrade, the parent's
+	// release once the plan is applied. ChangeSize compares it with Target, and
+	// RefactorRequired is set when the change crosses a major (or a 0.x minor).
+	Current          string `json:"current,omitempty"`
+	ChangeSize       string `json:"change_size,omitempty"`
+	RefactorRequired bool   `json:"refactor_required,omitempty"`
+	// Through names, for a parent-upgrade of an ancestor, the releases the package manager is
+	// expected to install below it down to the clearing copy, as "name version".
+	Through []string `json:"through,omitempty"`
 }
 
 // ConsolidatedPlan combines a project's candidate recommendations into one ordered set of
@@ -108,6 +121,14 @@ type RecommendationAction struct {
 	// release the package manager selects when it may pick above Target.
 	ResolvesTo     string `json:"resolves_to,omitempty"`
 	ResolvesStatus string `json:"resolves_status,omitempty"`
+	// ChangeSize compares Current with Target. RefactorRequired is set on a change of an
+	// application declaration that crosses a major (or a 0.x minor); a child moved inside its
+	// parent's own range is part of the parent's change.
+	ChangeSize       string `json:"change_size,omitempty"`
+	RefactorRequired bool   `json:"refactor_required,omitempty"`
+	// UnmetPeers lists peers that a release the action installs requires and an installed copy
+	// does not satisfy, as "dependent version → peer selector (installed version)".
+	UnmetPeers []string `json:"unmet_peers,omitempty"`
 }
 
 type RecommendationCopy struct {
@@ -121,6 +142,10 @@ type RecommendationCopy struct {
 	Reason      string     `json:"reason"`
 	// NextSteps is set on remaining copies: what would clear the copy outside this plan.
 	NextSteps []RecommendationStep `json:"next_steps,omitempty"`
+	// Becomes is the locked location this copy resolves to once the plan is applied, when the
+	// plan's changed releases select another installed copy that is still affected. That copy's
+	// own entry carries the next steps.
+	Becomes string `json:"becomes,omitempty"`
 }
 
 type RecommendationRelease struct {

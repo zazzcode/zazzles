@@ -1,0 +1,170 @@
+package facts
+
+import "slices"
+
+// ancestorDepth bounds how far above a remaining copy's parent a next step looks: the parent
+// and its own parent. A refresh further up is left to the planner's preview.
+const ancestorDepth = 2
+
+// useAfterGraph points the next-step search at the graph the chosen plan produces, so a step
+// is named against the selectors and releases that will be installed, not the starting lock.
+func (s *coordinatedSearch) useAfterGraph(r *Recommendation) {
+	s.after, s.afterChanged = nil, nil
+	if len(r.changed) == 0 || r.Status != candidateFound {
+		return
+	}
+	budget, resolve := s.budget, s.resolve
+	s.budget, s.resolve = nextStepVisits, r.resolved
+	if after, _, reason := s.proposedEdges(r.changed); reason == "" {
+		s.after, s.afterChanged = after, r.changed
+	}
+	s.budget, s.resolve = budget, resolve
+}
+
+// stepSelecting returns the selectors that reach a location once the plan is applied.
+func (s *coordinatedSearch) stepSelecting(location string) []Edge {
+	if s.after != nil {
+		if edges, ok := s.after[location]; ok {
+			return edges
+		}
+	}
+	return s.selecting(location)
+}
+
+// stepNode returns a locked node at the release the plan installs there.
+func (s *coordinatedSearch) stepNode(location string) (Node, bool) {
+	node, ok := s.graph.nodes[location]
+	if !ok {
+		return node, false
+	}
+	node.Location = location
+	if choice, moved := s.afterChanged[location]; moved {
+		node.Version = choice.version
+	}
+	return node, true
+}
+
+// expectedChild returns the version the package manager is expected to install for a
+// release's declaration of a package: a locked copy that satisfies it, else the highest
+// admitted stable release.
+func (s *coordinatedSearch) expectedChild(release Release, name string) string {
+	dependencies, complete := releaseDependencies(release)
+	if !complete {
+		return ""
+	}
+	for _, dependency := range dependencies {
+		if dependency.kind == "peer" || dependency.name != name {
+			continue
+		}
+		if version, _, ok := s.expectedVersion(dependency.name, dependency.selector); ok {
+			return version
+		}
+		return ""
+	}
+	return ""
+}
+
+// grandparentSteps looks one level above a parent whose every admitting release is excluded by
+// a selector of another package: when a single package's selectors hold the parent, a release
+// of that package that the project can install, and under which the package manager installs
+// an admitting parent release, clears the copy. held maps each admitting parent release to the
+// child version installed under it.
+func (s *coordinatedSearch) grandparentSteps(child Node, parent Node, held map[string]string, local *int) []RecommendationStep {
+	owner := ""
+	for _, edge := range s.stepSelecting(parent.Location) {
+		if edge.From == "" {
+			continue
+		}
+		excludes := true
+		for version := range held {
+			if outcome, _ := s.checkSelector(parent, version, edge, false); outcome == clears {
+				excludes = false
+				break
+			}
+		}
+		if !excludes {
+			continue
+		}
+		if owner != "" && owner != edge.From {
+			// Another dependent would keep the old parent and its affected child.
+			return nil
+		}
+		owner = edge.From
+	}
+	if owner == "" {
+		return nil
+	}
+	grand, ok := s.stepNode(owner)
+	if !ok || !grand.Public {
+		return nil
+	}
+	snapshot := s.snapshot(grand)
+	for _, version := range s.versions(snapshot) {
+		if !spendVisit(local) {
+			return nil
+		}
+		if !s.newer(grand.Version, version) || !s.policy.Stable(version) {
+			continue
+		}
+		release := snapshot.Releases[version]
+		if eligibility, _ := s.eligibilityAt(grand, version, release); eligibility != "eligible" {
+			continue
+		}
+		if status, _ := s.proposedAdvisories(grand, version); status == rejected {
+			continue
+		}
+		installed := s.expectedChild(release, parent.Name)
+		childVersion, admits := held[installed]
+		if !admits {
+			continue
+		}
+		edits, ok := s.parentEdits(grand, version)
+		if !ok {
+			return nil
+		}
+		return []RecommendationStep{{Action: "parent-upgrade", Package: grand.Name, Location: owner, Current: grand.Version,
+			Target: version, Selectors: edits, Reason: "admits_" + parent.Name + " " + installed,
+			Through: []string{parent.Name + " " + installed, child.Name + " " + childVersion}}}
+	}
+	return nil
+}
+
+// annotateChanges sets each action's and step's change size, and marks the changes that need
+// a refactor specification: a change of an application declaration, an override or a parent
+// upgrade that crosses a major (or a 0.x minor). A child moved inside its parent's own range
+// is part of the parent's change.
+func (s *coordinatedSearch) annotateChanges(r *Recommendation) {
+	// The plan keeps only actions with a target, so the controller's action also lists every
+	// unmet peer its plan brings in.
+	if len(r.Actions) > 0 {
+		var peers []string
+		for _, action := range r.Actions {
+			peers = append(peers, action.UnmetPeers...)
+		}
+		slices.Sort(peers)
+		r.Actions[0].UnmetPeers = slices.Compact(peers)
+	}
+	for i := range r.Actions {
+		action := &r.Actions[i]
+		if action.Current == "" || action.Target == "" {
+			continue
+		}
+		action.ChangeSize = s.changeSize(action.Current, action.Target)
+		declared := i == 0 && action.Action != rangeRefresh
+		action.RefactorRequired = declared && action.ChangeSize == "major"
+	}
+	for i := range r.Remaining {
+		for j := range r.Remaining[i].NextSteps {
+			step := &r.Remaining[i].NextSteps[j]
+			if step.Current == "" {
+				step.Current = r.Remaining[i].Version
+			}
+			if step.Target == "" || step.Current == "" {
+				continue
+			}
+			step.ChangeSize = s.changeSize(step.Current, step.Target)
+			step.RefactorRequired = step.ChangeSize == "major" &&
+				slices.Contains([]string{"manifest-edit", "parent-upgrade", "override", "upgrade-blocked"}, step.Action)
+		}
+	}
+}

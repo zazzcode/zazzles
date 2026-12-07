@@ -3,9 +3,10 @@
 [Zazzles documentation](README.md) · [Dependency Audit](audit/README.md) ·
 [Remediation Framework](agent/README.md) · [Remediation philosophy](philosophy.md)
 
-This guide is for users and contributors. It explains how a vulnerable dependency gets from a
-Dependency Audit finding to a reviewed fix: what Audit decides, what the Remediation Framework
-adds, and what your coding agent does. It also explains where a new rule belongs.
+This guide explains how a vulnerable dependency gets from a Dependency Audit finding to a
+reviewed fix: what Audit decides, what the Remediation Framework adds, and what your coding agent
+does. Contributors adding a rule to Audit or the framework should read
+[Audit and remediation rules](contributing.md#audit-and-remediation-rules).
 
 ## Who does what
 
@@ -35,28 +36,6 @@ layers, and each rule lives in exactly one.
 Layers 1 and 2 change **which release is named**. They run in Audit so the answer is exact,
 replayable and free. Layer 3 changes **how a named change is made and checked**, so it belongs in
 the skill your agent reads.
-
-### Is it a rule, and which layer?
-
-A proposed rule qualifies only when all of these hold:
-
-1. **It models a real tool.** The behavior is documented or observable in the package manager,
-   framework or plugin. Link the source in the rule's documentation.
-2. **It applies only where the project shows it.** The lockfile, manifest or configuration
-   evidences the tool. A Flex rule never touches a project without `symfony/flex`.
-3. **It is tested from the pattern.** A fixture with invented package names reproduces the
-   behavior. A sample application's package names never appear in the rule or its test.
-4. **It stays deterministic.** Any new evidence is captured with the run so raw replay gives the
-   same output. A change in output for the same evidence raises `candidate_evaluation_version`.
-
-Then place it:
-
-- If the planner would otherwise have to look up a version, a range or an advisory, the rule
-  belongs in Audit (layer 1 for the manager, layer 2 for a framework, plugin or runtime).
-- If the version is known and the question is the command, the test, the tier or the review, the
-  rule belongs in the framework skill (layer 3).
-- If neither layer can decide, as when no release clears a copy, Audit says so (`replace`,
-  `upgrade-blocked`) and the framework plans the replacement or refactor.
 
 ## What the framework does with each route
 
@@ -109,11 +88,3 @@ of `next`, 15.0.4 and 13.4.19.
 4. **Your coding agent.** It captures the regression baseline, applies each greenlit item, runs
    the builds and tests, re-audits the candidate lockfile and opens draft pull requests for you
    to review.
-
-## When the planner still has to research
-
-Each re-plan is a test of Audit. When a fresh planner records a version, range or advisory it
-had to look up, contributors fix the pattern behind it in Audit, never the sample's package
-names, add a fixture test, regenerate the samples and confirm raw replay. When the planner had
-the version but chose the wrong command, playbook or tier, the fix goes in the framework skill.
-Record what was learned in the matching Audit rule or skill guide so the next run does not repeat it.

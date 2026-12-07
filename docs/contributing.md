@@ -140,6 +140,41 @@ Keep transient execution notes in ignored `.zazz/ephemeral/`; preserve unrelated
 private credentials. The maintained checkout uses the `zazzcode` Git identity and authentication
 profile; verify that profile before publishing from it.
 
+## Audit and remediation rules
+
+### Is it a rule, and which layer?
+
+The [three rule layers](dependency-remediation-flow.md#the-three-rule-layers) divide rules
+between Audit and the Remediation Framework skill. A proposed rule qualifies only when all of
+these hold:
+
+1. **It models a real tool.** The behavior is documented or observable in the package manager,
+   framework or plugin. Link the source in the rule's documentation.
+2. **It applies only where the project shows it.** The lockfile, manifest or configuration
+   evidences the tool. A Flex rule never touches a project without `symfony/flex`.
+3. **It is tested from the pattern.** A fixture with invented package names reproduces the
+   behavior. A sample application's package names never appear in the rule or its test.
+4. **It stays deterministic.** Any new evidence is captured with the run so raw replay gives the
+   same output. A change in output for the same evidence raises `candidate_evaluation_version`.
+
+Then place it:
+
+- If the planner would otherwise have to look up a version, a range or an advisory, the rule
+  belongs in Audit (layer 1 for the manager, layer 2 for a framework, plugin or runtime).
+- If the version is known and the question is the command, the test, the tier or the review, the
+  rule belongs in the framework skill (layer 3).
+- If neither layer can decide, as when no release clears a copy, Audit says so (`replace`,
+  `upgrade-blocked`) and the framework plans the replacement or refactor.
+
+### When the planner still has to research
+
+Each fresh remediation plan is a test of Audit. When a planner records a version, range or
+advisory it had to look up, fix the pattern behind it in Audit, never the sample's package names.
+Add a fixture test, regenerate the samples and confirm raw replay. When the planner had the
+version but chose the wrong command, playbook or tier, the fix goes in the framework skill.
+Record what was learned in the matching Audit rule or skill guide so the next run does not
+repeat it.
+
 ## Documentation ownership
 
 The root README introduces the project, modules, and quick start. `scan/`, `audit/`, `agent/`, and

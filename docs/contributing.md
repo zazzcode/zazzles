@@ -62,7 +62,7 @@ enforces the Scan package boundary under `scan/internal/`.
 | `scan/internal/lang*/testdata/`, `scan/internal/pipeline/testdata/` | Small source fixtures and regression repositories (multi-language fixtures in `pipeline`) |
 | `audit/` | Dependency Audit for npm, pnpm, Python and Composer, and its CLI |
 | `agent/`, `probe/` | Landing directories for Remediation Skills and Endpoint Probe |
-| `docs/` | Shared user guides (`README.md`, `contributing.md`, `technical-approach.md`, `philosophy.md`), module docs (`docs/scan/`, `docs/audit/`, `docs/agent/`, `docs/probe/`), and curated sample reports (`docs/samples/`) |
+| `docs/` | Shared user guides (`README.md`, `contributing.md`, `technical-approach.md`, `philosophy.md`, `dependency-remediation-flow.md`), module docs (`docs/scan/`, `docs/audit/`, `docs/agent/`, `docs/probe/`), and curated sample reports (`docs/samples/`) |
 | `.zazz/` | Internal architecture, plans, implementation contracts, and evaluation evidence |
 
 Read the [technical approach](technical-approach.md) for architecture. Load the relevant
@@ -144,7 +144,7 @@ profile; verify that profile before publishing from it.
 
 The root README introduces the project, modules, and quick start. `scan/`, `audit/`, `agent/`, and
 `probe/` hold module landing READMEs. `docs/` owns shared user guides (`README.md`, `contributing.md`,
-`technical-approach.md`, `philosophy.md`), module user guides (`docs/scan/`, `docs/audit/`,
+`technical-approach.md`, `philosophy.md`, `dependency-remediation-flow.md`), module user guides (`docs/scan/`, `docs/audit/`,
 `docs/agent/`, `docs/probe/`), and curated sample reports (`docs/samples/`). `.zazz/` owns internal architecture,
 project plans, specifications, evaluation records, and process standards. Keep each topic in its
 owning guide and link to it rather than repeating a detailed implementation ledger in the README.

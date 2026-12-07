@@ -18,7 +18,8 @@ routine edits or builds in an already verified checkout do not require either gu
 in this file apply regardless of which reference sections are loaded.
 
 The [README](README.md) introduces the project; root [user documentation](docs/README.md) owns
-shared guides (`contributing.md`, `technical-approach.md`, `philosophy.md`, `samples/`) and module
+shared guides (`contributing.md`, `technical-approach.md`, `philosophy.md`,
+`dependency-remediation-flow.md`, `samples/`) and module
 user guides (`docs/scan/`, `docs/audit/`, `docs/agent/`, `docs/probe/`). Product analysis rules and guidelines belong
 in [docs/scan/analysis](docs/scan/analysis/README.md), not `.zazz/`. Agents MUST load the matching
 analysis guide when changing scanner evidence or judgment.

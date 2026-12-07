@@ -25,7 +25,7 @@ func (s *coordinatedSearch) evaluatePlan(changed map[string]releaseChoice) Recom
 			action.Action = directUpgrade
 		}
 		outcome, reason, edit, edges := s.checkSelection(node, rootChoice.version, true)
-		result.Eligibility, result.Reason = s.eligibility(node, rootChoice.release)
+		result.Eligibility, result.Reason = s.eligibilityAt(node, rootChoice.version, rootChoice.release)
 		if outcome != clears {
 			result.Eligibility, result.Reason = eligibilityStatus(outcome), reason
 		}
@@ -73,7 +73,7 @@ func (s *coordinatedSearch) evaluatePlan(changed map[string]releaseChoice) Recom
 			return result
 		}
 		node, choice := s.graph.nodes[location], changed[location]
-		result.Eligibility, result.Reason = s.eligibility(node, choice.release)
+		result.Eligibility, result.Reason = s.eligibilityAt(node, choice.version, choice.release)
 		if result.Eligibility != "eligible" {
 			return result
 		}
@@ -282,7 +282,29 @@ func (s *coordinatedSearch) resolvedMember(copy Copy, resolutions []Edge) (Recom
 		}
 	}
 	child := s.graph.nodes[copy.Location]
-	if len(selectors) == 0 || !child.Public {
+	if len(selectors) == 0 {
+		return s.copyEvidence(copy, selectors, "", "requires_resolution"), Release{}, unknown
+	}
+	// A locked copy that satisfies every resolved selector is reused: npm and pnpm keep an
+	// existing copy that satisfies the range, and `composer update pkg` keeps locked versions.
+	var ranges []string
+	for _, edge := range selectors {
+		_, selector := s.constraint(edge.Name, edge.Range)
+		ranges = append(ranges, selector)
+	}
+	if kept, found, known := s.lockedResolution(copy.Name, ranges); !known {
+		return s.copyEvidence(copy, selectors, "", "dependency_selector_unknown"), Release{}, unknown
+	} else if found {
+		if status, _ := s.classifyVersion(copy, kept); status != clears {
+			return s.copyEvidence(copy, selectors, "", "requires_resolution"), Release{}, status
+		}
+		var release Release
+		if child.Public {
+			release = s.snapshot(child).Releases[kept]
+		}
+		return s.copyEvidence(copy, selectors, kept, "requires_resolution"), release, clears
+	}
+	if !child.Public {
 		return s.copyEvidence(copy, selectors, "", "requires_resolution"), Release{}, unknown
 	}
 	snapshot := s.snapshot(child)
@@ -315,7 +337,7 @@ func (s *coordinatedSearch) resolvedMember(copy Copy, resolutions []Edge) (Recom
 		if status, reason := s.classifyVersion(copy, version); status != clears {
 			return s.copyEvidence(copy, selectors, version, reason), release, status
 		}
-		if eligibility, reason := s.eligibility(child, release); eligibility != "eligible" {
+		if eligibility, reason := s.eligibilityAt(child, version, release); eligibility != "eligible" {
 			return s.copyEvidence(copy, selectors, version, reason), release, eligibilityOutcome(eligibility)
 		}
 		return s.copyEvidence(copy, selectors, version, "requires_resolution"), release, clears
@@ -339,9 +361,17 @@ func (s *coordinatedSearch) resolvedAdvisories(edge Edge) (string, string) {
 	expected := strings.TrimSpace(strings.TrimPrefix(selector, "="))
 	if !s.validVersion(expected) {
 		expected = ""
-		for _, location := range slices.Sorted(maps.Keys(s.graph.nodes)) {
+		if _, found, known := s.lockedResolution(name, []string{selector}); found && known {
+			// The package manager keeps the locked copy, so the plan installs nothing new here.
+			// An affected kept copy stays in its own remaining entry; it does not hold the plan.
+			return clears, ""
+		}
+		for _, location := range s.graph.byName[name] {
+			if expected != "" {
+				break
+			}
 			node := s.graph.nodes[location]
-			if node.Name != name || !node.Public {
+			if !node.Public {
 				continue
 			}
 			snapshot := s.snapshot(node)
@@ -361,4 +391,31 @@ func (s *coordinatedSearch) resolvedAdvisories(edge Edge) (string, string) {
 		return status, reason
 	}
 	return clears, ""
+}
+
+// lockedResolution returns the highest locked version of a package that satisfies every
+// selector, which is the copy a package manager reuses instead of resolving afresh. known is
+// false when a selector cannot be evaluated against a locked version.
+func (s *candidateSearch) lockedResolution(name string, selectors []string) (version string, found, known bool) {
+	for _, location := range s.graph.byName[name] {
+		locked := s.graph.nodes[location].Version
+		if !s.validVersion(locked) {
+			continue
+		}
+		admitted := true
+		for _, selector := range selectors {
+			match, supported := s.match(locked, selector)
+			if !supported {
+				return "", false, false
+			}
+			if !match {
+				admitted = false
+				break
+			}
+		}
+		if admitted && (!found || s.policy.Compare(version, locked) < 0) {
+			version, found = locked, true
+		}
+	}
+	return version, found, true
 }

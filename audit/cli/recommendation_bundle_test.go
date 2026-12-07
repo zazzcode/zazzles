@@ -239,6 +239,14 @@ func TestRecommendationBundleReplay(t *testing.T) {
 	if b.Manifest.CandidateEvaluationVersion == nil || *b.Manifest.CandidateEvaluationVersion != recommendationEvaluator || calls == 0 {
 		t.Fatal("missing current evaluator capture or registry request")
 	}
+	// The companion records the evaluator that produced it, so a reader of remediation.json
+	// alone can tell which recommendation fields were computed.
+	var companion struct {
+		Version *int `json:"candidate_evaluation_version"`
+	}
+	if err := json.Unmarshal(data, &companion); err != nil || companion.Version == nil || *companion.Version != recommendationEvaluator {
+		t.Fatalf("companion evaluator version = %v, %v", companion.Version, err)
+	}
 	replay, external := filepath.Join(dir, "replay"), filepath.Join(dir, "external")
 	expect(t, 1, env, "ingest", "--raw", raw, "--out", replay)
 	expect(t, 1, env, "ingest", "--target", target, "--out", external, "--sources", "osv", "--fail-on", "high", "--remediation-facts",

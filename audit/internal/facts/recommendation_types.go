@@ -21,8 +21,9 @@ type Recommendation struct {
 	AlternativesReason string                      `json:"alternatives_reason,omitempty"`
 	ConditionalCopies  int                         `json:"conditional_copies"`
 	Evaluated          []RecommendationTrial       `json:"evaluated,omitempty"`
-	// RuntimeOption names the lowest controller release that clears the controller's own
-	// advisories but needs a runtime above the project's declared floor.
+	// RuntimeOption names the lowest controller release that clears the controller's own copy
+	// but needs a newer runtime than the project declares. It is reported only when the
+	// controller itself is affected.
 	RuntimeOption    *RecommendationRuntimeOption `json:"runtime_option,omitempty"`
 	searchIncomplete bool
 }
@@ -37,9 +38,10 @@ type RecommendationRuntimeOption struct {
 // RecommendationStep is a concrete next step for a copy the recommendation does not cover.
 // Action is "refresh" (the selectors already admit Target; refresh the lock), "manifest-edit"
 // (a root declaration excludes Target), "parent-upgrade" (a parent release admits a clearing
-// version), "override" (force Target past the parent selectors), "upgrade-blocked" (the lowest
-// clearing release cannot be installed as the project stands; Reason names why, such as
-// runtime_unbound:ext-xml) or "replace" (no clearing release exists). Target is the exact
+// version), "override" (npm and pnpm only: force Target past the parent selectors),
+// "upgrade-blocked" (the lowest clearing release cannot be installed as the project stands;
+// Reason names why, such as runtime_unbound:ext-xml, or for Composer, which has no override,
+// parent_selector_excludes:<parent> <selector> when no parent release admits the fix) or "replace" (no clearing release exists). Target is the exact
 // release; Selectors are the declarations to change.
 type RecommendationStep struct {
 	Action    string `json:"action"`

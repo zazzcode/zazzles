@@ -164,7 +164,7 @@ func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope 
 			return result
 		}
 		override := ""
-		if base := b.phpBaseline(index); runtimeMove(base) != "" {
+		if base := b.runtimeBaseline(index, "php"); runtimeMove(base) != "" {
 			override = runtimeMove(base)
 		}
 		graph, err := composer.CopyGraphOn(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path], override)
@@ -276,7 +276,7 @@ func (b bundle) recommendationNodeGraph(index int, project model.Project, base f
 		declarations.Reasons = append(declarations.Reasons, reason)
 	}
 
-	baseline := b.nodeBaseline(index)
+	baseline := b.runtimeBaseline(index, project.Ecosystem)
 	for location, node := range graph.Nodes {
 		node.Ecosystem = project.Ecosystem
 		node.Environment = environmentOn(declarations.Environment, baseline)

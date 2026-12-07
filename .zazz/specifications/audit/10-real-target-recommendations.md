@@ -43,8 +43,8 @@ remediation planning continues; version and target identification belongs in the
 - **Declared runtime floor.** Without an exact pin, Node binds to the lowest version the root
   `engines.node` admits, and PHP to the lowest version the root `require.php` admits. An
   extension the root declares, or one an installed package already requires, binds to that PHP
-  version. A recommended release therefore never raises the project's declared runtime floor.
-  Raising the floor is a separate migration decision.
+  version. That binding describes the current runtime. Evaluating on a newer supported line
+  is the separate runtime baseline decision below.
 - **Bounds sized for real graphs.** 200,000 visits per controller search, with a separate
   allowance for the resolution search; 2,000 metadata lookups and 1 GiB of metadata per run; and
   256 MiB of candidate evidence, the same cap for capture and replay. The search stays bounded
@@ -65,8 +65,11 @@ remediation planning continues; version and target identification belongs in the
   starts with a `runtime-upgrade` action and its blast radius: the locked packages whose
   declared runtime range excludes it. Python reports status only.
 - **One plan per project.** A greedy cover over the candidate recommendations, with identical
-  actions merged and conflicting targets listed. Each remaining copy names its next step
-  (`refresh`, `manifest-edit`, `parent-upgrade`, `override` or `replace`) with exact versions.
+  actions merged; a recommendation whose targets conflict with an earlier pick is listed as a
+  conflict, not merged. Each remaining copy names its next step (`refresh`, `manifest-edit`,
+  `parent-upgrade`, `override` for npm and pnpm, `upgrade-blocked` with its blocker, or
+  `replace`) with exact versions. A copy whose target depends on the package manager's
+  resolution, or whose release evidence is incomplete, gets no step.
   When no release clears a copy, the remediation planner writes a refactor or replacement
   spec; that guidance belongs in the remediation framework, not Audit.
 - **No decision model in Audit.** Audit stays deterministic Go and spends no model tokens.
@@ -95,6 +98,7 @@ remediation planning continues; version and target identification belongs in the
 | Provenance | Unit tests cover npm without `resolved`, pnpm integrity-only, private and scope registries in `.npmrc` and `pnpm-workspace.yaml`, bundled, git, directory and private-tarball copies. |
 | Runtime binding | Unit tests cover the Node and PHP floors and extension binding. |
 | Real targets | On Juice Shop `bbcf269`, vuln-nextjs `335a717` and VulnerableSymfony `086f81f`, each recommendation names exact target versions, or names a specific remaining reason that a planner can act on without version research. Before and after counts of recommendation status, coverage and reasons are recorded below. |
+| Planner fields (A14–A17) | Unit tests cover the bounded search reaching controller releases, the minimum alternative and runtime option, every next-step kind including blocked and Composer cases, plan consolidation with conflicts, the runtime move policy and schedules, ancestor binding, lockfile impact including unreadable locks, report parity, and the companion's evaluator version. |
 | Regression | `go test -count=1 ./audit/...`, `go vet ./audit/...` and Markdown lint pass. Raw replay reproduces each regenerated sample companion byte for byte. |
 
 ## Results
@@ -127,7 +131,7 @@ Each remaining Juice Shop reason gives the planner a next step without version r
 - `range_excludes`: another parent's selector pins the affected copy, and the selector is named.
 - `runtime_unbound`: the frontend declares no `engines.node`.
 
-### Evaluator 3 (iteration 18)
+### Evaluator 3 (iteration 20, after independent review)
 
 Same command and targets, with planner-facing fields. Juice Shop rises to 38 of 49
 `candidate-found` because the bounded search now reaches higher controller releases and the
@@ -135,11 +139,13 @@ frontend binds Node from the repository root.
 
 | Target | Found | Runtime baseline | Plan | Remaining copies and next steps |
 | --- | --- | --- | --- | --- |
-| vuln-nextjs (pnpm) | 5 of 5 | Node 24.0.0 from `engines`, supported; no move | 4 recommendations, 34 actions, 7 covered | 4: 3 `override`, 1 `parent-upgrade`; 1 `requires_resolution` |
-| Juice Shop (npm) | 38 of 49 | Node 22 from `engines` (frontend: `ancestor-engines:.`), support ends 2027-04-30; evaluated on 24.x, no locked package excludes it | Root: 16 recommendations, 47 actions, 22 covered; frontend: 2 recommendations | Root 27 and frontend 6, each with `override`, `parent-upgrade`, `refresh`, `manifest-edit` or `replace` (`hbs`, `marsdb`, `notevil` deprecated, `elliptic`) |
+| vuln-nextjs (pnpm) | 5 of 5 | Node 24.0.0 from `engines`, supported; no move | 4 recommendations, 34 actions, 7 covered | 4: `glob` 7.1.7 and `minimatch` 9.0.3 `override`; `glob` 7.2.3 `parent-upgrade` or `override`; `zod` `requires_resolution` with no step |
+| Juice Shop (npm) | 38 of 49 | Node 22 from `engines` (frontend: `ancestor-engines:.`), support ends 2027-04-30; evaluated on 24.x, no locked package excludes it | Root: 16 recommendations, 47 actions, 22 covered; frontend: 2 recommendations | Root 27 and frontend 6. All but one root copy (`requires_resolution`) have an `override`, `parent-upgrade`, `refresh`, `manifest-edit` or `replace` step (`hbs`, `marsdb`, `notevil` deprecated, `elliptic`) |
 | VulnerableSymfony (Composer) | 23 of 24 | PHP 8.1 from `require.php`, end-of-life 2025-12-31; evaluated on 8.3.x, no locked package excludes it | 13 recommendations, 25 actions, 20 covered, runtime upgrade first | 4: `symfony/polyfill-intl-idn` refresh to v1.38.1; `doctrine-bridge`, `framework-bundle` and `serializer` v6.4.51 `upgrade-blocked` by named Composer conflicts (for example `symfony/console` v6.4.22 against `<6.4.43`) |
 
 A recommended runtime is a line, such as Node `24.x` or PHP `8.3.x`, evaluated as its newest
 release. Iteration 15 evaluated on 24.0.0 and listed 34 Angular packages as excluded because
-they declare `^24.15.0`. Raw replay of the iteration 18 Symfony run reproduces its companion
-byte for byte.
+they declare `^24.15.0`. The independent review's fixes (two-way Composer conflicts, kept locked copies, installed
+optional peers, `$name` overrides, conflict-free plan cover, no Composer overrides, runtime
+moves never backward) left these counts unchanged. Raw replay of each regenerated sample
+reproduces its companion byte for byte.

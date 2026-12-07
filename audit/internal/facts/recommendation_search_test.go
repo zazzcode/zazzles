@@ -72,3 +72,17 @@ func TestRuntimeOption(t *testing.T) {
 		t.Fatalf("runtime option missing: %+v", result)
 	}
 }
+
+// Rule: a runtime option exists only when the controller is itself an affected member.
+func TestRuntimeOptionNeedsMemberController(t *testing.T) {
+	graph, project, evidence := parentCandidateFixture()
+	owner := graph.Nodes["owner"]
+	owner.Environment = map[string]string{"node": "18.0.0"}
+	graph.Nodes["owner"] = owner
+	needs := release(map[string]string{"one": "1.1.0", "two": "1.1.0"})
+	needs.Engines = map[string]string{"node": ">=20.0.0"}
+	evidence.packages["owner"] = available(map[string]Release{"1.1.0": needs})
+	if result := recommendFixture(graph, project, evidence); result.RuntimeOption != nil {
+		t.Fatalf("non-member controller offered a runtime option: %+v", result.RuntimeOption)
+	}
+}

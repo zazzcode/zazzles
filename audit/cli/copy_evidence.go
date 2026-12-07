@@ -121,8 +121,8 @@ func (d *copyDeclarations) readOverrides(root *os.Root, name string) {
 
 // scopedOverride records the packages that an npm override Audit does not model can pin: a
 // key limited to a version range, such as `lru-cache@^11`, or an object scoped to a parent's
-// subtree. A `$name` value follows the root manifest's own declaration of name, so it pins
-// nothing that the root declaration does not. It reports false for any shape npm does not
+// subtree. A `$name` value is held too: npm forces every copy of the key's package in the tree
+// onto the root's declared spec, whatever the lock currently resolves. It reports false for any shape npm does not
 // define, which holds the whole project.
 func scopedOverride(key string, raw json.RawMessage, uncaptured map[string]bool) bool {
 	name := overrideName(key)
@@ -134,9 +134,7 @@ func scopedOverride(key string, raw json.RawMessage, uncaptured map[string]bool)
 		if selector == "" || len(selector) > 256 || model.HasFilePath(selector) {
 			return false
 		}
-		if !strings.HasPrefix(selector, "$") {
-			uncaptured[name] = true
-		}
+		uncaptured[name] = true
 		return true
 	}
 	var nested map[string]json.RawMessage

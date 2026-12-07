@@ -236,7 +236,7 @@ func TestComposerRelations(t *testing.T) {
 	t.Run("conflicts", func(t *testing.T) {
 		for locked, want := range map[string]string{"1.5.0": "ineligible", "2.1.0": "eligible"} {
 			s, node := newSearch(locked, Release{})
-			status, reason := s.eligibility(node, Release{Conflicts: map[string]string{"acme/other": "<2.0"}})
+			status, reason := s.eligibilityAt(node, "", Release{Conflicts: map[string]string{"acme/other": "<2.0"}})
 			if status != want || (want == "ineligible") != (reason == "conflicting_dependency") {
 				t.Fatalf("locked %s: %s %s", locked, status, reason)
 			}
@@ -245,10 +245,10 @@ func TestComposerRelations(t *testing.T) {
 	// Changing the virtual packages a release provides leaves its effect on resolution unknown.
 	t.Run("provides", func(t *testing.T) {
 		s, node := newSearch("2.1.0", Release{Provides: []string{"psr/log-implementation"}})
-		if status, reason := s.eligibility(node, Release{Provides: []string{"psr/log-implementation", "psr/other"}}); status != unknown || reason != "virtual_dependency_changed" {
+		if status, reason := s.eligibilityAt(node, "", Release{Provides: []string{"psr/log-implementation", "psr/other"}}); status != unknown || reason != "virtual_dependency_changed" {
 			t.Fatalf("changed provides: %s %s", status, reason)
 		}
-		if status, reason := s.eligibility(node, Release{Provides: []string{"psr/log-implementation"}}); status != "eligible" || reason != "" {
+		if status, reason := s.eligibilityAt(node, "", Release{Provides: []string{"psr/log-implementation"}}); status != "eligible" || reason != "" {
 			t.Fatalf("equal provides: %s %s", status, reason)
 		}
 	})

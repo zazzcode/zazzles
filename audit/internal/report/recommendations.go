@@ -237,7 +237,9 @@ func runtimeLines(rt *model.CandidateRuntimeSummary) []string {
 		lines = append(lines, line)
 	}
 	if moved {
-		if len(rt.Impact) == 0 {
+		if rt.ImpactUnavailable {
+			lines = append(lines, "Runtime impact could not be read from the lockfile")
+		} else if len(rt.Impact) == 0 {
 			lines = append(lines, "No locked package excludes "+rt.Runtime+" "+rt.Recommended)
 		}
 		for _, impact := range rt.Impact {

@@ -3,6 +3,7 @@ package freshness
 import (
 	_ "embed"
 	"encoding/json"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -89,9 +90,20 @@ func RuntimeLine(runtime, version string, at time.Time) (line, eol, status strin
 // blast radius of a runtime move minimal while leaving a year of runway. It returns an empty
 // version when no line qualifies.
 func RecommendedRuntime(runtime string, at time.Time) (version, eol string) {
+	return RecommendedRuntimeFrom(runtime, at, "")
+}
+
+// RecommendedRuntimeFrom applies the same policy among lines at or above the line of floor, a
+// bound runtime version, so a runtime is never recommended a downgrade. A floor that names no
+// scheduled line applies no floor.
+func RecommendedRuntimeFrom(runtime string, at time.Time, floor string) (version, eol string) {
 	schedule, ok := runtimeSchedule(runtime)
 	if !ok {
 		return "", ""
+	}
+	var floorStart time.Time
+	if window, listed := schedule.Lines[lineKey(runtime, floor)]; listed && floor != "" {
+		floorStart, _ = time.Parse(time.DateOnly, window.Start)
 	}
 	type candidate struct {
 		key        string
@@ -101,17 +113,40 @@ func RecommendedRuntime(runtime string, at time.Time) (version, eol string) {
 	for key, window := range schedule.Lines {
 		start, startErr := time.Parse(time.DateOnly, window.Start)
 		end, endErr := time.Parse(time.DateOnly, window.End)
-		if startErr == nil && endErr == nil && !start.After(at) && !end.Before(at.AddDate(1, 0, 0)) {
+		if startErr == nil && endErr == nil && !start.After(at) && !end.Before(at.AddDate(1, 0, 0)) && !start.Before(floorStart) {
 			eligible = append(eligible, candidate{key, start, end})
 		}
 	}
 	if len(eligible) == 0 {
 		return "", ""
 	}
-	slices.SortFunc(eligible, func(a, b candidate) int { return a.start.Compare(b.start) })
+	// Equal start dates break by line key, never by map order.
+	slices.SortFunc(eligible, func(a, b candidate) int {
+		if c := a.start.Compare(b.start); c != 0 {
+			return c
+		}
+		return strings.Compare(a.key, b.key)
+	})
 	first := eligible[0]
 	if runtime == "node" {
 		return strings.TrimPrefix(first.key, "v") + ".0.0", first.end.Format(time.DateOnly)
 	}
 	return first.key + ".0", first.end.Format(time.DateOnly)
+}
+
+// RuntimeLines lists a runtime schedule's line keys ("24", "8.3", "3.12") oldest first by start
+// date, then key; Node's "v" prefix is dropped.
+func RuntimeLines(runtime string) []string {
+	schedule, _ := runtimeSchedule(runtime)
+	keys := slices.Collect(maps.Keys(schedule.Lines))
+	slices.SortFunc(keys, func(a, b string) int {
+		if c := strings.Compare(schedule.Lines[a].Start, schedule.Lines[b].Start); c != 0 {
+			return c
+		}
+		return strings.Compare(a, b)
+	})
+	for i := range keys {
+		keys[i] = strings.TrimPrefix(keys[i], "v")
+	}
+	return keys
 }

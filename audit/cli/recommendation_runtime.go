@@ -14,7 +14,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/composer"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
-	"gopkg.in/yaml.v3"
+	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 )
 
 // runtimeMove returns the runtime version the recommendations are evaluated on when it differs
@@ -62,7 +62,9 @@ func (b bundle) assessedTime() time.Time {
 }
 
 // buildBaseline applies the move policy: a bound runtime that is end-of-life, ending within a
-// year, or unbound is evaluated on the recommended line when that line is newer.
+// year, or unbound is evaluated on the recommended line when that line is newer. A bound runtime
+// that is itself past or near its end of support is moved to the oldest qualifying line at or
+// above its own, so a newer end-of-life runtime still moves and nothing is ever downgraded.
 func buildBaseline(runtime, current, source string, at time.Time, compare func(a, b string) int, rebind bool) *facts.RuntimeBaseline {
 	if current == "" {
 		source = "unbound"
@@ -73,11 +75,43 @@ func buildBaseline(runtime, current, source string, at time.Time, compare func(a
 		_, base.CurrentEOL, base.CurrentStatus = freshness.RuntimeLine(runtime, current, at)
 	}
 	first, eol := freshness.RecommendedRuntime(runtime, at)
+	ending := base.CurrentStatus == "eol" || base.CurrentStatus == "ending"
+	if rebind && ending {
+		if from, fromEOL := freshness.RecommendedRuntimeFrom(runtime, at, current); from != "" {
+			first, eol = from, fromEOL
+		}
+	}
 	base.Recommended, base.RecommendedEOL = recommendedLine(runtime, first), eol
 	base.Evaluated = current
-	if rebind && first != "" && (current == "" ||
-		(base.CurrentStatus == "eol" || base.CurrentStatus == "ending") && compare(first, current) > 0) {
+	if rebind && first != "" && (current == "" || ending && compare(first, current) > 0) {
 		base.Evaluated = base.Recommended
+	}
+	return base
+}
+
+// runtimeBaseline builds the project's baseline once and reuses it for graph construction and
+// for attachRuntime, so lockfiles are parsed once per project. Replay is unaffected: the cache
+// lives only for one assessment, whose time source is the candidate assessment time.
+func (b bundle) runtimeBaseline(index int, ecosystem string) *facts.RuntimeBaseline {
+	if b.candidates != nil {
+		if base, ok := b.candidates.runtimes[index]; ok {
+			return base
+		}
+	}
+	var base *facts.RuntimeBaseline
+	switch ecosystem {
+	case "npm", "pnpm":
+		base = b.nodeBaseline(index)
+	case "php":
+		base = b.phpBaseline(index)
+	case "python":
+		base = b.pythonBaseline(index)
+	}
+	if b.candidates != nil {
+		if b.candidates.runtimes == nil {
+			b.candidates.runtimes = map[int]*facts.RuntimeBaseline{}
+		}
+		b.candidates.runtimes[index] = base
 	}
 	return base
 }
@@ -96,7 +130,9 @@ func (b bundle) nodeBaseline(index int) *facts.RuntimeBaseline {
 	base := buildBaseline("node", current, source, b.assessedTime(), model.CompareVersions, true)
 	if runtimeMove(base) != "" {
 		if lock := b.Manifest.Projects[index].Lock; lock != nil {
-			base.Impact = nodeLockImpact(b.Raw[lock.Path], b.Manifest.Projects[index].Project.Ecosystem, runtimeMove(base))
+			var ok bool
+			base.Impact, ok = nodeLockImpact(b.Raw[lock.Path], b.Manifest.Projects[index].Project.Ecosystem, runtimeMove(base))
+			base.ImpactUnavailable = !ok
 		}
 	}
 	return base
@@ -113,9 +149,31 @@ func (b bundle) phpBaseline(index int) *facts.RuntimeBaseline {
 	}
 	base := buildBaseline("php", current, source, b.assessedTime(), model.CompareComposerVersions, true)
 	if runtimeMove(base) != "" {
-		base.Impact = composerLockImpact(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path], runtimeMove(base))
+		var ok bool
+		base.Impact, ok = composerLockImpact(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path], runtimeMove(base))
+		base.ImpactUnavailable = !ok
+		if source == "platform" {
+			// The move edits the project's own PHP platform pin, so the planner sees it as impact.
+			base.Impact = append(base.Impact, facts.RuntimeImpact{Package: "php", Version: model.CleanText(current),
+				Location: "composer.json config.platform", Requires: model.CleanText(current)})
+			sortImpact(base.Impact)
+		}
 	}
 	return base
+}
+
+// newestPythonMinor is the highest 3.x minor in the pinned Python schedule, which bounds the
+// search for the lowest release a requires-python specifier admits.
+func newestPythonMinor() int {
+	newest := 0
+	for _, line := range freshness.RuntimeLines("python") {
+		if minor, ok := strings.CutPrefix(line, "3."); ok {
+			if n, err := strconv.Atoi(minor); err == nil {
+				newest = max(newest, n)
+			}
+		}
+	}
+	return newest
 }
 
 // pythonBaseline reports status and the recommended line only; Python is never rebound.
@@ -129,7 +187,7 @@ func (b bundle) pythonBaseline(index int) *facts.RuntimeBaseline {
 			}
 		}
 		if toml.Unmarshal(declarations.Manifest, &manifest) == nil && manifest.Project.RequiresPython != "" {
-			for minor := 0; minor <= 14 && current == ""; minor++ {
+			for minor := 0; minor <= newestPythonMinor() && current == ""; minor++ {
 				version := "3." + strconv.Itoa(minor) + ".0"
 				if match, known := model.MatchPythonSpecifier(version, manifest.Project.RequiresPython); !known {
 					break
@@ -139,21 +197,13 @@ func (b bundle) pythonBaseline(index int) *facts.RuntimeBaseline {
 			}
 		}
 	}
-	return buildBaseline("python", current, source, b.assessedTime(), func(a, b string) int { return strings.Compare(a, b) }, false)
+	return buildBaseline("python", current, source, b.assessedTime(), nil, false)
 }
 
 // attachRuntime records the project's runtime baseline and, when the evaluation moved to a
 // supported runtime, makes that move the first action of the consolidated plan.
 func (b bundle) attachRuntime(index int, p model.Project, candidates *facts.ProjectCandidates) {
-	var base *facts.RuntimeBaseline
-	switch p.Ecosystem {
-	case "npm", "pnpm":
-		base = b.nodeBaseline(index)
-	case "php":
-		base = b.phpBaseline(index)
-	case "python":
-		base = b.pythonBaseline(index)
-	}
+	base := b.runtimeBaseline(index, p.Ecosystem)
 	candidates.Runtime = base
 	if runtimeMove(base) == "" || candidates.Plan == nil {
 		return
@@ -164,27 +214,24 @@ func (b bundle) attachRuntime(index int, p model.Project, candidates *facts.Proj
 }
 
 // nodeLockImpact lists locked packages whose declared Node range excludes the recommended runtime.
-func nodeLockImpact(lock []byte, ecosystem, recommended string) []facts.RuntimeImpact {
+// It reports false when the lock cannot be read, so the caller marks impact unavailable, not none.
+func nodeLockImpact(lock []byte, ecosystem, recommended string) ([]facts.RuntimeImpact, bool) {
 	type entry struct {
 		name, version string
 		engines       any
 	}
 	rows := map[string]entry{}
 	if ecosystem == "pnpm" {
-		var input struct {
-			Packages map[string]struct {
-				Engines any `yaml:"engines"`
-			} `yaml:"packages"`
+		engines, err := pnpm.LockEngines(lock)
+		if err != nil {
+			return nil, false
 		}
-		if yaml.Unmarshal(lock, &input) != nil {
-			return nil
-		}
-		for key, row := range input.Packages {
+		for key, value := range engines {
 			at := strings.LastIndexByte(key, '@')
 			if at <= 0 {
 				continue
 			}
-			rows[key] = entry{name: key[:at], version: key[at+1:], engines: row.Engines}
+			rows[key] = entry{name: key[:at], version: key[at+1:], engines: value}
 		}
 	} else {
 		var input struct {
@@ -196,7 +243,7 @@ func nodeLockImpact(lock []byte, ecosystem, recommended string) []facts.RuntimeI
 			} `json:"packages"`
 		}
 		if json.Unmarshal(lock, &input) != nil {
-			return nil
+			return nil, false
 		}
 		for key, row := range input.Packages {
 			if row.Link {
@@ -229,18 +276,19 @@ func nodeLockImpact(lock []byte, ecosystem, recommended string) []facts.RuntimeI
 		}
 	}
 	sortImpact(impact)
-	return impact
+	return impact, true
 }
 
 // composerLockImpact lists locked packages whose require.php excludes the recommended PHP.
 // The project's own composer.json require.php is listed first under the location composer.json.
-func composerLockImpact(manifest, lock []byte, recommended string) []facts.RuntimeImpact {
+// It reports false when the lock cannot be read.
+func composerLockImpact(manifest, lock []byte, recommended string) ([]facts.RuntimeImpact, bool) {
 	var input struct {
 		Prod []composerLocked `json:"packages"`
 		Dev  []composerLocked `json:"packages-dev"`
 	}
 	if json.Unmarshal(lock, &input) != nil {
-		return nil
+		return nil, false
 	}
 	rows := append(input.Prod, input.Dev...)
 	var root composerLocked
@@ -264,7 +312,7 @@ func composerLockImpact(manifest, lock []byte, recommended string) []facts.Runti
 		}
 	}
 	sortImpact(impact)
-	return impact
+	return impact, true
 }
 
 type composerLocked struct {

@@ -126,10 +126,10 @@ Evaluator version 3 adds planner-facing fields:
 | Field | Meaning |
 |---|---|
 | `alternatives[].kind` | `minimum` names the lowest candidate release that covers the controller's own copy when the chosen target is higher; patch alternatives omit it |
-| `runtime_option` | The lowest controller release that clears the controller's advisories but needs a newer runtime, with its `engines` |
-| `remaining[].next_steps` | What would clear a copy the recommendation leaves: `refresh`, `manifest-edit`, `parent-upgrade`, `override`, `upgrade-blocked` or `replace`, each with the package, location, exact target, blocking selectors and reason |
-| `plan` | One project plan built from the recommendations: picked recommendation IDs, deduplicated `actions` with the recommendations each serves, `conflicts` where two recommendations want different targets, `covered` locations and `remaining` copies |
-| `runtime` | The project's runtime baseline: the bound version and its source, support status and end date, the recommended supported line, the version the recommendations were evaluated on, the schedule source, and `impact`, the locked packages whose declared runtime range excludes the recommended version |
+| `runtime_option` | The lowest controller release that clears the controller's own affected copy but needs a newer runtime, with its `engines`; only when the controller is itself affected |
+| `remaining[].next_steps` | What would clear a copy the recommendation leaves: `refresh`, `manifest-edit`, `parent-upgrade`, `override` (npm and pnpm only), `upgrade-blocked` or `replace`, each with the package, location, exact target, blocking selectors and reason |
+| `plan` | One project plan built from the recommendations: picked recommendation IDs, deduplicated `actions` with the recommendations each serves, `conflicts` naming a recommendation left out because it wants a different target for a package an earlier pick changes, `covered` locations and `remaining` copies |
+| `runtime` | The project's runtime baseline: the bound version and its source, support status and end date, the recommended supported line, the version the recommendations were evaluated on, the schedule source, and `impact`, the locked packages, manifest and platform pin whose runtime range excludes the recommended line; `impact_unavailable` marks a lockfile Audit could not read for it |
 
 An `upgrade-blocked` step names the lowest clearing release that cannot be installed as the
 project stands and why, such as `runtime_unbound:ext-xml`. A `replace` step means no release
@@ -159,8 +159,8 @@ release provides or replaces holds it as `virtual_dependency_changed`. The copy 
 record `uncaptured_overrides`, the packages a scoped or nested root override can pin. Their
 copies are held as unverified overrides. `environment_sources` records where each runtime
 binding came from: `pin`, `engines`, `ancestor-pin:<dir>` or `ancestor-engines:<dir>` for
-Node.js (a nested project inherits the nearest version file or `engines.node` up to the
-target root), and `platform` or `require` for PHP.
+Node.js; a nested project inherits the nearest version file or `engines.node` up to the
+target root. For PHP, `runtime.current_source` reports `platform` or `require`.
 
 ### Database and image declarations
 

@@ -1,4 +1,4 @@
-# vuln-nextjs planning answer key
+# Vuln-nextjs planning answer key
 
 Approved by the Deliverable Owner on 2026-12-04. Pin `335a717c9ac43b47595a4c78fdb44c80b9ee2fba`. The root pnpm lockfile SHA-256
 matches the saved audit. One audited project (`.`), two workspace members, seven library records
@@ -30,7 +30,7 @@ N3 and N4 stay separate when using these targets. `next@15.5.29` still pins `pos
 The audit requires at least `8.5.23`. `16.3.0` is the first stable release in the December 4 registry
 snapshot that declares `postcss@8.5.23`. Selecting that parent version could merge more members. It would also turn the child
 change into a major and pick a Next.js version above the individual clearing target. Its Sharp range allows `0.35.3` and `0.35.4`, so
-clearing Sharp also requires verifying the selected resolution. Ask at C1 before choosing a
+clearing Sharp also requires verifying the selected resolution. Ask when setting scope before choosing a
 higher target. The owner approved scoring the two separate PostCSS units for AC5.
 [Next.js 16.3.0 manifest](https://registry.npmjs.org/next/16.3.0) · [Next.js 16 migration guide](https://nextjs.org/docs/app/guides/upgrading/version-16)
 
@@ -42,4 +42,4 @@ higher target. The owner approved scoring the two separate PostCSS units for AC5
 - N4 and N5 need prerequisite test items for child CSS and root lint behavior, respectively.
   Keep the development-only unit separate from both Next.js upgrades.
 - The sample's rule file preserves the intentionally vulnerable pins. Record that restriction
-  and review the hypothetical plan in the disposable copy. Stop after C2.
+  and review the hypothetical plan in the disposable copy. Stop after plan approval.

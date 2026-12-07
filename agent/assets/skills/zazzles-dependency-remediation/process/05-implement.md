@@ -1,7 +1,7 @@
 # Start implementation
 
 Use `guides/roles.md` and `templates/handoff-prompt.md` to start one implementer per track after
-C3 greenlights its first item. Send the track document, the context file, the greenlit
+the first item receives implementation approval. Send the track document, the context file, the greenlit
 specifications and the files they name, including the playbook, ecosystem file and shared
 verification. Pin the approved starting base, check the intended checkout and item branch, and
 mark each plan item `implementing` as the track reaches it. The implementer loads the
@@ -45,10 +45,10 @@ package-manager strategy becomes available, recheck every `blocked` item and eve
 that named the missing piece. Return the affected items to investigation or verification and add
 a **Revisions** row.
 
-## C4 contract changes
+## Plan changes
 
 When the implementer returns a question, show evidence, what changed, the affected scope or
-acceptance criterion, options and a recommendation. Apply C4 under `guides/checkpoints.md`.
+acceptance criterion, options and a recommendation. Follow the plan change procedure in `guides/checkpoints.md`.
 The Lead decides within its authority (`guides/run-authority.md`). Keep the affected item blocked when a required
 committer decision is pending. Record the decision in the plan and specification. If a split or deferral was approved, update the units,
 work items and dependencies while keeping every original finding accounted for.

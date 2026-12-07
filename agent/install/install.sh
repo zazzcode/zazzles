@@ -253,6 +253,11 @@ config_note() {
             top=$1; gsub(/[":]/, "", top); rest=$0; sub(/^[^{]*[{]/, "", rest); n=split(rest, parts, ",")
             for (i=1; i<=n; i++) if (match(parts[i], /"[a-z_0-9]+":/)) print top "." substr(parts[i], RSTART+1, RLENGTH-3)}' "$assets/zazzles/config.json" |
         while IFS= read -r key; do
+            if [ "$key" = checkpoints.scope ] && grep -Fq '"c1_scope"' .zazzles/config.json; then
+                continue
+            elif [ "$key" = checkpoints.plan_grouping ] && grep -Fq '"c2_grouping"' .zazzles/config.json; then
+                continue
+            fi
             grep -Fq "\"${key#*.}\"" .zazzles/config.json || printf '%s ' "$key"
         done)"
     if [ -n "$missing_keys" ]; then

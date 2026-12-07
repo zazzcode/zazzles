@@ -63,20 +63,20 @@ investigation. Record any approved interim mitigation with the remaining exposur
 1. **Design.** Use the `zazzles-spec-builder` skill's `templates/remediation-spec.md`.
    Record the options and evidence, selected behavior contract, allowed files, expected lockfile
    changes, verification, rollout or data migration, and rollback. A separate reviewer checks the
-   design. The design item ends at C3 and opens no PR. If the run objective holds the refactor,
+   design. The design item ends at implementation approval and opens no PR. If the run objective holds the refactor,
    record the approved or pending design and the next decision in the plan.
 2. **Behavior proof.** Run the frozen harness from `playbooks/regression-baseline.md` on the
    original dependency. Map normal and failure behavior to named assertions. Add a scoped test
-   item with its own specification and C3 for uncovered behavior, and prove its new assertions
+   item with its own specification and implementation approval for uncovered behavior, and prove its new assertions
    pass and can detect a regression on the original implementation. Reuse adequate existing
    checks.
-3. **Refactor.** Write and independently review the refactor specification. Get its own C3
+3. **Refactor.** Write and independently review the refactor specification. Get its own implementation approval
    greenlight, then hand it to the implementer. Move only the agreed call sites and configuration.
    Remove the old dependency through the package manager and compare the resulting graph to a
    reviewed preview. Keep the frozen behavior assertions. Route changed behavior, new unexpected
-   dependencies, broader configuration changes or missing evidence through C4.
+   dependencies, broader configuration changes or missing evidence through plan change.
 4. **Verify and review.** Follow `process/06-verify.md`. Repeat the behavior checks, build, suite
    and relevant packaging or deployment checks. Confirm every targeted path is removed or reaches
    its documented state, compare same-scope advisories and aliases, and list any remaining copies
    and their owners. Include the replacement design, before-and-after behavior proof, dependency
-   graph delta and rollback in the standalone refactor PR package. C5 and C6 control publication.
+   graph delta and rollback in the standalone refactor PR package. Draft publication and review follow-up control publication.

@@ -1,6 +1,7 @@
-# Zazzles Remediation Agent Framework specifications: dependency remediation MVP
+# Remediation Framework specifications: dependency remediation MVP
 
-The Zazzles Remediation Agent Framework (`agent/`) is the deliverable name. Its installed
+The Remediation Framework (`agent/`) is the deliverable name (renamed from Zazzles Remediation
+Agent Framework on 2026-12-07; closed contracts keep the old name). Its installed
 Remediation Skills are skills, playbooks, guides and templates installed into a target
 repository. The user's own coding agent follows them to fix security findings through draft pull
 requests a person reviews. They run no model of their own. The [implementation plan](../../project/implementation-plan.md#next-up)
@@ -37,6 +38,7 @@ specification below.
 | 03.2 | [Fixes from measured remediation rounds](03-2-pilot-round-fixes.md) | General rules derived from each measured round's discrepancy log; the layering rule for ecosystem modules; model tier per role | 03.1 | In progress |
 | 03.3 | [Known-lab and unattended remediation](03-3-known-lab-remediation.md) | User execution example, run authority, dedicated teaching-scenario retirement and artifact coverage | 03.2 | In progress |
 | 03.4 | [Phased remediation plan](03-4-phased-remediation-plan.md) | Input provenance, phase acceptance, C2 readiness and scoped test dispositions | 03.3 | In progress |
+| 03.6 | [Dependency remediation planning on a second target](03-6-second-target-planner.md) | Independently reviewed C2 planning from a frozen audit and reusable workflow improvements | 03.4 | In progress |
 | 04 | [Tier 2 and test work items](04-tier-2-major-bumps.md) | The Tier 2 playbook, changelog and migration review against the usage inventory; test work items with the test specification, readiness grading, the 5-test bound, test PRs and their review; overrides for transitive majors | 03 | Draft |
 | 05 | [Tier 3 and replacement](05-tier-3-and-replacement.md) | The Tier 3 playbook (approach choice, test item first, refactor, deprecation warnings, review of changed calls) and the no-upgrade playbook that writes a replacement specification | 04 | Draft |
 | 06 | [Python, Composer and closure](06-python-composer-closure.md) | Python and Composer ecosystem files, user documentation in `docs/agent/`, answer keys for the Python and PHP samples, and the closing trial across every sample | 05 | Draft |
@@ -193,7 +195,7 @@ path-level meaning of fixed (§2.6), the investigator, baseline implementer and 
 roles (§7.2), the objective, run-scoped delegation of C1 to C4 and advance C5 and C6 answers (§2.3,
 §9), the `pull_requests.stacking` setting, the optional sixth skill `zazzles-stacked-prs`, and the
 new files and run folders (§10). Delegation amends invariant 3 and awaits the owner's confirmation
-([03.1 OQ-2](03-1-parent-upgrades-and-closeout.md#10-open-questions)). The deliverable name is
+([03.1 OQ-2](03-1-parent-upgrades-and-closeout.md#10-open-questions)). The deliverable name was
 Zazzles Remediation Agent Framework; skill identifiers and paths are unchanged. Service, image and
 operating-system coverage is specified for Dependency Audit in
 [Audit 05](../audit/05-services-images-os.md).

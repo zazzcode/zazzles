@@ -1,4 +1,4 @@
-# pnpm
+# Pnpm
 
 ## Detect
 
@@ -41,7 +41,7 @@ for an exact declaration as appropriate.
 
 Pass only a package name for a transitive refresh. Check every affected path since the solver
 chooses the compatible version itself. Check the intended direct target and require unchanged
-manifests for refreshes. Return a C4 question when the result cannot meet the approved target and
+manifests for refreshes. Return a question about changing the plan when the result cannot meet the approved target and
 scope. Use the repository's existing locked install command, typically `pnpm install --frozen-lockfile`,
 and keep its lifecycle, build allowlist and release-age settings as configured.
 
@@ -56,13 +56,13 @@ Use commands from config and target rules first, then manifest scripts. Typical 
 are `pnpm --filter <member> test` and `pnpm --filter <member> build` from the workspace root, and
 `pnpm test` or `pnpm build` when the root owns the scripts. Confirm the filter matches the intended
 member and discover any separate suite from the target's rules or manifests. Surface missing
-commands at C2. Planning records the commands.
+commands at plan approval. Planning records the commands.
 
 ## Re-audit
 
 Rerun the starting audit's recorded command, as `process/01-intake.md` and `process/06-verify.md`
 describe, with `--out .zazzles/ephemeral/<run-id>/<item-id>/audit-after`. To refresh stale input
-after C1 authorization, use a fresh directory under `.zazzles/ephemeral/` and preserve the audit
+after scope authorization, use a fresh directory under `.zazzles/ephemeral/` and preserve the audit
 selection and scope, as `playbooks/audit-evidence.md` describes. A native fallback is
 `pnpm audit --json` with `--prod` for production or `--dev` for development. Retain output in the
 run. Compare IDs and aliases on the same scope and report any missing coverage or tool failure.

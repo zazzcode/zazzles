@@ -8,7 +8,7 @@ choice are in `guides/roles.md`.
   its own directory and result file. Specification drafting and isolated previews on disposable
   copies may overlap too.
 - **Serial implementation.** Items run one at a time on the integration branch in apply order, one
-  implementer per checkout. A committer may choose separate checkouts at C2; they share nothing the
+  implementer per checkout. A committer may choose separate checkouts at plan approval; they share nothing the
   plan does not name.
 - **Resource lanes.** Heavy checks run one browser or integration suite at a time across the host,
   enforced with a lock, and with a cap on concurrent installs. Record container resource use with

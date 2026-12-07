@@ -635,7 +635,7 @@ func TestAgentRules(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	contains(t, string(intake), ".zazzles/agent-rules.md", "unapplied `required` item", "once at C1")
+	contains(t, string(intake), ".zazzles/agent-rules.md", "unapplied `required` item", "once when setting scope")
 }
 
 func TestUpdate(t *testing.T) {
@@ -691,10 +691,13 @@ func TestKeptConfigNote(t *testing.T) {
 		t.Errorf("a fresh install must not report missing keys:\n%s", out)
 	}
 	// A kept config from an older revision has no run.mode; the installer notes it and leaves the file alone.
-	old := "{ \"commands\": {\"build\": null} }\n"
+	old := `{ "commands": {"build": null}, "checkpoints": {"c1_scope": "production", "c2_grouping": "per-library"} }` + "\n"
 	put(t, target, ".zazzles/config.json", old)
 	out = install(t, target, assets, "--harness", "agents")
 	contains(t, out, "the kept .zazzles/config.json lacks these default keys", "run.mode", "An absent key means its default")
+	if strings.Contains(out, "checkpoints.scope") || strings.Contains(out, "checkpoints.plan_grouping") {
+		t.Errorf("installer reported configured legacy presets as missing: %s", out)
+	}
 	if got := tree(t, target)[".zazzles/config.json"]; got != old {
 		t.Errorf("installer edited the kept config: %q", got)
 	}

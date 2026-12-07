@@ -32,7 +32,7 @@ for the item at `.zazzles/runs/<run-id>/items/<item-id>/`.
 - **Return.** Write the record, harness and checksums under `.zazzles/runs/<run-id>/baseline/` and
   append to `.zazzles/runs/<run-id>/items/W00/run-log.md`. Return each check's result and each gap.
 - **Stop.** On a blocked install, an empty or failing suite or a missing service, save the facts
-  and return the proposed C4 question, alternatives and recommendation to the Lead.
+  and return the proposed plan change question, alternatives and recommendation to the Lead.
 
 ## Spec reviewer
 
@@ -49,7 +49,7 @@ for the item at `.zazzles/runs/<run-id>/items/<item-id>/`.
 
 - **Role and boundary.** You are the implementer for track `<track ID>`, starting on `<item branch
   and base>`. You own each of its items end to end, in the track's order: implementation, body
-  fixes, rebase and CI repair. Never change the contract without C4, push or review your own work.
+  fixes, rebase and CI repair. Never change the contract without an approved plan change, push or review your own work.
 - **Read.** Load the `zazzles-spec-driven` skill's `SKILL.md`. Load the `zazzles-pr-builder` skill's
   `SKILL.md` only when you reach commit and draft packaging, and the `zazzles-stacked-prs` skill's
   `SKILL.md` only for a stacked item. Start with
@@ -61,7 +61,7 @@ for the item at `.zazzles/runs/<run-id>/items/<item-id>/`.
   applicable, after running the body lint. Report to the Lead in about 15 lines per event:
   verdict, head SHA, deltas and blockers, with detail in the item directory. For rework, use
   `<review report and Lead's dispositions>` and record the checks you reran.
-- **Stop.** On a halt condition or contract change, save the facts and return the proposed C4
+- **Stop.** On a halt condition or contract change, save the facts and return the proposed plan change
   question, alternatives and recommendation to the Lead. Wait for its amended specification and
   the committer's decision.
 

@@ -2,13 +2,8 @@
 
 ## Planning card
 
-An audit reads resolved packages; only a functional check shows the application still works.
-Capture the baseline once on the original lockfile before any change and freeze how each check is
-run.
-
-Every run that will change a dependency has one baseline item, `W00`, kind `baseline`, ahead of
-every other item. The baseline changes no tracked file and is authorized by Plan approval (C2); it
-has no specification and no C3. Planning fills in what it will run:
+Plan one baseline item, `W00`, kind `baseline`, before dependency work. Freeze its checks
+on the original lockfile. Plan approval authorizes W00 without a specification or implementation approval. It changes no tracked file.
 
 - Read the package scripts, CI workflow, container and deployment files together. Record the
   install command and policy, build and test commands with working directories, runtime and
@@ -24,35 +19,37 @@ has no specification and no C3. Planning fills in what it will run:
   tests-only item for gaps that block later items.
 - Pre-check the audit tool: it exists and its digest equals the one recorded in the ledger.
 
-A suite the repository's own scripts run against loopback or disposable servers they start and
-stop themselves is an ordinary check: run it in the baseline and per item and record why, with no
-payload-free subset or conditional test item. A check that delivers an attack payload to a shared,
-remote or long-lived target (one the run did not start and will not tear down) needs the
-committer; otherwise record "not run, classified by reading" and plan its retirement or defensive
-replacement.
+Run ordinary repository checks against disposable services. Classify exploit-positive assertions by
+reading and plan a benign ordinary or defensive check for the affected behavior.
 
-Record the baseline commands and the per-item check set (stated once, in the phase brief) at C2,
-with broader-suite triggers. Preserve repository-required checks. A predicted baseline failure is
-recorded at C2 with the prediction; the item predicted to fix it carries the acceptance row; there
-is no separate gate. A later change to an approved check is C4.
+Use the `templates/plan.md` (W00 runbook) and apply the phase brief's
+`templates/plan-phase.md` (test disposition review).
+Show the baseline and verification schedule at plan approval. Map checks to item classes or
+batches and name the broader suite triggers, such as a runtime or rendering change or a wave
+integration gate. Preserve repository-required checks. Use the focused schedule from
+`playbooks/tier-1-minor-bump.md` where applicable. Without an approved narrower schedule,
+repeat the approved baseline in full after each item.
+Record a predicted failure at plan approval and put its acceptance row on the item expected to fix it.
+Record any later change to an approved check or schedule at plan change.
 
-A planning session stops reading here; the rest is for specify and implement.
+A planning session stops reading here. Continue below when specifying or implementing.
 
 ## Specification
 
 The baseline changes no tracked file, so it needs no work-item specification. Its contract is the
-**Baseline** section of the plan approved at C2, filled in from the planning card above. Adding or improving tracked tests is a separate `test` work item with its own specification and PR.
+**Baseline** section of the approved plan, filled in from the planning card above. Adding or improving tracked tests is a separate `test` work item with its own specification and PR.
 
 ## TDD entry point
 
-After C2, start a fresh implementer for `W00` with `templates/handoff-prompt.md`. On a clean
+After plan approval, start a fresh implementer for `W00` with `templates/handoff-prompt.md`. On a clean
 checkout of the starting revision it installs from the unchanged lockfile with the project's own
 locked install command and policies, starts required services with disposable data, and confirms
 the seed worked through a known fixture before running any suite.
 
 ## Change
 
-The implementer writes only under `.zazzles/runs/<run-id>/baseline/`. It saves:
+The implementer follows the approved W00 setup and exit runbook in `templates/plan.md` and
+writes retained evidence only under `.zazzles/runs/<run-id>/baseline/`. It saves:
 
 - Target revision, manifest and lockfile SHA-256, runtime and package-manager versions.
 - Each command with its working directory, and the install policy in effect.
@@ -91,11 +88,11 @@ dependency and has a recorded result. Check that:
   requested platform or host metadata alone leaves actual service parity unverified. Run resource-heavy suites one at a
   time. A timeout under parallel load is a harness finding to retry serially with the original
   limits.
-- When the application ships as an image, its normal build context excludes local dependency
-  folders and run evidence, and the image's installed package inventory matches the lockfile.
+- Follow Packaging inputs and artifact identity in the W00 runbook in `templates/plan.md`.
+  When the application ships as an image, confirm its installed package inventory matches the lockfile.
 
 The Lead reads the baseline record, marks each unit's readiness from what actually ran, and
-shows any gap before the first specification is greenlit. A narrower baseline approved at C4
+shows any gap before the first specification is greenlit. A narrower baseline approved at plan change
 names item-specific required checks and comparison-only checks. A full suite can stay in the
 comparison even when a reproduced fixture failure prevents a full pass. Preserve the original
 tests and timeouts. Match named outcomes and failure text, carry gaps forward, and record
@@ -114,7 +111,7 @@ retaining the evidence.
   past it. Prefer running the install and checks in the runtime the project declares in its CI or
   container files, in a disposable container, with the project's own defaults. When only part of
   the dependency set is blocked, a narrower install the project already uses, such as a
-  production-only install, may verify items in that scope. Mark a unit with omitted checks
+  production-only install, may verify items in thwhen setting scope. Mark a unit with omitted checks
   `partial` if other checks prove some of its required behavior, or `none` if none ran. Keep
   items blocked when their required checks are unavailable. Any change of install policy, even for
   one command, needs the committer's own answer.
@@ -125,9 +122,10 @@ retaining the evidence.
   package is checked against the lockfile by path, version, source URL and integrity, and the
   record states how many lockfile entries were matched and which were left out. Fetch a missing
   cached artifact as the exact locked artifact, verify its integrity value and repeat the
-  offline step. Confirm the working directory holds the installed tool before judging a tool
-  failure.
-- **Failing or empty baseline.** Return a C4 question with the individual failures. A failure is
+  offline step. Apply Required future evidence in `templates/plan-phase.md` for offline cache
+  compatibility and replay. Confirm the working directory holds the installed tool before
+  judging a tool failure.
+- **Failing or empty baseline.** Return a question about changing the plan with the individual failures. A failure is
   accepted as pre-existing only when reproduced on the unchanged starting tree, and each accepted
   failure is listed by name.
 - **Missing service, binary, fixture or permission.** Record the behavior left unverified and

@@ -7,15 +7,18 @@ closeout report. Write `.zazzles/runs/<run-id>/closeout.md` from `templates/clos
 ## Capture the final evidence
 
 Verify the integration branch head, the combined candidate described in
-`.zazzles/runs/<run-id>/plan/integration.md`, and run the full gates, including the browser or integration suite. Ask a fresh
-implementer, or use the last item's verified evidence when it is for the same head, to produce on
-the final head and lockfile:
+`.zazzles/runs/<run-id>/plan/integration.md`, and complete the full gates, including the
+browser or integration suite. Ask a fresh implementer to produce evidence on the final head
+and lockfile. For native audit and functional checks, the last item's verified evidence may
+serve when it is for the same head and meets the applicable gates. Collect:
 
 - The native audit in both scopes, all dependencies and production only, with raw output saved.
-- The enriched audit with the starting audit's scope, project selection and options.
+- The enriched audit with the starting audit's scope, project selection and options. Apply
+  Candidate re-audit in `templates/plan-phase.md` if the plan allows exact-match reuse.
 - The functional checks from `playbooks/regression-baseline.md` on the frozen harness.
 
-Record tool versions, commands, exit results and the lockfile SHA-256 for the starting and final
+Use Gate evidence identity in `templates/plan-phase.md` for final receipts. Record tool
+versions, commands, exit results and the lockfile SHA-256 for the starting and final
 trees. A native audit that exits non-zero with a valid report is a report with findings. A failed
 or partial audit leaves the run not verified.
 
@@ -59,7 +62,7 @@ confirm each was removed.
 Put these on the first page of the report, in this order, and never merge them:
 
 1. **Objective.** Compare the final evidence with the objective and success condition recorded at
-   C1. The verdict is `met`, `partial` or `unmet`. Any in-scope finding the objective required to
+   scope. The verdict is `met`, `partial` or `unmet`. Any in-scope finding the objective required to
    clear and that remains makes it `unmet` or `partial`, however many approved items passed.
    If the objective includes draft PRs, reconcile each planned PR item with its approved draft,
    local package or pending decision. A local package counts as delivery only when the committer
@@ -91,4 +94,4 @@ current plan, the closeout report, the final audit evidence and the objective. I
 Correct the report for each finding and record the disposition. A disagreement about the verdict
 goes to the committer with both positions. Show the committer the final report and review. The
 run is complete when the committer has seen them. Publication of any remaining branch still
-follows C5 and C6.
+follows draft publication and review follow-up.

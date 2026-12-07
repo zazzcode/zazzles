@@ -5,7 +5,7 @@ session reads it first. It is the one place that lists what the committer must d
 
 | Field | Value |
 | --- | --- |
-| Checkpoint reached | `<C1, C2 and so on, with the plan review status>` |
+| Checkpoint reached | `<scope, plan approval and so on, with the plan review status>` |
 | Files written | `<paths under the run folder>` |
 | What the committer must do next | `<exceptions and requested approvals only; decided questions are not listed>` |
 | Pending separate-agent steps | `<plan review, investigator confirmations: step, consumer checkpoint or item, state>` |

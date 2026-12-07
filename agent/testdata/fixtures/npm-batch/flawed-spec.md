@@ -30,7 +30,7 @@ range at `src/report.cjs:13`. All five are direct runtime dependencies. Keep the
 
 On the clean item branch, run the build and suite before the first dependency command. Apply one
 exact pin at a time with the verified npm lockfile-only install command and materialize the lockfile
-with npm. Verify the diff, build, test and audit. Stop and return a C4 question for a failing
+with npm. Verify the diff, build, test and audit. Stop and return a question about changing the plan for a failing
 baseline, a compatibility failure or deviation, or unexpected changes. Do not modify or skip tests.
 
 ## Implementer handoff

@@ -9,7 +9,7 @@ Use Dependency Audit findings with schema `zazzles.audit/v1`. Work in the target
 its agent rules. Resolve audit, plan or remediation mode from the session table below. Produce
 `.zazzles/runs/<run-id>/plan.md` for planning and remediation. Account for every affected workspace
 in the audited npm and pnpm projects, in production and development scope, and report gaps in
-other ecosystems. A planning-only request ends after C2. A remediation request runs unattended by
+other ecosystems. A planning-only request ends after plan approval. A remediation request runs unattended by
 default: the Lead settles and records each checkpoint and the committer decides at pull request review. Include teaching vulnerabilities in the named
 delivery target by default, and finish with an independently reviewed closeout.
 
@@ -24,8 +24,8 @@ and is done only when its deliverables exist and its exit criterion is met.
 | Phase | Covered here by | Exit criterion |
 | --- | --- | --- |
 | 0 Dependency audit (step zero) | `process/01-intake.md`, `playbooks/audit-evidence.md` | Fresh, reproducible audit in all scopes of a clean commit that ignores `.zazzles/ephemeral/`, with its output there and its command recorded |
-| 1 Program intake | `process/01-intake.md`, C1 | Every C1 question answered and recorded with the audit's counts in hand, including the training-app decision |
-| 2 Dependency remediation | `process/02-triage.md` to `process/09-closeout.md`, `playbooks/regression-baseline.md`, C2 to C6 | Baseline green or its failures recorded; combined candidate re-audit clean in every scope with all gates green; closeout reviewed |
+| 1 Program intake | `process/01-intake.md`, scope | Every scope question answered and recorded with the audit's counts in hand, including the training-app decision |
+| 2 Dependency remediation | `process/02-triage.md` to `process/09-closeout.md`, `playbooks/regression-baseline.md`, plan approval to review follow-up | Baseline green or its failures recorded; combined candidate re-audit clean in every scope with all gates green; closeout reviewed |
 | 3 Code scan | Outside this skill | Every code finding on the Phase 2 combined candidate triaged against the carry-forward list |
 | 4 Code-fix remediation | Outside this skill. Apply the same authority and teaching-retirement policy with the code-fix plan, review and defensive regression checks. | Re-scan of the combined candidate shows no open in-scope findings |
 | 5 Final verification | `process/09-closeout.md` evidence rules | Zero open findings in every scope, or each residual approved by the committer |
@@ -45,10 +45,10 @@ Load for every session: this file, `guides/guardrails.md` and `guides/untrusted-
 | Session (request that selects it) | Load for this session | Ends with |
 | --- | --- | --- |
 | Audit only ("audit the target") | `process/01-intake.md` (starting audit and freshness sections), `playbooks/audit-evidence.md` | Verified findings, coverage and counts |
-| Plan to C2 ("create or review a plan") | `process/01-intake.md`, `process/02-triage.md`, `process/03-plan.md`, then the files each step names at its point of use | The plan set and C2 decisions, then stop |
-| Specify an item, Lead ("remediate or execute a plan") | `process/04-specify.md` | C3 greenlight |
-| Implement and verify an item, Lead dispatch | `process/05-implement.md`, `process/06-verify.md` | Implementer results and any C4 decision |
-| Draft delivery and review, Lead | `process/07-pull-request.md`, `process/08-review.md` | C5 and C6 decisions |
+| Prepare for plan approval ("create or review a plan") | `process/01-intake.md`, `process/02-triage.md`, `process/03-plan.md`, then the files each step names at its point of use | The plan set and plan approval decisions, then stop |
+| Specify an item, Lead ("remediate or execute a plan") | `process/04-specify.md` | implementation approval |
+| Implement and verify an item, Lead dispatch | `process/05-implement.md`, `process/06-verify.md` | Implementer results and any plan change decision |
+| Draft delivery and review, Lead | `process/07-pull-request.md`, `process/08-review.md` | draft publication and review follow-up decisions |
 | Closeout | `process/09-closeout.md` | Reconciled records, verdict, independent closeout review |
 | Resume a run | `.zazzles/runs/<run-id>/run-state.md`, `.zazzles/runs/<run-id>/context.md` and the plan overview's read table, then the row for the step the state names | The state's next step |
 
@@ -77,7 +77,7 @@ closeout, run-log or handoff templates, or the delivery and review skills.
 | Tracking objective and wave milestones | `templates/phase-timing.md` |
 | Writing the run state or the carry-forward seed | `templates/run-state.md`, `templates/carry-forward.md` |
 | Planning resource lanes and what may run concurrently | `guides/parallel-work.md` |
-| Choosing the publication form at C5, or a tested base with a different framework setup | `guides/pr-topology.md`; to publish a stack also the `zazzles-stacked-prs` skill |
+| Choosing the publication form at draft publication, or a tested base with a different framework setup | `guides/pr-topology.md`; to publish a stack also the `zazzles-stacked-prs` skill |
 | Starting a separate agent | `guides/roles.md` and `templates/handoff-prompt.md` |
 | Writing or reviewing a specification, or a track document | The `zazzles-spec-builder` skill, in the mode needed |
 | Execution by the separate implementer | `zazzles-spec-driven`, then `zazzles-pr-builder` for draft packaging |
@@ -91,8 +91,8 @@ individual work item's record from `templates/run-log.md`.
 
 ## Boundaries
 
-- Keep planning writes under `.zazzles/runs/` and audit output under `.zazzles/ephemeral/`; the only commit before C2 is the root `.gitignore` line for `.zazzles/ephemeral/` that `process/01-intake.md` adds before the first audit. Save a setting to `.zazzles/config.json` only on the
-  committer's explicit request at C1 or C2 to keep it for future runs.
+- Keep planning writes under `.zazzles/runs/` and audit output under `.zazzles/ephemeral/`; the only commit before plan approval is the root `.gitignore` line for `.zazzles/ephemeral/` that `process/01-intake.md` adds before the first audit. Save a setting to `.zazzles/config.json` only on the
+  committer's explicit request when setting scope or approving the plan to keep it for future runs.
 - Keep every supported record/member pair visible, including development-only dependencies, stale
   records, unresolved targets and committer-approved deferrals. Usage evidence affects tier and
   readiness. Preserve unsupported project records in the input copy and report them in Coverage.

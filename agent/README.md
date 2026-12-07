@@ -1,9 +1,9 @@
-# Zazzles Remediation Agent Framework
+# Remediation Framework
 
 [Zazzles modules](../README.md#modules) · [User documentation](../docs/agent/README.md) ·
 [Remediation philosophy](../docs/philosophy.md)
 
-The Zazzles Remediation Agent Framework provides the installed skills and playbooks for
+The Remediation Framework provides the installed skills and playbooks for
 npm and pnpm findings from [Dependency Audit](../audit/README.md). Use the
 [worked user workflow](../docs/agent/running-a-remediation.md#worked-local-run-for-a-known-vulnerable-lab)
 for installation through execution. Use the skill table below to load only the files for the
@@ -32,13 +32,13 @@ Terms are defined in the [glossary](../docs/agent/README.md#glossary).
 2. **Two touchpoints, six recorded checkpoints.** You decide at the start request (what to fix, how to
    run, whether drafts may be opened) and at pull request review. The agent settles these checkpoints
    itself and records each decision, with its evidence, in the plan:
-   1. **What to fix (C1).** After the audit, the agent sets the scope and objective.
-   2. **Plan approval (C2).** The plan: what changes, in what order, and how each change is checked.
+   1. **Scope.** After the audit, the agent sets the scope and objective.
+   2. **Plan approval.** The plan: what changes, in what order, and how each change is checked.
       A planning-only request ends here. The plan is saved under the target's `.zazzles/runs/`.
-   3. **Go-ahead per change (C3).** Each change's written specification, before any code is touched.
-   4. **Change of course (C4).** What happens if something fails or the approach must change.
-   5. **Publish (C5).** Whether a finished branch is pushed as a draft pull request; only with your grant.
-   6. **After review (C6).** What to do with the reviewer's findings.
+   3. **Implementation approval.** Each change's written specification, before any code is touched.
+   4. **Plan change.** What happens if something fails or the approach must change.
+   5. **Draft publication.** Whether a finished branch is pushed as a draft pull request; only with your grant.
+   6. **Review follow-up.** What to do with the reviewer's findings.
 
    There are two ways to run: **just do it** (the default), or **review the plan first**, which stops once
    after the reviewed plan. See [checkpoints](../docs/agent/checkpoints.md).

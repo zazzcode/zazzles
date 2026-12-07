@@ -1,6 +1,6 @@
 # Run a remediation from objective to closeout
 
-[Zazzles Remediation Agent Framework](README.md) · [Tiers](remediation-tiers.md) ·
+[Remediation Framework](README.md) · [Tiers](remediation-tiers.md) ·
 [Checkpoints](checkpoints.md) · [Agents and reviews](agents-and-reviews.md)
 
 Use this guide when starting or resuming a dependency remediation run. Start with the
@@ -11,7 +11,7 @@ Use this guide when starting or resuming a dependency remediation run. Start wit
 | When | Section |
 | --- | --- |
 | First run or operator prompts | [Worked local run](#worked-local-run-for-a-known-vulnerable-lab) |
-| Audit inputs and scope | [Audit the checkout](#1-audit-the-checkout), [state the objective](#2-state-the-objective-and-confirm-the-scope-c1) |
+| Audit inputs and scope | [Audit the checkout](#1-audit-the-checkout), [state the objective](#2-state-the-objective-and-confirm-the-scope) |
 | Planning and execution | [Review the plan](#3-review-the-plan), [baseline](#4-capture-the-regression-baseline), [fix the items](#5-fix-the-items-one-agent-per-track) |
 | Delivery and evidence | [Drafts and stacks](#6-draft-pull-requests-and-stacks), [closeout](#7-read-the-closeout), [file locations](#where-your-files-go) |
 
@@ -55,10 +55,10 @@ From the target checkout, use the Zazzles `audit` on your PATH:
 (
   audit_run=".zazzles/ephemeral/$(date +%Y-%m-%d)-1"   # the run ID; tell the agent to use it
   mkdir -p "$audit_run" || exit
-  printf 'audit run --target . --scope all --package-freshness --no-input --out "%s"\n' \
+  printf 'audit run --target . --scope all --package-freshness --remediation-facts --no-input --out "%s"\n' \
     "$audit_run/audit-start" > "$audit_run/command.txt"
   audit_status=0
-  audit run --target . --scope all --package-freshness --no-input \
+  audit run --target . --scope all --package-freshness --remediation-facts --no-input \
     --out "$audit_run/audit-start" > "$audit_run/audit-start.log" 2>&1 || audit_status=$?
   printf '%s\n' "$audit_status" > "$audit_run/audit-exit.txt"
   if [ "$audit_status" -ne 0 ]; then
@@ -75,7 +75,7 @@ companion, the raw outputs and logs together in the ignored run directory.
 ### Create the plan
 
 Paste the actual findings path from the audit. A planning-only request ends with a plan
-and its review status, at Plan approval (C2).
+and its review status, at Plan approval.
 
 ```text
 Use zazzles-dependency-remediation with <findings.json path>. Plan remediation for
@@ -129,8 +129,14 @@ over production and development dependencies. Before the first audit it adds
 `.zazzles/ephemeral/` to the repository's root `.gitignore`, commits that on a local working
 branch and audits that clean commit. The output goes to a fresh folder such as
 `.zazzles/ephemeral/<run-id>/audit-start/`, which Git ignores, with the exact
-command saved beside it. Every later audit in the run reuses that command with a new folder under
-`.zazzles/ephemeral/`, so before and after results are comparable. For a supplied report, give
+command saved beside it. Item and combined re-audits use the phase brief's verified candidate
+checkout and the same audit scope and project selection. When running a new audit, use a
+fresh output directory. For example, a starting command with `--target .` must run from the
+candidate checkout root for its after-audit, with the output path resolved there. The plan
+can allow reuse of a reviewed item enriched audit when the combined gate verifies an exact
+match and the evidence still meets its freshness requirements. See
+[Candidate re-audit](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan-phase.md#candidate-re-audit).
+For a supplied report, give
 the path to the original `findings.json` and retain its referenced companion at the same relative
 path. The agent checks the current lockfile, the companion's schema and digest, and records any
 missing evidence. It reuses verified audit facts and investigates gaps that affect a decision.
@@ -141,9 +147,9 @@ exact child targets, selectors and remaining copies to shape the plan. Carry eac
 resolution into the lockfile preview and keep linked gaps open until verified. The
 [Audit report guide](../audit/README.md#read-candidate-recommendations) explains the fields.
 
-## 2. State the objective and confirm the scope (C1)
+## 2. State the objective and confirm the scope
 
-The agent records What to fix (C1) after auditing, with counts by record, path, scope, advisory and
+The agent records Scope after auditing, with counts by record, path, scope, advisory and
 occurrence. In remediation mode the default is to clear production and development findings
 across the audited npm and pnpm workspaces, including intentionally vulnerable findings in the
 requested phase. It records the target, the reference lab when applicable and any explicit
@@ -155,7 +161,9 @@ to proceed with the authorized work and stops only for the
 
 ## 3. Review the plan
 
-The plan in `.zazzles/runs/<run-id>/plan.md` lists every vulnerable library. For each installed
+Open `.zazzles/runs/<run-id>/plan.md` for the summary of versions, holds, expected results
+and work order. Its table of contents links each assignment to the documents used to carry it
+out. The ledger below lists every vulnerable library. For each installed
 copy it shows the package you control that decides its version. It also shows:
 
 - **Baseline checks.** How your project is installed, built and tested, which services the tests
@@ -167,13 +175,15 @@ copy it shows the package you control that decides its version. It also shows:
   your Compose, CI and container files. A proposed driver or runtime upgrade is checked against
   them.
 - **Planned pull requests.** What each would carry and what it would be based on.
-- **Test dispositions.** At Plan approval (C2), affected assertions are marked keep, revise, replace, add, disable (comment out) or retire (delete). A test that carries
+- **Test dispositions.** At Plan approval, affected assertions are marked keep, revise, replace, add, disable (comment out) or retire (delete). A test that carries
   an attack payload for an in-scope dependency flaw is commented out, never deleted, with a note
   naming the scenario and item. One proving a code-level flaw is kept (code phase) and listed in
   the carry-forward file for the code phase's test-update item.
   Preserve ordinary and unaffected assertions, including those in mixed tests. A retired SCA-001
   fixture can keep a benign App Router smoke check that expects HTTP 200 and the ordinary form
-  from a loopback request. Add checks when existing evidence leaves a gap.
+  from a loopback request. Review the affected wrappers, linked gaps and observable pass
+  criteria in the phase brief. See
+  [Test disposition review at plan approval](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan-phase.md#test-disposition-review-at-plan-approval).
 
 The agent plans to zero first: it decides for each controlling package whether to remove,
 replace, upgrade, override or except it, and checks with a lockfile-only preview that the whole
@@ -183,6 +193,12 @@ one brief per phase with work remaining, and one document per ordered track.
 Each phase brief records entry prerequisites, owner, ordered work, checkpoints, and acceptance
 criteria with exact commands, expected results and evidence. It also records its exit and
 handoff. Plan approval records your decision or the Lead’s delegated one.
+
+The plan carries forward applicable maintenance findings from Dependency Audit and records
+unknown coverage where the report lacks that evidence. Review the publisher's lifecycle policy
+or a dated maintainer statement for support on the candidate release line. See
+[Dependency Audit maintenance rules](../audit/rules.md#dependency-maintenance) and
+[package freshness reporting](../audit/README.md#runtime-and-dependency-maintenance).
 
 The first plan shown to you is saved unchanged as `plan-first.md` with a copy of the plan set and
 their digests, so you can later compare what was planned with what was done.
@@ -195,7 +211,17 @@ build and tests, exercises the ordinary operations and saves the results under
 seed check. A suite that finds no tests or continues past a failed seed is recorded as a gap, not
 as a pass. The helper scripts are frozen with checksums and reused for each approved comparison.
 
-If the install or a service cannot run, the agent records the exact failure and handles it as a change of course (C4). It can continue independent authorized work while the affected item waits for a needed change. Start with ordinary checks at
+Review the baseline runbook at plan approval. It binds setup, readiness and fixture checks, the checks that
+may run, evidence capture and teardown. When a prerequisite is missing, review the named owner,
+safe substitute or blocker before the affected implementation approval. See
+[W00 setup and exit](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan.md#w00-setup-and-exit).
+If you ship a packaged application, review how the plan checks the build inputs and packaged
+dependencies. See
+[Packaging inputs and artifact identity](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan.md#packaging-inputs-and-artifact-identity).
+
+If the install or a service cannot run, the agent records the exact failure and handles it as a plan change. It can continue independent authorized work while the affected item waits for a needed change.
+
+Start with ordinary checks at
 the affected boundary, such as a direct HTTP or command check. Plan per-batch checks and
 broader suite triggers at plan approval. Keep required CI checks and verify combined changes at the
 agreed integration gates. Add an early tests-only item for missing or unnecessarily slow
@@ -225,12 +251,17 @@ establish.
 
 ## 5. Fix the items, one agent per track
 
-For each item the Lead writes a specification, has it reviewed, and records the go-ahead (C3) decision
+For each item the Lead writes a specification, has it reviewed, and records the implementation approval decision
 under the run’s authority. One implementer per track then works through the track's items: it makes each change with the
 package manager, repeats the approved checks, re-audits, and later applies review fixes and repairs CI for its own drafts. Items run one at a time: each
 branches from the local integration branch's head and, once reviewed, the Lead fast-forwards that
 branch to it. Browser and integration suites take turns. A separate reviewer checks each result.
 See [tiers](remediation-tiers.md) for Tier 1 batches and parent-led upgrades.
+
+If an independent item advances integration while another is held, the Lead resolves the hold
+and resumes from the current reviewed head. The Lead recomputes the preview and gates there
+and obtains approval for any changed contract. See
+[Alternate sequences](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan-overview.md#alternate-sequences).
 
 The Lead keeps only the plan overview, the context file and `run-state.md` in view, rewrites the
 run state after every event, and hands off to a fresh session at a wave boundary or before its
@@ -245,7 +276,7 @@ lockfile is generated on the previous item's reviewed head. Each draft body open
 can understand the change and its reasons from those sections alone. See
 [pull request bodies](remediation-program.md#pull-request-bodies).
 
-When your start request grants draft pull requests (Publish, C5), the sequence is published by default as a stack: the bottom
+When your start request grants draft pull requests (Publish, draft publication), the sequence is published by default as a stack: the bottom
 pull request targets the repository's integration branch and each higher one its predecessor.
 Sequential pull requests, each opened after its predecessor merges, are the alternative. The pull
 request body names the parent branch and commit, and the evidence says it was tested on top of it. If
@@ -265,7 +296,7 @@ answers three separate questions:
 
 | Question | Answer |
 | --- | --- |
-| Was your objective met? | `met`, `partial` or `unmet`, measured on a fresh audit of the final lockfile in both production and all-dependency scope |
+| Was your objective met? | `met`, `partial` or `unmet`, measured from accepted audit evidence for the final lockfile in both production and all-dependency scope |
 | Is every original finding accounted for? | Each has one of: `fixed`, `partially fixed`, `blocked with evidence`, `open`, `deferred by scope` |
 | Which work items passed? | The items that met their own acceptance checks |
 

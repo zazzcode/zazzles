@@ -1,4 +1,4 @@
-# npm
+# Npm
 
 ## Detect
 
@@ -64,7 +64,7 @@ and neither is written to project configuration. Record the command exactly as r
 
 An update selects a compatible version and provides no exact-version selector. Inspect each target
 path and require the approved version and unchanged manifest for both refresh commands. Return a
-C4 question when the solver keeps a vulnerable version, resolves above the approved target or
+plan change question when the solver keeps a vulnerable version, resolves above the approved target or
 changes unrelated packages. Keep written changes local and restore only the attempted unit's
 files when the playbook directs. Use the repository's existing locked install command, typically
 `npm ci`, before running verification. Keep install-script and release-age settings as configured.
@@ -74,13 +74,13 @@ files when the playbook directs. Use the repository's existing locked install co
 Record configuration or target-rule commands first. Otherwise use the declared scripts. Typical
 root commands are `npm test` and `npm run build`. If the project defines the corresponding scripts
 for a workspace, record `npm test --workspace <member>` and `npm run build --workspace <member>`
-with their working directories. Ask at C2 if a command is unclear. Planning records the commands.
+with their working directories. Ask at plan approval if a command is unclear. Planning records the commands.
 
 ## Re-audit
 
 Rerun the starting audit's recorded command, as `process/01-intake.md` and `process/06-verify.md`
 describe, with `--out .zazzles/ephemeral/<run-id>/<item-id>/audit-after`. To refresh stale input
-after C1 authorization, choose a fresh directory under `.zazzles/ephemeral/` and use the original
+after scope authorization, choose a fresh directory under `.zazzles/ephemeral/` and use the original
 audit's selection and scope, as `playbooks/audit-evidence.md` describes. Also save the native reports
 for both scopes: `npm audit --package-lock-only --include=dev --json` and
 `npm audit --package-lock-only --omit=dev --json`. A non-zero exit with a valid report means

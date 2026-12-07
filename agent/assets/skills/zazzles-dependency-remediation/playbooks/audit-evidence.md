@@ -24,7 +24,7 @@ from packaged artifacts.
 
 ## Run the starting audit
 
-Use this when no verified starting audit exists, before the C1 questions are sent:
+Use this when no verified starting audit exists, before the scope questions are sent:
 
 1. Find the Zazzles `audit` command: the path the committer or target rules give, then
    `.zazzles/ephemeral/bin/audit`, then `audit` on the search path. Confirm it is Dependency Audit
@@ -42,15 +42,14 @@ Use this when no verified starting audit exists, before the C1 questions are sen
 3. Record the target revision, a clean `git status`, and the SHA-256 of each manifest and
    lockfile. Then run from the target root with `audit_output` set to that directory:
 
-   `audit run --target . --scope all --package-freshness --no-input --out "$audit_output"`
+   `audit run --target . --scope all --package-freshness --remediation-facts --no-input --out "$audit_output"`
 
-   Add `--remediation-facts` when collecting candidate evidence with a supported Audit build.
-   Keep private registry selection in the target configuration. Add `--ecosystems` or
-   `--sources` when the committer or target rules say so.
+   Omit `--remediation-facts` only when `audit run -h` does not list it, and record that the
+   companion has no `recommendations`. Keep private registry selection in the target
+   configuration. Add `--ecosystems` or `--sources` when the committer or target rules say so.
 4. Save the exact command line, tool location and exit result as
    `.zazzles/ephemeral/<run-id>/command.txt`, and copy the command into the
-   plan's **Run** section when the run starts. Every later audit of this run reuses these options and changes only
-   `--out`, always to a fresh directory under `.zazzles/ephemeral/`.
+   plan's **Run** section when the run starts. Use Candidate re-audit in `templates/plan-phase.md` to bind an after-audit to the checkout being verified.
 5. Verify project selection, preserve evidence according to the playbook and confirm the audit
    left the working tree unchanged. Use its findings file as the input. For an audit-only request, give the committer the validated
    report and stop before planning.
@@ -68,7 +67,8 @@ Use this when no verified starting audit exists, before the C1 questions are sen
    `.zazzles/ephemeral/<run-id>/audit-start/` with its command in `command.txt` beside it, a
    same-scope rerun `audit-start-rerun/` beside that, evidence supplied at another path or file name
    is accepted as is (record the actual path; never move or rename it), and an item's after audit
-   `.zazzles/ephemeral/<run-id>/<item-id>/audit-after/`. Never reuse a directory. Before
+   uses the attempt-specific path from Gate evidence identity in `templates/plan-phase.md`.
+   Never reuse a directory. Before
    auditing the root, locate any saved manifest or lockfile copies outside `.zazzles/ephemeral/`
    and move only the run's own evidence or archive it. Keep the intended app manifests and
    lockfiles in place.

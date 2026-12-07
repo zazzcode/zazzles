@@ -3,17 +3,17 @@
 **Find security problems. Fix them with confidence.**
 
 Zazzles checks your code and dependencies and reports the evidence behind its findings.
-The [Zazzles Remediation Agent Framework](#remediation-skills) guides your coding agent
+The [Remediation Framework](#remediation-framework) guides your coding agent
 through tested dependency fixes and independent review.
 
 Zazzles is a modular security system of four modules. Use one on its own, or combine them.
 
 <a id="modules"></a>
 
-[Code Scan](#code-scan) · [Dependency Audit](#dependency-audit) · [Remediation Agent Framework](#remediation-skills) (in work) · [Endpoint Probe](#endpoint-probe) (in work)
+[Code Scan](#code-scan) · [Dependency Audit](#dependency-audit) · [Remediation Framework](#remediation-framework) (in work) · [Endpoint Probe](#endpoint-probe) (in work)
 
 Code Scan and Dependency Audit are available today, and releases from `main` will include
-prebuilt binaries for both. Remediation Skills and Endpoint Probe are in work.
+prebuilt binaries for both. The Remediation Framework and Endpoint Probe are in work.
 
 ## How the modules fit together
 
@@ -21,7 +21,7 @@ prebuilt binaries for both. Remediation Skills and Endpoint Probe are in work.
 | --- | --- | --- | --- |
 | [**Code Scan**](#code-scan) | Your application source: how untrusted input reaches databases, shells, files, templates and other sensitive operations, and whether the checks along the way protect them | Vulnerabilities, poor practices, open questions and protected code, each with its evidence | Available for JavaScript, TypeScript, Python and PHP |
 | [**Dependency Audit**](#dependency-audit) | The packages your application installs | Known-vulnerable versions with advisory detail, dependency paths and fix targets | Available for npm, pnpm, Python and Composer |
-| [**Remediation Agent Framework**](#remediation-skills) | Zazzles Dependency Audit findings for npm and pnpm | Skills and playbooks for planning, implementing, verifying and independently reviewing dependency fixes | In work |
+| [**Remediation Framework**](#remediation-framework) | Zazzles Dependency Audit findings for npm and pnpm | Skills and playbooks for planning, implementing, verifying and independently reviewing dependency fixes | In work |
 | [**Endpoint Probe**](#endpoint-probe) | Endpoints you own or are authorized to test | TLS and certificate issues with evidence and steps to fix and verify them | In work |
 
 ```mermaid
@@ -324,7 +324,7 @@ coverage. [Dependency Audit sample reports](docs/samples/dependency-audit/README
 
 <a id="remediation-skills"></a>
 
-## Zazzles Remediation Agent Framework
+## Remediation Framework
 
 **In work.** The declared development version is [`0.1.0-dev`](agent/VERSION). Install the
 skills in your delivery repository and keep them in Git. Your coding agent loads them to

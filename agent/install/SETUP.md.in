@@ -247,7 +247,8 @@ pull request should instead wait for its predecessor to merge.
 
   ```sh
   audit_output=".zazzles/ephemeral/$(date +%Y-%m-%d)-1/audit-start"
-  audit run --target . --out "$audit_output"
+  audit run --target . --scope all --package-freshness --remediation-facts --no-input \
+    --out "$audit_output"
   ```
 
   Give the agent the resulting `findings.json` path in `"$audit_output"`. Keep the referenced

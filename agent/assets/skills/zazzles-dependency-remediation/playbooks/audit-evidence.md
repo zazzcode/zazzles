@@ -42,11 +42,11 @@ Use this when no verified starting audit exists, before the scope questions are 
 3. Record the target revision, a clean `git status`, and the SHA-256 of each manifest and
    lockfile. Then run from the target root with `audit_output` set to that directory:
 
-   `audit run --target . --scope all --package-freshness --no-input --out "$audit_output"`
+   `audit run --target . --scope all --package-freshness --remediation-facts --no-input --out "$audit_output"`
 
-   Add `--remediation-facts` when collecting candidate evidence with a supported Audit build.
-   Keep private registry selection in the target configuration. Add `--ecosystems` or
-   `--sources` when the committer or target rules say so.
+   Omit `--remediation-facts` only when `audit run -h` does not list it, and record that the
+   companion has no `recommendations`. Keep private registry selection in the target
+   configuration. Add `--ecosystems` or `--sources` when the committer or target rules say so.
 4. Save the exact command line, tool location and exit result as
    `.zazzles/ephemeral/<run-id>/command.txt`, and copy the command into the
    plan's **Run** section when the run starts. Use Candidate re-audit in `templates/plan-phase.md` to bind an after-audit to the checkout being verified.

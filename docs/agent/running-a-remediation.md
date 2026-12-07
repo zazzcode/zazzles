@@ -55,10 +55,10 @@ From the target checkout, use the Zazzles `audit` on your PATH:
 (
   audit_run=".zazzles/ephemeral/$(date +%Y-%m-%d)-1"   # the run ID; tell the agent to use it
   mkdir -p "$audit_run" || exit
-  printf 'audit run --target . --scope all --package-freshness --no-input --out "%s"\n' \
+  printf 'audit run --target . --scope all --package-freshness --remediation-facts --no-input --out "%s"\n' \
     "$audit_run/audit-start" > "$audit_run/command.txt"
   audit_status=0
-  audit run --target . --scope all --package-freshness --no-input \
+  audit run --target . --scope all --package-freshness --remediation-facts --no-input \
     --out "$audit_run/audit-start" > "$audit_run/audit-start.log" 2>&1 || audit_status=$?
   printf '%s\n' "$audit_status" > "$audit_run/audit-exit.txt"
   if [ "$audit_status" -ne 0 ]; then

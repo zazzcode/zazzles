@@ -111,6 +111,9 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 			out.Conflicts = append(out.Conflicts, model.CandidatePlanConflict{Package: conflict.Package, Location: conflict.Location,
 				Targets: conflict.Targets, Recommendations: conflict.Recommendations})
 		}
+		for _, excluded := range plan.Excluded {
+			out.Excluded = append(out.Excluded, model.CandidatePlanExclusion{Recommendation: excluded.Recommendation, Reason: excluded.Reason})
+		}
 		overview.Plans = append(overview.Plans, out)
 	}
 	if entry.Recommendations == nil {
@@ -126,6 +129,8 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 			MinimumKnown: recommendation.MinimumKnown, RequiresResolution: recommendation.RequiresResolution,
 			ConditionalCopies: recommendation.ConditionalCopies, GapIDs: recommendation.GapIDs,
 		}
+		out.InstalledDeprecated = recommendation.InstalledDeprecated != nil && *recommendation.InstalledDeprecated
+		out.HeldBy = heldBy(recommendation)
 		for _, action := range recommendation.Actions {
 			out.Actions = append(out.Actions, actionView(action))
 		}
@@ -136,9 +141,12 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 			}
 		}
 		for _, alternative := range recommendation.Alternatives {
-			if alternative.Kind == "minimum" {
-				out.Minimum = &model.CandidateMinimum{Target: alternative.Target, ChangeSize: alternative.ChangeSize, Coverage: alternative.Coverage, Covered: alternative.Covered}
-				break
+			view := &model.CandidateMinimum{Target: alternative.Target, ChangeSize: alternative.ChangeSize, Coverage: alternative.Coverage, Covered: alternative.Covered}
+			switch alternative.Kind {
+			case "minimum":
+				out.Minimum = view
+			case "full_coverage":
+				out.FullCoverage = view
 			}
 		}
 		out.Covered = locationView(recommendation.Covered)
@@ -150,7 +158,7 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 func actionView(action facts.RecommendationAction) model.CandidateActionSummary {
 	return model.CandidateActionSummary{
 		Action: action.Action, Package: action.Package, Location: action.Location, Current: action.Current,
-		Target: action.Target, Declaration: action.Declaration, ManifestEdit: action.ManifestEdit, ManifestEdits: selectorView(action.ManifestEdits), Selectors: selectorView(action.Selectors),
+		Target: action.Target, Declaration: action.Declaration, ManifestEdit: action.ManifestEdit, ResolvesTo: action.ResolvesTo, ResolvesStatus: action.ResolvesStatus, ManifestEdits: selectorView(action.ManifestEdits), Selectors: selectorView(action.Selectors),
 	}
 }
 
@@ -163,7 +171,17 @@ func stepView(step facts.RecommendationStep) string {
 	blockers := strings.Join(selectorView(step.Selectors), ", ")
 	switch step.Action {
 	case "refresh":
-		return "refresh the lock for " + at + " → " + step.Target + " (selectors already admit it)"
+		text := "refresh the lock for " + at + " → " + step.Target + " (selectors already admit it"
+		if step.ResolvesTo != "" {
+			text += "; resolves to " + step.ResolvesTo
+			switch step.ResolvesStatus {
+			case "clears":
+				text += ", clears"
+			case "affected":
+				text += ", still affected"
+			}
+		}
+		return text + ")"
 	case "manifest-edit":
 		return "edit the declaration so " + at + " admits " + step.Target + " (" + blockers + ")"
 	case "parent-upgrade":
@@ -184,6 +202,21 @@ func stepView(step facts.RecommendationStep) string {
 		return text
 	}
 	return strings.TrimSpace(step.Action + " " + at + " " + step.Target)
+}
+
+// heldBy lists the blockers behind held trials: all of them when no candidate was found,
+// otherwise those of trials other than the newest evaluated.
+func heldBy(recommendation facts.Recommendation) []string {
+	var out []string
+	// Only held trials carry blockers, so the chosen target never contributes one.
+	for _, trial := range recommendation.Evaluated {
+		for _, blocker := range trial.Blockers {
+			if !slices.Contains(out, blocker) {
+				out = append(out, blocker)
+			}
+		}
+	}
+	return out
 }
 
 func selectorView(edges []facts.Edge) []string {

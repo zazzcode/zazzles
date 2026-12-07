@@ -14,7 +14,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-var skippedDirs = []string{"node_modules", "vendor", ".git", ".venv", "venv", "site-packages", ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache", "dist", "build", "out", "coverage"}
+var skippedDirs = []string{".zazzles", "node_modules", "vendor", ".git", ".venv", "venv", "site-packages", ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache", "dist", "build", "out", "coverage"}
 
 // EcosystemKnown reports whether the repository walker recognizes the ecosystem.
 func EcosystemKnown(s string) bool { return model.AuditEcosystemKnown(s) }

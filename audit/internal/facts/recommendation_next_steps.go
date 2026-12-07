@@ -52,6 +52,10 @@ func (s *coordinatedSearch) copySteps(copy RecommendationCopy, local *int) []Rec
 		if outcome, _ := s.classifyVersion(subject, version); outcome != clears {
 			continue
 		}
+		// Rule: a named target is clear of every advisory Audit knows for the package, not only the record's.
+		if status, _ := s.proposedAdvisories(node, version); status == rejected {
+			continue
+		}
 		if eligibility, reason := s.eligibilityAt(node, version, snapshot.Releases[version]); eligibility != "eligible" {
 			if blocked == nil {
 				blocked = &RecommendationStep{Action: "upgrade-blocked", Package: copy.Name, Location: copy.Location,
@@ -76,20 +80,44 @@ func (s *coordinatedSearch) copySteps(copy RecommendationCopy, local *int) []Rec
 		}
 		return []RecommendationStep{{Action: "replace", Package: copy.Name, Location: copy.Location, Reason: reason}}
 	}
+	// Rule: a step names the highest compatible clearing release (same major as the lowest fix),
+	// since it needs no rework and carries later fixes. A refresh stays a refresh: its target is
+	// the highest compatible clearing release the current selectors already admit.
+	selectors := s.selecting(copy.Location)
+	excluding := func(target string) (manifest, parents []Edge) {
+		for _, edge := range selectors {
+			if outcome, _ := s.checkSelector(node, target, edge, false); outcome == clears {
+				continue
+			}
+			if edge.From == "" {
+				manifest = append(manifest, edge)
+			} else {
+				parents = append(parents, edge)
+			}
+		}
+		return manifest, parents
+	}
 	target := clearing[0]
-	var manifest, parents []Edge
-	for _, edge := range s.selecting(copy.Location) {
-		if outcome, _ := s.checkSelector(node, target, edge, false); outcome == clears {
+	manifest, parents := excluding(target)
+	for _, version := range slices.Backward(clearing) {
+		if !s.compatible(clearing[0], version) {
 			continue
 		}
-		if edge.From == "" {
-			manifest = append(manifest, edge)
+		if m, p := excluding(version); len(manifest) == 0 && len(parents) == 0 {
+			if len(m) == 0 && len(p) == 0 {
+				target = version
+				break
+			}
 		} else {
-			parents = append(parents, edge)
+			target, manifest, parents = version, m, p
+			break
 		}
 	}
 	if len(manifest) == 0 && len(parents) == 0 {
-		return []RecommendationStep{{Action: "refresh", Package: copy.Name, Location: copy.Location, Target: target, Reason: "selectors_admit"}}
+		// Rule: a refresh names the release the manager picks (highest stable release every selector admits) and its status.
+		step := RecommendationStep{Action: "refresh", Package: copy.Name, Location: copy.Location, Target: target, Reason: "selectors_admit"}
+		step.ResolvesTo, step.ResolvesStatus = s.resolvesTo(node, s.selecting(copy.Location))
+		return []RecommendationStep{step}
 	}
 	slices.SortFunc(manifest, compareEdge)
 	slices.SortFunc(parents, compareEdge)
@@ -158,13 +186,39 @@ func (s *coordinatedSearch) parentSteps(child Node, edges []Edge, clearing []str
 				continue
 			}
 			if admitted := s.admittedClearing(child, byParent[location], clearing, release); admitted != "" {
-				steps = append(steps, RecommendationStep{Action: "parent-upgrade", Package: parent.Name, Location: location,
-					Target: version, Reason: "admits_" + admitted})
+				// Rule: emit a parent-upgrade only when it is executable. Every selector selecting the
+				// parent must admit the parent target (a lock refresh reaches it) or be a root
+				// declaration (a manifest edit, named in Selectors). A non-root selector that excludes
+				// the target would need its own override, so the parent is skipped; the lowest
+				// admitting release decides, since higher ones are excluded in practice.
+				if edits, ok := s.parentEdits(parent, version); ok {
+					steps = append(steps, RecommendationStep{Action: "parent-upgrade", Package: parent.Name, Location: location,
+						Target: version, Selectors: edits, Reason: "admits_" + admitted})
+				}
 				break
 			}
 		}
 	}
 	return steps
+}
+
+// parentEdits returns the root declarations that must change to install the parent release, and
+// false when a non-root selector of the parent excludes it.
+func (s *coordinatedSearch) parentEdits(parent Node, version string) ([]Edge, bool) {
+	var edits []Edge
+	for _, edge := range s.selecting(parent.Location) {
+		if edge.From == "" {
+			if outcome, _ := s.checkSelector(parent, version, edge, false); outcome != clears {
+				edits = append(edits, edge)
+			}
+			continue
+		}
+		if outcome, _ := s.checkSelector(parent, version, edge, false); outcome != clears {
+			return nil, false
+		}
+	}
+	slices.SortFunc(edits, compareEdge)
+	return edits, true
 }
 
 // admittedClearing returns the lowest clearing version that the release's non-peer declarations
@@ -228,6 +282,9 @@ func (s *coordinatedSearch) blockedReason(node Node, version string, release Rel
 			}
 		}
 		return reason
+	}
+	if reason == "flex_require_excludes" {
+		return reason + ":" + node.FlexRequire
 	}
 	if reason != "runtime_unbound" && reason != "runtime_incompatible" {
 		return reason

@@ -194,7 +194,7 @@ func TestRecommendationReportPlanningParity(t *testing.T) {
 	for name, doc := range map[string]string{"summary.md": md.String(), "report.html": page.String()} {
 		prev, prevNeedle := -1, ""
 		for _, needle := range []string{"Runtime baseline", "support ends 2027-04-30", "Recommendations evaluated on node 24.x (its newest release)", "oldlib 1.2.3",
-			"Consolidated plan", "Upgrade node 22.0.0 → 24.x (22.0.0 ending, support ends 2027-04-30; 24.x supported until 2028-04-30)", "serves rec-1", "Conflict: lodash",
+			"Consolidated plan", "Upgrade node 22.0.0 → 24.x (22.0.0 ending, support ends 2027-04-30; 24.x supported until 2028-04-30)", "serves parent", "Conflict: lodash",
 			"Next step: override lodash", "blocked by node_modules/x", "Next step: upgrade parent x", "(admits 4.17.21)",
 			"Next step: replace left-pad: no clearing release", "Clears on 3.0.0 with engines node", "requires runtime upgrade",
 			"Minimum clearing release: 1.5.0 (covers 2, change size minor)"} {
@@ -210,5 +210,160 @@ func TestRecommendationReportPlanningParity(t *testing.T) {
 				prev, prevNeedle = i, needle
 			}
 		}
+	}
+}
+
+// Rule: refresh resolution, plan exclusions, held trials, deprecation, removed copies and dependency-resolution render in both outputs.
+func TestRecommendationReportResolutionRendering(t *testing.T) {
+	yes := true
+	entry := facts.ProjectCandidates{
+		Dir: "web", Ecosystem: "npm",
+		Plan: &facts.ConsolidatedPlan{
+			Recommendations: []string{"rec-1"},
+			Actions: []facts.PlanAction{
+				{RecommendationAction: facts.RecommendationAction{Action: "refresh", Package: "cross-spawn", Location: "node_modules/cross-spawn", Current: "7.0.0", Target: "7.1.1", ResolvesTo: "7.1.2", ResolvesStatus: "clears"}, Recommendations: []string{"rec-1"}},
+				{RecommendationAction: facts.RecommendationAction{Action: "refresh", Package: "qs", Location: "node_modules/qs", Current: "3.0.0", Target: "3.4.0", ResolvesTo: "3.5.0", ResolvesStatus: "affected"}},
+				{RecommendationAction: facts.RecommendationAction{Action: "dependency-resolution", Package: "foo", Location: "node_modules/foo", Current: "1.0.0"}},
+			},
+			Excluded: []facts.PlanExclusion{{Recommendation: "rec-2", Reason: "conflict"}, {Recommendation: "rec-3", Reason: "no_added_coverage"}, {Recommendation: "rec-4", Reason: "none-available"}},
+		},
+		Recommendations: &[]facts.Recommendation{{
+			ID: "rec-1", Controller: facts.Edge{Name: "parent", To: "node_modules/parent", Manifest: "package.json", Range: "^1.0.0"},
+			Scope: "prod", Status: "candidate-found", Coverage: "complete", Eligibility: "eligible", AdvisoryScope: "complete", MinimumKnown: true,
+			InstalledDeprecated: &yes,
+			Actions:             []facts.RecommendationAction{{Action: "refresh", Package: "cross-spawn", Location: "node_modules/cross-spawn", Current: "7.0.0", Target: "7.1.1", ResolvesTo: "7.1.2", ResolvesStatus: "clears"}},
+			Covered:             []facts.RecommendationCopy{{Location: "node_modules/old", Reason: "removed_by_target"}},
+			Remaining: []facts.RecommendationCopy{{Location: "node_modules/qs", Reason: "no_clearing_release", NextSteps: []facts.RecommendationStep{
+				{Action: "refresh", Package: "qs", Target: "3.4.0", ResolvesTo: "3.5.0", ResolvesStatus: "affected"}}}},
+			Evaluated: []facts.RecommendationTrial{
+				{Target: "2.0.0", Status: "none-available", Blockers: []string{"eslint-plugin-react-hooks → eslint ^8.0.0"}},
+				{Target: "3.0.0", Status: "candidate-found"},
+			},
+		}},
+	}
+	overview := &model.CandidateOverview{}
+	projectCandidateView(overview, entry)
+	f := model.Findings{CandidateReport: overview}
+	var md, page bytes.Buffer
+	if err := report.WriteSummary(&md, f); err != nil {
+		t.Fatal(err)
+	}
+	if err := report.WriteHTML(&page, f); err != nil {
+		t.Fatal(err)
+	}
+	for name, doc := range map[string]string{"summary.md": md.String(), "report.html": page.String()} {
+		text := html.UnescapeString(doc)
+		for _, needle := range []string{
+			"7.0.0 → 7.1.1 (resolves to 7.1.2, clears)", "3.0.0 → 3.4.0 (resolves to 3.5.0, still affected)",
+			"resolves to 3.5.0, still affected)", "resolved afresh by the package manager foo",
+			"Not in the plan: rec-2 — conflicts with an earlier pick", "Not in the plan: rec-3 — adds no coverage", "Not in the plan: rec-4 — none-available",
+			"installed parent release is deprecated", "removed by the target",
+			"held by eslint-plugin-react-hooks → eslint ^8.0.0",
+		} {
+			if !strings.Contains(text, needle) {
+				t.Errorf("%s missing %q", name, needle)
+			}
+		}
+	}
+}
+
+// Rule: a library whose plan target differs from its lowest fix shows both.
+func TestLibraryShowsPlanTarget(t *testing.T) {
+	f := model.Findings{Projects: []model.Project{{Dir: ".", Ecosystem: "pnpm", Libraries: []model.Library{
+		{Name: "next", Version: "15.0.4", Fix: model.Fix{Package: "next", Target: "15.5.29", Change: "minor"}},
+		{Name: "sharp", Version: "0.33.5", Fix: model.Fix{Package: "sharp", Target: "0.35.5", Change: "minor"}},
+	}}}}
+	planTargets(&f, []facts.ProjectCandidates{{Dir: ".", Ecosystem: "pnpm", Plan: &facts.ConsolidatedPlan{Actions: []facts.PlanAction{
+		{RecommendationAction: facts.RecommendationAction{Action: "direct-upgrade", Package: "next", Target: "16.4.5"}},
+		{RecommendationAction: facts.RecommendationAction{Action: "child-refresh", Package: "sharp", Target: "0.35.5"}},
+	}}}})
+	if got := f.Projects[0].Libraries; got[0].PlanTarget != "16.4.5" || got[1].PlanTarget != "" {
+		t.Fatalf("plan targets = %q, %q", got[0].PlanTarget, got[1].PlanTarget)
+	}
+}
+
+// Rule: human output names controllers, shortens pnpm locations, joins resolved-afresh actions and repeats no edge.
+func TestRecommendationReportReadability(t *testing.T) {
+	const idA, idB = "baab5a003ebd06b7baab5a003ebd06b7baab5a003ebd06b7baab5a003ebd06b7", "74e0b2aa74e0b2aa74e0b2aa74e0b2aa74e0b2aa74e0b2aa74e0b2aa74e0b2aa"
+	const peers = "next@15.0.4(@playwright/test@1.65.1)(react-dom@19.0.0(react@19.0.0))(react@19.0.0)"
+	edge := facts.Edge{From: peers, Name: "next", Range: "13.4.19", Kind: "prod"}
+	rec := func(id, name, manifest string) facts.Recommendation {
+		return facts.Recommendation{ID: id, Controller: facts.Edge{Name: name, To: peers, Manifest: manifest, Range: "^1.0.0"},
+			Scope: "prod", Status: "candidate-found", Coverage: "complete", Eligibility: "eligible", AdvisoryScope: "complete", MinimumKnown: true}
+	}
+	next := rec(idA, "next", "targets/react2shell/package.json")
+	next.Actions = []facts.RecommendationAction{
+		{Action: "direct-upgrade", Package: "next", Location: peers, Current: "15.0.4", Target: "16.4.5", ManifestEdit: true, ManifestEdits: []facts.Edge{edge}, Selectors: []facts.Edge{edge}},
+		{Action: "dependency-resolution", Package: "@next/env", Location: peers, Target: "16.4.5"},
+		{Action: "dependency-resolution", Package: "@swc/helpers", Location: peers, Target: "0.5.23"},
+		{Action: "dependency-resolution", Package: "baseline-browser-mapping", Location: peers, Declaration: "^2.9.19"},
+	}
+	entry := facts.ProjectCandidates{Dir: "web", Ecosystem: "pnpm",
+		Plan: &facts.ConsolidatedPlan{Recommendations: []string{idA},
+			Actions: []facts.PlanAction{
+				{RecommendationAction: facts.RecommendationAction{Action: "direct-upgrade", Package: "next", Location: peers, Current: "15.0.4", Target: "16.4.5"}, Recommendations: []string{idA}},
+				{RecommendationAction: facts.RecommendationAction{Action: "child-refresh", Package: "sharp", Location: "sharp@0.33.5(x@1)", Current: "0.33.5", Target: "0.35.5"}},
+			},
+			Excluded: []facts.PlanExclusion{{Recommendation: idB, Reason: "no_added_coverage"}}},
+		Recommendations: &[]facts.Recommendation{next, rec(idB, "eslint", "package.json"), rec("id-c", "eslint", "apps/web/package.json")},
+	}
+	overview := &model.CandidateOverview{NoneAvailable: 1, Unknown: 9}
+	projectCandidateView(overview, entry)
+	f := model.Findings{CandidateReport: overview}
+	var md, page bytes.Buffer
+	if err := report.WriteSummary(&md, f); err != nil {
+		t.Fatal(err)
+	}
+	if err := report.WriteHTML(&page, f); err != nil {
+		t.Fatal(err)
+	}
+	for name, doc := range map[string]string{"summary.md": md.String(), "report.html": page.String()} {
+		text := html.UnescapeString(doc)
+		for _, needle := range []string{
+			"Direct-upgrade next · 15.0.4 → 16.4.5 · serves next", "Child-refresh sharp · 0.33.5 → 0.35.5",
+			"Not in the plan: eslint (package.json) — adds no coverage",
+			"Resolved afresh by the package manager: @next/env 16.4.5, @swc/helpers 0.5.23, baseline-browser-mapping ^2.9.19",
+		} {
+			if !strings.Contains(strings.ToLower(text), strings.ToLower(needle)) {
+				t.Errorf("%s missing %q", name, needle)
+			}
+		}
+		for _, banned := range []string{idA, "(@playwright", "serves baab", "adds no coverage)"} {
+			if name == "summary.md" && strings.Contains(text, banned) {
+				t.Errorf("%s still contains %q", name, banned)
+			}
+		}
+		if strings.Count(text, "resolved afresh") != 0 && strings.Count(strings.ToLower(text), "resolved afresh by the package manager") != 1 {
+			t.Errorf("%s: resolved-afresh actions not collapsed", name)
+		}
+		if strings.Contains(text, "next 13.4.19 (prod) · ") && strings.Count(text, "next 13.4.19 (prod)") != 1 && name == "summary.md" {
+			t.Errorf("%s repeats an edge", name)
+		}
+	}
+	text := html.UnescapeString(md.String())
+	if got := strings.Count(text, "→ next 13.4.19 (prod)"); got != 1 {
+		t.Errorf("edge appears %d times in summary.md; want once", got)
+	}
+	if !strings.Contains(page.String(), `title="recommendation `+idA) || !strings.Contains(page.String(), "1 copy without an available candidate") ||
+		!strings.Contains(page.String(), "9 copies with unknown candidate coverage") {
+		t.Error("report.html missing ID title attribute or pluralised overview counts")
+	}
+}
+
+// Rule: the full-coverage major is shown beside the compatible target.
+func TestFullCoverageAlternativeRendering(t *testing.T) {
+	overview := &model.CandidateOverview{}
+	recs := []facts.Recommendation{{
+		ID: "rec-1", Controller: facts.Edge{Name: "next", Manifest: "package.json", Range: "15.0.4"}, Status: "candidate-found",
+		Actions:      []facts.RecommendationAction{{Action: "direct-upgrade", Package: "next", Current: "15.0.4", Target: "15.5.29"}},
+		Alternatives: []facts.RecommendationAlternative{{Kind: "full_coverage", Target: "16.4.6", ChangeSize: "major", Covered: 3}},
+	}}
+	projectCandidateView(overview, facts.ProjectCandidates{Dir: ".", Ecosystem: "pnpm", Recommendations: &recs})
+	var md bytes.Buffer
+	if err := report.WriteSummary(&md, model.Findings{CandidateReport: overview}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(html.UnescapeString(md.String()), "Full coverage needs 16.4.6 (covers 3, change size major)") {
+		t.Fatalf("full-coverage alternative missing:\n%s", md.String())
 	}
 }

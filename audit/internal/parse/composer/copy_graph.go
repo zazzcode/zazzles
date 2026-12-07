@@ -59,6 +59,11 @@ func CopyGraphOn(manifest, lock []byte, php string) (facts.Graph, error) {
 		Provide, Replace, Conflict map[string]string
 		MinimumStability           string `json:"minimum-stability"`
 		Config                     struct{ Platform map[string]any }
+		Extra                      struct {
+			Symfony struct {
+				Require string `json:"require"`
+			} `json:"symfony"`
+		}
 	}
 	if json.Unmarshal(lock, &input) != nil || json.Unmarshal(manifest, &root) != nil {
 		return facts.Graph{}, errors.New("invalid Composer recommendation evidence")
@@ -91,6 +96,10 @@ func CopyGraphOn(manifest, lock []byte, php string) (facts.Graph, error) {
 		g.environment["php"] = php
 	}
 	bindDeclaredRuntime(g.environment, root.Require, append(input.Prod, input.Dev...))
+	flexRequire := ""
+	if slices.ContainsFunc(append(input.Prod, input.Dev...), func(entry dependencyEntry) bool { return canonicalName(entry.Name) == "symfony/flex" }) {
+		flexRequire = strings.TrimSpace(root.Extra.Symfony.Require)
+	}
 	for _, group := range []struct {
 		scope   string
 		entries []dependencyEntry
@@ -99,6 +108,11 @@ func CopyGraphOn(manifest, lock []byte, php string) (facts.Graph, error) {
 			name := canonicalName(entry.Name)
 			g.Nodes[name] = facts.Node{Location: name, Name: name, Version: entry.Version, Scope: group.scope, Public: publicComposerDist(entry),
 				Ecosystem: "composer", Environment: g.environment, Conflicts: lockedConflicts(entry.Conflict)}
+			if flexRequire != "" && strings.HasPrefix(name, "symfony/") {
+				node := g.Nodes[name]
+				node.FlexRequire = flexRequire
+				g.Nodes[name] = node
+			}
 			for _, names := range []map[string]string{entry.Provide, entry.Replace} {
 				for virtual := range names {
 					g.providers[virtual] = append(g.providers[virtual], name)

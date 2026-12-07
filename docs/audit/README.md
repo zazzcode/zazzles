@@ -26,8 +26,9 @@ Open `audit-results/report.html`. Click a finding row or activate its advisory c
 keyboard to open advisories and paths across the full table width. OSV and NVD evidence opens
 within the advisory. Any named affected functions appear above the source panels.
 
-The Recommended upgrade column shows the target for each installed library version and flags
-unresolved advisories. For example, `4 unresolved` means four advisories lack a verified fixed
+The Lowest fix column shows the lowest release that fixes each installed library version, and
+flags unresolved advisories. When the project's remediation plan moves the library to another
+release, the column also shows that plan target, such as `Plan: 16.4.5`. For example, `4 unresolved` means four advisories lack a verified fixed
 version. Advisory IDs can include CVEs and registry advisories. A patch, minor, or major label
 describes the size of the proposed version change. Each scope starts with its highest-severity
 findings. The default
@@ -112,8 +113,8 @@ evidence it captured.
 ```
 
 Open **Remediation candidates** at the end of `report.html` or `summary.md`. The per-library
-**Recommended upgrade** column still shows the original advisory fix hint. The
-candidate section compares the changes that could clear known affected locations.
+**Lowest fix** column shows the advisory fix for that record and, when they differ, the plan
+target. The candidate section compares the changes that could clear known affected locations.
 
 | Report evidence | How to read it |
 |---|---|

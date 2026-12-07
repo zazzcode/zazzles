@@ -165,6 +165,9 @@ func summarizeToolLibraries(b *strings.Builder, f model.Findings) {
 			if l.Fix.Target != "" {
 				fix = markdown(l.Fix.Package + " " + l.Fix.Target + " (" + l.Fix.Change + ")")
 			}
+			if l.PlanTarget != "" {
+				fix += " · plan " + markdown(l.PlanTarget)
+			}
 			fmt.Fprintf(b, "\n- %s · %s %s · %s · %s\n", markdown(p.Dir), markdown(model.CleanText(l.Name)),
 				markdown(l.Version), markdown(severity), fix)
 		}
@@ -181,6 +184,14 @@ func quantity(n int, unit string) string {
 		unit += "s"
 	}
 	return fmt.Sprintf("%d %s", n, unit)
+}
+
+// pluralize picks the singular or plural phrase for n.
+func pluralize(n int, one, many string) string {
+	if n == 1 {
+		return fmt.Sprintf("%d %s", n, one)
+	}
+	return fmt.Sprintf("%d %s", n, many)
 }
 
 func markdown(s string) string {

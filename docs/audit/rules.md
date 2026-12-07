@@ -106,7 +106,8 @@ Each lockfile owns one project and its workspace members. Workspace claims come 
 `workspaces` or pnpm's lockfile importers. Nested independently locked projects can be separate.
 A competing Node lockfile or ambiguous membership fails the project. Discovery skips symlinked
 directories, marks relevant symlinked inputs unsupported, and ignores package markers without
-dependency fields and generated directories such as `.next` and `node_modules`.
+dependency fields and generated directories such as `.next` and `node_modules`. It also skips
+`.zazzles`, where Zazzles keeps its run records and previews.
 [Project fields](findings-schema.md#projects)
 
 ### What we recommend
@@ -480,7 +481,9 @@ affected-version evidence.
   selector, because package managers keep it; otherwise at the highest admitted release, which
   must not be one that captured advisories mark as affected. An affected kept copy stays in
   `remaining`. An affected copy that an evidenced route no longer reaches remains with
-  `requires_resolution`.
+  `requires_resolution`, unless no changed release declares its package and every
+  dependency resolved afresh is a terminal release. Then the copy leaves the install and is
+  covered as `removed_by_target`.
 - **Peers.** An optional peer the project does not install constrains nothing. An optional
   peer the dependent would resolve to an installed copy of must admit that copy. An installed
   peer stays in place while the new peer selector still admits it.
@@ -488,6 +491,12 @@ affected-version evidence.
   overrides a dependency release publishes are ignored. A root override that Audit does not
   model, such as `lru-cache@^11` or an override scoped to one parent, holds only the packages
   it can pin. A `$name` value follows the root declaration.
+- **Every published advisory.** When OSV is a selected source, Audit also asks OSV for every
+  advisory published for each package whose releases it looks up, and saves the answer with
+  the release evidence for replay. Every target, next step and resolved release is checked
+  against those advisories as well as the ones found on installed copies, so Audit never names
+  a release that a known advisory covers. Withdrawn advisories are ignored. When the lookup
+  is offline or fails, Audit checks only the advisories found on installed copies.
 - **Advisory bounds.** An npm OSV bound written as `13.0` is read as `13.0.0`. A Composer
   pre-release bound such as `6.0.0-BETA1` orders every stable release as its base release does.
 - **Composer relations.** A release that conflicts with a locked version is ineligible, and so
@@ -495,20 +504,35 @@ affected-version evidence.
   release that changes the packages its installed release provides or replaces stays unknown.
 - **Plan and next steps.** Audit combines a project's recommendations into one plan that
   covers the most affected copies, merges identical actions and names conflicting targets.
-  For each copy a recommendation leaves, Audit names the lowest eligible clearing release and
-  how to reach it: a lock refresh when the selectors already admit it, a manifest range to edit,
-  a parent release that admits it, or an override (npm and pnpm only). When a clearing release
+  For each copy a recommendation leaves, Audit names the highest compatible eligible clearing
+  release, on the same major line as the lowest one, and how to reach it: a lock refresh when the selectors already admit it, a manifest range to edit,
+  a parent release that admits it, or an override (npm and pnpm only). A parent upgrade is
+  named only when it can be carried out: every selector of that parent admits the new parent
+  release, or is a root declaration the step lists for editing. A refresh also names the
+  release the package manager selects today, the highest stable release every selector
+  admits, and whether that release is clear. The plan lists only actions that change
+  something, and names each recommendation it leaves out with the reason: a conflicting
+  target, no added coverage, or the recommendation's own status. When a clearing release
   exists but cannot be installed, the step is `upgrade-blocked` and names the unbound runtime,
   extension, Composer conflict or parent selector. `replace` means no release clears the copy.
   A copy that depends on what the package manager resolves (`requires_resolution`), or whose
   release evidence is incomplete, gets no step. When a newer runtime would let the controller clear,
   the recommendation names that release and its `engines`. When the chosen target is above
   the lowest candidate release, the minimum is listed as an alternative.
+- **Highest compatible target.** A controller moves to the highest release on the same major
+  line as the lowest release with the best coverage (the same minor for 0.x), as long as it is
+  eligible, covers at least as many copies and needs no more actions, resolutions or
+  conditional copies. Semver promises such a release needs no rework, and it carries later
+  fixes, so it outlasts the minimum. A new major is never chosen for this reason.
 - **Bounds.** One controller search visits at most 200,000 graph locations, and the
   resolution search has its own allowance. A trial changes at most two intermediate packages
   at once. The search on the current declarations may spend a quarter of the remaining
   allowance and each controller release an eighth, so higher controller releases are still
-  tried on large graphs; a cut-short search leaves the minimum unknown. A run looks up at most 2,000 packages and 1 GiB of
+  tried on large graphs; a cut-short search leaves the minimum unknown. A tenth of the
+  allowance is kept for the controller's newest stable release, and a controller that leaves
+  copies also tries the exact versions its sibling controllers move to, because publishers
+  release companions in step. A target found only that way leaves the minimum unknown.
+  Evaluated releases held by `range_excludes` name the excluding selectors. A run looks up at most 2,000 packages and 1 GiB of
   metadata, and keeps at most 256 MiB of candidate evidence for replay.
 
 Public registry requests require evidence of the locked dependency's origin. Private,

@@ -1,6 +1,7 @@
 package facts
 
 import (
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -37,6 +38,60 @@ func candidateOSV(project model.Project) map[string][]model.OSVAffected {
 		}
 	}
 	return result
+}
+
+// loadAdvisories makes a package's published advisories visible to classification, so every
+// release Audit names is checked against every advisory for the package and not only those
+// found on installed copies. It loads the release snapshot of one locked copy of the name.
+func (s *candidateSearch) loadAdvisories(name string) {
+	if s.policy == nil || s.source == nil || name == "" || s.advisoriesLoaded[name] {
+		return
+	}
+	for _, location := range s.graph.byName[name] {
+		node := s.graph.nodes[location]
+		node.Location = location
+		if node.Public {
+			s.snapshot(node)
+			break
+		}
+	}
+	if s.advisoriesLoaded == nil {
+		s.advisoriesLoaded = make(map[string]bool)
+	}
+	s.advisoriesLoaded[name] = true
+}
+
+// mergeAdvisories adds a package's published advisories to the entries classifyOSV consults.
+// An entry the installed copies' advisories already carry is not added twice. GIT ranges
+// describe commits, so they are dropped when the entry has a SEMVER or ECOSYSTEM range or
+// explicit versions; an entry with neither stays unknown.
+func (s *candidateSearch) mergeAdvisories(name string, snapshot ReleaseSnapshot) {
+	if s.policy == nil || len(snapshot.Advisories) == 0 || s.advisoriesLoaded[name] {
+		return
+	}
+	if s.advisoriesLoaded == nil {
+		s.advisoriesLoaded = make(map[string]bool)
+	}
+	s.advisoriesLoaded[name] = true
+	if s.osv == nil {
+		s.osv = make(map[string][]model.OSVAffected)
+	}
+	for _, advisory := range snapshot.Advisories {
+		for _, entry := range advisory.Affected {
+			var ranges []model.OSVRange
+			for _, scope := range entry.Ranges {
+				if slices.Contains([]string{"SEMVER", "ECOSYSTEM"}, scope.Type) {
+					ranges = append(ranges, scope)
+				}
+			}
+			if len(ranges) > 0 || len(entry.Versions) > 0 {
+				entry.Ranges = ranges
+			}
+			if !slices.ContainsFunc(s.osv[name], func(have model.OSVAffected) bool { return reflect.DeepEqual(have, entry) }) {
+				s.osv[name] = append(s.osv[name], entry)
+			}
+		}
+	}
 }
 
 func (s *candidateSearch) classifyOSV(name, version string) (affected, known bool) {
@@ -189,6 +244,7 @@ func candidateExactFixes(project model.Project) map[string]map[string][]string {
 // proposedAdvisories checks captured evidence for an exact release even when
 // its installed controller or intermediate is outside the affected copy set.
 func (s *candidateSearch) proposedAdvisories(node Node, version string) (string, string) {
+	s.loadAdvisories(node.Name)
 	if s.packages[node.Name] != nil {
 		return s.classifyVersion(Copy{Name: node.Name}, version)
 	}

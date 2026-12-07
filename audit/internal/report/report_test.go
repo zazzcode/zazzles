@@ -374,7 +374,7 @@ func TestCompactAdvisoriesAndUpgradeTarget(t *testing.T) {
 	library.Fix = model.Fix{Available: true, Package: "library", Target: "1.2.0", Change: "minor"}
 	doc := htmlOutput(t, f)
 	for _, expected := range []string{
-		"Recommended upgrade</th>", `<span class="fix-target"><code>library 1.2.0</code></span>`,
+		"Lowest fix</th>", `<span class="fix-target"><code>library 1.2.0</code></span>`,
 		`<strong class="advisory-severity">critical</strong> <small class="sub">(pnpm)</small>`,
 		"<strong>Affected</strong> <code>&lt;1.2.0</code></p>",
 		`<details class="source-evidence"><summary>OSV evidence · GHSA-example</summary>`,

@@ -63,9 +63,10 @@ func TestNextStepsOverrideAndParentUpgrade(t *testing.T) {
 	graph, project, evidence := pinnedChildFixture()
 	got := nextSteps(t, graph, project, evidence, "range_excludes")["one"]
 	blocking := Edge{From: "owner", To: "one", Name: "one", Range: "1.0.0", Kind: "prod"}
+	root := Edge{Manifest: "package.json", To: "owner", Name: "owner", Range: "1.0.0", Kind: "prod"}
 	want := []RecommendationStep{
-		{Action: "parent-upgrade", Package: "owner", Location: "owner", Target: "1.1.0", Reason: "admits_1.0.2"},
-		{Action: "override", Package: "one", Location: "one", Target: "1.0.2", Selectors: []Edge{blocking}},
+		{Action: "parent-upgrade", Package: "owner", Location: "owner", Target: "1.1.0", Selectors: []Edge{root}, Reason: "admits_1.0.2"},
+		{Action: "override", Package: "one", Location: "one", Target: "1.1.0", Selectors: []Edge{blocking}},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("steps = %+v, want %+v", got, want)
@@ -83,9 +84,10 @@ func TestNextStepsComposerHasNoOverride(t *testing.T) {
 		composer := fixturePolicy()
 		composer.NPM = false
 		got := nextStepsWithPolicy(t, graph, project, evidence, "range_excludes", composer)["one"]
-		want := []RecommendationStep{{Action: "parent-upgrade", Package: "owner", Location: "owner", Target: "1.1.0", Reason: "admits_1.0.2"}}
+		root := Edge{Manifest: "package.json", To: "owner", Name: "owner", Range: "1.0.0", Kind: "prod"}
+		want := []RecommendationStep{{Action: "parent-upgrade", Package: "owner", Location: "owner", Target: "1.1.0", Selectors: []Edge{root}, Reason: "admits_1.0.2"}}
 		if !admits {
-			want = []RecommendationStep{{Action: "upgrade-blocked", Package: "one", Location: "one", Target: "1.0.2",
+			want = []RecommendationStep{{Action: "upgrade-blocked", Package: "one", Location: "one", Target: "1.1.0",
 				Selectors: []Edge{{From: "owner", To: "one", Name: "one", Range: "1.0.0", Kind: "prod"}}, Reason: "parent_selector_excludes:owner 1.0.0"}}
 		}
 		if !reflect.DeepEqual(got, want) {
@@ -100,7 +102,7 @@ func TestNextStepsNoAdmittingParent(t *testing.T) {
 	delete(evidence.packages["owner"].Releases, "1.1.0")
 	delete(evidence.packages["owner"].Releases, "1.2.0")
 	got := nextSteps(t, graph, project, evidence, "range_excludes")["one"]
-	if len(got) != 1 || got[0].Action != "override" || got[0].Target != "1.0.2" {
+	if len(got) != 1 || got[0].Action != "override" || got[0].Target != "1.1.0" {
 		t.Fatalf("steps = %+v", got)
 	}
 }

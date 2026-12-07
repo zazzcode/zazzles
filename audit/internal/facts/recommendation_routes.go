@@ -268,6 +268,17 @@ func (s *candidateSearch) eligibilityAt(node Node, version string, release Relea
 	if eligibility, reason := s.composerRelations(node, version, release); eligibility != "eligible" {
 		return eligibility, reason
 	}
+	// Rule: Symfony Flex filters symfony/* packages to `extra.symfony.require`, so a release
+	// outside it cannot install where the locked copy already satisfies it.
+	if node.FlexRequire != "" {
+		if locked, known := s.match(node.Version, node.FlexRequire); known && locked {
+			if admitted, known := s.match(version, node.FlexRequire); !known {
+				return unknown, "flex_require_unknown"
+			} else if !admitted {
+				return "ineligible", "flex_require_excludes"
+			}
+		}
+	}
 	for _, runtime := range slices.Sorted(maps.Keys(release.Engines)) {
 		version := node.Environment[runtime]
 		if version == "" {

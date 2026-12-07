@@ -30,6 +30,10 @@ type Node struct {
 	// Conflicts maps a package name to the version constraint this locked copy refuses to
 	// coexist with (Composer `conflict`). Nil when the lock evidences none.
 	Conflicts map[string]string
+	// FlexRequire is the Symfony Flex `extra.symfony.require` constraint of the root manifest,
+	// set on symfony/* copies when symfony/flex is locked. Flex filters those packages to it, so
+	// it binds a copy whose locked version already satisfies it.
+	FlexRequire string
 }
 
 // Override is a recorded declaration that applies to the locked copy.

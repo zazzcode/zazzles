@@ -30,7 +30,43 @@ func consolidatePlan(recommendations []Recommendation) *ConsolidatedPlan {
 	plan.Actions, plan.Conflicts = planActions(picked)
 	plan.Conflicts = mergeConflicts(plan.Conflicts, rejected)
 	plan.Remaining = planRemaining(recommendations, covered)
+	plan.Excluded = planExclusions(recommendations, picked)
 	return plan
+}
+
+// planExclusions names each unpicked recommendation and why: its own non-found status, else a
+// conflict with a picked recommendation's targets, else no added coverage.
+func planExclusions(recommendations, picked []Recommendation) []PlanExclusion {
+	pickedIDs := map[string]bool{}
+	targets := map[pkgLocation]planTarget{}
+	for _, r := range picked {
+		pickedIDs[r.ID] = true
+		for _, a := range r.Actions {
+			if a.Target != "" {
+				targets[pkgLocation{a.Package, a.Location}] = planTarget{a.Target, r.ID}
+			}
+		}
+	}
+	var excluded []PlanExclusion
+	for _, r := range recommendations {
+		if pickedIDs[r.ID] {
+			continue
+		}
+		reason := "no_added_coverage"
+		if r.Status != candidateFound {
+			reason = r.Status
+		} else if len(actionConflicts(r, targets)) != 0 {
+			reason = "conflict"
+		}
+		excluded = append(excluded, PlanExclusion{Recommendation: r.ID, Reason: reason})
+	}
+	sort.Slice(excluded, func(i, j int) bool { return excluded[i].Recommendation < excluded[j].Recommendation })
+	return excluded
+}
+
+// changesSomething reports whether an action names a target or edits a manifest.
+func changesSomething(a RecommendationAction) bool {
+	return a.Target != "" || a.ManifestEdit || len(a.ManifestEdits) != 0
 }
 
 // pickCoverage greedily selects candidates that add the most uncovered locations. A candidate
@@ -164,6 +200,10 @@ func planActions(picked []Recommendation) ([]PlanAction, []PlanConflict) {
 	proposals := map[pkgLocation][]planTarget{}
 	for _, r := range picked {
 		for _, a := range r.Actions {
+			// Rule: a plan action must change something; no-op actions stay on their recommendation only.
+			if !changesSomething(a) {
+				continue
+			}
 			if a.Action == rangeRefresh && a.Target == "" && changed[a.Location] {
 				continue
 			}

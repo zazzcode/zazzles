@@ -78,7 +78,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <header>
 <div class="brand">audit / report</div>
 <h1>Dependency audit</h1>
-<p class="sub"><strong>capital</strong> · <a href="https://github.com/Checkmarx/capital">Source repository</a> · <time>2026-12-05T20:25:31.933769Z</time> · Scope: all</p>
+<p class="sub"><strong>capital</strong> · <a href="https://github.com/Checkmarx/capital">Source repository</a> · <time>2026-12-07T00:13:34.112374Z</time> · Scope: all</p>
 <p class="sub">Audit dev · pip-audit 2.10.1</p>
 <p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>
 
@@ -91,9 +91,24 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p><strong>16 distinct advisory IDs</strong> · 1 critical · 7 high · 7 moderate · 1 low · 0 info · 0 unknown</p>
 <p>3 affected package-version records · 16 advisory occurrences</p>
 
-
+<p><a href="remediation.json">Installed copy evidence</a></p>
 <div class="stats"><div class="stat"><strong>3</strong>Production records · 16 distinct advisory IDs</div><div class="stat"><strong>0</strong>Development-only records · 0 distinct advisory IDs</div><div class="stat"><strong>3</strong>Records with a fix</div><div class="stat"><strong>0</strong>Records without a fix</div></div>
 
+</section>
+
+<section class="scope" aria-label="Remediation candidates">
+<h2>Remediation candidates</h2>
+<p>0 copy without an available candidates · 1 copy with unknown candidate coverage</p>
+<p>. (python) · Candidate coverage partial · action_evidence_incomplete, flat_directness_unknown, inconclusive_search, marker_unbound</p><p>frontend (yarn) · Candidate coverage not requested</p>
+<ul><li>action evidence incomplete · 1</li></ul>
+
+
+<div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
+<tbody><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>fastapi</code></td><td><code>0.79.0 → 0.109.1</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr><tr><td>.</td><td>published-fix <small>Parent and directness unknown</small></td><td><code>pydantic</code></td><td><code>1.9.1 → 1.10.13</code></td><td>minor</td><td>1 covered · 0 uncovered</td></tr></tbody></table></div>
+
+<p>. (python) · pip-audit · release source PyPI · FIRST EPSS fetched, not_applicable · CISA KEV fetched, not_applicable · OSV fetched</p>
+
+<ul><li id="candidate-gap-bacc641474220aa04f8614d44001eabd41fce64a497e70eb405ef9b9379b9f57">. (python) · flat directness unknown at <code>requirements.txt</code> · prod scope · supply-rooted-lock-graph</li><li id="candidate-gap-5d1b6622f2aafdb923f86d1d87641cdb957161ab4a0495a9f73871cfc2e81678">. (python) · flat directness unknown at <code>requirements.txt</code> · dev scope · supply-rooted-lock-graph</li><li id="candidate-gap-c7030986cea5bf8c6d0211fd561e6366570ef09ecf428c3276fc61c495c9e385">. (python) · marker unbound at <code>requirements.txt</code> · prod scope · supply-environment-binding</li><li id="candidate-gap-cf741520f6ceac984237eb60548c9f8ee0529db609c5c1d1bd242bd6f36e7923">. (python) · marker unbound at <code>requirements.txt</code> · dev scope · supply-environment-binding</li></ul>
 </section>
 
 <section class="scope" id="project-0-python">
@@ -156,7 +171,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-102268 · 0.27% probability · 19.97% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-102268 · 0.27% probability · 19.91% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -179,7 +194,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-32597 · 0.30% probability · 24.26% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-32597 · 0.29% probability · 23.64% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -202,7 +217,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-48526 · 0.43% probability · 38.88% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-48526 · 0.43% probability · 38.85% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -225,7 +240,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-102271 · 0.21% probability · 12.59% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-102271 · 0.21% probability · 12.54% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -248,7 +263,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-102267 · 0.16% probability · 5.26% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-102267 · 0.16% probability · 5.22% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -294,7 +309,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2025-45768 · 0.19% probability · 9.62% percentile · 2026-12-04</p>
+<p>EPSS CVE-2025-45768 · 0.19% probability · 9.56% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -317,7 +332,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-102275 · 0.17% probability · 6.20% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-102275 · 0.17% probability · 6.16% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -340,7 +355,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-101917 · 0.43% probability · 38.94% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-101917 · 0.43% probability · 38.91% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -363,7 +378,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-101918 · 0.35% probability · 31.06% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-101918 · 0.35% probability · 31.02% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -386,7 +401,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-102269 · 0.22% probability · 13.82% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-102269 · 0.22% probability · 13.78% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -409,7 +424,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-102270 · 0.21% probability · 12.14% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-102270 · 0.21% probability · 12.10% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -432,7 +447,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-48522 · 0.21% probability · 12.37% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-48522 · 0.21% probability · 12.33% percentile · 2026-12-06</p>
 
 </div>
 </li><li>
@@ -455,7 +470,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2026-48524 · 0.40% probability · 36.35% percentile · 2026-12-04</p>
+<p>EPSS CVE-2026-48524 · 0.40% probability · 36.32% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -498,7 +513,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2024-24762 · 1.52% probability · 75.50% percentile · 2026-12-04</p>
+<p>EPSS CVE-2024-24762 · 1.52% probability · 75.55% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -541,7 +556,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </details>
 
 
-<p>EPSS CVE-2024-3772 · 0.96% probability · 62.63% percentile · 2026-12-04</p>
+<p>EPSS CVE-2024-3772 · 0.96% probability · 62.70% percentile · 2026-12-06</p>
 
 </div>
 </li></ul>
@@ -562,7 +577,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 
 <section class="scope" aria-label="Database and image declarations">
 <h2>Database and image declarations</h2>
-<p>Assessment date <time>2026-12-05</time> · 9 image declarations · 0 locked driver records</p>
+<p>Assessment date <time>2026-12-07</time> · 9 image declarations · 0 locked driver records</p>
 
 
 

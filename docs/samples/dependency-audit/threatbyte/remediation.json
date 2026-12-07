@@ -1,0 +1,400 @@
+{
+  "schema": "zazzles.audit.remediation/v1",
+  "projects": [
+    {
+      "dir": ".",
+      "ecosystem": "python",
+      "status": "unsupported",
+      "reasons": [
+        "ecosystem"
+      ],
+      "copies": [],
+      "records": [],
+      "complete": false
+    }
+  ],
+  "candidates": [
+    {
+      "tool": "pip-audit",
+      "registry": "PyPI",
+      "advisory_sources": [
+        {
+          "name": "FIRST EPSS",
+          "status": "fetched, not_applicable"
+        },
+        {
+          "name": "CISA KEV",
+          "status": "fetched, not_applicable"
+        },
+        {
+          "name": "OSV",
+          "status": "fetched"
+        }
+      ],
+      "dir": ".",
+      "ecosystem": "python",
+      "status": "partial",
+      "reasons": [
+        "action_evidence_incomplete",
+        "flat_directness_unknown",
+        "inconclusive_search"
+      ],
+      "assessments": [
+        {
+          "location": "requirements.txt#flask@2.2.5",
+          "record": {
+            "name": "flask",
+            "version": "2.2.5"
+          },
+          "status": "candidate-found",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "flask",
+              "location": "requirements.txt#flask@2.2.5",
+              "current": "2.2.5",
+              "target": "3.1.3",
+              "change_size": "major",
+              "status": "candidate-found",
+              "basis": "published_release_directness_unknown",
+              "application_declared": false,
+              "minimum_known": true,
+              "engines": {
+                "python_full_version": "\u003e=3.9"
+              },
+              "ledger": [
+                {
+                  "version": "2.3.0",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "2.3.1",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "2.3.2",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "2.3.3",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "3.0.0",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "3.0.1",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "3.0.2",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "3.0.3",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "3.1.0",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "3.1.1",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "3.1.2",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "3.1.3",
+                  "result": "clears",
+                  "basis": "published_release_directness_unknown"
+                }
+              ]
+            }
+          ],
+          "gap_ids": [
+            "bacc641474220aa04f8614d44001eabd41fce64a497e70eb405ef9b9379b9f57",
+            "5d1b6622f2aafdb923f86d1d87641cdb957161ab4a0495a9f73871cfc2e81678"
+          ]
+        },
+        {
+          "location": "requirements.txt#pyjwt@2.8.0",
+          "record": {
+            "name": "pyjwt",
+            "version": "2.8.0"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "pyjwt",
+              "location": "requirements.txt#pyjwt@2.8.0",
+              "current": "2.8.0",
+              "status": "unknown",
+              "reason": "inconclusive_search",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": [
+                {
+                  "version": "2.9.0",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "2.10.0",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "2.10.1",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "2.11.0",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "2.12.0",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "2.12.1",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "2.13.0",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "2.14.0",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "2.15.0",
+                  "result": "unknown",
+                  "reason": "advisory_range_unknown"
+                },
+                {
+                  "version": "2.15.1",
+                  "result": "unknown",
+                  "reason": "advisory_range_unknown"
+                }
+              ]
+            }
+          ],
+          "gap_ids": [
+            "bacc641474220aa04f8614d44001eabd41fce64a497e70eb405ef9b9379b9f57",
+            "5d1b6622f2aafdb923f86d1d87641cdb957161ab4a0495a9f73871cfc2e81678"
+          ]
+        },
+        {
+          "location": "requirements.txt#requests@2.32.3",
+          "record": {
+            "name": "requests",
+            "version": "2.32.3"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "requests",
+              "location": "requirements.txt#requests@2.32.3",
+              "current": "2.32.3",
+              "status": "unknown",
+              "reason": "inconclusive_search",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": [
+                {
+                  "version": "2.32.4",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "2.32.5",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "2.33.0",
+                  "result": "unknown",
+                  "reason": "advisory_range_unknown"
+                },
+                {
+                  "version": "2.33.1",
+                  "result": "unknown",
+                  "reason": "advisory_range_unknown"
+                },
+                {
+                  "version": "2.34.0",
+                  "result": "unknown",
+                  "reason": "advisory_range_unknown"
+                },
+                {
+                  "version": "2.34.1",
+                  "result": "unknown",
+                  "reason": "advisory_range_unknown"
+                },
+                {
+                  "version": "2.34.2",
+                  "result": "unknown",
+                  "reason": "advisory_range_unknown"
+                }
+              ]
+            }
+          ],
+          "gap_ids": [
+            "bacc641474220aa04f8614d44001eabd41fce64a497e70eb405ef9b9379b9f57",
+            "5d1b6622f2aafdb923f86d1d87641cdb957161ab4a0495a9f73871cfc2e81678"
+          ]
+        },
+        {
+          "location": "requirements.txt#werkzeug@3.0.6",
+          "record": {
+            "name": "werkzeug",
+            "version": "3.0.6"
+          },
+          "status": "unknown",
+          "reason": "action_evidence_incomplete",
+          "results": [
+            {
+              "action": "published-fix",
+              "package": "werkzeug",
+              "location": "requirements.txt#werkzeug@3.0.6",
+              "current": "3.0.6",
+              "status": "unknown",
+              "reason": "inconclusive_search",
+              "application_declared": false,
+              "minimum_known": false,
+              "ledger": [
+                {
+                  "version": "3.1.0",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "3.1.1",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "3.1.2",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "3.1.3",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "3.1.4",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "3.1.5",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "3.1.6",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "3.1.7",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "3.1.8",
+                  "result": "rejected",
+                  "reason": "affected_release"
+                },
+                {
+                  "version": "3.1.9",
+                  "result": "unknown",
+                  "reason": "advisory_range_unknown"
+                }
+              ]
+            }
+          ],
+          "gap_ids": [
+            "bacc641474220aa04f8614d44001eabd41fce64a497e70eb405ef9b9379b9f57",
+            "5d1b6622f2aafdb923f86d1d87641cdb957161ab4a0495a9f73871cfc2e81678"
+          ]
+        }
+      ],
+      "groups": [
+        {
+          "id": "bfe7ca24cccdb38c4a01fd8adea57f9bb2098e8516cc82406dcec8d9ebfea6be",
+          "action": "published-fix",
+          "package": "flask",
+          "location": "requirements.txt#flask@2.2.5",
+          "current": "2.2.5",
+          "target": "3.1.3",
+          "change_size": "major",
+          "scope": "prod",
+          "basis": "published_release_directness_unknown",
+          "application_declared": false,
+          "covered": [
+            {
+              "location": "requirements.txt#flask@2.2.5",
+              "record": {
+                "name": "flask",
+                "version": "2.2.5"
+              }
+            }
+          ],
+          "uncovered": []
+        }
+      ],
+      "edge_gaps": [
+        {
+          "id": "bacc641474220aa04f8614d44001eabd41fce64a497e70eb405ef9b9379b9f57",
+          "edge": {
+            "manifest": "requirements.txt",
+            "reason": "flat_directness_unknown"
+          },
+          "scope": "prod",
+          "reason": "flat_directness_unknown",
+          "next_step": "supply-rooted-lock-graph"
+        },
+        {
+          "id": "5d1b6622f2aafdb923f86d1d87641cdb957161ab4a0495a9f73871cfc2e81678",
+          "edge": {
+            "manifest": "requirements.txt",
+            "reason": "flat_directness_unknown"
+          },
+          "scope": "dev",
+          "reason": "flat_directness_unknown",
+          "next_step": "supply-rooted-lock-graph"
+        }
+      ],
+      "recommendations": []
+    }
+  ]
+}

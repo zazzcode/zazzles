@@ -115,7 +115,9 @@ func summarizeCandidates(b *strings.Builder, candidates *model.CandidateOverview
 	}
 	for _, group := range candidates.Groups {
 		declared := ""
-		if group.Declared {
+		if group.Action == "published-fix" {
+			declared = " · Parent and directness unknown"
+		} else if group.Declared {
 			declared = " · Application-declared package"
 		}
 		fmt.Fprintf(b, "\n- %s · %s · %s %s → %s · %s · %d covered · %d uncovered%s",

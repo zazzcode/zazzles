@@ -105,9 +105,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{if .NoCandidateReasons}}<ul>{{range $reason, $count := .NoCandidateReasons}}<li>{{statusLabel $reason}} · {{$count}}</li>{{end}}</ul>{{end}}
 {{if .Groups}}
 <div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
-<tbody>{{range .Groups}}<tr><td>{{.Project}}</td><td>{{.Action}}{{if .Declared}} <small>Application-declared package</small>{{end}}</td><td><code>{{.Package}}</code></td><td><code>{{.Current}} → {{.Target}}</code></td><td>{{.ChangeSize}}</td><td>{{.Covered}} covered · {{.Uncovered}} uncovered</td></tr>{{end}}</tbody></table></div>
+<tbody>{{range .Groups}}<tr><td>{{.Project}}</td><td>{{.Action}}{{if eq .Action "published-fix"}} <small>Parent and directness unknown</small>{{else if .Declared}} <small>Application-declared package</small>{{end}}</td><td><code>{{.Package}}</code></td><td><code>{{.Current}} → {{.Target}}</code></td><td>{{.ChangeSize}}</td><td>{{.Covered}} covered · {{.Uncovered}} uncovered</td></tr>{{end}}</tbody></table></div>
 {{end}}
-{{range .Sources}}<p>{{.Project}} ({{.Ecosystem}}) · {{.Tool}} · release evidence from {{.Registry}}{{range .Advisories}} · {{.Name}} {{.Status}}{{end}}</p>{{end}}
+{{range .Sources}}<p>{{.Project}} ({{.Ecosystem}}) · {{.Tool}} · release source {{.Registry}}{{range .Advisories}} · {{.Name}} {{.Status}}{{end}}</p>{{end}}
 {{range .Recommendations}}
 <details>
 <summary>{{.Project}} ({{.Ecosystem}}) · {{.Controller}} at {{.Location}} · {{.Status}} · {{.Coverage}} coverage · {{len .Covered}} covered · {{.ConditionalCopies}} require a named child resolution · {{len .Remaining}} remaining</summary>

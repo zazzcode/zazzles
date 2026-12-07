@@ -39,10 +39,9 @@ nearest package a manifest in the audited project declares. Record for each path
   or range must change, `bundled-parent` when the copy is bundled, `parent-major` when only a
   breaking parent release clears it, or `none-available`.
 
-When the findings already carry these facts for every installed copy, verify a sample against the
-lockfile and use them. Otherwise compute them. The findings may list only some dependency chains.
-For a large lockfile write a small read-only helper in the run directory that walks the lockfile,
-and keep its output with the plan.
+Verify a sample of saved copy facts against the lockfile. Compute missing chains with a
+read-only helper if needed and retain its output. When the companion has `recommendations`,
+read `guides/audit-recommendations.md` before grouping paths.
 
 A record can span paths with different mechanisms. Keep them as separate lines under the unit.
 Group the paths that one change to a controlling package would clear into a parent group with a

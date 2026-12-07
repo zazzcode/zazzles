@@ -9,7 +9,7 @@ import (
 
 func summarizeRecommendations(b *strings.Builder, candidates *model.CandidateOverview) {
 	for _, source := range candidates.Sources {
-		fmt.Fprintf(b, "\n- %s (%s) · %s · release evidence from %s", markdown(source.Project), markdown(source.Ecosystem),
+		fmt.Fprintf(b, "\n- %s (%s) · %s · release source %s", markdown(source.Project), markdown(source.Ecosystem),
 			markdown(source.Tool), markdown(source.Registry))
 		for _, advisory := range source.Advisories {
 			fmt.Fprintf(b, " · %s %s", markdown(advisory.Name), markdown(advisory.Status))

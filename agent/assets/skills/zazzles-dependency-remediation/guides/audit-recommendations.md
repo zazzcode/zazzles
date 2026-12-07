@@ -35,9 +35,9 @@ version, range or advisory the companion does not give, record it in the plan as
 the copy and what was missing, then research only that copy. When the target is right but a
 command, playbook or tier is missing, record it as a framework gap.
 
-## Evaluator 3 and 4 companions
+## Evaluator 3 to 5 companions
 
-A companion with `candidate_evaluation_version` 3 or 4 names the targets, so the planner does
+A companion with `candidate_evaluation_version` 3, 4 or 5 names the targets, so the planner does
 no registry version research for the paths it covers. Research only where a copy has
 neither an action nor a next step, or the recommendation is `unknown`.
 
@@ -82,8 +82,27 @@ controller's own copy is chosen over a later major.
 | absent `runtime.impact` | Nothing excludes the recommended runtime line. |
 
 **Majors need a refactor specification.** A major version may remove APIs or deprecated
-features. Whenever clearing a vulnerability needs a major (a target or step whose change
-crosses a major, a `0.x` minor, or a `full_coverage` alternative the owner chooses), plan a
+features. Whenever clearing a vulnerability needs a major (an action or step with
+`refactor_required`, a target or step whose change crosses a major, a `0.x` minor, or a `full_coverage` alternative the owner chooses), plan a
 `refactor` specification item from `playbooks/compatible-major-upgrade.md` before the upgrade
 item, even when breaking-change mapping finds no used API, so the evidence is reviewed. A
 compatible version bump never needs one.
+
+### Evaluator 5 additions
+
+Evaluator 5 judges next steps on the graph each recommendation's own plan produces, and never
+names an npm or pnpm release younger than its minimum release age (one day by default) or a
+deprecated release.
+
+| Field | Use it as |
+| --- | --- |
+| `candidates[].release_age` | The minimum release age Audit applied, and its source. Keep the project's own release-age settings; never lower them to install a target. |
+| `upgrade-blocked` with `release_too_new:<published>` | The clearing release is younger than the minimum. Record the publish time and plan the upgrade as waiting; a later audit names it as the target. Ask the owner before applying an urgent fix early. |
+| `refactor_required`, `change_size` | On an action or a `manifest-edit`, `parent-upgrade`, `override` or `upgrade-blocked` step: the change crosses a major or a `0.x` minor and needs a refactor specification (below). `current` on a step is the release it changes once the plan is applied. |
+| `next_steps[].through` | A `parent-upgrade` of a grandparent. Upgrade or refresh the named release; the preview must install each listed `name version` below it down to the clearing copy. |
+| `remaining[].reason: becomes_locked_copy`, `becomes` | The copy turns into the named locked copy once the plan is applied. Plan nothing for it; that copy's own steps cover it, and the preview must show the old location gone. |
+| `actions[].unmet_peers` | Peers the action's new releases require that an installed copy does not satisfy. Plan the peer change in the same item or record why the warning is acceptable; the preview must show the peer state. |
+
+Steps are judged per recommendation, not on the combined plan. When two plan actions touch the
+same parent, confirm the step in the combined preview.
+

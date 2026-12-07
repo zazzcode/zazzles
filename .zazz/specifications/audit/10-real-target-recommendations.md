@@ -30,6 +30,14 @@ remediation planning continues; version and target identification belongs in the
 | A15 | Recommendations were per controller, and remaining copies carried only a reason. | A planner had to merge overlapping plans and research what would clear each remaining copy. |
 | A16 | Audit bound the declared runtime floor but never compared it with a support schedule, and a nested project without `engines` was unbound. | Recommendations were evaluated on end-of-life runtimes, and the Juice Shop frontend stayed `runtime_unbound`. |
 | A17 | The companion did not record which evaluator produced it. | A reader could not tell whether recommendation fields were absent or not computed. |
+| A18 | Audit knew only the advisories found on installed copies. | A next step named `minimatch` 11.0.8, which GHSA-3924-r96c-gp9w covers; the planner found it with a native audit. |
+| A19 | A parent-upgrade step was emitted whenever a parent release admitted a fix. | `rimraf` 6.1.4 was named although `flat-cache` pins `rimraf ^3.0.2`, so the step could not be carried out. |
+| A20 | A bounded controller search stopped before newer releases, and held releases gave a reason without the selector. | `eslint-config-next` 16.4.5, released with the `next` target, was never tried; `eslint` 9 and 10 said only `range_excludes`. |
+| A21 | Steps and refresh actions named the lowest clearing release only. | pnpm resolves `cross-spawn` 7.1.2, `dompurify` 3.5.1 and `sharp` 0.35.6, and the planner had to check those itself. |
+| A22 | A copy no surviving route declared stayed `requires_resolution`. | `zod` stayed without a step although `next` 16.4.5 no longer depends on it. |
+| A23 | The plan listed no-op `range-refresh` actions and dropped recommendations silently. | Planners ignored actions and read every recommendation to learn why one was missing. |
+| A24 | Composer resolution ignored Symfony Flex's `extra.symfony.require` and the platform. | Symfony refreshes appeared to resolve to v7.4 in a project that Flex holds to 6.4. |
+| A25 | Discovery scanned `.zazzles`, and the library table's upgrade column disagreed with the plan. | A planner preview under `.zazzles/runs/` became a project, and `next` showed 15.5.29 beside a 16.4.5 plan. |
 
 ## Decisions
 
@@ -72,19 +80,37 @@ remediation planning continues; version and target identification belongs in the
   resolution, or whose release evidence is incomplete, gets no step.
   When no release clears a copy, the remediation planner writes a refactor or replacement
   spec; that guidance belongs in the remediation framework, not Audit.
+- **Every published advisory.** With OSV selected, Audit captures each looked-up package's
+  published advisories with its release evidence and checks every named release against them.
+- **Executable steps.** A parent-upgrade is named only when every selector of the parent admits
+  the new release or is a root declaration listed for editing. Refresh steps and refresh
+  actions carry `resolves_to` and its advisory status. Composer resolution skips releases the
+  platform, a conflict or Flex excludes.
+- **Removed copies.** A copy leaves the install, covered as `removed_by_target`, when no
+  changed release declares its package and the expected subtree of every dependency resolved
+  afresh is known not to declare it.
+- **Search insurance.** A tenth of each controller budget is kept for the newest stable
+  release, and a controller that leaves copies also tries the exact versions sibling
+  controllers move to. Held trials name their excluding selectors and installed peers.
+- **Highest compatible target.** Owner decision (2026-12-07): when a newer release is
+  compatible, the smallest change is not the goal; compatibility and no rework are. The
+  target is the highest release on the minimum's major line (minor for 0.x) that is eligible,
+  covers as many copies and adds no actions, resolutions or conditional copies; the minimum
+  stays an alternative. Steps follow the same line, and a refresh stays within its selectors.
 - **No decision model in Audit.** Audit stays deterministic Go and spends no model tokens.
   Judgment over the named options belongs to the remediation planner.
 - **Bounded intermediate search.** At most two intermediates change in one trial; the current
   declarations may spend a quarter of the remaining allowance and each controller release an
   eighth. A cut-short search leaves `minimum_known` false. Evaluator version 3 records its
-  version in the companion.
+  version in the companion; version 4 adds the re-plan fields (A18–A25).
 
 ## Scope
 
 | Path | Change |
 | --- | --- |
 | `audit/internal/parse/npm/`, `audit/internal/parse/pnpm/` | Default-registry provenance and tests. |
-| `audit/internal/parse/composer/copy_graph.go`, `audit/cli/recommendation_node_platform.go` | Declared runtime floor. |
+| `audit/internal/parse/composer/copy_graph.go`, `audit/cli/recommendation_node_platform.go` | Declared runtime floor and Flex `extra.symfony.require`. |
+| `audit/internal/run/detect.go`, `audit/internal/platform/discover.go` | Skip `.zazzles`. |
 | `audit/internal/facts/`, `audit/internal/freshness/` | Search and metadata bounds, OSV bound normalization, resolution search, peers, Composer relations, and tests. |
 | `audit/cli/` | Evidence cap shared with replay, dependency-release overrides, scoped root overrides, runtime baseline and ancestor binding, report rendering, and tests. |
 | `audit/internal/report/`, `audit/internal/model/` | Plan, runtime baseline, next steps, runtime option and minimum alternative in `summary.md` and `report.html`. |
@@ -99,6 +125,7 @@ remediation planning continues; version and target identification belongs in the
 | Runtime binding | Unit tests cover the Node and PHP floors and extension binding. |
 | Real targets | On Juice Shop `bbcf269`, vuln-nextjs `335a717` and VulnerableSymfony `086f81f`, each recommendation names exact target versions, or names a specific remaining reason that a planner can act on without version research. Before and after counts of recommendation status, coverage and reasons are recorded below. |
 | Planner fields (A14–A17) | Unit tests cover the bounded search reaching controller releases, the minimum alternative and runtime option, every next-step kind including blocked and Composer cases, plan consolidation with conflicts, the runtime move policy and schedules, ancestor binding, lockfile impact including unreadable locks, report parity, and the companion's evaluator version. |
+| Re-plan fields (A18–A25) | Unit tests cover package-level advisory capture, replay and offline reasons; targets skipping a published advisory; executable parent-upgrades; `resolves_to` for npm and Composer; removal through a resolved subtree; newest-release and sibling-paired trials; range and peer blockers; controller deprecation; plan exclusions and no-op actions; Flex binding; and the library table's plan target. A Fable planner re-plans vuln-nextjs from the new report without version research. |
 | Regression | `go test -count=1 ./audit/...`, `go vet ./audit/...` and Markdown lint pass. Raw replay reproduces each regenerated sample companion byte for byte. |
 
 ## Results
@@ -149,3 +176,21 @@ they declare `^24.15.0`. The independent review's fixes (two-way Composer confli
 optional peers, `$name` overrides, conflict-free plan cover, no Composer overrides, runtime
 moves never backward) left these counts unchanged. Raw replay of each regenerated sample
 reproduces its companion byte for byte.
+
+### Evaluator 4 (iteration 27, after the planner re-plan)
+
+A Fable planner re-planned vuln-nextjs from the evaluator 3 report and recorded where it still
+had to research versions (A18–A25). Evaluator 4 closes those gaps and applies the owner's
+compatibility rule. Same command, targets and sources; raw replay of each regenerated sample
+reproduces its companion byte for byte.
+
+| Target | Found | Plan | Remaining copies and next steps |
+| --- | --- | --- | --- |
+| vuln-nextjs (pnpm) | 5 of 5 | 5 actions, 6 covered; `next` 15.0.4 → 15.5.29 (minor) instead of 16.4.x, with 16.4.6 as the full-coverage major | 5, each with a step: `glob` overrides to 14.0.8, `minimatch` to 11.0.10 (11.0.8 is inside GHSA-3924-r96c-gp9w), `postcss` override to 8.5.34 or the `next` 16.3.0 major. Refreshes name `resolves_to` (`sharp` 0.35.6, `cross-spawn` 7.1.2, `dompurify` 3.5.1) |
+| Juice Shop (npm) | 38 of 49 | Root: 23 actions, 22 covered; frontend: 3 actions, 2 covered | Root 27 and frontend 6, every one with a step. `express-jwt` moves to 6.1.2 with 7.7.8 as the full-coverage major |
+| VulnerableSymfony (Composer) | 23 of 24 | 21 actions, 20 covered, PHP upgrade first; refreshes resolve within Flex `6.4.*` | 4: three `upgrade-blocked` by named Composer conflicts, `symfony/polyfill-intl-idn` refresh |
+
+On the re-plan's own target copy, `zod` is covered as `removed_by_target`, the unexecutable
+`rimraf` parent-upgrade is gone, `eslint-config-next` 16.4.5 is evaluated and named as held by
+the installed `eslint` 8.48.0 peer, and a preview folder under `.zazzles/runs/` is no longer
+scanned.

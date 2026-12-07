@@ -1,6 +1,6 @@
 {
   "schema": "zazzles.audit/v1",
-  "generated_at": "2026-12-07T14:41:44.641877Z",
+  "generated_at": "2026-12-07T17:07:23.048256Z",
   "audit_version": "dev",
   "target": "vuln-nextjs",
   "scope": "all",
@@ -19871,8 +19871,8 @@
     ],
     "build": {
       "audit_version": "dev",
-      "vcs_revision": "9e671df48fc82240df29e013857d242ed0b702fb",
-      "vcs_modified": false
+      "vcs_revision": "6ffb9891d95619026217db7c066802745ba8ce20",
+      "vcs_modified": true
     },
     "tools": [
       {
@@ -19928,7 +19928,7 @@
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "bf7cc80e8f781ce7fb84851f70df203ece79bc07c3d53e3abd3da6d492f84066",
+    "sha256": "3c8722dc82ba1e9a21e4d05d4fe69948b3d525e5071d10a21868ab212e8cd40a",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {

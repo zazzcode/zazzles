@@ -133,3 +133,43 @@ func TestConsolidatePlan(t *testing.T) {
 		})
 	}
 }
+
+func TestConsolidatePlanDropsNoOpActions(t *testing.T) {
+	// Rule: a plan action must change something; the no-op stays on its recommendation.
+	noop := RecommendationAction{Action: rangeRefresh, Package: "eslint-config-next", Location: "l1", Declaration: "15.0.0"}
+	edit := RecommendationAction{Action: rangeRefresh, Package: "q", Location: "l2", ManifestEdit: true}
+	rec := planRec("a", []string{"l1", "l2"}, noop, edit, planRefresh("p", "l3", "1.1"))
+	plan := consolidatePlan([]Recommendation{rec})
+	if len(plan.Actions) != 2 || plan.Actions[0].Package != "q" || plan.Actions[1].Package != "p" {
+		t.Fatalf("plan actions = %+v", plan.Actions)
+	}
+	if len(rec.Actions) != 3 || !reflect.DeepEqual(rec.Actions[0], noop) {
+		t.Fatalf("recommendation actions changed: %+v", rec.Actions)
+	}
+	if len(plan.Conflicts) != 0 {
+		t.Fatalf("conflicts = %+v", plan.Conflicts)
+	}
+}
+
+func TestConsolidatePlanExclusions(t *testing.T) {
+	// Rule: every unpicked recommendation is excluded with one reason: own status, conflict, or no added coverage.
+	none := Recommendation{ID: "e-none", Status: "none-available"}
+	unknownRec := Recommendation{ID: "d-unknown", Status: unknown}
+	recs := []Recommendation{
+		planRec("a", []string{"l1", "l2"}, planRefresh("p", "l1", "1.1")),
+		planRec("b-conflict", []string{"l1", "l3"}, planRefresh("p", "l1", "2.0")),
+		planRec("c-dup", []string{"l1"}, planRefresh("p", "l1", "1.1")),
+		unknownRec, none,
+	}
+	plan := consolidatePlan(recs)
+	want := []PlanExclusion{
+		{"b-conflict", "conflict"}, {"c-dup", "no_added_coverage"},
+		{"d-unknown", unknown}, {"e-none", "none-available"},
+	}
+	if !reflect.DeepEqual(plan.Excluded, want) {
+		t.Fatalf("excluded = %+v, want %+v", plan.Excluded, want)
+	}
+	if !reflect.DeepEqual(plan.Recommendations, []string{"a"}) {
+		t.Fatalf("recommendations = %v", plan.Recommendations)
+	}
+}

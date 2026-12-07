@@ -40,6 +40,11 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"runtimeLines":               runtimeLines,
 	"planSummaryLine":            planSummaryLine,
 	"planActionLine":             planActionLine,
+	"planExclusionLine":          planExclusionLine,
+	"actionLabel":                actionLabel,
+	"resolvesNote":               resolvesNote,
+	"deprecatedLine":             deprecatedLine,
+	"heldByLine":                 heldByLine,
 	"planConflictLine":           planConflictLine,
 	"runtimeOptionLine":          runtimeOptionLine,
 	"minimumLine":                minimumLine,
@@ -57,6 +62,12 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"projectCounts":              projectCounts,
 	"platformLink":               isPlatformSourceLink,
 	"quantity":                   quantity,
+	"pluralize":                  pluralize,
+	"recommendationLabels":       recommendationLabels,
+	"recommendationActions":      recommendationActions,
+	"planActionTitle":            planActionTitle,
+	"shortLocation":              shortLocation,
+	"shortList":                  func(edges []string) []string { return shortEdges(edges, nil) },
 }).Parse(htmlSource))
 
 type overview struct {

@@ -60,6 +60,13 @@ type CandidateRecommendationSummary struct {
 	GapIDs                                                                     []string
 	RuntimeOption                                                              *CandidateRuntimeOption
 	Minimum                                                                    *CandidateMinimum
+	// FullCoverage is the later-major release that covers more copies than the chosen
+	// compatible target, the route a refactor specification would take.
+	FullCoverage *CandidateMinimum
+	// InstalledDeprecated is set when the registry flags the controller's installed release.
+	InstalledDeprecated bool
+	// HeldBy lists selectors behind held trials the report shows (non-newest, or when no candidate was found).
+	HeldBy []string
 }
 
 type CandidateActionSummary struct {
@@ -67,6 +74,8 @@ type CandidateActionSummary struct {
 	ManifestEdit                                            bool
 	ManifestEdits                                           []string
 	Selectors                                               []string
+	// ResolvesTo and ResolvesStatus describe what the package manager selects for a refresh.
+	ResolvesTo, ResolvesStatus string
 }
 
 type CandidateLocationSummary struct {
@@ -100,7 +109,11 @@ type CandidatePlanSummary struct {
 	Conflicts          []CandidatePlanConflict
 	Covered            int
 	Remaining          []CandidateLocationSummary
+	Excluded           []CandidatePlanExclusion
 }
+
+// CandidatePlanExclusion is a recommendation the plan leaves out and the reason.
+type CandidatePlanExclusion struct{ Recommendation, Reason string }
 
 type CandidatePlanAction struct {
 	CandidateActionSummary

@@ -3,8 +3,11 @@ package cli
 import (
 	"context"
 	"errors"
+	"slices"
+	"strings"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/enrich"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -33,9 +36,13 @@ func newCandidateEvidence(out string, options enrichmentFlags, env Env) *candida
 		cache, _ = freshness.DecodeCandidateSnapshot(data)
 	}
 	now := env.Now().UTC()
+	live := freshness.NewCandidateClient(now, options.maxAge, options.offline, env.packageTransport, cache)
+	// Rule: the package-level advisory lookup is an OSV query, so it runs only when OSV is a selected source.
+	if slices.Contains(options.selected, enrich.OSV) {
+		live.CheckAdvisories(env.advisoryTransport)
+	}
 	return &candidateEvidence{
-		assessedAt: now, evaluator: recommendationEvaluator, ctx: env.Context, inspect: options.inspectArtifacts,
-		live: freshness.NewCandidateClient(now, options.maxAge, options.offline, env.packageTransport, cache),
+		assessedAt: now, evaluator: recommendationEvaluator, ctx: env.Context, inspect: options.inspectArtifacts, live: live,
 	}
 }
 
@@ -56,7 +63,13 @@ func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {
 	if !ok {
 		return facts.ReleaseSnapshot{Reason: "metadata_missing"}
 	}
-	result := facts.ReleaseSnapshot{Complete: pkg.Complete, Reason: pkg.Reason, Releases: make(map[string]facts.Release, len(pkg.Releases))}
+	result := facts.ReleaseSnapshot{
+		Complete: pkg.Complete, Reason: pkg.Reason, Releases: make(map[string]facts.Release, len(pkg.Releases)),
+		AdvisoriesComplete: pkg.AdvisoriesChecked,
+	}
+	for _, advisory := range pkg.Advisories {
+		result.Advisories = append(result.Advisories, facts.PackageAdvisory{ID: advisory.ID, Affected: advisory.Affected})
+	}
 	for version, release := range pkg.Releases {
 		if key != "" {
 			result.Releases[version] = foreignRelease(node, release)
@@ -163,6 +176,35 @@ func (b *bundle) restoreCandidateInputs() error {
 	return nil
 }
 
+// planTargets marks each library whose project plan moves it to a release other than the
+// record's lowest fix, so the library table and the plan never disagree silently.
+func planTargets(f *model.Findings, candidates []facts.ProjectCandidates) {
+	for _, entry := range candidates {
+		if entry.Plan == nil {
+			continue
+		}
+		targets := map[string][]string{}
+		for _, action := range entry.Plan.Actions {
+			if action.Target != "" && action.Action != "runtime-upgrade" && !slices.Contains(targets[action.Package], action.Target) {
+				targets[action.Package] = append(targets[action.Package], action.Target)
+			}
+		}
+		for i := range f.Projects {
+			project := &f.Projects[i]
+			if project.Dir != entry.Dir || project.Ecosystem != entry.Ecosystem {
+				continue
+			}
+			for j := range project.Libraries {
+				library := &project.Libraries[j]
+				if found := targets[library.Name]; len(found) != 0 && !(len(found) == 1 && found[0] == library.Fix.Target) {
+					slices.Sort(found)
+					library.PlanTarget = strings.Join(found, ", ")
+				}
+			}
+		}
+	}
+}
+
 func displayCandidates(f *model.Findings, candidates []facts.ProjectCandidates) {
 	f.CandidateReport = nil
 	if f.Remediation == nil {
@@ -196,6 +238,7 @@ func displayCandidates(f *model.Findings, candidates []facts.ProjectCandidates) 
 			})
 		}
 	}
+	planTargets(f, candidates)
 	for _, p := range f.Remediation.Projects {
 		if p.Candidates == "" {
 			continue

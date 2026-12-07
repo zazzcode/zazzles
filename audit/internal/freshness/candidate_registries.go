@@ -49,7 +49,7 @@ func (c *CandidateClient) RegistryPackage(ctx context.Context, ecosystem, name s
 	if found, ok := c.used.Registries[key]; ok {
 		return found
 	}
-	result := c.registryPackageEvidence(ctx, key, ecosystem, name)
+	result := c.attachAdvisories(ctx, c.registryPackageEvidence(ctx, key, ecosystem, name), ecosystem, name)
 	if c.used.Registries == nil {
 		c.used.Registries = make(map[string]CandidatePackage)
 	}

@@ -47,3 +47,20 @@ func TestCopyGraphKeepsLockedConflicts(t *testing.T) {
 		t.Fatalf("conflicts invented: %v", graph.Nodes["doctrine/orm"].Conflicts)
 	}
 }
+
+// Rule: a locked symfony/flex makes `extra.symfony.require` bind symfony/* copies.
+func TestCopyGraphRecordsFlexRequire(t *testing.T) {
+	manifest := []byte(`{"require":{"symfony/cache":"^6.4"},"extra":{"symfony":{"require":"6.4.*"}}}`)
+	withFlex := []byte(`{"packages":[{"name":"symfony/cache","version":"v6.4.21"},{"name":"symfony/flex","version":"v2.4.0"},{"name":"psr/log","version":"3.0.0"}],"packages-dev":[]}`)
+	graph, err := CopyGraph(manifest, withFlex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if graph.Nodes["symfony/cache"].FlexRequire != "6.4.*" || graph.Nodes["psr/log"].FlexRequire != "" {
+		t.Fatalf("flex require not bound to symfony/* copies: %+v", graph.Nodes)
+	}
+	withoutFlex := []byte(`{"packages":[{"name":"symfony/cache","version":"v6.4.21"}],"packages-dev":[]}`)
+	if graph, err = CopyGraph(manifest, withoutFlex); err != nil || graph.Nodes["symfony/cache"].FlexRequire != "" {
+		t.Fatalf("flex require bound without symfony/flex: %+v %v", graph.Nodes, err)
+	}
+}

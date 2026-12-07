@@ -1,6 +1,6 @@
 {
   "schema": "zazzles.audit/v1",
-  "generated_at": "2026-12-07T14:41:44.654839Z",
+  "generated_at": "2026-12-07T17:07:23.058236Z",
   "audit_version": "dev",
   "target": "juice-shop",
   "scope": "all",
@@ -27023,8 +27023,8 @@
     ],
     "build": {
       "audit_version": "dev",
-      "vcs_revision": "9e671df48fc82240df29e013857d242ed0b702fb",
-      "vcs_modified": false
+      "vcs_revision": "6ffb9891d95619026217db7c066802745ba8ce20",
+      "vcs_modified": true
     },
     "tools": [
       {
@@ -27079,7 +27079,7 @@
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "39003dc7b47c31de3711f744a53a0e9da057486e73854c4e2315304a569f52f3",
+    "sha256": "f391fb83ac9ca55b17cd3d9537835708215b5cf2ddd404f6fc5bf34a9de5d693",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {

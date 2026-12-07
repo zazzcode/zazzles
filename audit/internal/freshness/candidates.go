@@ -38,6 +38,12 @@ type CandidatePackage struct {
 	Complete bool                        `json:"complete"`
 	Releases map[string]CandidateRelease `json:"releases"`
 	Reason   string                      `json:"reason,omitempty"`
+	// Advisories lists every non-withdrawn OSV advisory published for the package, not only
+	// those found on installed copies. AdvisoriesChecked distinguishes an evidenced empty
+	// list from an absent one; AdvisoryReason says why the list is absent.
+	Advisories        []CandidateAdvisory `json:"advisories,omitempty"`
+	AdvisoriesChecked bool                `json:"advisories_checked,omitempty"`
+	AdvisoryReason    string              `json:"advisory_reason,omitempty"`
 }
 
 // CandidateRelease keeps nil fields distinct from evidenced empty maps or lists.
@@ -75,6 +81,8 @@ type candidateLimits struct {
 	lookups, archives, entries     int
 	metadata, compressed, unpacked int64
 	manifest                       int64
+	// advisories is the remaining byte budget for OSV advisory pages.
+	advisories int64
 }
 
 // CandidateClient gathers deterministic evidence in the caller's stable work order.
@@ -86,6 +94,9 @@ type CandidateClient struct {
 	client      *http.Client
 	cache, used CandidateSnapshot
 	limits      candidateLimits
+	// withAdvisories is set by CheckAdvisories.
+	withAdvisories bool
+	osvClient      *http.Client
 }
 
 // NewCandidateClient prepares an empty evidence set and receives an optional prior cache.
@@ -97,7 +108,7 @@ func NewCandidateClient(now time.Time, maxAge time.Duration, offline bool, trans
 		now: now.UTC(), maxAge: maxAge, offline: offline, client: registryClient(transport), cache: cache,
 		used: CandidateSnapshot{Schema: candidateSchema, Packages: map[string]CandidatePackage{}, Artifacts: map[string]CandidateArchive{}},
 		limits: candidateLimits{lookups: 2000, archives: 50, entries: 20_000, metadata: 1 << 30,
-			compressed: 128 << 20, unpacked: 512 << 20, manifest: 1 << 20},
+			compressed: 128 << 20, unpacked: 512 << 20, manifest: 1 << 20, advisories: advisoryTotalBytes},
 	}
 }
 
@@ -109,7 +120,7 @@ func (c *CandidateClient) Package(ctx context.Context, name string, eligible boo
 	if record, ok := c.used.Packages[name]; ok {
 		return record
 	}
-	record := c.packageEvidence(ctx, name)
+	record := c.attachAdvisories(ctx, c.packageEvidence(ctx, name), "npm", name)
 	c.used.Packages[name] = record
 	return record
 }
@@ -209,7 +220,7 @@ func DecodeCandidateSnapshot(data []byte) (CandidateSnapshot, error) {
 		return CandidateSnapshot{}, invalid
 	}
 	for name, pkg := range snapshot.Packages {
-		if !model.IsNPMPackageName(name) || pkg.Complete && (pkg.Releases == nil || pkg.Reason != "") ||
+		if !model.IsNPMPackageName(name) || !validCandidateAdvisories(pkg) || pkg.Complete && (pkg.Releases == nil || pkg.Reason != "") ||
 			pkg.Releases != nil && pkg.Fetched.IsZero() ||
 			!slices.Contains([]string{"", "metadata_limit", "metadata_missing", "metadata_expired", "metadata_unavailable", "metadata_incomplete", "metadata_timeout"}, pkg.Reason) {
 			return CandidateSnapshot{}, invalid
@@ -222,7 +233,7 @@ func DecodeCandidateSnapshot(data []byte) (CandidateSnapshot, error) {
 	}
 	for key, pkg := range snapshot.Registries {
 		ecosystem, _ := splitRegistryKey(key)
-		if ecosystem == "" || pkg.Complete && (pkg.Releases == nil || pkg.Reason != "") ||
+		if ecosystem == "" || !validCandidateAdvisories(pkg) || pkg.Complete && (pkg.Releases == nil || pkg.Reason != "") ||
 			pkg.Releases != nil && pkg.Fetched.IsZero() ||
 			!slices.Contains([]string{"", "metadata_limit", "metadata_missing", "metadata_expired", "metadata_unavailable", "metadata_incomplete", "metadata_timeout"}, pkg.Reason) {
 			return CandidateSnapshot{}, invalid

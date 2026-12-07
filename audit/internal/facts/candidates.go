@@ -34,18 +34,20 @@ const (
 var recommendationBudget = 200_000
 
 type candidateSearch struct {
-	graph           graphIndex
-	reach           reachability
-	scope           scopeSet
-	source          CandidateSource
-	match           rangeMatcher
-	packages        map[string]*packageEvidence
-	snapshots       map[string]ReleaseSnapshot
-	archives        map[archiveKey]ArchiveSnapshot
-	policy          *VersionPolicy
-	osv             map[string][]model.OSVAffected
-	exactFixes      map[string]map[string][]string
-	declarationHold string
+	graph      graphIndex
+	reach      reachability
+	scope      scopeSet
+	source     CandidateSource
+	match      rangeMatcher
+	packages   map[string]*packageEvidence
+	snapshots  map[string]ReleaseSnapshot
+	archives   map[archiveKey]ArchiveSnapshot
+	policy     *VersionPolicy
+	osv        map[string][]model.OSVAffected
+	exactFixes map[string]map[string][]string
+	// advisoriesLoaded marks the package names whose published advisories were merged into osv.
+	advisoriesLoaded map[string]bool
+	declarationHold  string
 }
 
 type archiveKey struct{ location, version string }
@@ -332,6 +334,7 @@ func (s *candidateSearch) snapshot(node Node) ReleaseSnapshot {
 	}
 	snapshot := s.source.Releases(node)
 	s.snapshots[node.Location] = snapshot
+	s.mergeAdvisories(node.Name, snapshot)
 	return snapshot
 }
 
@@ -403,6 +406,7 @@ func fallbackReason(reason, fallback string) string {
 }
 
 func (s *candidateSearch) classifyVersion(copy Copy, version string) (string, string) {
+	s.loadAdvisories(copy.Name)
 	pkg := s.packages[copy.Name]
 	if pkg == nil || len(pkg.advisory) == 0 || !s.validVersion(version) {
 		return unknown, "advisory_range_unknown"

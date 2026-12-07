@@ -24,8 +24,11 @@ type Recommendation struct {
 	// RuntimeOption names the lowest controller release that clears the controller's own copy
 	// but needs a newer runtime than the project declares. It is reported only when the
 	// controller itself is affected.
-	RuntimeOption    *RecommendationRuntimeOption `json:"runtime_option,omitempty"`
-	searchIncomplete bool
+	RuntimeOption *RecommendationRuntimeOption `json:"runtime_option,omitempty"`
+	// InstalledDeprecated is the registry's deprecation flag for the controller's installed
+	// release, so a planner sees when a route keeps a deprecated controller.
+	InstalledDeprecated *bool `json:"installed_deprecated,omitempty"`
+	searchIncomplete    bool
 }
 
 // RecommendationRuntimeOption is a controller release held only because it requires a runtime
@@ -50,6 +53,11 @@ type RecommendationStep struct {
 	Target    string `json:"target,omitempty"`
 	Selectors []Edge `json:"selectors,omitempty"`
 	Reason    string `json:"reason,omitempty"`
+	// ResolvesTo is the release the package manager selects for a refresh today: the highest
+	// stable release every selector admits. ResolvesStatus is "clears", "affected" or "unknown"
+	// against every captured advisory for the package.
+	ResolvesTo     string `json:"resolves_to,omitempty"`
+	ResolvesStatus string `json:"resolves_status,omitempty"`
 }
 
 // ConsolidatedPlan combines a project's candidate recommendations into one ordered set of
@@ -60,6 +68,16 @@ type ConsolidatedPlan struct {
 	Conflicts       []PlanConflict       `json:"conflicts,omitempty"`
 	Covered         []string             `json:"covered"`
 	Remaining       []RecommendationCopy `json:"remaining"`
+	// Excluded names each recommendation the plan does not use and why.
+	Excluded []PlanExclusion `json:"excluded,omitempty"`
+}
+
+// PlanExclusion is a recommendation left out of the plan: "conflict" (it wants another target
+// for a package an earlier pick changes), "no_added_coverage" (picked recommendations already
+// cover its copies) or its own status when it found no candidate.
+type PlanExclusion struct {
+	Recommendation string `json:"recommendation"`
+	Reason         string `json:"reason"`
 }
 
 // PlanAction is one deduplicated action and the recommendations that propose it.
@@ -86,6 +104,10 @@ type RecommendationAction struct {
 	ManifestEdits []Edge `json:"manifest_edits,omitempty"`
 	ManifestEdit  bool   `json:"manifest_edit"`
 	Selectors     []Edge `json:"selectors,omitempty"`
+	// ResolvesTo and ResolvesStatus are set on refresh actions as on RecommendationStep: the
+	// release the package manager selects when it may pick above Target.
+	ResolvesTo     string `json:"resolves_to,omitempty"`
+	ResolvesStatus string `json:"resolves_status,omitempty"`
 }
 
 type RecommendationCopy struct {
@@ -130,4 +152,7 @@ type RecommendationTrial struct {
 	Eligibility string   `json:"eligibility"`
 	Covered     int      `json:"covered"`
 	Held        []string `json:"held,omitempty"`
+	// Blockers names the selectors behind a range_excludes or peer hold, such as
+	// "eslint-plugin-react-hooks → eslint ^8.0.0", so the planner need not look them up.
+	Blockers []string `json:"blockers,omitempty"`
 }

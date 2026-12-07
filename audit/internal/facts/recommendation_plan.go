@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -28,6 +29,11 @@ func (s *coordinatedSearch) evaluatePlan(changed map[string]releaseChoice) Recom
 		result.Eligibility, result.Reason = s.eligibilityAt(node, rootChoice.version, rootChoice.release)
 		if outcome != clears {
 			result.Eligibility, result.Reason = eligibilityStatus(outcome), reason
+			if reason == "range_excludes" {
+				s.noteBlockers(rootChoice.version, edges)
+			}
+		} else if result.Reason == "peer_incompatible" {
+			s.notePeerBlockers(node, rootChoice.version, rootChoice.release)
 		}
 		action.ManifestEdit = edit
 		for _, selection := range edges {
@@ -104,19 +110,22 @@ func (s *coordinatedSearch) evaluatePlan(changed map[string]releaseChoice) Recom
 		selected := proposed[copy.Location]
 		entry, release, outcome := s.evaluateMember(copy, selected, changed)
 		if _, replaced := changed[copy.Location]; len(selected) == 0 && len(resolutions) > 0 && !replaced {
-			entry, release, outcome = s.resolvedMember(copy, resolutions)
+			entry, release, outcome = s.resolvedMember(copy, resolutions, changed)
 		}
 		if outcome == clears {
 			result.Covered = append(result.Covered, entry)
 			if entry.Target != "" && copy.Location == s.root.To && rootChoice.version == "" {
 				result.Actions[0].Target = entry.Target
+				s.noteResolves(&result.Actions[0], node)
 				result.ReleaseEvidence = append(result.ReleaseEvidence, s.releaseEvidence(node, releaseChoice{entry.Target, release}))
 			}
 			if entry.Target != "" && copy.Location != s.root.To {
 				child := s.graph.nodes[copy.Location]
-				result.Actions = append(result.Actions, RecommendationAction{
+				refresh := RecommendationAction{
 					Action: "child-refresh", Package: child.Name, Location: copy.Location, Current: copy.Version, Target: entry.Target, Selectors: selected,
-				})
+				}
+				s.noteResolves(&refresh, child)
+				result.Actions = append(result.Actions, refresh)
 				result.ReleaseEvidence = append(result.ReleaseEvidence, s.releaseEvidence(child, releaseChoice{entry.Target, release}))
 				result.ConditionalCopies++
 			}
@@ -274,7 +283,7 @@ func (s *coordinatedSearch) holdAdvisory(result Recommendation, status, reason s
 // dependency of the same package is expected at the highest stable release that every resolved
 // selector admits, as npm, pnpm and Composer choose without a lock entry. Without one, the copy
 // may still be reached through a resolved subtree, which the snapshot does not show.
-func (s *coordinatedSearch) resolvedMember(copy Copy, resolutions []Edge) (RecommendationCopy, Release, string) {
+func (s *coordinatedSearch) resolvedMember(copy Copy, resolutions []Edge, changed map[string]releaseChoice) (RecommendationCopy, Release, string) {
 	var selectors []Edge
 	for _, edge := range resolutions {
 		if name, _ := s.constraint(edge.Name, edge.Range); name == copy.Name {
@@ -283,6 +292,9 @@ func (s *coordinatedSearch) resolvedMember(copy Copy, resolutions []Edge) (Recom
 	}
 	child := s.graph.nodes[copy.Location]
 	if len(selectors) == 0 {
+		if s.droppedByChanged(copy, changed, resolutions) {
+			return s.copyEvidence(copy, selectors, "", "removed_by_target"), Release{}, clears
+		}
 		return s.copyEvidence(copy, selectors, "", "requires_resolution"), Release{}, unknown
 	}
 	// A locked copy that satisfies every resolved selector is reused: npm and pnpm keep an
@@ -334,6 +346,11 @@ func (s *coordinatedSearch) resolvedMember(copy Copy, resolutions []Edge) (Recom
 			continue
 		}
 		release := snapshot.Releases[version]
+		// Composer installs only an eligible release, so it skips one the platform, a conflict
+		// or Flex excludes; npm and pnpm pick the highest admitted release regardless.
+		if eligibility, _ := s.eligibilityAt(child, version, release); !s.policy.NPM && eligibility == "ineligible" {
+			continue
+		}
 		if status, reason := s.classifyVersion(copy, version); status != clears {
 			return s.copyEvidence(copy, selectors, version, reason), release, status
 		}
@@ -418,4 +435,193 @@ func (s *candidateSearch) lockedResolution(name string, selectors []string) (ver
 		}
 	}
 	return version, found, true
+}
+
+// droppedByChanged reports whether the copy leaves the install because no changed release
+// declares its package any more. Every changed release's dependency metadata must be complete;
+// otherwise a dropped dependency cannot be told from one that is unknown.
+func (s *coordinatedSearch) droppedByChanged(copy Copy, changed map[string]releaseChoice, resolutions []Edge) bool {
+	if len(changed) == 0 {
+		return false
+	}
+	// A dependency resolved afresh brings its own subtree, which must be known not to declare
+	// the copy's package.
+	if declares, known := s.resolvedTreeDeclares(copy.Name, resolutions); declares || !known {
+		return false
+	}
+	for _, location := range slices.Sorted(maps.Keys(changed)) {
+		deps, known := releaseDependencies(changed[location].release)
+		if !known {
+			return false
+		}
+		for _, dep := range deps {
+			if name, _ := s.constraint(dep.name, dep.selector); dep.name == copy.Name || name == copy.Name {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// noteBlockers records the selectors that exclude a controller release as readable entries.
+func (s *coordinatedSearch) noteBlockers(version string, edges []CandidateEdgeResult) {
+	var blockers []string
+	for _, result := range edges {
+		if result.Result != rejected || result.Reason != "range_excludes" {
+			continue
+		}
+		edge := result.Edge
+		from := s.graph.nodes[edge.From].Name
+		if from == "" {
+			from = edge.Manifest
+		}
+		if edge.From == "" && from == "" {
+			from = "root"
+		}
+		blockers = append(blockers, from+" → "+edge.Name+" "+edge.Range)
+	}
+	slices.Sort(blockers)
+	blockers = slices.Compact(blockers)
+	const limit = 5
+	if len(blockers) > limit {
+		more := len(blockers) - limit
+		blockers = append(blockers[:limit], "+"+strconv.Itoa(more)+" more")
+	}
+	if len(blockers) == 0 {
+		return
+	}
+	if s.blocked == nil {
+		s.blocked = make(map[string][]string)
+	}
+	s.blocked[version] = blockers
+}
+
+// noteResolves sets the release a refresh selects when it may pick above the action's target.
+func (s *coordinatedSearch) noteResolves(action *RecommendationAction, node Node) {
+	if action.Target == "" || len(action.Selectors) == 0 ||
+		action.Action != rangeRefresh && action.Action != "child-refresh" && action.Action != dependencyResolution {
+		return
+	}
+	action.ResolvesTo, action.ResolvesStatus = s.resolvesTo(node, action.Selectors)
+}
+
+// resolvedTreeVisits bounds the releases one removal check walks through.
+const resolvedTreeVisits = 2000
+
+// resolvedTreeDeclares walks the releases the package manager is expected to install for
+// dependencies resolved afresh, each at a locked copy that satisfies its selector or else the
+// highest admitted stable release, and reports whether any of them declares the package.
+// known is false when a release, its metadata or a selector cannot be read.
+func (s *coordinatedSearch) resolvedTreeDeclares(name string, resolutions []Edge) (declares, known bool) {
+	type pending struct{ name, selector string }
+	var queue []pending
+	for _, edge := range resolutions {
+		dependency, selector := s.constraint(edge.Name, edge.Range)
+		queue = append(queue, pending{dependency, selector})
+	}
+	seen := map[string]bool{}
+	for visits := 0; len(queue) > 0; visits++ {
+		if visits == resolvedTreeVisits {
+			return false, false
+		}
+		next := queue[0]
+		queue = queue[1:]
+		if next.name == name {
+			return true, true
+		}
+		if seen[next.name+"@"+next.selector] {
+			continue
+		}
+		seen[next.name+"@"+next.selector] = true
+		release, ok := s.expectedRelease(next.name, next.selector)
+		if !ok {
+			return false, false
+		}
+		dependencies, complete := releaseDependencies(release)
+		if !complete {
+			return false, false
+		}
+		for _, dependency := range dependencies {
+			if dependency.kind == "peer" {
+				continue
+			}
+			child, selector := s.constraint(dependency.name, dependency.selector)
+			queue = append(queue, pending{child, selector})
+		}
+	}
+	return false, true
+}
+
+// expectedRelease returns the release metadata the package manager is expected to install for
+// a selector: a locked copy that satisfies it, else the highest admitted stable release. An
+// unlocked package is looked up on the controller's registry.
+func (s *coordinatedSearch) expectedRelease(name, selector string) (Release, bool) {
+	node := Node{}
+	for _, location := range s.graph.byName[name] {
+		if candidate := s.graph.nodes[location]; candidate.Public {
+			node, node.Location = candidate, location
+			break
+		}
+	}
+	if node.Name == "" {
+		controller := s.graph.nodes[s.root.To]
+		if !controller.Public {
+			return Release{}, false
+		}
+		node = Node{Location: "resolved:" + name, Name: name, Ecosystem: controller.Ecosystem, Public: true, Environment: controller.Environment}
+	}
+	snapshot := s.snapshot(node)
+	if kept, found, known := s.lockedResolution(name, []string{selector}); !known {
+		return Release{}, false
+	} else if found {
+		release, ok := snapshot.Releases[kept]
+		return release, ok
+	}
+	if !snapshot.Complete {
+		return Release{}, false
+	}
+	versions := s.versions(snapshot)
+	for i := len(versions) - 1; i >= 0; i-- {
+		if !s.policy.Stable(versions[i]) {
+			continue
+		}
+		match, known := s.match(versions[i], selector)
+		if !known {
+			return Release{}, false
+		}
+		if eligibility, _ := s.eligibilityAt(node, versions[i], snapshot.Releases[versions[i]]); match && !s.policy.NPM && eligibility == "ineligible" {
+			continue
+		}
+		if match {
+			return snapshot.Releases[versions[i]], true
+		}
+	}
+	return Release{}, false
+}
+
+// notePeerBlockers records the installed peers a controller release does not admit, as in
+// "eslint-config-next → eslint >=9.0.0 (peer; installed 8.48.0)".
+func (s *coordinatedSearch) notePeerBlockers(node Node, version string, release Release) {
+	var blockers []string
+	for _, peer := range slices.Sorted(maps.Keys(release.PeerDependencies)) {
+		selector := release.PeerDependencies[peer]
+		for _, location := range s.graph.byName[peer] {
+			installed := s.graph.nodes[location].Version
+			if match, known := s.match(installed, selector); known && !match {
+				blockers = append(blockers, node.Name+" → "+peer+" "+selector+" (peer; installed "+installed+")")
+			}
+		}
+	}
+	slices.Sort(blockers)
+	blockers = slices.Compact(blockers)
+	if len(blockers) > 5 {
+		blockers = append(blockers[:5], "+"+strconv.Itoa(len(blockers)-5)+" more")
+	}
+	if len(blockers) == 0 {
+		return
+	}
+	if s.blocked == nil {
+		s.blocked = make(map[string][]string)
+	}
+	s.blocked[version] = blockers
 }

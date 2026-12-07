@@ -56,7 +56,7 @@ saved provenance and rebuilds totals from the applicable evidence.
 | `copies` | Count of affected installed copies when the selected findings have complete copy evidence |
 | `advisories` | Repository-distinct advisory IDs by display severity |
 | `advisories_prod`, `advisories_dev` | Distinct IDs within each scope. The same ID can occur in both scopes. |
-| `advisories_by_tool_severity` | Repository-distinct IDs by tool label |
+| `advisories_by_tool_severity` | Repository-distinct IDs by tool label; use `advisories` when quoting one severity split, since it applies `band_source` |
 | `occurrences` | One count by display severity for each record and advisory ID pair |
 | `project_advisory_sum` | Sum of project-distinct advisory counts by display severity |
 | `band_source` | `ordering` when advisory details are enabled, with per-advisory tool fallback. Otherwise `tool`. |
@@ -107,7 +107,9 @@ satisfy, and any manifest edits. `covered` and `remaining` identify unique locke
 applicable advisory IDs, and selecting edges. An observed copy whose finding record could
 not be matched can appear in `remaining` without a `record` reference. A
 `dependency-resolution` action names a dependency of a changed release that the package
-manager resolves afresh, with the selector it must satisfy. Such a recommendation sets
+manager resolves afresh, with the selector it must satisfy. It needs no command of its
+own: the install that applies the other actions resolves it, and an empty `current`
+means no copy is locked today. Such a recommendation sets
 `requires_resolution`, keeps `coverage` partial and uses the reason `requires_resolution`
 when nothing else holds it. `conditional_copies`
 counts the covered locations that require a named child resolution. A complete path result
@@ -118,10 +120,16 @@ package-manager preview and an audit of the resulting lockfile.
 A published candidate can have partial path coverage. `evaluated` records held reasons
 for earlier controller releases, `minimum_known` describes the completeness of the
 minimum search, and `alternatives` describes evaluated higher releases on the same
-line. When the search is bounded or metadata is incomplete, the companion records the
+line. The target is the highest compatible release: on the same major line as the lowest
+release with the best coverage (the same minor for a 0.x release), eligible, covering at least
+as many copies, and needing no more actions, resolutions or conditional copies. That lowest
+release is listed as `alternatives[kind=minimum]`. `minimum_known` is `true` only when every
+lower release was evaluated and no edge gap applies, so the minimum is proven. It is `false`
+when the search was bounded or an edge gap leaves a lower release unproven. When the search is bounded or metadata is incomplete, the companion records the
 reason. Candidate release and advisory source status is separate from native finding totals.
 
-Evaluator version 3 adds planner-facing fields:
+Evaluator version 3 adds planner-facing fields, and version 4 adds the rows from `resolves_to`
+onward and checks every target against every published advisory:
 
 | Field | Meaning |
 |---|---|
@@ -129,9 +137,15 @@ Evaluator version 3 adds planner-facing fields:
 | `runtime_option` | The lowest controller release that clears the controller's own affected copy but needs a newer runtime, with its `engines`; only when the controller is itself affected |
 | `remaining[].next_steps` | What would clear a copy the recommendation leaves: `refresh`, `manifest-edit`, `parent-upgrade`, `override` (npm and pnpm only), `upgrade-blocked` or `replace`, each with the package, location, exact target, blocking selectors and reason |
 | `plan` | One project plan built from the recommendations: picked recommendation IDs, deduplicated `actions` with the recommendations each serves, `conflicts` naming a recommendation left out because it wants a different target for a package an earlier pick changes, `covered` locations and `remaining` copies |
-| `runtime` | The project's runtime baseline: the bound version and its source, support status and end date, the recommended supported line, the version the recommendations were evaluated on, the schedule source, and `impact`, the locked packages, manifest and platform pin whose runtime range excludes the recommended line; `impact_unavailable` marks a lockfile Audit could not read for it |
+| `next_steps[].resolves_to`, `resolves_status` | On a `refresh` step and a `range-refresh` action: the release the package manager selects today, the highest stable release every selector admits, and whether it `clears`, is `affected` or is `unknown` against every captured advisory |
+| `plan.excluded` | Each recommendation the plan leaves out, with `conflict`, `no_added_coverage` or the recommendation's own status |
+| `evaluated[].blockers` | For a controller release held by `range_excludes`, the excluding selectors as `<declaring package> → <package> <range>`, at most five and a `+N more` entry |
+| `installed_deprecated` | The registry's deprecation flag for the controller's installed release, when known |
+| `covered[].reason: removed_by_target` | The copy leaves the install because no changed release declares its package |
+| `runtime` | The project's runtime baseline: the bound version and its source, support status and end date, the recommended supported line, the version the recommendations were evaluated on, the schedule source, and `impact`, the locked packages, manifest and platform pin whose runtime range excludes the recommended line; `impact_unavailable` marks a lockfile Audit could not read for it. `impact` is absent when the bound runtime is kept, and an absent or empty `impact` on a moved runtime means nothing excludes the recommended line |
 
-An `upgrade-blocked` step names the lowest clearing release that cannot be installed as the
+A step names the highest compatible clearing release. A `refresh` keeps its target within what
+the current selectors admit. An `upgrade-blocked` step names the lowest clearing release that cannot be installed as the
 project stands and why, such as `runtime_unbound:ext-xml`. A `replace` step means no release
 clears the copy; its reason ends in `_deprecated`
 when the newest release is deprecated. A `parent-upgrade` step names the lowest parent release
@@ -143,8 +157,11 @@ move is as small as possible. Schedules are pinned in the audit binary for Node.
 Python; Python reports status and a recommendation without rebinding.
 
 The raw manifest binds normalized release and artifact evidence through `candidate_inputs`.
-Versions 2 and 3 capture `candidate_evaluation_version` and `candidate_assessed_at`, and
-version 3 also records `candidate_evaluation_version` in the companion. An audit build reads
+With OSV selected, each package entry in those inputs also carries `advisories`, every
+non-withdrawn OSV advisory published for the package, with `advisories_checked` or an
+`advisory_reason` such as `advisories_offline`, `advisories_unavailable` or `advisories_limit`.
+Versions 2 to 4 capture `candidate_evaluation_version` and `candidate_assessed_at`, and
+versions 3 and 4 also record `candidate_evaluation_version` in the companion. An audit build reads
 only its own evaluator version, so an older raw bundle needs a fresh run. Replay
 checks the saved options and evidence times, selects the recorded evaluator, and re-derives
 the companion before validating its bytes. An absent evaluator marker identifies the

@@ -128,6 +128,9 @@ type Library struct {
 	ObservedDev   []bool `json:"-"`
 	EvidenceName  string `json:"-"`
 	PythonVersion bool   `json:"-"`
+	// PlanTarget is display-only: the project's consolidated plan target for this package when
+	// it differs from Fix.Target, the lowest release that fixes this record alone.
+	PlanTarget string `json:"-"`
 }
 
 // Abandoned is publisher status reported by the audit tool.

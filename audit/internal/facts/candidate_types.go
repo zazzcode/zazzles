@@ -13,6 +13,16 @@ type ReleaseSnapshot struct {
 	Releases map[string]Release
 	Complete bool
 	Reason   string
+	// Advisories lists every advisory published for the package. AdvisoriesComplete is false
+	// when the list was not captured, so an empty list then means unknown, not none.
+	Advisories         []PackageAdvisory
+	AdvisoriesComplete bool
+}
+
+// PackageAdvisory is one published advisory reduced to its affected entries for the package.
+type PackageAdvisory struct {
+	ID       string
+	Affected []model.OSVAffected
 }
 
 // Release keeps omitted metadata distinct from evidenced empty fields.

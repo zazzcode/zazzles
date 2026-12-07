@@ -1,0 +1,202 @@
+package freshness
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"slices"
+	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+const (
+	osvQuery           = "https://api.osv.dev/v1/query"
+	advisoryPageBytes  = 8 << 20
+	advisoryTotalBytes = 64 << 20
+	advisoryMaxPages   = 20
+)
+
+// CandidateAdvisory is one published advisory for a package, reduced to the affected entries
+// of that package. Withdrawn advisories are never kept.
+type CandidateAdvisory struct {
+	ID       string              `json:"id"`
+	Affected []model.OSVAffected `json:"affected"`
+}
+
+var advisoryReasons = []string{"", "advisories_offline", "advisories_unavailable", "advisories_limit"}
+
+// CheckAdvisories makes every package the client fetches carry its full OSV advisory list,
+// queried through the advisory transport. Without it the client contacts only package registries.
+func (c *CandidateClient) CheckAdvisories(transport http.RoundTripper) {
+	c.withAdvisories, c.osvClient = true, registryClient(transport)
+}
+
+// osvEcosystem names the OSV ecosystem of a candidate registry ecosystem.
+func osvEcosystem(ecosystem string) string {
+	switch ecosystem {
+	case "python":
+		return "PyPI"
+	case "composer":
+		return "Packagist"
+	default:
+		return "npm"
+	}
+}
+
+// attachAdvisories attaches every advisory published for the package, so a proposed release is
+// checked against more than the advisories found on installed copies. A cached package whose
+// advisories were already evidenced is reused. Offline or failed lookups record a reason and
+// never fail the candidate search.
+func (c *CandidateClient) attachAdvisories(ctx context.Context, pkg CandidatePackage, ecosystem, name string) CandidatePackage {
+	if !c.withAdvisories || pkg.Releases == nil || pkg.AdvisoriesChecked {
+		return pkg
+	}
+	pkg.Advisories, pkg.AdvisoryReason = nil, ""
+	if c.offline {
+		pkg.AdvisoryReason = "advisories_offline"
+		return pkg
+	}
+	advisories, reason := c.fetchAdvisories(ctx, osvEcosystem(ecosystem), name)
+	if reason != "" {
+		pkg.AdvisoryReason = reason
+		return pkg
+	}
+	pkg.Advisories, pkg.AdvisoriesChecked = advisories, true
+	return pkg
+}
+
+type osvAffected struct {
+	Package  struct{ Name, Ecosystem string } `json:"package"`
+	Versions []string                         `json:"versions"`
+	Ranges   []struct {
+		Type   string                `json:"type"`
+		Events []model.OSVRangeEvent `json:"events"`
+	} `json:"ranges"`
+}
+
+type osvPage struct {
+	Vulns []struct {
+		ID        string        `json:"id"`
+		Withdrawn string        `json:"withdrawn"`
+		Affected  []osvAffected `json:"affected"`
+	} `json:"vulns"`
+	NextPageToken string `json:"next_page_token"`
+}
+
+func (c *CandidateClient) fetchAdvisories(ctx context.Context, ecosystem, name string) ([]CandidateAdvisory, string) {
+	var found []CandidateAdvisory
+	token := ""
+	for range advisoryMaxPages {
+		query := map[string]any{"package": map[string]string{"name": name, "ecosystem": ecosystem}}
+		if token != "" {
+			query["page_token"] = token
+		}
+		payload, _ := json.Marshal(query)
+		body, reason := c.post(ctx, osvQuery, payload)
+		if reason != "" {
+			return nil, reason
+		}
+		var page osvPage
+		if json.Unmarshal(body, &page) != nil {
+			return nil, "advisories_unavailable"
+		}
+		for _, vuln := range page.Vulns {
+			if vuln.Withdrawn != "" {
+				continue
+			}
+			if advisory, ok := reduceAdvisory(vuln.ID, ecosystem, name, vuln.Affected); ok {
+				found = append(found, advisory)
+			}
+		}
+		if token = page.NextPageToken; token == "" {
+			slices.SortFunc(found, func(a, b CandidateAdvisory) int { return strings.Compare(a.ID, b.ID) })
+			return slices.CompactFunc(found, func(a, b CandidateAdvisory) bool { return a.ID == b.ID }), ""
+		}
+	}
+	return nil, "advisories_limit"
+}
+
+// reduceAdvisory keeps the affected entries that name the package in the ecosystem.
+func reduceAdvisory(id, ecosystem, name string, affected []osvAffected) (CandidateAdvisory, bool) {
+	result := CandidateAdvisory{ID: id, Affected: []model.OSVAffected{}}
+	for _, entry := range affected {
+		if !strings.EqualFold(entry.Package.Ecosystem, ecosystem) || advisoryName(ecosystem, entry.Package.Name) != name {
+			continue
+		}
+		kept := model.OSVAffected{Ecosystem: ecosystem, Package: name, Versions: entry.Versions}
+		for _, scope := range entry.Ranges {
+			kept.Ranges = append(kept.Ranges, model.OSVRange{Type: scope.Type, Events: scope.Events})
+		}
+		result.Affected = append(result.Affected, kept)
+	}
+	return result, id != "" && len(result.Affected) > 0
+}
+
+// advisoryName normalizes a published package name the way an installed advisory's is.
+func advisoryName(ecosystem, name string) string {
+	switch ecosystem {
+	case "PyPI":
+		return model.PythonPackage(name)
+	case "Packagist":
+		return strings.ToLower(name)
+	default:
+		return name
+	}
+}
+
+// post sends one bounded OSV query. Pages share a total byte budget.
+func (c *CandidateClient) post(ctx context.Context, address string, payload []byte) ([]byte, string) {
+	limit := min(advisoryPageBytes, c.limits.advisories)
+	if limit < 1 {
+		return nil, "advisories_limit"
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, address, bytes.NewReader(payload))
+	if err != nil {
+		return nil, "advisories_unavailable"
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("User-Agent", "zazzles-audit")
+	response, err := c.osvClient.Do(req)
+	if err != nil {
+		return nil, "advisories_unavailable"
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return nil, "advisories_unavailable"
+	}
+	if response.ContentLength > limit {
+		return nil, "advisories_limit"
+	}
+	body, err := io.ReadAll(io.LimitReader(response.Body, limit+1))
+	c.limits.advisories -= int64(len(body))
+	if int64(len(body)) > limit {
+		return nil, "advisories_limit"
+	}
+	if err != nil {
+		return nil, "advisories_unavailable"
+	}
+	return body, ""
+}
+
+// validCandidateAdvisories checks the advisory fields of a decoded package record.
+func validCandidateAdvisories(pkg CandidatePackage) bool {
+	if !slices.Contains(advisoryReasons, pkg.AdvisoryReason) {
+		return false
+	}
+	if pkg.Releases == nil {
+		return len(pkg.Advisories) == 0 && !pkg.AdvisoriesChecked && pkg.AdvisoryReason == ""
+	}
+	if pkg.AdvisoriesChecked && pkg.AdvisoryReason != "" || len(pkg.Advisories) > 0 && !pkg.AdvisoriesChecked {
+		return false
+	}
+	for i, advisory := range pkg.Advisories {
+		if advisory.ID == "" || i > 0 && pkg.Advisories[i-1].ID >= advisory.ID || len(advisory.Affected) == 0 {
+			return false
+		}
+	}
+	return true
+}

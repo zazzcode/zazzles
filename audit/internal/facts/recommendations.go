@@ -2,6 +2,7 @@ package facts
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
@@ -18,6 +19,11 @@ type coordinatedSearch struct {
 	// resolve lets a changed release's dependency without an evidenced lock route be resolved
 	// afresh by the package manager. It is set only after the evidenced search finds no plan.
 	resolve bool
+	// blocked records the selectors that exclude each tried controller release, by version.
+	blocked map[string][]string
+	// paired lists releases evaluated even when the ascending search stops short: the exact
+	// versions sibling controllers move to, since publishers release companions in step.
+	paired []string
 }
 
 func (s *candidateSearch) recommendations(project model.Project, locked []Copy, gaps []EdgeGap) []Recommendation {
@@ -33,36 +39,80 @@ func (s *candidateSearch) recommendations(project model.Project, locked []Copy, 
 	if len(affected) == 0 {
 		return results
 	}
+	var roots []Edge
 	for _, root := range s.graph.roots {
 		controller := s.graph.nodes[root.To]
 		if root.Manifest == "" || root.ExcludedBy != "" || rootScope(root.Kind)&s.scope == 0 ||
 			controller.Name == "" || !s.validVersion(controller.Version) {
 			continue
 		}
-		search := coordinatedSearch{candidateSearch: s, root: root, gaps: gaps, affected: affected, uncertain: uncertain, budget: recommendationBudget}
-		search.indexMembers()
-		if len(search.members) == 0 && search.budget > 0 {
+		item, ok := s.recommend(root, affected, uncertain, gaps, nil)
+		if !ok {
 			continue
-		}
-		item := search.base()
-		if s.declarationHold != "" {
-			item.Reason = s.declarationHold
-			for _, gap := range gaps {
-				if gap.Reason == item.Reason && candidateScope(gap.Scope)&s.scope != 0 {
-					item.GapIDs = append(item.GapIDs, gap.ID)
-				}
-			}
-			for _, copy := range search.members {
-				item.Remaining = append(item.Remaining, search.copyEvidence(copy, s.selecting(copy.Location), "", item.Reason))
-			}
-		} else {
-			item = search.choose()
-			search.addNextSteps(&item)
 		}
 		item.ID = evidenceID(project.Dir, project.Ecosystem, item.Controller, item.Scope, item.Actions)
 		results = append(results, item)
+		roots = append(roots, root)
+	}
+	// Rule: a controller that leaves copies also evaluates the exact versions its sibling
+	// controllers move to, when it publishes them, so a companion released in step with a
+	// framework target is never missed by a bounded search.
+	for i, item := range results {
+		if s.policy == nil || item.Status == candidateFound && len(item.Remaining) == 0 {
+			continue
+		}
+		controller := s.graph.nodes[roots[i].To]
+		releases := s.snapshot(controller).Releases
+		var paired []string
+		for j, sibling := range results {
+			if j == i || len(sibling.Actions) == 0 || sibling.Actions[0].Target == "" {
+				continue
+			}
+			version := sibling.Actions[0].Target
+			_, published := releases[version]
+			tried := slices.ContainsFunc(item.Evaluated, func(trial RecommendationTrial) bool { return trial.Target == version })
+			if published && !tried && !slices.Contains(paired, version) && s.newer(controller.Version, version) && s.policy.Stable(version) {
+				paired = append(paired, version)
+			}
+		}
+		if len(paired) == 0 {
+			continue
+		}
+		slices.SortFunc(paired, s.policy.Compare)
+		if again, ok := s.recommend(roots[i], affected, uncertain, gaps, paired); ok {
+			again.ID = evidenceID(project.Dir, project.Ecosystem, again.Controller, again.Scope, again.Actions)
+			results[i] = again
+		}
 	}
 	return results
+}
+
+// recommend runs one controller's coordinated search; ok is false when the controller has no
+// affected copy in its subtree.
+func (s *candidateSearch) recommend(root Edge, affected, uncertain []Copy, gaps []EdgeGap, paired []string) (Recommendation, bool) {
+	controller := s.graph.nodes[root.To]
+	search := coordinatedSearch{candidateSearch: s, root: root, gaps: gaps, affected: affected, uncertain: uncertain, budget: recommendationBudget, paired: paired}
+	search.indexMembers()
+	if len(search.members) == 0 && search.budget > 0 {
+		return Recommendation{}, false
+	}
+	item := search.base()
+	if s.declarationHold != "" {
+		item.Reason = s.declarationHold
+		for _, gap := range gaps {
+			if gap.Reason == item.Reason && candidateScope(gap.Scope)&s.scope != 0 {
+				item.GapIDs = append(item.GapIDs, gap.ID)
+			}
+		}
+		for _, copy := range search.members {
+			item.Remaining = append(item.Remaining, search.copyEvidence(copy, s.selecting(copy.Location), "", item.Reason))
+		}
+	} else {
+		item = search.choose()
+		search.addNextSteps(&item)
+		item.InstalledDeprecated = s.snapshot(controller).Releases[controller.Version].Deprecated
+	}
+	return item, true
 }
 
 func (s *coordinatedSearch) indexMembers() {
@@ -122,7 +172,7 @@ func (s *coordinatedSearch) choose() Recommendation {
 func (s *coordinatedSearch) chooseOnce() Recommendation {
 	node := s.graph.nodes[s.root.To]
 	best := s.tryController("", Release{})
-	trials := []RecommendationTrial{recommendationTrial("", best)}
+	trials := []RecommendationTrial{s.trial("", best)}
 	if s.budget == 0 {
 		best.Reason = "recommendation_limit"
 		if best.Status != candidateFound {
@@ -146,15 +196,32 @@ func (s *coordinatedSearch) chooseOnce() Recommendation {
 	ownMinimum := false
 	var runtimeOption *RecommendationRuntimeOption
 	rootMember := slices.ContainsFunc(s.members, func(copy Copy) bool { return copy.Location == s.root.To })
-	for _, version := range s.versions(snapshot) {
-		if !spendVisit(&s.budget) {
+	versions := s.versions(snapshot)
+	newest := ""
+	for i := len(versions) - 1; i >= 0; i-- {
+		if s.newer(node.Version, versions[i]) && s.policy.Stable(versions[i]) {
+			newest = versions[i]
 			break
 		}
-		if !s.newer(node.Version, version) || !s.policy.Stable(version) {
-			continue
-		}
+	}
+	// The newest stable release is always evaluated: a tenth of the budget is held back for it
+	// so a long release list cannot hide the line's current release.
+	reserve := s.budget / 10
+	s.budget -= reserve
+	tried := map[string]bool{}
+	// upper is the highest release on the minimum's line that covers at least as much; it
+	// becomes the target, because a compatible release needs no rework and carries later fixes.
+	var upper *Recommendation
+	upperVersion := ""
+	// own is the first release that clears the controller's own copy, and ownUpper the highest
+	// release on its line that does so with no more work. A route on that line is preferred to
+	// one on a later major, because a later major can need a refactor.
+	var own, ownUpper *Recommendation
+	ownVersion, ownUpperVersion, ownIncomplete := "", "", false
+	consider := func(version string) {
+		tried[version] = true
 		result := s.tryController(version, snapshot.Releases[version])
-		trials = append(trials, recommendationTrial(version, result))
+		trials = append(trials, s.trial(version, result))
 		if result.Status == candidateFound {
 			// Versions ascend, so the first release covering the controller's own copy (or, when
 			// the controller is not a member, the first candidate-found release) is the minimum.
@@ -163,6 +230,15 @@ func (s *coordinatedSearch) chooseOnce() Recommendation {
 				minimum, ownMinimum = &RecommendationAlternative{
 					Kind: "minimum", Target: version, Coverage: result.Coverage, Covered: len(result.Covered), Reason: result.Reason,
 				}, covers
+			}
+			if rootMember && covers && result.Eligibility == "eligible" {
+				switch {
+				case own == nil:
+					own, ownVersion, ownIncomplete = &result, version, incomplete
+				case s.compatible(ownVersion, version) && s.noMoreOwnWork(*own, result) &&
+					(ownUpperVersion == "" || s.policy.Compare(ownUpperVersion, version) < 0):
+					ownUpper, ownUpperVersion = &result, version
+				}
 			}
 		}
 		if runtimeOption == nil && rootMember && result.Eligibility == "ineligible" && result.Reason == "runtime_incompatible" {
@@ -176,7 +252,11 @@ func (s *coordinatedSearch) chooseOnce() Recommendation {
 					Target: version, ChangeSize: size, Coverage: result.Coverage, Covered: len(result.Covered), Reason: result.Reason,
 				})
 			}
-			continue
+			if s.compatible(best.Actions[0].Target, version) && s.noMoreWork(best, result) &&
+				(upperVersion == "" || s.policy.Compare(upperVersion, version) < 0) {
+				upper, upperVersion = &result, version
+			}
+			return
 		}
 		switch {
 		case s.clearsController(result):
@@ -190,6 +270,87 @@ func (s *coordinatedSearch) chooseOnce() Recommendation {
 		}
 		incomplete = incomplete || result.Status == unknown || result.searchIncomplete
 	}
+	for _, version := range versions {
+		if !spendVisit(&s.budget) {
+			break
+		}
+		if !s.newer(node.Version, version) || !s.policy.Stable(version) {
+			continue
+		}
+		consider(version)
+	}
+	limited := s.budget == 0
+	s.budget += reserve
+	foundInOrder := found
+	for _, version := range append(slices.Clone(s.paired), newest) {
+		if version != "" && !tried[version] {
+			consider(version)
+		}
+	}
+	// The newest release on the own copy's line is tried too, for the same reason.
+	if own != nil {
+		for i := len(versions) - 1; i >= 0; i-- {
+			if version := versions[i]; s.policy.Stable(version) && s.compatible(ownVersion, version) {
+				if !tried[version] {
+					consider(version)
+				}
+				break
+			}
+		}
+	}
+	// The newest release on the minimum's line is always tried, so the compatible target is
+	// known even when the ascending search stopped short of it.
+	if found {
+		for i := len(versions) - 1; i >= 0; i-- {
+			if version := versions[i]; s.policy.Stable(version) && s.compatible(best.Actions[0].Target, version) {
+				if !tried[version] {
+					consider(version)
+				}
+				break
+			}
+		}
+	}
+	limited = limited || s.budget == 0
+	if found && !foundInOrder {
+		// The newest release cleared the controller after the ascending search stopped short, so
+		// a lower release may also clear it.
+		best.MinimumKnown = false
+		if best.Reason == "" {
+			best.Reason = "minimum_unknown"
+		}
+	}
+	if upper != nil {
+		// Rule: the target is the highest compatible release with at least the minimum's
+		// coverage; the minimum stays listed as an alternative.
+		lowest := best
+		chosen := *upper
+		chosen.MinimumKnown, chosen.GapIDs = lowest.MinimumKnown, lowest.GapIDs
+		if chosen.Reason == "" {
+			chosen.Reason = lowest.Reason
+		}
+		best = chosen
+		if minimum == nil || minimum.Target != lowest.Actions[0].Target {
+			minimum = &RecommendationAlternative{Kind: "minimum", Target: lowest.Actions[0].Target, Coverage: lowest.Coverage,
+				Covered: len(lowest.Covered), Reason: lowest.Reason}
+		}
+		alternatives = slices.DeleteFunc(alternatives, func(a RecommendationAlternative) bool { return a.Target == upperVersion })
+	}
+	if own != nil && len(best.Actions) > 0 && best.Actions[0].Target != "" && !s.compatible(ownVersion, best.Actions[0].Target) &&
+		s.policy.Compare(ownVersion, best.Actions[0].Target) < 0 {
+		// Rule: a compatible bump that clears the controller's own copy is preferred to a later
+		// major that covers more. The copies it leaves get next steps, and the later major is
+		// listed as the full-coverage alternative, the route a refactor specification would take.
+		full, fullVersion := best, best.Actions[0].Target
+		chosen := *own
+		if ownUpper != nil {
+			chosen = *ownUpper
+		}
+		chosen.MinimumKnown = !ownIncomplete && !own.searchIncomplete && len(own.GapIDs) == 0
+		best, found = chosen, true
+		minimum = &RecommendationAlternative{Kind: "minimum", Target: ownVersion, Coverage: own.Coverage, Covered: len(own.Covered), Reason: own.Reason}
+		alternatives = []RecommendationAlternative{{Kind: "full_coverage", Target: fullVersion, ChangeSize: s.changeSize(node.Version, fullVersion),
+			Coverage: full.Coverage, Covered: len(full.Covered), Reason: full.Reason}}
+	}
 	best.Alternatives = alternatives
 	if minimum != nil && len(best.Actions) > 0 && best.Actions[0].Target != minimum.Target {
 		minimum.ChangeSize = s.changeSize(node.Version, minimum.Target)
@@ -200,9 +361,9 @@ func (s *coordinatedSearch) chooseOnce() Recommendation {
 	}
 	best.Evaluated = trials
 	switch {
-	case s.budget == 0 && found:
+	case limited && found:
 		best.AlternativesReason = "recommendation_limit"
-	case s.budget == 0 && !found:
+	case limited && !found:
 		best.MinimumKnown, best.Reason = false, "recommendation_limit"
 		if best.Status != candidateFound {
 			best.Status, best.Coverage = unknown, unknown
@@ -319,6 +480,13 @@ func (s *coordinatedSearch) clearsController(result Recommendation) bool {
 	return result.Status == candidateFound && len(s.members) > 0 && len(result.Covered) == len(s.members)
 }
 
+// trial records an evaluated release with the selectors that excluded it.
+func (s *coordinatedSearch) trial(target string, result Recommendation) RecommendationTrial {
+	trial := recommendationTrial(target, result)
+	trial.Blockers = s.blocked[target]
+	return trial
+}
+
 func recommendationTrial(target string, result Recommendation) RecommendationTrial {
 	var held []string
 	if result.Reason != "" {
@@ -353,4 +521,38 @@ func (s *coordinatedSearch) reachesAny(location string, targets map[string]bool)
 		}
 	}
 	return false
+}
+
+// compatible reports whether moving from one release to another stays on its line: the same
+// major version, or the same minor for a 0.x release, where semver allows breaking changes.
+func (s *candidateSearch) compatible(from, to string) bool {
+	if from == to || s.policy != nil && s.policy.Valid(from) && s.policy.Valid(to) && s.policy.Compare(from, to) == 0 {
+		return true
+	}
+	switch s.changeSize(from, to) {
+	case "patch":
+		return true
+	case "minor":
+		return !strings.HasPrefix(strings.TrimPrefix(strings.TrimSpace(from), "v"), "0.")
+	}
+	return false
+}
+
+// noMoreWork reports whether a candidate is at least as good as the minimum without adding
+// work: it clears the controller, stays eligible, covers as many copies, and needs no more
+// actions, resolutions or conditional copies.
+func (s *coordinatedSearch) noMoreWork(minimum, candidate Recommendation) bool {
+	return s.clearsController(candidate) && candidate.Eligibility == "eligible" &&
+		len(candidate.Covered) >= len(minimum.Covered) && len(candidate.Actions) <= len(minimum.Actions) &&
+		(!candidate.RequiresResolution || minimum.RequiresResolution) && candidate.ConditionalCopies <= minimum.ConditionalCopies
+}
+
+// noMoreOwnWork reports whether a release on the own copy's line still clears that copy, stays
+// eligible and covers as many copies as the first one, without more actions, resolutions or
+// conditional copies.
+func (s *coordinatedSearch) noMoreOwnWork(first, candidate Recommendation) bool {
+	return slices.ContainsFunc(candidate.Covered, func(copy RecommendationCopy) bool { return copy.Location == s.root.To }) &&
+		candidate.Eligibility == "eligible" && len(candidate.Covered) >= len(first.Covered) &&
+		len(candidate.Actions) <= len(first.Actions) && (!candidate.RequiresResolution || first.RequiresResolution) &&
+		candidate.ConditionalCopies <= first.ConditionalCopies
 }

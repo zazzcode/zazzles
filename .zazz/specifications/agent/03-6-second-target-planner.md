@@ -98,3 +98,26 @@ acceptance here.
 ## Implementation and review change log
 
 The starting framework revision is `dcad96030d8e70d37a0479723b8cf509d36b30b5`.
+
+### Final acceptance
+
+Planning ran 16 rounds on `cr0hn/vulnerable-node` against one frozen `audited` starting audit.
+Rounds 1–15 returned `revise` and each accepted finding became one framework commit. Round 16 on
+framework `6f1f7a24` returned `ready` on all six rubric dimensions (plan SHA-256
+`039761da5475d0c47c1b48a37b02509691b70f5a8fa2e224d68cab87947302e7`). From round 9 the new
+`zazzles-remediation-plan-review` companion served as the independent reviewer.
+
+The local trial ran after a scoped C2 and reached independent `ready` at target revision `9dd9bee0`.
+All seven starting advisory associations across five production package records cleared, and both
+native npm scopes report zero findings. All 19 ordinary checks passed. Only `package.json` and
+`package-lock.json` changed. Execution gaps became framework changes `2adc19c0`, `03c1a615`,
+`c60ed028`, `2ca53d70`, `17f17348` and `ff515f2d`.
+
+Commit `8f054f36` reconciled this work with stage's #77, and branch `agent-03-7-remediation-framework`
+merged stage's #78 and #79 into it. `go test -count=1 ./agent/...`, branch and whole-asset Markdown
+lint, a clean install, a reinstall over that install and companion discovery pass on the merged
+revision. Coverage limits remain: eight unsupported graph edges, offline external advisory details
+and unversioned bundled internals. Code Scan and image OS audits were outside this scope. The
+release-inactivity cutoff is an Audit follow-up. Summary and reading:
+[remediation framework learnings](../../learnings/remediation-framework/README.md). Round bundles,
+reviews and trial receipts stay local in the pilot checkout's `.zazzles/runs/2026-12-06-vulnerable-node/`.

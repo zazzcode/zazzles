@@ -7,6 +7,7 @@ states the verdicts first.
 | Topic | Read it for |
 |---|---|
 | [Detection generalization](detection-generalization/README.md) | Finding vulnerabilities without a hand-written analyzer per driver, ORM, validator and version: what to record, what to send the judge, what to ask, and which strategies were accepted |
+| [Remediation framework](remediation-framework/README.md) | Planning and executing dependency remediation: the round loop, independent review, trial-found gaps and Audit ownership |
 
 ## How to add to this
 

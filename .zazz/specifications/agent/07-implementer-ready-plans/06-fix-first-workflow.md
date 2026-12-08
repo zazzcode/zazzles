@@ -68,6 +68,7 @@ records`: Fact is the fact ID, Source is `derived by planner`, Handling is the f
 | Path | Content |
 | --- | --- |
 | `L/guides/audit-digest.md` | Replaces `guides/audit-recommendations.md`; skeleton below |
+| `L/guides/reachability-check.md` | The bounded check behind an `explained` residual; loaded only on its trigger; section "Reachability check" below |
 
 ### Files changed
 
@@ -265,7 +266,8 @@ cases:
   it, quoting file and line, that this function is not called. More than one dependent, or a
   dependent that passes application input through, is not established.
 
-Everything else is not established and goes to step 3. The expected result is that most
+Everything else is not established and goes to step 3. The procedure, its budget and the record
+it leaves are in "Reachability check" below; the planner spends on it only at step 4. The expected result is that most
 moderate and low findings needing a refactor still reach a sign-up, and `explained` is the
 exception. The first validation run records how many findings took each path. A code-level
 reachability fact from the Zazzles code scan would widen this; it is outside this series.
@@ -299,6 +301,54 @@ Lead boundary, replacing "Never implement a specification or run its dependency 
 Lead": "Never implement a work order or specification, or change the target's tracked files other
 than the audit-output ignore line and a planned prepare-fork item's edits, as the Lead. Previews
 and dry runs happen in a throwaway copy outside the target."
+
+## Reachability check
+
+`L/guides/reachability-check.md`, at most 70 lines and 4,500 bytes. `L/SKILL.md` gains one row
+under "Load when": trigger "A moderate or low finding is left with only a refactor, a replacement
+or a 'do not' row", load `guides/reachability-check.md`. No session loads it otherwise, so it adds
+nothing to the every-session or plan-row budgets.
+
+The planner can establish reachability in the target repository, within limits: it has the
+source, the installed packages and the audit's paths. It cannot run a whole-program analysis, so
+the check has two outcomes only, `confirmed-not-reachable` and `not-established`, and it never
+reports a finding as proven reachable. The guide has these sections, in this order.
+
+**When to run.** Only at step 4 of the severity order, in route step 6, after the route preview
+shows what is left. Not for a critical, high or known-exploited finding; not for a finding that a
+refresh, bump, parent move or override clears; not for an unused dependency. One check per
+package and entry point covers every advisory that shares them.
+
+**Procedure.**
+
+1. Name the vulnerable entry point: the function, option, feature or input condition. Take it
+   from `audit query advisories`, field `symbols`; otherwise from the advisory title and text;
+   otherwise from the fix reference, read as evidence under `guides/untrusted-input.md`. If none
+   can be named, the result is `not-established`.
+2. Get the paths with `audit query why <package>@<version>`: the declared dependencies that
+   reach the package and the shortest chain.
+3. Direct dependency: search source, scripts, CI and configuration for the import and for the
+   entry point. No call and no enabling configuration confirms it. A computed property, a
+   re-export passed on, or a dynamic load is `not-established`.
+4. Transitive package: read the installed source of the package that depends on it. Confirmed
+   when there is exactly one such dependent and its source, quoted by file and line, does not
+   call the entry point or calls it only with a constant that application input cannot reach.
+   More than one dependent, bundled or minified source, or a dynamic call is `not-established`.
+5. Condition-type advisory (an option, a platform, a kind of input): confirmed when configuration
+   or code, quoted by file and line, shows the condition is absent.
+
+**Budget.** At most 15 commands and 15 files read per package and entry point. When the budget
+ends without confirmation the result is `not-established`. The plan ledger's Cost table records
+the commands and files spent on reachability checks and how many findings took each outcome.
+
+**Record.** In the residual item's `Exposure evidence`: the entry point and where that claim
+comes from; each command with its output; each file and line read; one paragraph of reasoning;
+and the re-check condition, which is any change to the version of the package or its dependent,
+or new code that imports the package.
+
+**Outcome.** `confirmed-not-reachable`: `residual` with disposition `explained`.
+`not-established`: the finding is upgraded, removed, replaced or refactored, and the refactor
+sign-up applies. The plan reviewer re-runs the recorded commands for every `explained` residual.
 
 ## Dry-run rule
 
@@ -359,6 +409,7 @@ table or states why it differs; every ledger row has one of the three end states
 | AC11 | No shipped skill file tells an agent to ask the committer or owner about anything but refactor size and publication. Phrases absent: "committer's own answer" outside the publication rule, "ask the committer", "stops for the committer" | `TestDecisionPolicy`, questions subtest; the publication sentences pinned by `TestRunAuthorityLimits` and `TestRoleBoundaries` are allowlisted |
 | AC12 | The closeout template has the "Awaiting a refactor sign-up" table and its existing headings | `TestCloseoutVocabulary` unedited; `TestDecisionPolicy`, closeout subtest |
 | AC13 | The every-session set stays within 17,500 bytes and the router under 150 lines; `guides/run-authority.md` is at most 8,500 bytes and `guides/usage-inventory.md` at most 3,000 | `TestEverySessionBudget`, `TestSkillStructure`, `TestDecisionPolicy` size subtest; before and after figures in the PR |
+| AC14 | `guides/reachability-check.md` has the sections When to run, Procedure, Budget, Record and Outcome in that order, the five procedure steps, the two outcome names and no third, and is at most 70 lines and 4,500 bytes; `SKILL.md` has exactly one row that loads it, with the stated trigger; no process file, card or every-session file names it | `go test -count=1 -run 'TestReachabilityGuide' ./agent/...` |
 
 ## Tests that change in this phase
 

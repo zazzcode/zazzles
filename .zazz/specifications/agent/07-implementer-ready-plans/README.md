@@ -557,6 +557,11 @@ questions about the design, not questions a run asks.
     Treating a known-exploited finding as high is the lead's addition. Reachability can
     seldom be established: no advisory in the three saved audits names an affected function in
     the audit data, so `explained` is expected to be the exception (phase 6 has the figures).
+27. **Reachability is checked by the planner in the target repository, and only at the last
+    step** (owner, 2026-12-08): a triggered guide, `guides/reachability-check.md`, loaded when a
+    moderate or low finding is left with only a refactor. It is bounded to 15 commands and 15
+    files per package and entry point and has two outcomes, `confirmed-not-reachable` and
+    `not-established`. Phase 6 owns it.
 
 ## Review record
 
@@ -627,7 +632,7 @@ directory.
 Added after the review, on the owner's direction: the four-step severity order and three
 decision rows in phase 6 (the decision table now has twenty-two rows; the review record's count
 of nineteen is historical), a `Disposition` field on the residual skeleton and lint check L20 in
-phase 1. Not independently reviewed.
+phase 1; and the triggered reachability guide with AC14 in phase 6. Not independently reviewed.
 
 ### 2026-12-08 — Independent review applied
 

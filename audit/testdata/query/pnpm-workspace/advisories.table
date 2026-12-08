@@ -1,0 +1,6 @@
+ID                   PACKAGE  VERSIONS        BAND      BAND_SOURCE  EPSS  KEV  AFFECTED                    FIXED      SYMBOLS  COPIES                     ALIASES               URL
+GHSA-2464-fhr4-w9xw  next     13.4.19,15.0.4  critical  tool                    >=10.0.0 <=15.5.27          >=15.5.28           c-991778639b,c-e76d51d501  npm-advisory:1242817  https://github.com/advisories/GHSA-2464-fhr4-w9xw
+GHSA-2xp9-vwfh-vxw4  next     13.4.19,15.0.4  critical  tool                    >=10.0.0 <15.5.24           >=15.5.24           c-991778639b,c-e76d51d501  npm-advisory:1193733  https://github.com/advisories/GHSA-2xp9-vwfh-vxw4
+GHSA-9qr9-h5gf-34mp  next     15.0.4          critical  tool                    >=14.3.0-canary.77 <15.0.5  >=15.0.7            c-991778639b               npm-advisory:1111372  https://github.com/advisories/GHSA-9qr9-h5gf-34mp
+GHSA-f82v-jwr5-mffw  next     13.4.19,15.0.4  critical  tool                    >=13.0.0 <13.5.9            >=13.5.11           c-991778639b,c-e76d51d501  npm-advisory:1113690  https://github.com/advisories/GHSA-f82v-jwr5-mffw
+GHSA-p293-qw3h-jr36  next     13.4.19,15.0.4  critical  tool                    >=13.4.0 <15.5.24           >=15.5.24           c-991778639b,c-e76d51d501  npm-advisory:1193677  https://github.com/advisories/GHSA-p293-qw3h-jr36

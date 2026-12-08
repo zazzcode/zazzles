@@ -1,0 +1,7 @@
+FILE                            SCHEMA                             MODE     RESULT  LINE  REASON  ERROR
+raw/run.json                    zazzles.audit.run/v1               current  valid
+findings.json                   zazzles.audit/v1                   current  valid
+remediation.json                zazzles.audit.remediation/v1       current  valid
+raw/remediation-inputs.json.gz  zazzles.audit.candidate-inputs/v1  current  valid
+raw/projects/1/usage.json       zazzles.audit.usage/v1             current  valid
+dependencies.jsonl              zazzles.audit.dependency/v1        current  valid

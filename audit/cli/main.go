@@ -88,7 +88,7 @@ func Run(args []string, env Env, stdout, stderr io.Writer) int {
 		env.buildInfo = debug.ReadBuildInfo
 	}
 	if len(args) == 0 {
-		return usage(stderr, "usage: audit <run|ingest|enrich|report|tools|version>")
+		return usage(stderr, "usage: audit <run|ingest|enrich|report|query|tools|version>")
 	}
 	switch args[0] {
 	case "run":
@@ -99,6 +99,8 @@ func Run(args []string, env Env, stdout, stderr io.Writer) int {
 		return enrichCommand(args[1:], env, stdout, stderr)
 	case "report":
 		return reportCommand(args[1:], stdout, stderr)
+	case "query":
+		return queryCommand(args[1:], stdout, stderr)
 	case "tools":
 		return toolsCommand(args[1:], env, stdout, stderr)
 	case "version":

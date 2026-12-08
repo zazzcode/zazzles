@@ -20,6 +20,9 @@ type Result struct {
 	// Limit names the run.json limit code.
 	Unbalanced string
 	Limit      string
+	// Copies holds every affected copy of the computed projects with its disposition, in
+	// file order of the projects and copy ID order within each.
+	Copies []CopyState
 }
 
 // Limit codes run.json records when the digest is not written.
@@ -39,6 +42,7 @@ const (
 func Build(in Input) Result {
 	header := newHeader(in)
 	var records []Record
+	var states []CopyState
 	order := projectOrder(in.Findings.Projects)
 	for _, i := range order {
 		p := in.Findings.Projects[i]
@@ -60,9 +64,10 @@ func Build(in Input) Result {
 			return Result{Header: header, Unbalanced: failure, Limit: LimitOverCap}
 		}
 		records = append(records, built...)
+		states = append(states, b.copyStates(built)...)
 	}
 	header.finish(records)
-	return Result{Records: records, Header: header}
+	return Result{Records: records, Header: header, Copies: states}
 }
 
 // projectOrder lists the findings projects in directory byte order, then ecosystem.

@@ -1,0 +1,2 @@
+COPY          ROOTS  SHORTEST                        CONTROLLERS                                         VENDORED_IN
+c-98070e9a57  2      zq-alpha@1.0.0,zq-shared@1.0.0  dep:package.json:zq-alpha,dep:package.json:zq-beta

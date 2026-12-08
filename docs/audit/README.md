@@ -184,6 +184,16 @@ Other rows name `template_unverified` and leave the command to your package-mana
 [Classes and route preference](rules.md#how-targets-are-chosen-on-real-graphs) ·
 [Record fields](findings-schema.md#digest-and-dependency-records)
 
+To ask a saved run folder one question without loading its JSON files, use `audit query`, which
+reads only that folder and never the network:
+
+```bash
+./bin/audit query deps --bundle ./audit-results --decision
+./bin/audit query why request@2.88.0 --bundle ./audit-results
+```
+
+[Query a saved audit](query.md) lists every subcommand.
+
 ### Usage scan
 
 `run` also reads the files of each npm and pnpm project with affected copies and reports, per
@@ -306,3 +316,4 @@ explain how to tell a completed report with incomplete coverage from a failed op
 | [Container OS package evidence](image-os-evidence.md) | Trivy report binding, OCI platform proof and coverage |
 | [Audit rules](rules.md) | How to interpret results, limits, paths and fixes |
 | [Findings schema](findings-schema.md) | Fields and provenance for CI and Remediation Skills consumers |
+| [Query a saved audit](query.md) | `audit query` subcommands, filters, outputs and exit codes |

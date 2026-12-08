@@ -3,18 +3,10 @@
 package schema
 
 import (
-	"bytes"
-	"compress/gzip"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io"
 	"io/fs"
-	"os"
-	"path"
-	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 
@@ -41,13 +33,20 @@ var identifiers = map[string]string{
 	"zazzles.audit.usage/v1":            Usage,
 }
 
-// inputLimit bounds the decompressed candidate inputs, as the audit itself does.
-const inputLimit = 256 << 20
-
 // ForIdentifier returns the schema file of a document's `schema` value.
 func ForIdentifier(identifier string) (string, bool) {
 	name, ok := identifiers[identifier]
 	return name, ok
+}
+
+// IdentifierFor returns the `schema` value of the documents a schema file describes.
+func IdentifierFor(name string) string {
+	for identifier, file := range identifiers {
+		if file == name {
+			return identifier
+		}
+	}
+	return name
 }
 
 // Names lists the embedded schema files in byte order.
@@ -135,120 +134,4 @@ func ModeFor(run []byte, evaluator int) Mode {
 func oldLayout(shape runShape) bool {
 	return shape.AdvisoryEvidence != nil && shape.AdvisoryEvidence.Path == "raw/enrichment.json" ||
 		shape.CandidateInputs != nil && !strings.HasSuffix(shape.CandidateInputs.Path, ".gz")
-}
-
-// ValidateBundle validates every JSON document of a bundle directory (or its raw/ child) in
-// the mode its run.json selects, and returns that mode.
-func ValidateBundle(dir string, evaluator int) (Mode, error) {
-	base := dir
-	if _, err := os.Stat(filepath.Join(dir, "raw", "run.json")); err != nil {
-		if _, rawErr := os.Stat(filepath.Join(dir, "run.json")); rawErr != nil {
-			return Current, errors.New("no raw/run.json in the bundle")
-		}
-		base = filepath.Dir(dir)
-	}
-	run, err := os.ReadFile(filepath.Join(base, "raw", "run.json"))
-	if err != nil {
-		return Current, err
-	}
-	mode := ModeFor(run, evaluator)
-	if _, err := os.Stat(filepath.Join(base, "raw", "remediation.json")); err == nil {
-		mode = Legacy
-	}
-	var shape runShape
-	_ = json.Unmarshal(run, &shape)
-	check := func(name, file string, data []byte) error {
-		if err := Validate(name, data, mode); err != nil {
-			return fmt.Errorf("%s: %w", file, err)
-		}
-		return nil
-	}
-	if err := check(Run, "raw/run.json", run); err != nil {
-		return mode, err
-	}
-	findings := firstExisting(base, "findings.json", "raw/enrichment.json")
-	if shape.AdvisoryEvidence != nil {
-		findings = firstExisting(base, "findings.json", shape.AdvisoryEvidence.Path)
-	}
-	if findings != "" {
-		data, err := os.ReadFile(filepath.Join(base, filepath.FromSlash(findings)))
-		if err != nil {
-			return mode, err
-		}
-		if err := check(Findings, findings, data); err != nil {
-			return mode, err
-		}
-	}
-	if shape.Remediation != nil && shape.Remediation.Path != "" {
-		file := firstExisting(base, shape.Remediation.Path, path.Join("raw", shape.Remediation.Path))
-		if file == "" {
-			return mode, errors.New("remediation companion is missing")
-		}
-		data, err := os.ReadFile(filepath.Join(base, filepath.FromSlash(file)))
-		if err != nil {
-			return mode, err
-		}
-		if err := check(Remediation, file, data); err != nil {
-			return mode, err
-		}
-	}
-	if input := shape.CandidateInputs; input != nil {
-		data, err := ReadInputs(filepath.Join(base, filepath.FromSlash(input.Path)))
-		if err != nil {
-			return mode, err
-		}
-		if err := check(CandidateInputs, input.Path, data); err != nil {
-			return mode, err
-		}
-	}
-	if records := shape.Dependencies; records != nil {
-		data, err := os.ReadFile(filepath.Join(base, filepath.FromSlash(records.Path)))
-		if err != nil {
-			return mode, err
-		}
-		for i, line := range bytes.Split(bytes.TrimSuffix(data, []byte("\n")), []byte("\n")) {
-			if err := check(Dependency, records.Path+" line "+strconv.Itoa(i+1), line); err != nil {
-				return mode, err
-			}
-		}
-	}
-	for _, p := range shape.Projects {
-		if p.UsageEvidence == nil {
-			continue
-		}
-		data, err := os.ReadFile(filepath.Join(base, filepath.FromSlash(p.UsageEvidence.Path)))
-		if err != nil {
-			return mode, err
-		}
-		if err := check(Usage, p.UsageEvidence.Path, data); err != nil {
-			return mode, err
-		}
-	}
-	return mode, nil
-}
-
-// ReadInputs reads candidate inputs, decompressing a .gz file within the evidence limit.
-func ReadInputs(file string) ([]byte, error) {
-	data, err := os.ReadFile(file)
-	if err != nil || !strings.HasSuffix(file, ".gz") {
-		return data, err
-	}
-	reader, err := gzip.NewReader(bytes.NewReader(data))
-	if err != nil {
-		return nil, err
-	}
-	plain, err := io.ReadAll(io.LimitReader(reader, inputLimit+1))
-	if err != nil || len(plain) > inputLimit {
-		return nil, errors.New("candidate inputs are unreadable or exceed their limit")
-	}
-	return plain, nil
-}
-
-func firstExisting(base string, names ...string) string {
-	for _, name := range names {
-		if info, err := os.Stat(filepath.Join(base, filepath.FromSlash(name))); err == nil && info.Mode().IsRegular() {
-			return name
-		}
-	}
-	return ""
 }

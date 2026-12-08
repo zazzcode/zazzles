@@ -45,6 +45,7 @@ specification below.
 | 04 | [Tier 2 and test work items](04-tier-2-major-bumps.md) | The Tier 2 playbook, changelog and migration review against the usage inventory; test work items with the test specification, readiness grading, the 5-test bound, test PRs and their review; overrides for transitive majors | 03 | Draft |
 | 05 | [Tier 3 and replacement](05-tier-3-and-replacement.md) | The Tier 3 playbook (approach choice, test item first, refactor, deprecation warnings, review of changed calls) and the no-upgrade playbook that writes a replacement specification | 04 | Draft |
 | 06 | [Python, Composer and closure](06-python-composer-closure.md) | Python and Composer ecosystem files, user documentation in `docs/agent/`, answer keys for the Python and PHP samples, and the closing trial across every sample | 05 | Draft |
+| 07 | [Implementer-ready plans](07-implementer-ready-plans/README.md) | Phased restructure of the installed skills: fixed plan file tree with one work order per item, pattern cards and router, ecosystem slot contract, app profiles, fix-first workflow from the Audit digest, plan-review rubric and lint, validation loop. Absorbs parts of 04, 05 and 06 | 03.9. Faster with the Audit agent-ready output initiative; no phase waits on it | Draft for critique; independent review applied 2026-12-08 |
 
 ## Delivery
 

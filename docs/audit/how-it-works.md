@@ -94,9 +94,13 @@ registries. Saved evidence can contain private registry names, paths or other se
 ## Files in a run
 
 `findings.json` holds project status, normalized advisories, scope, fixes, repository totals and
-the run's effective options and tool provenance. `report.html` is a standalone report and
-`summary.md` is a compact overview for CI. The `raw/` directory holds tool stdout, captured
-input bytes, and the replay manifest. [Run folder rules](rules.md#run-folders)
+the run's effective options and tool provenance. `remediation.json`, when copies were assessed,
+holds the installed copies, each with a version-free `id`, and the remediation candidates.
+`report.html` is a standalone report and `summary.md` is a compact overview for CI. The `raw/`
+directory holds tool stdout, captured input bytes, the gzip-compressed candidate inputs and the
+replay manifest, which records the path and digest of every file, `findings.json` and
+`remediation.json` included. Each file is kept once, and each JSON file has a published
+[schema](findings-schema.md#schemas-and-encoding). [Run folder rules](rules.md#run-folders)
 
 Advisory and registry responses are not kept in the run folder. They go to a shared cache
 outside it, so audits in fresh output directories reuse each other's responses within each

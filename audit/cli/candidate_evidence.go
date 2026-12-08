@@ -1,9 +1,13 @@
 package cli
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"errors"
+	"io"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -13,8 +17,13 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-const candidateInputsPath = "raw/remediation-inputs.json"
-const candidateInputLimit = freshness.CandidateEvidenceBytes
+// candidateInputsPath holds the gzip-compressed inputs; legacyCandidateInputsPath is where
+// builds before Audit 13.02 wrote them uncompressed.
+const (
+	candidateInputsPath       = "raw/remediation-inputs.json.gz"
+	legacyCandidateInputsPath = "raw/remediation-inputs.json"
+	candidateInputLimit       = freshness.CandidateEvidenceBytes
+)
 
 type candidateEvidence struct {
 	evaluator  int
@@ -27,6 +36,11 @@ type candidateEvidence struct {
 	snapshot freshness.CandidateSnapshot
 	// runtimes holds each project's runtime baseline, built once per assessment.
 	runtimes map[int]*facts.RuntimeBaseline
+	// trace collects the evaluation ledger into raw/evaluation-trace.jsonl.gz.
+	trace bool
+	// reevaluate answers a package the saved inputs lack as metadata_limit and records that
+	// answer, instead of metadata_missing.
+	reevaluate bool
 }
 
 func newCandidateEvidence(options enrichmentFlags, env Env, rc *runContext) *candidateEvidence {
@@ -43,6 +57,7 @@ func newCandidateEvidence(options enrichmentFlags, env Env, rc *runContext) *can
 	}
 	return &candidateEvidence{
 		assessedAt: now, floor: options.minReleaseAge, evaluator: recommendationEvaluator, ctx: env.Context, inspect: options.inspectArtifacts, live: live,
+		trace: options.evaluationTrace,
 	}
 }
 
@@ -96,6 +111,9 @@ func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {
 		}
 	} else if s.live != nil {
 		pkg, ok = s.live.Package(s.ctx, node.Name, node.Public), true
+	}
+	if !ok && s.reevaluate {
+		pkg, ok = s.limited(key, node.Name), true
 	}
 	if !ok {
 		return facts.ReleaseSnapshot{Reason: "metadata_missing"}
@@ -166,11 +184,70 @@ func (s *candidateEvidence) Inspect(node facts.Node, version string) facts.Archi
 	return result
 }
 
+// limited records a metadata_limit answer for a package the saved inputs lack, so the
+// re-evaluated bundle replays to the same result.
+func (s *candidateEvidence) limited(key, name string) freshness.CandidatePackage {
+	pkg := freshness.CandidatePackage{Reason: "metadata_limit"}
+	if key != "" {
+		if s.snapshot.Registries == nil {
+			s.snapshot.Registries = map[string]freshness.CandidatePackage{}
+		}
+		s.snapshot.Registries[key] = pkg
+	} else {
+		s.snapshot.Packages[name] = pkg
+	}
+	return pkg
+}
+
+// encode returns the gzip-compressed inputs. The 256 MiB evidence limit applies to the
+// decompressed bytes.
 func (s *candidateEvidence) encode() ([]byte, error) {
 	if s.live != nil {
 		s.snapshot = s.live.Snapshot()
 	}
-	return freshness.EncodeCandidateSnapshot(s.snapshot)
+	plain, err := freshness.EncodeCandidateSnapshot(s.snapshot)
+	if err != nil {
+		return nil, err
+	}
+	return gzipBytes(plain)
+}
+
+// gzipBytes compresses deterministically: no file name, no modification time, default level.
+func gzipBytes(plain []byte) ([]byte, error) {
+	var out bytes.Buffer
+	writer, err := gzip.NewWriterLevel(&out, gzip.DefaultCompression)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := writer.Write(plain); err != nil {
+		return nil, err
+	}
+	if err := writer.Close(); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
+}
+
+// gunzipBytes decompresses one gzip member within limit bytes.
+func gunzipBytes(data []byte, limit int64) ([]byte, error) {
+	source := bytes.NewReader(data)
+	reader, err := gzip.NewReader(source)
+	if err != nil {
+		return nil, err
+	}
+	reader.Multistream(false)
+	plain, err := io.ReadAll(io.LimitReader(reader, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(plain)) > limit {
+		return nil, errors.New("compressed evidence exceeds its size limit")
+	}
+	// bytes.Reader is a ByteReader, so gzip reads no further than the member's end.
+	if source.Len() != 0 {
+		return nil, errors.New("compressed evidence has trailing data")
+	}
+	return plain, reader.Close()
 }
 
 func (s *candidateEvidence) useLimitedSnapshot() {
@@ -190,15 +267,25 @@ func (b *bundle) restoreCandidateInputs() error {
 		return nil
 	}
 	data := b.Raw[ref.Path]
-	snapshot, err := freshness.DecodeCandidateSnapshot(data)
+	var snapshot freshness.CandidateSnapshot
+	var err error
+	if ref.Path == legacyCandidateInputsPath {
+		snapshot, err = freshness.DecodeLegacyCandidateSnapshot(data)
+	} else {
+		var plain []byte
+		if plain, err = gunzipBytes(data, candidateInputLimit); err == nil {
+			snapshot, err = freshness.DecodeCandidateSnapshot(plain)
+		}
+	}
 	if err != nil {
 		return errors.New("invalid saved remediation candidate inputs")
 	}
 	_, inspect := b.Manifest.Run.CandidateOptions()
-	b.candidates = &candidateEvidence{inspect: inspect, snapshot: snapshot}
+	b.candidates = &candidateEvidence{inspect: inspect, snapshot: snapshot, reevaluate: b.reevaluate}
 	if v := b.Manifest.CandidateEvaluationVersion; v != nil {
-		if *v != recommendationEvaluator {
-			return errors.New("unknown saved candidate evaluator")
+		if *v != recommendationEvaluator && !b.reevaluate {
+			return errors.New("saved candidate evaluator " + strconv.Itoa(*v) + " differs from this build's " +
+				strconv.Itoa(recommendationEvaluator) + "; use --reevaluate to evaluate its saved inputs again")
 		}
 		when, err := time.Parse(time.RFC3339Nano, b.Manifest.CandidateAssessedAt)
 		options := b.Manifest.Run.EffectiveAdvisoryOptions()
@@ -207,9 +294,14 @@ func (b *bundle) restoreCandidateInputs() error {
 			return errors.New("saved release evidence is ineligible at the captured candidate assessment time")
 		}
 		b.candidates.evaluator, b.candidates.assessedAt = *v, when
+		if b.reevaluate {
+			b.candidates.evaluator = recommendationEvaluator
+		}
 		if options.MinReleaseAge != "" {
 			b.candidates.floor, _ = time.ParseDuration(options.MinReleaseAge)
 		}
+	} else if b.reevaluate {
+		return errors.New("--reevaluate needs a saved candidate assessment time, which bundles of the first candidate evaluator lack")
 	} else if len(snapshot.Registries) != 0 {
 		return errors.New("legacy candidate evaluator cannot use non-npm registry inputs")
 	}

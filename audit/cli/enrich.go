@@ -27,6 +27,10 @@ type enrichmentFlags struct {
 	remediationFacts bool
 	inspectArtifacts bool
 	minReleaseAge    time.Duration
+	// pretty indents findings.json and remediation.json; evaluationTrace writes the
+	// candidate ledger to raw/evaluation-trace.jsonl.gz.
+	pretty          bool
+	evaluationTrace bool
 }
 
 func (o *enrichmentFlags) bind(fs *flag.FlagSet) {
@@ -39,6 +43,8 @@ func (o *enrichmentFlags) bind(fs *flag.FlagSet) {
 	fs.BoolVar(&o.remediationFacts, "remediation-facts", false, "check eligible npm, PyPI and Packagist releases for remediation candidates")
 	fs.DurationVar(&o.minReleaseAge, "min-release-age", 24*time.Hour, "never recommend an npm or pnpm release younger than this (0 disables the floor)")
 	fs.BoolVar(&o.inspectArtifacts, "inspect-artifacts", false, "inspect verified archives for bundled dependency evidence")
+	fs.BoolVar(&o.pretty, "pretty", false, "indent findings.json and remediation.json")
+	fs.BoolVar(&o.evaluationTrace, "evaluation-trace", false, "write each candidate release outcome to raw/evaluation-trace.jsonl.gz (requires --remediation-facts)")
 }
 
 // maxAgeFlag records whether --max-age was given, because an explicit value replaces the
@@ -67,6 +73,10 @@ func (f *maxAgeFlag) Set(raw string) error {
 func (o *enrichmentFlags) validate(stderr io.Writer) bool {
 	if o.inspectArtifacts && !o.remediationFacts {
 		usage(stderr, "--inspect-artifacts requires --remediation-facts")
+		return false
+	}
+	if o.evaluationTrace && !o.remediationFacts {
+		usage(stderr, "--evaluation-trace requires --remediation-facts")
 		return false
 	}
 	if o.maxAge < 0 {
@@ -149,6 +159,9 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		if err != nil {
 			return operational(stderr, err)
 		}
+		if options.pretty && (f.Run == nil || f.Run.Options == nil) {
+			return usage(stderr, "--pretty needs a bundle whose run record holds its options")
+		}
 		enrichFindings(&f, options, env, rc, stderr)
 		f.CandidateReport = nil
 		refreshPlatform(&f, env.Now())
@@ -163,6 +176,9 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	case errors.Is(err, os.ErrNotExist):
 		if options.remediationFacts {
 			return operational(stderr, errors.New("candidate assessment requires a raw audit bundle"))
+		}
+		if options.pretty && (f.Run == nil || f.Run.Options == nil) {
+			return usage(stderr, "--pretty needs a bundle whose run record holds its options")
 		}
 		// A findings-only bundle can be refreshed on its own, like report.
 		enrichFindings(&f, options, env, rc, stderr)

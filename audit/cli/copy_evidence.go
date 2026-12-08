@@ -28,7 +28,13 @@ const (
 	copyRole      = "declarations"
 	copyByteLimit = 64 << 20
 	copyFileLimit = 1 << 20
+	// prettyCompanionLimit bounds the bytes read of an indented companion whose compact form
+	// is within copyByteLimit.
+	prettyCompanionLimit = 4 * copyByteLimit
 )
+
+// companionLimit is the compact-byte limit deriveCopies applies; tests lower it.
+var companionLimit = copyByteLimit
 
 type copyCompanion struct {
 	Schema string `json:"schema"`
@@ -295,7 +301,19 @@ func (b bundle) npmExact(i int, p model.Project, scope string, graph facts.Graph
 	return nil
 }
 
-func (b bundle) deriveCopies(f *model.Findings) ([]byte, error) {
+func (b bundle) deriveCopies(f *model.Findings) ([]byte, *evaluationTrace, error) {
+	var trace *evaluationTrace
+	if b.candidates != nil && b.candidates.trace {
+		trace = newEvaluationTrace()
+	}
+	// collect references copy IDs in a project's candidates and moves their ledger out.
+	collect := func(candidates *facts.ProjectCandidates, assessment facts.ProjectCopies) {
+		ids := copyIDs(assessment)
+		if trace != nil {
+			trace.collect(*candidates, ids)
+		}
+		referenceCopies(candidates, ids)
+	}
 	reference := &model.Remediation{Projects: []model.RemediationProject{}}
 	companion := copyCompanion{Schema: model.RemediationSchema, Projects: []facts.ProjectCopies{}}
 	f.Remediation = reference
@@ -329,12 +347,14 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, error) {
 					candidates = facts.EvaluateCandidates(*graph, p, assessment, f.Scope, b.candidates, npm.MatchRange)
 				}
 				status.Candidates = candidates.Status
+				collect(&candidates, assessment)
 				companion.Candidates = append(companion.Candidates, candidates)
 			case b.candidates.evaluator == recommendationEvaluator && p.Status != "excluded" &&
 				(p.Ecosystem == "python" || p.Ecosystem == "php" && p.Tool.Name == run.Composer):
 				candidates := b.otherCandidateGraphs(i, p, f.Scope)
 				recordCandidateSources(&candidates, p, f.Run)
 				status.Candidates = candidates.Status
+				collect(&candidates, assessment)
 				companion.Candidates = append(companion.Candidates, candidates)
 				available = true
 			}
@@ -358,17 +378,18 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, error) {
 	}
 	if !available {
 		displayCandidates(f, nil)
-		return nil, nil
+		return nil, nil, nil
 	}
 	if b.candidates != nil && b.candidates.evaluator == recommendationEvaluator && len(companion.Candidates) > 0 {
 		companion.CandidateEvaluationVersion = new(recommendationEvaluator)
 	}
-	data, err := json.MarshalIndent(companion, "", "  ")
+	// The limit is measured on the compact bytes, so --pretty never changes what is kept.
+	data, err := encodeCompanion(companion, false)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	data = append(data, '\n')
-	if len(data) > copyByteLimit && len(companion.Candidates) > 0 {
+	if len(data) > companionLimit && len(companion.Candidates) > 0 {
+		trace = nil
 		companion.Candidates = nil
 		for i := range reference.Projects {
 			p := &reference.Projects[i]
@@ -377,13 +398,12 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, error) {
 				p.Reasons = append(p.Reasons, "candidate_companion_limit")
 			}
 		}
-		data, err = json.MarshalIndent(companion, "", "  ")
+		data, err = encodeCompanion(companion, false)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		data = append(data, '\n')
 	}
-	if len(data) > copyByteLimit {
+	if len(data) > companionLimit {
 		stripCopyCounts(f)
 		for i := range reference.Projects {
 			p := &reference.Projects[i]
@@ -391,11 +411,29 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, error) {
 				p.Copies, p.Reasons = "partial", []string{"companion_limit"}
 			}
 		}
-		return nil, nil
+		return nil, nil, nil
+	}
+	if f.Run.PrettyOutput() {
+		if data, err = encodeCompanion(companion, true); err != nil {
+			return nil, nil, err
+		}
 	}
 	displayCandidates(f, companion.Candidates)
 	reference.Path, reference.Schema, reference.SHA256 = companionName, model.RemediationSchema, digest(data)
-	return data, nil
+	return data, trace, nil
+}
+
+// encodeCompanion writes remediation.json compactly, or indented by two spaces, with one
+// trailing newline.
+func encodeCompanion(companion copyCompanion, pretty bool) ([]byte, error) {
+	var data []byte
+	var err error
+	if pretty {
+		data, err = json.MarshalIndent(companion, "", "  ")
+	} else {
+		data, err = json.Marshal(companion)
+	}
+	return append(data, '\n'), err
 }
 
 func stripCopyCounts(f *model.Findings) {
@@ -414,13 +452,88 @@ func (b bundle) restoreCopies(f model.Findings) (model.Findings, error) {
 		return f, nil
 	}
 	saved := f.Remediation
-	data, err := b.deriveCopies(&f)
-	if err != nil || !reflect.DeepEqual(f.Remediation, b.Manifest.Remediation) ||
-		saved != nil && !reflect.DeepEqual(saved, f.Remediation) || !bytes.Equal(b.Raw[rawCompanion], data) {
-		return model.Findings{}, errors.New("remediation evidence does not match the audit inputs")
+	data, _, err := b.deriveCopies(&f)
+	mismatch := errors.New("remediation evidence does not match the audit inputs")
+	if err != nil {
+		return model.Findings{}, mismatch
+	}
+	// A re-evaluation runs another evaluator than the saved companion's, so it has nothing to match.
+	if b.reevaluate {
+		computeTotals(&f)
+		return f, nil
+	}
+	reference := func(r *model.Remediation) *model.Remediation {
+		if r == nil || !b.oldLayout {
+			return r
+		}
+		// The companion of an older build is re-encoded with new fields, so its digest changes.
+		copied := *r
+		copied.SHA256 = ""
+		return &copied
+	}
+	if !reflect.DeepEqual(reference(f.Remediation), reference(b.Manifest.Remediation)) ||
+		saved != nil && !reflect.DeepEqual(reference(saved), reference(f.Remediation)) {
+		return model.Findings{}, mismatch
+	}
+	if b.oldLayout && !sameOldCompanion(b.companionEvidence, data) || !b.oldLayout && !bytes.Equal(b.companionEvidence, data) {
+		return model.Findings{}, mismatch
 	}
 	computeTotals(&f)
 	return f, nil
+}
+
+// sameOldCompanion compares a companion an earlier build wrote with the re-derived one as
+// decoded values, without the fields this build adds and the ledger it no longer writes.
+func sameOldCompanion(saved, derived []byte) bool {
+	if saved == nil || derived == nil {
+		return saved == nil && derived == nil
+	}
+	var old, current any
+	if json.Unmarshal(saved, &old) != nil || json.Unmarshal(derived, &current) != nil {
+		return false
+	}
+	return reflect.DeepEqual(withoutKeys(old, "ledger"), withoutKeys(current, "copy", "covered_copies", "anchor", "anchor_fallback", "copy-id"))
+}
+
+// withoutKeys removes the named members at any depth; "copy-id" removes the id of each
+// projects[].copies[] entry, the only id this build adds.
+func withoutKeys(value any, keys ...string) any {
+	switch v := value.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(v))
+		for key, member := range v {
+			if slices.Contains(keys, key) {
+				continue
+			}
+			if key == "projects" && slices.Contains(keys, "copy-id") {
+				member = withoutCopyIDs(member)
+			}
+			out[key] = withoutKeys(member, keys...)
+		}
+		return out
+	case []any:
+		out := make([]any, len(v))
+		for i, item := range v {
+			out[i] = withoutKeys(item, keys...)
+		}
+		return out
+	default:
+		return value
+	}
+}
+
+func withoutCopyIDs(projects any) any {
+	list, _ := projects.([]any)
+	for _, project := range list {
+		entry, _ := project.(map[string]any)
+		copies, _ := entry["copies"].([]any)
+		for _, c := range copies {
+			if object, ok := c.(map[string]any); ok {
+				delete(object, "id")
+			}
+		}
+	}
+	return projects
 }
 
 func checkCompanionForReport(out string, f *model.Findings) {
@@ -432,14 +545,18 @@ func checkCompanionForReport(out string, f *model.Findings) {
 		displayCandidates(f, nil)
 		return
 	}
+	limit := int64(copyByteLimit)
+	if f.Run.PrettyOutput() {
+		limit = prettyCompanionLimit
+	}
 	info, err := os.Lstat(filepath.Join(out, companionName))
-	if err != nil || !info.Mode().IsRegular() || info.Size() > copyByteLimit {
+	if err != nil || !info.Mode().IsRegular() || info.Size() > limit {
 		f.CopyDetailsUnavailable = true
 		return
 	}
-	data, err := boundedRawFile(out, companionName, copyByteLimit)
+	data, err := boundedRawFile(out, companionName, limit)
 	var companion copyCompanion
-	if err != nil || len(data) > copyByteLimit || digest(data) != record.SHA256 ||
+	if err != nil || int64(len(data)) > limit || digest(data) != record.SHA256 ||
 		json.Unmarshal(data, &companion) != nil || companion.Schema != model.RemediationSchema ||
 		len(companion.Projects) != len(record.Projects) {
 		f.CopyDetailsUnavailable = true

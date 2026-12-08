@@ -1,0 +1,2565 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zazzles.dev/schema/zazzles.audit.v1.schema.json",
+  "description": "findings.json: the normalized audit findings of one bundle.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "description": "Format identifier of findings.json, always zazzles.audit/v1.",
+      "type": "string",
+      "const": "zazzles.audit/v1"
+    },
+    "generated_at": {
+      "description": "Time the bundle was written, in RFC 3339 UTC.",
+      "type": "string"
+    },
+    "audit_version": {
+      "description": "Version of the audit build that wrote the bundle.",
+      "type": "string"
+    },
+    "target": {
+      "description": "Base name of the audited directory.",
+      "type": "string"
+    },
+    "target_revision": {
+      "description": "Git commit of the target checkout, when it is a Git repository.",
+      "type": "string"
+    },
+    "scope": {
+      "description": "Dependency scope the audit covered: all, prod or dev.",
+      "type": "string",
+      "enum": [
+        "all",
+        "prod",
+        "dev"
+      ]
+    },
+    "fail_on": {
+      "description": "Severity at or above which the audit exits with a failing status.",
+      "type": "string"
+    },
+    "discovery_incomplete": {
+      "description": "Set when project discovery stopped before visiting every directory.",
+      "type": "boolean"
+    },
+    "layout": {
+      "description": "Repository shape: empty, single, workspace or monorepo.",
+      "type": "string",
+      "enum": [
+        "empty",
+        "single",
+        "workspace",
+        "monorepo"
+      ]
+    },
+    "ecosystems": {
+      "description": "Sorted ecosystems discovered in the target.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "projects": {
+      "description": "Every discovered project with its coverage and findings.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Project"
+      }
+    },
+    "limits": {
+      "description": "Coverage limits that apply to the whole audit.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "advisory_details": {
+      "description": "Advisory enrichment state: enabled, offline, cached or partial; absent when enrichment was not requested.",
+      "type": "string"
+    },
+    "run": {
+      "description": "Command, options, build and tools that produced the bundle.",
+      "$ref": "#/$defs/RunRecord"
+    },
+    "totals": {
+      "description": "Counts over every project, by severity band and outcome.",
+      "$ref": "#/$defs/Totals"
+    },
+    "remediation": {
+      "description": "Per-project copy and candidate status, and the path and digest of remediation.json.",
+      "$ref": "#/$defs/Remediation"
+    },
+    "platform": {
+      "description": "Runtime platform and image findings, when they were assessed.",
+      "$ref": "#/$defs/Platform"
+    }
+  },
+  "required": [
+    "schema",
+    "generated_at",
+    "audit_version",
+    "target",
+    "scope",
+    "layout",
+    "ecosystems",
+    "projects",
+    "limits"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Abandoned": {
+      "description": "Abandoned is publisher status reported by the audit tool.",
+      "type": "object",
+      "properties": {
+        "replacement": {
+          "description": "The replacement of this abandoned.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Advisory": {
+      "description": "Advisory contains fields supplied by a tool for a vulnerability.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The advisory's primary ID: the first GHSA ID in ids, else the first CVE, else the first entry.",
+          "type": "string"
+        },
+        "ids": {
+          "description": "Advisory identifiers as the tool and enrichment reported them.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "severity": {
+          "description": "Severity the tool reported: critical, high, moderate, low, info or unknown.",
+          "type": "string"
+        },
+        "cvss": {
+          "description": "The CVS of this advisory.",
+          "$ref": "#/$defs/CVSS"
+        },
+        "cwe": {
+          "description": "The CWE of this advisory.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "title": {
+          "description": "The title of this advisory.",
+          "type": "string"
+        },
+        "url": {
+          "description": "The URL of this advisory.",
+          "type": "string"
+        },
+        "affected": {
+          "description": "The affected of this advisory.",
+          "type": "string"
+        },
+        "patched": {
+          "description": "The patched of this advisory.",
+          "type": "string"
+        },
+        "source": {
+          "description": "Tool or database that reported the advisory.",
+          "type": "string"
+        },
+        "enrichment": {
+          "description": "Details added from OSV, NVD, KEV and EPSS.",
+          "$ref": "#/$defs/Enrichment"
+        },
+        "ordering": {
+          "description": "Display band and the inputs that ranked the advisory.",
+          "$ref": "#/$defs/Ordering"
+        },
+        "fix_versions": {
+          "description": "Releases that fix the advisory, for Python advisories.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "ids",
+        "severity",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "AdvisoryOptions": {
+      "description": "AdvisoryOptions records the effective options shared with enrich.",
+      "type": "object",
+      "properties": {
+        "sources": {
+          "description": "The sources of this advisory options.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "offline": {
+          "description": "The offline of this advisory options.",
+          "type": "boolean"
+        },
+        "max_age": {
+          "description": "The max age of this advisory options.",
+          "type": "string"
+        },
+        "remediation_facts": {
+          "description": "The remediation facts of this advisory options.",
+          "type": "boolean"
+        },
+        "inspect_artifacts": {
+          "description": "The inspect artifacts of this advisory options.",
+          "type": "boolean"
+        },
+        "min_release_age": {
+          "description": "Audit's own minimum release age floor, recorded with remediation facts.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sources",
+        "offline",
+        "max_age"
+      ],
+      "additionalProperties": false
+    },
+    "AffectedSymbol": {
+      "description": "An affected symbol record.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The name of this affected symbol.",
+          "type": "string"
+        },
+        "source_field": {
+          "description": "The source field of this affected symbol.",
+          "type": "string"
+        },
+        "provider": {
+          "description": "The provider of this affected symbol.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "source_field"
+      ],
+      "additionalProperties": false
+    },
+    "CVESources": {
+      "description": "A CVE sources record.",
+      "type": "object",
+      "properties": {
+        "cve": {
+          "description": "The CVE of this CVE sources.",
+          "type": "string"
+        },
+        "nvd": {
+          "description": "The NVD of this CVE sources.",
+          "type": "string"
+        },
+        "kev": {
+          "description": "The KEV of this CVE sources.",
+          "type": "string"
+        },
+        "epss": {
+          "description": "The EPS of this CVE sources.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cve",
+        "nvd",
+        "kev",
+        "epss"
+      ],
+      "additionalProperties": false
+    },
+    "CVSS": {
+      "description": "CVSS carries an advisory's score and vector when supplied.",
+      "type": "object",
+      "properties": {
+        "score": {
+          "description": "The score of this CVSS.",
+          "type": "number"
+        },
+        "vector": {
+          "description": "The vector of this CVSS.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "CVSSScore": {
+      "description": "A CVSS score record.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "description": "The version of this CVSS score.",
+          "type": "string"
+        },
+        "base_score": {
+          "description": "The base score of this CVSS score.",
+          "type": "number"
+        },
+        "severity": {
+          "description": "The severity of this CVSS score.",
+          "type": "string"
+        },
+        "vector": {
+          "description": "The vector of this CVSS score.",
+          "type": "string"
+        },
+        "source": {
+          "description": "The source of this CVSS score.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "vector",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "Counts": {
+      "description": "Counts holds distinct advisories by severity and the number of library records.",
+      "type": "object",
+      "properties": {
+        "critical": {
+          "description": "The critical of this counts.",
+          "type": "integer"
+        },
+        "high": {
+          "description": "The high of this counts.",
+          "type": "integer"
+        },
+        "moderate": {
+          "description": "The moderate of this counts.",
+          "type": "integer"
+        },
+        "low": {
+          "description": "The low of this counts.",
+          "type": "integer"
+        },
+        "info": {
+          "description": "The info of this counts.",
+          "type": "integer"
+        },
+        "unknown": {
+          "description": "The unknown of this counts.",
+          "type": "integer"
+        },
+        "libraries": {
+          "description": "The libraries of this counts.",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "critical",
+        "high",
+        "moderate",
+        "low",
+        "info",
+        "unknown",
+        "libraries"
+      ],
+      "additionalProperties": false
+    },
+    "EPSSScore": {
+      "description": "An EPSS score record.",
+      "type": "object",
+      "properties": {
+        "cve": {
+          "description": "The CVE of this EPSS score.",
+          "type": "string"
+        },
+        "score": {
+          "description": "The score of this EPSS score.",
+          "type": "number"
+        },
+        "percentile": {
+          "description": "The percentile of this EPSS score.",
+          "type": "number"
+        },
+        "date": {
+          "description": "The date of this EPSS score.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cve",
+        "score",
+        "percentile",
+        "date"
+      ],
+      "additionalProperties": false
+    },
+    "EnrichStep": {
+      "description": "An enrich step record.",
+      "type": "object",
+      "properties": {
+        "command": {
+          "description": "The command of this enrich step.",
+          "type": "string"
+        },
+        "build": {
+          "description": "The build of this enrich step.",
+          "$ref": "#/$defs/RunBuild"
+        },
+        "options": {
+          "description": "The options of this enrich step.",
+          "$ref": "#/$defs/AdvisoryOptions"
+        },
+        "args": {
+          "description": "The args of this enrich step.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "command",
+        "build",
+        "options",
+        "args"
+      ],
+      "additionalProperties": false
+    },
+    "Enrichment": {
+      "description": "Enrichment records advisory-source evidence separately from the audit tool's fields.",
+      "type": "object",
+      "properties": {
+        "aliases": {
+          "description": "The aliases of this enrichment.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "osv": {
+          "description": "The OSV of this enrichment.",
+          "$ref": "#/$defs/OSVDetail"
+        },
+        "nvd": {
+          "description": "The NVD of this enrichment.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NVDDetail"
+          }
+        },
+        "kev": {
+          "description": "The KEV of this enrichment.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/KEVEntry"
+          }
+        },
+        "epss": {
+          "description": "The EPS of this enrichment.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EPSSScore"
+          }
+        },
+        "status": {
+          "description": "The status of this enrichment.",
+          "$ref": "#/$defs/SourceStatus"
+        },
+        "cve_status": {
+          "description": "The CVE status of this enrichment.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CVESources"
+          }
+        }
+      },
+      "required": [
+        "aliases",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "File": {
+      "description": "File identifies the target-relative lockfile.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "Path relative to the target or the bundle.",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "SHA-256 of the file's exact bytes in lowercase hex, empty when the file was not captured.",
+          "type": "string",
+          "pattern": "^([0-9a-f]{64})?$"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "Fix": {
+      "description": "Fix describes the candidate target and advisories without an exact fix.",
+      "type": "object",
+      "properties": {
+        "available": {
+          "description": "Set when a release that fixes every advisory of the record is known.",
+          "type": "boolean"
+        },
+        "package": {
+          "description": "The package of this fix.",
+          "type": "string"
+        },
+        "target": {
+          "description": "Lowest release that fixes every advisory of the record.",
+          "type": "string"
+        },
+        "change": {
+          "description": "Size of the change from the installed version to the target.",
+          "type": "string"
+        },
+        "source": {
+          "description": "The source of this fix.",
+          "type": "string"
+        },
+        "unresolved": {
+          "description": "Advisories without a known fixed release.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "available",
+        "change",
+        "source",
+        "unresolved"
+      ],
+      "additionalProperties": false
+    },
+    "FixedRelease": {
+      "description": "A fixed release record.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "description": "The version of this fixed release.",
+          "type": "string"
+        },
+        "source_field": {
+          "description": "The source field of this fixed release.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "source_field"
+      ],
+      "additionalProperties": false
+    },
+    "ImageOSAssessment": {
+      "description": "An image OS assessment record.",
+      "type": "object",
+      "properties": {
+        "manifest_digest": {
+          "description": "The manifest digest of this image OS assessment.",
+          "type": "string"
+        },
+        "platform": {
+          "description": "The platform of this image OS assessment.",
+          "type": "string"
+        },
+        "status": {
+          "description": "The status of this image OS assessment.",
+          "type": "string"
+        },
+        "reasons": {
+          "description": "The reasons of this image OS assessment.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "observed": {
+          "description": "The observed of this image OS assessment.",
+          "$ref": "#/$defs/ImageOSVersion"
+        },
+        "report": {
+          "description": "The report of this image OS assessment.",
+          "$ref": "#/$defs/ImageOSReportEvidence"
+        },
+        "associations": {
+          "description": "The associations of this image OS assessment.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ImageOSAssociation"
+          }
+        },
+        "packages": {
+          "description": "The packages of this image OS assessment.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ImageOSPackage"
+          }
+        },
+        "findings": {
+          "description": "The findings of this image OS assessment.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ImageOSFinding"
+          }
+        },
+        "finding_count": {
+          "description": "Zero is recorded only when assessed.",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "manifest_digest",
+        "platform",
+        "status",
+        "report",
+        "associations"
+      ],
+      "additionalProperties": false
+    },
+    "ImageOSAssociation": {
+      "description": "An image OS association record.",
+      "type": "object",
+      "properties": {
+        "image_id": {
+          "description": "The image ID of this image OS association.",
+          "type": "string"
+        },
+        "binding_sha256": {
+          "description": "The binding SHA256 of this image OS association.",
+          "type": "string"
+        },
+        "index_digest": {
+          "description": "The index digest of this image OS association.",
+          "type": "string"
+        },
+        "checks": {
+          "description": "The checks of this image OS association.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "image_id",
+        "binding_sha256",
+        "checks"
+      ],
+      "additionalProperties": false
+    },
+    "ImageOSDeclaration": {
+      "description": "An image OS declaration record.",
+      "type": "object",
+      "properties": {
+        "image_id": {
+          "description": "The image ID of this image OS declaration.",
+          "type": "string"
+        },
+        "declared": {
+          "description": "The declared of this image OS declaration.",
+          "$ref": "#/$defs/ImageOSVersion"
+        },
+        "status": {
+          "description": "Present when no subject is available.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "The reason of this image OS declaration.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "image_id"
+      ],
+      "additionalProperties": false
+    },
+    "ImageOSFinding": {
+      "description": "An image OS finding record.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package of this image OS finding.",
+          "$ref": "#/$defs/ImageOSPackage"
+        },
+        "advisory_id": {
+          "description": "The advisory ID of this image OS finding.",
+          "type": "string"
+        },
+        "fixed_revision": {
+          "description": "The fixed revision of this image OS finding.",
+          "type": "string"
+        },
+        "severity": {
+          "description": "The severity of this image OS finding.",
+          "type": "string"
+        },
+        "source": {
+          "description": "The source of this image OS finding.",
+          "type": "string"
+        },
+        "source_url": {
+          "description": "The source URL of this image OS finding.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "package",
+        "advisory_id",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "ImageOSIssue": {
+      "description": "An image OS issue record.",
+      "type": "object",
+      "properties": {
+        "image_id": {
+          "description": "The image ID of this image OS issue.",
+          "type": "string"
+        },
+        "status": {
+          "description": "The status of this image OS issue.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "The reason of this image OS issue.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "ImageOSLifecycle": {
+      "description": "An image OS lifecycle record.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "description": "The status of this image OS lifecycle.",
+          "type": "string"
+        },
+        "support_ends": {
+          "description": "The support ends of this image OS lifecycle.",
+          "type": "string"
+        },
+        "source": {
+          "description": "The source of this image OS lifecycle.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "The reason of this image OS lifecycle.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "ImageOSPackage": {
+      "description": "An image OS package record.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The name of this image OS package.",
+          "type": "string"
+        },
+        "revision": {
+          "description": "The revision of this image OS package.",
+          "type": "string"
+        },
+        "architecture": {
+          "description": "The architecture of this image OS package.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "ImageOSReport": {
+      "description": "ImageOSReport keeps declaration hints and concrete image assessments separate.",
+      "type": "object",
+      "properties": {
+        "lifecycle_table_sha256": {
+          "description": "The lifecycle table SHA256 of this image OS report.",
+          "type": "string"
+        },
+        "lifecycle_table_checked": {
+          "description": "The lifecycle table checked of this image OS report.",
+          "type": "string"
+        },
+        "declarations": {
+          "description": "The declarations of this image OS report.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ImageOSDeclaration"
+          }
+        },
+        "subjects": {
+          "description": "The subjects of this image OS report.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ImageOSAssessment"
+          }
+        },
+        "issues": {
+          "description": "The issues of this image OS report.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ImageOSIssue"
+          }
+        }
+      },
+      "required": [
+        "lifecycle_table_sha256",
+        "lifecycle_table_checked"
+      ],
+      "additionalProperties": false
+    },
+    "ImageOSReportEvidence": {
+      "description": "An image OS report evidence record.",
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "description": "The SHA256 of this image OS report evidence.",
+          "type": "string"
+        },
+        "scanner_version": {
+          "description": "The scanner version of this image OS report evidence.",
+          "type": "string"
+        },
+        "scanned_at": {
+          "description": "The scanned at of this image OS report evidence.",
+          "type": "string"
+        },
+        "database_updated_at": {
+          "description": "The database updated at of this image OS report evidence.",
+          "type": "string"
+        },
+        "complete": {
+          "description": "The complete of this image OS report evidence.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "sha256",
+        "scanner_version",
+        "scanned_at",
+        "complete"
+      ],
+      "additionalProperties": false
+    },
+    "ImageOSVersion": {
+      "description": "An image OS version record.",
+      "type": "object",
+      "properties": {
+        "distribution": {
+          "description": "The distribution of this image OS version.",
+          "type": "string"
+        },
+        "release": {
+          "description": "The release of this image OS version.",
+          "type": "string"
+        },
+        "lifecycle": {
+          "description": "The lifecycle of this image OS version.",
+          "$ref": "#/$defs/ImageOSLifecycle"
+        }
+      },
+      "required": [
+        "distribution",
+        "release",
+        "lifecycle"
+      ],
+      "additionalProperties": false
+    },
+    "Input": {
+      "description": "Input identifies a pass's raw evidence, relative to the output folder.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "Path of the raw evidence relative to the bundle directory.",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "SHA-256 of the evidence's exact bytes, in lowercase hex.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "scope": {
+          "description": "Role of the evidence, such as all, prod, lockfile or declarations.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "scope"
+      ],
+      "additionalProperties": true
+    },
+    "KEVEntry": {
+      "description": "A KEV entry record.",
+      "type": "object",
+      "properties": {
+        "cve": {
+          "description": "The CVE of this KEV entry.",
+          "type": "string"
+        },
+        "listed": {
+          "description": "The listed of this KEV entry.",
+          "type": "boolean"
+        },
+        "catalog_version": {
+          "description": "The catalog version of this KEV entry.",
+          "type": "string"
+        },
+        "date_added": {
+          "description": "The date added of this KEV entry.",
+          "type": "string"
+        },
+        "due_date": {
+          "description": "The due date of this KEV entry.",
+          "type": "string"
+        },
+        "ransomware_use": {
+          "description": "The ransomware use of this KEV entry.",
+          "type": "string"
+        },
+        "required_action": {
+          "description": "The required action of this KEV entry.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cve",
+        "listed",
+        "catalog_version"
+      ],
+      "additionalProperties": false
+    },
+    "Library": {
+      "description": "Library represents one installed package version.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Package name.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Installed version.",
+          "type": "string"
+        },
+        "scope": {
+          "description": "Dependency scope of the record: prod or dev.",
+          "type": "string",
+          "enum": [
+            "prod",
+            "dev"
+          ]
+        },
+        "direct": {
+          "description": "Set when a project manifest declares the package directly.",
+          "type": "boolean"
+        },
+        "paths": {
+          "description": "Up to five shortest dependency paths from a workspace member.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Path"
+          }
+        },
+        "path_count": {
+          "description": "Number of distinct dependency paths before truncation.",
+          "type": "integer"
+        },
+        "advisories": {
+          "description": "Advisories that affect this version.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Advisory"
+          }
+        },
+        "fix": {
+          "description": "Lowest release that fixes every advisory of the record, when known.",
+          "$ref": "#/$defs/Fix"
+        },
+        "rank": {
+          "description": "Remediation rank of the record across the project, 1 first.",
+          "type": "integer"
+        },
+        "abandoned": {
+          "description": "Publisher's abandonment notice, for Composer packages.",
+          "$ref": "#/$defs/Abandoned"
+        },
+        "tool_fix": {
+          "description": "Fix the audit tool itself proposed, when it differs from fix.",
+          "$ref": "#/$defs/Fix"
+        },
+        "affected_copies": {
+          "description": "Number of installed copies of this record that the advisories affect.",
+          "type": "integer"
+        },
+        "directness_unknown": {
+          "description": "Set when the evidence cannot tell whether the dependency is direct.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "scope",
+        "direct",
+        "paths",
+        "path_count",
+        "advisories",
+        "fix"
+      ],
+      "additionalProperties": false
+    },
+    "Maintenance": {
+      "description": "Maintenance records evidence outside the vulnerability advisory gate.",
+      "type": "object",
+      "properties": {
+        "as_of": {
+          "description": "The as of of this maintenance.",
+          "type": "string"
+        },
+        "packages": {
+          "description": "The packages of this maintenance.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PackageHealth"
+          }
+        },
+        "runtime": {
+          "description": "The runtime of this maintenance.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuntimeHealth"
+          }
+        },
+        "notice": {
+          "description": "The notice of this maintenance.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "as_of",
+        "packages",
+        "runtime"
+      ],
+      "additionalProperties": false
+    },
+    "Mechanism": {
+      "description": "A mechanism record.",
+      "type": "object",
+      "properties": {
+        "text": {
+          "description": "The text of this mechanism.",
+          "type": "string"
+        },
+        "source_field": {
+          "description": "The source field of this mechanism.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "source_field"
+      ],
+      "additionalProperties": false
+    },
+    "NVDDetail": {
+      "description": "An NVD detail record.",
+      "type": "object",
+      "properties": {
+        "cve": {
+          "description": "The CVE of this NVD detail.",
+          "type": "string"
+        },
+        "url": {
+          "description": "The URL of this NVD detail.",
+          "type": "string"
+        },
+        "analysis_status": {
+          "description": "The analysis status of this NVD detail.",
+          "type": "string"
+        },
+        "published": {
+          "description": "The published of this NVD detail.",
+          "type": "string"
+        },
+        "last_modified": {
+          "description": "The last modified of this NVD detail.",
+          "type": "string"
+        },
+        "mechanism": {
+          "description": "The mechanism of this NVD detail.",
+          "$ref": "#/$defs/Mechanism"
+        },
+        "affected_symbols": {
+          "description": "The affected symbols of this NVD detail.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AffectedSymbol"
+          }
+        },
+        "fixed_release": {
+          "description": "The fixed release of this NVD detail.",
+          "$ref": "#/$defs/FixedRelease"
+        },
+        "cwe": {
+          "description": "The CWE of this NVD detail.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cvss": {
+          "description": "The CVS of this NVD detail.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CVSSScore"
+          }
+        },
+        "references": {
+          "description": "The references of this NVD detail.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Reference"
+          }
+        }
+      },
+      "required": [
+        "cve",
+        "url",
+        "analysis_status",
+        "published",
+        "last_modified"
+      ],
+      "additionalProperties": false
+    },
+    "OSVAffected": {
+      "description": "An OSV affected record.",
+      "type": "object",
+      "properties": {
+        "ecosystem": {
+          "description": "The ecosystem of this OSV affected.",
+          "type": "string"
+        },
+        "package": {
+          "description": "The package of this OSV affected.",
+          "type": "string"
+        },
+        "versions": {
+          "description": "The versions of this OSV affected.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ranges": {
+          "description": "The ranges of this OSV affected.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OSVRange"
+          }
+        }
+      },
+      "required": [
+        "ecosystem",
+        "package"
+      ],
+      "additionalProperties": false
+    },
+    "OSVDetail": {
+      "description": "An OSV detail record.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The ID of this OSV detail.",
+          "type": "string"
+        },
+        "mechanism": {
+          "description": "The mechanism of this OSV detail.",
+          "$ref": "#/$defs/Mechanism"
+        },
+        "affected_symbols": {
+          "description": "The affected symbols of this OSV detail.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AffectedSymbol"
+          }
+        },
+        "cwe": {
+          "description": "The CWE of this OSV detail.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "severity": {
+          "description": "The severity of this OSV detail.",
+          "type": "string"
+        },
+        "cvss": {
+          "description": "The CVS of this OSV detail.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CVSSScore"
+          }
+        },
+        "affected": {
+          "description": "The affected of this OSV detail.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OSVAffected"
+          }
+        },
+        "references": {
+          "description": "The references of this OSV detail.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Reference"
+          }
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "OSVRange": {
+      "description": "An OSV range record.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "description": "The type of this OSV range.",
+          "type": "string"
+        },
+        "repo": {
+          "description": "The repo of this OSV range.",
+          "type": "string"
+        },
+        "events": {
+          "description": "The events of this OSV range.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OSVRangeEvent"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "events"
+      ],
+      "additionalProperties": false
+    },
+    "OSVRangeEvent": {
+      "description": "An OSV range event record.",
+      "type": "object",
+      "properties": {
+        "introduced": {
+          "description": "The introduced of this OSV range event.",
+          "type": "string"
+        },
+        "fixed": {
+          "description": "The fixed of this OSV range event.",
+          "type": "string"
+        },
+        "last_affected": {
+          "description": "The last affected of this OSV range event.",
+          "type": "string"
+        },
+        "limit": {
+          "description": "The limit of this OSV range event.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Ordering": {
+      "description": "An ordering record.",
+      "type": "object",
+      "properties": {
+        "score": {
+          "description": "The score of this ordering.",
+          "type": "number"
+        },
+        "source": {
+          "description": "The source of this ordering.",
+          "type": "string"
+        },
+        "band": {
+          "description": "The band of this ordering.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "band"
+      ],
+      "additionalProperties": false
+    },
+    "PHPRuntimeEvidence": {
+      "description": "A PHP runtime evidence record.",
+      "type": "object",
+      "properties": {
+        "project": {
+          "description": "The project of this PHP runtime evidence.",
+          "type": "string"
+        },
+        "environment": {
+          "description": "The environment of this PHP runtime evidence.",
+          "type": "string"
+        },
+        "php": {
+          "description": "The php of this PHP runtime evidence.",
+          "type": "string"
+        },
+        "ext_mongodb": {
+          "description": "The ext mongodb of this PHP runtime evidence.",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "The SHA256 of this PHP runtime evidence.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project",
+        "environment"
+      ],
+      "additionalProperties": false
+    },
+    "PackageHealth": {
+      "description": "PackageHealth describes one distinct locked dependency version.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The name of this package health.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version of this package health.",
+          "type": "string"
+        },
+        "scope": {
+          "description": "The scope of this package health.",
+          "type": "string"
+        },
+        "direct": {
+          "description": "The direct of this package health.",
+          "type": "boolean"
+        },
+        "metadata": {
+          "description": "The metadata of this package health.",
+          "type": "string"
+        },
+        "published": {
+          "description": "The published of this package health.",
+          "type": "string"
+        },
+        "publication_source": {
+          "description": "The publication source of this package health.",
+          "type": "string"
+        },
+        "release_age_days": {
+          "description": "The release age days of this package health.",
+          "type": "integer"
+        },
+        "stale_locked_version": {
+          "description": "The stale locked version of this package health.",
+          "type": "boolean"
+        },
+        "no_recent_release": {
+          "description": "The no recent release of this package health.",
+          "type": "boolean"
+        },
+        "last_published": {
+          "description": "The last published of this package health.",
+          "type": "string"
+        },
+        "last_published_version": {
+          "description": "The last published version of this package health.",
+          "type": "string"
+        },
+        "latest": {
+          "description": "The latest of this package health.",
+          "type": "string"
+        },
+        "update_since": {
+          "description": "The update since of this package health.",
+          "type": "string"
+        },
+        "within_range": {
+          "description": "The within range of this package health.",
+          "type": "string"
+        },
+        "update_status": {
+          "description": "The update status of this package health.",
+          "type": "string"
+        },
+        "overdue": {
+          "description": "The overdue of this package health.",
+          "type": "boolean"
+        },
+        "deprecated": {
+          "description": "The deprecated of this package health.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "scope",
+        "direct",
+        "metadata"
+      ],
+      "additionalProperties": false
+    },
+    "Path": {
+      "description": "Path traces an affected dependency from a workspace member.",
+      "type": "object",
+      "properties": {
+        "workspace": {
+          "description": "The workspace of this path.",
+          "type": "string"
+        },
+        "chain": {
+          "description": "The chain of this path.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "workspace",
+        "chain"
+      ],
+      "additionalProperties": false
+    },
+    "Platform": {
+      "description": "Platform records static declarations and the version evidence evaluated for them.",
+      "type": "object",
+      "properties": {
+        "as_of": {
+          "description": "The as of of this platform.",
+          "type": "string"
+        },
+        "table_sha256": {
+          "description": "The table SHA256 of this platform.",
+          "type": "string"
+        },
+        "images": {
+          "description": "The images of this platform.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlatformImage"
+          }
+        },
+        "image_os": {
+          "description": "The image O of this platform.",
+          "$ref": "#/$defs/ImageOSReport"
+        },
+        "drivers": {
+          "description": "The drivers of this platform.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlatformDriver"
+          }
+        },
+        "services": {
+          "description": "The services of this platform.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlatformService"
+          }
+        },
+        "compatibility": {
+          "description": "The compatibility of this platform.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlatformCompatibility"
+          }
+        },
+        "connections": {
+          "description": "The connections of this platform.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlatformConnection"
+          }
+        },
+        "php_runtimes": {
+          "description": "The php runtimes of this platform.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PHPRuntimeEvidence"
+          }
+        },
+        "limits": {
+          "description": "The limits of this platform.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "as_of",
+        "table_sha256",
+        "images",
+        "drivers",
+        "services",
+        "compatibility"
+      ],
+      "additionalProperties": false
+    },
+    "PlatformCompatibility": {
+      "description": "A platform compatibility record.",
+      "type": "object",
+      "properties": {
+        "project": {
+          "description": "The project of this platform compatibility.",
+          "type": "string"
+        },
+        "package": {
+          "description": "The package of this platform compatibility.",
+          "type": "string"
+        },
+        "driver_version": {
+          "description": "The driver version of this platform compatibility.",
+          "type": "string"
+        },
+        "candidate": {
+          "description": "The candidate of this platform compatibility.",
+          "type": "boolean"
+        },
+        "image_id": {
+          "description": "The image ID of this platform compatibility.",
+          "type": "string"
+        },
+        "environment": {
+          "description": "The environment of this platform compatibility.",
+          "type": "string"
+        },
+        "server": {
+          "description": "The server of this platform compatibility.",
+          "type": "string"
+        },
+        "association": {
+          "description": "The association of this platform compatibility.",
+          "type": "string"
+        },
+        "status": {
+          "description": "The status of this platform compatibility.",
+          "type": "string"
+        },
+        "runtime_status": {
+          "description": "The runtime status of this platform compatibility.",
+          "type": "string"
+        },
+        "extension_status": {
+          "description": "The extension status of this platform compatibility.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "The reason of this platform compatibility.",
+          "type": "string"
+        },
+        "source": {
+          "description": "The source of this platform compatibility.",
+          "type": "string"
+        },
+        "runtime_source": {
+          "description": "The runtime source of this platform compatibility.",
+          "type": "string"
+        },
+        "runtime_basis": {
+          "description": "The runtime basis of this platform compatibility.",
+          "type": "string"
+        },
+        "extension_source": {
+          "description": "The extension source of this platform compatibility.",
+          "type": "string"
+        },
+        "checked": {
+          "description": "The checked of this platform compatibility.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project",
+        "package",
+        "candidate",
+        "image_id",
+        "environment",
+        "association",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "PlatformConnection": {
+      "description": "A platform connection record.",
+      "type": "object",
+      "properties": {
+        "project": {
+          "description": "The project of this platform connection.",
+          "type": "string"
+        },
+        "file": {
+          "description": "The file of this platform connection.",
+          "type": "string"
+        },
+        "line": {
+          "description": "The line of this platform connection.",
+          "type": "integer"
+        },
+        "environment": {
+          "description": "The environment of this platform connection.",
+          "type": "string"
+        },
+        "product": {
+          "description": "The product of this platform connection.",
+          "type": "string"
+        },
+        "image_id": {
+          "description": "The image ID of this platform connection.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "The reason of this platform connection.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project",
+        "file",
+        "line",
+        "environment",
+        "product"
+      ],
+      "additionalProperties": false
+    },
+    "PlatformDriver": {
+      "description": "A platform driver record.",
+      "type": "object",
+      "properties": {
+        "project": {
+          "description": "The project of this platform driver.",
+          "type": "string"
+        },
+        "ecosystem": {
+          "description": "The ecosystem of this platform driver.",
+          "type": "string"
+        },
+        "product": {
+          "description": "The product of this platform driver.",
+          "type": "string"
+        },
+        "package": {
+          "description": "The package of this platform driver.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version of this platform driver.",
+          "type": "string"
+        },
+        "scope": {
+          "description": "The scope of this platform driver.",
+          "type": "string"
+        },
+        "input": {
+          "description": "The input of this platform driver.",
+          "type": "string"
+        },
+        "marker": {
+          "description": "The marker of this platform driver.",
+          "type": "string"
+        },
+        "role": {
+          "description": "The role of this platform driver.",
+          "type": "string"
+        },
+        "runtime": {
+          "description": "The runtime of this platform driver.",
+          "type": "string"
+        },
+        "runtime_version": {
+          "description": "The runtime version of this platform driver.",
+          "type": "string"
+        },
+        "runtime_input": {
+          "description": "The runtime input of this platform driver.",
+          "type": "string"
+        },
+        "runtime_constraint": {
+          "description": "The runtime constraint of this platform driver.",
+          "type": "string"
+        },
+        "extension_constraint": {
+          "description": "The extension constraint of this platform driver.",
+          "type": "string"
+        },
+        "runtime_override": {
+          "description": "The runtime override of this platform driver.",
+          "type": "string"
+        },
+        "extension_override": {
+          "description": "The extension override of this platform driver.",
+          "type": "string"
+        },
+        "publisher_status": {
+          "description": "The publisher status of this platform driver.",
+          "type": "string"
+        },
+        "published": {
+          "description": "The published of this platform driver.",
+          "type": "string"
+        },
+        "release_age_days": {
+          "description": "The release age days of this platform driver.",
+          "type": "integer"
+        },
+        "old_locked_release": {
+          "description": "The old locked release of this platform driver.",
+          "type": "boolean"
+        },
+        "reason": {
+          "description": "The reason of this platform driver.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project",
+        "ecosystem",
+        "product",
+        "package",
+        "input",
+        "role"
+      ],
+      "additionalProperties": false
+    },
+    "PlatformImage": {
+      "description": "A platform image record.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The ID of this platform image.",
+          "type": "string"
+        },
+        "file": {
+          "description": "The file of this platform image.",
+          "type": "string"
+        },
+        "line": {
+          "description": "The line of this platform image.",
+          "type": "integer"
+        },
+        "source": {
+          "description": "The source of this platform image.",
+          "type": "string"
+        },
+        "environment": {
+          "description": "The environment of this platform image.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The name of this platform image.",
+          "type": "string"
+        },
+        "role": {
+          "description": "The role of this platform image.",
+          "type": "string"
+        },
+        "reference": {
+          "description": "The reference of this platform image.",
+          "type": "string"
+        },
+        "repository": {
+          "description": "The repository of this platform image.",
+          "type": "string"
+        },
+        "tag": {
+          "description": "The tag of this platform image.",
+          "type": "string"
+        },
+        "digest": {
+          "description": "The digest of this platform image.",
+          "type": "string"
+        },
+        "platform": {
+          "description": "The platform of this platform image.",
+          "type": "string"
+        },
+        "state": {
+          "description": "The state of this platform image.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "The reason of this platform image.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "file",
+        "line",
+        "source",
+        "environment",
+        "role",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "PlatformService": {
+      "description": "A platform service record.",
+      "type": "object",
+      "properties": {
+        "image_id": {
+          "description": "The image ID of this platform service.",
+          "type": "string"
+        },
+        "product": {
+          "description": "The product of this platform service.",
+          "type": "string"
+        },
+        "environment": {
+          "description": "The environment of this platform service.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version of this platform service.",
+          "type": "string"
+        },
+        "status": {
+          "description": "The status of this platform service.",
+          "type": "string"
+        },
+        "end_of_life": {
+          "description": "The end of life of this platform service.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "The reason of this platform service.",
+          "type": "string"
+        },
+        "source": {
+          "description": "The source of this platform service.",
+          "type": "string"
+        },
+        "checked": {
+          "description": "The checked of this platform service.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "image_id",
+        "product",
+        "environment",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "Project": {
+      "description": "Project describes coverage and findings for one ecosystem at a directory.",
+      "type": "object",
+      "properties": {
+        "dir": {
+          "description": "Project directory relative to the target, \".\" for the root.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Project name from its manifest, or the directory name.",
+          "type": "string"
+        },
+        "language": {
+          "description": "Main language of the project.",
+          "type": "string"
+        },
+        "ecosystem": {
+          "description": "Package ecosystem of the project, such as npm, pnpm, python or php.",
+          "type": "string"
+        },
+        "workspaces": {
+          "description": "Workspace member directories relative to the project, \".\" first.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tool": {
+          "description": "Package manager or audit tool that supplied the evidence.",
+          "$ref": "#/$defs/Tool"
+        },
+        "status": {
+          "description": "Audit outcome: audited, failed, excluded, no_lockfile or unsupported; empty in run.json before the evidence is read.",
+          "type": "string",
+          "enum": [
+            "audited",
+            "failed",
+            "excluded",
+            "no_lockfile",
+            "unsupported",
+            ""
+          ]
+        },
+        "reason": {
+          "description": "Why the project was not audited, set for every status but audited.",
+          "type": "string"
+        },
+        "lockfile": {
+          "description": "Lockfile path relative to the target and its digest.",
+          "$ref": "#/$defs/File"
+        },
+        "inputs": {
+          "description": "Raw tool outputs the findings were read from, relative to the bundle.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Input"
+          }
+        },
+        "counts": {
+          "description": "Distinct advisories by severity and the number of library records.",
+          "$ref": "#/$defs/Counts"
+        },
+        "libraries": {
+          "description": "Installed package versions with at least one finding.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Library"
+          }
+        },
+        "maintenance": {
+          "description": "Package freshness and runtime support findings, when requested.",
+          "$ref": "#/$defs/Maintenance"
+        },
+        "scope_rule": {
+          "description": "Rule that decided which dependencies are production dependencies.",
+          "type": "string"
+        },
+        "python_markers": {
+          "description": "Interpreter context that selected the active Python requirements.",
+          "$ref": "#/$defs/PythonMarkers"
+        },
+        "python_inputs": {
+          "description": "Coverage and evidence of each Python requirements file or lockfile.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PythonInput"
+          }
+        }
+      },
+      "required": [
+        "dir",
+        "name",
+        "language",
+        "ecosystem",
+        "workspaces",
+        "tool",
+        "status",
+        "inputs",
+        "counts",
+        "libraries"
+      ],
+      "additionalProperties": false
+    },
+    "PythonInput": {
+      "description": "PythonInput describes the coverage and evidence for one requirements file or lockfile.",
+      "type": "object",
+      "properties": {
+        "source": {
+          "description": "The source of this python input.",
+          "type": "string"
+        },
+        "scope": {
+          "description": "The scope of this python input.",
+          "type": "string"
+        },
+        "status": {
+          "description": "The status of this python input.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "The reason of this python input.",
+          "type": "string"
+        },
+        "snapshot": {
+          "description": "The snapshot of this python input.",
+          "$ref": "#/$defs/Input"
+        },
+        "output": {
+          "description": "The output of this python input.",
+          "$ref": "#/$defs/Input"
+        }
+      },
+      "required": [
+        "source",
+        "scope",
+        "status"
+      ],
+      "additionalProperties": true
+    },
+    "PythonMarkers": {
+      "description": "PythonMarkers identifies the interpreter context that selected active requirements.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "description": "The version of this python markers.",
+          "type": "string"
+        },
+        "platform": {
+          "description": "The platform of this python markers.",
+          "type": "string"
+        },
+        "machine": {
+          "description": "The machine of this python markers.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "platform",
+        "machine"
+      ],
+      "additionalProperties": true
+    },
+    "Reference": {
+      "description": "A reference record.",
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "The URL of this reference.",
+          "type": "string"
+        },
+        "type": {
+          "description": "The type of this reference.",
+          "type": "string"
+        },
+        "tags": {
+          "description": "The tags of this reference.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    "Remediation": {
+      "description": "Remediation records project coverage and optionally identifies the companion.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "Path of remediation.json relative to the bundle, absent when no companion was written.",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "SHA-256 of remediation.json's exact bytes.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "schema": {
+          "description": "Format identifier of remediation.json.",
+          "type": "string",
+          "const": "zazzles.audit.remediation/v1"
+        },
+        "projects": {
+          "description": "Copy and candidate status of every project, in project order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RemediationProject"
+          }
+        }
+      },
+      "required": [
+        "projects"
+      ],
+      "additionalProperties": false
+    },
+    "RemediationProject": {
+      "description": "A remediation project record.",
+      "type": "object",
+      "properties": {
+        "dir": {
+          "description": "The dir of this remediation project.",
+          "type": "string"
+        },
+        "ecosystem": {
+          "description": "The ecosystem of this remediation project.",
+          "type": "string"
+        },
+        "copies": {
+          "description": "Installed-copy assessment status: computed, partial, unsupported or not_requested.",
+          "type": "string",
+          "enum": [
+            "computed",
+            "partial",
+            "unsupported",
+            "not_requested"
+          ]
+        },
+        "reasons": {
+          "description": "Reason codes behind a partial or unsupported status.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "candidates": {
+          "description": "Candidate assessment status, absent when remediation facts were not requested.",
+          "type": "string",
+          "enum": [
+            "computed",
+            "partial",
+            "unsupported",
+            "not_requested"
+          ]
+        }
+      },
+      "required": [
+        "dir",
+        "ecosystem",
+        "copies"
+      ],
+      "additionalProperties": false
+    },
+    "RunBuild": {
+      "description": "A run build record.",
+      "type": "object",
+      "properties": {
+        "audit_version": {
+          "description": "The audit version of this run build.",
+          "type": "string"
+        },
+        "vcs_revision": {
+          "description": "The VC revision of this run build.",
+          "type": "string"
+        },
+        "vcs_modified": {
+          "description": "The VC modified of this run build.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "audit_version"
+      ],
+      "additionalProperties": false
+    },
+    "RunOptions": {
+      "description": "RunOptions records the effective audit and external-ingest options.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "description": "Dependency scope option.",
+          "type": "string",
+          "enum": [
+            "all",
+            "prod",
+            "dev"
+          ]
+        },
+        "ecosystems": {
+          "description": "The ecosystems of this run options.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fail_on": {
+          "description": "The fail on of this run options.",
+          "type": "string"
+        },
+        "sources": {
+          "description": "The sources of this advisory options.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "offline": {
+          "description": "The offline of this advisory options.",
+          "type": "boolean"
+        },
+        "max_age": {
+          "description": "The max age of this advisory options.",
+          "type": "string"
+        },
+        "remediation_facts": {
+          "description": "The remediation facts of this advisory options.",
+          "type": "boolean"
+        },
+        "inspect_artifacts": {
+          "description": "The inspect artifacts of this advisory options.",
+          "type": "boolean"
+        },
+        "min_release_age": {
+          "description": "Audit's own minimum release age floor, recorded with remediation facts.",
+          "type": "string"
+        },
+        "package_freshness": {
+          "description": "The package freshness of this run options.",
+          "type": "boolean"
+        },
+        "package_freshness_include": {
+          "description": "The package freshness include of this run options.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "timeout": {
+          "description": "The timeout of this run options.",
+          "type": "string"
+        },
+        "no_input": {
+          "description": "The no input of this run options.",
+          "type": "boolean"
+        },
+        "pretty": {
+          "description": "Set when findings.json and remediation.json are indented; a raw replay writes them the same way.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "scope",
+        "ecosystems",
+        "fail_on",
+        "sources",
+        "offline",
+        "max_age",
+        "package_freshness",
+        "package_freshness_include"
+      ],
+      "additionalProperties": false
+    },
+    "RunRecord": {
+      "description": "RunRecord holds the origin and the subsequent enrichment settings of a bundle.",
+      "type": "object",
+      "properties": {
+        "command": {
+          "description": "The command of this run record.",
+          "type": "string"
+        },
+        "options": {
+          "description": "The options of this run record.",
+          "$ref": "#/$defs/RunOptions"
+        },
+        "args": {
+          "description": "The args of this run record.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "build": {
+          "description": "The build of this run record.",
+          "$ref": "#/$defs/RunBuild"
+        },
+        "tools": {
+          "description": "The tools of this run record.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RunTool"
+          }
+        },
+        "prompt_allowed": {
+          "description": "The prompt allowed of this run record.",
+          "type": "boolean"
+        },
+        "steps": {
+          "description": "The steps of this run record.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EnrichStep"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "RunRuntime": {
+      "description": "A run runtime record.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The name of this run runtime.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version of this run runtime.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "RunTool": {
+      "description": "A run tool record.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The name of this run tool.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version of this run tool.",
+          "type": "string"
+        },
+        "origin": {
+          "description": "The origin of this run tool.",
+          "type": "string"
+        },
+        "runtime": {
+          "description": "The runtime of this run tool.",
+          "$ref": "#/$defs/RunRuntime"
+        }
+      },
+      "required": [
+        "name",
+        "origin"
+      ],
+      "additionalProperties": false
+    },
+    "RuntimeHealth": {
+      "description": "RuntimeHealth identifies an observed Node.js declaration and its status.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "description": "The file of this runtime health.",
+          "type": "string"
+        },
+        "declaration": {
+          "description": "The declaration of this runtime health.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version of this runtime health.",
+          "type": "string"
+        },
+        "status": {
+          "description": "The status of this runtime health.",
+          "type": "string"
+        },
+        "eol": {
+          "description": "The EOL of this runtime health.",
+          "type": "string"
+        },
+        "source": {
+          "description": "The source of this runtime health.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "declaration",
+        "status",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "SeverityCounts": {
+      "description": "SeverityCounts groups comparable units by severity.",
+      "type": "object",
+      "properties": {
+        "critical": {
+          "description": "The critical of this severity counts.",
+          "type": "integer"
+        },
+        "high": {
+          "description": "The high of this severity counts.",
+          "type": "integer"
+        },
+        "moderate": {
+          "description": "The moderate of this severity counts.",
+          "type": "integer"
+        },
+        "low": {
+          "description": "The low of this severity counts.",
+          "type": "integer"
+        },
+        "info": {
+          "description": "The info of this severity counts.",
+          "type": "integer"
+        },
+        "unknown": {
+          "description": "The unknown of this severity counts.",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "critical",
+        "high",
+        "moderate",
+        "low",
+        "info",
+        "unknown"
+      ],
+      "additionalProperties": false
+    },
+    "SourceStatus": {
+      "description": "A source status record.",
+      "type": "object",
+      "properties": {
+        "osv": {
+          "description": "The OSV of this source status.",
+          "type": "string"
+        },
+        "nvd": {
+          "description": "The NVD of this source status.",
+          "type": "string"
+        },
+        "kev": {
+          "description": "The KEV of this source status.",
+          "type": "string"
+        },
+        "epss": {
+          "description": "The EPS of this source status.",
+          "type": "string"
+        },
+        "reasons": {
+          "description": "The reasons of this source status.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "osv",
+        "nvd",
+        "kev",
+        "epss"
+      ],
+      "additionalProperties": false
+    },
+    "Tool": {
+      "description": "Tool identifies the package manager that provided the evidence.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The name of this tool.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version of this tool.",
+          "type": "string"
+        },
+        "pinned": {
+          "description": "The pinned of this tool.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "Totals": {
+      "description": "Totals names the repository-level record, advisory, and occurrence units.",
+      "type": "object",
+      "properties": {
+        "records": {
+          "description": "The records of this totals.",
+          "type": "integer"
+        },
+        "records_prod": {
+          "description": "The records prod of this totals.",
+          "type": "integer"
+        },
+        "records_dev": {
+          "description": "The records dev of this totals.",
+          "type": "integer"
+        },
+        "records_with_fix": {
+          "description": "The records with fix of this totals.",
+          "type": "integer"
+        },
+        "records_without_fix": {
+          "description": "The records without fix of this totals.",
+          "type": "integer"
+        },
+        "copies": {
+          "description": "The copies of this totals.",
+          "type": "integer"
+        },
+        "advisories": {
+          "description": "The advisories of this totals.",
+          "$ref": "#/$defs/SeverityCounts"
+        },
+        "advisories_prod": {
+          "description": "The advisories prod of this totals.",
+          "type": "integer"
+        },
+        "advisories_dev": {
+          "description": "The advisories dev of this totals.",
+          "type": "integer"
+        },
+        "advisories_by_tool_severity": {
+          "description": "The advisories by tool severity of this totals.",
+          "$ref": "#/$defs/SeverityCounts"
+        },
+        "occurrences": {
+          "description": "The occurrences of this totals.",
+          "$ref": "#/$defs/SeverityCounts"
+        },
+        "project_advisory_sum": {
+          "description": "The project advisory sum of this totals.",
+          "$ref": "#/$defs/SeverityCounts"
+        },
+        "band_source": {
+          "description": "The band source of this totals.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "records",
+        "records_prod",
+        "records_dev",
+        "records_with_fix",
+        "records_without_fix",
+        "advisories",
+        "advisories_prod",
+        "advisories_dev",
+        "advisories_by_tool_severity",
+        "occurrences",
+        "project_advisory_sum",
+        "band_source"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

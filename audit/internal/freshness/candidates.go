@@ -274,27 +274,29 @@ func (c *CandidateClient) get(ctx context.Context, address, accept string, perOb
 // Snapshot returns the normalized evidence used by the current step.
 func (c *CandidateClient) Snapshot() CandidateSnapshot { return c.used }
 
-// EncodeCandidateSnapshot encodes normalized inputs within the run evidence limit.
-func EncodeCandidateSnapshot(snapshot CandidateSnapshot) ([]byte, error) {
-	data, err := json.Marshal(snapshot)
-	if err != nil {
-		return nil, err
-	}
-	if len(data) > CandidateEvidenceBytes {
-		return nil, errors.New("candidate evidence exceeds size limit")
-	}
-	return data, nil
+// DecodeCandidateSnapshot validates candidate evidence written by this build before replay.
+func DecodeCandidateSnapshot(data []byte) (CandidateSnapshot, error) {
+	return decodeCandidateSnapshot(data, false)
 }
 
-// DecodeCandidateSnapshot validates candidate evidence before replay or cache use.
-func DecodeCandidateSnapshot(data []byte) (CandidateSnapshot, error) {
+// DecodeLegacyCandidateSnapshot validates candidate evidence an earlier build wrote, with
+// explicit nulls and omitted_fields lists.
+func DecodeLegacyCandidateSnapshot(data []byte) (CandidateSnapshot, error) {
+	return decodeCandidateSnapshot(data, true)
+}
+
+func decodeCandidateSnapshot(data []byte, legacy bool) (CandidateSnapshot, error) {
 	var snapshot CandidateSnapshot
 	invalid := errors.New("invalid candidate evidence")
 	if len(data) > CandidateEvidenceBytes || json.Unmarshal(data, &snapshot) != nil ||
 		snapshot.Schema != candidateSchema || snapshot.Packages == nil || snapshot.Artifacts == nil {
 		return CandidateSnapshot{}, invalid
 	}
-	canonical, err := EncodeCandidateSnapshot(snapshot)
+	encode := EncodeCandidateSnapshot
+	if legacy {
+		encode = encodeLegacyCandidateSnapshot
+	}
+	canonical, err := encode(snapshot)
 	if err != nil || !bytes.Equal(canonical, data) {
 		return CandidateSnapshot{}, invalid
 	}
@@ -305,7 +307,7 @@ func DecodeCandidateSnapshot(data []byte) (CandidateSnapshot, error) {
 			return CandidateSnapshot{}, invalid
 		}
 		for version, release := range pkg.Releases {
-			if !validCandidateRelease(name, version, release) {
+			if !validCandidateRelease(name, version, release) || !legacy && len(release.OmittedFields) != 0 {
 				return CandidateSnapshot{}, invalid
 			}
 		}

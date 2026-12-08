@@ -1,0 +1,417 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zazzles.dev/schema/zazzles.audit.candidate-inputs.v1.schema.json",
+  "description": "raw/remediation-inputs.json.gz, decompressed: the registry evidence candidate evaluation read.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "description": "Format identifier of the candidate inputs, always zazzles.audit.candidate-inputs/v1.",
+      "type": "string",
+      "const": "zazzles.audit.candidate-inputs/v1"
+    },
+    "packages": {
+      "description": "npm registry evidence by package name.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/CandidatePackage"
+      }
+    },
+    "artifacts": {
+      "description": "Inspected published archives by name@version.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/CandidateArchive"
+      }
+    },
+    "registries": {
+      "description": "Evidence of other registries by ecosystem/registry/name key.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/CandidatePackage"
+      }
+    }
+  },
+  "required": [
+    "schema"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "CandidateAdvisory": {
+      "description": "CandidateAdvisory is one published advisory for a package, reduced to the affected entries of that package.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The ID of this candidate advisory.",
+          "type": "string"
+        },
+        "affected": {
+          "description": "The affected of this candidate advisory.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OSVAffected"
+          }
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "CandidateArchive": {
+      "description": "CandidateArchive records a verified archive inspection, including incomplete outcomes.",
+      "type": "object",
+      "properties": {
+        "integrity": {
+          "description": "The integrity of this candidate archive.",
+          "type": "string"
+        },
+        "release_sha256": {
+          "description": "The release SHA256 of this candidate archive.",
+          "type": "string"
+        },
+        "fetched": {
+          "description": "The fetched of this candidate archive.",
+          "type": "string"
+        },
+        "packages": {
+          "description": "The packages of this candidate archive.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CandidateBundleEntry"
+          }
+        },
+        "complete": {
+          "description": "The complete of this candidate archive.",
+          "type": "boolean"
+        },
+        "root_verified": {
+          "description": "The root verified of this candidate archive.",
+          "type": "boolean"
+        },
+        "reason": {
+          "description": "The reason of this candidate archive.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "complete",
+        "root_verified"
+      ],
+      "additionalProperties": false
+    },
+    "CandidateBundleEntry": {
+      "description": "CandidateBundleEntry identifies a bundled package by its archive-relative installation path.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "The path of this candidate bundle entry.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The name of this candidate bundle entry.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version of this candidate bundle entry.",
+          "type": "string"
+        },
+        "terminal": {
+          "description": "The terminal of this candidate bundle entry.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "name",
+        "version",
+        "terminal"
+      ],
+      "additionalProperties": false
+    },
+    "CandidatePackage": {
+      "description": "CandidatePackage lists evidenced releases; incomplete documents cannot establish exhaustion.",
+      "type": "object",
+      "properties": {
+        "fetched": {
+          "description": "Time the registry document was read, in RFC 3339 UTC.",
+          "type": "string"
+        },
+        "complete": {
+          "description": "Set when the document listed every release.",
+          "type": "boolean"
+        },
+        "releases": {
+          "description": "Releases by version, absent when unknown (Deprecated: null, written by earlier builds, also means unknown).",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "$ref": "#/$defs/CandidateRelease"
+          }
+        },
+        "reason": {
+          "description": "Why the evidence is missing or incomplete.",
+          "type": "string",
+          "enum": [
+            "metadata_limit",
+            "metadata_missing",
+            "metadata_expired",
+            "metadata_unavailable",
+            "metadata_incomplete",
+            "metadata_timeout"
+          ]
+        },
+        "advisories": {
+          "description": "`advisories` lists every non-withdrawn OSV advisory published for the package, not only those found on installed copies.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CandidateAdvisory"
+          }
+        },
+        "advisories_checked": {
+          "description": "The advisories checked of this candidate package.",
+          "type": "boolean"
+        },
+        "advisory_reason": {
+          "description": "The advisory reason of this candidate package.",
+          "type": "string"
+        },
+        "publish_times_read": {
+          "description": "`publish_times_read` marks a record read by a build that captures release publish times.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "complete"
+      ],
+      "additionalProperties": false
+    },
+    "CandidateRelease": {
+      "description": "CandidateRelease keeps nil fields distinct from evidenced empty maps or lists.",
+      "type": "object",
+      "properties": {
+        "requirements": {
+          "description": "The requirements of this candidate release.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "artifact": {
+          "description": "The artifact of this candidate release.",
+          "type": "string"
+        },
+        "ineligible": {
+          "description": "The ineligible of this candidate release.",
+          "type": "string"
+        },
+        "eligibility_unknown": {
+          "description": "The eligibility unknown of this candidate release.",
+          "type": "string"
+        },
+        "dependency_reason": {
+          "description": "The dependency reason of this candidate release.",
+          "type": "string"
+        },
+        "dependencies": {
+          "description": "Dependencies the release declares, {} when evidenced empty and absent when unknown (Deprecated: null, written by earlier builds, also means unknown).",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "optional_dependencies": {
+          "description": "Optional dependencies the release declares, {} when evidenced empty and absent when unknown (Deprecated: null, written by earlier builds, also means unknown).",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "peer_dependencies": {
+          "description": "Peer dependencies the release declares, {} when evidenced empty and absent when unknown (Deprecated: null, written by earlier builds, also means unknown).",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "optional_peers": {
+          "description": "The optional peers of this candidate release.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "conflicts": {
+          "description": "Conflicts, Provides and Replaces carry a Packagist release's conflict constraints and the virtual and replaced package names it declares.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "provides": {
+          "description": "The provides of this candidate release.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "replaces": {
+          "description": "The replaces of this candidate release.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "engines": {
+          "description": "Runtime engine ranges the release declares, {} when evidenced empty and absent when unknown (Deprecated: null, written by earlier builds, also means unknown).",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "overrides": {
+          "description": "Overrides the release declares, {} when evidenced empty and absent when unknown (Deprecated: null, written by earlier builds, also means unknown).",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "bundled": {
+          "description": "Bundled dependency names, [] when evidenced empty and absent when unknown (Deprecated: null, written by earlier builds, also means unknown).",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "deprecated": {
+          "description": "Registry deprecation flag, absent when unknown (Deprecated: null, written by earlier builds, also means unknown).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "omitted_fields": {
+          "description": "Deprecated: fields a full release manifest omitted, written only by earlier builds and read as evidenced empty.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tarball": {
+          "description": "Canonical registry tarball URL, kept as captured.",
+          "type": "string"
+        },
+        "integrity": {
+          "description": "Registry integrity string, kept as captured.",
+          "type": "string"
+        },
+        "published": {
+          "description": "The registry's publish time for the release, normalized to UTC RFC 3339.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "OSVAffected": {
+      "description": "An OSV affected record.",
+      "type": "object",
+      "properties": {
+        "ecosystem": {
+          "description": "The ecosystem of this OSV affected.",
+          "type": "string"
+        },
+        "package": {
+          "description": "The package of this OSV affected.",
+          "type": "string"
+        },
+        "versions": {
+          "description": "The versions of this OSV affected.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ranges": {
+          "description": "The ranges of this OSV affected.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OSVRange"
+          }
+        }
+      },
+      "required": [
+        "ecosystem",
+        "package"
+      ],
+      "additionalProperties": false
+    },
+    "OSVRange": {
+      "description": "An OSV range record.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "description": "The type of this OSV range.",
+          "type": "string"
+        },
+        "repo": {
+          "description": "The repo of this OSV range.",
+          "type": "string"
+        },
+        "events": {
+          "description": "The events of this OSV range.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OSVRangeEvent"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "events"
+      ],
+      "additionalProperties": false
+    },
+    "OSVRangeEvent": {
+      "description": "An OSV range event record.",
+      "type": "object",
+      "properties": {
+        "introduced": {
+          "description": "The introduced of this OSV range event.",
+          "type": "string"
+        },
+        "fixed": {
+          "description": "The fixed of this OSV range event.",
+          "type": "string"
+        },
+        "last_affected": {
+          "description": "The last affected of this OSV range event.",
+          "type": "string"
+        },
+        "limit": {
+          "description": "The limit of this OSV range event.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

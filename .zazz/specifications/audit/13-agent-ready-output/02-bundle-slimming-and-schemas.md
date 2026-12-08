@@ -189,7 +189,7 @@ Four files, draft 2020-12, restricted to these keywords: `$schema`, `$id`, `$def
 | --- | --- | --- |
 | `zazzles.audit.v1.schema.json` | `findings.json` | `true` on objects that carry ecosystem inputs; `false` elsewhere |
 | `zazzles.audit.remediation.v1.schema.json` | `remediation.json` | `false` |
-| `zazzles.audit.run.v1.schema.json` | `raw/run.json` | `false` |
+| `zazzles.audit.run.v1.schema.json` | `raw/run.json` | `false`, except the same ecosystem-input objects, which `run.json` embeds |
 | `zazzles.audit.candidate-inputs.v1.schema.json` | The decompressed inputs | `false` |
 
 Each property has a one-sentence `description`. `release_evidence[].support` and
@@ -356,4 +356,50 @@ bundle sizes for AC10 and, if the saved bundles are available, AC11.
   AC12 after AC11, saved-bundle tests run by the lead; S30 applied — later specifications list the
   schema files they change; S12 applied — a shorter or byte-earlier path also changes a copy ID.
 
-No implementation changes recorded.
+- 2026-12-08, implementation. Measured: the synthetic large graph gives `remediation.json`
+  0.90 MB and a 1.49 MB bundle (AC10). The saved NodeGoat audit replays to 9.57 MB (from
+  70.4 MB), with `findings.json` 1.79 MB, `remediation.json` 1.72 MB and compressed inputs
+  1.41 MB; the saved vuln-nextjs audit re-evaluates from evaluator 4 to 11.58 MB (from
+  161.5 MB), of which the compressed inputs are 10.07 MB (AC11, run by the lead). Choices where
+  this specification was silent:
+  - The ledger is never written into `remediation.json`, with or without `--evaluation-trace`,
+    so the companion has the same bytes either way. A replay writes no trace.
+  - The advisory `id` is derived when findings are encoded and is not stored; decoding rejects
+    an `id` that is not the primary ID of `ids`.
+  - The anchor takes the byte-smallest edge name between two consecutive locations, and the
+    locked package name when the graph gives no edge name. A colliding ID grows from 10 hex
+    digits to 16, then to 64.
+  - `copy` is omitted when a location has no assessed copy, and `plan.covered_copies` holds an
+    empty string in that position to keep length and order.
+  - A bundle is old-layout when `advisory_evidence` names `raw/enrichment.json`, the inputs are
+    uncompressed, or `raw/remediation.json` exists; new-layout signals together with a `raw/`
+    duplicate are rejected as mixed.
+  - `--reevaluate` needs a saved `candidate_assessed_at`, so a bundle with no evaluator version
+    is refused; it is accepted when the saved version already equals the current one; the
+    `metadata_limit` answers it synthesises are written into the new inputs so the result
+    replays. `--reevaluate` without `--raw`, `--evaluation-trace` without
+    `--remediation-facts`, and `--pretty` with `--raw` are usage errors.
+  - `enrich --pretty` rewrites `run.options.pretty` with that call's value.
+  - The AC10 graph shares vulnerable packages among groups of five declared dependencies, as
+    the NodeGoat graph does; with every dependency sharing every package the companion was
+    2.43 MB, driven by `recommendations[].remaining`.
+  - The schemas were derived from the Go types and checked against the goldens before any
+    output changed. About 150 properties have hand-written descriptions; the rest are formed
+    from the field's Go documentation.
+  - Outside the scope table, minimally: `audit/schema/embed.go`, `audit/cli/evaluation_trace.go`,
+    `audit/cli/run_record.go`, `audit/internal/model/run_record.go`,
+    `audit/internal/facts/recommendation_types.go` and
+    `audit/internal/freshness/candidate_encoding.go` (split from `candidates.go`).
+- 2026-12-08, independent review of the pull request (no blocking finding; 4 pebbles, 1 sand),
+  all fixed:
+  - The 64 MiB companion limit is always measured on the compact bytes, so `--pretty` keeps or
+    drops candidates exactly as a compact run does (`TestCompanionLimitIgnoresPretty`). A
+    new-layout bundle recorded as pretty may therefore be read up to four times that limit.
+  - The open objects of each schema are pinned by `TestSchemaOpenObjects`: `Input`,
+    `PythonInput` and `PythonMarkers` in the findings and run schemas, none elsewhere.
+  - `TestDeprecatedDescriptions` asserts the `Deprecated:` prefix on the four deprecated
+    properties.
+  - The remediation schema gains enums for the closed lists the evaluator writes (`action`,
+    `status`, `result`, `resolves_status`, `change_size`, `coverage`, `eligibility`,
+    `advisory_scope`). `reason` properties stay strings, because the evaluator composes them.
+

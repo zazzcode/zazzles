@@ -1,0 +1,1769 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zazzles.dev/schema/zazzles.audit.remediation.v1.schema.json",
+  "description": "remediation.json: installed copies and remediation candidates of one bundle.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "description": "Format identifier of remediation.json, always zazzles.audit.remediation/v1.",
+      "type": "string",
+      "const": "zazzles.audit.remediation/v1"
+    },
+    "candidate_evaluation_version": {
+      "description": "Version of the candidate evaluator that produced the recommendations.",
+      "type": "integer"
+    },
+    "projects": {
+      "description": "Installed-copy assessment of every project, in project order.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ProjectCopies"
+      }
+    },
+    "candidates": {
+      "description": "Remediation candidates of each project that was assessed for them.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ProjectCandidates"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "projects"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "CandidateAssessment": {
+      "description": "CandidateAssessment describes the searched actions for an affected copy.",
+      "type": "object",
+      "properties": {
+        "location": {
+          "description": "The location of this candidate assessment.",
+          "type": "string"
+        },
+        "record": {
+          "description": "The record of this candidate assessment.",
+          "$ref": "#/$defs/RecordKey"
+        },
+        "status": {
+          "description": "The status of this candidate assessment.",
+          "type": "string",
+          "enum": [
+            "candidate-found",
+            "none-available",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "description": "The reason of this candidate assessment. It is a code the evaluator composes, not a closed list.",
+          "type": "string"
+        },
+        "results": {
+          "description": "The results of this candidate assessment.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CandidateResult"
+          }
+        },
+        "gap_ids": {
+          "description": "The gap IDs of this candidate assessment.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "location",
+        "record",
+        "status",
+        "results"
+      ],
+      "additionalProperties": false
+    },
+    "CandidateCopy": {
+      "description": "CandidateCopy identifies a record's exact locked installation in group coverage.",
+      "type": "object",
+      "properties": {
+        "location": {
+          "description": "The location of this candidate copy.",
+          "type": "string"
+        },
+        "record": {
+          "description": "The record of this candidate copy.",
+          "$ref": "#/$defs/RecordKey"
+        }
+      },
+      "required": [
+        "location",
+        "record"
+      ],
+      "additionalProperties": false
+    },
+    "CandidateEdgeResult": {
+      "description": "CandidateEdgeResult preserves outcomes when selecting edges differ.",
+      "type": "object",
+      "properties": {
+        "edge": {
+          "description": "The edge of this candidate edge result.",
+          "$ref": "#/$defs/Edge"
+        },
+        "result": {
+          "description": "The result of this candidate edge result.",
+          "type": "string",
+          "enum": [
+            "clears",
+            "rejected",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "description": "The reason of this candidate edge result. It is a code the evaluator composes, not a closed list.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "edge",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    "CandidateEntry": {
+      "description": "CandidateEntry records the evidence outcome for one release in search order.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "description": "The version of this candidate entry.",
+          "type": "string"
+        },
+        "result": {
+          "description": "The result of this candidate entry.",
+          "type": "string",
+          "enum": [
+            "clears",
+            "rejected",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "description": "The reason of this candidate entry. It is a code the evaluator composes, not a closed list.",
+          "type": "string"
+        },
+        "basis": {
+          "description": "The basis of this candidate entry.",
+          "type": "string"
+        },
+        "integrity": {
+          "description": "The integrity of this candidate entry.",
+          "type": "string"
+        },
+        "edges": {
+          "description": "The edges of this candidate entry.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CandidateEdgeResult"
+          }
+        }
+      },
+      "required": [
+        "version",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    "CandidateGroup": {
+      "description": "CandidateGroup combines copies with conclusive evidence for a single concrete change.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The ID of this candidate group.",
+          "type": "string"
+        },
+        "action": {
+          "description": "The action of this candidate group.",
+          "type": "string",
+          "enum": [
+            "published-fix",
+            "range-refresh",
+            "direct-upgrade",
+            "parent-upgrade",
+            "ancestor-upgrade",
+            "bundle-owner-upgrade"
+          ]
+        },
+        "package": {
+          "description": "The package of this candidate group.",
+          "type": "string"
+        },
+        "location": {
+          "description": "The location of this candidate group.",
+          "type": "string"
+        },
+        "current": {
+          "description": "The current of this candidate group.",
+          "type": "string"
+        },
+        "target": {
+          "description": "The target of this candidate group.",
+          "type": "string"
+        },
+        "change_size": {
+          "description": "The change size of this candidate group.",
+          "type": "string",
+          "enum": [
+            "major",
+            "minor",
+            "patch",
+            "revision",
+            "unknown"
+          ]
+        },
+        "scope": {
+          "description": "The scope of this candidate group.",
+          "type": "string"
+        },
+        "basis": {
+          "description": "The basis of this candidate group.",
+          "type": "string"
+        },
+        "application_declared": {
+          "description": "The application declared of this candidate group.",
+          "type": "boolean"
+        },
+        "manifest_edit": {
+          "description": "The manifest edit of this candidate group.",
+          "type": "boolean"
+        },
+        "covered": {
+          "description": "The covered of this candidate group.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CandidateCopy"
+          }
+        },
+        "uncovered": {
+          "description": "The uncovered of this candidate group.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CandidateCopy"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "action",
+        "package",
+        "location",
+        "current",
+        "target",
+        "change_size",
+        "scope",
+        "basis",
+        "application_declared",
+        "covered",
+        "uncovered"
+      ],
+      "additionalProperties": false
+    },
+    "CandidateResult": {
+      "description": "CandidateResult keeps an action, change size, and assessment status independent.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "description": "The action of this candidate result.",
+          "type": "string",
+          "enum": [
+            "published-fix",
+            "range-refresh",
+            "direct-upgrade",
+            "parent-upgrade",
+            "ancestor-upgrade",
+            "bundle-owner-upgrade"
+          ]
+        },
+        "package": {
+          "description": "The package of this candidate result.",
+          "type": "string"
+        },
+        "location": {
+          "description": "The location of this candidate result.",
+          "type": "string"
+        },
+        "current": {
+          "description": "The current of this candidate result.",
+          "type": "string"
+        },
+        "target": {
+          "description": "The target of this candidate result.",
+          "type": "string"
+        },
+        "change_size": {
+          "description": "The change size of this candidate result.",
+          "type": "string",
+          "enum": [
+            "major",
+            "minor",
+            "patch",
+            "revision",
+            "unknown"
+          ]
+        },
+        "status": {
+          "description": "The status of this candidate result.",
+          "type": "string",
+          "enum": [
+            "candidate-found",
+            "none-available",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "description": "The reason of this candidate result. It is a code the evaluator composes, not a closed list.",
+          "type": "string"
+        },
+        "basis": {
+          "description": "The basis of this candidate result.",
+          "type": "string"
+        },
+        "application_declared": {
+          "description": "The application declared of this candidate result.",
+          "type": "boolean"
+        },
+        "manifest_edit": {
+          "description": "The manifest edit of this candidate result.",
+          "type": "boolean"
+        },
+        "minimum_known": {
+          "description": "The minimum known of this candidate result.",
+          "type": "boolean"
+        },
+        "engines": {
+          "description": "The engines of this candidate result.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "peers": {
+          "description": "The peers of this candidate result.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "ledger": {
+          "description": "Deprecated: the evidence outcome of each release in search order, written only by earlier builds; see the evaluation trace.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CandidateEntry"
+          }
+        }
+      },
+      "required": [
+        "package",
+        "location",
+        "current",
+        "status",
+        "application_declared",
+        "minimum_known"
+      ],
+      "additionalProperties": false
+    },
+    "CandidateSourceSummary": {
+      "description": "A candidate source summary record.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The name of this candidate source summary.",
+          "type": "string"
+        },
+        "status": {
+          "description": "The status of this candidate source summary.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "ConsolidatedPlan": {
+      "description": "ConsolidatedPlan combines a project's candidate recommendations into one ordered set of actions that covers the most affected copies, with conflicting targets and uncovered copies.",
+      "type": "object",
+      "properties": {
+        "recommendations": {
+          "description": "The recommendations of this consolidated plan.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "actions": {
+          "description": "The actions of this consolidated plan.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlanAction"
+          }
+        },
+        "conflicts": {
+          "description": "The conflicts of this consolidated plan.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlanConflict"
+          }
+        },
+        "covered": {
+          "description": "Locations of the affected copies the plan clears.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "covered_copies": {
+          "description": "Copy ID of each covered location, in the same order; empty where a location has no assessed copy.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "remaining": {
+          "description": "Affected copies the plan leaves.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecommendationCopy"
+          }
+        },
+        "excluded": {
+          "description": "`excluded` names each recommendation the plan does not use and why.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlanExclusion"
+          }
+        }
+      },
+      "required": [
+        "recommendations",
+        "actions",
+        "covered",
+        "remaining"
+      ],
+      "additionalProperties": false
+    },
+    "Copy": {
+      "description": "Copy is one locked location of a package name flagged in the project.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Version-free copy ID: c- and the first 10 hex digits (16 on a collision inside the project) of the SHA-256 of dir, ecosystem and anchor, newline-separated.",
+          "type": "string",
+          "pattern": "^c-[0-9a-f]{10}([0-9a-f]{6}([0-9a-f]{48})?)?$"
+        },
+        "anchor": {
+          "description": "Version-free string the ID is built from: the manifest path and the dependency names along the copy's shortest path, joined by >.",
+          "type": "string"
+        },
+        "anchor_fallback": {
+          "description": "Set when the anchor ends in # and the locator, or is unattributed> and the locator, so the ID changes when the locator does.",
+          "type": "boolean"
+        },
+        "location": {
+          "description": "Locked location of the copy, such as node_modules/a/node_modules/b.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Package name of the copy.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Installed version of the copy.",
+          "type": "string"
+        },
+        "scope": {
+          "description": "Dependency scope the graph proves: prod, dev or unknown.",
+          "type": "string",
+          "enum": [
+            "prod",
+            "dev",
+            "unknown"
+          ]
+        },
+        "status": {
+          "description": "Assessment of the copy: affected, clear or unknown.",
+          "type": "string",
+          "enum": [
+            "affected",
+            "clear",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "description": "Why the copy's status is unknown. It is a code the evaluator composes, not a closed list.",
+          "type": "string"
+        },
+        "advisory_ids": {
+          "description": "Advisories that affect the copy.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "record": {
+          "description": "Findings record the copy belongs to.",
+          "$ref": "#/$defs/RecordKey"
+        },
+        "dependents": {
+          "description": "Declarations that resolve to the copy.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          }
+        },
+        "paths": {
+          "description": "Shortest dependency paths from manifest declarations to the copy.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Route"
+          }
+        },
+        "public": {
+          "description": "Set when the copy comes from the public registry.",
+          "type": "boolean"
+        },
+        "bundled": {
+          "description": "The bundled of this copy.",
+          "type": "boolean"
+        },
+        "bundle_owner": {
+          "description": "The bundle owner of this copy.",
+          "type": "string"
+        },
+        "override": {
+          "description": "The override of this copy.",
+          "$ref": "#/$defs/Override"
+        }
+      },
+      "required": [
+        "location",
+        "name",
+        "scope",
+        "status",
+        "dependents",
+        "paths",
+        "public"
+      ],
+      "additionalProperties": false
+    },
+    "Edge": {
+      "description": "Edge records a dependency declaration and its resolved location, when known.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "description": "The from of this edge.",
+          "type": "string"
+        },
+        "to": {
+          "description": "The to of this edge.",
+          "type": "string"
+        },
+        "manifest": {
+          "description": "The manifest of this edge.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The name of this edge.",
+          "type": "string"
+        },
+        "range": {
+          "description": "The range of this edge.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "The kind of this edge.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "The reason of this edge. It is a code the evaluator composes, not a closed list.",
+          "type": "string"
+        },
+        "pin": {
+          "description": "The pin of this edge.",
+          "type": "boolean"
+        },
+        "excluded_by": {
+          "description": "The excluded by of this edge.",
+          "type": "string"
+        },
+        "group": {
+          "description": "The group of this edge.",
+          "type": "string"
+        },
+        "workspace": {
+          "description": "The workspace of this edge.",
+          "type": "string"
+        },
+        "marker": {
+          "description": "The marker of this edge.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "EdgeGap": {
+      "description": "EdgeGap identifies a missing or excluded declaration with its observed scope.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The ID of this edge gap.",
+          "type": "string"
+        },
+        "edge": {
+          "description": "The edge of this edge gap.",
+          "$ref": "#/$defs/Edge"
+        },
+        "scope": {
+          "description": "The scope of this edge gap.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "The reason of this edge gap. It is a code the evaluator composes, not a closed list.",
+          "type": "string"
+        },
+        "excluded": {
+          "description": "The excluded of this edge gap.",
+          "type": "boolean"
+        },
+        "next_step": {
+          "description": "The next step of this edge gap.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "edge",
+        "scope",
+        "reason",
+        "next_step"
+      ],
+      "additionalProperties": false
+    },
+    "Override": {
+      "description": "Override is a recorded declaration that applies to the locked copy.",
+      "type": "object",
+      "properties": {
+        "source": {
+          "description": "The source of this override.",
+          "type": "string"
+        },
+        "selector": {
+          "description": "The selector of this override.",
+          "type": "string"
+        },
+        "range": {
+          "description": "The range of this override.",
+          "type": "string"
+        },
+        "verified": {
+          "description": "The verified of this override.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "source",
+        "selector",
+        "range",
+        "verified"
+      ],
+      "additionalProperties": false
+    },
+    "PlanAction": {
+      "description": "PlanAction is one deduplicated action and the recommendations that propose it.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "description": "The action of this recommendation action.",
+          "type": "string",
+          "enum": [
+            "range-refresh",
+            "parent-upgrade",
+            "bundle-owner-upgrade",
+            "direct-upgrade",
+            "intermediate-refresh",
+            "child-refresh",
+            "dependency-resolution",
+            "remove-override",
+            "runtime-upgrade"
+          ]
+        },
+        "package": {
+          "description": "The package of this recommendation action.",
+          "type": "string"
+        },
+        "location": {
+          "description": "The location of this recommendation action.",
+          "type": "string"
+        },
+        "current": {
+          "description": "The current of this recommendation action.",
+          "type": "string"
+        },
+        "target": {
+          "description": "The target of this recommendation action.",
+          "type": "string"
+        },
+        "declaration": {
+          "description": "The declaration of this recommendation action.",
+          "type": "string"
+        },
+        "manifest_edits": {
+          "description": "The manifest edits of this recommendation action.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          }
+        },
+        "manifest_edit": {
+          "description": "The manifest edit of this recommendation action.",
+          "type": "boolean"
+        },
+        "selectors": {
+          "description": "The selectors of this recommendation action.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          }
+        },
+        "resolves_to": {
+          "description": "`resolves_to` and ResolvesStatus are set on refresh actions as on RecommendationStep: the release the package manager selects when it may pick above Target.",
+          "type": "string"
+        },
+        "resolves_status": {
+          "description": "The resolves status of this recommendation action.",
+          "type": "string",
+          "enum": [
+            "clears",
+            "affected",
+            "unknown"
+          ]
+        },
+        "change_size": {
+          "description": "`change_size` compares Current with Target.",
+          "type": "string",
+          "enum": [
+            "major",
+            "minor",
+            "patch",
+            "revision",
+            "unknown"
+          ]
+        },
+        "refactor_required": {
+          "description": "The refactor required of this recommendation action.",
+          "type": "boolean"
+        },
+        "unmet_peers": {
+          "description": "`unmet_peers` lists peers that a release the action installs requires and an installed copy does not satisfy, as \"dependent version → peer selector (installed version)\".",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recommendations": {
+          "description": "The recommendations of this plan action.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "action",
+        "package",
+        "location",
+        "current",
+        "manifest_edit",
+        "recommendations"
+      ],
+      "additionalProperties": false
+    },
+    "PlanConflict": {
+      "description": "PlanConflict is a location that chosen recommendations move to different targets.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package of this plan conflict.",
+          "type": "string"
+        },
+        "location": {
+          "description": "The location of this plan conflict.",
+          "type": "string"
+        },
+        "targets": {
+          "description": "The targets of this plan conflict.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recommendations": {
+          "description": "The recommendations of this plan conflict.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "package",
+        "location",
+        "targets",
+        "recommendations"
+      ],
+      "additionalProperties": false
+    },
+    "PlanExclusion": {
+      "description": "PlanExclusion is a recommendation left out of the plan: \"conflict\" (it wants another target for a package an earlier pick changes), \"no_added_coverage\" (picked recommendations already cover its copies) or its own status when it found no candidate.",
+      "type": "object",
+      "properties": {
+        "recommendation": {
+          "description": "The recommendation of this plan exclusion.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "The reason of this plan exclusion. It is a code the evaluator composes, not a closed list.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "recommendation",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "ProjectCandidates": {
+      "description": "ProjectCandidates records candidate actions and their evidenced coverage.",
+      "type": "object",
+      "properties": {
+        "tool": {
+          "description": "The tool of this project candidates.",
+          "type": "string"
+        },
+        "registry": {
+          "description": "The registry of this project candidates.",
+          "type": "string"
+        },
+        "advisory_sources": {
+          "description": "The advisory sources of this project candidates.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CandidateSourceSummary"
+          }
+        },
+        "dir": {
+          "description": "The dir of this project candidates.",
+          "type": "string"
+        },
+        "ecosystem": {
+          "description": "The ecosystem of this project candidates.",
+          "type": "string"
+        },
+        "status": {
+          "description": "The status of this project candidates.",
+          "type": "string"
+        },
+        "reasons": {
+          "description": "The reasons of this project candidates.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "assessments": {
+          "description": "Searched actions for each affected copy.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CandidateAssessment"
+          }
+        },
+        "groups": {
+          "description": "Deprecated: concrete single-package changes, superseded by recommendations.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CandidateGroup"
+          }
+        },
+        "edge_gaps": {
+          "description": "Dependency edges whose evidence is missing and what would supply it.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EdgeGap"
+          }
+        },
+        "recommendations": {
+          "description": "Coordinated actions under one declaration each, with the copies they cover.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Recommendation"
+          }
+        },
+        "plan": {
+          "description": "The project's recommendations combined into one ordered set of actions.",
+          "$ref": "#/$defs/ConsolidatedPlan"
+        },
+        "runtime": {
+          "description": "The runtime of this project candidates.",
+          "$ref": "#/$defs/RuntimeBaseline"
+        },
+        "release_age": {
+          "description": "`release_age` records the effective minimum release age that held too-new releases from every target, and which source set it.",
+          "$ref": "#/$defs/ReleaseAgeRecord"
+        }
+      },
+      "required": [
+        "dir",
+        "ecosystem",
+        "status",
+        "assessments",
+        "groups"
+      ],
+      "additionalProperties": false
+    },
+    "ProjectCopies": {
+      "description": "ProjectCopies records the installed-copy assessment and its coverage.",
+      "type": "object",
+      "properties": {
+        "dir": {
+          "description": "The dir of this project copies.",
+          "type": "string"
+        },
+        "ecosystem": {
+          "description": "The ecosystem of this project copies.",
+          "type": "string"
+        },
+        "status": {
+          "description": "Copy assessment status: computed, partial, unsupported or not_requested.",
+          "type": "string",
+          "enum": [
+            "computed",
+            "partial",
+            "unsupported",
+            "not_requested"
+          ]
+        },
+        "reasons": {
+          "description": "The reasons of this project copies.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "copies": {
+          "description": "Every locked copy of a package the audit flagged.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Copy"
+          }
+        },
+        "records": {
+          "description": "Affected copy count of each package-version record.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecordCopies"
+          }
+        },
+        "complete": {
+          "description": "Set when every record's copies are proven.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "dir",
+        "ecosystem",
+        "status",
+        "copies",
+        "records",
+        "complete"
+      ],
+      "additionalProperties": false
+    },
+    "Recommendation": {
+      "description": "Recommendation records a coordinated action under one declaration.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Stable identifier of the recommendation: 64 hex digits, of which consumers may cite the first 12.",
+          "type": "string"
+        },
+        "controller": {
+          "description": "The controller of this recommendation.",
+          "$ref": "#/$defs/Edge"
+        },
+        "scope": {
+          "description": "The scope of this recommendation.",
+          "type": "string"
+        },
+        "actions": {
+          "description": "The actions of this recommendation.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecommendationAction"
+          }
+        },
+        "minimum_known": {
+          "description": "The minimum known of this recommendation.",
+          "type": "boolean"
+        },
+        "requires_resolution": {
+          "description": "The requires resolution of this recommendation.",
+          "type": "boolean"
+        },
+        "status": {
+          "description": "The status of this recommendation.",
+          "type": "string",
+          "enum": [
+            "candidate-found",
+            "none-available",
+            "unknown"
+          ]
+        },
+        "coverage": {
+          "description": "The coverage of this recommendation.",
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "unknown"
+          ]
+        },
+        "eligibility": {
+          "description": "The eligibility of this recommendation.",
+          "type": "string",
+          "enum": [
+            "eligible",
+            "ineligible",
+            "unknown"
+          ]
+        },
+        "advisory_scope": {
+          "description": "The advisory scope of this recommendation.",
+          "type": "string",
+          "enum": [
+            "complete",
+            "complete-for-snapshot",
+            "partial"
+          ]
+        },
+        "covered": {
+          "description": "Affected copies the recommendation clears.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecommendationCopy"
+          }
+        },
+        "remaining": {
+          "description": "Affected copies the recommendation leaves, with next steps.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecommendationCopy"
+          }
+        },
+        "gap_ids": {
+          "description": "The gap IDs of this recommendation.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reason": {
+          "description": "The reason of this recommendation. It is a code the evaluator composes, not a closed list.",
+          "type": "string"
+        },
+        "release_evidence": {
+          "description": "The release evidence of this recommendation.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecommendationRelease"
+          }
+        },
+        "alternatives": {
+          "description": "The alternatives of this recommendation.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecommendationAlternative"
+          }
+        },
+        "alternatives_reason": {
+          "description": "The alternatives reason of this recommendation.",
+          "type": "string"
+        },
+        "conditional_copies": {
+          "description": "The conditional copies of this recommendation.",
+          "type": "integer"
+        },
+        "evaluated": {
+          "description": "The evaluated of this recommendation.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecommendationTrial"
+          }
+        },
+        "runtime_option": {
+          "description": "`runtime_option` names the lowest controller release that clears the controller's own copy but needs a newer runtime than the project declares.",
+          "$ref": "#/$defs/RecommendationRuntimeOption"
+        },
+        "installed_deprecated": {
+          "description": "The registry's deprecation flag for the controller's installed release, so a planner sees when a route keeps a deprecated controller.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "controller",
+        "scope",
+        "actions",
+        "minimum_known",
+        "requires_resolution",
+        "status",
+        "coverage",
+        "eligibility",
+        "advisory_scope",
+        "covered",
+        "remaining",
+        "release_evidence",
+        "conditional_copies"
+      ],
+      "additionalProperties": false
+    },
+    "RecommendationAction": {
+      "description": "A recommendation action record.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "description": "The action of this recommendation action.",
+          "type": "string",
+          "enum": [
+            "range-refresh",
+            "parent-upgrade",
+            "bundle-owner-upgrade",
+            "direct-upgrade",
+            "intermediate-refresh",
+            "child-refresh",
+            "dependency-resolution",
+            "remove-override",
+            "runtime-upgrade"
+          ]
+        },
+        "package": {
+          "description": "The package of this recommendation action.",
+          "type": "string"
+        },
+        "location": {
+          "description": "The location of this recommendation action.",
+          "type": "string"
+        },
+        "current": {
+          "description": "The current of this recommendation action.",
+          "type": "string"
+        },
+        "target": {
+          "description": "The target of this recommendation action.",
+          "type": "string"
+        },
+        "declaration": {
+          "description": "The declaration of this recommendation action.",
+          "type": "string"
+        },
+        "manifest_edits": {
+          "description": "The manifest edits of this recommendation action.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          }
+        },
+        "manifest_edit": {
+          "description": "The manifest edit of this recommendation action.",
+          "type": "boolean"
+        },
+        "selectors": {
+          "description": "The selectors of this recommendation action.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          }
+        },
+        "resolves_to": {
+          "description": "`resolves_to` and ResolvesStatus are set on refresh actions as on RecommendationStep: the release the package manager selects when it may pick above Target.",
+          "type": "string"
+        },
+        "resolves_status": {
+          "description": "The resolves status of this recommendation action.",
+          "type": "string",
+          "enum": [
+            "clears",
+            "affected",
+            "unknown"
+          ]
+        },
+        "change_size": {
+          "description": "`change_size` compares Current with Target.",
+          "type": "string",
+          "enum": [
+            "major",
+            "minor",
+            "patch",
+            "revision",
+            "unknown"
+          ]
+        },
+        "refactor_required": {
+          "description": "The refactor required of this recommendation action.",
+          "type": "boolean"
+        },
+        "unmet_peers": {
+          "description": "`unmet_peers` lists peers that a release the action installs requires and an installed copy does not satisfy, as \"dependent version → peer selector (installed version)\".",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "action",
+        "package",
+        "location",
+        "current",
+        "manifest_edit"
+      ],
+      "additionalProperties": false
+    },
+    "RecommendationAlternative": {
+      "description": "A recommendation alternative record.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "description": "\"minimum\" for the lowest release that covers the controller's own copy when the recommended target is higher; empty for a same-line patch alternative.",
+          "type": "string"
+        },
+        "target": {
+          "description": "The target of this recommendation alternative.",
+          "type": "string"
+        },
+        "change_size": {
+          "description": "The change size of this recommendation alternative.",
+          "type": "string",
+          "enum": [
+            "major",
+            "minor",
+            "patch",
+            "revision",
+            "unknown"
+          ]
+        },
+        "coverage": {
+          "description": "The coverage of this recommendation alternative.",
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "unknown"
+          ]
+        },
+        "covered": {
+          "description": "The covered of this recommendation alternative.",
+          "type": "integer"
+        },
+        "reason": {
+          "description": "The reason of this recommendation alternative. It is a code the evaluator composes, not a closed list.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target",
+        "change_size",
+        "coverage",
+        "covered"
+      ],
+      "additionalProperties": false
+    },
+    "RecommendationCopy": {
+      "description": "A recommendation copy record.",
+      "type": "object",
+      "properties": {
+        "location": {
+          "description": "Locked location of the copy.",
+          "type": "string"
+        },
+        "copy": {
+          "description": "ID of the installed copy at location.",
+          "type": "string"
+        },
+        "record": {
+          "description": "The record of this recommendation copy.",
+          "$ref": "#/$defs/RecordKey"
+        },
+        "name": {
+          "description": "The name of this recommendation copy.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version of this recommendation copy.",
+          "type": "string"
+        },
+        "advisory_ids": {
+          "description": "The advisory IDs of this recommendation copy.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "selectors": {
+          "description": "The selectors of this recommendation copy.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          }
+        },
+        "target": {
+          "description": "The target of this recommendation copy.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "The reason of this recommendation copy. It is a code the evaluator composes, not a closed list.",
+          "type": "string"
+        },
+        "next_steps": {
+          "description": "Set on remaining copies: what would clear the copy outside this plan.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecommendationStep"
+          }
+        },
+        "becomes": {
+          "description": "The locked location this copy resolves to once the plan is applied, when the plan's changed releases select another installed copy that is still affected.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "location",
+        "name",
+        "advisory_ids",
+        "selectors",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "RecommendationRelease": {
+      "description": "A recommendation release record.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package of this recommendation release.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version of this recommendation release.",
+          "type": "string"
+        },
+        "source": {
+          "description": "The source of this recommendation release.",
+          "type": "string"
+        },
+        "artifact": {
+          "description": "The artifact of this recommendation release.",
+          "type": "string"
+        },
+        "engines": {
+          "description": "The engines of this recommendation release.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "peers": {
+          "description": "The peers of this recommendation release.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "deprecated": {
+          "description": "The deprecated of this recommendation release.",
+          "type": "boolean"
+        },
+        "support": {
+          "description": "Deprecated: upstream support state of the release, kept for earlier readers.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "package",
+        "version",
+        "source",
+        "support"
+      ],
+      "additionalProperties": false
+    },
+    "RecommendationRuntimeOption": {
+      "description": "RecommendationRuntimeOption is a controller release held only because it requires a runtime version the project does not declare.",
+      "type": "object",
+      "properties": {
+        "target": {
+          "description": "The target of this recommendation runtime option.",
+          "type": "string"
+        },
+        "engines": {
+          "description": "The engines of this recommendation runtime option.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "target",
+        "engines"
+      ],
+      "additionalProperties": false
+    },
+    "RecommendationStep": {
+      "description": "RecommendationStep is a concrete next step for a copy the recommendation does not cover.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "description": "The action of this recommendation step.",
+          "type": "string",
+          "enum": [
+            "refresh",
+            "manifest-edit",
+            "parent-upgrade",
+            "override",
+            "upgrade-blocked",
+            "replace"
+          ]
+        },
+        "package": {
+          "description": "The package of this recommendation step.",
+          "type": "string"
+        },
+        "location": {
+          "description": "The location of this recommendation step.",
+          "type": "string"
+        },
+        "target": {
+          "description": "The target of this recommendation step.",
+          "type": "string"
+        },
+        "selectors": {
+          "description": "The selectors of this recommendation step.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          }
+        },
+        "reason": {
+          "description": "The reason of this recommendation step. It is a code the evaluator composes, not a closed list.",
+          "type": "string"
+        },
+        "resolves_to": {
+          "description": "The release the package manager selects for a refresh today: the highest stable release every selector admits.",
+          "type": "string"
+        },
+        "resolves_status": {
+          "description": "The resolves status of this recommendation step.",
+          "type": "string",
+          "enum": [
+            "clears",
+            "affected",
+            "unknown"
+          ]
+        },
+        "current": {
+          "description": "The installed release the step changes; for a parent-upgrade, the parent's release once the plan is applied.",
+          "type": "string"
+        },
+        "change_size": {
+          "description": "The change size of this recommendation step.",
+          "type": "string",
+          "enum": [
+            "major",
+            "minor",
+            "patch",
+            "revision",
+            "unknown"
+          ]
+        },
+        "refactor_required": {
+          "description": "The refactor required of this recommendation step.",
+          "type": "boolean"
+        },
+        "through": {
+          "description": "`through` names, for a parent-upgrade of an ancestor, the releases the package manager is expected to install below it down to the clearing copy, as \"name version\".",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "action",
+        "package"
+      ],
+      "additionalProperties": false
+    },
+    "RecommendationTrial": {
+      "description": "A recommendation trial record.",
+      "type": "object",
+      "properties": {
+        "target": {
+          "description": "The target of this recommendation trial.",
+          "type": "string"
+        },
+        "status": {
+          "description": "The status of this recommendation trial.",
+          "type": "string",
+          "enum": [
+            "candidate-found",
+            "none-available",
+            "unknown"
+          ]
+        },
+        "coverage": {
+          "description": "The coverage of this recommendation trial.",
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "unknown"
+          ]
+        },
+        "eligibility": {
+          "description": "The eligibility of this recommendation trial.",
+          "type": "string",
+          "enum": [
+            "eligible",
+            "ineligible",
+            "unknown"
+          ]
+        },
+        "covered": {
+          "description": "The covered of this recommendation trial.",
+          "type": "integer"
+        },
+        "held": {
+          "description": "The held of this recommendation trial.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "blockers": {
+          "description": "`blockers` names the selectors behind a range_excludes or peer hold, such as \"eslint-plugin-react-hooks → eslint ^8.0.0\", so the planner need not look them up.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "status",
+        "coverage",
+        "eligibility",
+        "covered"
+      ],
+      "additionalProperties": false
+    },
+    "RecordCopies": {
+      "description": "RecordCopies combines the proven distinct locations for a package-version record.",
+      "type": "object",
+      "properties": {
+        "record": {
+          "description": "The record of this record copies.",
+          "$ref": "#/$defs/RecordKey"
+        },
+        "affected": {
+          "description": "The affected of this record copies.",
+          "type": "integer"
+        },
+        "complete": {
+          "description": "The complete of this record copies.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "record",
+        "affected",
+        "complete"
+      ],
+      "additionalProperties": false
+    },
+    "RecordKey": {
+      "description": "RecordKey identifies a package-version record within one project.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The name of this record key.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version of this record key.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "ReleaseAgeRecord": {
+      "description": "ReleaseAgeRecord names the effective minimum release age and the source that set it: \"zazzles-floor\", \"pnpm-workspace.yaml\", \".npmrc\" or \"pnpm-11-default\".",
+      "type": "object",
+      "properties": {
+        "minutes": {
+          "description": "The minutes of this release age record.",
+          "type": "integer"
+        },
+        "source": {
+          "description": "The source of this release age record.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "minutes",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "Route": {
+      "description": "Route is one shortest explanatory path from a manifest declaration.",
+      "type": "object",
+      "properties": {
+        "manifest": {
+          "description": "Manifest path relative to the project.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Dependency name the manifest declares.",
+          "type": "string"
+        },
+        "range": {
+          "description": "The range of this route.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "The kind of this route.",
+          "type": "string"
+        },
+        "scope": {
+          "description": "The scope of this route.",
+          "type": "string"
+        },
+        "locations": {
+          "description": "Locked locations from the declared dependency down to the copy.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "manifest",
+        "name",
+        "kind",
+        "scope",
+        "locations"
+      ],
+      "additionalProperties": false
+    },
+    "RuntimeBaseline": {
+      "description": "RuntimeBaseline is the language runtime a project's recommendations are evaluated on.",
+      "type": "object",
+      "properties": {
+        "runtime": {
+          "description": "The runtime of this runtime baseline.",
+          "type": "string"
+        },
+        "current": {
+          "description": "The current of this runtime baseline.",
+          "type": "string"
+        },
+        "current_source": {
+          "description": "The current source of this runtime baseline.",
+          "type": "string"
+        },
+        "current_status": {
+          "description": "The current status of this runtime baseline.",
+          "type": "string"
+        },
+        "current_eol": {
+          "description": "The current EOL of this runtime baseline.",
+          "type": "string"
+        },
+        "recommended": {
+          "description": "The recommended of this runtime baseline.",
+          "type": "string"
+        },
+        "recommended_eol": {
+          "description": "The recommended EOL of this runtime baseline.",
+          "type": "string"
+        },
+        "evaluated": {
+          "description": "The evaluated of this runtime baseline.",
+          "type": "string"
+        },
+        "schedule": {
+          "description": "The schedule of this runtime baseline.",
+          "type": "string"
+        },
+        "impact": {
+          "description": "The impact of this runtime baseline.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuntimeImpact"
+          }
+        },
+        "impact_unavailable": {
+          "description": "`impact_unavailable` marks a move whose lockfile could not be read, so an empty Impact is unknown.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "runtime",
+        "current_source",
+        "current_status",
+        "schedule"
+      ],
+      "additionalProperties": false
+    },
+    "RuntimeImpact": {
+      "description": "RuntimeImpact is a locked package whose declared runtime range excludes the recommended runtime, so moving the runtime also requires changing it.",
+      "type": "object",
+      "properties": {
+        "package": {
+          "description": "The package of this runtime impact.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version of this runtime impact.",
+          "type": "string"
+        },
+        "location": {
+          "description": "The location of this runtime impact.",
+          "type": "string"
+        },
+        "requires": {
+          "description": "The requires of this runtime impact.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "package",
+        "version",
+        "location",
+        "requires"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

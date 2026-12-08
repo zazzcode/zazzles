@@ -1,0 +1,172 @@
+[
+  {
+    "project": ".",
+    "location": "node_modules/zazzles-fixture-child",
+    "action": "parent-upgrade",
+    "package": "zazzles-fixture-parent",
+    "ledger": [
+      {
+        "version": "1.0.1",
+        "result": "clears",
+        "basis": "declared_ranges_and_locked_routes",
+        "edges": [
+          {
+            "edge": {
+              "to": "node_modules/zazzles-fixture-parent",
+              "manifest": "package.json",
+              "name": "zazzles-fixture-parent",
+              "range": "1.0.0",
+              "kind": "prod",
+              "workspace": "."
+            },
+            "result": "clears",
+            "reason": "manifest_edit"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "project": ".",
+    "location": "node_modules/zazzles-fixture-child",
+    "action": "range-refresh",
+    "package": "zazzles-fixture-child",
+    "ledger": [
+      {
+        "version": "1.1.0",
+        "result": "rejected",
+        "reason": "range_excludes",
+        "edges": [
+          {
+            "edge": {
+              "from": "node_modules/zazzles-fixture-parent",
+              "to": "node_modules/zazzles-fixture-child",
+              "name": "zazzles-fixture-child",
+              "range": "1.0.0",
+              "kind": "prod"
+            },
+            "result": "rejected",
+            "reason": "range_excludes"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "project": ".",
+    "location": "node_modules/zazzles-fixture-direct",
+    "action": "range-refresh",
+    "package": "zazzles-fixture-direct",
+    "ledger": [
+      {
+        "version": "1.1.0",
+        "result": "clears",
+        "basis": "declared_ranges_and_locked_routes"
+      }
+    ]
+  },
+  {
+    "project": ".",
+    "location": "node_modules/zazzles-fixture-direct",
+    "action": "direct-upgrade",
+    "package": "zazzles-fixture-direct",
+    "ledger": [
+      {
+        "version": "1.1.0",
+        "result": "rejected",
+        "reason": "manifest_edit_unnecessary"
+      }
+    ]
+  },
+  {
+    "project": ".",
+    "location": "node_modules/zazzles-fixture-second",
+    "action": "parent-upgrade",
+    "package": "zazzles-fixture-parent",
+    "ledger": [
+      {
+        "version": "1.0.1",
+        "result": "rejected",
+        "reason": "range_permits_affected",
+        "edges": [
+          {
+            "edge": {
+              "to": "node_modules/zazzles-fixture-parent",
+              "manifest": "package.json",
+              "name": "zazzles-fixture-parent",
+              "range": "1.0.0",
+              "kind": "prod",
+              "workspace": "."
+            },
+            "result": "clears",
+            "reason": "manifest_edit"
+          },
+          {
+            "edge": {
+              "from": "node_modules/zazzles-fixture-parent",
+              "name": "zazzles-fixture-child",
+              "range": "^1.1.0",
+              "kind": "prod"
+            },
+            "result": "clears"
+          },
+          {
+            "edge": {
+              "from": "node_modules/zazzles-fixture-parent",
+              "name": "zazzles-fixture-second",
+              "range": "1.0.0",
+              "kind": "prod"
+            },
+            "result": "rejected",
+            "reason": "range_permits_affected"
+          }
+        ]
+      },
+      {
+        "version": "1.0.2",
+        "result": "clears",
+        "basis": "declared_ranges_and_locked_routes",
+        "edges": [
+          {
+            "edge": {
+              "to": "node_modules/zazzles-fixture-parent",
+              "manifest": "package.json",
+              "name": "zazzles-fixture-parent",
+              "range": "1.0.0",
+              "kind": "prod",
+              "workspace": "."
+            },
+            "result": "clears",
+            "reason": "manifest_edit"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "project": ".",
+    "location": "node_modules/zazzles-fixture-second",
+    "action": "range-refresh",
+    "package": "zazzles-fixture-second",
+    "ledger": [
+      {
+        "version": "1.1.0",
+        "result": "rejected",
+        "reason": "range_excludes",
+        "edges": [
+          {
+            "edge": {
+              "from": "node_modules/zazzles-fixture-parent",
+              "to": "node_modules/zazzles-fixture-second",
+              "name": "zazzles-fixture-second",
+              "range": "1.0.0",
+              "kind": "prod"
+            },
+            "result": "rejected",
+            "reason": "range_excludes"
+          }
+        ]
+      }
+    ]
+  }
+]

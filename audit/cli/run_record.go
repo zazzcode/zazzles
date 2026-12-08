@@ -55,7 +55,7 @@ func (b *bundle) recordOrigin(command string, common commonFlags, detail enrichm
 		Scope: common.scope, Ecosystems: append([]string{}, common.selected...), FailOn: common.failOn,
 		AdvisoryOptions: detail.savedOptions(), PackageFreshness: freshness.enabled,
 		PackageFreshnessInclude: append([]string{}, slices.Sorted(maps.Keys(freshness.include))...),
-		NoInput:                 noInput,
+		NoInput:                 noInput, Pretty: detail.pretty,
 	}
 	if noInput != nil {
 		options.Timeout = timeout.String()
@@ -106,6 +106,12 @@ func recordEnrichStep(f *model.Findings, detail enrichmentFlags, env Env) {
 	saved.Steps = append(slices.Clone(saved.Steps), model.EnrichStep{
 		Command: "enrich", Build: runBuild(env), Options: options, Args: options.Arguments(),
 	})
+	// The encoding follows the latest writer's --pretty, recorded with the origin options.
+	if saved.Options != nil {
+		origin := *saved.Options
+		origin.Pretty = detail.pretty
+		saved.Options, saved.Args = &origin, origin.Arguments()
+	}
 	f.Run = &saved
 }
 

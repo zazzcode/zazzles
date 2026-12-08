@@ -65,7 +65,7 @@ func TestCandidateCacheEvidence(t *testing.T) {
 		t.Fatalf("cache retained unpublished selector or message text, err=%v", err)
 	}
 	decoded, err := DecodeCandidateSnapshot(encoded)
-	if err != nil || !reflect.DeepEqual(decoded, client.Snapshot()) {
+	if err != nil || !reflect.DeepEqual(decoded, knownEmptySnapshot(client.Snapshot())) {
 		t.Fatalf("cache did not preserve normalized field presence: %v", err)
 	}
 	repeat, err := EncodeCandidateSnapshot(decoded)

@@ -12,23 +12,23 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/report"
 )
 
-const enrichmentEvidencePath = "raw/enrichment.json"
+// advisoryEvidencePath is the enriched findings a replay compares against: findings.json
+// itself. Builds before Audit 13.02 wrote a copy to enrichmentEvidencePath.
+const (
+	advisoryEvidencePath   = "findings.json"
+	enrichmentEvidencePath = "raw/enrichment.json"
+)
 
-func (b *bundle) recordAdvisories(f model.Findings) error {
+// recordAdvisories records the digest of the exact findings.json bytes when they carry
+// enrichment or freshness that a replay cannot recompute.
+func (b *bundle) recordAdvisories(f model.Findings, encoded []byte) {
 	b.Manifest.AdvisoryDetails = f.AdvisoryDetails
 	b.Manifest.AdvisoryEvidence = nil
-	delete(b.Raw, enrichmentEvidencePath)
 	b.Manifest.PackageFreshness = hasMaintenance(f)
 	if !enrich.HasDetails(f.AdvisoryDetails) && !b.Manifest.PackageFreshness {
-		return nil
+		return
 	}
-	var data bytes.Buffer
-	if err := report.WriteFindings(&data, f); err != nil {
-		return err
-	}
-	b.Raw[enrichmentEvidencePath] = data.Bytes()
-	b.Manifest.AdvisoryEvidence = &model.File{Path: enrichmentEvidencePath, SHA256: digest(data.Bytes())}
-	return nil
+	b.Manifest.AdvisoryEvidence = &model.File{Path: advisoryEvidencePath, SHA256: digest(encoded)}
 }
 
 func (b *bundle) replay() (model.Findings, error) {
@@ -45,7 +45,7 @@ func (b *bundle) replay() (model.Findings, error) {
 		}
 		return b.restoreCopies(f)
 	}
-	data := b.Raw[enrichmentEvidencePath]
+	data := b.findingsEvidence
 	base, err := report.ReadFindings(data)
 	if err != nil || base.AdvisoryDetails != f.AdvisoryDetails ||
 		hasMaintenance(base) != b.Manifest.PackageFreshness || !reflect.DeepEqual(base.Run, f.Run) {

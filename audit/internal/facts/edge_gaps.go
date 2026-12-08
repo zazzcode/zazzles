@@ -26,6 +26,14 @@ func evidenceID(values ...any) string {
 	return hex.EncodeToString(hash[:])
 }
 
+// CopyID is the version-free identifier of an installed copy: "c-" and the first digits hex
+// digits of the SHA-256 of the project directory, its ecosystem and the copy's anchor, each
+// separated by a newline.
+func CopyID(dir, ecosystem, anchor string, digits int) string {
+	hash := sha256.Sum256([]byte(dir + "\n" + ecosystem + "\n" + anchor))
+	return "c-" + hex.EncodeToString(hash[:])[:digits]
+}
+
 func (s *candidateSearch) edgeGaps(project model.Project) []EdgeGap {
 	gaps := []EdgeGap{}
 	appendGap := func(edge Edge, scope scopeSet) {

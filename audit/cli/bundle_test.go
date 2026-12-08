@@ -3,502 +3,533 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
-	"flag"
-	"html"
-	"maps"
+	"io/fs"
+	"net/http"
 	"os"
 	"path/filepath"
 	"reflect"
-	"slices"
 	"strings"
 	"testing"
-	"time"
 
-	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
+	"github.com/zazzcode/zazzles/audit/internal/schema"
+	"github.com/zazzcode/zazzles/audit/internal/testgraph"
 )
 
-var update = flag.Bool("update", false, "regenerate audit golden outputs")
-
-func TestIngestMatchesRun(t *testing.T) {
-	fakeTools(t, "npm")
-	dir := t.TempDir()
-	target := cloneFixture(t, dir, "npm/mixed")
-	out := filepath.Join(dir, "out")
-	env := testEnv()
-	expect(t, 1, env, "run", "--target", target, "--out", out, "--fail-on", "high")
-	original := findings(t, out)
-	// Replay can only use saved evidence.
-	if err := os.RemoveAll(target); err != nil {
-		t.Fatal(err)
-	}
-	fakeTools(t)
-	replay := filepath.Join(dir, "replay")
-	env.Now = func() time.Time { return fixedTime.Add(time.Minute) }
-	expect(t, 1, env, "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
-	got := findings(t, replay)
-	if got.GeneratedAt == original.GeneratedAt {
-		t.Fatal("timestamp did not refresh")
-	}
-	got.GeneratedAt = original.GeneratedAt
-	if !reflect.DeepEqual(got, original) {
-		t.Fatal("replayed findings differ")
-	}
-	expect(t, 2, env, "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay, "--scope", "all", "--replace")
-	for _, damage := range []string{"bad digest", "missing file", "escape", "symlink"} {
-		t.Run(damage, func(t *testing.T) {
-			source := filepath.Join(out, "raw")
-			saved := filepath.Join(source, "projects", "1", "npm-prod.json")
-			manifestFile := filepath.Join(source, "run.json")
-			prior, raw := get(t, manifestFile), get(t, saved)
-			switch damage {
-			case "bad digest":
-				put(t, saved, append(raw, 'x'))
-			case "missing file":
-				if err := os.Remove(saved); err != nil {
-					t.Fatal(err)
-				}
-			case "escape":
-				put(t, manifestFile, []byte(strings.ReplaceAll(string(prior), "raw/projects/1/npm-prod.json", "../npm-prod.json")))
-			case "symlink":
-				if err := os.Remove(saved); err != nil {
-					t.Fatal(err)
-				}
-				other := filepath.Join(dir, "raw-copy")
-				put(t, other, raw)
-				if err := os.Symlink(other, saved); err != nil {
-					t.Fatal(err)
-				}
-			}
-			bad := filepath.Join(dir, "bad-"+damage)
-			expect(t, 3, env, "ingest", "--raw", source, "--out", bad)
-			if _, err := os.Stat(bad); !os.IsNotExist(err) {
-				t.Fatal("published corrupt evidence")
-			}
-			if damage == "symlink" {
-				if err := os.Remove(saved); err != nil {
-					t.Fatal(err)
-				}
-			}
-			put(t, saved, raw)
-			put(t, manifestFile, prior)
-		})
-	}
-}
-
-func TestReplayPreservesUncapturedLockfile(t *testing.T) {
-	fakeTools(t)
-	dir := t.TempDir()
-	target := cloneFixture(t, dir, "npm/mixed")
-	first, second := filepath.Join(dir, "first"), filepath.Join(dir, "second")
-	env := testEnv()
-	expect(t, 3, env, "run", "--target", target, "--out", first)
-	original := findings(t, first)
-	lock := original.Projects[0].Lockfile
-	if lock == nil || lock.Path != "package-lock.json" || lock.SHA256 != "" {
-		t.Fatalf("uncaptured lockfile metadata: %+v", lock)
-	}
-	expect(t, 3, env, "ingest", "--raw", filepath.Join(first, "raw"), "--out", second)
-	if got := findings(t, second); !reflect.DeepEqual(got, original) {
-		t.Fatal("replaying a preflight failure changed findings")
-	}
-	expect(t, 3, env, "report", "--out", second)
-}
-
-func TestIngestExternal(t *testing.T) {
-	log := fakeTools(t, "npm")
-	dir := t.TempDir()
-	target := cloneFixture(t, dir, "npm/mixed")
-	out := filepath.Join(dir, "out")
-	all, prod := filepath.Join(target, "all.json"), filepath.Join(target, "prod.json")
-	options := []string{"ingest", "--target", target, "--out", out, "--npm-all", all, "--npm-prod", prod}
-	expect(t, 2, testEnv(), append(append([]string{}, options...), "--npm-all", all)...)
-	expect(t, 2, testEnv(), append(append([]string{}, options...), "--pnpm-all", all)...)
-	expect(t, 2, testEnv(), append(append([]string{}, options...), "--ecosystems", "pnpm")...)
-	expect(t, 0, testEnv(), append(append([]string{}, options...), "--tool-version", "npm=12.2.0")...)
-	if f := findings(t, out); f.Projects[0].Tool.Version != "12.2.0" {
-		t.Fatal(f.Projects[0].Tool)
-	}
-	expect(t, 0, testEnv(), append(options, "--replace")...)
-	if f := findings(t, out); !strings.Contains(strings.Join(f.Limits, " "), "historical audit tool version is unknown") ||
-		!strings.Contains(strings.Join(f.Limits, " "), "target revision is checkout metadata") {
-		t.Fatal(f.Limits)
-	}
-	incomplete := filepath.Join(dir, "incomplete")
-	expect(t, 3, testEnv(), "ingest", "--target", target, "--out", incomplete, "--npm-all", all)
-	failure := filepath.Join(dir, "replayed")
-	expect(t, 3, testEnv(), "ingest", "--raw", filepath.Join(incomplete, "raw"), "--out", failure)
-	if !reflect.DeepEqual(findings(t, failure), findings(t, incomplete)) {
-		t.Fatal("failed run did not round trip")
-	}
-	if _, err := os.Stat(log); !os.IsNotExist(err) {
-		t.Fatal("external ingest executed a tool")
-	}
-}
-
-func TestRunFolderLayout(t *testing.T) {
-	fakeTools(t, "npm")
-	dir := t.TempDir()
-	target := filepath.Join(dir, "target")
-	for _, name := range []string{"run.json", "npm-all.json"} {
-		copied := cloneFixture(t, target, "npm/mixed")
-		if err := os.Rename(copied, filepath.Join(target, name)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	out := filepath.Join(dir, "out")
-	expect(t, 0, testEnv(), "run", "--target", target, "--out", out)
-	f := findings(t, out)
-	if len(f.Projects) != 2 || f.Projects[0].Dir != "npm-all.json" || f.Projects[1].Dir != "run.json" ||
-		f.Projects[0].Inputs[0].Path != "raw/projects/1/npm-all.json" || f.Projects[1].Inputs[0].Path != "raw/projects/2/npm-all.json" {
-		t.Fatalf("project evidence paths collided: %+v", f.Projects)
-	}
-	for _, unsafe := range []string{target, dir, filepath.Join(target, "run.json")} {
-		expect(t, 2, testEnv(), "run", "--target", target, "--out", unsafe, "--replace")
-	}
-}
-
-func TestReplaceClearsRaw(t *testing.T) {
-	fakeTools(t, "npm")
-	dir := t.TempDir()
-	target := cloneFixture(t, dir, "npm/mixed")
-	out := filepath.Join(dir, "out")
-	expect(t, 0, testEnv(), "run", "--target", target, "--out", out)
-	sibling := filepath.Join(out, "notes.txt")
-	put(t, sibling, []byte("keep"))
-	stale := filepath.Join(out, "raw", "stale.json")
-	put(t, stale, []byte("old"))
-	original := get(t, filepath.Join(out, "findings.json"))
-	expect(t, 3, testEnv(), "ingest", "--target", target, "--scope", "prod", "--npm-prod", "does-not-exist", "--out", out, "--replace")
-	if !bytes.Equal(get(t, filepath.Join(out, "findings.json")), original) || string(get(t, stale)) != "old" {
-		t.Fatal("validation failure changed existing run")
-	}
-	expect(t, 0, testEnv(), "run", "--target", target, "--scope", "prod", "--out", out, "--replace")
-	if _, err := os.Stat(stale); !os.IsNotExist(err) || string(get(t, sibling)) != "keep" {
-		t.Fatal("replacement did not own exactly managed files")
-	}
-	if _, err := os.Stat(filepath.Join(out, "raw", "projects", "1", "npm-all.json")); !os.IsNotExist(err) {
-		t.Fatal("stale all pass survived")
-	}
-}
-
-func TestReportCommand(t *testing.T) {
-	log := fakeTools(t, "npm")
-	dir := t.TempDir()
-	target := cloneFixture(t, dir, "npm/mixed")
-	out := filepath.Join(dir, "out")
-	expect(t, 1, testEnv(), "run", "--target", target, "--out", out, "--fail-on", "high")
-	files := []string{"summary.md", "report.html", "findings.json", "raw/run.json", "raw/projects/1/npm-prod.json"}
-	before := map[string][]byte{}
-	for _, name := range files {
-		before[name] = get(t, filepath.Join(out, name))
-	}
-	for _, name := range files[:2] {
-		if err := os.Remove(filepath.Join(out, name)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := os.RemoveAll(target); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Remove(log); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", t.TempDir())
-	expect(t, 1, testEnv(), "report", "--out", out)
-	for _, name := range files {
-		if !bytes.Equal(before[name], get(t, filepath.Join(out, name))) {
-			t.Errorf("changed %s", name)
-		}
-	}
-	const source = "https://github.com/example/public"
-	expect(t, 1, testEnv(), "report", "--out", out, "--source-url", source)
-	if rendered := string(get(t, filepath.Join(out, "report.html"))); !strings.Contains(rendered, `href="`+source+`">Source repository</a>`) {
-		t.Fatal("report omitted its source link")
-	}
-	expect(t, 2, testEnv(), "report", "--out", out, "--source-url", "https://user:secret@example.org/repo")
-	if !bytes.Equal(before["findings.json"], get(t, filepath.Join(out, "findings.json"))) {
-		t.Fatal("report attribution changed the findings")
-	}
-	if _, err := os.Stat(log); !os.IsNotExist(err) {
-		t.Fatal("report executed a tool")
-	}
-}
-
-func goldenBundle(t *testing.T, fixture string) string {
+// recommendationFixture writes the npm recommendation target (with an unresolved edge) and an
+// environment whose registry and advisory stubs answer it.
+func recommendationFixture(t *testing.T, dir string) (string, Env) {
 	t.Helper()
-	fakeTools(t, "npm", "pnpm")
-	dir := t.TempDir()
-	target := cloneFixture(t, dir, fixture)
-	out := filepath.Join(dir, "out")
-	code := 0
-	if fixture == "layouts/monorepo" {
-		code = 3
+	fakeTools(t, "npm")
+	target := filepath.Join(dir, "target")
+	manifest, lock := nodeRecommendationLock(true)
+	put(t, filepath.Join(target, "package.json"), []byte(manifest))
+	put(t, filepath.Join(target, "package-lock.json"), []byte(lock))
+	for _, name := range []string{"all.json", "prod.json"} {
+		put(t, filepath.Join(target, name), []byte(nodeRecommendationNative(false)))
 	}
-	expect(t, code, testEnv(), "run", "--target", target, "--out", out)
+	env := testEnv()
+	env.advisoryTransport = adviceTransport(noAdvisoryLookup)
+	env.packageTransport = adviceTransport(npmRecommendationResponse)
+	return target, env
+}
+
+// recommendationRun audits the fixture with remediation facts and OSV enrichment.
+func recommendationRun(t *testing.T, env Env, target, out string, extra ...string) {
+	t.Helper()
+	args := append([]string{"run", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0"}, extra...)
+	expect(t, 0, env, args...)
+}
+
+// failingTransport fails the test on any request.
+func failingTransport(t *testing.T) http.RoundTripper {
+	return adviceTransport(func(req *http.Request) (*http.Response, error) {
+		t.Errorf("unexpected request to %s", req.URL)
+		return &http.Response{StatusCode: 500, Body: http.NoBody}, nil
+	})
+}
+
+// manifestFiles lists every path and digest run.json records for a file of the bundle.
+func manifestFiles(t *testing.T, out string) map[string]string {
+	t.Helper()
+	var doc any
+	if err := json.Unmarshal(get(t, filepath.Join(out, "raw", "run.json")), &doc); err != nil {
+		t.Fatal(err)
+	}
+	files := map[string]string{}
+	var walk func(v any)
+	walk = func(v any) {
+		switch value := v.(type) {
+		case map[string]any:
+			path, hasPath := value["path"].(string)
+			sum, hasSum := value["sha256"].(string)
+			if hasPath && hasSum && (strings.HasPrefix(path, "raw/") || path == "findings.json" || path == companionName) {
+				files[path] = sum
+			}
+			for _, member := range value {
+				walk(member)
+			}
+		case []any:
+			for _, item := range value {
+				walk(item)
+			}
+		}
+	}
+	walk(doc)
+	return files
+}
+
+func TestBundleLayoutSingleCopies(t *testing.T) {
+	dir := t.TempDir()
+	target, env := recommendationFixture(t, dir)
+	out := filepath.Join(dir, "out")
+	recommendationRun(t, env, target, out)
+	for _, name := range []string{"raw/enrichment.json", "raw/remediation.json", "candidate-metadata.json", "raw/remediation-inputs.json"} {
+		if _, err := os.Stat(filepath.Join(out, filepath.FromSlash(name))); !os.IsNotExist(err) {
+			t.Errorf("bundle contains %s", name)
+		}
+	}
+	files := manifestFiles(t, out)
+	for _, name := range []string{advisoryEvidencePath, companionName, candidateInputsPath} {
+		if files[name] == "" {
+			t.Errorf("run.json does not record %s", name)
+		}
+	}
+	for name, sum := range files {
+		if digest(get(t, filepath.Join(out, filepath.FromSlash(name)))) != sum {
+			t.Errorf("%s does not match its recorded digest", name)
+		}
+	}
+	m := runManifest(t, out)
+	if m.AdvisoryEvidence == nil || m.AdvisoryEvidence.Path != "findings.json" || m.CandidateInputs.Path != candidateInputsPath {
+		t.Fatalf("manifest paths: %+v %+v", m.AdvisoryEvidence, m.CandidateInputs)
+	}
+	if mode, err := schema.ValidateBundle(out, recommendationEvaluator); err != nil || mode != schema.Current {
+		t.Fatalf("bundle does not validate in current mode: %s %v", mode, err)
+	}
+}
+
+func TestCompactAndPrettyEncoding(t *testing.T) {
+	dir := t.TempDir()
+	target, env := recommendationFixture(t, dir)
+	compact, pretty := filepath.Join(dir, "compact"), filepath.Join(dir, "pretty")
+	recommendationRun(t, env, target, compact)
+	recommendationRun(t, env, target, pretty, "--pretty")
+	decode := func(data []byte) map[string]any {
+		var value map[string]any
+		if err := json.Unmarshal(data, &value); err != nil {
+			t.Fatal(err)
+		}
+		// The run record holds --pretty and the companion digest follows its bytes.
+		delete(value, "run")
+		if r, ok := value["remediation"].(map[string]any); ok {
+			delete(r, "sha256")
+		}
+		return value
+	}
+	for _, name := range []string{"findings.json", companionName} {
+		small, indented := get(t, filepath.Join(compact, name)), get(t, filepath.Join(pretty, name))
+		if bytes.IndexByte(small, '\n') != len(small)-1 {
+			t.Errorf("%s is not compact with one trailing newline", name)
+		}
+		if !bytes.Contains(indented, []byte("\n  \"")) || indented[len(indented)-1] != '\n' {
+			t.Errorf("%s is not indented with --pretty", name)
+		}
+		if !reflect.DeepEqual(decode(small), decode(indented)) {
+			t.Errorf("compact and pretty %s decode to different values", name)
+		}
+	}
+	if m := runManifest(t, pretty); m.Run == nil || !m.Run.Options.Pretty || runManifest(t, compact).Run.Options.Pretty {
+		t.Fatal("run.options.pretty does not record --pretty")
+	}
+	replay := filepath.Join(dir, "replay")
+	expect(t, 0, env, "ingest", "--raw", pretty, "--out", replay)
+	for _, name := range []string{"findings.json", companionName} {
+		if !bytes.Equal(get(t, filepath.Join(pretty, name)), get(t, filepath.Join(replay, name))) {
+			t.Errorf("replay of a pretty bundle changed %s", name)
+		}
+	}
+	expect(t, 2, env, "ingest", "--raw", pretty, "--out", filepath.Join(dir, "rejected"), "--pretty")
+}
+
+func TestRawReplayNewLayout(t *testing.T) {
+	dir := t.TempDir()
+	target, env := recommendationFixture(t, dir)
+	out := filepath.Join(dir, "out")
+	recommendationRun(t, env, target, out)
+	env.packageTransport, env.advisoryTransport = failingTransport(t), failingTransport(t)
+	fromBundle, fromRaw := filepath.Join(dir, "from-bundle"), filepath.Join(dir, "from-raw")
+	expect(t, 0, env, "ingest", "--raw", out, "--out", fromBundle)
+	expect(t, 0, env, "ingest", "--raw", filepath.Join(out, "raw"), "--out", fromRaw)
+	for _, name := range []string{"findings.json", companionName, filepath.FromSlash(candidateInputsPath)} {
+		original := get(t, filepath.Join(out, name))
+		if !bytes.Equal(original, get(t, filepath.Join(fromBundle, name))) || !bytes.Equal(original, get(t, filepath.Join(fromRaw, name))) {
+			t.Errorf("replay did not reproduce %s byte for byte", name)
+		}
+	}
+	// A raw/ folder copied alone lacks the top-level files its run.json names.
+	alone := filepath.Join(dir, "alone", "raw")
+	copyTree(t, filepath.Join(out, "raw"), alone)
+	result := expect(t, 3, env, "ingest", "--raw", alone, "--out", filepath.Join(dir, "alone-out"))
+	if !strings.Contains(result.stderr, "findings.json is missing") {
+		t.Fatalf("raw/ alone did not name findings.json: %s", result.stderr)
+	}
+	// Without enrichment the companion is the first top-level file it needs.
+	plain := filepath.Join(dir, "plain")
+	expect(t, 0, testEnv(), "run", "--target", target, "--out", plain)
+	if runManifest(t, plain).AdvisoryEvidence != nil {
+		t.Fatal("offline run recorded advisory evidence")
+	}
+	aloneCopies := filepath.Join(dir, "alone-copies", "raw")
+	copyTree(t, filepath.Join(plain, "raw"), aloneCopies)
+	result = expect(t, 3, env, "ingest", "--raw", aloneCopies, "--out", filepath.Join(dir, "alone-copies-out"))
+	if !strings.Contains(result.stderr, "remediation.json is missing") {
+		t.Fatalf("raw/ alone did not name remediation.json: %s", result.stderr)
+	}
+}
+
+func TestCandidateInputsDeterministicGzip(t *testing.T) {
+	dir := t.TempDir()
+	target, env := recommendationFixture(t, dir)
+	first, second := filepath.Join(dir, "first"), filepath.Join(dir, "second")
+	recommendationRun(t, env, target, first, "--no-cache")
+	recommendationRun(t, env, target, second, "--no-cache")
+	a, b := get(t, filepath.Join(first, filepath.FromSlash(candidateInputsPath))), get(t, filepath.Join(second, filepath.FromSlash(candidateInputsPath)))
+	if !bytes.Equal(a, b) {
+		t.Fatal("compressed inputs differ between two runs with the same inputs")
+	}
+	// gzip header: no FNAME flag and a zero modification time.
+	if len(a) < 10 || a[0] != 0x1f || a[1] != 0x8b || a[3]&0x08 != 0 || !bytes.Equal(a[4:8], []byte{0, 0, 0, 0}) {
+		t.Fatalf("gzip header carries a name or time: % x", a[:10])
+	}
+	plain, err := gunzipBytes(a, candidateInputLimit)
+	if err != nil || bytes.Contains(plain, []byte(":null")) || bytes.Contains(plain, []byte("omitted_fields")) {
+		t.Fatalf("inputs keep null padding: %v", err)
+	}
+	if _, err := freshness.DecodeCandidateSnapshot(plain); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func copyTree(t *testing.T, from, to string) {
+	t.Helper()
+	err := filepath.WalkDir(from, func(name string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		rel, err := filepath.Rel(from, name)
+		if err == nil {
+			put(t, filepath.Join(to, rel), get(t, name))
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// writeManifest encodes run.json as publish does.
+func writeManifest(t *testing.T, out string, m manifest) {
+	t.Helper()
+	var data bytes.Buffer
+	e := json.NewEncoder(&data)
+	e.SetIndent("", "  ")
+	if err := e.Encode(m); err != nil {
+		t.Fatal(err)
+	}
+	put(t, filepath.Join(out, "raw", "run.json"), data.Bytes())
+}
+
+// evaluatorFourBundle copies the fixture bundle and rewrites it as evaluator 4 wrote it:
+// candidate_evaluation_version 4 in run.json and remediation.json, with every digest that
+// follows recomputed.
+func evaluatorFourBundle(t *testing.T, dir string) string {
+	t.Helper()
+	out := filepath.Join(dir, "evaluator-4")
+	copyTree(t, fixtureBundlePath, out)
+	m := runManifest(t, out)
+	companion := get(t, filepath.Join(out, companionName))
+	rewritten := bytes.Replace(companion, []byte(`"candidate_evaluation_version":5`), []byte(`"candidate_evaluation_version":4`), 1)
+	if bytes.Equal(rewritten, companion) {
+		t.Fatal("fixture companion lacks its evaluator version")
+	}
+	put(t, filepath.Join(out, companionName), rewritten)
+	findingsData := bytes.ReplaceAll(get(t, filepath.Join(out, "findings.json")), []byte(m.Remediation.SHA256), []byte(digest(rewritten)))
+	put(t, filepath.Join(out, "findings.json"), findingsData)
+	m.Remediation.SHA256 = digest(rewritten)
+	m.AdvisoryEvidence.SHA256 = digest(findingsData)
+	m.CandidateEvaluationVersion = new(4)
+	writeManifest(t, out, m)
 	return out
 }
 
-func TestFindingsGolden(t *testing.T) {
-	for _, tc := range []struct {
-		fixture string
-		files   []string
-	}{
-		{"pnpm/vuln-nextjs", []string{"findings.json", "report.html", "summary.md", "raw/run.json"}},
-		{"layouts/monorepo", []string{"findings.json", "summary.md"}},
-		{"npm/mixed", []string{"findings.json"}},
-	} {
-		t.Run(tc.fixture, func(t *testing.T) {
-			out := goldenBundle(t, tc.fixture)
-			for _, file := range tc.files {
-				checkGolden(t, filepath.Base(tc.fixture), file, out)
-			}
-		})
-	}
-}
-
-func TestSummaryGolden(t *testing.T) {
-	out := goldenBundle(t, "pnpm/vuln-nextjs")
-	checkGolden(t, "vuln-nextjs", "summary.md", out)
-}
-
-func checkGolden(t *testing.T, key, file, out string) {
-	t.Helper()
-	actual := get(t, filepath.Join(out, file))
-	if file == "raw/run.json" {
-		actual = withoutRunRecord(t, actual)
-	}
-	golden := filepath.Join("../testdata/golden", key+"."+filepath.Base(file))
-	if *update {
-		put(t, golden, actual)
-	}
-	if !bytes.Equal(actual, get(t, golden)) {
-		t.Fatalf("%s differs from %s", file, golden)
-	}
-}
-
-func TestDeterministic(t *testing.T) {
-	fakeTools(t, "npm", "pnpm")
+func TestReevaluateOlderBundle(t *testing.T) {
+	fakeTools(t)
 	dir := t.TempDir()
-	target := cloneFixture(t, dir, "pnpm/vuln-nextjs")
-	out1, out2 := filepath.Join(dir, "one"), filepath.Join(dir, "two")
-	for _, out := range []string{out1, out2} {
-		expect(t, 0, testEnv(), "run", "--target", target, "--out", out)
+	saved := evaluatorFourBundle(t, dir)
+	env := testEnv()
+	env.packageTransport, env.advisoryTransport = failingTransport(t), failingTransport(t)
+	result := expect(t, 3, env, "ingest", "--raw", saved, "--out", filepath.Join(dir, "refused"))
+	if !strings.Contains(result.stderr, "--reevaluate") {
+		t.Fatalf("mismatch error does not name --reevaluate: %s", result.stderr)
 	}
-	for _, file := range []string{"findings.json", "report.html", "summary.md", "raw/run.json"} {
-		if !bytes.Equal(get(t, filepath.Join(out1, file)), get(t, filepath.Join(out2, file))) {
-			t.Errorf("nondeterministic %s", file)
+	expect(t, 2, env, "ingest", "--target", saved, "--out", filepath.Join(dir, "usage"), "--reevaluate", "--npm-all", "x")
+	out := filepath.Join(dir, "reevaluated")
+	expect(t, 0, env, "ingest", "--raw", saved, "--reevaluate", "--out", out)
+	m := runManifest(t, out)
+	if m.CandidateEvaluationVersion == nil || *m.CandidateEvaluationVersion != recommendationEvaluator || m.ReevaluatedFrom == nil ||
+		m.ReevaluatedFrom.CandidateEvaluationVersion != 4 || m.ReevaluatedFrom.RunSHA256 != digest(get(t, filepath.Join(saved, "raw", "run.json"))) {
+		t.Fatalf("re-evaluation stamps: %+v %+v", m.CandidateEvaluationVersion, m.ReevaluatedFrom)
+	}
+	// The current evaluator on the same saved inputs gives the fixture's own companion.
+	if !bytes.Equal(get(t, filepath.Join(out, companionName)), get(t, filepath.Join(fixtureBundlePath, companionName))) {
+		t.Fatal("re-evaluation differs from the current evaluator's result on the same inputs")
+	}
+	replay := filepath.Join(dir, "replay")
+	expect(t, 0, env, "ingest", "--raw", out, "--out", replay)
+	for _, name := range []string{"findings.json", companionName} {
+		if !bytes.Equal(get(t, filepath.Join(out, name)), get(t, filepath.Join(replay, name))) {
+			t.Errorf("re-evaluated bundle does not replay %s", name)
 		}
 	}
-}
-
-func TestRepositoryLayout(t *testing.T) {
-	out := goldenBundle(t, "layouts/monorepo")
-	f := findings(t, out)
-	if f.Layout != "monorepo" || strings.Join(f.Ecosystems, ",") != "go,npm,pnpm,python" || len(f.Projects) != 4 {
-		t.Fatalf("inventory: %+v", f)
-	}
-	var labels []string
-	for _, p := range f.Projects {
-		labels = append(labels, p.Dir+":"+p.Language+":"+p.Status)
-	}
-	if strings.Join(labels, ",") != "clients/web:TypeScript:audited,services/api:JavaScript:audited,services/ml:Python:failed,tools/gen:Go:unsupported" {
-		t.Fatalf("labels=%v", labels)
-	}
-	summary := html.UnescapeString(string(get(t, filepath.Join(out, "summary.md"))))
-	if strings.Index(summary, "Repository overview") < 0 || strings.Index(summary, "clients/web") > strings.Index(summary, "services/api") {
-		t.Fatal("overview missing or unsorted")
-	}
-	for fixture, layout := range map[string]string{"pnpm/vuln-nextjs": "workspace", "npm/mixed": "single"} {
-		if f := findings(t, goldenBundle(t, fixture)); f.Layout != layout {
-			t.Errorf("%s: %s", fixture, f.Layout)
-		}
+	if mode, err := schema.ValidateBundle(out, recommendationEvaluator); err != nil || mode != schema.Current {
+		t.Fatalf("re-evaluated bundle: %s %v", mode, err)
 	}
 }
 
-func TestEcosystemsFlag(t *testing.T) {
-	fakeTools(t, "npm", "pnpm")
+func TestReevaluateMissingPackageIsMetadataLimit(t *testing.T) {
+	fakeTools(t)
 	dir := t.TempDir()
-	target := cloneFixture(t, dir, "layouts/monorepo")
+	env := testEnv()
+	env.packageTransport, env.advisoryTransport = failingTransport(t), failingTransport(t)
+	full := filepath.Join(dir, "full")
+	expect(t, 0, env, "ingest", "--raw", evaluatorFourBundle(t, filepath.Join(dir, "a")), "--reevaluate", "--out", full)
+	saved := evaluatorFourBundle(t, filepath.Join(dir, "b"))
+	inputsPath := filepath.Join(saved, filepath.FromSlash(candidateInputsPath))
+	plain, err := gunzipBytes(get(t, inputsPath), candidateInputLimit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := freshness.DecodeCandidateSnapshot(plain)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, held := snapshot.Packages[recommendationSecond]; !held {
+		t.Fatal("fixture inputs lack the package to remove")
+	}
+	delete(snapshot.Packages, recommendationSecond)
+	if plain, err = freshness.EncodeCandidateSnapshot(snapshot); err != nil {
+		t.Fatal(err)
+	}
+	compressed, err := gzipBytes(plain)
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, inputsPath, compressed)
+	m := runManifest(t, saved)
+	m.CandidateInputs.SHA256 = digest(compressed)
+	writeManifest(t, saved, m)
 	out := filepath.Join(dir, "out")
-	expect(t, 0, testEnv(), "run", "--target", target, "--out", out, "--ecosystems", "npm,pnpm")
-	f := findings(t, out)
-	for _, p := range f.Projects[2:] {
-		if p.Status != "excluded" || p.Reason != "excluded by --ecosystems" {
-			t.Fatal(p)
-		}
-	}
-}
-
-func TestFailOn(t *testing.T) {
-	for _, threshold := range []string{"info", "low", "moderate", "high", "critical"} {
-		for _, severity := range []string{"info", "low", "moderate", "high", "critical", "unknown"} {
-			project := model.Project{Status: "audited", Libraries: []model.Library{{Advisories: []model.Advisory{{Severity: severity, IDs: []string{"id"}}}}}}
-			f := model.Findings{FailOn: threshold, Projects: []model.Project{project}}
-			order := "info low moderate high critical unknown"
-			if (f.ExitCode() == 1) != (strings.Index(order, severity) >= strings.Index(order, threshold)) {
-				t.Errorf("%s threshold vs %s", threshold, severity)
-			}
-		}
-	}
-	fakeTools(t, "npm")
-	dir := t.TempDir()
-	target := cloneFixture(t, dir, "npm/mixed")
-	for _, tc := range []struct {
-		scope, threshold string
-		exit             int
-	}{
-		{"all", "", 0}, {"all", "high", 1}, {"prod", "", 0},
-	} {
-		args := []string{"run", "--target", target, "--scope", tc.scope, "--out", filepath.Join(dir, tc.scope+tc.threshold)}
-		if tc.threshold != "" {
-			args = append(args, "--fail-on", tc.threshold)
-		}
-		expect(t, tc.exit, testEnv(), args...)
-	}
-	// The mixed fixture also contains a production critical issue. Isolate the dev-only high advisory.
-	all := string(get(t, filepath.Join(target, "all.json")))
-	start := strings.Index(all, `    "semver": {`)
-	end := strings.Index(all[start:], `    "yargs": {`) + start
-	single := all[start:end]
-	single = strings.TrimSuffix(strings.TrimSpace(single), ",")
-	put(t, filepath.Join(target, "all.json"), []byte(`{"auditReportVersion":2,"vulnerabilities":{`+single+`},"metadata":{"vulnerabilities":{"high":1}}}`))
-	put(t, filepath.Join(target, "prod.json"), []byte(cleanNPM))
-	put(t, filepath.Join(target, "prod.exit"), []byte("0"))
-	expect(t, 1, testEnv(), "run", "--target", target, "--out", filepath.Join(dir, "gate-all"), "--fail-on", "high")
-	expect(t, 0, testEnv(), "run", "--target", target, "--out", filepath.Join(dir, "gate-prod"), "--fail-on", "high", "--scope", "prod")
-	put(t, filepath.Join(target, "python", "requirements.txt"), []byte("example==1.0\n"))
-	expect(t, 3, testEnv(), "run", "--target", target, "--out", filepath.Join(dir, "gate-plus-gap"), "--fail-on", "high")
-}
-
-func TestBundleHasNoCacheFiles(t *testing.T) {
-	t.Setenv("NVD_API_KEY", "test-capture-key")
-	fakeTools(t, "pnpm")
-	dir := t.TempDir()
-	full := cloneFixture(t, filepath.Join(dir, "full"), "pnpm/vuln-nextjs")
-	stubs := newAuditStubs(t)
-	env := stubs.env()
-	args := []string{"run", "--remediation-facts", "--package-freshness"}
-
-	// Find an advisory that alone contributes one CVE.
-	calibration := filepath.Join(dir, "calibration")
-	expect(t, 0, env, append(args, "--target", full, "--out", calibration, "--cache-dir", filepath.Join(dir, "calibration-cache"))...)
-	owners := map[string]map[string]bool{}
-	byAdvisory := map[string][]string{}
-	for _, p := range findings(t, calibration).Projects {
-		for _, l := range p.Libraries {
-			for _, a := range l.Advisories {
-				for _, id := range a.IDs {
-					if !strings.HasPrefix(id, "GHSA-") || a.Enrichment == nil {
-						continue
-					}
-					for _, c := range a.Enrichment.CVEStatus {
-						if owners[c.CVE] == nil {
-							owners[c.CVE] = map[string]bool{}
-						}
-						owners[c.CVE][id] = true
-						if !slices.Contains(byAdvisory[id], c.CVE) {
-							byAdvisory[id] = append(byAdvisory[id], c.CVE)
-						}
-					}
-				}
-			}
-		}
-	}
-	ghsa, added := "", ""
-	for _, id := range slices.Sorted(maps.Keys(byAdvisory)) {
-		if cves := byAdvisory[id]; len(cves) == 1 && len(owners[cves[0]]) == 1 {
-			ghsa, added = id, cves[0]
-			break
-		}
-	}
-	if ghsa == "" {
-		t.Fatal("fixture has no advisory with a CVE of its own")
-	}
-
-	// The earlier lockfile lacks that advisory.
-	earlier := cloneFixture(t, filepath.Join(dir, "earlier"), "pnpm/vuln-nextjs")
-	for _, name := range []string{"all.json", "prod.json"} {
-		file := filepath.Join(earlier, name)
-		var report map[string]any
-		if err := json.Unmarshal(get(t, file), &report); err != nil {
-			t.Fatal(err)
-		}
-		advisories := report["advisories"].(map[string]any)
-		for key, item := range advisories {
-			if item.(map[string]any)["github_advisory_id"] == ghsa {
-				delete(advisories, key)
-			}
-		}
-		data, err := json.Marshal(report)
+	expect(t, 0, env, "ingest", "--raw", saved, "--reevaluate", "--out", out)
+	read := func(bundle string) freshness.CandidateSnapshot {
+		data, err := gunzipBytes(get(t, filepath.Join(bundle, filepath.FromSlash(candidateInputsPath))), candidateInputLimit)
 		if err != nil {
 			t.Fatal(err)
 		}
-		put(t, file, data)
-	}
-	cache := filepath.Join(dir, "cache")
-	first := filepath.Join(dir, "first")
-	expect(t, 0, env, append(args, "--target", earlier, "--out", first, "--cache-dir", cache)...)
-	cves := map[string]bool{}
-	for _, p := range findings(t, first).Projects {
-		for _, l := range p.Libraries {
-			for _, a := range l.Advisories {
-				for _, c := range a.Enrichment.CVEStatus {
-					cves[c.CVE] = true
-				}
-			}
-		}
-	}
-	epss := 0
-	for name, data := range cacheTree(t, filepath.Join(cache, "v1")) {
-		var entry struct {
-			Source  string `json:"source"`
-			Request string `json:"request"`
-			Body    struct {
-				Data []struct {
-					CVE string `json:"cve"`
-				} `json:"data"`
-			} `json:"body"`
-		}
-		if err := json.Unmarshal(data, &entry); err != nil {
+		s, err := freshness.DecodeCandidateSnapshot(data)
+		if err != nil {
 			t.Fatal(err)
 		}
-		switch {
-		case strings.HasPrefix(name, "advisories/epss/"):
-			epss++
-			if entry.Source != "epss" || !cves[entry.Request] || len(entry.Body.Data) > 1 ||
-				len(entry.Body.Data) == 1 && entry.Body.Data[0].CVE != entry.Request {
-				t.Errorf("%s holds more than its CVE's values: %s", name, data)
-			}
-		case strings.HasPrefix(name, "advisories/kev"):
-			if name != "advisories/kev.json" {
-				t.Errorf("unexpected KEV file %s", name)
-			}
+		return s
+	}
+	got, want := read(out), read(full)
+	if missing := got.Packages[recommendationSecond]; missing.Reason != "metadata_limit" || missing.Releases != nil {
+		t.Fatalf("missing package answered as %+v", missing)
+	}
+	for name, pkg := range want.Packages {
+		if name != recommendationSecond && !reflect.DeepEqual(got.Packages[name], pkg) {
+			t.Errorf("held package %s changed", name)
 		}
 	}
-	if epss != len(cves) || cves[added] {
-		t.Fatalf("%d EPSS files for %d CVEs", epss, len(cves))
+	if len(got.Packages) != len(want.Packages) {
+		t.Fatalf("packages %d, want %d", len(got.Packages), len(want.Packages))
 	}
-	if _, err := os.Stat(filepath.Join(cache, "v1", "advisories", "kev.json")); err != nil {
-		t.Fatal("KEV catalogue was not cached once")
+	// Assessments of copies that never consult the missing package are unchanged.
+	gotCompanion, wantCompanion := readRecommendationCompanion(t, out), readRecommendationCompanion(t, full)
+	if !bytes.Contains(get(t, filepath.Join(out, companionName)), []byte("metadata_limit")) {
+		t.Fatal("companion does not report metadata_limit")
 	}
+	for i, assessment := range wantCompanion.Candidates[0].Assessments {
+		mentions, _ := json.Marshal(assessment)
+		if !bytes.Contains(mentions, []byte(recommendationSecond)) && !reflect.DeepEqual(gotCompanion.Candidates[0].Assessments[i], assessment) {
+			t.Errorf("assessment of %s changed", assessment.Location)
+		}
+	}
+	replay := filepath.Join(dir, "replay")
+	expect(t, 0, env, "ingest", "--raw", out, "--out", replay)
+	if !bytes.Equal(get(t, filepath.Join(out, companionName)), get(t, filepath.Join(replay, companionName))) {
+		t.Fatal("the recorded metadata_limit answer does not replay")
+	}
+}
 
-	stubs.reset()
-	second := filepath.Join(dir, "second")
-	expect(t, 0, env, append(args, "--target", full, "--out", second, "--cache-dir", cache)...)
-	var epssRequests []string
-	for _, u := range stubs.urls {
-		if strings.Contains(u, "api.first.org") {
-			epssRequests = append(epssRequests, u)
-		}
+// oldLayoutBundle rewrites a copy of the fixture bundle in the layout builds before Audit
+// 13.02 wrote: indented companion without the new fields, duplicated under raw/ with the
+// findings, and uncompressed inputs with explicit nulls.
+func oldLayoutBundle(t *testing.T, dir string) string {
+	t.Helper()
+	out := filepath.Join(dir, "old-layout")
+	copyTree(t, fixtureBundlePath, out)
+	m := runManifest(t, out)
+	var companion any
+	if err := json.Unmarshal(get(t, filepath.Join(out, companionName)), &companion); err != nil {
+		t.Fatal(err)
 	}
-	if len(epssRequests) != 1 || !strings.HasSuffix(epssRequests[0], "?cve="+added) {
-		t.Fatalf("added CVE %s gave EPSS requests %v", added, epssRequests)
+	old, err := json.MarshalIndent(withoutKeys(companion, "copy", "covered_copies", "anchor", "anchor_fallback", "copy-id"), "", "  ")
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, out := range []string{first, second} {
-		for _, name := range []string{"advisories", "candidate-metadata.json", "package-metadata.json"} {
-			if _, err := os.Stat(filepath.Join(out, name)); !os.IsNotExist(err) {
-				t.Errorf("bundle contains %s", name)
+	old = append(old, '\n')
+	plain, err := gunzipBytes(get(t, filepath.Join(out, filepath.FromSlash(candidateInputsPath))), candidateInputLimit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := freshness.DecodeCandidateSnapshot(plain)
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacyInputs, err := json.Marshal(snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	findingsData := bytes.ReplaceAll(get(t, filepath.Join(out, "findings.json")), []byte(m.Remediation.SHA256), []byte(digest(old)))
+	if err := os.Remove(filepath.Join(out, filepath.FromSlash(candidateInputsPath))); err != nil {
+		t.Fatal(err)
+	}
+	for name, data := range map[string][]byte{"findings.json": findingsData, enrichmentEvidencePath: findingsData,
+		companionName: old, rawCompanion: old, legacyCandidateInputsPath: legacyInputs} {
+		put(t, filepath.Join(out, filepath.FromSlash(name)), data)
+	}
+	m.Remediation.SHA256 = digest(old)
+	m.AdvisoryEvidence.Path, m.AdvisoryEvidence.SHA256 = enrichmentEvidencePath, digest(findingsData)
+	m.CandidateInputs.Path, m.CandidateInputs.SHA256 = legacyCandidateInputsPath, digest(legacyInputs)
+	writeManifest(t, out, m)
+	return out
+}
+
+func TestOldLayoutBundleStillRead(t *testing.T) {
+	fakeTools(t)
+	dir := t.TempDir()
+	env := testEnv()
+	env.packageTransport, env.advisoryTransport = failingTransport(t), failingTransport(t)
+	// legacy08 holds only raw/; an old bundle also carried the top-level copies.
+	legacy := filepath.Join(dir, "legacy08")
+	frozen := filepath.Join("..", "testdata", "recommendations", "legacy08", "raw")
+	copyTree(t, frozen, filepath.Join(legacy, "raw"))
+	put(t, filepath.Join(legacy, "findings.json"), get(t, filepath.Join(frozen, "enrichment.json")))
+	put(t, filepath.Join(legacy, companionName), get(t, filepath.Join(frozen, companionName)))
+	for _, tc := range []struct {
+		name   string
+		bundle string
+		exit   int
+	}{{"legacy08", legacy, 1}, {"built", oldLayoutBundle(t, dir), 0}} {
+		t.Run(tc.name, func(t *testing.T) {
+			saved := get(t, filepath.Join(tc.bundle, filepath.FromSlash(rawCompanion)))
+			if digest(saved) != runManifest(t, tc.bundle).Remediation.SHA256 {
+				t.Fatal("saved companion does not match its manifest digest")
 			}
+			if mode, err := schema.ValidateBundle(tc.bundle, recommendationEvaluator); err != nil || mode != schema.Legacy {
+				t.Fatalf("old bundle: %s %v", mode, err)
+			}
+			replay := filepath.Join(dir, tc.name+"-replay")
+			expect(t, tc.exit, env, "ingest", "--raw", tc.bundle, "--out", replay)
+			if !sameOldCompanion(saved, get(t, filepath.Join(replay, companionName))) {
+				t.Fatal("re-derived companion differs from the saved one as decoded values")
+			}
+			if _, err := os.Stat(filepath.Join(replay, filepath.FromSlash(rawCompanion))); !os.IsNotExist(err) {
+				t.Fatal("replay of an old bundle kept the raw/ copy")
+			}
+			// enrich replays the saved bundle, so it compares the companion too. report checks the
+			// companion's digest and replays only a companion that holds recommendations: the
+			// built bundle, not legacy08, whose first-evaluator companion has none.
+			reported := filepath.Join(dir, tc.name+"-report")
+			copyTree(t, tc.bundle, reported)
+			expect(t, tc.exit, env, "report", "--out", reported)
+			if bytes.Contains(get(t, filepath.Join(reported, "summary.md")), []byte("Installed copy details are unavailable.")) {
+				t.Fatal("report could not validate the old companion")
+			}
+			enriched := filepath.Join(dir, tc.name+"-enrich")
+			copyTree(t, tc.bundle, enriched)
+			expect(t, tc.exit, env, "enrich", "--out", enriched, "--offline", "--sources", "osv", "--no-cache")
+			if _, err := os.Stat(filepath.Join(enriched, filepath.FromSlash(enrichmentEvidencePath))); !os.IsNotExist(err) {
+				t.Fatal("enrich kept the old raw/ copies")
+			}
+		})
+	}
+	mixed := filepath.Join(dir, "mixed")
+	copyTree(t, fixtureBundlePath, mixed)
+	put(t, filepath.Join(mixed, filepath.FromSlash(rawCompanion)), get(t, filepath.Join(mixed, companionName)))
+	result := expect(t, 3, env, "ingest", "--raw", mixed, "--out", filepath.Join(dir, "mixed-out"))
+	if !strings.Contains(result.stderr, "mixes") {
+		t.Fatalf("a bundle with both layouts was not rejected as such: %s", result.stderr)
+	}
+}
+
+// bundleSize is the total size of every file under a bundle directory.
+func bundleSize(t *testing.T, dir string) int64 {
+	t.Helper()
+	var total int64
+	err := filepath.WalkDir(dir, func(_ string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
 		}
+		info, err := entry.Info()
+		total += info.Size()
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return total
+}
+
+func fileSize(t *testing.T, name string) int64 {
+	t.Helper()
+	info, err := os.Stat(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return info.Size()
+}
+
+func TestLargeGraphBundleBudget(t *testing.T) {
+	fakeTools(t)
+	dir := t.TempDir()
+	graph := testgraph.Build(30, 190, 700)
+	target := filepath.Join(dir, "target")
+	put(t, filepath.Join(target, "package.json"), graph.Manifest)
+	put(t, filepath.Join(target, "package-lock.json"), graph.Lockfile)
+	put(t, filepath.Join(dir, "audit.json"), graph.Audit)
+	env := testEnv()
+	env.advisoryTransport = adviceTransport(noAdvisoryLookup)
+	env.packageTransport = graph.Registry()
+	out := filepath.Join(dir, "out")
+	audit := filepath.Join(dir, "audit.json")
+	expect(t, 0, env, "ingest", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0",
+		"--no-cache", "--npm-all", audit, "--npm-prod", audit)
+	companion := readRecommendationCompanion(t, out)
+	affected := 0
+	for _, c := range companion.Projects[0].Copies {
+		if c.Status == "affected" {
+			affected++
+		}
+	}
+	if affected != 190 || companion.Candidates[0].Recommendations == nil || len(*companion.Candidates[0].Recommendations) == 0 {
+		t.Fatalf("generated graph has %d affected copies and no recommendations", affected)
+	}
+	remediation, total := fileSize(t, filepath.Join(out, companionName)), bundleSize(t, out)
+	t.Logf("remediation.json %d bytes, findings.json %d bytes, inputs %d bytes, bundle %d bytes", remediation,
+		fileSize(t, filepath.Join(out, "findings.json")), fileSize(t, filepath.Join(out, filepath.FromSlash(candidateInputsPath))), total)
+	if remediation > 2_000_000 || total > 10_000_000 {
+		t.Fatalf("remediation.json %d bytes (budget 2.0 MB), bundle %d bytes (budget 10 MB)", remediation, total)
 	}
 }

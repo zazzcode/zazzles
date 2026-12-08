@@ -2,7 +2,10 @@
 package model
 
 import (
+	"bytes"
 	"cmp"
+	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 )
@@ -161,6 +164,54 @@ type Advisory struct {
 
 	FixVersions []string           `json:"fix_versions,omitempty"`
 	PythonFix   *PythonFixEvidence `json:"-"`
+}
+
+// ID is the advisory's primary identifier: the first GHSA ID in IDs, else the first CVE, else
+// the first entry. It is derived, never stored, and written to findings.json as `id`.
+func (a Advisory) ID() string { return PrimaryAdvisoryID(a.IDs) }
+
+// PrimaryAdvisoryID picks the first GHSA ID, else the first CVE, else the first entry.
+func PrimaryAdvisoryID(ids []string) string {
+	for _, prefix := range []string{"GHSA-", "CVE-"} {
+		for _, id := range ids {
+			if strings.HasPrefix(id, prefix) {
+				return id
+			}
+		}
+	}
+	if len(ids) != 0 {
+		return ids[0]
+	}
+	return ""
+}
+
+// advisoryFields is Advisory without its methods, so encoding does not recurse.
+type advisoryFields Advisory
+
+type advisoryJSON struct {
+	ID string `json:"id,omitempty"`
+	advisoryFields
+}
+
+// MarshalJSON writes the derived primary `id` before the advisory's fields.
+func (a Advisory) MarshalJSON() ([]byte, error) {
+	return json.Marshal(advisoryJSON{ID: a.ID(), advisoryFields: advisoryFields(a)})
+}
+
+// UnmarshalJSON accepts a saved `id` only when it is the primary ID of the saved IDs, and
+// rejects unknown fields as the findings reader does.
+func (a *Advisory) UnmarshalJSON(data []byte) error {
+	var saved advisoryJSON
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&saved); err != nil {
+		return err
+	}
+	if saved.ID != "" && saved.ID != PrimaryAdvisoryID(saved.IDs) {
+		return errors.New("advisory id is not the primary ID of its ids")
+	}
+	*a = Advisory(saved.advisoryFields)
+	return nil
 }
 
 // CVSS carries an advisory's score and vector when supplied.

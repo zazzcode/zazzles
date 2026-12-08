@@ -39,12 +39,20 @@ other projects as excluded.
 
 `--out` is required for runs and ingest. Use `--replace` to replace the managed files in a
 previous run folder. Keep the full run folder to replay an audit without the original target.
-When a run includes enrichment, the raw evidence records it for the network-free replay.
+When a run includes enrichment, the raw manifest records the digest of `findings.json` for the
+network-free replay. `--raw` takes the run folder or its `raw/` child; a `raw/` folder copied
+alone lacks `findings.json` and `remediation.json` and replays only when the run needed neither.
 
 ```bash
-./bin/audit ingest --raw ./audit-results/raw --out ./audit-replay
+./bin/audit ingest --raw ./audit-results --out ./audit-replay
 ./bin/audit report --out ./audit-replay
 ```
+
+`findings.json` and `remediation.json` are compact JSON; add `--pretty` to `run`, `ingest` or
+`enrich` to indent them, and a replay keeps the recorded choice. Every JSON file in a run folder
+has a published [JSON Schema](findings-schema.md#schemas-and-encoding). A run folder written by
+another candidate evaluator replays only with `ingest --raw <folder> --reevaluate --out <new>`,
+which evaluates its saved inputs again without the network.
 
 To credit an upstream project in exported HTML, add
 `--source-url https://github.com/OWNER/REPO` to `audit report`.
@@ -139,7 +147,8 @@ listed in the [candidate rules](rules.md#candidate-recommendations).
 
 Keep `findings.json`, the digest-linked `remediation.json` and the `raw/` folder
 together. They support evidence validation, network-free replay, and report
-regeneration. Use `audit enrich --out ./audit-candidates --remediation-facts` to
+regeneration. To see why a release was not chosen, add `--evaluation-trace`: it writes each
+release outcome to `raw/evaluation-trace.jsonl.gz`, readable with `gunzip -c`. Use `audit enrich --out ./audit-candidates --remediation-facts` to
 refresh candidate evidence with the inputs already saved in a bundle. When the
 old bundle lacks a required manifest or binding, run Audit against the same pinned
 target to capture it. Audit leaves the target tree unchanged. Verify installed

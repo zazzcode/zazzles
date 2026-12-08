@@ -18,6 +18,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
+	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
@@ -43,10 +44,16 @@ type manifest struct {
 	Remediation                *model.Remediation `json:"remediation,omitempty"`
 	CandidateAssessedAt        string             `json:"candidate_assessed_at,omitempty"`
 	CandidateEvaluationVersion *int               `json:"candidate_evaluation_version,omitempty"`
-	CandidateInputs            *model.File        `json:"candidate_inputs,omitempty"`
-	PlatformEvidence           *model.File        `json:"platform_evidence,omitempty"`
-	Limits                     []string           `json:"limits"`
-	Projects                   []projectRun       `json:"projects"`
+	// ReevaluatedFrom names the evaluator and run.json of the saved bundle an
+	// `ingest --raw --reevaluate` evaluated again.
+	ReevaluatedFrom *reevaluation `json:"reevaluated_from,omitempty"`
+	CandidateInputs *model.File   `json:"candidate_inputs,omitempty"`
+	// EvaluationTrace is the candidate ledger written with --evaluation-trace; replay neither
+	// reads nor reproduces it.
+	EvaluationTrace  *model.File  `json:"evaluation_trace,omitempty"`
+	PlatformEvidence *model.File  `json:"platform_evidence,omitempty"`
+	Limits           []string     `json:"limits"`
+	Projects         []projectRun `json:"projects"`
 	// Timings and Cache describe the run that wrote the manifest, not its evidence.
 	Timings *model.RunTimings `json:"timings,omitempty"`
 	Cache   *model.RunCache   `json:"cache,omitempty"`
@@ -66,6 +73,11 @@ type projectRun struct {
 	Action             string        `json:"lockfile_action,omitempty"`
 }
 
+type reevaluation struct {
+	CandidateEvaluationVersion int    `json:"candidate_evaluation_version"`
+	RunSHA256                  string `json:"run_sha256"`
+}
+
 type passRun struct {
 	Scope  string       `json:"scope"`
 	Exit   int          `json:"exit"`
@@ -81,6 +93,15 @@ type bundle struct {
 	platformReplay bool
 	// run measures the publishing command; nil measures nothing.
 	run *runContext
+	// reevaluate runs the current evaluator on saved inputs of another evaluator.
+	reevaluate bool
+	// oldLayout marks a bundle written before Audit 13.02, whose findings, companion and
+	// uncompressed inputs are duplicated under raw/.
+	oldLayout bool
+	// findingsEvidence and companionEvidence are the saved top-level files a replay checks.
+	findingsEvidence, companionEvidence []byte
+	// savedRunSHA256 is the digest of the run.json the bundle was read from.
+	savedRunSHA256 string
 }
 
 func newBundle(target string, options commonFlags, d run.Discovery, now time.Time, mode string) bundle {
@@ -257,9 +278,11 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 	var derive, render time.Duration
 	b.run = rc
 	b.Manifest.Run = findings.Run
-	delete(b.Raw, rawCompanion)
-	delete(b.Raw, candidateInputsPath)
-	b.Manifest.CandidateInputs = nil
+	// Earlier layouts duplicated these files under raw/; a published bundle holds each once.
+	for _, name := range []string{rawCompanion, legacyCandidateInputsPath, candidateInputsPath, enrichmentEvidencePath, evaluationTracePath} {
+		delete(b.Raw, name)
+	}
+	b.Manifest.CandidateInputs, b.Manifest.EvaluationTrace = nil, nil
 	b.Manifest.CandidateEvaluationVersion = nil
 	b.Manifest.CandidateAssessedAt = ""
 	if b.candidates != nil && b.candidates.evaluator == recommendationEvaluator {
@@ -267,9 +290,10 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 		b.Manifest.CandidateAssessedAt = b.candidates.assessedAt.UTC().Format(time.RFC3339Nano)
 	}
 	var companion []byte
+	var trace *evaluationTrace
 	if findings.Remediation != nil {
 		var err error
-		companion, err = b.measureCopies(&findings, &derive)
+		companion, trace, err = b.measureCopies(&findings, &derive)
 		if err != nil {
 			return err
 		}
@@ -277,7 +301,7 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 			inputs, encodeErr := b.candidates.encode()
 			if encodeErr != nil {
 				b.candidates.useLimitedSnapshot()
-				companion, err = b.measureCopies(&findings, &derive)
+				companion, trace, err = b.measureCopies(&findings, &derive)
 				if err != nil {
 					return err
 				}
@@ -289,8 +313,13 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 			b.Raw[candidateInputsPath] = inputs
 			b.Manifest.CandidateInputs = &model.File{Path: candidateInputsPath, SHA256: digest(inputs)}
 		}
-		if companion != nil {
-			b.Raw[rawCompanion] = companion
+		if trace != nil {
+			data, err := trace.encode()
+			if err != nil {
+				return err
+			}
+			b.Raw[evaluationTracePath] = data
+			b.Manifest.EvaluationTrace = &model.File{Path: evaluationTracePath, SHA256: digest(data)}
 		}
 	}
 	b.Manifest.Remediation = findings.Remediation
@@ -303,9 +332,11 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 	if err := b.recordPlatform(&findings); err != nil {
 		return err
 	}
-	if err := b.recordAdvisories(findings); err != nil {
+	encoded, err := report.EncodeFindings(findings)
+	if err != nil {
 		return err
 	}
+	b.recordAdvisories(findings, encoded)
 	return publish(out, names, replace, func(stage string) error {
 		for p, data := range b.Raw {
 			dest := filepath.Join(stage, p)
@@ -325,7 +356,13 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 			}
 		}
 		renderStart := rc.now()
-		if err := writeFindingsBundle(stage, findings); err != nil {
+		if err := writeArtifact(filepath.Join(stage, "findings.json"), func(w io.Writer) error {
+			_, err := w.Write(encoded)
+			return err
+		}); err != nil {
+			return err
+		}
+		if err := renderAt(stage, findings, ""); err != nil {
 			return err
 		}
 		render = rc.now().Sub(renderStart)
@@ -343,11 +380,11 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 
 // measureCopies derives the copy graph and candidates, splitting the time into the copy
 // graph, candidate capture (time inside registry fetches) and the rest of evaluation.
-func (b bundle) measureCopies(f *model.Findings, derive *time.Duration) ([]byte, error) {
+func (b bundle) measureCopies(f *model.Findings, derive *time.Duration) ([]byte, *evaluationTrace, error) {
 	start := b.run.now()
 	evaluated := b.run.evaluationTime()
 	captured := b.candidates.captureTime()
-	companion, err := b.deriveCopies(f)
+	companion, trace, err := b.deriveCopies(f)
 	total := b.run.now().Sub(start)
 	*derive += total
 	evaluation := b.run.evaluationTime() - evaluated
@@ -359,7 +396,7 @@ func (b bundle) measureCopies(f *model.Findings, derive *time.Duration) ([]byte,
 		}
 		b.run.add("candidate_evaluation", evaluation-capture)
 	}
-	return companion, err
+	return companion, trace, err
 }
 
 func isManifest(data []byte) bool {

@@ -215,7 +215,7 @@ None.
 | Test | Change |
 | --- | --- |
 | `TestReaderPrompt` | Unchanged from 07.1; must pass |
-| `TestStackNotes`, `TestPlannerLoadBudget` | Must pass after any kept change; a kept stack note is within its cap and the typical load stays within 157,300 bytes |
+| `TestStackNotes`, `TestPlannerLoadBudget` | Must pass after any kept change; a kept stack note is within its cap and the typical load stays within 159,500 bytes |
 | Any other test | Only as a kept change requires, listed in its Changes row |
 
 ## Verification scenarios

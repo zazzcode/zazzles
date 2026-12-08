@@ -1,7 +1,7 @@
 # Audit 13.01 — Shared cache, one registry client and run timings
 
 **Drafted:** 2026-12-07. **State:** draft for owner review. **Branch:** `audit-13-01-cache`,
-targets `stage`. **Size:** medium. **Evaluator change:** none.
+targets `audit-13-00-specs`. **Size:** medium. **Evaluator change:** none.
 
 ## 0. Capability
 
@@ -33,7 +33,7 @@ records no timing and not whether an NVD key was present.
 
 ## 2. Invariants
 
-- A bundle remains replayable offline from its own `raw/` folder. The cache is never needed to
+- A bundle remains replayable offline from its own bundle directory. The cache is never needed to
   read, replay or re-render a bundle.
 - The cache never stores a credential, an authorization header, a URL with user information, or a
   response fetched from a registry that required authentication. The existing `containsKey`
@@ -42,15 +42,18 @@ records no timing and not whether an NVD key was present.
   and its age is inside the limit for its source.
 - Results are identical to a cold run made at the same instant with the same inputs, apart from
   `fetched_at` values, `timings` and `cache`.
-- `--offline` makes no request. It may read the shared cache under the same age limits as an
-  online run, and records the hits; with `--no-cache` it reads nothing.
+- `--offline` makes no request and reads the shared cache under the same age limits as an online
+  run, recording the hits. `--offline --no-cache` is the hermetic form: it reads nothing and its
+  output equals today's offline output.
+- Prefetch only warms the shared cache. The evaluator's demand-driven calls, its limits and the
+  replay inputs it records are exactly what they are without prefetch.
 
 ## 3. Scope
 
 | Path | New or modified | Reason |
 | --- | --- | --- |
 | `audit/internal/cachedir/cachedir.go` | New | Resolve, create and lock-free write the shared cache directory |
-| `audit/internal/enrich/cache.go` | Modified | Read and write entries in the shared directory; per-source age limits; one EPSS file per batch; KEV once |
+| `audit/internal/enrich/cache.go` | Modified | Read and write entries in the shared directory; per-source age limits; one EPSS file per CVE; KEV once |
 | `audit/internal/enrich/client.go` | Modified | Count requests and cache hits per source; expose whether an NVD key was present |
 | `audit/internal/freshness/registry.go`, `freshness.go`, `candidates.go`, `candidate_registries.go` | Modified | One packument client and one packument store used by freshness and candidate capture |
 | `audit/cli/enrich.go`, `freshness.go`, `candidate_evidence.go`, `run.go`, `ingest.go` | Modified | New flags; pass the cache; collect timings |
@@ -108,7 +111,6 @@ the view is built from, limited by the existing per-object and per-run byte limi
     {"name": "advisories", "ms": 2100},
     {"name": "freshness", "ms": 900},
     {"name": "candidate_capture", "ms": 21000},
-    {"name": "projection", "ms": 0},
     {"name": "candidate_evaluation", "ms": 9400},
     {"name": "render", "ms": 1300},
     {"name": "publish", "ms": 1170}
@@ -119,19 +121,28 @@ the view is built from, limited by the existing per-object and per-run byte limi
   "enabled": true,
   "sources": [
     {"name": "nvd", "requests": 0, "hits": 207, "oldest_hit_age_s": 5400, "limit_s": 604800, "keyed": true},
-    {"name": "osv", "requests": 0, "hits": 221},
-    {"name": "epss", "requests": 0, "hits": 3},
-    {"name": "kev", "requests": 0, "hits": 1},
-    {"name": "registry", "requests": 4, "hits": 255}
+    {"name": "osv", "requests": 0, "hits": 221, "limit_s": 86400},
+    {"name": "epss", "requests": 0, "hits": 207, "limit_s": 86400},
+    {"name": "kev", "requests": 0, "hits": 1, "limit_s": 86400},
+    {"name": "registry", "requests": 4, "hits": 255, "limit_s": 86400}
   ]
 }
 ```
 
-`cache.dir` is `user-cache`, `env` or `flag`; the path itself is not recorded because it names a
-user's home directory. Phase names are the closed list shown; `projection` is reported as 0 until the changed-tree
-projection specification uses it. Every source entry carries `limit_s`, the age limit applied to
-it in this run, because the recorded `max_age` option alone does not show per-source limits.
-`keyed` appears only for `nvd`.
+`cache.dir` is `user-cache` (the default), `env` (`ZAZZLES_AUDIT_CACHE`) or `flag`
+(`--cache-dir`); the path itself is not recorded because it names a user's home directory.
+`cache.enabled` is false when the cache was not used, and `cache.disabled_reason` then says why:
+`flag` (`--no-cache`) or `unwritable` (the directory cannot be created or written). Source names
+are the closed list `osv`, `nvd`, `epss`, `kev`, `registry` and `schedules`. Every source entry
+carries `limit_s`, the age limit applied to it in this run, because the recorded `max_age` option
+alone does not show per-source limits. `keyed` appears only for `nvd`.
+
+Phase names are a closed list: `discover`, `native_audit`, `copy_graph`, `advisories`,
+`freshness`, `candidate_capture`, `candidate_evaluation`, `usage_scan` (added by
+[04](04-usage-evidence-and-remove.md)), `digest` ([03](03-per-dependency-digest.md)),
+`projection` ([06](06-changed-tree-projection.md)), `render` and `publish`. A phase is listed only
+when it ran. `candidate_capture` is the time spent inside registry fetches, prefetch and
+demand-driven alike; `candidate_evaluation` is the rest of evaluation.
 `timings` and `cache` are excluded from the bytes a raw replay must reproduce: replay writes its
 own values.
 
@@ -155,6 +166,22 @@ prefetches packuments for every affected copy's package and each package on its 
 most 4 concurrent requests, into the same store the evaluator then reads. Evaluation order and
 results do not depend on fetch order. Raising OSV and registry fetches from sequential to 4
 concurrent requests is the one pacing change this specification permits; NVD pacing is untouched.
+
+Prefetch only warms the shared cache with raw registry responses. A prefetched packument is
+outside the candidate client's `used` set and is not charged to its lookup count, so the
+evaluator's demand-driven calls, the `metadata_limit` outcomes and `raw/remediation-inputs` are
+exactly what a run without prefetch records. Byte limits are charged on the stored response size,
+whether the response is fetched or read from the cache.
+
+### Offline runs
+
+`--offline` makes no request and reads the shared cache under the same age limits as an online
+run. Each advisory the cache covers gets the per-advisory lookup status `cached`; each it does not
+cover gets `skipped`. When both occur in one run, `advisory_details` is `partial` (today's values
+are `enabled` and `offline`; `cached` and `partial` are new). `--offline --no-cache` is the
+hermetic form: it reads nothing and its output equals today's offline output. Tests that use the
+cache set `ZAZZLES_AUDIT_CACHE` to a temporary directory; the existing offline goldens run with
+`--no-cache` or an empty cache directory, so they keep their bytes.
 
 ## 4. Out of scope
 
@@ -184,12 +211,14 @@ concurrent requests is the one pacing change this specification permits; NVD pac
 | AC4 | No file under the cache directory contains the NVD key, an `Authorization` value, or a URL with user information; a packument requested with a credential is not cached. | `TestSharedCacheStoresNoCredentials` |
 | AC5 | Freshness and candidate capture together request each packument at most once per run. | `TestSingleRegistryClient` in `audit/internal/freshness` (stub counts per package name) |
 | AC6 | EPSS writes one cache file per CVE holding only that CVE's values, and KEV one file; a second run whose lockfile adds one CVE requests EPSS for that CVE only; the bundle contains no `advisories/` directory, `candidate-metadata.json` or `package-metadata.json`. | `TestBundleHasNoCacheFiles` in `audit/cli/bundle_test.go` |
-| AC7 | `raw/run.json` carries `timings` with every phase that ran and `cache` with requests, hits, `limit_s` and `keyed`; `audit ingest --raw` of the bundle succeeds and reproduces `findings.json` and `remediation.json` byte for byte. | `TestRunRecordTimingsAndCache`, existing raw replay tests |
-| AC8 | The unkeyed NVD notice is printed once when more than 10 uncached lookups are needed without a key, and not when a key is present, the cache covers them, or `nvd` is not selected. | `TestNVDPacingNotice` (table) |
+| AC7 | `raw/run.json` carries `timings` with every phase that ran and `cache` with requests, hits, `limit_s` and `keyed`; `audit ingest --raw` of the bundle succeeds and reproduces `findings.json` and `remediation.json` byte for byte. | `TestRunRecordTimingsAndCache` (injected clock: `candidate_capture` holds only fetch time, `candidate_evaluation` the rest, and only phases that ran are listed), existing raw replay tests |
+| AC8 | The unkeyed NVD notice is printed once when more than 10 uncached lookups are needed without a key, and not when a key is present, the cache covers them, or `nvd` is not selected; the printed estimate equals `ceil(lookups / 5) * 30` seconds. | `TestNVDPacingNotice` (table) in `audit/cli/cache_test.go` |
 | AC9 | `--cache-dir` inside `--target` or `--out` exits 2 with a message naming the flag. | `TestCacheDirOutsideTargetAndOut` |
 | AC10 | An existing bundle that contains `advisories/` is still accepted by `audit report`, `audit enrich` and `audit run --replace`. | `TestOldBundleLayoutStillManaged` |
-| AC11 | With 4 concurrent fetches and with 1, the same stubbed inputs give byte-identical `findings.json`, `remediation.json` and replay inputs; the package passes under the race detector. | `TestConcurrentFetchEqualsSequential`; `go test -race -count=1 ./audit/...` |
-| AC12 | `--offline` with a warm shared cache makes no request, uses entries inside their limits and records the hits; with `--no-cache` it reads none. | `TestOfflineReadsSharedCache` |
+| AC11 | With 4 concurrent fetches and with 1, the same stubbed inputs give byte-identical `findings.json`, `remediation.json` and replay inputs; the stub never sees more than 4 requests in flight; the package passes under the race detector. | `TestConcurrentFetchEqualsSequential`; `go test -race -count=1 ./audit/...` |
+| AC12 | `--offline` with a warm shared cache makes no request, uses entries inside their limits and records the hits; with a cache that covers some advisories and not others, covered advisories have status `cached`, the rest `skipped`, and `advisory_details` is `partial`; with `--no-cache` it reads none and its output equals the existing offline golden. | `TestOfflineReadsSharedCache` in `audit/cli/cache_test.go` (`ZAZZLES_AUDIT_CACHE` set to a temporary directory) |
+| AC13 | With and without prefetch, the same stubbed inputs give byte-identical `raw/remediation-inputs` and the same `metadata_limit` outcomes, including a case where the lookup limit is reached. | `TestPrefetchDoesNotChangeInputs` in `audit/internal/freshness` |
+| AC14 | A cache directory that cannot be created or written leaves the run complete with no cache writes and `cache.enabled: false`, `cache.disabled_reason: "unwritable"`; `--no-cache` records `disabled_reason: "flag"`; `cache.dir` is `user-cache`, `env` or `flag` according to how the directory was chosen, and the directory path does not appear in `run.json`. | `TestCacheUnwritableDirectory`, `TestCacheDirKindRecorded` in `audit/cli/cache_test.go` |
 
 No test asserts wall time; request counts are the measure, as the testing standard requires. No
 test in this specification is skipped by default. Offline size and time targets on saved inputs:
@@ -207,7 +236,7 @@ loop; the expectation computed from the saved run is under 80 s (237 s minus 160
 3. A machine without `NVD_API_KEY` audits a 60-CVE project: the notice appears with a 6 minute
    estimate; the second audit that day makes no NVD request.
 4. `ZAZZLES_AUDIT_CACHE` points at a read-only directory: the run completes without cache
-   writes and records `cache.enabled: false` with a limit string.
+   writes and records `cache.enabled: false` with `cache.disabled_reason: "unwritable"`.
 
 Every scenario runs against local HTTP stubs. No test contacts a real registry or advisory
 source, and no test reads `NVD_API_KEY` from the developer's environment.
@@ -244,7 +273,8 @@ single registry client, timings, the notice and documentation. Run
 `go test -count=1 ./audit/...`, `go test -race -count=1 ./audit/...`, `go vet ./audit/...`, `CGO_ENABLED=0 go build ./audit/...` and
 `go run ./tools/mdlint -base "$(git merge-base stage HEAD)"`. Format only changed Go files.
 
-- [ ] AC1 to AC12 pass, and the `-race` result is in the pull request.
+- [ ] AC1 to AC14 pass, and the `-race` result is in the pull request.
+- [ ] Existing offline goldens pass unchanged with `--no-cache` or an empty cache directory.
 - [ ] `docs/audit/` pages listed in scope are updated in the same pull request.
 - [ ] The run log under `.zazz/ephemeral/` records commands, results and any measured wall time.
 
@@ -262,5 +292,14 @@ evaluator behaviour or the companion's content. Report the request counts from A
 
 - 2026-12-08, second review of the 2026-12-08 additions: R23 applied (the NVD key is checked as
   non-empty before a networked run and confirmed keyed in `raw/run.json` after it).
+- 2026-12-08, third review (independent read and bundle sampling): S14 applied — prefetch only
+  warms the cache, outside the `used` set and lookup count, byte limits on stored size, AC13
+  `TestPrefetchDoesNotChangeInputs`; S15 applied — `--offline` reads the cache, `cached`/`skipped`
+  statuses and `advisory_details: partial`, `--offline --no-cache` is hermetic, AC12 extended;
+  S16 applied — one EPSS file per CVE in scope, example `epss` hits 207, `limit_s` on every
+  source, closed source-name list; S17 applied — `cache.disabled_reason` (`flag`, `unwritable`),
+  AC14, AC11 in-flight bound, AC8 estimate formula, closed phase-name list measured with an
+  injected clock; S19 applied — replayable from the bundle directory; L1 applied — header targets
+  `audit-13-00-specs`.
 
 No implementation changes recorded.

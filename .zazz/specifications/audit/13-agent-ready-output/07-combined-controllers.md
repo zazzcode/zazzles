@@ -18,8 +18,9 @@ the combination clears or removes, as one joint recommendation the plan can sele
   separate, later pass.
 - [Audit 10 decisions](../10-real-target-recommendations.md#decisions): one plan per project,
   search insurance (a controller also tries the versions sibling controllers move to).
-- Code to trace in `audit/internal/facts`: `recommend` in `recommendations.go` and the
-  `paired` field of `coordinatedSearch` (a struct field, not an argument); `planFor(changed map[string]releaseChoice)` and
+- Code to trace in `audit/internal/facts`: `recommend` in `recommendations.go`, which takes
+  `paired` as an argument and holds it on the `coordinatedSearch` it builds (the struct field
+  `paired`); `planFor(changed map[string]releaseChoice)` and
   `evaluatePlan` in `recommendation_plan.go`, which already accept several changed locations;
   `consolidatePlan`, `pickCoverage`, `actionConflicts` and `planExclusions` in
   `recommendation_consolidate.go`; `unmetPeers`.
@@ -143,7 +144,12 @@ today.
   `open_after` is correct once all members are applied. Each member's `standalone_clears` counts
   only what it clears alone; the last member's record adds `joint_clears` with the copies the
   combination adds. That row's record carries the note code
-  `joint_clears_counted_here`; earlier members carry `joint_clears_counted_at_last`.
+  `joint_clears_counted_here`; earlier members carry `joint_clears_counted_at_last`. This
+  specification adds both note codes to the dependency schema's `notes` enum in the same pull
+  request, as 03's closed-list rule requires.
+- `leaves` keeps 03's meaning on every member: the affected copies reachable from the subject
+  that no row of the digest clears, final and independent of row order. A copy the combination
+  clears is therefore in no member's `leaves`, whichever member's `clears` counts it.
 - Each member keeps its own class, target and command. No combined command is emitted.
 - A dropped override: a `package` record in the override set whose copies a picked joint
   recommendation removes is not emitted.
@@ -176,7 +182,7 @@ today.
 | AC5 | Limits: a copy reached by four controllers creates no set; more than 32 sets records `joint_limit`; no set runs more than 9 combinations; the joint pass makes no source lookup that 06 did not already make; results are identical across runs. | `TestJointBounds` (counting source double) |
 | AC6 | Consolidation: a member's lower single target is replaced and listed `superseded_by_joint`; a conflicting joint recommendation is listed under `conflicts` and not merged; every affected copy is in exactly one of covered and remaining. | `TestJointConsolidation` |
 | AC7 | A companion with no joint candidates has no `joint` keys and is byte-identical to the 06 output for the same inputs apart from the evaluator number. | `TestJointAbsentWhenUnneeded` |
-| AC8 | Digest: member rows are adjacent, carry `with` and `joint:#n`, the added copies are counted on the last member, the override rows for removed copies are absent, and totals balance. | `TestDigestJointRows` in `audit/internal/digest` (golden `audit/testdata/digest/joint/`) |
+| AC8 | Digest: member rows are adjacent, carry `with` and `joint:#n`, the added copies are counted on the last member, no member's `leaves` contains a copy the combination clears, the notes `joint_clears_counted_here` and `joint_clears_counted_at_last` validate against the extended schema enum, the override rows for removed copies are absent, and totals balance. | `TestDigestJointRows` in `audit/internal/digest` (golden `audit/testdata/digest/joint/`) |
 | AC9 | Raw replay of a new bundle is byte-exact; a non-npm fixture (Composer) with a shared controller path produces a joint recommendation through the same code. | `TestJointRawReplay`, `TestJointComposer` |
 | AC10 | Bounded work: on the synthetic large graph of 02 with 32 sets, the joint pass runs at most 288 trials and spends at most the per-controller visit allowance on each; the measured time is recorded in the pull request, not asserted. | `TestJointWorkBudget` (trial and visit counters) |
 | AC11 | Saved vuln-nextjs bundle, re-evaluated offline (environment variable of 02): the tried sets include the linter and its shared configuration package; the outcome and reason are recorded. Skipped by default because the bundles are not in the repository. | `TestSavedBundleJoint`; results in the run log |
@@ -219,6 +225,8 @@ digest and bounds. Run `go test -count=1 ./audit/...`, `go vet ./audit/...`,
 `CGO_ENABLED=0 go build ./audit/...` and the Markdown lint.
 
 - [ ] AC1 to AC10 pass; AC11 measured or reported as not run.
+- [ ] The dependency schema's `notes` enum gains `joint_clears_counted_here` and
+      `joint_clears_counted_at_last` in the same pull request.
 - [ ] `docs/audit/rules.md` and `findings-schema.md` updated in the same pull request.
 
 ## 11. Open questions
@@ -235,5 +243,10 @@ the search as stated, and pick a joint recommendation only when it adds coverage
 introducing an affected version.
 
 ## 13. Implementation and review change log
+
+- 2026-12-08, third review (independent read and bundle sampling): S43 applied — `paired` is
+  passed to `recommend` as an argument and held on the search; S8 — the two joint note codes
+  extend the schema enum in this pull request; S5 — `leaves` keeps 03's final meaning on joint
+  members; AC8 extended.
 
 No implementation changes recorded.

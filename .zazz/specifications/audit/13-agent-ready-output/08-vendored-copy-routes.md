@@ -117,10 +117,12 @@ controller), `target`, `owner` (name and new version), `reason` and `verify`.
 ### Digest effects
 
 - One `residual-group` record per owner group that stays open, `by: "vendored-owner"`, ID
-  `res:<project dir>:vendored:<owner name>` (no version, so the ID survives an owner upgrade), `controllers`, `owner`, `copies`, and
-  `route` as an action object: class `major` or `parent-led` with the controller's target for
-  `owner_updated_unverified` (`basis: step`); class `replace` for `no_later_release` and
-  `owner_kept`.
+  `res:<project dir>:vendored:<owner name>` (no version, so the ID survives an owner upgrade),
+  with `group.controllers`, `group.owner`, the group's copies in `affected`, and `group.route`
+  as 03's route object (`class`, `package`, `target`, `change`): class `major` or `parent-led`,
+  `package` the controller, `target` the controller's target, for `owner_updated_unverified`
+  (`basis: step` on the controller's row); class `replace` with `package` the controller for
+  `no_later_release` and `owner_kept`. `## Left open` prints it as `<class> <package>`.
 - Class of the controller follows ladder rule 2 of the
   [initiative plan](README.md#5-action-classes) exactly: a declared dependency that is the only
   controller of a group with outcome `no_later_release` or `owner_kept` gets class `replace`
@@ -131,7 +133,12 @@ controller), `target`, `owner` (name and new version), `reason` and `verify`.
   When its usage is `not-found`, rule 1 already made it `remove-unused` and the group's copies
   are cleared by that row.
 - Its record carries note codes `vendored_owner_no_later_release` or `vendored_owner_kept`, and
-  `ecosystem_detail.vendored_owners` lists owner, version and count.
+  `ecosystem_detail.vendored_owners` lists owner, version and count (at most 20, with
+  `vendored_owners_more`). This specification adds both note codes to the dependency schema's
+  `notes` enum in the same pull request, as 03's closed-list rule requires.
+- `leaves` keeps 03's meaning: the affected copies reachable from the subject that no row of
+  the digest clears, final and independent of row order; a vendored group that stays open is
+  in the `leaves` of every controller that reaches it.
 - The `Left open` table shows one line per owner group, not one per copy.
 - Run conditions say `Vendored contents: not inspected (--inspect-artifacts off)` or
   `inspected, n archives`.
@@ -172,7 +179,7 @@ nothing, and that it turns `owner_updated_unverified` into a verified result. He
 | AC3 | `owner_removed` covers the group through the controller's picked action and can make that release the controller's target; `owner_updated_unverified` never covers and yields an `owner-upgrade` step with `verify`. | `TestVendoredCoverageRules` |
 | AC4 | With a saved complete archive snapshot showing clear vendored versions, the group is covered with `verified_archive`; with an affected vendored version it stays remaining with `projected_affected`; with an incomplete snapshot it is unverified. | `TestVendoredArchiveVerification` (table, snapshot test doubles) |
 | AC5 | No `override` or `refresh` step and no override-set or refresh-set member is ever produced for a vendored copy. | `TestVendoredNeverOverridden` in `audit/internal/facts` and `audit/internal/digest` |
-| AC6 | Digest: a sole controller with `no_later_release`, no clearing release and usage `referenced`, `inconclusive` or `not-assessed` is class `replace` with the note code; one with a clearing bump for other copies is `bump` with `partial_replace`; with `not-found` usage it is `remove-unused` and the group's copies are in its `clears`; a two-controller group is evaluated as a joint set; the group ID has no version; totals balance. | `TestDigestVendoredRoutes` (golden `audit/testdata/digest/vendored/`) |
+| AC6 | Digest: a sole controller with `no_later_release`, no clearing release and usage `referenced`, `inconclusive` or `not-assessed` is class `replace` with the note code; one with a clearing bump for other copies is `bump` with `partial_replace`; with `not-found` usage it is `remove-unused` and the group's copies are in its `clears`; a two-controller group is evaluated as a joint set; the group ID has no version; `group.route` carries `class` and `package` and prints as `<class> <package>`; the two vendored note codes validate against the extended schema enum; totals balance. | `TestDigestVendoredRoutes` (golden `audit/testdata/digest/vendored/`) |
 | AC7 | Raw replay is byte-exact with and without saved archive evidence; no archive is requested unless `--inspect-artifacts` is set. | `TestVendoredRawReplay`, `TestVendoredNoArchiveRequests` in `audit/cli` (transport that fails on use) |
 | AC8 | `docs/audit/README.md` and `docs/audit/rules.md` describe `--inspect-artifacts`; every flag `audit run -h` lists is named in `docs/audit/`. | A new `TestFlagsDocumented` in `audit/cli/docs_test.go`, beside the existing `TestSchemaDocumented` and `TestRulesDocumented` |
 | AC9 | Saved NodeGoat bundle, re-evaluated offline (environment variable of 02): the 66 vendored left copies fall into exactly 3 owner groups of 38, 19 and 9 copies; the 38-copy group's sole controller has outcome `no_later_release`; the digest's `Left open` table has 3 vendored lines. Skipped by default because the bundles are not in the repository. | `TestSavedBundleVendored`; results in the run log |
@@ -213,6 +220,8 @@ documentation. Run `go test -count=1 ./audit/...`, `go vet ./audit/...`,
 `CGO_ENABLED=0 go build ./audit/...` and the Markdown lint.
 
 - [ ] AC1 to AC8 pass; AC9 measured or reported as not run.
+- [ ] The dependency schema's `notes` enum gains `vendored_owner_no_later_release` and
+      `vendored_owner_kept` in the same pull request.
 - [ ] `--inspect-artifacts` is documented for users in the same pull request.
 
 ## 11. Open questions
@@ -229,5 +238,11 @@ propose forcing a version into a vendored copy, and cover a group only on the tw
 conditions.
 
 ## 13. Implementation and review change log
+
+- 2026-12-08, third review (independent read and bundle sampling): S13 applied — the
+  dependency line names 03, which this specification's digest effects build on (graph edge
+  S03 to S08); S8 — the two vendored note codes extend the schema enum in this pull request;
+  S9 — the group route is 03's route object with `package`; S5 — `leaves` keeps 03's final
+  meaning; AC6 extended.
 
 No implementation changes recorded.

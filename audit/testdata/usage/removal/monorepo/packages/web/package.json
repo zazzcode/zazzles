@@ -1,0 +1,12 @@
+{
+  "name": "zz-web",
+  "scripts": {
+    "dev": "next dev"
+  },
+  "dependencies": {
+    "next": "^14.0.0",
+    "sharp": "^0.33.0",
+    "zz-shared-lib": "^1.0.0",
+    "zz-unused-web": "^1.0.0"
+  }
+}

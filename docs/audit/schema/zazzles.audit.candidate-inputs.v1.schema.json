@@ -180,6 +180,11 @@
         "publish_times_read": {
           "description": "`publish_times_read` marks a record read by a build that captures release publish times.",
           "type": "boolean"
+        },
+        "repository": {
+          "description": "Source repository of the package, an https URL without user information, query or fragment, at most 200 bytes; git+ prefixes and .git suffixes are removed. Absent when the registry gives none or it is not such a URL.",
+          "type": "string",
+          "pattern": "^https://"
         }
       },
       "required": [

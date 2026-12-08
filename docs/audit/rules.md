@@ -23,6 +23,7 @@
 | [What audit never does](#what-audit-never-does) | Audit's only target write is the approved Node lockfile command; tool output is treated as data. |
 | [Run folders](#run-folders) | Audit stores findings, HTML, Markdown, a manifest and raw evidence in an explicit output directory. |
 | [Limits](#limits) | The report lists run limits; the dependency audit does not assess source-code reachability. |
+| [Usage evidence](#usage-evidence) | A lexical scan reports each declared dependency as referenced, not-found or inconclusive; only not-found becomes `remove-unused`. |
 | [Dependency maintenance](#dependency-maintenance) | Vulnerability auditing checks resolved direct and transitive versions; `--package-freshness` adds maintenance rows. |
 | [Advisory enrichment](#advisory-enrichment) | How audit adds public advisory sources to findings; topics below. |
 | [Four public advisory sources](#four-public-advisory-sources) | OSV resolves advisory IDs and aliases; NVD, KEV and EPSS use the CVEs, and only identifiers leave audit. |
@@ -338,6 +339,13 @@ loading, and prevents pnpm from downloading a different manager. If the pin conf
 the lockfile or a pinned pnpm version is unavailable, the project fails. npm may report a
 different installed version with a limit.
 
+The read-only configuration check rejects any `pnpm` setting in `package.json` except an
+`overrides` object, and any `pnpm-workspace.yaml` key it does not know except top-level
+`overrides` and `minimumReleaseAgeExclude`. Override keys must be a package name, `name@range`
+or `parent>name`, and values a version or range; `link:`, `file:`, `workspace:`, `npm:`
+aliases, URLs and `-` are rejected. A tree that carries the override set the digest recommends
+can therefore be audited again.
+
 ### What we recommend
 
 Keep `packageManager` aligned with the lockfile. Provision the requested pnpm using
@@ -412,7 +420,9 @@ The complete folder supports independent verification after the target and tools
 
 The report shows [run limits](findings-schema.md#findings-schema), including unsupported
 ecosystems, incomplete discovery, unknown historical versions and missing evidence. The
-dependency audit does not assess source-code reachability.
+dependency audit does not assess source-code reachability. The usage scan is a hint about
+whether project files reference a declared dependency, at three levels (`referenced`,
+`not-found`, `inconclusive`); it does not show that vulnerable code is or is not reached.
 
 ### What we recommend
 
@@ -589,12 +599,120 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   Evaluated releases held by `range_excludes` name the excluding selectors. A run looks up at most 2,000 packages and 1 GiB of
   metadata, and keeps at most 256 MiB of candidate evidence for replay.
 
+- **Digest rows.** `digest.md` and `dependencies.jsonl` turn the plan into one row per declared
+  direct dependency, plus a runtime row and the refresh, parent and override sets. Every count
+  is in affected copies, and each affected copy is cleared by exactly one row or left in exactly
+  one line of `## Left open`. Per-location refreshes of one package merge into one package
+  record. A left copy whose refresh step `clears` joins the refresh set; a parent move of a
+  package that is not a declared dependency joins the parent set, or the override set when its
+  dependents' ranges exclude the target. A step naming a declared dependency without its own
+  action becomes that row's action, marked `step`. A package keeps each location's own target;
+  a record lists `moves` when they differ. When the plan or an earlier chosen route already
+  moves a step's package at that location to the same or a higher target, the copy joins that
+  move, whatever the file order. A step is dropped when its copy is already covered or when its
+  `current` differs from what the plan leaves there; the count is a run condition. When a
+  refresh or parent set moves a declared dependency's own copy at least as far as the
+  dependency's own action, the set's move replaces that action; when the own action goes
+  further, the set no longer names it.
+- **Override commands.** With npm 12 an override member writes one key per installed version,
+  `overrides[<name>@<from>]=<to>`, so it forces only the copies the record covers. Without that
+  confirmed template a flat key is written only when every installed copy of the name is a
+  member copy with one target and no other row moves the name. A command that would change a
+  copy an earlier row moves to another version is withheld (`command_conflicts_earlier_row`)
+  and counted in the run conditions.
+- **Route preference for a left copy.** First available wins: a refresh that `clears`, a parent
+  move inside the breaking line, an override inside it, a parent move across it, an override
+  across it, then replace. A parent step naming a package that is not a declared dependency is
+  not chosen, and an override is never written into a vendored copy.
+- **Action classes.** Each row has one class, chosen in this order: `remove-unused` (the usage
+  scan found no reference in any category; see [Usage evidence](#usage-evidence)), `replace` (no release of the
+  dependency clears a copy, or every left copy it alone controls has a `replace` step for it),
+  `major`, `bump` or `parent-led` for a row with its own action (across the breaking line, own
+  copy affected, own copy clear), then `override` or `refresh-in-range` when a set clears its
+  copies, else `none`. Rows sort by class, then the copies each row clears alone, worst band,
+  production first, name and ID. With an unbound runtime, a target whose runtime requirement
+  every line of the runtime schedule satisfies needs no runtime move.
+  [Record fields](findings-schema.md#digest-and-dependency-records)
+
 Public registry requests require evidence of the locked dependency's origin. Private,
 direct-URL, VCS, local, and ambiguous dependencies can leave candidate evidence unavailable.
 Offline evaluation uses eligible cached inputs. Raw replay uses only the evidence captured
 at the saved assessment time. OSV contributes affected-version evidence where captured.
 NVD, CISA KEV, and FIRST EPSS availability describes advisory enrichment and prioritization.
 Those sources do not supply package selectors or published dependency releases.
+
+## Usage evidence
+
+### What audit does
+
+`run` scans the files of each npm and pnpm project with affected copies for references to the
+declared direct dependencies those copies are reached from, and captures the result in
+`raw/projects/<n>/usage.json`. The scan root is the project directory, which for a workspace
+is the workspace root, so a dependency one member declares is matched in every member's files;
+the repository-root CI files are read too. The walk has its own skip rule, not the discovery
+list: it never enters `node_modules`, `.git`, `.hg`, `.svn`, `.zazzles`, `--out`, `.venv`,
+`venv`, `site-packages`, `__pycache__`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `.cache`,
+`.parcel-cache`, `coverage`, `.nyc_output`, `.pnpm-store` or `.yarn`, and it walks directories
+with ambiguous names such as `build`, `out`, `dist`, `vendor`, `bin`, `target` and `tmp`, where
+hand-written source also lives. It reads regular files only and follows no symlink: a link whose
+target is inside the scan root is skipped because the target is read on its own path, and any
+other link (out of the scan root, into a skipped directory, dangling) makes the scan incomplete
+with the limit `symlink`.
+
+Each file goes to one surface (`ci`, `scripts`, `config`, `code`, `markup`, or `other` for any
+other text file). Shell files anywhere (`.sh`, `.bash`, `.zsh`, extensionless files with a shell
+`#!` line, everything under `.husky/`) are `scripts`, every line a command line, and a leading
+`#!` line in any file is a command line. `package.json` is one `config` file whose `scripts` are
+matched as `scripts` lines and whose dependency sections are never matched. In `.vue`, `.svelte`
+and `.astro` files only the `<script>` blocks and Astro frontmatter are read as code; the rest
+is read as markup. Seven categories are checked: `import` (a module specifier), `loader` (a
+name passed to a loading call or listed under a key such as `plugins` or `preset`, including
+each piece of a webpack loader string such as `style!css`, with or without `-loader`), `bin` (a
+command word naming one of the package's commands, or `npx`, `pnpm exec` and `yarn` forms),
+`argument` (the name as a whole word on a command line), `path` (`node_modules/<name>/`,
+adjacent `"node_modules", "<name>"` literals, `~<name>/`), `config-key` (the name as a
+configuration key) and `mention` (the name as a word anywhere else, a code string literal, or
+one of the package's commands as a command word in a `config`, `other` or `markup` file).
+Matching is lexical, exact on the name and blind to comments in the first six categories; an
+unterminated `/*`, or one right after a word or a `>` (JSX text), is not a comment. A text file
+with a NUL byte is decoded as UTF-16 when it has a byte-order mark, and otherwise leaves a
+category unscanned.
+
+A match in the first six makes the dependency `referenced`. A dependency is `not-found` only
+when the scan was complete, all seven categories were evaluated, nothing matched and no guard
+applied; a stored `not-found` that fails this on replay is read as `inconclusive`. Otherwise it
+is `inconclusive` with its guards: a mention only, unknown bin names, a dynamic load anywhere, a
+peer of another package, a name a declared host loads by convention, a `@types/` package, an
+install script, a workspace sibling, a git, URL or path declaration, an unscanned category, or
+an incomplete scan. A dynamic load is a `require`, `import()` or loading call (a callee whose
+name contains `load` or `plugin`) with an argument that is not a string literal, or such a
+function used as a value instead of called (`list.forEach(grunt.loadNpmTasks)`,
+`names.map(require)`). In a minified file (`.min.` in its name, or a line longer than 5,000
+bytes) the name-based parts do not apply: a call or value whose name contains `load` or
+`plugin` is ignored there, while `require`, `require.resolve`, `import()`,
+`createRequire(...)(x)` and `require` passed as a value still count, because minified code has mangled or library-internal names (`this.$element.load(url)` in a browser
+bundle) that carry no signal, while a real module loader call keeps its meaning. A non-literal argument does not count when it is anchored to a file
+location and names a directory: it starts with `__dirname`, `__filename`, `import.meta.url` or
+`import.meta.dirname`, with a `path.join`, `path.resolve`, `join`, `resolve`, `new URL` or
+`fileURLToPath` call whose first argument starts with one of those, or with a string or
+template literal beginning `./`, `../` or `/`; and the literal text after that start, before the
+first expression, holds a named directory (`__dirname + "/../config/env/" + name`,
+`path.join(__dirname, "config", name)`), while no literal text, adjacent pieces joined, contains
+`node_modules`.
+[Usage fields](findings-schema.md#usage-evidence)
+
+### What we recommend
+
+Treat `remove-unused` as a recommendation. Confirm it with your own usage search, uninstall,
+then run the project's install, build and tests before merging. Read an `inconclusive` row's
+guards and mentions: they say where to look. Use `--usage-scan=off` when the files must not be
+read.
+
+### Why
+
+A false `not-found` breaks a build when the removal is applied unattended, while a false
+`inconclusive` costs one look. The scan therefore errs toward `inconclusive`, and a removal is
+still verified twice outside the audit, by a usage pass and by the build and tests.
 
 ## Dependency maintenance
 

@@ -154,6 +154,66 @@ old bundle lacks a required manifest or binding, run Audit against the same pinn
 target to capture it. Audit leaves the target tree unchanged. Verify installed
 clearance in a package-manager preview, then audit the resulting lockfile.
 
+## Read the digest
+
+Every `run`, `ingest` and `enrich` writes `digest.md` and `dependencies.jsonl` beside
+`report.html`; `report` re-renders `digest.md` from the stored records. The console prints a
+verdict line after the report path:
+
+```text
+189 affected copies (52 prod): 115 planned in 10 rows, 74 left. See audit-out/digest.md
+```
+
+`digest.md` is one ordered action table per project: a row per declared direct dependency
+that reaches an affected copy, a runtime row when the runtime must move, and the refresh,
+parent and override sets. Every number counts **affected copies**, one installed instance of
+a package version that an advisory affects; copies of unknown status are a run condition and
+are counted nowhere. Each row has one class (`runtime-prerequisite`, `remove-unused`,
+`refresh-in-range`, `bump`, `major`, `parent-led`, `override`, `replace` or `none`), at most one
+target and, when the package-manager template is confirmed for the tool's major version, the
+exact command. `Clears` and `Open` hold only in the printed order; `Alone` holds in any order;
+`Leaves` is what stays open after every row, listed under `## Left open`. The verdict names the
+decision set, the rows and left-open groups whose `dependencies.jsonl` record carries what a
+route or refactor decision needs; every other row is complete in the digest.
+
+Commands are emitted only from templates a hand-run integration check confirmed: npm 12 for
+`npm install`, `npm update` and the version-scoped `npm pkg set 'overrides[<name>@<from>]=<to>'`,
+and pnpm 12 for `pnpm add`; `npm uninstall` and `pnpm remove` for a removal on both npm 12
+and pnpm 12.
+Other rows name `template_unverified` and leave the command to your package-manager guide.
+[Classes and route preference](rules.md#how-targets-are-chosen-on-real-graphs) ·
+[Record fields](findings-schema.md#digest-and-dependency-records)
+
+To ask a saved run folder one question without loading its JSON files, use `audit query`, which
+reads only that folder and never the network:
+
+```bash
+./bin/audit query deps --bundle ./audit-results --decision
+./bin/audit query why request@2.88.0 --bundle ./audit-results
+```
+
+[Query a saved audit](query.md) lists every subcommand.
+
+### Usage scan
+
+`run` also reads the files of each npm and pnpm project with affected copies and reports, per
+declared dependency, whether project files reference it: `referenced` (with the surface, such
+as `code` or `script`, in the `Used` column), `not-found` (`no`) or `inconclusive` (`?`, with
+the guards that held it in the record). It is a hint about references, labelled `confidence:
+hint`, and says nothing about whether vulnerable code is reached. A `not-found` dependency
+becomes a `remove-unused` row whose removal clears the copies only it reaches; the record keeps
+the route it would otherwise have had as `fallback`. Check a removal with your own search, then
+with the project's build and tests after the uninstall.
+
+The scan reads only regular files inside the target and skips install directories, version
+control, `--out`, virtual environments and tool caches, but walks directories such as `build`,
+`dist` and `vendor`. It follows no symlink, runs nothing and contacts nothing. It stops at
+20,000 files, 2 MiB a file and 256 MiB in all; an incomplete scan, including one that meets a
+symlink it cannot account for, reports no `not-found` row.
+Pass `--usage-scan=off` to skip it. `ingest` of supplied tool files has no scan, and
+`ingest --raw` replays the saved one. [Usage evidence](rules.md#usage-evidence) ·
+[Fields](findings-schema.md#usage-evidence)
+
 ## Advisory enrichment
 
 Normal runs and external-file ingest look up advisories from OSV, NVD, KEV, and EPSS. Each
@@ -256,3 +316,4 @@ explain how to tell a completed report with incomplete coverage from a failed op
 | [Container OS package evidence](image-os-evidence.md) | Trivy report binding, OCI platform proof and coverage |
 | [Audit rules](rules.md) | How to interpret results, limits, paths and fixes |
 | [Findings schema](findings-schema.md) | Fields and provenance for CI and Remediation Skills consumers |
+| [Query a saved audit](query.md) | `audit query` subcommands, filters, outputs and exit codes |

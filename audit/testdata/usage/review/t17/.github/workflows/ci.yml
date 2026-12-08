@@ -1,0 +1,4 @@
+jobs:
+  a:
+    steps:
+      - run: echo "#1" && zz-tool build

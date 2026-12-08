@@ -1,0 +1,2 @@
+REASON         COPIES  SHARED  BY_BAND            BY_REASON        SCOPE  ROUTE  ROUTES
+not_evaluated  7       0       critical=2 high=5  not_evaluated=7  prod          none=7

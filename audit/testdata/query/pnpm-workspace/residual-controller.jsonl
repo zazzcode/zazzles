@@ -1,0 +1,3 @@
+{"controller":"dep:package.json:next","copies":3,"shared":0,"by_band":{"critical":1,"high":2},"by_reason":{"not_evaluated":3},"scope":"prod","routes":{"none":3}}
+{"controller":"dep:targets/react2shell/package.json:next","copies":3,"shared":0,"by_band":{"critical":1,"high":2},"by_reason":{"not_evaluated":3},"scope":"prod","routes":{"none":3}}
+{"controller":"dep:package.json:eslint-config-next","copies":1,"shared":0,"by_band":{"high":1},"by_reason":{"not_evaluated":1},"scope":"dev","route":{"class":"none","package":"minimatch","change":"none"}}

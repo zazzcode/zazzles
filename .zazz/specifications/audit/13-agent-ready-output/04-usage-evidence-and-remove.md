@@ -56,7 +56,7 @@ source. The saved vuln-nextjs lockfile has 23 `hasBin` entries and no bin names.
 | Path | New or modified | Reason |
 | --- | --- | --- |
 | `audit/internal/usage/scan.go` | New | File walk, limits, surface classification |
-| `audit/internal/run/detect.go` | Modified | Export `skippedDirs` (or an accessor) so the usage walk shares the list; its contents unchanged |
+| `audit/internal/run/detect.go` | Unchanged | The usage walk has its own skip rule (see the rules added after review) |
 | `audit/internal/usage/javascript.go` | New | Reference categories for npm and pnpm projects |
 | `audit/internal/usage/guards.go` | New | Guards that make a result inconclusive |
 | `audit/internal/usage/types.go` | New | `Result`, `Surface`, `Location` |
@@ -85,9 +85,8 @@ every member, because a sibling may import it.
 **Dependencies scanned.** Every declared direct dependency of the project that has a digest
 row, keyed by name per project in `usage.json`.
 
-Files considered: every regular file under the scan root that is not under a directory the
-discovery walk skips (`skippedDirs` in `audit/internal/run/detect.go`, plus `--out` and
-`.zazzles/ephemeral`). No Git index is read: the audit has no index reader, and scanning more
+Files considered: every regular file under the scan root that is not under an always-skipped
+directory (the skip rule below, plus `--out` and `.zazzles/ephemeral`). No Git index is read: the audit has no index reader, and scanning more
 files only errs toward `referenced`. Dependency install directories, the lockfile and `--out`
 are never scanned. Limits: 20,000 files, 2 MiB a file, 256 MiB in total. Exceeding the file or
 total limit, or skipping any text file over the size limit, makes the scan `complete: false`.
@@ -144,7 +143,7 @@ code in `usage.guards`, when any of these holds. With none, and a complete scan,
 | `scan_incomplete` | The scan hit a limit, skipped a text file over the size limit, or could not read a considered file |
 | `mention_only` | Category 7 matched |
 | `bin_unknown` | `N` has a bin (`hasBin`, or a `bin` entry) and its bin names could not be read |
-| `dynamic_load` | Any `code` or `config` file calls `require`, `import()`, `require.resolve`, or a callee whose name contains `load` or `plugin`, with an argument that is not a string literal; or reads a directory and passes entries to such a call. Applies to production and development dependencies alike |
+| `dynamic_load` | Any `code` or `config` file calls `require`, `import()`, `require.resolve`, or a callee whose name contains `load` or `plugin`, with an argument that is not a string literal; or reads a directory and passes entries to such a call. An argument anchored to a file location does not raise it: one that starts with `__dirname`, `__filename`, `import.meta.url` or `import.meta.dirname`; a call to `path.join`, `path.resolve`, `join`, `resolve`, `new URL` or `fileURLToPath` whose first argument is one of those; or a literal, template or concatenation whose first piece is a string starting with `./`, `../` or `/`. An argument whose text contains `node_modules` is never exempt, and variables are not followed. Applies to production and development dependencies alike |
 | `peer_provider` | Another installed package declares `N` as a peer dependency, required or optional |
 | `convention_loaded` | `N` matches a name pattern that another declared dependency loads by convention, and that host is declared. The table is data in `guards.go`: host, pattern. Initial rows: `load-grunt-tasks`, `matchdep` and `jit-grunt` with `grunt-*` and `@*/grunt-*`; `gulp-load-plugins` with `gulp-*`; `eslint` with `eslint-plugin-*`, `eslint-config-*`, `@*/eslint-plugin*`, `@*/eslint-config*`, `*eslint-parser*`; `@babel/core` and `babel-core` with `@babel/preset-*`, `@babel/plugin-*`, `babel-plugin-*`, `babel-preset-*`; `prettier` with `prettier-plugin-*`, `@*/prettier-plugin-*`; `jest` with `jest-environment-*`, `jest-*`, `ts-jest`, `babel-jest`; `mocha` with `mocha-*`; `karma` with `karma-*`; `postcss` with `postcss-*`; `webpack` with `*-loader`, `*-webpack-plugin`; `rollup` with `rollup-plugin-*`, `@rollup/plugin-*`; `vite` with `vite-plugin-*`, `@vitejs/*`, `sass`, `less`, `terser`; `next` with `typescript`, `sass`, `sharp`, `eslint-config-next`; `stylelint` with `stylelint-*`; `typescript` with `tslib`, `@tsconfig/*`; `nyc` with `@istanbuljs/*`; `express` and `koa` with view-engine names resolved through `app.set("view engine", ...)` when any such call exists |
 | `types_package` | `N` starts with `@types/` |
@@ -152,6 +151,49 @@ code in `usage.guards`, when any of these holds. With none, and a complete scan,
 | `workspace_sibling` | `N` is a workspace member of the same repository, or is referenced by a sibling member's manifest |
 | `opaque_declaration` | The declaration is a git, URL or path source |
 | `category_unscanned` | A category could not be evaluated for this project, for example no file of a surface could be decoded |
+
+### Rules added after the pull request review
+
+These refine the surfaces, categories and guards above; where they differ, these hold.
+
+- **Skip rule.** The usage walk has its own skip rule, not the discovery list. It never enters
+  `node_modules`, `.git`, `.hg`, `.svn`, `.zazzles`, `--out`, `.venv`, `venv`, `site-packages`,
+  `__pycache__`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `.cache`, `.parcel-cache`,
+  `coverage`, `.nyc_output`, `.pnpm-store` or `.yarn`, and walks every other directory,
+  `build`, `out`, `dist`, `vendor`, `bin`, `target` and `tmp` included. The file and byte
+  limits make a large bundle incomplete, not wrong. The discovery skip list is unchanged.
+- **Symlinks.** A symlink whose target lies inside the scan root and outside an always-skipped
+  directory is skipped, because its target is walked on its own path. Any other symlink makes
+  the scan `complete: false` with limit `symlink`. No link is followed.
+- **Comments and single-file components.** An unterminated `/*`, or a `/*` right after a word
+  or `>`, is not a comment. In `.vue`, `.svelte` and `.astro` files only `<script>` blocks and
+  Astro frontmatter are lexed as code; the rest is markup.
+- **Shell and bin names.** Files in shell syntax anywhere (`.sh`, `.bash`, `.zsh`, `.ksh`,
+  `.fish`, everything under `.husky/`, extensionless files with a shell `#!`) are on the
+  `scripts` surface, every line a command line. A leading `#!` line of any file is a command
+  line. On the `config`, `other` and `markup` surfaces a bin name of the dependency in
+  command-word position is a mention.
+- **Loader strings.** A webpack loader string is split at `!` and `?`, and each piece is
+  matched with and without the `-loader` suffix.
+- **`dynamic_load` by reference.** The guard also applies when `require`, `require.resolve`, or
+  an identifier or member whose last name contains `load` or `plugin` is used as a value: not
+  called, declared, a parameter, a property key being defined, an assignment target or an
+  import or export binding.
+- **Anchored arguments.** The exemption in the guard table holds only when, with adjacent
+  literal pieces joined, no literal text contains `node_modules`, and the literal text after
+  the anchor and before the first non-literal piece contains a path segment that is not
+  empty, `.` or `..`. An argument whose pieces after the anchor are all literal needs only the
+  `node_modules` test.
+- **Minified files.** A file whose name contains `.min.` or that has a line longer than 5,000
+  bytes is minified. The name-based parts of `dynamic_load` (a `load` or `plugin` callee, and
+  the by-reference rule for such names) do not apply in it, because minified names carry no
+  signal. `require`, `import()`, `require.resolve` and `require` passed as a value still apply.
+- **Replay.** A stored `not-found` is trusted only from a complete scan of all seven
+  categories with no guards; otherwise it is read as `inconclusive` with `scan_incomplete` or
+  `category_unscanned`.
+- **Undecodable text.** A file with a scanned text extension that contains a NUL byte is
+  decoded as UTF-16 when it starts with a byte-order mark; otherwise it is skipped and sets
+  `category_unscanned`. Other files with a NUL byte are binary and ignored.
 
 ### Result shape
 
@@ -243,7 +285,7 @@ audit stand between it and a merged removal, and this specification relies on bo
 | AC2 | A reference only inside a line comment, a block comment, an HTML comment, or a commented YAML or shell line is not a match in categories 1 to 6; the same text inside a string or template literal that is a real specifier is. | `TestUsageIgnoresComments` (table) |
 | AC3 | Each guard turns a no-match dependency `inconclusive` with its code (one row per guard); without any guard, with a complete scan and all seven categories evaluated, it is `not-found`. Each referenced surface reports `count` and `files`, with `files` at most `count`. | `TestUsageGuards` |
 | AC4 | The review's false-negative forms are each `referenced` or `inconclusive`, never `not-found`: a pnpm tool with `hasBin`, no readable bin names and no other reference (`bin_unknown`); a name after `--require`, `-r`, `--reporter` or `--preset` in a script (`argument`); a `<script src>` or stylesheet `@import` naming `node_modules/N/` (`path`); a name in an unlisted JSON config or a `*.conf.js` (`loader`, `config-key` or `mention_only`); `path.join(__dirname, "node_modules", "N")` (`path`); a Gruntfile that loads tasks from a computed list (`dynamic_load`) for a development dependency; a plugin loaded by name convention (`convention_loaded`), including `sharp` under `next` and `terser` under `vite`; a tool used only from a repository-root workflow file by a project in a subdirectory (`bin` or `argument`); a dependency declared in one workspace member and imported only from a sibling member (`import`); a tool named only in a `code` string literal such as `execSync("prisma generate")` (`mention_only`, with the location in `mentions`); a name under `setupFilesAfterEnv` or `preset` in a Jest configuration (`loader`). | `TestUsageNoFalseNotFound` (one row per form) |
-| AC5 | Limits: a scan over the file or byte limit is `complete: false` and no dependency is `not-found`; symlinks leaving the repository are not followed; no file under a `skippedDirs` directory, `--out` or `.zazzles/ephemeral` is read; the scan root is the workspace root for a workspace member and the project directory otherwise, and repository-root `ci` files are read for a project in a subdirectory; `package.json` is read once, its `scripts` object matched as `scripts` lines and its dependency sections never matched. | `TestUsageLimitsAndBoundaries` |
+| AC5 | Limits: a scan over the file or byte limit is `complete: false` and no dependency is `not-found`; symlinks leaving the repository are not followed; no file under an always-skipped directory, `--out` or `.zazzles/ephemeral` is read; a symlink out of the scan root gives `complete: false`; the scan root is the workspace root for a workspace member and the project directory otherwise, and repository-root `ci` files are read for a project in a subdirectory; `package.json` is read once, its `scripts` object matched as `scripts` lines and its dependency sections never matched. | `TestUsageLimitsAndBoundaries` |
 | AC6 | In the digest, a `not-found` dependency is `remove-unused` with the remove command and `basis: usage`; an `inconclusive` one keeps its upgrade class and carries `usage_inconclusive` and its guards; copies reachable only through removed declarations are cleared by the removal row; a copy also reachable from a kept declaration is not; a copy whose paths were cut by `route_limit` is not cleared by a removal; later rows' `clears` exclude what removals claimed; the `remove-unused` record's `fallback` holds the class, target and commands the ladder gives without rule 1 and changes no count; a `referenced` dependency matched only in `ci` or `scripts` carries `referenced_by_tooling_only`; the `Used` column follows the order `code`, `script`, `ci`, `config`, `markup`, `other`; totals balance. | `TestDigestRemoveUnused` in `audit/internal/digest` (golden `audit/testdata/digest/remove-unused/`) |
 | AC7 | `raw/projects/<n>/usage.json` validates against its schema, holds no file content, is at most 20 KB for the synthetic tree of AC9, and `ingest --raw` reproduces `digest.md` and `dependencies.jsonl` byte for byte without the target tree; the digest's run conditions carry `Usage scan: complete, n files, 7 categories`, or `Usage scan: incomplete: <limit>` for a scan over a limit. | `TestUsageEvidenceReplay` in `audit/cli` |
 | AC8 | `--usage-scan=off` and `ingest` of supplied tool JSON yield `not-assessed`, `n/a` in the column and no `remove-unused` row. | `TestUsageScanOff` |
@@ -335,3 +377,49 @@ prepare the owner-run one.
   invariant reads "inside the repository", AC4 additions; S37 — `mention` covers `code` string
   literals and new `convention_loaded` rows for `next` and `vite`, AC4 additions; S11 — `Used`
   order includes `other`.
+- 2026-12-08, implementation (lead decisions on points the documents left open):
+  - AC13 yield, measured offline on the three trial applications at their audited revisions.
+    First run: no `not-found` row anywhere. NodeGoat's `csurf` and `dont-sniff-mimetype`, whose
+    only requires are commented out, were held by `dynamic_load`, raised by one call,
+    `require(path.resolve(__dirname + "/../config/env/" + …))`. The anchored-path exemption
+    was added for that form. Second run: vulnerable-node 8 declared, 8 referenced; vuln-nextjs
+    12 declared, 11 referenced, `react-dom` inconclusive (`dynamic_load`, `peer_provider`,
+    `workspace_sibling`); NodeGoat 36 declared, 32 referenced, 2 `not-found` (`csurf`,
+    `dont-sniff-mimetype`), `helmet` inconclusive (`mention_only`), `mocha` inconclusive
+    (`peer_provider`).
+  - Known false trigger, left as is because it only withholds a removal: JSX text such as
+    `payload (blocked)` reads as a call whose name contains `load`.
+  - AC12 is owner-run and has not been run. In a disposable copy of each application, run the
+    audit, uninstall every `remove-unused` row, then run install, build and tests.
+  - The scan runs after the companion exists and covers the declared names that start an
+    affected copy's path. `usage.json` also records `confidence: "hint"` and, for an incomplete
+    scan, `limit`.
+  - The companion marks `route_limit` per project, so in a project with that reason a removal
+    counts no copy as cleared. A copy the removed dependency's own upgrade would have cleared,
+    still reached by a kept declaration, stays left with reason `own_action_removed`.
+  - A removal row has `code_change` `unlikely` with reason `removal`, no alternatives, and is
+    never in the decision set.
+  - Toward `referenced` or `inconclusive` only: `mention` also applies on the `ci` and
+    `scripts` surfaces; other `package.json` strings are read as command lines; loader keys
+    gain `use` and `testEnvironment`; a file with a NUL byte is ignored as binary; an npm v1
+    lockfile or a missing lock entry gives `bin_unknown`; an unparseable `package.json` gives
+    `category_unscanned`; `workspace_sibling` holds when two or more manifests declare the name.
+  - pnpm bin names are read from `node_modules/<name>/package.json`, outside the walk.
+  - The remove template is confirmed on npm 12.2.0 and pnpm 12.23.0 against a local registry
+    stub. Measured on the synthetic tree of AC9: scan about 45 ms, `usage.json` 4,978 bytes.
+  - Fixed while testing: in npm a declared name with no installed entry resolved to the
+    lockfile's root entry; it now has unknown bins.
+- 2026-12-08, independent review of the pull request (5 rocks, 5 pebbles, each a false
+  `not-found` reproduced on a small tree), all fixed; the rules are in "Rules added after the
+  pull request review":
+  - R1 source under `build/` was skipped; R2 `/*` in JSX or Vue text hid the rest of a file;
+    R3 bin names in hooks, shell files and tool configs were not matched; R4 a load function
+    passed by reference escaped `dynamic_load`; R5 symlinks were skipped with the scan still
+    complete; R6 shebang lines; R7 webpack loader shorthand; R8 a stored `not-found` trusted
+    on replay; R9 the anchored-path exemption could be fooled; R10 files with a NUL byte.
+  - Walking `vendor/` brought NodeGoat's minified browser libraries into the scan, where
+    `this.$element.load(url)` raised `dynamic_load` and the yield fell back to zero. The
+    minified-file rule answers that; `require` and `import()` forms still apply there.
+    `createRequire(...)(x)` with a non-literal argument was added as a guard in every file.
+  - Yield after the fixes is the same as before the review: NodeGoat `csurf` and
+    `dont-sniff-mimetype` `not-found`; no other application has a `not-found` row.

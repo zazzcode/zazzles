@@ -80,6 +80,14 @@
     "path": "raw/remediation-inputs.json.gz",
     "sha256": "12882ea77b4fade12263e57e5fd2e3df6bf0a189ace75b4c00ffadfa4417cded"
   },
+  "digest": {
+    "path": "digest.md",
+    "sha256": "08d7a47174fb4b8e2bdd400b7bda2dff0908f8849eeac37a5ded8ef2de25afdf"
+  },
+  "dependencies": {
+    "path": "dependencies.jsonl",
+    "sha256": "421dc53584dbc7b08d1bdcb13c53120ee5672e7aa416c6bbd491a7fb35b68f0a"
+  },
   "limits": [],
   "projects": [
     {

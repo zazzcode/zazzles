@@ -65,6 +65,9 @@ func scoreTerms(vector string) []metricLabel {
 	return terms
 }
 
+// NamedFunctions is the sorted, deduplicated union of the OSV and NVD affected-symbol names.
+func NamedFunctions(e *model.Enrichment) []string { return namedFunctions(e) }
+
 func namedFunctions(e *model.Enrichment) []string {
 	var names []string
 	if e.OSV != nil {

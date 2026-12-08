@@ -187,7 +187,7 @@ func TestValidatorRejects(t *testing.T) {
 
 func TestSchemaKeywordSubset(t *testing.T) {
 	names := Names()
-	want := []string{CandidateInputs, Remediation, Run, Findings}
+	want := []string{CandidateInputs, Dependency, Remediation, Run, Usage, Findings}
 	slices.Sort(want)
 	if !slices.Equal(names, want) {
 		t.Fatalf("embedded schemas %v, want %v", names, want)
@@ -354,7 +354,7 @@ func checkEvaluatorFour(t *testing.T) {
 // additionalProperties is open too.
 func TestSchemaOpenObjects(t *testing.T) {
 	inputs := []string{"/$defs/Input", "/$defs/PythonInput", "/$defs/PythonMarkers"}
-	want := map[string][]string{Findings: inputs, Run: inputs, Remediation: nil, CandidateInputs: nil}
+	want := map[string][]string{Findings: inputs, Run: inputs, Remediation: nil, CandidateInputs: nil, Dependency: nil, Usage: nil}
 	for _, name := range Names() {
 		data, err := Raw(name)
 		if err != nil {

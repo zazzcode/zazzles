@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zazzles.dev/schema/zazzles.audit.usage.v1.schema.json",
+  "description": "raw/projects/<n>/usage.json: the usage scan of one npm or pnpm project, a hint about which declared direct dependencies project files reference. It never says whether vulnerable code is reached and holds no file content: only path:line locations, category names and counts.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "description": "File format identifier.",
+      "const": "zazzles.audit.usage/v1"
+    },
+    "confidence": {
+      "description": "Confidence of every result in the file: a hint about references.",
+      "type": "string",
+      "enum": [
+        "hint"
+      ]
+    },
+    "complete": {
+      "description": "Whether the scan read every considered file within its limits; false makes no dependency not-found.",
+      "type": "boolean"
+    },
+    "limit": {
+      "description": "What made the scan incomplete; absent when complete.",
+      "type": "string",
+      "enum": [
+        "file_limit",
+        "byte_limit",
+        "file_size",
+        "unreadable",
+        "symlink"
+      ]
+    },
+    "files": {
+      "description": "Text files read.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "skipped": {
+      "description": "Files skipped over the size limit or unreadable.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "categories": {
+      "description": "Reference categories the scan evaluated; a dependency is not-found only when all seven are listed.",
+      "type": "array",
+      "maxItems": 7,
+      "items": {
+        "type": "string",
+        "enum": [
+          "import",
+          "loader",
+          "bin",
+          "argument",
+          "path",
+          "config-key",
+          "mention"
+        ]
+      }
+    },
+    "dependencies": {
+      "description": "Usage of each scanned declared direct dependency, keyed by name.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Dependency"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "confidence",
+    "complete",
+    "files",
+    "skipped",
+    "categories",
+    "dependencies"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Dependency": {
+      "description": "One declared direct dependency's usage.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "description": "referenced (a category 1 to 6 matched), not-found (every category scanned, nothing matched, no guard) or inconclusive.",
+          "type": "string",
+          "enum": [
+            "referenced",
+            "not-found",
+            "inconclusive",
+            "not-assessed"
+          ]
+        },
+        "surfaces": {
+          "description": "Where the dependency was referenced, by surface.",
+          "type": "object",
+          "properties": {
+            "code": {
+              "description": "References on the code surface.",
+              "$ref": "#/$defs/Surface"
+            },
+            "scripts": {
+              "description": "References on the scripts surface.",
+              "$ref": "#/$defs/Surface"
+            },
+            "ci": {
+              "description": "References on the ci surface.",
+              "$ref": "#/$defs/Surface"
+            },
+            "config": {
+              "description": "References on the config surface.",
+              "$ref": "#/$defs/Surface"
+            },
+            "markup": {
+              "description": "References on the markup surface.",
+              "$ref": "#/$defs/Surface"
+            },
+            "other": {
+              "description": "References on the other surface.",
+              "$ref": "#/$defs/Surface"
+            }
+          },
+          "additionalProperties": false
+        },
+        "guards": {
+          "description": "Codes that made a dependency with no category 1 to 6 match inconclusive.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "scan_incomplete",
+              "mention_only",
+              "bin_unknown",
+              "dynamic_load",
+              "peer_provider",
+              "convention_loaded",
+              "types_package",
+              "has_install_script",
+              "workspace_sibling",
+              "opaque_declaration",
+              "category_unscanned"
+            ]
+          }
+        },
+        "mentions": {
+          "description": "Up to three path:line locations of name mentions, in path order; written only with the guard mention_only.",
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "description": "A path:line location relative to the repository root."
+          }
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "Surface": {
+      "description": "References found on one surface.",
+      "type": "object",
+      "properties": {
+        "count": {
+          "description": "Matched lines.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "files": {
+          "description": "Distinct files matched; at most count.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "where": {
+          "description": "Up to three path:line locations, in path order.",
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "description": "A path:line location relative to the repository root."
+          }
+        },
+        "categories": {
+          "description": "Categories of the matched references.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "import",
+              "loader",
+              "bin",
+              "argument",
+              "path",
+              "config-key"
+            ]
+          }
+        }
+      },
+      "required": [
+        "count",
+        "files"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "root": ".",
+  "facts": {
+    "zz-test-runner": {"bins": ["zz-test-runner"]},
+    "zz-bundler": {"bins": ["zz-bundle"]},
+    "zz-codegen": {"bins": ["zz-codegen"]}
+  },
+  "references": [
+    {"dependency": "zz-http", "form": "import", "file": "server.js", "text": "require('zz-http')"},
+    {"dependency": "zz-router", "form": "subpath import", "file": "server.js", "text": "require('zz-router/express')"},
+    {"dependency": "zz-template", "form": "template literal import", "file": "server.js", "text": "require(`zz-template`)"},
+    {"dependency": "zz-dotenv", "form": "-r in a script", "file": "package.json", "text": "-r zz-dotenv/config"},
+    {"dependency": "zz-test-runner", "form": "bin in a script", "file": "package.json", "text": "\"zz-test-runner --require"},
+    {"dependency": "zz-test-setup", "form": "--require in a script", "file": "package.json", "text": "--require zz-test-setup"},
+    {"dependency": "zz-test-reporter", "form": "--reporter in a script", "file": "package.json", "text": "--reporter zz-test-reporter"},
+    {"dependency": "zz-bundler", "form": "command word in a script", "file": "package.json", "text": "\"zz-bundler --preset"},
+    {"dependency": "zz-bundle-preset", "form": "--preset in a script", "file": "package.json", "text": "--preset zz-bundle-preset"},
+    {"dependency": "zz-frontend", "form": "script src under node_modules", "file": "views/layout.ejs", "text": "node_modules/zz-frontend/"},
+    {"dependency": "zz-theme", "form": "stylesheet import under node_modules", "file": "public/site.css", "text": "node_modules/zz-theme/"},
+    {"dependency": "zz-assets", "form": "path.join with node_modules", "file": "src/assets.js", "text": "\"node_modules\", \"zz-assets\""},
+    {"dependency": "zz-jest-preset", "form": "Jest preset", "file": "jest.config.js", "text": "preset: 'zz-jest-preset'"},
+    {"dependency": "zz-jest-setup", "form": "Jest setupFilesAfterEnv", "file": "jest.config.js", "text": "setupFilesAfterEnv: ['zz-jest-setup']"},
+    {"dependency": "zz-types-only", "form": "reference types directive", "file": "src/env.d.ts", "text": "types=\"zz-types-only\""},
+    {"dependency": "zz-codegen", "form": "tool in a code string literal", "file": "src/generate.js", "text": "'zz-codegen build'"},
+    {"dependency": "zz-karma-thing", "form": "name in a conf.js", "file": "karma.conf.js", "text": "'zz-karma-thing'"},
+    {"dependency": "zz-tooling-json", "form": "name in an unlisted JSON config", "file": "config/tooling.json", "text": "\"zz-tooling-json\""}
+  ],
+  "not_found": ["zz-unused-a", "zz-unused-b", "zz-unused-c"]
+}

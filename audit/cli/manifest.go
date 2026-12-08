@@ -50,10 +50,14 @@ type manifest struct {
 	CandidateInputs *model.File   `json:"candidate_inputs,omitempty"`
 	// EvaluationTrace is the candidate ledger written with --evaluation-trace; replay neither
 	// reads nor reproduces it.
-	EvaluationTrace  *model.File  `json:"evaluation_trace,omitempty"`
-	PlatformEvidence *model.File  `json:"platform_evidence,omitempty"`
-	Limits           []string     `json:"limits"`
-	Projects         []projectRun `json:"projects"`
+	EvaluationTrace  *model.File `json:"evaluation_trace,omitempty"`
+	PlatformEvidence *model.File `json:"platform_evidence,omitempty"`
+	// Digest and Dependencies are digest.md and dependencies.jsonl; both are absent when the
+	// digest was not written, and limits then holds digest_unbalanced.
+	Digest       *digestFile  `json:"digest,omitempty"`
+	Dependencies *model.File  `json:"dependencies,omitempty"`
+	Limits       []string     `json:"limits"`
+	Projects     []projectRun `json:"projects"`
 	// Timings and Cache describe the run that wrote the manifest, not its evidence.
 	Timings *model.RunTimings `json:"timings,omitempty"`
 	Cache   *model.RunCache   `json:"cache,omitempty"`
@@ -67,10 +71,12 @@ type projectRun struct {
 	Composer           *model.Input  `json:"composer_manifest,omitempty"`
 	PythonDeclarations *model.Input  `json:"python_declarations,omitempty"`
 	CopyDeclarations   *model.Input  `json:"copy_declarations,omitempty"`
-	Passes             []passRun     `json:"passes"`
-	Python             []pythonRun   `json:"python,omitempty"`
-	Consent            string        `json:"lockfile_consent,omitempty"`
-	Action             string        `json:"lockfile_action,omitempty"`
+	// UsageEvidence is the captured usage scan, raw/projects/<n>/usage.json.
+	UsageEvidence *model.Input `json:"usage_evidence,omitempty"`
+	Passes        []passRun    `json:"passes"`
+	Python        []pythonRun  `json:"python,omitempty"`
+	Consent       string       `json:"lockfile_consent,omitempty"`
+	Action        string       `json:"lockfile_action,omitempty"`
 }
 
 type reevaluation struct {
@@ -102,6 +108,11 @@ type bundle struct {
 	findingsEvidence, companionEvidence []byte
 	// savedRunSHA256 is the digest of the run.json the bundle was read from.
 	savedRunSHA256 string
+	// usageTarget is the checkout publish scans for usage (run --usage-scan=auto); empty on
+	// replay and ingest, which keep or have no scan. usageExclude holds the output directory
+	// when it lies inside the target.
+	usageTarget  string
+	usageExclude []string
 }
 
 func newBundle(target string, options commonFlags, d run.Discovery, now time.Time, mode string) bundle {
@@ -322,6 +333,13 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 			b.Manifest.EvaluationTrace = &model.File{Path: evaluationTracePath, SHA256: digest(data)}
 		}
 	}
+	var usageTime time.Duration
+	if b.usageTarget != "" {
+		usageStart := rc.now()
+		b.scanUsage(companion)
+		usageTime = rc.now().Sub(usageStart)
+		rc.add("usage_scan", usageTime)
+	}
 	b.Manifest.Remediation = findings.Remediation
 	computeTotals(&findings)
 	if !b.platformReplay && findings.Platform != nil && findings.CandidateReport != nil && len(findings.CandidateReport.Groups) > 0 {
@@ -337,6 +355,12 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 		return err
 	}
 	b.recordAdvisories(findings, encoded)
+	digestStart := rc.now()
+	built := b.buildDigest(findings, companion, out)
+	built.record(&b.Manifest)
+	rc.recordDigest(built)
+	digestTime := rc.now().Sub(digestStart)
+	rc.add("digest", digestTime)
 	return publish(out, names, replace, func(stage string) error {
 		for p, data := range b.Raw {
 			dest := filepath.Join(stage, p)
@@ -355,6 +379,9 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 				return err
 			}
 		}
+		if err := built.write(stage); err != nil {
+			return err
+		}
 		renderStart := rc.now()
 		if err := writeArtifact(filepath.Join(stage, "findings.json"), func(w io.Writer) error {
 			_, err := w.Write(encoded)
@@ -367,7 +394,7 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 		}
 		render = rc.now().Sub(renderStart)
 		rc.add("render", render)
-		rc.add("publish", rc.now().Sub(started)-derive-render)
+		rc.add("publish", rc.now().Sub(started)-derive-render-digestTime-usageTime)
 		// The manifest is written last so it can carry the run's timings.
 		b.Manifest.Timings, b.Manifest.Cache = rc.record()
 		return writeArtifact(filepath.Join(stage, "raw", "run.json"), func(w io.Writer) error {

@@ -9,6 +9,9 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 )
 
 var approvedRC = []string{"registry", "strict-ssl", "always-auth", "fetch-retries", "fetch-timeout",
@@ -93,7 +96,7 @@ func safeProjectConfig(name, dir, target string) bool {
 		}
 	} else {
 		workspace, ok := optionalConfig(filepath.Join(dir, "pnpm-workspace.yaml"))
-		if !ok || !safeWorkspaceSettings(workspace) {
+		if !ok || !safeProjectWorkspaceSettings(workspace) {
 			return false
 		}
 	}
@@ -119,7 +122,54 @@ func safeManifest(data []byte) bool {
 	}
 	return json.Unmarshal(data, &m) == nil && (m.Pin == "" || exactPin.MatchString(m.Pin)) &&
 		m.DevEngines["packageManager"] == nil && m.DevEngines["runtime"] == nil &&
-		m.Engines["runtime"] == nil && m.PNPM == nil
+		m.Engines["runtime"] == nil && (m.PNPM == nil || safePNPMManifestSettings(m.PNPM))
+}
+
+// safePNPMManifestSettings accepts a package.json pnpm object that holds only overrides, the
+// key the digest's override commands write: a flat object of plain selectors and versions.
+func safePNPMManifestSettings(raw json.RawMessage) bool {
+	var settings map[string]json.RawMessage
+	if json.Unmarshal(raw, &settings) != nil {
+		return false
+	}
+	for key, value := range settings {
+		if key != "overrides" {
+			return false
+		}
+		var overrides map[string]string
+		if json.Unmarshal(value, &overrides) != nil {
+			return false
+		}
+		for selector, version := range overrides {
+			if !safeOverrideSelector(selector) || !safeOverrideValue(version) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// safeOverrideSelector accepts a package name, name@range or parent>name.
+func safeOverrideSelector(selector string) bool {
+	if model.IsNPMPackageName(selector) {
+		return true
+	}
+	if parent, child, ok := strings.Cut(selector, ">"); ok {
+		return safeOverrideSelector(parent) && model.IsNPMPackageName(child)
+	}
+	at := strings.LastIndexByte(selector, '@')
+	return at > 0 && model.IsNPMPackageName(selector[:at]) && safeOverrideValue(selector[at+1:])
+}
+
+// safeOverrideValue accepts a version or range in the npm grammar, never a link, file,
+// workspace, alias, URL or removal.
+func safeOverrideValue(value string) bool {
+	value = strings.TrimSpace(value)
+	if value == "" || value == "-" || len(value) > 256 || strings.Contains(value, ":") || strings.Contains(value, "/") {
+		return false
+	}
+	_, supported := npm.MatchRange("0.0.0", value)
+	return supported
 }
 
 func ordinaryAncestor(ancestor, project, name string) bool {
@@ -226,7 +276,17 @@ func PNPMConfigDir(home string) (string, bool) {
 	return config, true
 }
 
-func safeWorkspaceSettings(data []byte) bool {
+func safeWorkspaceSettings(data []byte) bool { return workspaceSettings(data, false) }
+
+// safeProjectWorkspaceSettings also accepts, in a project's pnpm-workspace.yaml, the plan's own
+// top-level overrides (plain selectors and versions) and minimumReleaseAgeExclude (package
+// names).
+func safeProjectWorkspaceSettings(data []byte) bool { return workspaceSettings(data, true) }
+
+var workspaceEntry = regexp.MustCompile(`^ +(?:'([^']*)'|"([^"]*)"|([^'"\s:][^:]*?)) *: *(?:'([^']*)'|"([^"]*)"|([^'"\s#][^#]*?)) *$`)
+var workspaceListItem = regexp.MustCompile(`^ +- +(?:'([^']*)'|"([^"]*)"|([^'"\s#][^#]*?)) *$`)
+
+func workspaceSettings(data []byte, project bool) bool {
 	topKey := ""
 	for line := range strings.SplitSeq(string(data), "\n") {
 		value := strings.TrimSpace(line)
@@ -239,6 +299,20 @@ func safeWorkspaceSettings(data []byte) bool {
 		if line[0] == ' ' && (topKey == "packages" || topKey == "allowBuilds" || topKey == "onlyBuiltDependencies") {
 			continue
 		}
+		if line[0] == ' ' && project && topKey == "overrides" {
+			match := workspaceEntry.FindStringSubmatch(line)
+			if match == nil || !safeOverrideSelector(match[1]+match[2]+match[3]) || !safeOverrideValue(match[4]+match[5]+match[6]) {
+				return false
+			}
+			continue
+		}
+		if line[0] == ' ' && project && topKey == "minimumReleaseAgeExclude" {
+			match := workspaceListItem.FindStringSubmatch(line)
+			if match == nil || !model.IsNPMPackageName(match[1]+match[2]+match[3]) {
+				return false
+			}
+			continue
+		}
 		match := workspaceKey.FindString(line)
 		if match == "" {
 			return false
@@ -246,6 +320,10 @@ func safeWorkspaceSettings(data []byte) bool {
 		topKey = strings.TrimSuffix(match, ":")
 		switch topKey {
 		case "packages", "allowBuilds", "onlyBuiltDependencies", "saveExact", "registry", "strictSsl":
+		case "overrides", "minimumReleaseAgeExclude":
+			if !project || strings.TrimSpace(strings.TrimPrefix(line, match)) != "" {
+				return false
+			}
 		default:
 			return false
 		}
@@ -278,3 +356,7 @@ func canGenerate(dir string) bool {
 	}
 	return true
 }
+
+// ReadOnlyConfigAccepted reports whether the read-only configuration gate accepts a project
+// directory for the named package manager, as an audit run of that directory checks it.
+func ReadOnlyConfigAccepted(tool, dir string) bool { return safeProjectConfig(tool, dir, dir) }

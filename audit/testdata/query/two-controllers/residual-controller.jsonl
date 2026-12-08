@@ -1,0 +1,2 @@
+{"controller":"dep:package.json:zq-beta","copies":1,"shared":1,"by_band":{"moderate":1},"by_reason":{"no_clearing_release":1},"scope":"dev","route":{"class":"replace","package":"zq-pb","change":"none"}}
+{"controller":"dep:package.json:zq-alpha","copies":0,"shared":1,"by_band":{},"by_reason":{},"scope":"prod","route":{"class":"replace","package":"zq-common","change":"none"}}

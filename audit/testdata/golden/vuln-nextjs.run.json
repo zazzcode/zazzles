@@ -71,6 +71,14 @@
     "path": "raw/platform.json",
     "sha256": "54bd89fa8adc69cd48af7b8aca01bc59d924758522857d0f4028e313847a7ea6"
   },
+  "digest": {
+    "path": "digest.md",
+    "sha256": "83f7661c6c41720a64fbb18b89ecd0d49e4fee564b362926a8d02b6c3954abba"
+  },
+  "dependencies": {
+    "path": "dependencies.jsonl",
+    "sha256": "2dfc4b633e99172578461b0fa354bcad5715f76d891a92a13e877bc0f364bdd6"
+  },
   "limits": [],
   "projects": [
     {
@@ -126,6 +134,11 @@
         "path": "raw/projects/1/declarations.json",
         "sha256": "47e58c5945a517337c59e4356428aa82efdc0c03ab2ccc13108d216629da24f3",
         "scope": "declarations"
+      },
+      "usage_evidence": {
+        "path": "raw/projects/1/usage.json",
+        "sha256": "850bc6579a4728c0fba9be72b5fe0bf0973c0867b11b046a46a4a0b1ac8cea4b",
+        "scope": "usage"
       },
       "passes": [
         {

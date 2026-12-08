@@ -1,0 +1,15 @@
+FIELD               VALUE
+unit                affected_copies
+total               7
+prod                6
+dev                 1
+by_band             critical=2 high=5
+planned             0
+planned_on_steps    0
+left                7
+rows                dependency=3 runtime=0 set=0 package=0
+residual_lines      3
+code_change_likely  0
+order               canonical
+complete            true
+limits

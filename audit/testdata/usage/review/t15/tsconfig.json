@@ -1,0 +1,1 @@
+{"extends":"@tsconfig/zzbase/tsconfig.json","compilerOptions":{"types":["zz-tstypes"],"plugins":[{"name":"zz-tsplugin"}]}}

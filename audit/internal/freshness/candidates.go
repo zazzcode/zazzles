@@ -44,6 +44,10 @@ type CandidatePackage struct {
 	// PublishTimesRead marks a record read by a build that captures release publish times. A
 	// cached record without it predates the release-age rule and is fetched again.
 	PublishTimesRead bool `json:"publish_times_read,omitempty"`
+	// Repository is the package's source repository, validated and normalized
+	// (model.RepositoryURL): the packument's repository for npm, project_urls for PyPI and
+	// source.url for Packagist. Empty when absent or not a plain https URL.
+	Repository string `json:"repository,omitempty"`
 }
 
 // CandidateRelease keeps nil fields distinct from evidenced empty maps or lists.
@@ -341,15 +345,16 @@ func decodeCandidateSnapshot(data []byte, legacy bool) (CandidateSnapshot, error
 
 func readCandidatePackage(data []byte, name string, fetched time.Time) CandidatePackage {
 	var input struct {
-		Name     string                     `json:"name"`
-		Versions map[string]json.RawMessage `json:"versions"`
-		Time     map[string]any             `json:"time"`
+		Name       string                     `json:"name"`
+		Versions   map[string]json.RawMessage `json:"versions"`
+		Time       map[string]any             `json:"time"`
+		Repository json.RawMessage            `json:"repository"`
 	}
 	if json.Unmarshal(data, &input) != nil || input.Name != name || input.Versions == nil {
 		return CandidatePackage{Reason: "metadata_unavailable"}
 	}
 	record := CandidatePackage{Fetched: fetched, Complete: true, PublishTimesRead: true,
-		Releases: make(map[string]CandidateRelease, len(input.Versions))}
+		Releases: make(map[string]CandidateRelease, len(input.Versions)), Repository: npmRepository(input.Repository)}
 	for version, raw := range input.Versions {
 		release, ok := readCandidateRelease(raw, name, version)
 		if !ok {
@@ -364,6 +369,21 @@ func readCandidatePackage(data []byte, name string, fetched time.Time) Candidate
 		record.Releases[version] = release
 	}
 	return record
+}
+
+// npmRepository reads a packument's repository field, a string or an object with a url.
+func npmRepository(raw json.RawMessage) string {
+	var text string
+	if json.Unmarshal(raw, &text) == nil {
+		return model.RepositoryURL(text)
+	}
+	var object struct {
+		URL string `json:"url"`
+	}
+	if json.Unmarshal(raw, &object) == nil {
+		return model.RepositoryURL(object.URL)
+	}
+	return ""
 }
 
 func readCandidateRelease(data json.RawMessage, name, version string) (CandidateRelease, bool) {

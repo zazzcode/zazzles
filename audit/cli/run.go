@@ -25,6 +25,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	packageFreshness.bind(fs)
 	noInput := fs.Bool("no-input", false, "never prompt to generate a lockfile")
 	timeout := fs.Duration("timeout", defaultTimeout, "timeout per package-manager command")
+	usageScan := fs.String("usage-scan", "auto", "auto scans npm and pnpm project files for references to declared dependencies; off skips it")
 	var phpSources, imageReports []string
 	bindPHPRuntimes(fs, &phpSources)
 	bindImageReports(fs, &imageReports)
@@ -42,6 +43,9 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	}
 	if *timeout <= 0 {
 		return usage(stderr, "--timeout must be positive")
+	}
+	if err := usageScanMode(*usageScan); err != nil {
+		return usage(stderr, err.Error())
 	}
 	rc := newRunContext(env)
 	target, err := absDir(options.target)
@@ -62,6 +66,9 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		return usage(stderr, err.Error())
 	}
 	b := newBundle(target, options, d, env.Now(), "run")
+	if *usageScan == "auto" {
+		b.enableUsageScan(target, out)
+	}
 	rc.add("discover", rc.now().Sub(discoverStart))
 	nativeStart := rc.now()
 	_, ci := os.LookupEnv("CI")
@@ -91,7 +98,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if err := b.publish(out, f, options.replace, rc); err != nil {
 		return operational(stderr, err)
 	}
-	return finish(f, out, stdout, stderr)
+	return finishRun(f, out, rc, stdout, stderr)
 }
 
 func scopes(scope string) []string {

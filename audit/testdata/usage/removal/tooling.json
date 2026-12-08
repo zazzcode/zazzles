@@ -1,0 +1,20 @@
+{
+  "root": "app",
+  "facts": {
+    "zz-linter": {"bins": ["zz-linter"]},
+    "zz-pnpm-tool": {"has_bin": true, "bins_unknown": true},
+    "zz-native": {"install_script": true},
+    "zz-peer-target": {"peer": true}
+  },
+  "references": [
+    {"dependency": "zz-linter", "form": "tool used only from a repository-root workflow", "file": ".github/workflows/ci.yml", "text": "npx zz-linter"},
+    {"dependency": "load-grunt-tasks", "form": "import", "file": "app/Gruntfile.js", "text": "require('load-grunt-tasks')"},
+    {"dependency": "grunt-zz-copy", "form": "Gruntfile loading a computed list", "file": "app/Gruntfile.js", "text": "grunt.loadNpmTasks(name)"},
+    {"dependency": "zz-pnpm-tool", "form": "pnpm tool with hasBin and no readable bin names", "file": "app/package.json", "text": "\"zzpt fmt\""},
+    {"dependency": "zz-native", "form": "install script", "file": "app/package.json", "text": "\"zz-native\""},
+    {"dependency": "zz-peer-target", "form": "peer of another installed package", "file": "app/package.json", "text": "\"zz-peer-target\""},
+    {"dependency": "express", "form": "import", "file": "app/server.js", "text": "require('express')"},
+    {"dependency": "zz-views", "form": "view engine loaded by convention under express", "file": "app/server.js", "text": "'view engine', 'zz-views'"}
+  ],
+  "not_found": []
+}

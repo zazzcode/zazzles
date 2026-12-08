@@ -1,0 +1,7 @@
+#  ID                                         ACTION  TARGET  ALONE  CLEARS  LEAVES  OPEN  FLAGS
+2  dep:targets/react2shell/package.json:next  none            0      0       3       7
+
+COPY          NAME     VERSION  SCOPE  BAND      DISPOSITION  BY  REASON         SHARED_WITH
+c-7c7c9f2734  sharp    0.33.5   prod   high      left             not_evaluated
+c-991778639b  next     15.0.4   prod   critical  left             not_evaluated
+c-df86a97c20  postcss  8.4.31   prod   high      left             not_evaluated

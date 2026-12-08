@@ -130,7 +130,7 @@ func ingestRaw(fs *flag.FlagSet, raw string, reevaluate bool, options commonFlag
 	if err := b.publish(out, f, options.replace, rc); err != nil {
 		return operational(stderr, err)
 	}
-	return finish(f, out, stdout, stderr)
+	return finishRun(f, out, rc, stdout, stderr)
 }
 
 func ingestExternal(inputs []suppliedPass, versions map[string]string, options commonFlags, detail enrichmentFlags, packageFreshness freshnessFlags, env Env, stdout, stderr io.Writer) int {
@@ -180,7 +180,7 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	if err := b.publish(out, f, options.replace, rc); err != nil {
 		return operational(stderr, err)
 	}
-	return finish(f, out, stdout, stderr)
+	return finishRun(f, out, rc, stdout, stderr)
 }
 
 func matchInputs(b bundle, inputs []suppliedPass, out string) (map[int]map[string]string, error) {
@@ -304,6 +304,8 @@ func readBundle(source string) (bundle, error) {
 
 func readBundleManifest(source string, m manifest, data []byte, reevaluate bool) (bundle, error) {
 	root := filepath.Dir(source)
+	// The digest limit describes the digest a publish wrote, not the audit's evidence.
+	m.Limits = withoutDigestLimit(m.Limits)
 	b := bundle{Manifest: m, Raw: map[string][]byte{}, reevaluate: reevaluate, savedRunSHA256: digest(data)}
 	old, err := bundleLayout(source, m)
 	if err != nil {
@@ -374,6 +376,9 @@ func readBundleManifest(source string, m manifest, data []byte, reevaluate bool)
 			if _, valid := loadCopyDeclarations(b.Raw[input.Path]); !valid {
 				return bundle{}, errors.New("invalid saved dependency declarations")
 			}
+		}
+		if err := readUsageEvidence(p, readEvidence, b.Raw); err != nil {
+			return bundle{}, err
 		}
 		for _, pass := range p.Passes {
 			if err := read(pass.Input.Path, pass.Input.SHA256); err != nil {
@@ -526,7 +531,7 @@ func (b bundle) validateManifest() error {
 		}
 		if input := entry.CopyDeclarations; input != nil &&
 			(m.Remediation == nil || entry.Lock == nil || !nodeCopies(entry.Project.Ecosystem) ||
-				!validEvidence(i, *input, copySource, copyRole)) {
+				!validEvidence(i, *input, copySource, copyRole)) || !validUsageEvidence(i, entry, m) {
 			return invalid
 		}
 	}

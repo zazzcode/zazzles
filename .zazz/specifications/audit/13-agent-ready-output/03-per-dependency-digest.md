@@ -293,8 +293,10 @@ or equal to that target under the project's version ordering, or (b) its copy is
 `removed_by_target`, or (c) its `current` differs from the version the selected actions leave at
 that location. Dropped steps are counted per project and reported in the digest's run conditions
 as `Dropped contradicting steps: n` and in the first record's `notes` as
-`residual_steps_dropped`. A copy whose every step is dropped is left with reason
-`route_contradicts_plan`.
+`residual_steps_dropped`. The guard is keyed by package and location. When a selected action or
+a chosen route moves a step's package at that location to the same or a higher target, the copy
+joins that move, whatever the file order. `route_contradicts_plan` applies only to a copy whose
+steps all name a `current` that differs from what the plan leaves there.
 
 **Class.** The ladder of [README section 5](README.md#5-action-classes) decides. In particular a
 dependency with a release that clears some copies keeps that release's class; its uncleared
@@ -305,6 +307,9 @@ Rule 2 (`replace`) in companion terms: the dependency's usage is not `not-found`
 `none-available` or `eligibility: ineligible`, or (b) every left copy it alone controls has a
 `replace` step whose `package` is the dependency's own package. A recommendation of status
 `unknown` gives class `none`, never `replace`; the hold reason appears in `leaves.by_reason`.
+Either form needs at least one left copy reachable from the dependency: when the refresh,
+parent or override set clears every copy, rules 6 and 7 apply instead, because nothing is left
+to replace.
 
 **Order.** Three steps, in this sequence, so that no sort key depends on the order it produces:
 
@@ -335,6 +340,12 @@ the ladder, `clears.copies` 0 and `clears.via` naming the set. The flag `step` a
 row that clears its copies, which carries them itself. With candidates present (state 1) a row
 without an own action has `basis: plan`; in state 2 it has `basis: step`.
 
+**A set move and an own action for one package.** When the refresh or parent set moves a
+declared dependency's own copy to a version at or above the target of the dependency's own
+action, the dependency has no own action for that move: ladder rules 6 to 8 give its class and
+the set clears its copies. When the own target is higher, the own action stays and the set does
+not name that location.
+
 **Residual lists.** Left copies reachable from exactly one declared dependency go to that
 record's `residual[]`, grouped by reason; each entry's line ID is `<dependency ID>#<reason>`.
 Other left copies go to `residual-group` records:
@@ -349,7 +360,8 @@ A group's ID names the package or owner, not the controller set or a version, so
 change when a controller is added, removed or upgraded. `controllers`, `packages` (name,
 version, copies) and `by_reason` are fields of the group. Each `residual[]` entry and each group
 records `worst_band`, the worst band among its left copies; it is the `Worst band` column of
-`## Left open` and an input to the decision set.
+`## Left open` and an input to the decision set. Each `residual[]` entry also records `scope`
+from its own left copies by the row rule, and `## Left open` prints it.
 
 **Route objects.** `residual[].route` and `group.route` are a `Route`: `class`, `package` (the
 package the route acts on), `target` (when the chosen step names one) and `change`. They carry
@@ -378,6 +390,7 @@ no record exceeds 4,096 bytes on a large tree:
 | `group.packages`, `residual[].packages` | 20, worst band first, then name | `packages_more` |
 | `package.controllers`, `group.controllers` | 20, ID order | `controllers_more` |
 | `set.members` | 50, ID order | `members_more` |
+| `action.commands` of a `set` record | Cut from the end until the record fits 4,096 bytes; the closing lockfile command stays last. A refresh command that does not fit is first written as commands of at most 20 names | `action.commands_more` |
 | `leaves.groups` | 20, ID order | `groups_more` |
 | `runtime.impact` | 20, name order | `impact_more` |
 | `residual[]` | 8 entries, worst band then copies descending; the rest summed into one entry of reason `other` | the `other` entry's `copies` |
@@ -390,6 +403,40 @@ Measured on synthetic records with real NodeGoat names (sampling T4, 2026-12-08)
 1.35 KB; without the caps one record reached 4,156 bytes (six usage surfaces) and a vendored
 owner with more than about 70 packages or a set with more than about 100 members would exceed
 the 4,096-byte cap.
+
+A set record's commands are the one list whose size follows member name length, so it is cut by
+bytes, not by count. The whole sequence stays recoverable from the member `package` records,
+each of which carries its own command, and `digest.md` always prints the set's whole command,
+assembled from those records when `commands_more` is above 0.
+
+**Byte fit.** The list caps bound counts, not name lengths, so a last step guarantees the cap.
+It runs only on a record that still exceeds 4,096 bytes, cuts one item at a time from the end
+of a list into its sibling count, and stops as soon as the record fits:
+
+| Kind | Lists, in this order |
+| --- | --- |
+| `dependency` | `residual[].packages` (the entry listing the most first, the later entry on a tie), `residual[].refs` the same way, `leaves.refs`, `clears.refs`; then the last `residual[]` entry is folded into `other`, as the eight-entry cap does |
+| `package` | `clears.refs`, `ecosystem_detail.locations`, `package.controllers`, `package.moves` |
+| `set` | `action.commands`, `clears.refs`, `set.members` |
+| `runtime` | `runtime.impact` |
+| `residual-group` | `group.packages`, `group.controllers` |
+
+Every copy stays counted. A record that still does not fit writes neither file and records the
+limit `digest_record_over_cap`, which, like `digest_unbalanced`, is dropped when a bundle is
+read (AC29).
+
+**Targets per location and override commands.** A package record keeps each location's target:
+`package.to` when every moved location has the same target, otherwise `package.moves` (`from`,
+`to`, `locations`; cap 20, `moves_more`) and no `to` or `action.target`. Set sections of
+`digest.md` print one line per distinct target. An override member writes one key per installed
+version, `overrides[<name>@<from>]=<to>` (template `override-scoped`, confirmed for npm 12), so
+a command changes only the copies its record covers. Without that template a flat
+`overrides[<name>]=<to>` is written only when every installed copy of the name is a member copy
+with one target and no other row moves the name; otherwise the member has
+`command_reason: template_unverified`. A member command that would still change an installed
+copy that an earlier row moves to a different version is withheld with
+`command_reason: command_conflicts_earlier_row`, and the run conditions count withheld
+commands.
 
 **Target facts.** `target.runtime`, `target.deprecated`, `target.published` and unmet peers come
 from the release evidence of the recommendation (`release_evidence[]`, `unmet_peers`) or, for a
@@ -415,7 +462,7 @@ has in code (set by `freshness.RuntimeLine`): `supported`, `ending`, `eol`, `unk
 | --- | --- |
 | `notes` | `partial_replace`, `usage_inconclusive`, `referenced_by_tooling_only`, `no_within_line_candidate`, `no_within_line_evaluated`, `alternative_leaves_unknown`, `residual_steps_dropped` |
 | `alternatives[].status` | The `coverage` of that release in the code: `complete`, `partial`, `unknown` |
-| `action.command_reason` | `no_command_for_class`, `template_not_implemented`, `template_unverified`, `opaque_declaration` |
+| `action.command_reason` | `no_command_for_class`, `template_not_implemented`, `template_unverified`, `opaque_declaration`, `command_conflicts_earlier_row` |
 | `runtime.current_status` | `supported`, `ending`, `eol`, `unknown` |
 
 A later specification that adds a note code extends the schema enum in the same pull request
@@ -804,4 +851,72 @@ integration results.
   manifest, the lead runs the template check and confirms only majors run; S33 — `fallback`
   held in the schema for 04.
 
-No implementation changes recorded.
+- 2026-12-08, implementation (lead decisions on points the documents left open):
+  - Class rule 2 needs at least one left copy. Read literally, form (b) held vacuously for a
+    dependency with no left copy, which made NodeGoat's `body-parser` and `csurf` `replace`
+    rows although the sets clear them.
+  - A set record's `action.commands` is cut by bytes with `action.commands_more`. Without it a
+    120-member set with 13-character names measured 4,690 bytes, and NodeGoat's override set
+    is 3,742 bytes.
+  - A byte fit follows the list caps. With 25-character scoped names in every capped list a
+    dependency record measured 20,921 bytes (eight `residual[]` entries and `other`, 20
+    packages each) and a residual group 4,017 bytes.
+  - With an unbound runtime, a target whose requirement the first release of every line in the
+    runtime schedule satisfies is `met_by_current`; any other requirement keeps `needs:#1`,
+    because the current runtime is not known.
+  - Guard (a) is keyed by package and location. A step at or below a plan target is dropped;
+    against an earlier chosen route only a strictly lower target is dropped, and an equal
+    target joins the same move.
+  - A covered location with no action at that location goes to the controller action of the
+    first plan recommendation that covers it, then to that recommendation's first moving
+    action. Only a covered location that still cannot be placed makes the digest unbalanced.
+  - An affected copy the plan never mentions is left with `not_evaluated` when it has a path
+    and `unattributed` when it has none. A candidates file from an evaluator without
+    recommendations is state 2, shown as `Candidate evaluation: limited: legacy_evaluator`.
+  - `ancestor-upgrade` and `bundle-owner-upgrade` plan actions are treated as `parent-upgrade`.
+  - The identity line's generation time is `generated_at` of `findings.json`, so both files
+    replay byte-identically whenever `findings.json` does.
+  - A residual entry or group takes the route of its worst copy; the `other` entry has route
+    `none`. With several projects the verdict names decision-set rows as `` `dir` n ``.
+  - Unbound runtime: a requirement that admits the recommended line is `needs_recommended`,
+    one that does not is `exceeds_recommended`, no requirement is `met_by_current`.
+  - A package record's `clears` is its share of its set row's claim; `predicted_status` is
+    `clears` for plan and refresh-step members and `unknown` for override steps.
+  - An npm workspace member gets no command (`template_unverified`). `report` renders from
+    stored records and, when it builds both files, rewrites `raw/run.json` in place. A
+    findings-only `enrich` writes no digest and removes a stale one. `digest_unbalanced` is
+    removed from limits when a bundle is read.
+  - Template check (npm 12.2.0, pnpm 12.23.0, node 24.21.0, local registry stub, no foreign
+    request): install confirmed on both; refresh and override confirmed on npm; pnpm refresh
+    (`pnpm update` rewrote a declared range) and pnpm override (`pnpm pkg set` rejected the
+    bracket form) are `template_unverified` and get no command.
+  - Outside the scope table, minimally: `audit/cli/digest_output.go`,
+    `audit/internal/model/clean.go` (`RepositoryURL`), `audit/internal/schema/schema.go`
+    (fifth schema; `ValidateBundle` checks every record line).
+  - Measured on the saved bundles: NodeGoat 102 records, `digest.md` 18,465 bytes,
+    `dependencies.jsonl` 113,800 bytes, 115 cleared and 74 left of 189; vuln-nextjs 13 records,
+    4,774 and 14,033 bytes, 10 and 1 of 11; vulnerable-node (state 2) 3 records, 0 and 5 of 5.
+- 2026-12-08, independent review of the pull request (2 rocks, 5 pebbles), all fixed:
+  - R1: override commands were flat keys and a package record kept only its highest target, so
+    on NodeGoat `overrides[cross-spawn]=6.0.10` undid the refresh to 7.1.1. Targets are now
+    kept per location (`package.moves`), override keys are scoped to the installed version
+    (confirmed on npm 12.2.0; pnpm stays `template_unverified`), and a command that would
+    change a copy an earlier row moves is withheld (`command_conflicts_earlier_row`; one on
+    NodeGoat, `minimist`).
+  - R2: the byte fit covers every record kind and an over-cap record has its own limit,
+    `digest_record_over_cap`. A package record with 20 deep monorepo locations measured
+    5,433 bytes before and 3,991 after.
+  - R3: the guard's outcome no longer depends on file order; a copy joins the move that
+    reaches its step's target.
+  - R4: a set move at or above a dependency's own target replaces the own action (NodeGoat
+    `grunt` had both).
+  - R5: unbound-runtime rule as above. `node >= 0.10.0` still carries `needs:#1`, because the
+    schedule lists line 0.8.
+  - R6: `residual[].scope`, printed in `## Left open`. The row rule is unchanged: a
+    dev-declared row is `prod` when a copy it reaches is also reached from a production
+    declaration (NodeGoat: through `forever`).
+  - R7: `report` renders stored records with a header built without trial replay, keeps
+    `over_cap` and rewrites `digest` in `raw/run.json` with the new sha256.
+  - Measured after the fixes: NodeGoat 98 records, 115 cleared and 74 left of 189, `digest.md`
+    18,995 bytes, `dependencies.jsonl` 111,335 bytes, largest record 4,069 bytes (the override
+    set, five commands cut).

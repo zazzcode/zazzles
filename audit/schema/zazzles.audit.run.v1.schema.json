@@ -127,7 +127,7 @@
       "$ref": "#/$defs/File"
     },
     "limits": {
-      "description": "Coverage limits recorded at discovery, and digest_unbalanced when a copy could not be placed in the digest and neither digest file was written.",
+      "description": "Coverage limits recorded at discovery, and digest_unbalanced or digest_record_over_cap when the digest was not written because a copy could not be placed or a record exceeded its cap.",
       "type": "array",
       "items": {
         "type": "string"

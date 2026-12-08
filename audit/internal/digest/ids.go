@@ -92,6 +92,7 @@ const (
 	commandNotImpl      = "template_not_implemented"
 	commandUnverified   = "template_unverified"
 	commandOpaque       = "opaque_declaration"
+	commandConflict     = "command_conflicts_earlier_row"
 	basisPlan           = "plan"
 	basisStep           = "step"
 	setRefresh          = "refresh"

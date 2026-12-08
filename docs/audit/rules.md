@@ -603,10 +603,20 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   record. A left copy whose refresh step `clears` joins the refresh set; a parent move of a
   package that is not a declared dependency joins the parent set, or the override set when its
   dependents' ranges exclude the target. A step naming a declared dependency without its own
-  action becomes that row's action, marked `step`. Before a route is chosen, a step is dropped
-  when the plan already moves the same package at that location to the same or a higher
-  target, when an earlier chosen route moves it higher, when its copy is already covered, or
-  when its `current` differs from what the plan leaves there; the count is a run condition.
+  action becomes that row's action, marked `step`. A package keeps each location's own target;
+  a record lists `moves` when they differ. When the plan or an earlier chosen route already
+  moves a step's package at that location to the same or a higher target, the copy joins that
+  move, whatever the file order. A step is dropped when its copy is already covered or when its
+  `current` differs from what the plan leaves there; the count is a run condition. When a
+  refresh or parent set moves a declared dependency's own copy at least as far as the
+  dependency's own action, the set's move replaces that action; when the own action goes
+  further, the set no longer names it.
+- **Override commands.** With npm 12 an override member writes one key per installed version,
+  `overrides[<name>@<from>]=<to>`, so it forces only the copies the record covers. Without that
+  confirmed template a flat key is written only when every installed copy of the name is a
+  member copy with one target and no other row moves the name. A command that would change a
+  copy an earlier row moves to another version is withheld (`command_conflicts_earlier_row`)
+  and counted in the run conditions.
 - **Route preference for a left copy.** First available wins: a refresh that `clears`, a parent
   move inside the breaking line, an override inside it, a parent move across it, an override
   across it, then replace. A parent step naming a package that is not a declared dependency is
@@ -617,7 +627,9 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   `major`, `bump` or `parent-led` for a row with its own action (across the breaking line, own
   copy affected, own copy clear), then `override` or `refresh-in-range` when a set clears its
   copies, else `none`. Rows sort by class, then the copies each row clears alone, worst band,
-  production first, name and ID. [Record fields](findings-schema.md#digest-and-dependency-records)
+  production first, name and ID. With an unbound runtime, a target whose runtime requirement
+  every line of the runtime schedule satisfies needs no runtime move.
+  [Record fields](findings-schema.md#digest-and-dependency-records)
 
 Public registry requests require evidence of the locked dependency's origin. Private,
 direct-URL, VCS, local, and ambiguous dependencies can leave candidate evidence unavailable.

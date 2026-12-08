@@ -67,6 +67,11 @@ type projectBuilder struct {
 	rows     []*row          // table rows in canonical order once ordered
 	groups   map[string]*group
 	dropped  int
+	// movers is the row that moves each package at each location, from the plan or a chosen
+	// route.
+	movers map[pkgLoc]*row
+	// withheld counts override members whose commands were withheld by the cross-set guard.
+	withheld int
 	// higher records, per dependency ID, the targets of higher_step_available steps naming it.
 	higher map[string][]facts.RecommendationStep
 	// resolved lists, per dependency ID, the packages resolved afresh under its action.
@@ -80,7 +85,7 @@ func newProjectBuilder(in Input, index int, p model.Project, copies *facts.Proje
 		affected: map[string]*copyInfo{}, roots: map[string][]rootEdge{}, subjects: map[string]*subject{},
 		recs: map[string]*facts.Recommendation{}, deps: map[string]*row{}, packages: map[string]*row{},
 		sets: map[string]*row{}, groups: map[string]*group{}, higher: map[string][]facts.RecommendationStep{},
-		resolved: map[string][]string{},
+		resolved: map[string][]string{}, movers: map[pkgLoc]*row{},
 	}
 	if index < len(in.Projects) {
 		b.policy, b.graph = in.Projects[index].Policy, in.Projects[index].Graph
@@ -114,11 +119,13 @@ func (b *projectBuilder) build() string {
 			return failure
 		}
 	}
+	b.reconcileOwnMoves()
 	b.placeLeftovers()
 	b.dependencyRows()
 	b.placeResiduals()
 	b.classify()
 	b.order()
+	b.assignCommands()
 	return ""
 }
 

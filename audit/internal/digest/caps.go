@@ -18,6 +18,7 @@ const (
 	capResidual     = 8
 	capAlternatives = 3
 	capDetail       = 20
+	capMoves        = 20
 	// RecordLimit is the most bytes one record line may hold.
 	RecordLimit = 4096
 )
@@ -169,11 +170,55 @@ func fitStep(r *Record) bool {
 			return true
 		}
 		return foldResidual(r)
+	case r.Kind == KindPackage:
+		return fitPackage(r)
+	case r.Kind == KindSet:
+		if r.Clears != nil && len(r.Clears.Refs) > 0 {
+			r.Clears.Refs, r.Clears.More = trimLast(r.Clears.Refs), r.Clears.More+1
+			return true
+		}
+		if r.Set != nil && len(r.Set.Members) > 0 {
+			r.Set.Members, r.Set.MembersMore = trimLast(r.Set.Members), r.Set.MembersMore+1
+			if r.Set.Members == nil {
+				r.Set.Members = []string{}
+			}
+			return true
+		}
+	case r.Kind == KindRuntime && r.Runtime != nil && len(r.Runtime.Impact) > 0:
+		r.Runtime.Impact, r.Runtime.ImpactMore = trimLast(r.Runtime.Impact), r.Runtime.ImpactMore+1
+		return true
 	case r.Kind == KindResidual && r.Group != nil && len(r.Group.Packages) > 0:
 		r.Group.Packages, r.Group.PackagesMore = slices.Clone(r.Group.Packages[:len(r.Group.Packages)-1]), r.Group.PackagesMore+1
 		return true
 	case r.Kind == KindResidual && r.Group != nil && len(r.Group.Controllers) > 0:
 		r.Group.Controllers, r.Group.ControllersMore = trimLast(r.Group.Controllers), r.Group.ControllersMore+1
+		return true
+	}
+	return false
+}
+
+// fitPackage cuts a package record: clears.refs, then ecosystem_detail.locations, then
+// package.controllers, then package.moves, each from the end into its sibling count.
+func fitPackage(r *Record) bool {
+	if r.Clears != nil && len(r.Clears.Refs) > 0 {
+		r.Clears.Refs, r.Clears.More = trimLast(r.Clears.Refs), r.Clears.More+1
+		return true
+	}
+	if locations, ok := r.EcosystemDetail["locations"].([]string); ok && len(locations) > 0 {
+		more, _ := r.EcosystemDetail["locations_more"].(int)
+		r.EcosystemDetail["locations"] = slices.Clone(locations[:len(locations)-1])
+		r.EcosystemDetail["locations_more"] = more + 1
+		return true
+	}
+	if p := r.Package; p != nil && len(p.Controllers) > 0 {
+		p.Controllers, p.ControllersMore = trimLast(p.Controllers), p.ControllersMore+1
+		if p.Controllers == nil {
+			p.Controllers = []string{}
+		}
+		return true
+	}
+	if p := r.Package; p != nil && len(p.Moves) > 0 {
+		p.Moves, p.MovesMore = slices.Clone(p.Moves[:len(p.Moves)-1]), p.MovesMore+1
 		return true
 	}
 	return false
@@ -216,12 +261,15 @@ func foldResidual(r *Record) bool {
 	other := slices.IndexFunc(r.Residual, func(c ResidualCause) bool { return c.Reason == ReasonOther })
 	if other < 0 {
 		r.Residual = append(r.Residual, ResidualCause{ID: r.ID + "#" + ReasonOther, Reason: ReasonOther,
-			WorstBand: folded.WorstBand, Packages: []PackageCount{}, Route: Route{Class: ClassNone, Change: changeNone}})
+			Scope: folded.Scope, WorstBand: folded.WorstBand, Packages: []PackageCount{}, Route: Route{Class: ClassNone, Change: changeNone}})
 		other = len(r.Residual) - 1
 	}
 	o := &r.Residual[other]
 	o.Copies += folded.Copies
 	o.WorstBand = worse(o.WorstBand, folded.WorstBand)
+	if scopeRank(folded.Scope) < scopeRank(o.Scope) {
+		o.Scope = folded.Scope
+	}
 	o.PackagesMore += len(folded.Packages) + folded.PackagesMore
 	o.More += len(folded.Refs) + folded.More
 	o.Route = Route{Class: ClassNone, Change: changeNone}

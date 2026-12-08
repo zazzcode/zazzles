@@ -77,7 +77,7 @@
   },
   "dependencies": {
     "path": "dependencies.jsonl",
-    "sha256": "80e7daf0ea25c005cb9df88369ffee243e1302860de8b401d7b85f9c31382417"
+    "sha256": "4bfb64bc5a0c3589009ec2b3aec61b5e10282cfd20d90cb9f9ccf7ae81b7b49c"
   },
   "limits": [],
   "projects": [

@@ -198,19 +198,18 @@ func (b *projectBuilder) setRecord(r *row) Record {
 	cc := b.commandContext()
 	action := &Action{Class: r.class, Cwd: b.dir(), ManifestEdit: r.set == setOverride}
 	var names []string
-	var pairs [][2]string
 	locations := 0
 	var members []string
 	for _, m := range r.members {
-		names = append(names, m.name)
-		pairs = append(pairs, [2]string{m.name, m.to})
+		if len(m.commands) > 0 {
+			names = append(names, m.name)
+		}
 		locations += len(m.locations)
 		members = append(members, m.id)
 	}
-	if r.set == setOverride {
-		action.Commands, action.CommandReason = cc.overrideCommands(pairs)
-	} else {
-		action.Commands, action.CommandReason = cc.refreshCommand(names)
+	action.Commands, action.CommandReason = r.commands, r.commandReason
+	if len(action.Commands) > 0 {
+		action.CommandReason = ""
 	}
 	info := &SetInfo{Packages: len(r.members), Locations: locations}
 	info.Members, info.MembersMore = capList(members, capMembers)
@@ -298,19 +297,19 @@ func (b *projectBuilder) packageRecord(p *row) Record {
 	if from == nil {
 		from = []string{}
 	}
+	groups := b.moveGroups(p)
 	change := ""
-	for _, version := range from {
-		change = largerChange(change, b.policy.ChangeSize(version, p.to))
+	for _, g := range groups {
+		change = largerChange(change, b.policy.ChangeSize(g.From, g.To))
 	}
 	if change == "" {
 		change = changeUnknown
 	}
-	cc := b.commandContext()
-	action := &Action{Class: p.class, Target: p.to, Change: change, Cwd: b.dir(), ManifestEdit: p.set == setOverride}
-	if p.set == setOverride {
-		action.Commands, action.CommandReason = cc.overrideCommands([][2]string{{p.name, p.to}})
-	} else {
-		action.Commands, action.CommandReason = cc.refreshCommand([]string{p.name})
+	target := uniformTarget(p)
+	action := &Action{Class: p.class, Target: target, Change: change, Cwd: b.dir(), ManifestEdit: p.set == setOverride,
+		Commands: p.commands, CommandReason: p.commandReason}
+	if len(action.Commands) > 0 {
+		action.CommandReason = ""
 	}
 	if len(p.recs) > 0 {
 		action.Recommendation = p.recs[0]
@@ -333,10 +332,22 @@ func (b *projectBuilder) packageRecord(p *row) Record {
 		Schema: Schema, Kind: KindPackage, ID: p.id, Project: b.projectRef(""), Scope: scopeOf(copies),
 		Affected: counts(copies, nil), Advisories: b.advisories(copies), Action: action,
 		Clears: b.cleared(p, b.packageClaimed(p)), Basis: basis,
-		Package: &PackageMove{Name: p.name, From: from, To: p.to, Locations: len(p.locations), PredictedStatus: predicted,
-			Controllers: controllers, ControllersMore: controllersMore, SetID: setID(b.dir(), p.set)},
+		Package:         b.packageMove(p, from, target, groups, predicted, controllers, controllersMore),
 		EcosystemDetail: detail,
 	}
+}
+
+// packageMove carries the one target when every location has it, else the capped moves.
+func (b *projectBuilder) packageMove(p *row, from []string, target string, groups []Move, predicted string, controllers []string, more int) *PackageMove {
+	pm := &PackageMove{Name: p.name, From: from, To: target, Locations: len(p.locations), PredictedStatus: predicted,
+		Controllers: controllers, ControllersMore: more, SetID: setID(b.dir(), p.set)}
+	if target == "" {
+		pm.Moves = groups
+		if len(groups) > capMoves {
+			pm.Moves, pm.MovesMore = slices.Clone(groups[:capMoves]), len(groups)-capMoves
+		}
+	}
+	return pm
 }
 
 func largerChange(a, b string) string {

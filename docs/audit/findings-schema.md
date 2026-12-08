@@ -283,7 +283,7 @@ records by ID, then `residual-group` records by ID.
 | `dependency` | `dep:<manifest path>:<name>` | the fields sit at the top level: `name`, `declared`, `declared_in`, `installed`, `installed_deprecated`, `own_copy_affected`, `opaque`, `usage`, `target`, `code_change`, `alternatives`, `residual`, `fallback` |
 | `runtime` | `rt:<dir>:<runtime>` | `runtime`: `name`, `current`, `current_status`, `recommended`, `recommended_eol`, `impact`, `impact_more` |
 | `set` | `set:<dir>:refresh`, `:parent`, `:override` | `set`: `members`, `members_more`, `packages`, `locations` |
-| `package` | `pkg:<dir>:<set>:<name>` | `package`: `name`, `from`, `to`, `locations`, `predicted_status`, `controllers`, `controllers_more`, `set_id` |
+| `package` | `pkg:<dir>:<set>:<name>` | `package`: `name`, `from`, `to` (the one target, when every location has it) or `moves` (`from`, `to`, `locations`, at most 20, `moves_more`), `locations`, `predicted_status`, `controllers`, `controllers_more`, `set_id` |
 | `residual-group` | `res:<dir>:shared:<package>`, `res:<dir>:vendored:<owner>`, `res:<dir>:unattributed` | `group`: `by`, `controllers`, `owner`, `packages`, `packages_more`, `by_reason`, `worst_band`, `route`, `refs`, `more` |
 
 No ID holds a version. The common fields are `schema`, `kind`, `id`, `order`, `project`
@@ -300,15 +300,17 @@ is cut only when the record would otherwise exceed 4,096 bytes: a refresh or par
 update command is first split into commands of at most 20 names in member order, then
 commands are dropped from the end, an override set keeping its closing lockfile command last,
 and `action.commands_more` counts what was dropped. Every member `package` record carries its
-own commands, and `digest.md` always prints the set's whole command. As the last step, a dependency record still over
-4,096 bytes drops, one at a time, the last package of the `residual[]` entry listing the most
-(into `packages_more`), then the last ref of the entry listing the most refs (into `more`),
-then of `leaves.refs` and `clears.refs`, and finally folds its last `residual[]` entry into
-the `other` entry, as the eight-entry cap does; a residual group drops the last of
-`group.packages`, then of `group.controllers`. Every copy stays counted. A record that still
-does not fit fails the digest like an unbalanced build: neither file is written and `limits`
-records `digest_unbalanced`. A residual `route` is `class`,
-`package`, `target` and `change`; reason codes match `^[a-z0-9_]+$` and never hold package
+own commands, and `digest.md` always prints the set's whole command. As the last step, a record still over 4,096
+bytes is cut one item at a time from the end of a list into its sibling count: a dependency
+record cuts `residual[].packages` (the entry listing the most first), then `residual[].refs`
+(the same way), `leaves.refs` and `clears.refs`, then folds its last `residual[]` entry into
+`other` as the eight-entry cap does; a package record cuts `clears.refs`,
+`ecosystem_detail.locations`, `package.controllers`, then `package.moves`; a set record cuts
+`clears.refs`, then `set.members`; a runtime record cuts `runtime.impact`; a residual group
+cuts `group.packages`, then `group.controllers`. Every copy stays counted. A record that still
+does not fit writes neither file and `limits` records `digest_record_over_cap`. A residual `route` is `class`,
+`package`, `target` and `change`, and each `residual[]` entry records `scope` from its own left
+copies by the rule rows use; reason codes match `^[a-z0-9_]+$` and never hold package
 text. The full contract is section 7 of the Audit 13 initiative.
 
 ### Database and image declarations
@@ -519,8 +521,10 @@ the missing file. `reevaluated_from` and `evaluation_trace` appear only on bundl
 `digest` records `digest.md` as `path` and `sha256`, with `over_cap` when the file still
 exceeds 32 KB after the overflow rules and was written whole, and `dependencies` records
 `dependencies.jsonl`. Both are absent when a covered location or remaining entry could not be
-placed in any row: then neither file is written, `limits` gains `digest_unbalanced`, the
-console prints one line saying so, and the exit code is unchanged.
+placed in any row, or when a record still exceeds 4,096 bytes after every cut: then neither
+file is written, `limits` gains `digest_unbalanced` or `digest_record_over_cap`, the console
+prints one line saying so, and the exit code is unchanged. Both codes describe the publish,
+not the evidence, and are dropped when a bundle is read again.
 
 `timings` and `cache` describe the run that wrote the manifest. They are not evidence: a raw
 replay writes its own `timings` and omits `cache`, because it consults no source.

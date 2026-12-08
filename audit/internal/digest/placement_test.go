@@ -13,8 +13,8 @@ import (
 )
 
 var allConfirmed = Confirmations{
-	"npm":  {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}, TemplateRemove: {12}},
-	"pnpm": {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}, TemplateRemove: {12}},
+	"npm":  {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}, TemplateOverrideScoped: {12}, TemplateRemove: {12}},
+	"pnpm": {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}, TemplateOverrideScoped: {12}, TemplateRemove: {12}},
 }
 
 func TestDigestMergesRefreshes(t *testing.T) {
@@ -103,15 +103,17 @@ func guardFixture(t *testing.T, steps ...facts.RecommendationStep) *fixture {
 func TestDigestContradictionGuard(t *testing.T) {
 	t.Run("step at or below the selected target", func(t *testing.T) {
 		res := built(t, guardFixture(t, step("parent-upgrade", "zz-p", loc("zz-p"), "2.0.0", "2.0.0", "major")).input())
+		// The plan already moves zz-p there at least as far, so the copy joins that move.
 		p := byID(res.Records)["dep:package.json:zz-p"]
-		if res.Header.Projects[0].Dropped != 1 || p.Leaves.ByReason[ReasonContradicts] != 1 || !slices.Contains(res.Records[0].Notes, NoteStepsDropped) {
-			t.Fatalf("dropped %d, leaves %+v, notes %v", res.Header.Projects[0].Dropped, p.Leaves, res.Records[0].Notes)
+		if res.Header.Projects[0].Dropped != 0 || p.Leaves.Copies != 0 || p.Clears.Copies != 2 {
+			t.Fatalf("dropped %d, leaves %+v, clears %+v", res.Header.Projects[0].Dropped, p.Leaves, p.Clears)
 		}
 	})
 	t.Run("stale current", func(t *testing.T) {
 		res := built(t, guardFixture(t, step("override", "zz-c", loc("zz-p/node_modules/zz-c"), "0.9.0", "1.0.5", "patch")).input())
-		if res.Header.Projects[0].Dropped != 1 {
-			t.Fatalf("dropped %d", res.Header.Projects[0].Dropped)
+		p := byID(res.Records)["dep:package.json:zz-p"]
+		if res.Header.Projects[0].Dropped != 1 || p.Leaves.ByReason[ReasonContradicts] != 1 || !slices.Contains(res.Records[0].Notes, NoteStepsDropped) {
+			t.Fatalf("dropped %d, leaves %+v, notes %v", res.Header.Projects[0].Dropped, p.Leaves, res.Records[0].Notes)
 		}
 	})
 	t.Run("step for a removed copy", func(t *testing.T) {
@@ -133,25 +135,24 @@ func TestDigestContradictionGuard(t *testing.T) {
 			t.Fatalf("leaves %+v alternatives %+v", p.Leaves, p.Alternatives)
 		}
 	})
-	t.Run("file order decides", func(t *testing.T) {
-		build := func(firstTarget, secondTarget string) Result {
+	t.Run("file order does not decide", func(t *testing.T) {
+		build := func(firstTarget, secondTarget string) Record {
 			f := newFixture(t)
 			f.declare("zz-q", "^1.0.0", "prod", "1.0.0")
 			a, b := loc("zz-q/node_modules/zz-a"), loc("zz-q/node_modules/zz-b")
 			f.affected(a, "zz-a", "1.0.0", "prod", "high", "zz-q")
 			f.affected(b, "zz-b", "1.0.0", "prod", "high", "zz-q")
 			f.rec("rec-q", "zz-q", "unknown")
-			f.remain(a, "range_excludes", step("parent-upgrade", "zz-q", loc("zz-q"), "1.0.0", firstTarget, "minor"))
-			f.remain(b, "range_excludes", step("parent-upgrade", "zz-q", loc("zz-q"), "1.0.0", secondTarget, "minor"))
-			return built(t, f.input())
+			first, second := step("parent-upgrade", "zz-q", loc("zz-q"), "1.0.0", firstTarget, "minor"), step("parent-upgrade", "zz-q", loc("zz-q"), "1.0.0", secondTarget, "minor")
+			f.remain(a, "range_excludes", first)
+			f.remain(b, "range_excludes", second)
+			return byID(built(t, f.input()).Records)["dep:package.json:zz-q"]
 		}
-		higherFirst := byID(build("1.2.0", "1.1.0").Records)["dep:package.json:zz-q"]
-		lowerFirst := byID(build("1.1.0", "1.2.0").Records)["dep:package.json:zz-q"]
-		if higherFirst.Action.Target != "1.2.0" || higherFirst.Leaves.ByReason[ReasonContradicts] != 1 || higherFirst.Clears.Copies != 1 {
-			t.Fatalf("higher first: %+v %+v", higherFirst.Action, higherFirst.Leaves)
-		}
-		if lowerFirst.Action.Target != "1.2.0" || lowerFirst.Leaves.Copies != 0 || lowerFirst.Clears.Copies != 2 {
-			t.Fatalf("lower first: %+v %+v", lowerFirst.Action, lowerFirst.Leaves)
+		higherFirst, lowerFirst := build("1.2.0", "1.1.0"), build("1.1.0", "1.2.0")
+		x, _ := EncodeRecord(higherFirst)
+		y, _ := EncodeRecord(lowerFirst)
+		if string(x) != string(y) || higherFirst.Action.Target != "1.2.0" || higherFirst.Clears.Copies != 2 || higherFirst.Leaves.Copies != 0 {
+			t.Fatalf("the outcome depends on file order:\n%s\n%s", x, y)
 		}
 	})
 	t.Run("audit 11 fixture drops nothing", func(t *testing.T) {
@@ -257,7 +258,7 @@ func TestDigestRoutePreference(t *testing.T) {
 			if pkg.Package == nil || row.Clears == nil || row.Clears.Copies != 1 {
 				t.Fatalf("excluded %v: package %+v set %+v", excluded, pkg.Package, row.Clears)
 			}
-			if excluded && (pkg.Basis != basisStep || !slices.Equal(row.Action.Commands, []string{"npm pkg set 'overrides[zz-mid]=1.1.0'", "npm install --package-lock-only"})) {
+			if excluded && (pkg.Basis != basisStep || !slices.Equal(row.Action.Commands, []string{"npm pkg set 'overrides[zz-mid@1.0.0]=1.1.0'", "npm install --package-lock-only"})) {
 				t.Fatalf("override member: basis %s commands %v", pkg.Basis, row.Action.Commands)
 			}
 			if !excluded && !slices.Equal(row.Action.Commands, []string{"npm update zz-mid"}) {

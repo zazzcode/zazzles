@@ -98,9 +98,12 @@ func planReportDigest(out string, f model.Findings) reportDigest {
 		if rawErr == nil {
 			source = b
 		}
-		result := depdigest.Build(source.digestInput(f, companion))
-		markdown, _ := depdigest.Render(result.Header, records)
-		return reportDigest{names: []string{digestName}, markdown: markdown,
+		// The header needs no trial replay: alternatives are already in the stored records.
+		in := source.digestInputWithoutTrials(f, companion)
+		result := depdigest.Build(in)
+		markdown, overCap := depdigest.Render(result.Header, records)
+		m.Digest = &digestFile{Path: digestName, SHA256: digest(markdown), OverCap: overCap}
+		return reportDigest{names: []string{digestName}, markdown: markdown, manifest: &m,
 			summary: digestSummary{verdict: result.Header.ConsoleLine(records, filepath.Join(out, digestName))}}
 	}
 	if rawErr != nil {

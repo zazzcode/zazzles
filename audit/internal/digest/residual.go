@@ -79,7 +79,7 @@ func (b *projectBuilder) residualCauses(r *row) []ResidualCause {
 func (b *projectBuilder) cause(id, reason string, copies []*copyInfo) ResidualCause {
 	packages, more := packageCounts(copies)
 	refs, refsMore := copyRefs(copies)
-	return ResidualCause{ID: id, Reason: reason, Copies: len(copies), WorstBand: worstOf(copies),
+	return ResidualCause{ID: id, Reason: reason, Copies: len(copies), Scope: scopeOf(copies), WorstBand: worstOf(copies),
 		Packages: packages, PackagesMore: more, Route: routeOf(copies), Refs: refs, More: refsMore}
 }
 

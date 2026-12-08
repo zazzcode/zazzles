@@ -79,6 +79,11 @@ func (f *fixture) root(name string) facts.Edge {
 			return e
 		}
 	}
+	for _, key := range slices.Sorted(maps.Keys(f.declared)) {
+		if strings.Split(key, "|")[1] == name {
+			return f.declared[key]
+		}
+	}
 	f.t.Fatalf("undeclared %s", name)
 	return facts.Edge{}
 }

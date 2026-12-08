@@ -348,7 +348,8 @@
             "no_command_for_class",
             "template_not_implemented",
             "template_unverified",
-            "opaque_declaration"
+            "opaque_declaration",
+            "command_conflicts_earlier_row"
           ]
         },
         "cwd": {
@@ -745,6 +746,15 @@
           "type": "integer",
           "minimum": 0
         },
+        "scope": {
+          "description": "prod, dev or unknown, from the entry's own left copies by the rule rows use.",
+          "type": "string",
+          "enum": [
+            "prod",
+            "dev",
+            "unknown"
+          ]
+        },
         "worst_band": {
           "description": "Worst band among the left copies.",
           "type": "string",
@@ -791,6 +801,7 @@
         "id",
         "reason",
         "copies",
+        "scope",
         "worst_band",
         "packages",
         "route"
@@ -916,8 +927,21 @@
           }
         },
         "to": {
-          "description": "Target version.",
+          "description": "The one target, when every moved location has it; absent otherwise.",
           "type": "string"
+        },
+        "moves": {
+          "description": "Each installed version and its target with its locations, when the targets differ; at most 20.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/Move"
+          }
+        },
+        "moves_more": {
+          "description": "Moves beyond moves.",
+          "type": "integer",
+          "minimum": 0
         },
         "locations": {
           "description": "Locations moved.",
@@ -954,11 +978,35 @@
       "required": [
         "name",
         "from",
-        "to",
         "locations",
         "predicted_status",
         "controllers",
         "set_id"
+      ],
+      "additionalProperties": false
+    },
+    "Move": {
+      "description": "One installed version moved to one target.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "description": "Installed version.",
+          "type": "string"
+        },
+        "to": {
+          "description": "Target version.",
+          "type": "string"
+        },
+        "locations": {
+          "description": "Locations at that version moved to that target.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "locations"
       ],
       "additionalProperties": false
     },

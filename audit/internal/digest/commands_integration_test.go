@@ -222,10 +222,36 @@ func toolVersion(t *testing.T, tool string, env []string) string {
 	return strings.TrimSpace(string(output))
 }
 
+// installedVersions lists the versions of a package a lockfile installs.
+func installedVersions(t *testing.T, tool, lockfile, name string) []string {
+	data := read(t, lockfile)
+	var out []string
+	if tool == "npm" {
+		var lock struct {
+			Packages map[string]struct{ Version string } `json:"packages"`
+		}
+		if err := json.Unmarshal(data, &lock); err != nil {
+			t.Fatal(err)
+		}
+		for location, entry := range lock.Packages {
+			if strings.HasSuffix(location, "node_modules/"+name) {
+				out = append(out, entry.Version)
+			}
+		}
+	} else {
+		for _, match := range regexp.MustCompile(`(?m)^  `+regexp.QuoteMeta(name)+`@([0-9][^:(]*)`).FindAllStringSubmatch(string(data), -1) {
+			out = append(out, match[1])
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
 // TestTemplatesIntegration runs each template with each installed package manager.
 func TestTemplatesIntegration(t *testing.T) {
-	all := Confirmations{"npm": {TemplateInstall: {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}, TemplateRefresh: {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}, TemplateOverride: {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}},
-		"pnpm": {TemplateInstall: {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}, TemplateRefresh: {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}, TemplateOverride: {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}}}
+	majors := []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}
+	every := map[Template][]int{TemplateInstall: majors, TemplateRefresh: majors, TemplateOverride: majors, TemplateOverrideScoped: majors}
+	all := Confirmations{"npm": every, "pnpm": every}
 	for _, tool := range []string{"npm", "pnpm"} {
 		t.Run(tool, func(t *testing.T) {
 			r := newStubRegistry(t)
@@ -249,12 +275,15 @@ func TestTemplatesIntegration(t *testing.T) {
 			r.publish("@zz-scope/direct", stubRelease{version: "1.0.0"})
 			r.publish("zz-parent", stubRelease{version: "1.0.0", deps: parentDeps})
 			r.publish("zz-tool", stubRelease{version: "1.0.0"})
+			// A second consumer pins another version of zz-child, so two versions are installed.
+			r.publish("zz-child", stubRelease{version: "0.9.0"})
+			r.publish("zz-second", stubRelease{version: "1.0.0", deps: map[string]string{"zz-child": "0.9.0"}})
 			setup := func(t *testing.T) string {
 				dir := filepath.Join(t.TempDir(), "zz-app")
 				if err := os.MkdirAll(dir, 0o755); err != nil {
 					t.Fatal(err)
 				}
-				manifest := `{"name":"zz-app","version":"1.0.0","private":true,"dependencies":{"zz-parent":"^1.0.0","@zz-scope/direct":"1.0.0"},"devDependencies":{"zz-tool":"^1.0.0"}}`
+				manifest := `{"name":"zz-app","version":"1.0.0","private":true,"dependencies":{"zz-parent":"^1.0.0","@zz-scope/direct":"1.0.0","zz-second":"1.0.0"},"devDependencies":{"zz-tool":"^1.0.0"}}`
 				if err := os.WriteFile(filepath.Join(dir, "package.json"), []byte(manifest+"\n"), 0o644); err != nil {
 					t.Fatal(err)
 				}
@@ -282,7 +311,7 @@ func TestTemplatesIntegration(t *testing.T) {
 				return dir
 			}
 			// failures collects, per template, every way it did not do what the table promises.
-			failures := map[Template][]string{TemplateInstall: nil, TemplateRefresh: nil, TemplateOverride: nil}
+			failures := map[Template][]string{TemplateInstall: nil, TemplateRefresh: nil, TemplateOverride: nil, TemplateOverrideScoped: nil}
 			fail := func(template Template, format string, args ...any) {
 				failures[template] = append(failures[template], fmt.Sprintf(format, args...))
 			}
@@ -354,8 +383,20 @@ func TestTemplatesIntegration(t *testing.T) {
 					fail(TemplateOverride, "override: the tree does not pass the configuration gate")
 				}
 			}
+			// The version-scoped key must force only the copies at that version.
+			commands, reason = cc.scopedOverrideCommands([]OverrideMove{{Name: "zz-child", From: "1.0.0", To: "2.0.0"}})
+			if dir := check(TemplateOverrideScoped, "override-scoped", commands, reason, true, []string{"2.0.0"}, [][]string{{`"zz-child@1.0.0": "2.0.0"`}}); dir != "" {
+				versions := installedVersions(t, tool, filepath.Join(dir, lockName), "zz-child")
+				if !slices.Contains(versions, "2.0.0") || !slices.Contains(versions, "0.9.0") || slices.Contains(versions, "1.0.0") {
+					fail(TemplateOverrideScoped, "override-scoped: installed zz-child versions %v, want 2.0.0 and 0.9.0 only", versions)
+				}
+				t.Logf("%s override-scoped: installed zz-child versions %v", tool, versions)
+				if !run.ReadOnlyConfigAccepted(tool, dir) {
+					fail(TemplateOverrideScoped, "override-scoped: the tree does not pass the configuration gate")
+				}
+			}
 			major, _ := toolMajor(version)
-			for _, template := range []Template{TemplateInstall, TemplateRefresh, TemplateOverride} {
+			for _, template := range []Template{TemplateInstall, TemplateRefresh, TemplateOverride, TemplateOverrideScoped} {
 				problems := failures[template]
 				switch {
 				case len(problems) == 0:

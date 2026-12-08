@@ -272,3 +272,61 @@ func TestDigestOverCapRecorded(t *testing.T) {
 		t.Fatalf("unbalanced manifest %+v %v", m.Digest, m.Limits)
 	}
 }
+
+// TestReportRerenderSkipsTrials checks that re-rendering stored records prepares no trial
+// replay and leaves run.json's digest hash matching the file.
+func TestReportRerenderSkipsTrials(t *testing.T) {
+	dir := t.TempDir()
+	target, env := recommendationFixture(t, dir)
+	out := filepath.Join(dir, "out")
+	recommendationRun(t, env, target, out)
+	put(t, filepath.Join(out, digestName), []byte("stale\n"))
+	stale := runManifest(t, out)
+	stale.Digest.SHA256 = strings.Repeat("0", 64)
+	if err := writeRunManifest(out, stale); err != nil {
+		t.Fatal(err)
+	}
+	before := trialReplays.Load()
+	expect(t, 0, env, "report", "--out", out)
+	if trialReplays.Load() != before {
+		t.Fatal("report prepared a trial replay to re-render stored records")
+	}
+	m := runManifest(t, out)
+	if m.Digest == nil || m.Digest.SHA256 != digest(get(t, filepath.Join(out, digestName))) {
+		t.Fatalf("run.json digest %+v does not match digest.md", m.Digest)
+	}
+	if mode, err := schema.ValidateBundle(out, recommendationEvaluator); err != nil || mode != schema.Current {
+		t.Fatalf("bundle after report: %s %v", mode, err)
+	}
+}
+
+// TestDigestRecordOverCapIsRecorded checks the over-cap failure is recorded with its own limit
+// code, writes neither file, keeps the exit code and is removed from limits on read.
+func TestDigestRecordOverCapIsRecorded(t *testing.T) {
+	dir := t.TempDir()
+	target, env := recommendationFixture(t, dir)
+	saved := buildRecords
+	t.Cleanup(func() { buildRecords = saved })
+	buildRecords = func(in depdigest.Input) depdigest.Result {
+		r := saved(in)
+		r.Unbalanced, r.Limit, r.Records = "record x exceeds 4,096 bytes after every cap", depdigest.LimitOverCap, nil
+		return r
+	}
+	out := filepath.Join(dir, "out")
+	result := invoke(env, "run", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0")
+	if result.code != 0 || strings.Count(result.stderr, "digest: not written ("+digestOverCap+")") != 1 {
+		t.Fatalf("exit %d stderr %q", result.code, result.stderr)
+	}
+	if _, err := os.Stat(filepath.Join(out, digestName)); !os.IsNotExist(err) {
+		t.Fatal("digest.md was written")
+	}
+	if m := runManifest(t, out); !slices.Contains(m.Limits, digestOverCap) || slices.Contains(m.Limits, digestUnbalanced) {
+		t.Fatalf("limits %v", m.Limits)
+	}
+	buildRecords = saved
+	replay := filepath.Join(dir, "replay")
+	expect(t, 0, env, "ingest", "--raw", out, "--out", replay)
+	if m := runManifest(t, replay); slices.Contains(m.Limits, digestOverCap) || m.Digest == nil {
+		t.Fatalf("replay limits %v", m.Limits)
+	}
+}

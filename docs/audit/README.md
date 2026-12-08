@@ -177,7 +177,8 @@ decision set, the rows and left-open groups whose `dependencies.jsonl` record ca
 route or refactor decision needs; every other row is complete in the digest.
 
 Commands are emitted only from templates a hand-run integration check confirmed: npm 12 for
-`npm install`, `npm update` and `npm pkg set 'overrides[...]'`, and pnpm 12 for `pnpm add`.
+`npm install`, `npm update` and the version-scoped `npm pkg set 'overrides[<name>@<from>]=<to>'`,
+and pnpm 12 for `pnpm add`.
 Other rows name `template_unverified` and leave the command to your package-manager guide.
 [Classes and route preference](rules.md#how-targets-are-chosen-on-real-graphs) ·
 [Record fields](findings-schema.md#digest-and-dependency-records)

@@ -87,6 +87,9 @@ func (b *projectBuilder) runtimeStatus(requirements map[string]string) string {
 		if matches, supported := b.policy.Match(rt.Current, requirement); supported && matches {
 			return runtimeMet
 		}
+	} else if lines := b.in.RuntimeLines[rt.Runtime]; len(lines) > 0 && b.everyLine(lines, requirement) {
+		// Unbound: a requirement every line the runtime schedule knows satisfies needs no move.
+		return runtimeMet
 	}
 	if rt.Recommended == "" {
 		return runtimeUnknown
@@ -109,4 +112,14 @@ func lineVersion(line string) string {
 		parts = append(parts, "0")
 	}
 	return strings.Join(parts[:3], ".")
+}
+
+// everyLine reports whether the first release of every scheduled line satisfies a requirement.
+func (b *projectBuilder) everyLine(lines []string, requirement string) bool {
+	for _, line := range lines {
+		if matches, supported := b.policy.Match(lineVersion(line), requirement); !supported || !matches {
+			return false
+		}
+	}
+	return true
 }

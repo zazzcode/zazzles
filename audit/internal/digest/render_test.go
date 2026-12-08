@@ -191,7 +191,7 @@ func TestDigestOverflowRecorded(t *testing.T) {
 				t.Errorf("production row %s collapsed", r.ID)
 			}
 			for _, cause := range r.Residual {
-				if declarationScope(r) == "prod" && !strings.Contains(text, "| `"+cause.ID+"` |") {
+				if cause.Scope == "prod" && !strings.Contains(text, "| `"+cause.ID+"` |") {
 					t.Errorf("production residual line %s collapsed", cause.ID)
 				}
 			}

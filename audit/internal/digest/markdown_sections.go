@@ -25,12 +25,12 @@ func writeSets(b *strings.Builder, views []view, c collapse) {
 						hidden++
 						continue
 					}
-					line := "- " + span(p.Package.Name) + " " + strings.Join(spans(p.Package.From), ", ") + " to " + span(p.Package.To) +
-						", " + quantity(p.Package.Locations, "location")
-					if len(views) > 1 {
-						line += " (" + span(v.header.Dir) + ")"
+					for _, line := range setLines(p.Package) {
+						if len(views) > 1 {
+							line += " (" + span(v.header.Dir) + ")"
+						}
+						lines = append(lines, line)
 					}
-					lines = append(lines, line)
 				}
 				hidden += r.Set.MembersMore
 			}
@@ -49,6 +49,31 @@ func writeSets(b *strings.Builder, views []view, c collapse) {
 	}
 }
 
+// setLines are a set member's lines: one per distinct target, naming the versions it moves.
+func setLines(p *PackageMove) []string {
+	if len(p.Moves) == 0 {
+		return []string{"- " + span(p.Name) + " " + strings.Join(spans(p.From), ", ") + " to " + span(p.To) + ", " + quantity(p.Locations, "location")}
+	}
+	var targets []string
+	from := map[string][]string{}
+	locations := map[string]int{}
+	for _, m := range p.Moves {
+		if _, seen := from[m.To]; !seen {
+			targets = append(targets, m.To)
+		}
+		from[m.To] = append(from[m.To], m.From)
+		locations[m.To] += m.Locations
+	}
+	var out []string
+	for _, to := range targets {
+		out = append(out, "- "+span(p.Name)+" "+strings.Join(spans(from[to]), ", ")+" to "+span(to)+", "+quantity(locations[to], "location"))
+	}
+	if p.MovesMore > 0 {
+		out = append(out, fmt.Sprintf("- %s: %d more moves in the record", span(p.Name), p.MovesMore))
+	}
+	return out
+}
+
 // leftLine is one line of Left open.
 type leftLine struct {
 	id, copiesText, controllers, worst, scope, route string
@@ -61,7 +86,7 @@ func leftLines(views []view) []leftLine {
 		for _, r := range v.rows {
 			for _, cause := range r.Residual {
 				lines = append(lines, leftLine{id: cause.ID, copiesText: packagesText(cause.Packages, cause.PackagesMore),
-					controllers: span(r.Name), copies: cause.Copies, worst: cause.WorstBand, scope: declarationScope(r), route: routeText(cause.Route)})
+					controllers: span(r.Name), copies: cause.Copies, worst: cause.WorstBand, scope: cause.Scope, route: routeText(cause.Route)})
 			}
 		}
 		for _, g := range v.groups {
@@ -96,18 +121,6 @@ func leftLines(views []view) []leftLine {
 			cmp.Compare(y.copies, x.copies), cmp.Compare(x.id, y.id))
 	})
 	return lines
-}
-
-// declarationScope is the scope of the copies only one dependency reaches: the scope of its
-// declaration.
-func declarationScope(r Record) string {
-	switch {
-	case r.DeclaredIn == "devDependencies" || r.DeclaredIn == "require-dev" || r.DeclaredIn == "dev":
-		return "dev"
-	case r.Scope == "unknown":
-		return "unknown"
-	}
-	return "prod"
 }
 
 func packagesText(packages []PackageCount, extra int) string {

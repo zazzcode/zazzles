@@ -16,15 +16,21 @@ type row struct {
 	set     string
 	class   string
 	own     *ownAction
-	// package members: versions moved from, the target, and the locations moved.
+	// package members: versions moved from, the highest target, the locations moved, and
+	// each location's own move.
 	from      map[string]bool
 	to        string
 	locations map[string]bool
-	predicted string
-	plan      bool
-	step      bool
-	recs      []string
-	peers     []string
+	moves     map[string]move
+	// commands and commandReason are a package or set row's commands, decided once every
+	// row's position is known.
+	commands      []string
+	commandReason string
+	predicted     string
+	plan          bool
+	step          bool
+	recs          []string
+	peers         []string
 	// attributed holds the copies whose disposition names this row; clearSet the copies its
 	// own action clears if it were the only action applied.
 	attributed map[string]bool
@@ -57,9 +63,12 @@ type ownAction struct {
 
 type pkgLoc struct{ pkg, location string }
 
+// move is one location's installed version and its target.
+type move struct{ from, to string }
+
 func newRow(kind, id, name string) *row {
 	return &row{kind: kind, id: id, name: name, attributed: map[string]bool{}, clearSet: map[string]bool{},
-		from: map[string]bool{}, locations: map[string]bool{}}
+		from: map[string]bool{}, locations: map[string]bool{}, moves: map[string]move{}}
 }
 
 func (b *projectBuilder) depRow(s *subject) *row {
@@ -157,6 +166,9 @@ func (b *projectBuilder) placePlan() string {
 		}
 		key := pkgLoc{a.Package, a.Location}
 		planTarget[key] = b.higherOf(planTarget[key], a.Target)
+		if b.movers[key] == nil {
+			b.movers[key] = r
+		}
 	}
 	covered := map[string]bool{}
 	for _, location := range plan.Covered {
@@ -223,7 +235,7 @@ func (b *projectBuilder) planOwnAction(r *row, a facts.PlanAction) {
 }
 
 // addMove merges a plan action or step into a package row: one record per name, locations
-// merged, the highest target kept.
+// merged, each location keeping its own target (the higher when a location is moved twice).
 func (r *row) addMove(a facts.RecommendationAction, b *projectBuilder) {
 	if a.Current != "" {
 		r.from[a.Current] = true
@@ -235,7 +247,46 @@ func (r *row) addMove(a facts.RecommendationAction, b *projectBuilder) {
 	r.to = b.higherOf(r.to, target)
 	if a.Location != "" {
 		r.locations[a.Location] = true
+		if existing, ok := r.moves[a.Location]; !ok || b.compare(target, existing.to) > 0 {
+			r.moves[a.Location] = move{from: a.Current, to: target}
+		}
 	}
+}
+
+// moveGroups lists the row's distinct (from, to) moves with their location counts.
+func (b *projectBuilder) moveGroups(r *row) []Move {
+	counts := map[move]int{}
+	for _, m := range r.moves {
+		counts[m]++
+	}
+	out := make([]Move, 0, len(counts))
+	for m, n := range counts {
+		out = append(out, Move{From: m.from, To: m.to, Locations: n})
+	}
+	slices.SortFunc(out, func(x, y Move) int {
+		if c := b.compare(x.From, y.From); c != 0 {
+			return c
+		}
+		return b.compare(x.To, y.To)
+	})
+	return out
+}
+
+// uniformTarget is the one target every moved location has, or "".
+func uniformTarget(r *row) string {
+	target := ""
+	for _, m := range r.moves {
+		switch {
+		case target == "":
+			target = m.to
+		case target != m.to:
+			return ""
+		}
+	}
+	if len(r.moves) == 0 {
+		return r.to
+	}
+	return target
 }
 
 // admits reports whether every dependent's range of a location admits the target, so the
@@ -289,12 +340,24 @@ func (b *projectBuilder) placeRemaining(entry facts.RecommendationCopy, covered 
 		return
 	}
 	var kept []facts.RecommendationStep
+	var joiner *row
+	var joined facts.RecommendationStep
 	for _, step := range entry.NextSteps {
-		if b.contradicts(step, planTarget, chosen) {
+		drop, mover := b.contradicts(step, planTarget, chosen)
+		switch {
+		case mover != nil:
+			if joiner == nil {
+				joiner, joined = mover, step
+			}
+		case drop:
 			b.dropped++
-			continue
+		default:
+			kept = append(kept, step)
 		}
-		kept = append(kept, step)
+	}
+	if joiner != nil {
+		b.join(c, joiner, joined)
+		return
 	}
 	if len(entry.NextSteps) > 0 && len(kept) == 0 {
 		b.leave(c, ReasonContradicts, Route{Class: ClassNone, Package: c.c.Name, Change: changeNone})
@@ -306,7 +369,7 @@ func (b *projectBuilder) placeRemaining(entry facts.RecommendationCopy, covered 
 		r := b.packageRow(setRefresh, step.Package)
 		r.addMove(stepAction(step), b)
 		r.step = true
-		chosen[pkgLoc{step.Package, step.Location}] = b.higherOf(chosen[pkgLoc{step.Package, step.Location}], step.Target)
+		b.choose(chosen, step, r)
 		b.clear(c, r)
 	case rankParent, rankParentBreaking:
 		s := b.subjectAt(step.Location, nil)
@@ -317,14 +380,14 @@ func (b *projectBuilder) placeRemaining(entry facts.RecommendationCopy, covered 
 			return
 		}
 		b.stepOwnAction(r, step)
-		chosen[pkgLoc{step.Package, step.Location}] = b.higherOf(chosen[pkgLoc{step.Package, step.Location}], step.Target)
+		b.choose(chosen, step, r)
 		b.clear(c, r)
 	case rankOverride, rankOverrideBreaking:
 		r := b.packageRow(setOverride, step.Package)
 		r.addMove(stepAction(step), b)
 		r.step = true
 		r.predicted = predictedUnknown
-		chosen[pkgLoc{step.Package, step.Location}] = b.higherOf(chosen[pkgLoc{step.Package, step.Location}], step.Target)
+		b.choose(chosen, step, r)
 		b.clear(c, r)
 	case rankReplace, rankBlocked:
 		reason := step.Reason
@@ -339,6 +402,26 @@ func (b *projectBuilder) placeRemaining(entry facts.RecommendationCopy, covered 
 		}
 		b.leave(c, code(entry.Reason), route)
 	}
+}
+
+// choose records the route a step takes, so later steps at the same package and location
+// are judged against it.
+func (b *projectBuilder) choose(chosen map[pkgLoc]string, step facts.RecommendationStep, r *row) {
+	key := pkgLoc{step.Package, step.Location}
+	chosen[key] = b.higherOf(chosen[key], step.Target)
+	if b.compare(step.Target, chosen[key]) == 0 || b.movers[key] == nil {
+		b.movers[key] = r
+	}
+}
+
+// join clears a copy whose step a move at the same package and location already reaches: the
+// copy joins that move, whichever came first in the file. A lower parent step joining a
+// step-derived dependency action is kept as a lower target, as when it came first.
+func (b *projectBuilder) join(c *copyInfo, r *row, step facts.RecommendationStep) {
+	if r.kind == KindDependency && r.own != nil && !r.own.fromPlan && (step.Action == "parent-upgrade" || step.Action == "manifest-edit") {
+		b.stepOwnAction(r, step)
+	}
+	b.clear(c, r)
 }
 
 func stepAction(s facts.RecommendationStep) facts.RecommendationAction {
@@ -382,27 +465,28 @@ func stepBreaking(s facts.RecommendationStep) bool {
 	return s.ChangeSize == changeMajor || s.RefactorRequired
 }
 
-// contradicts is the guard: a step is dropped when it names a package a selected action
-// already moves at that location to the same or a higher target, when an earlier chosen route
-// moves it higher, or when its current release differs from what the plan leaves there.
-func (b *projectBuilder) contradicts(s facts.RecommendationStep, planTarget, chosen map[pkgLoc]string) bool {
+// contradicts is the guard. A step a move at that package and location already reaches (a
+// selected action at the same or a higher target, or an earlier chosen route at a higher one)
+// returns that move's row: the copy joins it. A step whose current release differs from what
+// the plan leaves there is dropped.
+func (b *projectBuilder) contradicts(s facts.RecommendationStep, planTarget, chosen map[pkgLoc]string) (bool, *row) {
 	key := pkgLoc{s.Package, s.Location}
 	if s.Target != "" {
 		if t, ok := planTarget[key]; ok && b.compare(s.Target, t) <= 0 {
-			return true
+			return true, b.movers[key]
 		}
 		if t, ok := chosen[key]; ok && b.compare(s.Target, t) < 0 {
-			return true
+			return true, b.movers[key]
 		}
 	}
 	if s.Current == "" || s.Location == "" {
-		return false
+		return false, nil
 	}
 	left := planTarget[key]
 	if left == "" && b.nameAt(s.Location) == s.Package {
 		left = b.versionAt(s.Location)
 	}
-	return left != "" && left != s.Current
+	return left != "" && left != s.Current, nil
 }
 
 // Route preference ranks, first available wins.
@@ -524,4 +608,48 @@ func appendUnique(list []string, values ...string) []string {
 		}
 	}
 	return list
+}
+
+// reconcileOwnMoves settles a declared dependency whose own copy a refresh or parent set also
+// moves. When the set's target is at or above the dependency's own target, the dependency has
+// no own action for that move and its copies are cleared by the set member; when its own
+// target is higher, the own action stays and the set no longer names that location.
+func (b *projectBuilder) reconcileOwnMoves() {
+	for _, id := range slices.Sorted(maps.Keys(b.deps)) {
+		d := b.deps[id]
+		if d.own == nil {
+			continue
+		}
+		location := d.subject.location
+		for _, pid := range slices.Sorted(maps.Keys(b.packages)) {
+			p := b.packages[pid]
+			mv, ok := p.moves[location]
+			if !ok || p.set == setOverride || d.own == nil {
+				continue
+			}
+			if b.compare(mv.to, d.own.target) >= 0 {
+				for loc := range d.attributed {
+					b.clear(b.affected[loc], p)
+				}
+				d.attributed, d.own, d.step, d.plan = map[string]bool{}, nil, false, false
+				continue
+			}
+			delete(p.moves, location)
+			delete(p.locations, location)
+			if p.attributed[location] {
+				delete(p.attributed, location)
+				b.clear(b.affected[location], d)
+			}
+			p.from = map[string]bool{}
+			for _, m := range p.moves {
+				p.from[m.from] = true
+			}
+			if len(p.moves) == 0 {
+				for loc := range p.attributed {
+					b.clear(b.affected[loc], d)
+				}
+				delete(b.packages, pid)
+			}
+		}
+	}
 }

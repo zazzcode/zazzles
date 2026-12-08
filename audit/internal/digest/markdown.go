@@ -284,6 +284,9 @@ func writeConditions(b *strings.Builder, h Header, views []view) {
 			if p.Dropped > 0 {
 				line += " Dropped contradicting steps: " + strconv.Itoa(p.Dropped) + "."
 			}
+			if p.Withheld > 0 {
+				line += " Commands withheld because they would change a copy an earlier row moves: " + strconv.Itoa(p.Withheld) + "."
+			}
 		}
 		w("%s\n", line)
 	}

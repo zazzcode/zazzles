@@ -186,6 +186,7 @@ type ResidualCause struct {
 	ID           string         `json:"id"`
 	Reason       string         `json:"reason"`
 	Copies       int            `json:"copies"`
+	Scope        string         `json:"scope"`
 	WorstBand    string         `json:"worst_band"`
 	Packages     []PackageCount `json:"packages"`
 	PackagesMore int            `json:"packages_more,omitempty"`
@@ -228,14 +229,25 @@ type SetInfo struct {
 
 // PackageMove is the package record's nested object.
 type PackageMove struct {
-	Name            string   `json:"name"`
-	From            []string `json:"from"`
-	To              string   `json:"to"`
+	Name string   `json:"name"`
+	From []string `json:"from"`
+	// To is the one target when every moved copy has it; otherwise Moves lists each
+	// (from, to) pair with its locations and To is absent.
+	To              string   `json:"to,omitempty"`
+	Moves           []Move   `json:"moves,omitempty"`
+	MovesMore       int      `json:"moves_more,omitempty"`
 	Locations       int      `json:"locations"`
 	PredictedStatus string   `json:"predicted_status"`
 	Controllers     []string `json:"controllers"`
 	ControllersMore int      `json:"controllers_more,omitempty"`
 	SetID           string   `json:"set_id"`
+}
+
+// Move is one installed version of a package moved to one target, and at how many locations.
+type Move struct {
+	From      string `json:"from"`
+	To        string `json:"to"`
+	Locations int    `json:"locations"`
 }
 
 // GroupInfo is the residual-group record's nested object.

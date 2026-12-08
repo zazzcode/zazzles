@@ -61,6 +61,7 @@ func TestEveryRecordWithinCap(t *testing.T) {
 		{"nine long-name reasons", longCapFixture(t, 9).input()},
 		{"two long-name reasons", longCapFixture(t, 2).input()},
 		{"nine short-name reasons", shortReasonsFixture(t).input()},
+		{"monorepo long paths", monorepoFixture(t).input()},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			res := built(t, tc.in)

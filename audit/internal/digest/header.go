@@ -42,6 +42,7 @@ type ProjectHeader struct {
 	Partial              []string
 	Unknown              int
 	Dropped              int
+	Withheld             int
 	Runtime, ReleaseAge  string
 	CopiesComputed       bool
 }
@@ -145,7 +146,7 @@ func (b *projectBuilder) fillHeader(ph *ProjectHeader) {
 		}
 		ph.Table[c.scope][c.band]++
 	}
-	ph.Unknown, ph.Dropped = b.unknown, b.dropped
+	ph.Unknown, ph.Dropped, ph.Withheld = b.unknown, b.dropped, b.withheld
 	if b.copies != nil && b.copies.Status == "partial" {
 		ph.Partial = slices.Clone(b.copies.Reasons)
 	}

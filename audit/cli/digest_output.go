@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"sync/atomic"
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -18,7 +19,8 @@ import (
 const (
 	digestName       = "digest.md"
 	dependenciesName = "dependencies.jsonl"
-	digestUnbalanced = "digest_unbalanced"
+	digestUnbalanced = depdigest.LimitUnbalanced
+	digestOverCap    = depdigest.LimitOverCap
 )
 
 // digestFile records digest.md in run.json, with over_cap when it still exceeds its cap.
@@ -40,16 +42,21 @@ type digestOutput struct {
 	overCap           bool
 	summary           digestSummary
 	unbalanced        bool
+	// limit is the run.json limit code recorded when the digest is not written.
+	limit string
 }
 
 func withoutDigestLimit(limits []string) []string {
-	return slices.DeleteFunc(slices.Clone(limits), func(l string) bool { return l == digestUnbalanced })
+	return slices.DeleteFunc(slices.Clone(limits), func(l string) bool { return l == digestUnbalanced || l == digestOverCap })
 }
 
 // digestInput gathers the builder's input from the published findings, the companion and the
 // saved raw evidence.
 func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input {
-	in := depdigest.Input{Findings: f, Projects: make([]depdigest.ProjectInput, len(f.Projects))}
+	in := depdigest.Input{Findings: f, Projects: make([]depdigest.ProjectInput, len(f.Projects)), RuntimeLines: map[string][]string{}}
+	for _, runtime := range []string{"node", "php", "python"} {
+		in.RuntimeLines[runtime] = freshness.RuntimeLines(runtime)
+	}
 	if companion != nil {
 		var c copyCompanion
 		if json.Unmarshal(companion, &c) == nil {
@@ -65,6 +72,18 @@ func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input 
 	if b.candidates != nil {
 		in.Packages = candidateFacts(b.candidates.snapshot)
 		in.Trial = b.trialReplay(f)
+	}
+	return in
+}
+
+// digestInputWithoutTrials is the builder input for rendering stored records: everything but
+// the trial replay, which only alternatives need.
+func (b bundle) digestInputWithoutTrials(f model.Findings, companion []byte) depdigest.Input {
+	saved := b.candidates
+	b.candidates = nil
+	in := b.digestInput(f, companion)
+	if saved != nil {
+		in.Packages = candidateFacts(saved.snapshot)
 	}
 	return in
 }
@@ -110,9 +129,13 @@ func candidateFacts(snapshot freshness.CandidateSnapshot) map[string]depdigest.P
 	return out
 }
 
+// trialReplays counts the trial replays prepared; tests read it.
+var trialReplays atomic.Int64
+
 // trialReplay replays a controller trial over the saved candidate inputs, as a raw replay
 // would evaluate them, and returns the covered locations.
 func (b bundle) trialReplay(f model.Findings) func(int, string, string) ([]string, bool) {
+	trialReplays.Add(1)
 	type prepared struct {
 		graph  facts.Graph
 		copies facts.ProjectCopies
@@ -169,11 +192,15 @@ func (b bundle) buildDigest(f model.Findings, companion []byte, out string) dige
 
 func renderDigest(result depdigest.Result, out string) digestOutput {
 	if result.Unbalanced != "" {
-		return digestOutput{unbalanced: true, summary: digestSummary{notice: "digest: not written (" + digestUnbalanced + "): " + result.Unbalanced}}
+		limit := result.Limit
+		if limit == "" {
+			limit = digestUnbalanced
+		}
+		return digestOutput{unbalanced: true, limit: limit, summary: digestSummary{notice: "digest: not written (" + limit + "): " + result.Unbalanced}}
 	}
 	records, err := depdigest.Encode(result.Records)
 	if err != nil {
-		return digestOutput{unbalanced: true, summary: digestSummary{notice: "digest: not written: " + err.Error()}}
+		return digestOutput{unbalanced: true, limit: digestUnbalanced, summary: digestSummary{notice: "digest: not written: " + err.Error()}}
 	}
 	markdown, overCap := depdigest.Render(result.Header, result.Records)
 	return digestOutput{markdown: markdown, records: records, overCap: overCap,
@@ -196,7 +223,11 @@ func (d digestOutput) record(m *manifest) {
 	m.Digest, m.Dependencies = nil, nil
 	m.Limits = withoutDigestLimit(m.Limits)
 	if d.unbalanced {
-		m.Limits = append(m.Limits, digestUnbalanced)
+		limit := d.limit
+		if limit == "" {
+			limit = digestUnbalanced
+		}
+		m.Limits = append(m.Limits, limit)
 		return
 	}
 	m.Digest = &digestFile{Path: digestName, SHA256: digest(d.markdown), OverCap: d.overCap}

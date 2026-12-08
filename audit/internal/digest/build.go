@@ -16,9 +16,17 @@ type Result struct {
 	Records []Record
 	Header  Header
 	// Unbalanced is set when a covered location or remaining entry could not be placed in any
-	// row; then neither file is written.
+	// row, or a record still exceeds its cap after every cut; then neither file is written and
+	// Limit names the run.json limit code.
 	Unbalanced string
+	Limit      string
 }
+
+// Limit codes run.json records when the digest is not written.
+const (
+	LimitUnbalanced = "digest_unbalanced"
+	LimitOverCap    = "digest_record_over_cap"
+)
 
 // Companion states of a project.
 const (
@@ -44,12 +52,12 @@ func Build(in Input) Result {
 		}
 		b := newProjectBuilder(in, i, p, copies, candidates, state == stateCandidates)
 		if failure := b.build(); failure != "" {
-			return Result{Header: header, Unbalanced: failure}
+			return Result{Header: header, Unbalanced: failure, Limit: LimitUnbalanced}
 		}
 		b.fillHeader(ph)
 		built, failure := b.records()
 		if failure != "" {
-			return Result{Header: header, Unbalanced: failure}
+			return Result{Header: header, Unbalanced: failure, Limit: LimitOverCap}
 		}
 		records = append(records, built...)
 	}

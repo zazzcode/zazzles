@@ -52,8 +52,8 @@ Decision set: rows 3, 4. Open their records; every other row is complete here.
 
 | ID | Left copies | Controllers | Copies | Worst band | Scope | Route |
 | --- | --- | --- | ---: | --- | --- | --- |
-| `dep:package.json:zz-ctl-a#not_evaluated` | `zz-unknown-scope` `1.0.0` | `zz-ctl-a` | 1 | unknown | prod | none `zz-unknown-scope` |
 | `dep:package.json:zz-ctl-b#no_clearing_release` | `zz-left-b` `1.0.0` | `zz-ctl-b` | 1 | low | dev | replace `zz-left-b` |
+| `dep:package.json:zz-ctl-a#not_evaluated` | `zz-unknown-scope` `1.0.0` | `zz-ctl-a` | 1 | unknown | unknown | none `zz-unknown-scope` |
 
 ## Not shown
 

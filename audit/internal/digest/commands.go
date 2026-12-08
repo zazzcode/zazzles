@@ -18,6 +18,9 @@ const (
 	TemplateInstall  Template = "install"
 	TemplateRefresh  Template = "refresh"
 	TemplateOverride Template = "override"
+	// TemplateOverrideScoped writes one override key per name and installed version,
+	// `overrides[<name>@<from>]=<to>`, so it forces only the copies at that version.
+	TemplateOverrideScoped Template = "override-scoped"
 )
 
 // Confirmations records, per tool and template, the tool major versions the hand-run
@@ -32,11 +35,14 @@ type Confirmations map[string]map[Template][]int
 //     refresh (npm update rewrote no declared range, a declared dependency among the names
 //     included) and override (the bracket form wrote flat keys for a dotted and a scoped name,
 //     and the tree passes the configuration gate) all passed.
+//   - npm 12, rerun on 2026-12-08: the version-scoped override key
+//     `npm pkg set 'overrides[<name>@<from>]=<to>'` forced only the copies at that version and
+//     left another installed version of the same name alone; the tree passes the gate.
 //   - pnpm 12: install passed (pnpm add writes the exact target as the declared range). refresh
 //     is unverified: pnpm update rewrote a declared dependency's range in package.json. override
 //     is unverified: pnpm pkg set rejected the bracket form (ERR_PNPM_PKG_INVALID_PROPERTY_PATH).
 var confirmed = Confirmations{
-	"npm":  {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}},
+	"npm":  {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}, TemplateOverrideScoped: {12}},
 	"pnpm": {TemplateInstall: {12}},
 }
 
@@ -160,6 +166,36 @@ func (cc commandContext) overrideCommands(members [][2]string) ([]string, string
 			continue
 		}
 		out = append(out, cc.tool+" pkg set '"+key+"["+m[0]+"]="+m[1]+"'")
+	}
+	if len(out) == 0 {
+		return nil, commandUnverified
+	}
+	return append(out, finish), ""
+}
+
+// OverrideMove is one override of a set member: the package, the installed version it
+// replaces and the forced target.
+type OverrideMove struct{ Name, From, To string }
+
+// scopedOverrideCommands are the version-scoped override template: one pkg set per (name,
+// installed version) with the exact version in the key, then one lockfile-only install.
+func (cc commandContext) scopedOverrideCommands(moves []OverrideMove) ([]string, string) {
+	if cc.tool != "npm" && cc.tool != "pnpm" {
+		return nil, commandNotImpl
+	}
+	if !cc.confirmations.allows(cc.tool, cc.version, TemplateOverrideScoped) {
+		return nil, commandUnverified
+	}
+	key, finish := "overrides", "npm install --package-lock-only"
+	if cc.tool == "pnpm" {
+		key, finish = "pnpm.overrides", "pnpm install --lockfile-only"
+	}
+	var out []string
+	for _, m := range moves {
+		if !validName(m.Name) || !validVersion(m.From) || !validVersion(m.To) {
+			continue
+		}
+		out = append(out, cc.tool+" pkg set '"+key+"["+m.Name+"@"+m.From+"]="+m.To+"'")
 	}
 	if len(out) == 0 {
 		return nil, commandUnverified

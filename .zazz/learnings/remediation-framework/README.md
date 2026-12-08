@@ -24,9 +24,13 @@ and `cr0hn/vulnerable-node`), planner and reviewer on `gpt-6.2-astra`, rule edit
 - **Accepted: candidate recommendations come from the starting audit.** Run it with
   `--remediation-facts` so the plan can start from Audit's controller, exact targets, selectors and
   remaining copies, and verify them in a package-manager preview.
+  [Evaluator 5 planning evidence](evaluator-five-planning.md) covers combined graph, release
+  policy and bundled artifact holds.
 - **Not accepted: rebasing a branch that contains a reconciliation merge.** A rebase flattens the
   merge and replays every resolved conflict against the new base. Merge the integration branch
   instead, so the earlier resolution is kept.
+
+- **Plan-shape experiment (2026-12-07):** per-item work orders against the phased plan set, scored by lower-tier readers; nothing executed. [Record](plan-shape-experiment.md).
 
 ## Rules that needed the second target
 

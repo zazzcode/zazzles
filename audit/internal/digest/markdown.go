@@ -1,0 +1,630 @@
+package digest
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"strconv"
+	"strings"
+	"unicode"
+)
+
+// DigestLimit is the hard cap of digest.md in bytes.
+const DigestLimit = 32 * 1024
+
+// codeText makes text safe inside a code span: a backtick becomes ', and control characters,
+// line breaks and other invisible runes become spaces. No HTML entity is produced.
+func codeText(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		switch {
+		case r == '`':
+			b.WriteByte('\'')
+		case unicode.IsControl(r) || unicode.In(r, unicode.Zl, unicode.Zp, unicode.Cf) || r == 0x2028 || r == 0x2029:
+			b.WriteByte(' ')
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+// span writes a code span.
+func span(s string) string { return "`" + codeText(s) + "`" }
+
+// cell writes a code span for a table cell, where a pipe would end the cell.
+func cell(s string) string { return strings.ReplaceAll(span(s), "|", "\\|") }
+
+// collapse records which overflow rules apply.
+type collapse struct {
+	devNone, devNoCommand, setLines, devLeft, devNotes bool
+}
+
+// view is the records of one project, indexed for rendering.
+type view struct {
+	header       ProjectHeader
+	rows         []Record
+	runtimeOrder map[string]int
+	runtime      *Record
+	packages     map[string]Record
+	groups       []Record
+}
+
+// Render writes digest.md from the header and the records, applying the overflow rules in
+// their order until the file fits. overCap is set when it still exceeds the cap.
+func Render(h Header, records []Record) (data []byte, overCap bool) {
+	views := buildViews(h, records)
+	var applied []string
+	var c collapse
+	data = render(h, views, c, applied)
+	steps := []func(*collapse){
+		func(c *collapse) { c.devNone = true }, func(c *collapse) { c.devNoCommand = true },
+		func(c *collapse) { c.setLines = true }, func(c *collapse) { c.devLeft = true },
+		func(c *collapse) { c.devNotes = true },
+	}
+	for _, step := range steps {
+		if len(data) <= DigestLimit {
+			return data, false
+		}
+		step(&c)
+		applied = notShown(views, c)
+		data = render(h, views, c, applied)
+	}
+	return data, len(data) > DigestLimit
+}
+
+func buildViews(h Header, records []Record) []view {
+	var views []view
+	for _, ph := range h.Projects {
+		if ph.State == stateNoCopies {
+			continue
+		}
+		v := view{header: ph, runtimeOrder: map[string]int{}, packages: map[string]Record{}}
+		for _, r := range records {
+			if r.Project.Dir != ph.Dir || r.Project.Ecosystem != ph.Ecosystem {
+				continue
+			}
+			switch r.Kind {
+			case KindPackage:
+				v.packages[r.ID] = r
+			case KindResidual:
+				v.groups = append(v.groups, r)
+			default:
+				v.rows = append(v.rows, r)
+				if r.Kind == KindRuntime && r.Order != nil {
+					v.runtimeOrder[r.ID] = *r.Order
+				}
+			}
+		}
+		for i := range v.rows {
+			if v.rows[i].Kind == KindRuntime {
+				v.runtime = &v.rows[i]
+			}
+		}
+		views = append(views, v)
+	}
+	return views
+}
+
+func render(h Header, views []view, c collapse, applied []string) []byte {
+	var b strings.Builder
+	w := func(format string, args ...any) { fmt.Fprintf(&b, format, args...) }
+	audit := span(h.AuditVersion)
+	if h.Revision != "" {
+		audit += " (" + span(h.Revision) + ")"
+	}
+	w("# Dependency audit digest\n\n")
+	w("%s · generated %s · audit %s · evaluator %s\n", span(FormatID), span(h.GeneratedAt), audit, span(h.Evaluator))
+	w("Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it.\n")
+	w("Order: canonical (%s). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row.\n",
+		strings.Join(ClassOrder, ", "))
+	w("Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.\n\n")
+	writeVerdict(&b, h, views)
+	writeConditions(&b, h, views)
+	for _, v := range views {
+		writeActions(&b, v, c)
+	}
+	writeSets(&b, views, c)
+	writeLeftOpen(&b, views, c)
+	w("## Not shown\n\n")
+	if len(applied) == 0 {
+		w("- Nothing collapsed by the overflow rules.\n")
+	}
+	for _, line := range applied {
+		w("- %s\n", line)
+	}
+	return []byte(b.String())
+}
+
+func writeVerdict(b *strings.Builder, h Header, views []view) {
+	w := func(format string, args ...any) { fmt.Fprintf(b, format, args...) }
+	total, computed := 0, 0
+	scopes := map[string]int{}
+	table := map[string]map[string]int{}
+	for _, v := range views {
+		computed++
+		total += v.header.Affected
+		for scope, n := range v.header.ByScope {
+			scopes[scope] += n
+		}
+		for scope, bands := range v.header.Table {
+			if table[scope] == nil {
+				table[scope] = map[string]int{}
+			}
+			for band, n := range bands {
+				table[scope][band] += n
+			}
+		}
+	}
+	w("## Verdict\n\n")
+	split := fmt.Sprintf("%d production, %d development", scopes["prod"], scopes["dev"])
+	if scopes["unknown"] > 0 {
+		split += fmt.Sprintf(", %d of unknown scope", scopes["unknown"])
+	}
+	if clauses := h.notComputed(); clauses != "" {
+		w("%d affected copies in computed projects (%s); %s.\n", total, split, clauses)
+	} else {
+		w("%d affected copies in %s: %s.\n", total, quantity(computed, "project"), split)
+	}
+	planned, rows, likely, lines := 0, 0, 0, 0
+	var decision []string
+	var groups []string
+	for _, v := range views {
+		var numbers []string
+		for _, r := range v.rows {
+			if r.Clears != nil && r.Clears.Copies > 0 {
+				planned += r.Clears.Copies
+				rows++
+			}
+			if r.CodeChange != nil && r.CodeChange.Hint == hintLikely {
+				likely++
+			}
+			lines += len(r.Residual)
+			if InDecisionSet(r, v.runtimeOrder, v.runtime) && r.Order != nil {
+				numbers = append(numbers, strconv.Itoa(*r.Order))
+			}
+		}
+		lines += len(v.groups)
+		for _, g := range v.groups {
+			if InDecisionSet(g, v.runtimeOrder, v.runtime) {
+				groups = append(groups, span(g.ID))
+			}
+		}
+		if len(numbers) > 0 {
+			if len(views) > 1 {
+				decision = append(decision, span(v.header.Dir)+" "+strings.Join(numbers, ", "))
+			} else {
+				decision = append(decision, strings.Join(numbers, ", "))
+			}
+		}
+	}
+	w("Planned: %d cleared by %s. Left: %d in %s. Code change likely: %s.\n", planned, quantity(rows, "row"),
+		total-planned, quantity(lines, "line"), quantity(likely, "row"))
+	var clauses []string
+	if len(decision) > 0 {
+		clauses = append(clauses, "rows "+strings.Join(decision, "; "))
+	}
+	if len(groups) > 0 {
+		clauses = append(clauses, "left-open groups "+strings.Join(groups, ", "))
+	}
+	if len(clauses) == 0 {
+		w("Decision set: none.\n\n")
+	} else {
+		w("Decision set: %s. Open their records; every other row is complete here.\n\n", strings.Join(clauses, "; "))
+	}
+	unknownBand := false
+	for _, bands := range table {
+		unknownBand = unknownBand || bands["unknown"] > 0
+	}
+	header := "| Scope | Critical | High | Moderate | Low |"
+	align := "| --- | ---: | ---: | ---: | ---: |"
+	if unknownBand {
+		header += " Unknown |"
+		align += " ---: |"
+	}
+	w("%s Total |\n%s ---: |\n", header, align)
+	for _, scope := range []string{"prod", "dev", "unknown"} {
+		if scope == "unknown" && scopes["unknown"] == 0 {
+			continue
+		}
+		bands := table[scope]
+		w("| %s | %d | %d | %d | %d |", scope, bands["critical"], bands["high"], bands["moderate"], bands["low"])
+		if unknownBand {
+			w(" %d |", bands["unknown"])
+		}
+		w(" %d |\n", scopes[scope])
+	}
+	w("\n")
+}
+
+func quantity(n int, noun string) string {
+	if n == 1 {
+		return "1 " + noun
+	}
+	if strings.HasSuffix(noun, "y") {
+		return strconv.Itoa(n) + " " + strings.TrimSuffix(noun, "y") + "ies"
+	}
+	return strconv.Itoa(n) + " " + noun + "s"
+}
+
+func writeConditions(b *strings.Builder, h Header, views []view) {
+	w := func(format string, args ...any) { fmt.Fprintf(b, format, args...) }
+	w("## Run conditions\n\n")
+	first := "- Scope " + span(h.Scope) + "."
+	if h.TargetRevision != "" {
+		first += " Target revision " + span(shortRevision(h.TargetRevision)) + "."
+	}
+	w("%s\n", first)
+	for _, p := range h.Projects {
+		line := "- Project " + span(p.Dir) + " (" + codeText(p.Ecosystem) + "): tool " + span(p.Tool)
+		if p.Lockfile != "" {
+			line += ", lockfile " + span(p.Lockfile)
+			if p.LockDigest != "" {
+				line += " " + span(p.LockDigest)
+			}
+		}
+		switch {
+		case p.State == stateNoCopies:
+			line += "; copies not computed (" + codeText(p.Reason) + ")."
+		default:
+			line += "."
+			line += " Candidate evaluation: " + p.Candidates + "."
+			if len(p.Partial) > 0 {
+				line += " Copies: partial (" + codeText(strings.Join(p.Partial, ", ")) + ")."
+			}
+			if p.Unknown > 0 {
+				line += " Copies of unknown status: " + strconv.Itoa(p.Unknown) + "."
+			}
+			if p.ReleaseAge != "" {
+				line += " Release age: " + p.ReleaseAge
+			}
+			if p.Runtime != "" {
+				line += " Runtime: " + p.Runtime
+			}
+			if p.Dropped > 0 {
+				line += " Dropped contradicting steps: " + strconv.Itoa(p.Dropped) + "."
+			}
+			if p.Withheld > 0 {
+				line += " Commands withheld because they would change a copy an earlier row moves: " + strconv.Itoa(p.Withheld) + "."
+			}
+		}
+		w("%s\n", line)
+	}
+	if len(h.Sources) > 0 {
+		w("- Advisory sources: %s.\n", strings.Join(h.Sources, ", "))
+	} else {
+		w("- Advisory sources: none selected.\n")
+	}
+	w("- Usage scan: not assessed.\n")
+	if h.Inspect {
+		w("- Vendored contents: inspected (`--inspect-artifacts`).\n")
+	} else {
+		w("- Vendored contents: not inspected (`--inspect-artifacts` off).\n")
+	}
+	if len(h.Limits) == 0 {
+		w("- Limits: none.\n")
+	} else {
+		var limits []string
+		for _, l := range h.Limits {
+			limits = append(limits, span(l))
+		}
+		w("- Limits: %s.\n", strings.Join(limits, "; "))
+	}
+	w("- Other units, not used below: %s; %s; %s; %s.\n\n", quantity(h.Records, "affected package version"),
+		quantity(h.Advisories, "advisory"), quantity(h.AdvisorySets, "advisory ID set"), quantity(h.Occurrences, "occurrence"))
+	_ = views
+}
+
+func shortRevision(r string) string {
+	if len(r) > 8 {
+		return r[:8]
+	}
+	return r
+}
+
+// hiddenRow reports whether the overflow rules collapse a row.
+func hiddenRow(r Record, c collapse) bool {
+	if r.Scope == "prod" || r.Action == nil || len(r.Action.Commands) > 0 || r.Kind != KindDependency {
+		return false
+	}
+	switch r.Action.Class {
+	case ClassNone:
+		return c.devNone
+	case ClassRefresh, ClassOverride:
+		return c.devNoCommand
+	}
+	return false
+}
+
+func writeActions(b *strings.Builder, v view, c collapse) {
+	w := func(format string, args ...any) { fmt.Fprintf(b, format, args...) }
+	w("## Actions in order: %s (%s, %s)\n\n", span(v.header.Dir), codeText(v.header.Ecosystem), span(v.header.Manifest))
+	w("| # | ID | Subject | Declared | Installed | Scope | Used | Affected C/H/M/L/U | Action | Target | Alone | Clears | Leaves | Open | Runtime | Flags |\n")
+	w("| ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |\n")
+	orderOf := map[string]int{}
+	for _, r := range v.rows {
+		if r.Order != nil {
+			orderOf[r.ID] = *r.Order
+		}
+	}
+	for _, r := range v.rows {
+		if hiddenRow(r, c) {
+			continue
+		}
+		w("| %d | %s | %s | %s | %s | %s | %s | %s | %s | %s | %d | %s | %d | %d | %s | %s |\n",
+			deref(r.Order), cell(r.ID), subjectCell(r), dashCell(r.Declared), dashCell(r.Installed), r.Scope, usedCell(r),
+			bandCell(r.Affected.ByBand), actionClass(r), dashCell(actionTarget(r)), deref(r.StandaloneClears),
+			clearsCell(r, orderOf), leavesCount(r), deref(r.OpenAfter), runtimeCell(r, v), flagsCell(r, v))
+	}
+	w("\n### Commands and notes\n\n")
+	for _, r := range v.rows {
+		if hiddenRow(r, c) {
+			continue
+		}
+		w("%d. %s: %s\n", deref(r.Order), span(r.ID), entryText(r, v, orderOf, c.devNotes && r.Scope != "prod"))
+	}
+	w("\n")
+}
+
+func deref(n *int) int {
+	if n == nil {
+		return 0
+	}
+	return *n
+}
+
+func subjectCell(r Record) string {
+	switch r.Kind {
+	case KindSet:
+		return r.ID[strings.LastIndexByte(r.ID, ':')+1:] + " set"
+	case KindRuntime:
+		if r.Runtime != nil {
+			return cell(r.Runtime.Name)
+		}
+	}
+	return cell(r.Name)
+}
+
+func dashCell(s string) string {
+	if s == "" {
+		return "`-`"
+	}
+	return cell(s)
+}
+
+func usedCell(r Record) string {
+	if r.Usage == nil {
+		return "n/a"
+	}
+	switch r.Usage.Status {
+	case "not-found":
+		return "no"
+	case "inconclusive":
+		return "?"
+	case "referenced":
+		for _, surface := range []string{"code", "scripts", "ci", "config", "markup", "other"} {
+			if _, ok := r.Usage.Surfaces[surface]; ok {
+				return strings.TrimSuffix(surface, "s")
+			}
+		}
+	}
+	return "n/a"
+}
+
+func bandCell(bands map[string]int) string {
+	var parts []string
+	for _, band := range Bands {
+		parts = append(parts, strconv.Itoa(bands[band]))
+	}
+	return strings.Join(parts, "/")
+}
+
+func actionClass(r Record) string {
+	if r.Action == nil {
+		return "-"
+	}
+	return r.Action.Class
+}
+
+func actionTarget(r Record) string {
+	if r.Action == nil {
+		return ""
+	}
+	return r.Action.Target
+}
+
+func clearsCell(r Record, orderOf map[string]int) string {
+	if r.Clears == nil {
+		return "0"
+	}
+	if r.Clears.Copies == 0 && r.Clears.Via != "" {
+		if n, ok := orderOf[r.Clears.Via]; ok {
+			return "in #" + strconv.Itoa(n)
+		}
+	}
+	return strconv.Itoa(r.Clears.Copies)
+}
+
+func leavesCount(r Record) int {
+	if r.Leaves == nil {
+		return 0
+	}
+	return r.Leaves.Copies
+}
+
+func runtimeName(v view) string {
+	if v.runtime != nil && v.runtime.Runtime != nil {
+		return v.runtime.Runtime.Name
+	}
+	return "node"
+}
+
+func runtimeCell(r Record, v view) string {
+	if r.Target == nil || len(r.Target.Runtime) == 0 {
+		return "`-`"
+	}
+	name := runtimeName(v)
+	if value, ok := r.Target.Runtime[name]; ok {
+		return cell(name + " " + value)
+	}
+	return "`-`"
+}
+
+func flagsCell(r Record, v view) string {
+	var out []string
+	for _, f := range Flags(r, v.runtimeOrder) {
+		out = append(out, span(f))
+	}
+	return strings.Join(out, " ")
+}
+
+// entryText is a row's Commands and notes entry: the commands or why there is none, then the
+// notes a work item needs.
+func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) string {
+	var parts []string
+	a := r.Action
+	whole := wholeCommands(r, v)
+	switch {
+	case a != nil && len(whole) > 0:
+		var commands []string
+		for _, command := range whole {
+			commands = append(commands, span(command))
+		}
+		parts = append(parts, strings.Join(commands, ", then ")+".")
+	case a != nil && a.CommandReason == commandNoClass:
+		parts = append(parts, "No package-manager command.")
+	case a != nil:
+		parts = append(parts, "No command ("+span(a.CommandReason)+").")
+	}
+	if r.Kind == KindSet && r.Set != nil && len(whole) == 0 {
+		var names []string
+		for _, id := range r.Set.Members {
+			if p, ok := v.packages[id]; ok && p.Package != nil {
+				names = append(names, span(p.Package.Name))
+			}
+		}
+		line := "Packages: " + strings.Join(names, ", ")
+		if r.Set.MembersMore > 0 {
+			line += fmt.Sprintf(" and %d more in the record", r.Set.MembersMore)
+		}
+		parts = append(parts, line+".")
+	}
+	if commandOnly {
+		return strings.Join(parts, " ")
+	}
+	if r.Clears != nil && r.Clears.Copies == 0 && r.Clears.Via != "" {
+		if n, ok := orderOf[r.Clears.Via]; ok {
+			parts = append(parts, fmt.Sprintf("Its copies are cleared by row %d (%s).", n, span(r.Clears.Via)))
+		}
+	}
+	if r.Kind == KindRuntime && r.Runtime != nil {
+		rt := r.Runtime
+		line := "Bind the runtime to " + span(actionTarget(r))
+		if rt.RecommendedEOL != "" {
+			line += " (supported until " + span(rt.RecommendedEOL) + ")"
+		}
+		parts = append(parts, line+".")
+		if len(rt.Impact) == 0 {
+			parts = append(parts, "No installed package's declared runtime range excludes it.")
+		} else {
+			var names []string
+			for _, name := range rt.Impact {
+				names = append(names, span(name))
+			}
+			parts = append(parts, fmt.Sprintf("Declared runtime ranges that exclude it: %s%s.", strings.Join(names, ", "), more(rt.ImpactMore)))
+		}
+	}
+	if cc := r.CodeChange; cc != nil {
+		switch cc.Hint {
+		case hintLikely:
+			line := "Code change likely: crosses a breaking boundary"
+			if len(cc.Crosses) > 0 {
+				line += " (lines " + strings.Join(spans(cc.Crosses), ", ") + ")"
+			}
+			parts = append(parts, line+"; usage not assessed.")
+		case hintUnlikely:
+			parts = append(parts, "Code change unlikely: within the installed line.")
+		default:
+			parts = append(parts, "Code change unknown: "+strings.Join(cc.Reasons, ", ")+".")
+		}
+		for _, p := range cc.Pointers {
+			if p.Kind == "releases" {
+				parts = append(parts, "Releases: "+span(p.URL)+".")
+			}
+		}
+		if len(cc.Pointers) == 1 {
+			parts = append(parts, "Repository: "+span(cc.Pointers[0].URL)+".")
+		}
+	}
+	if r.Leaves != nil && r.Leaves.Copies > 0 {
+		parts = append(parts, fmt.Sprintf("Leaves %d (see Left open).", r.Leaves.Copies))
+	}
+	if len(r.Notes) > 0 {
+		parts = append(parts, "Notes: "+strings.Join(spans(r.Notes), ", ")+".")
+	}
+	return strings.Join(parts, " ")
+}
+
+func spans(list []string) []string {
+	out := make([]string, len(list))
+	for i, s := range list {
+		out[i] = span(s)
+	}
+	return out
+}
+
+func more(n int) string {
+	if n == 0 {
+		return ""
+	}
+	return fmt.Sprintf(" and %d more", n)
+}
+
+// wholeCommands is a row's whole command sequence. A set record whose list was cut to fit
+// its cap (commands_more) is reassembled from its member package records in file order: one
+// update naming every member for a refresh or parent set, every member's pkg set and the
+// closing lockfile command for an override set.
+func wholeCommands(r Record, v view) []string {
+	if r.Action == nil {
+		return nil
+	}
+	if r.Kind != KindSet || r.Action.CommandsMore == 0 {
+		return r.Action.Commands
+	}
+	var members []Record
+	for _, id := range slices.Sorted(maps.Keys(v.packages)) {
+		if p := v.packages[id]; p.Package != nil && p.Package.SetID == r.ID && p.Action != nil && len(p.Action.Commands) > 0 {
+			members = append(members, p)
+		}
+	}
+	if len(members) == 0 {
+		return r.Action.Commands
+	}
+	if strings.HasSuffix(r.ID, ":"+setOverride) {
+		var out []string
+		closing := ""
+		for _, m := range members {
+			commands := m.Action.Commands
+			out = append(out, commands[:len(commands)-1]...)
+			closing = commands[len(commands)-1]
+		}
+		if kept := r.Action.Commands; len(kept) > 0 {
+			closing = kept[len(kept)-1]
+		}
+		return append(out, closing)
+	}
+	prefix := ""
+	var names []string
+	for _, m := range members {
+		command := m.Action.Commands[0]
+		if p, ok := strings.CutSuffix(command, " "+m.Package.Name); ok {
+			prefix = p
+			names = append(names, m.Package.Name)
+		}
+	}
+	if prefix == "" {
+		return r.Action.Commands
+	}
+	slices.Sort(names)
+	return []string{prefix + " " + strings.Join(slices.Compact(names), " ")}
+}

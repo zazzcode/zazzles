@@ -1,0 +1,1695 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zazzles.dev/schema/zazzles.audit.dependency.v1.schema.json",
+  "description": "One line of dependencies.jsonl: a self-contained record per digest row, set member package and residual group.",
+  "type": "object",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/DependencyRecord"
+    },
+    {
+      "$ref": "#/$defs/RuntimeRecord"
+    },
+    {
+      "$ref": "#/$defs/SetRecord"
+    },
+    {
+      "$ref": "#/$defs/PackageRecord"
+    },
+    {
+      "$ref": "#/$defs/ResidualGroupRecord"
+    }
+  ],
+  "$defs": {
+    "ProjectRef": {
+      "description": "The project a record belongs to.",
+      "type": "object",
+      "properties": {
+        "dir": {
+          "description": "Project directory relative to the repository root.",
+          "type": "string"
+        },
+        "ecosystem": {
+          "description": "Project ecosystem.",
+          "type": "string"
+        },
+        "tool": {
+          "description": "Package manager and version, as \"npm 12.2.0\".",
+          "type": "string"
+        },
+        "manifest": {
+          "description": "Repository-relative path of the manifest that declares the subject, when one does.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dir",
+        "ecosystem"
+      ],
+      "additionalProperties": false
+    },
+    "BandCounts": {
+      "description": "Affected copies by band; bands without copies are omitted.",
+      "type": "object",
+      "properties": {
+        "critical": {
+          "description": "Affected copies of band critical.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "high": {
+          "description": "Affected copies of band high.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "moderate": {
+          "description": "Affected copies of band moderate.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "low": {
+          "description": "Affected copies of band low.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknown": {
+          "description": "Affected copies of band unknown.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "ReasonCounts": {
+      "description": "Left copies by reason code; sums to copies.",
+      "type": "object",
+      "additionalProperties": {
+        "description": "Left copies with this reason code.",
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "Opaque": {
+      "description": "A declaration from a git, URL or path source, filled from the saved lockfile entry.",
+      "type": "object",
+      "properties": {
+        "source": {
+          "description": "Kind of source.",
+          "type": "string",
+          "enum": [
+            "git",
+            "url",
+            "path"
+          ]
+        },
+        "resolved": {
+          "description": "The lockfile's resolved value.",
+          "type": "string"
+        },
+        "integrity": {
+          "description": "The lockfile's integrity value.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "Surface": {
+      "description": "References found in one category of files.",
+      "type": "object",
+      "properties": {
+        "count": {
+          "description": "References found.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "files": {
+          "description": "Distinct files matched.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "where": {
+          "description": "Up to three path:line locations.",
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "string"
+          }
+        },
+        "categories": {
+          "description": "Categories of the matched references.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "count",
+        "files"
+      ],
+      "additionalProperties": false
+    },
+    "Usage": {
+      "description": "Usage evidence of the declared dependency.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "description": "Usage status; not-assessed until usage scanning exists.",
+          "type": "string",
+          "enum": [
+            "referenced",
+            "not-found",
+            "inconclusive",
+            "not-assessed"
+          ]
+        },
+        "confidence": {
+          "description": "Confidence of the usage evidence.",
+          "type": "string",
+          "enum": [
+            "hint"
+          ]
+        },
+        "surfaces": {
+          "description": "References by surface.",
+          "type": "object",
+          "properties": {
+            "code": {
+              "description": "References on the code surface.",
+              "$ref": "#/$defs/Surface"
+            },
+            "scripts": {
+              "description": "References on the scripts surface.",
+              "$ref": "#/$defs/Surface"
+            },
+            "ci": {
+              "description": "References on the ci surface.",
+              "$ref": "#/$defs/Surface"
+            },
+            "config": {
+              "description": "References on the config surface.",
+              "$ref": "#/$defs/Surface"
+            },
+            "markup": {
+              "description": "References on the markup surface.",
+              "$ref": "#/$defs/Surface"
+            },
+            "other": {
+              "description": "References on the other surface.",
+              "$ref": "#/$defs/Surface"
+            }
+          },
+          "additionalProperties": false
+        },
+        "guards": {
+          "description": "Codes that made the usage inconclusive.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          }
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "Counts": {
+      "description": "Affected copies reachable from the subject, by band and scope.",
+      "type": "object",
+      "properties": {
+        "copies": {
+          "description": "Affected copies.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "by_band": {
+          "description": "Affected copies by band.",
+          "$ref": "#/$defs/BandCounts"
+        },
+        "prod": {
+          "description": "Production copies; omitted when 0.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "dev": {
+          "description": "Development copies; omitted when 0.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknown": {
+          "description": "Copies of unknown scope; omitted when 0.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "shared": {
+          "description": "Copies also reachable from another declared dependency.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "copies",
+        "by_band"
+      ],
+      "additionalProperties": false
+    },
+    "AdvisoryRefs": {
+      "description": "Primary advisory IDs affecting the subject's copies.",
+      "type": "object",
+      "properties": {
+        "ids": {
+          "description": "Primary advisory IDs, worst band first, at most 20.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "description": "Advisory IDs beyond ids.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "kev": {
+          "description": "Advisories listed in the known-exploited catalogue; omitted when 0 or when the catalogue was not fetched.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "epss_max": {
+          "description": "Highest EPSS probability among the advisories, to three significant digits; omitted when no score was fetched.",
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "ids"
+      ],
+      "additionalProperties": false
+    },
+    "Action": {
+      "description": "A row's one action.",
+      "type": "object",
+      "properties": {
+        "class": {
+          "description": "Action class.",
+          "type": "string",
+          "enum": [
+            "runtime-prerequisite",
+            "remove-unused",
+            "refresh-in-range",
+            "bump",
+            "major",
+            "parent-led",
+            "override",
+            "replace",
+            "none"
+          ]
+        },
+        "target": {
+          "description": "The one target version or runtime line; absent when the class has none.",
+          "type": "string"
+        },
+        "change": {
+          "description": "Change size of the move.",
+          "type": "string",
+          "enum": [
+            "patch",
+            "minor",
+            "major",
+            "none",
+            "unknown"
+          ]
+        },
+        "manifest_edit": {
+          "description": "Whether the emitted command, or the class when there is no command, writes a manifest.",
+          "type": "boolean"
+        },
+        "commands": {
+          "description": "Exact commands, in order, run from cwd; absent when no confirmed template applies.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "commands_more": {
+          "description": "Commands cut from the end of a set record's list so the record fits 4,096 bytes; an override set keeps its closing lockfile command last. Every member package record carries its own commands. Omitted when 0.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "command_reason": {
+          "description": "Why commands is empty.",
+          "type": "string",
+          "enum": [
+            "no_command_for_class",
+            "template_not_implemented",
+            "template_unverified",
+            "opaque_declaration",
+            "command_conflicts_earlier_row"
+          ]
+        },
+        "cwd": {
+          "description": "Directory the commands run from, relative to the repository root.",
+          "type": "string"
+        },
+        "requires": {
+          "description": "IDs of rows that must be applied first.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "with": {
+          "description": "IDs of rows that move in the same step.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recommendation": {
+          "description": "ID of the recommendation in remediation.json the action came from.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "class",
+        "manifest_edit"
+      ],
+      "additionalProperties": false
+    },
+    "Target": {
+      "description": "Facts about the row's target release.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "description": "The target version.",
+          "type": "string"
+        },
+        "in_declared_range": {
+          "description": "Whether the declared range already admits the target; absent for an opaque declaration.",
+          "type": "boolean"
+        },
+        "published": {
+          "description": "Publish time of the target, RFC 3339 UTC.",
+          "type": "string"
+        },
+        "deprecated": {
+          "description": "Whether the target is deprecated; absent when unknown.",
+          "type": "boolean"
+        },
+        "runtime": {
+          "description": "The target's declared runtime requirement by runtime name.",
+          "type": "object",
+          "additionalProperties": {
+            "description": "Declared runtime range.",
+            "type": "string"
+          }
+        },
+        "runtime_status": {
+          "description": "The requirement compared with the current runtime and the recommended line.",
+          "type": "string",
+          "enum": [
+            "met_by_current",
+            "needs_recommended",
+            "exceeds_recommended",
+            "unknown"
+          ]
+        },
+        "compatibility": {
+          "description": "Unmet compatibility constraints the target leaves.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "Pointer": {
+      "description": "A link to where release notes are.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "description": "Pointer kind.",
+          "type": "string",
+          "enum": [
+            "repository",
+            "releases"
+          ]
+        },
+        "url": {
+          "description": "Validated https URL.",
+          "type": "string",
+          "pattern": "^https://"
+        }
+      },
+      "required": [
+        "kind",
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    "CodeChange": {
+      "description": "The code-change hint and the evidence it cites.",
+      "type": "object",
+      "properties": {
+        "hint": {
+          "description": "Where to look for code changes; not a size estimate.",
+          "type": "string",
+          "enum": [
+            "likely",
+            "unlikely",
+            "unknown"
+          ]
+        },
+        "reasons": {
+          "description": "Evidence codes.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          }
+        },
+        "crosses": {
+          "description": "Version lines crossed above the installed line up to the target's.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pointers": {
+          "description": "Repository and releases links.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Pointer"
+          }
+        }
+      },
+      "required": [
+        "hint",
+        "reasons"
+      ],
+      "additionalProperties": false
+    },
+    "Cleared": {
+      "description": "Affected copies newly cleared by this row's own commands in the canonical order.",
+      "type": "object",
+      "properties": {
+        "copies": {
+          "description": "Copies cleared.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "by_band": {
+          "description": "Copies cleared by band.",
+          "$ref": "#/$defs/BandCounts"
+        },
+        "via": {
+          "description": "ID of the set row that clears this dependency's copies.",
+          "type": "string"
+        },
+        "refs": {
+          "description": "Copy IDs, at most 20.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "description": "Copy IDs beyond refs.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "copies",
+        "by_band"
+      ],
+      "additionalProperties": false
+    },
+    "Left": {
+      "description": "Affected copies reachable from the subject that no row clears; final and order-independent.",
+      "type": "object",
+      "properties": {
+        "copies": {
+          "description": "Copies left open.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "by_band": {
+          "description": "Left copies by band; sums to copies.",
+          "$ref": "#/$defs/BandCounts"
+        },
+        "by_reason": {
+          "description": "Left copies by reason code; sums to copies.",
+          "$ref": "#/$defs/ReasonCounts"
+        },
+        "groups": {
+          "description": "Residual-group IDs holding these copies, at most 20.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string"
+          }
+        },
+        "groups_more": {
+          "description": "Residual-group IDs beyond groups.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "refs": {
+          "description": "Copy IDs, at most 20.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "description": "Copy IDs beyond refs.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "copies",
+        "by_band",
+        "by_reason"
+      ],
+      "additionalProperties": false
+    },
+    "Alternative": {
+      "description": "Another target, counted as if it were the only action applied.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "description": "Alternative kind.",
+          "type": "string",
+          "enum": [
+            "within-line",
+            "minimum",
+            "full-coverage"
+          ]
+        },
+        "target": {
+          "description": "The alternative target.",
+          "type": "string"
+        },
+        "change": {
+          "description": "Change size from the installed release.",
+          "type": "string",
+          "enum": [
+            "patch",
+            "minor",
+            "major",
+            "none",
+            "unknown"
+          ]
+        },
+        "clears": {
+          "description": "Affected copies it clears.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "leaves": {
+          "description": "Affected copies reachable from the dependency it leaves; omitted without candidate inputs.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "leaves_worst": {
+          "description": "Worst band among the copies it leaves; omitted when it leaves none.",
+          "type": "string",
+          "enum": [
+            "critical",
+            "high",
+            "moderate",
+            "low",
+            "unknown"
+          ]
+        },
+        "status": {
+          "description": "The coverage of that release.",
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "description": "The recommendation alternative's reason, cut at the first colon.",
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        }
+      },
+      "required": [
+        "kind",
+        "target",
+        "change",
+        "clears",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "PackageCount": {
+      "description": "A package version and its left copies.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Package name.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Installed version.",
+          "type": "string"
+        },
+        "copies": {
+          "description": "Left copies.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "copies"
+      ],
+      "additionalProperties": false
+    },
+    "Route": {
+      "description": "The route object of a residual line; it carries no command.",
+      "type": "object",
+      "properties": {
+        "class": {
+          "description": "Route class.",
+          "type": "string",
+          "enum": [
+            "runtime-prerequisite",
+            "remove-unused",
+            "refresh-in-range",
+            "bump",
+            "major",
+            "parent-led",
+            "override",
+            "replace",
+            "none"
+          ]
+        },
+        "package": {
+          "description": "The package the route acts on.",
+          "type": "string"
+        },
+        "target": {
+          "description": "The target, when the step names one.",
+          "type": "string"
+        },
+        "change": {
+          "description": "Change size.",
+          "type": "string",
+          "enum": [
+            "patch",
+            "minor",
+            "major",
+            "none",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "class"
+      ],
+      "additionalProperties": false
+    },
+    "ResidualCause": {
+      "description": "Left copies only this dependency reaches, grouped by reason.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Line ID <dependency ID>#<reason>.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Reason code.",
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "copies": {
+          "description": "Left copies.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "scope": {
+          "description": "prod, dev or unknown, from the entry's own left copies by the rule rows use.",
+          "type": "string",
+          "enum": [
+            "prod",
+            "dev",
+            "unknown"
+          ]
+        },
+        "worst_band": {
+          "description": "Worst band among the left copies.",
+          "type": "string",
+          "enum": [
+            "critical",
+            "high",
+            "moderate",
+            "low",
+            "unknown"
+          ]
+        },
+        "packages": {
+          "description": "Package versions, worst band first, then name, at most 20.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/PackageCount"
+          }
+        },
+        "packages_more": {
+          "description": "Package versions beyond packages.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "route": {
+          "description": "The route of the left copies.",
+          "$ref": "#/$defs/Route"
+        },
+        "refs": {
+          "description": "Copy IDs, at most 20.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "description": "Copy IDs beyond refs.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "reason",
+        "copies",
+        "scope",
+        "worst_band",
+        "packages",
+        "route"
+      ],
+      "additionalProperties": false
+    },
+    "OwnerRef": {
+      "description": "The package that vendors a group's copies.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Owner package name.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Owner installed version.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "RuntimeMove": {
+      "description": "The runtime that must move.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Runtime name.",
+          "type": "string"
+        },
+        "current": {
+          "description": "Current runtime version, when bound.",
+          "type": "string"
+        },
+        "current_status": {
+          "description": "Support status of the current runtime.",
+          "type": "string",
+          "enum": [
+            "supported",
+            "ending",
+            "eol",
+            "unknown"
+          ]
+        },
+        "recommended": {
+          "description": "Recommended supported line.",
+          "type": "string"
+        },
+        "recommended_eol": {
+          "description": "End of support of the recommended line.",
+          "type": "string"
+        },
+        "impact": {
+          "description": "Packages whose declared runtime range excludes the recommended line, at most 20.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string"
+          }
+        },
+        "impact_more": {
+          "description": "Packages beyond impact.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "name",
+        "current_status"
+      ],
+      "additionalProperties": false
+    },
+    "SetInfo": {
+      "description": "A refresh, parent or override set.",
+      "type": "object",
+      "properties": {
+        "members": {
+          "description": "Package record IDs, at most 50.",
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "string"
+          }
+        },
+        "members_more": {
+          "description": "Members beyond members.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "packages": {
+          "description": "Packages in the set.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "locations": {
+          "description": "Locations the set moves.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "members",
+        "packages",
+        "locations"
+      ],
+      "additionalProperties": false
+    },
+    "PackageMove": {
+      "description": "A transitive package acted on project-wide as a set member.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Package name.",
+          "type": "string"
+        },
+        "from": {
+          "description": "Installed versions moved from.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "to": {
+          "description": "The one target, when every moved location has it; absent otherwise.",
+          "type": "string"
+        },
+        "moves": {
+          "description": "Each installed version and its target with its locations, when the targets differ; at most 20.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/Move"
+          }
+        },
+        "moves_more": {
+          "description": "Moves beyond moves.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "locations": {
+          "description": "Locations moved.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "predicted_status": {
+          "description": "Predicted status of the target.",
+          "type": "string",
+          "enum": [
+            "clears",
+            "affected",
+            "unknown"
+          ]
+        },
+        "controllers": {
+          "description": "Dependency IDs that reach it, at most 20.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string"
+          }
+        },
+        "controllers_more": {
+          "description": "Controllers beyond controllers.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "set_id": {
+          "description": "ID of its set.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "from",
+        "locations",
+        "predicted_status",
+        "controllers",
+        "set_id"
+      ],
+      "additionalProperties": false
+    },
+    "Move": {
+      "description": "One installed version moved to one target.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "description": "Installed version.",
+          "type": "string"
+        },
+        "to": {
+          "description": "Target version.",
+          "type": "string"
+        },
+        "locations": {
+          "description": "Locations at that version moved to that target.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "locations"
+      ],
+      "additionalProperties": false
+    },
+    "GroupInfo": {
+      "description": "Left copies no single dependency record owns.",
+      "type": "object",
+      "properties": {
+        "by": {
+          "description": "What groups the copies.",
+          "type": "string",
+          "enum": [
+            "shared-package",
+            "vendored-owner",
+            "unattributed"
+          ]
+        },
+        "controllers": {
+          "description": "Dependency IDs, at most 20.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string"
+          }
+        },
+        "controllers_more": {
+          "description": "Controllers beyond controllers.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "owner": {
+          "description": "Owner of vendored copies.",
+          "$ref": "#/$defs/OwnerRef"
+        },
+        "packages": {
+          "description": "Package versions, worst band first, then name, at most 20.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/PackageCount"
+          }
+        },
+        "packages_more": {
+          "description": "Package versions beyond packages.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "by_reason": {
+          "description": "Left copies by reason code.",
+          "$ref": "#/$defs/ReasonCounts"
+        },
+        "worst_band": {
+          "description": "Worst band among the left copies.",
+          "type": "string",
+          "enum": [
+            "critical",
+            "high",
+            "moderate",
+            "low",
+            "unknown"
+          ]
+        },
+        "route": {
+          "description": "The route of the left copies.",
+          "$ref": "#/$defs/Route"
+        },
+        "refs": {
+          "description": "Copy IDs, at most 20.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "description": "Copy IDs beyond refs.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "by",
+        "controllers",
+        "packages",
+        "by_reason",
+        "worst_band",
+        "route"
+      ],
+      "additionalProperties": false
+    },
+    "EcosystemDetail": {
+      "description": "Free-form detail per ecosystem, never required by a consumer; each list at most 20 entries with a <list>_more count.",
+      "type": "object",
+      "additionalProperties": {
+        "description": "A list of at most 20 strings, or the count beyond one.",
+        "type": [
+          "array",
+          "integer"
+        ],
+        "maxItems": 20,
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "DependencyRecord": {
+      "description": "A declared direct dependency that reaches an affected copy.",
+      "type": "object",
+      "properties": {
+        "schema": {
+          "description": "Record format identifier.",
+          "type": "string",
+          "const": "zazzles.audit.dependency/v1"
+        },
+        "kind": {
+          "description": "Record kind.",
+          "type": "string",
+          "const": "dependency"
+        },
+        "id": {
+          "description": "Persistent record ID.",
+          "type": "string"
+        },
+        "order": {
+          "description": "Position in the project's action table.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "project": {
+          "description": "The project.",
+          "$ref": "#/$defs/ProjectRef"
+        },
+        "scope": {
+          "description": "prod, dev or unknown; a subject in both prod and dev is prod.",
+          "type": "string",
+          "enum": [
+            "prod",
+            "dev",
+            "unknown"
+          ]
+        },
+        "affected": {
+          "description": "Affected copies reachable from the subject.",
+          "$ref": "#/$defs/Counts"
+        },
+        "advisories": {
+          "description": "Advisories affecting the subject's copies.",
+          "$ref": "#/$defs/AdvisoryRefs"
+        },
+        "action": {
+          "description": "The row's action.",
+          "$ref": "#/$defs/Action"
+        },
+        "standalone_clears": {
+          "description": "Copies the row's own action clears if applied alone; order-independent.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "clears": {
+          "description": "Copies this row clears in the canonical order.",
+          "$ref": "#/$defs/Cleared"
+        },
+        "leaves": {
+          "description": "Copies left open after every row.",
+          "$ref": "#/$defs/Left"
+        },
+        "open_after": {
+          "description": "Affected copies still open after this row and every row above it.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "basis": {
+          "description": "Evidence level of the action.",
+          "type": "string",
+          "enum": [
+            "plan",
+            "step",
+            "usage"
+          ]
+        },
+        "notes": {
+          "description": "Note codes from the closed list.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "partial_replace",
+              "usage_inconclusive",
+              "referenced_by_tooling_only",
+              "no_within_line_candidate",
+              "no_within_line_evaluated",
+              "alternative_leaves_unknown",
+              "residual_steps_dropped"
+            ]
+          }
+        },
+        "ecosystem_detail": {
+          "description": "Free-form detail per ecosystem.",
+          "$ref": "#/$defs/EcosystemDetail"
+        },
+        "name": {
+          "description": "Package name as written.",
+          "type": "string"
+        },
+        "declared": {
+          "description": "Declared range as written; absent for an opaque declaration.",
+          "type": "string"
+        },
+        "declared_in": {
+          "description": "The manifest section or group that declares it.",
+          "type": "string"
+        },
+        "installed": {
+          "description": "Installed version of the dependency's own copy.",
+          "type": "string"
+        },
+        "installed_deprecated": {
+          "description": "Whether the installed release is deprecated; absent when unknown.",
+          "type": "boolean"
+        },
+        "own_copy_affected": {
+          "description": "Whether the dependency's own copy is affected.",
+          "type": "boolean"
+        },
+        "opaque": {
+          "description": "Source of an opaque declaration.",
+          "$ref": "#/$defs/Opaque"
+        },
+        "usage": {
+          "description": "Usage evidence.",
+          "$ref": "#/$defs/Usage"
+        },
+        "fallback": {
+          "description": "On a remove-unused record, the action the ladder gives without rule 1.",
+          "$ref": "#/$defs/Action"
+        },
+        "target": {
+          "description": "Facts about the target.",
+          "$ref": "#/$defs/Target"
+        },
+        "code_change": {
+          "description": "Code-change hint.",
+          "$ref": "#/$defs/CodeChange"
+        },
+        "alternatives": {
+          "description": "At most three alternatives, only on decision-set rows.",
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/Alternative"
+          }
+        },
+        "residual": {
+          "description": "Left copies only this dependency reaches, by reason, at most eight entries plus other.",
+          "type": "array",
+          "maxItems": 9,
+          "items": {
+            "$ref": "#/$defs/ResidualCause"
+          }
+        }
+      },
+      "required": [
+        "schema",
+        "kind",
+        "id",
+        "order",
+        "project",
+        "scope",
+        "affected",
+        "action",
+        "standalone_clears",
+        "clears",
+        "leaves",
+        "open_after",
+        "basis",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "RuntimeRecord": {
+      "description": "A runtime that must move.",
+      "type": "object",
+      "properties": {
+        "schema": {
+          "description": "Record format identifier.",
+          "type": "string",
+          "const": "zazzles.audit.dependency/v1"
+        },
+        "kind": {
+          "description": "Record kind.",
+          "type": "string",
+          "const": "runtime"
+        },
+        "id": {
+          "description": "Persistent record ID.",
+          "type": "string"
+        },
+        "order": {
+          "description": "Position in the project's action table.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "project": {
+          "description": "The project.",
+          "$ref": "#/$defs/ProjectRef"
+        },
+        "scope": {
+          "description": "prod, dev or unknown; a subject in both prod and dev is prod.",
+          "type": "string",
+          "enum": [
+            "prod",
+            "dev",
+            "unknown"
+          ]
+        },
+        "affected": {
+          "description": "Affected copies reachable from the subject.",
+          "$ref": "#/$defs/Counts"
+        },
+        "advisories": {
+          "description": "Advisories affecting the subject's copies.",
+          "$ref": "#/$defs/AdvisoryRefs"
+        },
+        "action": {
+          "description": "The row's action.",
+          "$ref": "#/$defs/Action"
+        },
+        "standalone_clears": {
+          "description": "Copies the row's own action clears if applied alone; order-independent.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "clears": {
+          "description": "Copies this row clears in the canonical order.",
+          "$ref": "#/$defs/Cleared"
+        },
+        "leaves": {
+          "description": "Copies left open after every row.",
+          "$ref": "#/$defs/Left"
+        },
+        "open_after": {
+          "description": "Affected copies still open after this row and every row above it.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "basis": {
+          "description": "Evidence level of the action.",
+          "type": "string",
+          "enum": [
+            "plan",
+            "step",
+            "usage"
+          ]
+        },
+        "notes": {
+          "description": "Note codes from the closed list.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "partial_replace",
+              "usage_inconclusive",
+              "referenced_by_tooling_only",
+              "no_within_line_candidate",
+              "no_within_line_evaluated",
+              "alternative_leaves_unknown",
+              "residual_steps_dropped"
+            ]
+          }
+        },
+        "ecosystem_detail": {
+          "description": "Free-form detail per ecosystem.",
+          "$ref": "#/$defs/EcosystemDetail"
+        },
+        "runtime": {
+          "description": "The runtime move.",
+          "$ref": "#/$defs/RuntimeMove"
+        }
+      },
+      "required": [
+        "schema",
+        "kind",
+        "id",
+        "order",
+        "project",
+        "scope",
+        "affected",
+        "action",
+        "standalone_clears",
+        "clears",
+        "leaves",
+        "open_after",
+        "basis",
+        "runtime"
+      ],
+      "additionalProperties": false
+    },
+    "SetRecord": {
+      "description": "A refresh, parent or override set row.",
+      "type": "object",
+      "properties": {
+        "schema": {
+          "description": "Record format identifier.",
+          "type": "string",
+          "const": "zazzles.audit.dependency/v1"
+        },
+        "kind": {
+          "description": "Record kind.",
+          "type": "string",
+          "const": "set"
+        },
+        "id": {
+          "description": "Persistent record ID.",
+          "type": "string"
+        },
+        "order": {
+          "description": "Position in the project's action table.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "project": {
+          "description": "The project.",
+          "$ref": "#/$defs/ProjectRef"
+        },
+        "scope": {
+          "description": "prod, dev or unknown; a subject in both prod and dev is prod.",
+          "type": "string",
+          "enum": [
+            "prod",
+            "dev",
+            "unknown"
+          ]
+        },
+        "affected": {
+          "description": "Affected copies reachable from the subject.",
+          "$ref": "#/$defs/Counts"
+        },
+        "advisories": {
+          "description": "Advisories affecting the subject's copies.",
+          "$ref": "#/$defs/AdvisoryRefs"
+        },
+        "action": {
+          "description": "The row's action.",
+          "$ref": "#/$defs/Action"
+        },
+        "standalone_clears": {
+          "description": "Copies the row's own action clears if applied alone; order-independent.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "clears": {
+          "description": "Copies this row clears in the canonical order.",
+          "$ref": "#/$defs/Cleared"
+        },
+        "leaves": {
+          "description": "Copies left open after every row.",
+          "$ref": "#/$defs/Left"
+        },
+        "open_after": {
+          "description": "Affected copies still open after this row and every row above it.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "basis": {
+          "description": "Evidence level of the action.",
+          "type": "string",
+          "enum": [
+            "plan",
+            "step",
+            "usage"
+          ]
+        },
+        "notes": {
+          "description": "Note codes from the closed list.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "partial_replace",
+              "usage_inconclusive",
+              "referenced_by_tooling_only",
+              "no_within_line_candidate",
+              "no_within_line_evaluated",
+              "alternative_leaves_unknown",
+              "residual_steps_dropped"
+            ]
+          }
+        },
+        "ecosystem_detail": {
+          "description": "Free-form detail per ecosystem.",
+          "$ref": "#/$defs/EcosystemDetail"
+        },
+        "set": {
+          "description": "The set.",
+          "$ref": "#/$defs/SetInfo"
+        }
+      },
+      "required": [
+        "schema",
+        "kind",
+        "id",
+        "order",
+        "project",
+        "scope",
+        "affected",
+        "action",
+        "standalone_clears",
+        "clears",
+        "leaves",
+        "open_after",
+        "basis",
+        "set"
+      ],
+      "additionalProperties": false
+    },
+    "PackageRecord": {
+      "description": "A transitive package acted on as a set member.",
+      "type": "object",
+      "properties": {
+        "schema": {
+          "description": "Record format identifier.",
+          "type": "string",
+          "const": "zazzles.audit.dependency/v1"
+        },
+        "kind": {
+          "description": "Record kind.",
+          "type": "string",
+          "const": "package"
+        },
+        "id": {
+          "description": "Persistent record ID.",
+          "type": "string"
+        },
+        "project": {
+          "description": "The project.",
+          "$ref": "#/$defs/ProjectRef"
+        },
+        "scope": {
+          "description": "prod, dev or unknown; a subject in both prod and dev is prod.",
+          "type": "string",
+          "enum": [
+            "prod",
+            "dev",
+            "unknown"
+          ]
+        },
+        "affected": {
+          "description": "Affected copies reachable from the subject.",
+          "$ref": "#/$defs/Counts"
+        },
+        "advisories": {
+          "description": "Advisories affecting the subject's copies.",
+          "$ref": "#/$defs/AdvisoryRefs"
+        },
+        "action": {
+          "description": "The row's action.",
+          "$ref": "#/$defs/Action"
+        },
+        "clears": {
+          "description": "Copies this row clears in the canonical order.",
+          "$ref": "#/$defs/Cleared"
+        },
+        "basis": {
+          "description": "Evidence level of the action.",
+          "type": "string",
+          "enum": [
+            "plan",
+            "step",
+            "usage"
+          ]
+        },
+        "notes": {
+          "description": "Note codes from the closed list.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "partial_replace",
+              "usage_inconclusive",
+              "referenced_by_tooling_only",
+              "no_within_line_candidate",
+              "no_within_line_evaluated",
+              "alternative_leaves_unknown",
+              "residual_steps_dropped"
+            ]
+          }
+        },
+        "ecosystem_detail": {
+          "description": "Free-form detail per ecosystem.",
+          "$ref": "#/$defs/EcosystemDetail"
+        },
+        "package": {
+          "description": "The package move.",
+          "$ref": "#/$defs/PackageMove"
+        }
+      },
+      "required": [
+        "schema",
+        "kind",
+        "id",
+        "project",
+        "scope",
+        "affected",
+        "action",
+        "clears",
+        "basis",
+        "package"
+      ],
+      "additionalProperties": false
+    },
+    "ResidualGroupRecord": {
+      "description": "Left copies that no single dependency record owns.",
+      "type": "object",
+      "properties": {
+        "schema": {
+          "description": "Record format identifier.",
+          "type": "string",
+          "const": "zazzles.audit.dependency/v1"
+        },
+        "kind": {
+          "description": "Record kind.",
+          "type": "string",
+          "const": "residual-group"
+        },
+        "id": {
+          "description": "Persistent record ID.",
+          "type": "string"
+        },
+        "project": {
+          "description": "The project.",
+          "$ref": "#/$defs/ProjectRef"
+        },
+        "scope": {
+          "description": "prod, dev or unknown; a subject in both prod and dev is prod.",
+          "type": "string",
+          "enum": [
+            "prod",
+            "dev",
+            "unknown"
+          ]
+        },
+        "affected": {
+          "description": "Affected copies reachable from the subject.",
+          "$ref": "#/$defs/Counts"
+        },
+        "advisories": {
+          "description": "Advisories affecting the subject's copies.",
+          "$ref": "#/$defs/AdvisoryRefs"
+        },
+        "notes": {
+          "description": "Note codes from the closed list.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "partial_replace",
+              "usage_inconclusive",
+              "referenced_by_tooling_only",
+              "no_within_line_candidate",
+              "no_within_line_evaluated",
+              "alternative_leaves_unknown",
+              "residual_steps_dropped"
+            ]
+          }
+        },
+        "ecosystem_detail": {
+          "description": "Free-form detail per ecosystem.",
+          "$ref": "#/$defs/EcosystemDetail"
+        },
+        "group": {
+          "description": "The group.",
+          "$ref": "#/$defs/GroupInfo"
+        }
+      },
+      "required": [
+        "schema",
+        "kind",
+        "id",
+        "project",
+        "scope",
+        "affected",
+        "group"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

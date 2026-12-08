@@ -385,7 +385,7 @@ func TestRecommendationFixtureBundle(t *testing.T) {
 	out := filepath.Join(dir, "out")
 	recommendationRun(t, env, target, out, "--no-cache")
 	files := map[string][]byte{}
-	for _, name := range []string{"findings.json", companionName} {
+	for _, name := range []string{"findings.json", companionName, digestName, dependenciesName} {
 		files[name] = get(t, filepath.Join(out, name))
 	}
 	for name := range manifestFiles(t, out) {

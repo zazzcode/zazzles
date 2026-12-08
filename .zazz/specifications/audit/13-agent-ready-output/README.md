@@ -291,7 +291,8 @@ The table is in the **canonical order** used for digest rows (section 6).
    `none-available` and every trial in its `evaluated[]` is `none-available` or `ineligible`; or
    every left copy it solely controls has a `replace` step for the dependency's own package. Its
    usage is not `not-found` (rule 1 comes first). A recommendation of status `unknown` gives
-   `none`, not `replace`, with the hold reason in `leaves.by_reason`. When a release clears some
+   `none`, not `replace`, with the hold reason in `leaves.by_reason`. Either form needs at
+   least one left copy reachable from the dependency. When a release clears some
    copies, the release's class (rules 3 to 5) applies and the uncleared copies go to `residual[]`
    with route `replace` and note code `partial_replace`.
 3. `major` when the selected route moves the dependency itself across a breaking boundary.

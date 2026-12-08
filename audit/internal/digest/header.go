@@ -1,0 +1,193 @@
+package digest
+
+import (
+	"path"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+// Header holds what digest.md states beyond the records: identity, run conditions and the
+// per-project totals the verdict sums. It is a pure function of the bundle.
+type Header struct {
+	GeneratedAt    string
+	AuditVersion   string
+	Revision       string
+	Evaluator      string
+	Scope          string
+	TargetRevision string
+	Sources        []string
+	Limits         []string
+	Inspect        bool
+	// Other units, never used for clears or leaves.
+	Records, Advisories, AdvisorySets, Occurrences int
+	Projects                                       []ProjectHeader
+}
+
+// ProjectHeader is one audited project's state and totals.
+type ProjectHeader struct {
+	index                int
+	Dir, Ecosystem, Tool string
+	Manifest, Lockfile   string
+	LockDigest           string
+	State                int
+	Reason               string
+	Affected             int
+	AffectedKnown        bool
+	ByScope              map[string]int
+	Table                map[string]map[string]int
+	Candidates           string
+	Partial              []string
+	Unknown              int
+	Dropped              int
+	Withheld             int
+	Runtime, ReleaseAge  string
+	CopiesComputed       bool
+}
+
+func newHeader(in Input) Header {
+	f := in.Findings
+	h := Header{GeneratedAt: f.GeneratedAt, AuditVersion: f.AuditVersion, Scope: f.Scope, TargetRevision: f.TargetRevision,
+		Evaluator: "none", Limits: slices.Clone(f.Limits)}
+	if in.Evaluator != nil {
+		h.Evaluator = strconv.Itoa(*in.Evaluator)
+	}
+	if f.Run != nil && f.Run.Build != nil && len(f.Run.Build.VCSRevision) >= 7 {
+		h.Revision = f.Run.Build.VCSRevision[:7]
+	}
+	_, h.Inspect = f.Run.CandidateOptions()
+	h.Sources = sourceStatus(in)
+	if t := f.Totals; t != nil {
+		h.Records = t.Records
+		h.AdvisorySets = t.Advisories.Total()
+		h.Occurrences = t.Occurrences.Total()
+	}
+	primary := map[string]bool{}
+	for _, p := range f.Projects {
+		for _, l := range p.Libraries {
+			for _, a := range l.Advisories {
+				primary[a.ID()] = true
+			}
+		}
+	}
+	h.Advisories = len(primary)
+	for _, i := range projectOrder(f.Projects) {
+		p := f.Projects[i]
+		ph := ProjectHeader{index: i, Dir: p.Dir, Ecosystem: p.Ecosystem, Tool: p.Tool.Name,
+			Manifest: path.Join(p.Dir, manifestName(p.Ecosystem)), ByScope: map[string]int{}, Table: map[string]map[string]int{}}
+		if v := p.Tool.Version; v != "" && v != "unknown" {
+			ph.Tool += " " + v
+		}
+		if p.Lockfile != nil {
+			ph.Lockfile = p.Lockfile.Path
+			if len(p.Lockfile.SHA256) >= 8 {
+				ph.LockDigest = "sha256:" + p.Lockfile.SHA256[:8]
+			}
+		}
+		h.Projects = append(h.Projects, ph)
+	}
+	return h
+}
+
+func manifestName(ecosystem string) string {
+	switch ecosystem {
+	case "python":
+		return "requirements.txt"
+	case "composer", "php":
+		return "composer.json"
+	}
+	return "package.json"
+}
+
+// sourceStatus states each advisory source and its fetch status.
+func sourceStatus(in Input) []string {
+	for _, c := range in.Candidates {
+		if len(c.AdvisorySources) > 0 {
+			var out []string
+			for _, s := range c.AdvisorySources {
+				out = append(out, span(s.Name)+" "+span(s.Status))
+			}
+			return out
+		}
+	}
+	options := in.Findings.Run.EffectiveAdvisoryOptions()
+	status := "not fetched"
+	switch {
+	case in.Findings.AdvisoryDetails == "cached":
+		status = "cached"
+	case model.EnrichedDetails(in.Findings.AdvisoryDetails):
+		status = "fetched"
+	}
+	var out []string
+	for _, s := range options.Sources {
+		out = append(out, "`"+codeText(s)+"` "+status)
+	}
+	return out
+}
+
+// codeWord admits a status word from a closed vocabulary, else "unknown".
+func codeWord(s string) string {
+	if reasonCode.MatchString(strings.ReplaceAll(s, " ", "_")) {
+		return s
+	}
+	return "unknown"
+}
+
+// fillHeader records the project's totals and run conditions once its rows are placed.
+func (b *projectBuilder) fillHeader(ph *ProjectHeader) {
+	ph.CopiesComputed = true
+	ph.Affected, ph.AffectedKnown = len(b.ordered), true
+	for _, c := range b.ordered {
+		ph.ByScope[c.scope]++
+		if ph.Table[c.scope] == nil {
+			ph.Table[c.scope] = map[string]int{}
+		}
+		ph.Table[c.scope][c.band]++
+	}
+	ph.Unknown, ph.Dropped, ph.Withheld = b.unknown, b.dropped, b.withheld
+	if b.copies != nil && b.copies.Status == "partial" {
+		ph.Partial = slices.Clone(b.copies.Reasons)
+	}
+	status := remediationStatus(b.in.Findings, b.project)
+	switch {
+	case b.evaluated:
+		ph.Candidates = "on"
+	case status != nil && slices.Contains(status.Reasons, "candidate_companion_limit"):
+		ph.Candidates = "limited: candidate_companion_limit"
+	case b.cand != nil:
+		ph.Candidates = "limited: legacy_evaluator"
+	default:
+		ph.Candidates = "off"
+	}
+	if b.cand != nil && b.cand.Runtime != nil {
+		rt := b.cand.Runtime
+		line := "`" + codeText(rt.Runtime) + "` "
+		if rt.Current != "" {
+			line += "`" + codeText(rt.Current) + "` (" + codeWord(rt.CurrentStatus) + ")"
+		} else {
+			line += "not bound by the project"
+		}
+		if rt.Recommended != "" {
+			line += "; targets assume `" + codeText(rt.Recommended) + "`"
+		}
+		ph.Runtime = line + "."
+	}
+	if b.cand != nil && b.cand.ReleaseAge != nil {
+		ph.ReleaseAge = "effective " + strconv.Itoa(b.cand.ReleaseAge.Minutes) + " minutes (`" + codeText(b.cand.ReleaseAge.Source) + "`)."
+	}
+}
+
+func (h *Header) finish([]Record) {}
+
+// notComputed lists the state-3 projects as "`dir` not computed (reason)".
+func (h Header) notComputed() string {
+	var clauses []string
+	for _, p := range h.Projects {
+		if p.State == stateNoCopies && p.Reason != "not_requested" {
+			clauses = append(clauses, "`"+codeText(p.Dir)+"` not computed ("+codeText(p.Reason)+")")
+		}
+	}
+	return strings.Join(clauses, "; ")
+}

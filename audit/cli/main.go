@@ -192,6 +192,21 @@ func absDir(raw string) (string, error) {
 }
 
 func finish(f model.Findings, out string, stdout, stderr io.Writer) int {
+	return finishWith(f, out, digestSummary{}, stdout, stderr)
+}
+
+// finishRun is finish for a command that published through rc, which holds the digest result.
+func finishRun(f model.Findings, out string, rc *runContext, stdout, stderr io.Writer) int {
+	summary := digestSummary{}
+	if rc != nil {
+		summary = rc.digest
+	}
+	return finishWith(f, out, summary, stdout, stderr)
+}
+
+// finishWith prints the existing lines, then the digest's verdict line and path, or the one
+// notice saying the digest was not written.
+func finishWith(f model.Findings, out string, summary digestSummary, stdout, stderr io.Writer) int {
 	for _, p := range f.Projects {
 		if p.Status != "audited" && p.Status != "excluded" {
 			fmt.Fprintf(stderr, "%s (%s): %s\n", model.CleanText(p.Dir), p.Ecosystem, p.Reason)
@@ -208,7 +223,13 @@ func finish(f model.Findings, out string, stdout, stderr io.Writer) int {
 	if f.ExitCode() == exitNotClean {
 		fmt.Fprintln(stderr, "audit: completed with incomplete project coverage")
 	}
+	if summary.notice != "" {
+		fmt.Fprintln(stderr, summary.notice)
+	}
 	fmt.Fprintln(stdout, filepath.Join(out, "report.html"))
+	if summary.verdict != "" {
+		fmt.Fprintln(stdout, summary.verdict)
+	}
 	return f.ExitCode()
 }
 

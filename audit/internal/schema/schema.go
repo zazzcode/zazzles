@@ -14,6 +14,7 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -26,6 +27,7 @@ const (
 	Remediation     = "zazzles.audit.remediation.v1.schema.json"
 	Run             = "zazzles.audit.run.v1.schema.json"
 	CandidateInputs = "zazzles.audit.candidate-inputs.v1.schema.json"
+	Dependency      = "zazzles.audit.dependency.v1.schema.json"
 )
 
 // identifiers maps each document's `schema` value to its schema file.
@@ -34,6 +36,7 @@ var identifiers = map[string]string{
 	"zazzles.audit.remediation/v1":      Remediation,
 	"zazzles.audit.run/v1":              Run,
 	"zazzles.audit.candidate-inputs/v1": CandidateInputs,
+	"zazzles.audit.dependency/v1":       Dependency,
 }
 
 // inputLimit bounds the decompressed candidate inputs, as the audit itself does.
@@ -104,6 +107,9 @@ type runShape struct {
 		Path string `json:"path"`
 	} `json:"remediation"`
 	CandidateEvaluationVersion *int `json:"candidate_evaluation_version"`
+	Dependencies               *struct {
+		Path string `json:"path"`
+	} `json:"dependencies"`
 }
 
 // ModeFor chooses the mode from a bundle's own run.json: current when the layout is the
@@ -186,6 +192,17 @@ func ValidateBundle(dir string, evaluator int) (Mode, error) {
 		}
 		if err := check(CandidateInputs, input.Path, data); err != nil {
 			return mode, err
+		}
+	}
+	if records := shape.Dependencies; records != nil {
+		data, err := os.ReadFile(filepath.Join(base, filepath.FromSlash(records.Path)))
+		if err != nil {
+			return mode, err
+		}
+		for i, line := range bytes.Split(bytes.TrimSuffix(data, []byte("\n")), []byte("\n")) {
+			if err := check(Dependency, records.Path+" line "+strconv.Itoa(i+1), line); err != nil {
+				return mode, err
+			}
 		}
 	}
 	return mode, nil

@@ -118,8 +118,16 @@
       "description": "Path and digest of the saved platform evidence.",
       "$ref": "#/$defs/File"
     },
+    "digest": {
+      "description": "Path and digest of digest.md, the ordered action table per declared direct dependency; absent when the digest was not written.",
+      "$ref": "#/$defs/DigestFile"
+    },
+    "dependencies": {
+      "description": "Path and digest of dependencies.jsonl, one record per digest row, set member package and residual group; absent when the digest was not written.",
+      "$ref": "#/$defs/File"
+    },
     "limits": {
-      "description": "Coverage limits recorded at discovery.",
+      "description": "Coverage limits recorded at discovery, and digest_unbalanced or digest_record_over_cap when the digest was not written because a copy could not be placed or a record exceeded its cap.",
       "type": "array",
       "items": {
         "type": "string"
@@ -2047,6 +2055,30 @@
       "required": [
         "candidate_evaluation_version",
         "run_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "DigestFile": {
+      "description": "DigestFile identifies digest.md and records whether it still exceeds its size cap.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "Path relative to the bundle.",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "SHA-256 of the file's exact bytes in lowercase hex.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "over_cap": {
+          "description": "Set when digest.md exceeds 32 KB after the overflow rules and was written whole.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
       ],
       "additionalProperties": false
     }

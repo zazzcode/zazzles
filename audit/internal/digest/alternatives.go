@@ -1,0 +1,149 @@
+package digest
+
+import (
+	"slices"
+
+	"github.com/zazzcode/zazzles/audit/internal/facts"
+)
+
+type trial = facts.RecommendationTrial
+
+// alternatives builds at most three alternatives for a decision-set dependency row: the best
+// within-line release when the row's target crosses a breaking boundary, the recommendation's
+// own minimum and full-coverage alternatives, the lower step targets as minimum, and the
+// full-coverage target of a higher_step_available step. It also returns the note codes.
+func (b *projectBuilder) alternatives(r *row) ([]Alternative, []string) {
+	if r.own == nil && len(b.higher[r.id]) == 0 {
+		return nil, nil
+	}
+	s := r.subject
+	target := ""
+	if r.own != nil {
+		target = r.own.target
+	}
+	var out []Alternative
+	var notes []string
+	written := map[string]bool{target: true}
+	add := func(a Alternative) {
+		if a.Target == "" || written[a.Target] {
+			return
+		}
+		written[a.Target] = true
+		out = append(out, a)
+	}
+	rec := s.rec
+	if r.own != nil && r.own.breaking {
+		within, evaluated := b.withinLine(s, rec)
+		switch {
+		case within != nil:
+			add(b.alternative(r, alternativeWithin, within.Target, within.Coverage, "", within.Covered))
+		case evaluated:
+			notes = append(notes, NoteNoWithinLineCandidate)
+		default:
+			notes = append(notes, NoteNoWithinLineEvaluated)
+		}
+	}
+	if rec != nil && r.own != nil && r.own.fromPlan {
+		for _, a := range rec.Alternatives {
+			kind := ""
+			switch a.Kind {
+			case "minimum":
+				kind = alternativeMinimum
+			case "full_coverage":
+				kind = alternativeFull
+			default:
+				continue
+			}
+			add(b.alternative(r, kind, a.Target, a.Coverage, code(a.Reason), a.Covered))
+		}
+	}
+	if r.own != nil {
+		for _, step := range r.own.lower {
+			add(b.alternative(r, alternativeMinimum, step.Target, coverageUnknown, "", -1))
+		}
+	}
+	for _, step := range b.higher[r.id] {
+		add(b.alternative(r, alternativeFull, step.Target, coverageUnknown, "", -1))
+	}
+	if len(out) > capAlternatives {
+		out = out[:capAlternatives]
+	}
+	for _, a := range out {
+		if a.Leaves == nil {
+			notes = append(notes, NoteAlternativeLeaves)
+			break
+		}
+	}
+	return out, notes
+}
+
+// withinLine picks, among the evaluated releases that found a candidate, are eligible and name
+// a target, the one inside the installed line with the highest coverage, the lowest on a tie.
+// evaluated reports whether any release of the installed line was evaluated at all.
+func (b *projectBuilder) withinLine(s *subject, rec *facts.Recommendation) (*trial, bool) {
+	if rec == nil {
+		return nil, false
+	}
+	var best *trial
+	evaluated := false
+	for i := range rec.Evaluated {
+		t := &rec.Evaluated[i]
+		if t.Target == "" || !sameLine(s.installed, t.Target) {
+			continue
+		}
+		evaluated = true
+		if t.Status != "candidate-found" || t.Eligibility != "eligible" {
+			continue
+		}
+		if best == nil || t.Covered > best.Covered || t.Covered == best.Covered && b.compare(t.Target, best.Target) < 0 {
+			best = t
+		}
+	}
+	return best, evaluated
+}
+
+// alternative counts one alternative as if it were the only action applied: clears is the
+// coordinated trial's covered copies reachable from the dependency, leaves the reachable
+// affected copies minus them. Without a replayable trial only the stored count is known.
+func (b *projectBuilder) alternative(r *row, kind, target, coverage, reason string, stored int) Alternative {
+	s := r.subject
+	a := Alternative{Kind: kind, Target: target, Change: b.policy.ChangeSize(s.installed, target), Status: coverageOrUnknown(coverage)}
+	if reason != "" && reason != "unknown" {
+		a.Reason = reason
+	}
+	if a.Change == "" {
+		a.Change = changeUnknown
+	}
+	reachable := b.reachable(s.id)
+	if b.in.Trial != nil {
+		if covered, ok := b.in.Trial(b.index, s.location, target); ok {
+			clears, left := 0, []*copyInfo{}
+			for _, c := range reachable {
+				if slices.Contains(covered, c.c.Location) {
+					clears++
+				} else {
+					left = append(left, c)
+				}
+			}
+			a.Clears = clears
+			n := len(left)
+			a.Leaves = &n
+			if n > 0 {
+				a.LeavesWorst = worstOf(left)
+			}
+			return a
+		}
+	}
+	if stored > 0 {
+		a.Clears = min(stored, len(reachable))
+	}
+	return a
+}
+
+func coverageOrUnknown(coverage string) string {
+	switch coverage {
+	case "complete", "partial":
+		return coverage
+	}
+	return coverageUnknown
+}

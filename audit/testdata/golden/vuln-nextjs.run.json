@@ -71,6 +71,14 @@
     "path": "raw/platform.json",
     "sha256": "54bd89fa8adc69cd48af7b8aca01bc59d924758522857d0f4028e313847a7ea6"
   },
+  "digest": {
+    "path": "digest.md",
+    "sha256": "8834c7aba8d18bd144e4b9dd12e2fb1f825df3752f463e9af87acc968c60c2ff"
+  },
+  "dependencies": {
+    "path": "dependencies.jsonl",
+    "sha256": "4bfb64bc5a0c3589009ec2b3aec61b5e10282cfd20d90cb9f9ccf7ae81b7b49c"
+  },
   "limits": [],
   "projects": [
     {

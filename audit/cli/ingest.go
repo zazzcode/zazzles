@@ -130,7 +130,7 @@ func ingestRaw(fs *flag.FlagSet, raw string, reevaluate bool, options commonFlag
 	if err := b.publish(out, f, options.replace, rc); err != nil {
 		return operational(stderr, err)
 	}
-	return finish(f, out, stdout, stderr)
+	return finishRun(f, out, rc, stdout, stderr)
 }
 
 func ingestExternal(inputs []suppliedPass, versions map[string]string, options commonFlags, detail enrichmentFlags, packageFreshness freshnessFlags, env Env, stdout, stderr io.Writer) int {
@@ -180,7 +180,7 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	if err := b.publish(out, f, options.replace, rc); err != nil {
 		return operational(stderr, err)
 	}
-	return finish(f, out, stdout, stderr)
+	return finishRun(f, out, rc, stdout, stderr)
 }
 
 func matchInputs(b bundle, inputs []suppliedPass, out string) (map[int]map[string]string, error) {
@@ -304,6 +304,8 @@ func readBundle(source string) (bundle, error) {
 
 func readBundleManifest(source string, m manifest, data []byte, reevaluate bool) (bundle, error) {
 	root := filepath.Dir(source)
+	// The digest limit describes the digest a publish wrote, not the audit's evidence.
+	m.Limits = withoutDigestLimit(m.Limits)
 	b := bundle{Manifest: m, Raw: map[string][]byte{}, reevaluate: reevaluate, savedRunSHA256: digest(data)}
 	old, err := bundleLayout(source, m)
 	if err != nil {

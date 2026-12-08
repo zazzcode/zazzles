@@ -50,10 +50,14 @@ type manifest struct {
 	CandidateInputs *model.File   `json:"candidate_inputs,omitempty"`
 	// EvaluationTrace is the candidate ledger written with --evaluation-trace; replay neither
 	// reads nor reproduces it.
-	EvaluationTrace  *model.File  `json:"evaluation_trace,omitempty"`
-	PlatformEvidence *model.File  `json:"platform_evidence,omitempty"`
-	Limits           []string     `json:"limits"`
-	Projects         []projectRun `json:"projects"`
+	EvaluationTrace  *model.File `json:"evaluation_trace,omitempty"`
+	PlatformEvidence *model.File `json:"platform_evidence,omitempty"`
+	// Digest and Dependencies are digest.md and dependencies.jsonl; both are absent when the
+	// digest was not written, and limits then holds digest_unbalanced.
+	Digest       *digestFile  `json:"digest,omitempty"`
+	Dependencies *model.File  `json:"dependencies,omitempty"`
+	Limits       []string     `json:"limits"`
+	Projects     []projectRun `json:"projects"`
 	// Timings and Cache describe the run that wrote the manifest, not its evidence.
 	Timings *model.RunTimings `json:"timings,omitempty"`
 	Cache   *model.RunCache   `json:"cache,omitempty"`
@@ -337,6 +341,12 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 		return err
 	}
 	b.recordAdvisories(findings, encoded)
+	digestStart := rc.now()
+	built := b.buildDigest(findings, companion, out)
+	built.record(&b.Manifest)
+	rc.recordDigest(built)
+	digestTime := rc.now().Sub(digestStart)
+	rc.add("digest", digestTime)
 	return publish(out, names, replace, func(stage string) error {
 		for p, data := range b.Raw {
 			dest := filepath.Join(stage, p)
@@ -355,6 +365,9 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 				return err
 			}
 		}
+		if err := built.write(stage); err != nil {
+			return err
+		}
 		renderStart := rc.now()
 		if err := writeArtifact(filepath.Join(stage, "findings.json"), func(w io.Writer) error {
 			_, err := w.Write(encoded)
@@ -367,7 +380,7 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 		}
 		render = rc.now().Sub(renderStart)
 		rc.add("render", render)
-		rc.add("publish", rc.now().Sub(started)-derive-render)
+		rc.add("publish", rc.now().Sub(started)-derive-render-digestTime)
 		// The manifest is written last so it can carry the run's timings.
 		b.Manifest.Timings, b.Manifest.Cache = rc.record()
 		return writeArtifact(filepath.Join(stage, "raw", "run.json"), func(w io.Writer) error {

@@ -57,3 +57,29 @@ func AdvisoryURL(s string) string {
 	}
 	return s
 }
+
+// RepositoryURL validates and normalizes a package's repository link taken from registry
+// metadata: an https URL with a host, no user information, query or fragment, at most 200
+// bytes, printable ASCII only; a git+ prefix, a trailing slash and a .git suffix are removed.
+// It returns "" for anything else.
+func RepositoryURL(raw string) string {
+	value := strings.TrimPrefix(strings.TrimSpace(raw), "git+")
+	if value == "" || len(value) > 200 || strings.ContainsAny(value, "`<>\"'\\|#?") {
+		return ""
+	}
+	for _, r := range value {
+		if r < 0x21 || r > 0x7e {
+			return ""
+		}
+	}
+	u, err := url.Parse(value)
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.RawQuery != "" ||
+		u.ForceQuery || u.Fragment != "" || u.Opaque != "" {
+		return ""
+	}
+	value = strings.TrimSuffix(strings.TrimRight(value, "/"), ".git")
+	if u, err := url.Parse(value); err != nil || u.Hostname() == "" || len(value) <= len("https://") {
+		return ""
+	}
+	return value
+}

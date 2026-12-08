@@ -17,7 +17,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
-var managed = []string{"raw", companionName, "report.html", "summary.md", "findings.json"}
+var managed = []string{"raw", companionName, digestName, dependenciesName, "report.html", "summary.md", "findings.json"}
 
 // legacyNames are caches older bundles kept inside the output directory. They are accepted,
 // and removed, when such a bundle is replaced or refreshed; new bundles never contain them.
@@ -212,7 +212,7 @@ func publish(out string, names []string, replacing bool, prepare func(string) er
 	}
 	for _, name := range names {
 		err := os.Rename(filepath.Join(next, name), filepath.Join(out, name))
-		if (name == companionName || slices.Contains(legacyNames, name)) && errors.Is(err, os.ErrNotExist) {
+		if (name == companionName || name == digestName || name == dependenciesName || slices.Contains(legacyNames, name)) && errors.Is(err, os.ErrNotExist) {
 			continue
 		}
 		if err != nil {

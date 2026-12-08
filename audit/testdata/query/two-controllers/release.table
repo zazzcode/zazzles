@@ -1,0 +1,7 @@
+EVALUATOR
+5
+
+COPY          PACKAGE    ACTION          RESULT    REASON                  BLOCKING
+c-b8f583444f  zq-common  parent-upgrade  rejected  range_permits_affected  from=node_modules/zq-alpha range=1.0.0
+c-c823ff89ae  zq-pa      parent-upgrade  clears
+c-98070e9a57  zq-shared  parent-upgrade  clears

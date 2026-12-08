@@ -1,0 +1,6 @@
+{"file":"raw/run.json","schema":"zazzles.audit.run/v1","mode":"current","result":"valid"}
+{"file":"findings.json","schema":"zazzles.audit/v1","mode":"current","result":"valid"}
+{"file":"remediation.json","schema":"zazzles.audit.remediation/v1","mode":"current","result":"valid"}
+{"file":"raw/remediation-inputs.json.gz","schema":"zazzles.audit.candidate-inputs/v1","mode":"current","result":"absent"}
+{"file":"raw/projects/1/usage.json","schema":"zazzles.audit.usage/v1","mode":"current","result":"valid"}
+{"file":"dependencies.jsonl","schema":"zazzles.audit.dependency/v1","mode":"current","result":"valid"}

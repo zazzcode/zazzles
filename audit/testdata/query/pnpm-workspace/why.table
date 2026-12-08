@@ -1,0 +1,3 @@
+COPY          ROOTS  SHORTEST      CONTROLLERS                                VENDORED_IN
+c-e76d51d501  1      next@13.4.19  dep:package.json:next
+c-991778639b  1      next@15.0.4   dep:targets/react2shell/package.json:next

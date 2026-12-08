@@ -1,0 +1,4 @@
+#  ID                        ACTION    TARGET  ALONE  CLEARS  LEAVES  OPEN  FLAGS
+4  set:.:override            override          1      1       0       2     step
+5  dep:package.json:zq-beta  replace           0      0       2       2
+   res:.:shared:zq-common    replace                          1

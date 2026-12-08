@@ -1,0 +1,4 @@
+{"evaluator":5}
+{"copy":"c-b8f583444f","package":"zq-common","action":"parent-upgrade","result":"rejected","reason":"range_permits_affected","blocking":[{"from":"node_modules/zq-alpha","range":"1.0.0"}]}
+{"copy":"c-c823ff89ae","package":"zq-pa","action":"parent-upgrade","result":"clears","blocking":[]}
+{"copy":"c-98070e9a57","package":"zq-shared","action":"parent-upgrade","result":"clears","blocking":[]}

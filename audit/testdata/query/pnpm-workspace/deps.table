@@ -1,0 +1,4 @@
+#  ID                                         ACTION  TARGET  ALONE  CLEARS  LEAVES  OPEN  FLAGS
+1  dep:package.json:next                      none            0      0       3       7
+2  dep:targets/react2shell/package.json:next  none            0      0       3       7
+3  dep:package.json:eslint-config-next        none            0      0       1       7     usage?

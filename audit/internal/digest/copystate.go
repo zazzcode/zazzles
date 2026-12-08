@@ -1,0 +1,171 @@
+package digest
+
+import (
+	"errors"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+// CopyState is one affected copy and its disposition in the digest, for readers such as
+// `audit query` that answer per copy. It is not written to any file.
+type CopyState struct {
+	Dir, Ecosystem string
+	ID, Location   string
+	Name, Version  string
+	Scope, Band    string
+	// Advisories are the copy's primary advisory IDs.
+	Advisories []string
+	// Subjects are the dependency IDs whose declaration starts one of the copy's paths.
+	Subjects []string
+	// ClearedBy is the table row whose clears count the copy, in the canonical order; empty
+	// when the copy is left.
+	ClearedBy string
+	// Reason, Line and Route describe a left copy: its reason code, the residual line that
+	// counts it (a residual[] entry ID or a residual-group ID) and the route of that line's
+	// copy.
+	Reason, Line string
+	Route        Route
+}
+
+// BandRank orders the five bands, worst first; an unknown value ranks as band unknown.
+func BandRank(band string) int { return bandRank(band) }
+
+// copyStates lists the project's affected copies in copy ID order with the row that clears
+// each in the canonical order, or the residual line that leaves it.
+func (b *projectBuilder) copyStates(records []Record) []CopyState {
+	claimed := map[*copyInfo]string{}
+	for _, r := range b.rows {
+		for _, c := range r.claimed {
+			claimed[c] = r.id
+		}
+	}
+	lines := map[string]bool{}
+	for _, r := range records {
+		for _, cause := range r.Residual {
+			lines[cause.ID] = true
+		}
+	}
+	out := make([]CopyState, 0, len(b.ordered))
+	for _, c := range b.ordered {
+		s := CopyState{Dir: b.dir(), Ecosystem: b.eco(), ID: c.id, Location: c.c.Location, Name: c.c.Name, Version: c.c.Version,
+			Scope: c.scope, Band: c.band, Advisories: slices.Clone(c.advisories), Subjects: slices.Clone(c.subjects), ClearedBy: claimed[c]}
+		if s.ClearedBy == "" {
+			s.Reason, s.Line, s.Route = c.reason, c.line, c.route
+			// A dependency's residual entries beyond the cap are summed into its other entry.
+			if c.group == "" && len(c.subjects) == 1 && !lines[c.line] {
+				s.Line = c.subjects[0] + "#" + ReasonOther
+			}
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
+// Totals are the copy counts the digest's verdict states: affected copies of the computed
+// projects by scope and by band, copies of unknown status, and whether any project's copies
+// are partial or not computed.
+type Totals struct {
+	ByScope       map[string]int
+	ByBand        map[string]int
+	UnknownStatus int
+	Partial       bool
+	NotComputed   int
+}
+
+// Totals sums the computed projects' figures, as the verdict does.
+func (h Header) Totals() Totals {
+	t := Totals{ByScope: map[string]int{}, ByBand: map[string]int{}}
+	for _, p := range h.Projects {
+		if p.State == stateNoCopies {
+			if p.Reason != "not_requested" {
+				t.NotComputed++
+			}
+			continue
+		}
+		for scope, n := range p.ByScope {
+			t.ByScope[scope] += n
+		}
+		for _, bands := range p.Table {
+			for band, n := range bands {
+				t.ByBand[band] += n
+			}
+		}
+		t.UnknownStatus += p.Unknown
+		t.Partial = t.Partial || len(p.Partial) > 0
+	}
+	return t
+}
+
+// ParseTotals reads the totals back from a digest.md that Render wrote: the verdict table and
+// the project lines of the run conditions.
+func ParseTotals(markdown []byte) (Totals, error) {
+	t := Totals{ByScope: map[string]int{}, ByBand: map[string]int{}}
+	text := string(markdown)
+	if !strings.HasPrefix(text, "# Dependency audit digest\n") {
+		return t, errors.New("digest.md does not start with its title line")
+	}
+	section, columns, table := "", []string(nil), false
+	for _, line := range strings.Split(text, "\n") {
+		if strings.HasPrefix(line, "## ") {
+			section, table = line, false
+			continue
+		}
+		switch {
+		case section == "## Verdict" && strings.HasPrefix(line, "| Scope |"):
+			columns, table = cells(line), true
+		case section == "## Verdict" && table && strings.HasPrefix(line, "| ---"):
+		case section == "## Verdict" && table && strings.HasPrefix(line, "| "):
+			values := cells(line)
+			if len(values) != len(columns) || len(columns) < 3 {
+				return t, errors.New("digest.md verdict table row does not match its header")
+			}
+			scope := values[0]
+			for i := 1; i < len(values); i++ {
+				n, err := strconv.Atoi(values[i])
+				if err != nil {
+					return t, errors.New("digest.md verdict table holds a non-integer count")
+				}
+				band := strings.ToLower(columns[i])
+				if band == "total" {
+					t.ByScope[scope] += n
+				} else if n > 0 {
+					t.ByBand[band] += n
+				}
+			}
+		case section == "## Run conditions" && strings.HasPrefix(line, "- Project "):
+			if strings.Contains(line, "; copies not computed (") && !strings.Contains(line, "; copies not computed (not_requested).") {
+				t.NotComputed++
+			}
+			t.Partial = t.Partial || strings.Contains(line, " Copies: partial (")
+			if _, rest, found := strings.Cut(line, " Copies of unknown status: "); found {
+				digits, _, _ := strings.Cut(rest, ".")
+				n, err := strconv.Atoi(digits)
+				if err != nil {
+					return t, errors.New("digest.md states an unreadable count of unknown-status copies")
+				}
+				t.UnknownStatus += n
+			}
+		}
+	}
+	if columns == nil {
+		return t, errors.New("digest.md has no verdict table")
+	}
+	for scope, n := range t.ByScope {
+		if n == 0 {
+			delete(t.ByScope, scope)
+		}
+	}
+	return t, nil
+}
+
+func cells(line string) []string {
+	parts := strings.Split(strings.Trim(line, "|"), "|")
+	for i := range parts {
+		parts[i] = strings.TrimSpace(parts[i])
+	}
+	return parts
+}
+
+// NormalBand maps an ordering band or tool severity to one of the five bands.
+func NormalBand(value string) string { return normalBand(value) }

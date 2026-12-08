@@ -1,0 +1,446 @@
+package cli
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"path"
+	"strings"
+
+	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
+	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/report"
+	"github.com/zazzcode/zazzles/audit/internal/schema"
+)
+
+// queryFiles opens a bundle directory for bounded reading inside it; tests replace it with a
+// counting double.
+var queryFiles = func(dir string) (schema.Files, func() error, error) {
+	files, err := schema.OpenRoot(dir)
+	if err != nil {
+		return nil, nil, err
+	}
+	return files, files.Close, nil
+}
+
+// queryBundle is one bundle opened for reading. Every file is read on first use, within its
+// limit and inside the bundle directory, and checked against the digest the bundle records.
+type queryBundle struct {
+	files   schema.Files
+	closer  func() error
+	hasRun  bool
+	m       manifest
+	mode    schema.Mode
+	old     bool
+	stored  bool
+	records []depdigest.Record
+	lines   [][]byte
+
+	findings  *model.Findings
+	companion *copyCompanion
+	result    *depdigest.Result
+	raw       map[string][]byte
+}
+
+func openQuery(dir string) (*queryBundle, error) {
+	base, hasRun := schema.BundleBase(dir)
+	files, closer, err := queryFiles(base)
+	if err != nil {
+		return nil, bundleFailure("unreadable", entry{"file", "."}, entry{"message", "the bundle directory cannot be opened"})
+	}
+	q := &queryBundle{files: files, closer: closer, hasRun: hasRun, mode: schema.Legacy, raw: map[string][]byte{}}
+	if !hasRun {
+		if !files.Exists("findings.json") {
+			q.close()
+			return nil, bundleFailure("unreadable", entry{"file", "raw/run.json"}, entry{"message", "the directory holds neither raw/run.json nor findings.json"})
+		}
+		return q, nil
+	}
+	data, err := files.Read("raw/run.json", schema.RunLimit)
+	if err != nil {
+		q.close()
+		return nil, fileFailure("raw/run.json", err)
+	}
+	m, err := readManifest(data)
+	if err == nil {
+		err = bundle{Manifest: m, reevaluate: true}.validateManifest()
+	}
+	if err != nil {
+		q.close()
+		return nil, bundleFailure("invalid", entry{"file", "raw/run.json"}, entry{"message", "invalid or unsupported run manifest"})
+	}
+	q.m = m
+	q.old = m.AdvisoryEvidence != nil && m.AdvisoryEvidence.Path == enrichmentEvidencePath ||
+		m.CandidateInputs != nil && m.CandidateInputs.Path == legacyCandidateInputsPath || files.Exists(rawCompanion)
+	q.mode = schema.ModeFor(data, recommendationEvaluator)
+	if q.old {
+		q.mode = schema.Legacy
+	}
+	if err := schema.Validate(schema.Run, data, q.mode); err != nil {
+		q.close()
+		return nil, invalidFile("raw/run.json", 0, err)
+	}
+	return q, nil
+}
+
+func (q *queryBundle) close() {
+	if q.closer != nil {
+		_ = q.closer()
+	}
+}
+
+// load reads one file and checks it against its recorded digest; sha256 "" skips the check
+// for a file the bundle does not record.
+func (q *queryBundle) load(name, sha256 string, limit int64) ([]byte, error) {
+	data, err := q.files.Read(name, limit)
+	if err != nil {
+		return nil, fileFailure(name, err)
+	}
+	if sha256 != "" && digest(data) != sha256 {
+		return nil, bundleFailure("digest_mismatch", entry{"file", name})
+	}
+	return data, nil
+}
+
+// loadRecords reads dependencies.jsonl when run.json records it; otherwise it builds the
+// records in memory with the builder the writing commands use.
+func (q *queryBundle) loadRecords() error {
+	if q.records != nil || q.stored {
+		return nil
+	}
+	if q.hasRun && q.m.Dependencies != nil {
+		data, err := q.load(q.m.Dependencies.Path, q.m.Dependencies.SHA256, depdigest.FileLimit)
+		if err != nil {
+			return err
+		}
+		lines := bytes.Split(bytes.TrimSuffix(data, []byte("\n")), []byte("\n"))
+		if len(data) == 0 {
+			lines = nil
+		}
+		for i, line := range lines {
+			if err := schema.Validate(schema.Dependency, line, q.mode); err != nil {
+				return invalidFile(q.m.Dependencies.Path, i+1, err)
+			}
+		}
+		records, err := depdigest.Decode(data)
+		if err != nil {
+			return invalidFile(q.m.Dependencies.Path, 0, err)
+		}
+		q.records, q.lines, q.stored = records, lines, true
+		return nil
+	}
+	result, err := q.build()
+	if err != nil {
+		return err
+	}
+	q.records = result.Records
+	for _, r := range result.Records {
+		line, err := depdigest.EncodeRecord(r)
+		if err != nil {
+			return err
+		}
+		q.lines = append(q.lines, line)
+	}
+	return nil
+}
+
+// loadFindings reads the findings: findings.json, or raw/enrichment.json of a bundle written
+// before Audit 13.02, checked against run.json's advisory evidence when it records one.
+func (q *queryBundle) loadFindings() (model.Findings, error) {
+	if q.findings != nil {
+		return *q.findings, nil
+	}
+	name, sum := advisoryEvidencePath, ""
+	if q.hasRun && q.m.AdvisoryEvidence != nil {
+		name, sum = q.m.AdvisoryEvidence.Path, q.m.AdvisoryEvidence.SHA256
+	}
+	data, err := q.load(name, sum, schema.FindingsLimit)
+	if err != nil {
+		return model.Findings{}, err
+	}
+	if err := schema.Validate(schema.Findings, data, q.mode); err != nil {
+		return model.Findings{}, invalidFile(name, 0, err)
+	}
+	f, err := report.ReadFindings(data)
+	if err != nil {
+		return model.Findings{}, bundleFailure("invalid", entry{"file", name}, entry{"message", err.Error()})
+	}
+	q.findings = &f
+	return f, nil
+}
+
+// loadCompanion reads remediation.json (raw/remediation.json before Audit 13.02), checked
+// against run.json, or against findings.json when the bundle has no raw/. It returns nil
+// without a companion.
+func (q *queryBundle) loadCompanion() (*copyCompanion, error) {
+	if q.companion != nil {
+		return q.companion, nil
+	}
+	name, sum, limit := companionName, "", int64(copyByteLimit)
+	switch {
+	case q.hasRun && (q.m.Remediation == nil || q.m.Remediation.Path == ""):
+		return nil, nil
+	case q.hasRun:
+		sum = q.m.Remediation.SHA256
+		if q.old {
+			name = rawCompanion
+		} else if q.m.Run.PrettyOutput() {
+			limit = prettyCompanionLimit
+		}
+	default:
+		f, err := q.loadFindings()
+		if err != nil {
+			return nil, err
+		}
+		if f.Remediation == nil || f.Remediation.Path != companionName {
+			return nil, nil
+		}
+		sum = f.Remediation.SHA256
+		if f.Run.PrettyOutput() {
+			limit = prettyCompanionLimit
+		}
+	}
+	data, err := q.load(name, sum, limit)
+	if err != nil {
+		return nil, err
+	}
+	if err := schema.Validate(schema.Remediation, data, q.mode); err != nil {
+		return nil, invalidFile(name, 0, err)
+	}
+	var c copyCompanion
+	if err := json.Unmarshal(data, &c); err != nil {
+		return nil, bundleFailure("invalid", entry{"file", name}, entry{"message", "remediation companion cannot be decoded"})
+	}
+	if err := q.assignMissingIDs(&c); err != nil {
+		return nil, err
+	}
+	q.companion = &c
+	return q.companion, nil
+}
+
+// assignMissingIDs gives the copies of a companion written before Audit 13.02 their IDs: from
+// the saved lockfile graph, as the writing commands compute them, or without raw/ from the
+// locator fallback.
+func (q *queryBundle) assignMissingIDs(c *copyCompanion) error {
+	for pi := range c.Projects {
+		p := &c.Projects[pi]
+		missing := false
+		for _, copy := range p.Copies {
+			missing = missing || copy.ID == ""
+		}
+		if !missing {
+			continue
+		}
+		computed := map[string]facts.Copy{}
+		if q.hasRun {
+			f, err := q.loadFindings()
+			if err != nil {
+				return err
+			}
+			b, err := q.rawBundle(false)
+			if err != nil {
+				return err
+			}
+			for i, project := range f.Projects {
+				if project.Dir == p.Dir && project.Ecosystem == p.Ecosystem && i < len(b.Manifest.Projects) {
+					assessment, _ := b.assessProjectCopies(i, project, f.Scope)
+					for _, copy := range assessment.Copies {
+						computed[copy.Location] = copy
+					}
+				}
+			}
+		}
+		for i := range p.Copies {
+			copy := &p.Copies[i]
+			if copy.ID != "" {
+				continue
+			}
+			if found, ok := computed[copy.Location]; ok && found.ID != "" {
+				copy.ID, copy.Anchor, copy.AnchorFallback = found.ID, found.Anchor, found.AnchorFallback
+				continue
+			}
+			copy.Anchor, copy.AnchorFallback = "unattributed>"+copy.Location, true
+			copy.ID = facts.CopyID(p.Dir, p.Ecosystem, copy.Anchor, 10)
+		}
+	}
+	return nil
+}
+
+// rawBundle reads the saved evidence the builder and the evaluator read: each project's
+// lockfile, declarations, usage scan and tool outputs, and the platform evidence; with inputs
+// it also restores the candidate inputs. Every file is bounded and checked against run.json.
+func (q *queryBundle) rawBundle(inputs bool) (bundle, error) {
+	b := bundle{Manifest: q.m, Raw: q.raw, oldLayout: q.old}
+	if !q.hasRun {
+		b.Manifest = manifest{}
+		return b, nil
+	}
+	read := func(input *model.Input, limit int64) error {
+		if input == nil || q.raw[input.Path] != nil {
+			return nil
+		}
+		data, err := q.load(input.Path, input.SHA256, limit)
+		if err == nil {
+			q.raw[input.Path] = data
+		}
+		return err
+	}
+	for _, p := range q.m.Projects {
+		for _, entry := range p.Python {
+			for _, input := range pythonRaw(entry) {
+				if err := read(&input, copyByteLimit); err != nil {
+					return b, err
+				}
+			}
+		}
+		for _, input := range []*model.Input{p.Lock, p.Composer} {
+			if err := read(input, copyByteLimit); err != nil {
+				return b, err
+			}
+		}
+		for _, input := range []*model.Input{p.PythonDeclarations, p.CopyDeclarations} {
+			if err := read(input, copyFileLimit); err != nil {
+				return b, err
+			}
+		}
+		if err := read(p.UsageEvidence, usageFileLimit); err != nil {
+			return b, err
+		}
+		if p.UsageEvidence != nil {
+			if err := schema.Validate(schema.Usage, q.raw[p.UsageEvidence.Path], q.mode); err != nil {
+				return b, invalidFile(p.UsageEvidence.Path, 0, err)
+			}
+		}
+		for _, pass := range p.Passes {
+			input := pass.Input
+			if err := read(&input, copyByteLimit); err != nil {
+				return b, err
+			}
+			if err := read(pass.Stderr, copyByteLimit); err != nil {
+				return b, err
+			}
+		}
+	}
+	if input := q.m.PlatformEvidence; input != nil {
+		if err := read(&model.Input{Path: input.Path, SHA256: input.SHA256}, platformEvidenceLimit); err != nil {
+			return b, err
+		}
+	}
+	if inputs && q.m.CandidateInputs != nil {
+		ref := q.m.CandidateInputs
+		if err := read(&model.Input{Path: ref.Path, SHA256: ref.SHA256}, candidateInputLimit); err != nil {
+			return b, err
+		}
+		// Callers ask for the inputs only when this build's evaluator wrote them.
+		if err := b.restoreCandidateInputs(); err != nil {
+			return b, bundleFailure("invalid", entry{"file", ref.Path}, entry{"message", err.Error()})
+		}
+	}
+	return b, nil
+}
+
+// build computes the records and every copy's disposition in memory: from the findings, the
+// companion, the saved lockfiles and usage scans, without trial replay unless the bundle has
+// no stored records and its inputs come from this build's evaluator.
+func (q *queryBundle) build() (depdigest.Result, error) {
+	if q.result != nil {
+		return *q.result, nil
+	}
+	f, err := q.loadFindings()
+	if err != nil {
+		return depdigest.Result{}, err
+	}
+	companion, err := q.loadCompanion()
+	if err != nil {
+		return depdigest.Result{}, err
+	}
+	trials := !(q.hasRun && q.m.Dependencies != nil) && q.m.CandidateInputs != nil &&
+		q.m.CandidateEvaluationVersion != nil && *q.m.CandidateEvaluationVersion == recommendationEvaluator
+	b, err := q.rawBundle(trials)
+	if err != nil {
+		return depdigest.Result{}, err
+	}
+	var in depdigest.Input
+	if trials {
+		in = b.digestInput(f, nil)
+	} else {
+		in = b.digestInputWithoutTrials(f, nil)
+	}
+	if companion != nil {
+		in.Copies, in.Candidates, in.Evaluator = companion.Projects, companion.Candidates, companion.CandidateEvaluationVersion
+	}
+	result := depdigest.Build(in)
+	if result.Unbalanced != "" {
+		return result, bundleFailure("digest_unbalanced", entry{"message", result.Unbalanced})
+	}
+	q.result = &result
+	return result, nil
+}
+
+// dispositions returns every affected copy's disposition, checking that the stored records
+// count the same copies per row as the in-memory build.
+func (q *queryBundle) dispositions() ([]depdigest.CopyState, error) {
+	if err := q.loadRecords(); err != nil {
+		return nil, err
+	}
+	result, err := q.build()
+	if err != nil {
+		return nil, err
+	}
+	if q.stored {
+		counts := func(records []depdigest.Record) map[string]int {
+			out := map[string]int{}
+			for _, r := range records {
+				if r.Order != nil && r.Clears != nil {
+					out[r.ID] = r.Clears.Copies
+				}
+			}
+			return out
+		}
+		stored, built := counts(q.records), counts(result.Records)
+		for id, n := range stored {
+			if built[id] != n {
+				return nil, bundleFailure("records_mismatch", entry{"file", dependenciesName},
+					entry{"message", "the stored records were written by another builder; replay the bundle with audit ingest --raw"})
+			}
+		}
+		if len(stored) != len(built) {
+			return nil, bundleFailure("records_mismatch", entry{"file", dependenciesName},
+				entry{"message", "the stored records were written by another builder; replay the bundle with audit ingest --raw"})
+		}
+	}
+	return result.Copies, nil
+}
+
+// hasProject reports whether the bundle audits a project directory.
+func (q *queryBundle) hasProject(dir string) bool {
+	if q.hasRun {
+		for _, p := range q.m.Projects {
+			if p.Project.Dir == dir {
+				return true
+			}
+		}
+		return false
+	}
+	f, err := q.loadFindings()
+	if err != nil {
+		return true
+	}
+	for _, p := range f.Projects {
+		if p.Dir == dir {
+			return true
+		}
+	}
+	return false
+}
+
+// nameAt is the package name a lockfile location installs, from its last node_modules part.
+func nameAt(location string) string {
+	if i := strings.LastIndex(location, "node_modules/"); i >= 0 {
+		return location[i+len("node_modules/"):]
+	}
+	return path.Base(location)
+}
+
+var errNoCompanion = errors.New("the bundle has no remediation companion; copies were not computed")

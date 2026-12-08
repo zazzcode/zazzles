@@ -45,6 +45,7 @@ browser; no install or API key is needed. The [Code Scan samples](samples/README
 | Dependency Audit | [Audit rules](audit/rules.md) | Scope, advisory counts, dependency paths, fix targets and limits |
 | Dependency Audit | [How audit works](audit/how-it-works.md) | Discovery, audit tools, artifacts and replay |
 | Dependency Audit | [Findings schema](audit/findings-schema.md) | The findings file read by coding agents, CI and other tools |
+| Dependency Audit | [Query a saved audit](audit/query.md) | Narrow questions about a saved run folder, offline, with `audit query` |
 
 ## Fix findings
 

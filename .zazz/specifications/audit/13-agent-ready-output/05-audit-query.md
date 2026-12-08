@@ -170,7 +170,7 @@ column sets are fixed by the goldens. Example outputs are in
 | AC6 | `schema` prints each embedded schema byte for byte, `usage` included; `validate` reports every file of a good bundle `valid`, including each `usage.json` and every line of `dependencies.jsonl`, reports an evaluator-4 fixture and the pre-change `legacy08` bundle `valid-legacy`, names the JSON pointer for a corrupted file and the line number for a corrupted `dependencies.jsonl` line, and reports a missing `dependencies.jsonl` as `absent`; every other subcommand answers on the legacy bundles with records and copy IDs computed in memory, and with `raw/` removed copy IDs use the locator fallback. | `TestQuerySchemaAndValidate` in `audit/cli/query_test.go` |
 | AC7 | `summary` totals equal the digest verdict for the same bundle; `summary --units` labels every extra count. | `TestQuerySummaryMatchesDigest` in `audit/cli/query_test.go` |
 | AC8 | Bounded work on the synthetic large graph of 02, on a bundle that has `dependencies.jsonl`: no subcommand except `release` and `validate` decompresses the candidate inputs; `summary` without `--units` and `deps` do not decode `findings.json`. Exempt: `dep` and `summary --units` may decode `findings.json`; `release` decompresses the inputs; `validate` reads every file it checks; a legacy bundle without `dependencies.jsonl` builds its records in memory and is not measured. | `TestQueryReadsOnlyWhatItNeeds` in `audit/cli/query_test.go` (counting file-system double); measured times are recorded in the pull request, not asserted |
-| AC9 | On the saved NodeGoat bundle after replay (environment variable of 02): `residual --by controller` lists `grunt-npm-install` first with `copies` 39 (and `shared` 10); `why request@2.88.0` names `cypress` as controller. Skipped by default because the bundles are not in the repository; the lead of the implementing session runs it with `ZAZZLES_AUDIT_SAVED_BUNDLES` naming copies of the saved audits, and the pull request states the result or "not run". | `TestSavedBundleQueries` in `audit/cli/query_test.go` |
+| AC9 | On the saved NodeGoat bundle after replay (environment variable of 02): `residual --by controller` lists `grunt-npm-install` first with `copies` 38 (and `shared` 0); `why request@2.88.0` names `cypress` as controller. Skipped by default because the bundles are not in the repository; the lead of the implementing session runs it with `ZAZZLES_AUDIT_SAVED_BUNDLES` naming copies of the saved audits, and the pull request states the result or "not run". | `TestSavedBundleQueries` in `audit/cli/query_test.go` |
 | AC10 | `deps --decision` returns exactly the records whose rows and left-open groups the digest's verdict line names, byte for byte as in `dependencies.jsonl`, including a dependency record selected only by a `residual[]` entry (route `none`, or `worst_band` `high`), a dependency record of class `override`, a runtime record selected by a non-empty `runtime.impact` and a `residual-group` record selected by `group.route` or `group.worst_band`, whatever `--kind` says, and nothing when the set is empty; a dependency whose copies a `step`-basis set row clears is not selected by the set's `step`, and a dependency that only reaches another dependency's `higher_step_available` copy is not selected; the membership is computed from record fields, and the counting file-system double of AC8 records no read of `digest.md`. `advisories` prints `symbols` as the sorted, deduplicated union of the OSV and NVD affected-symbol names, at most 10, and omits the field when there are none; `advisories --id` returns only the named advisories, matched by primary ID or alias, and exits 2 for an ID the bundle does not hold. | `TestQueryDecisionSet`, `TestQueryAdvisorySymbols`, `TestQueryAdvisoryID` in `audit/cli/query_test.go` |
 
 ## 7. Verification scenarios
@@ -243,4 +243,30 @@ check. Add goldens for both formats.
   `runtime.impact` and `group.route` paths, membership no longer reads `leaves.by_reason` now
   that `leaves` is final.
 
-No implementation changes recorded.
+- 2026-12-08, implementation (lead decisions on points the documents left open):
+  - AC9 figures corrected to the digest as built: `grunt-npm-install` has `copies` 38 and
+    `shared` 0, not 39 and 10. After the 03 review (targets per location, joined moves) rows
+    clear its `range_excludes` copy and the copies it used to share; the 38 left are vendored
+    copies only it reaches. `why request@2.88.0` matches as written.
+  - Every bundle file is read through `os.Root`, a link is refused, and each file has the size
+    limit the audit's own readers use (findings 64 MiB, companion and inputs 256 MiB,
+    dependencies 16 MiB, usage 1 MiB). `ValidateBundle` is built on the same reader.
+  - `summary` with stored records reads its totals from `digest.md`, checked against its
+    digest in `raw/run.json`; with `--project`, or without records, it builds in memory.
+    `complete` is false when a copy has unknown status, a project's copies are partial, or
+    copies were not computed.
+  - Copy dispositions come from an in-memory build without trials. When the stored records'
+    `clears` differ from that build, `query` exits 3 with `records_mismatch`.
+  - `by` names the table row whose `Clears` counts the copy. `residual --by owner` groups by
+    the `## Left open` line, so every left copy appears once; lines are ordered by `copies`,
+    then `shared`, descending.
+  - `validate` with an invalid file exits 3 and writes its per-file report to standard error;
+    a digest mismatch makes that file invalid; each invalid record line is reported with its
+    line number.
+  - `release` on inputs with no evaluator version reports `saved: 1`. A package absent from
+    every graph exits 2. A flag that does not apply to the subcommand, or an unknown
+    `--project`, is a usage error. `--limit` is at least 1 and applies to list outputs.
+  - The AC1 two-controller fixture is an end-to-end analogue of the 03 builder fixture; the
+    pnpm workspace fixture is the vuln-nextjs lockfile fixture.
+  - Measured on the replayed NodeGoat bundle: `summary` and `deps` under 10 ms; `dep`,
+    `residual`, `advisories` and `why` 60 to 70 ms; `validate` 140 ms; `release` 180 ms.

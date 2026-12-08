@@ -23,6 +23,7 @@ func compareLocation(a, b location) int {
 // scanner holds one scan's state: limits, counters and every match, per dependency.
 type scanner struct {
 	req        Request
+	root       string
 	limits     Limits
 	complete   bool
 	limit      string
@@ -48,6 +49,8 @@ type scanner struct {
 	localNames  map[string]bool
 	opaque      map[string]bool
 	unscanned   bool
+	// undecodable is set by a text-extension file with a NUL byte that is not UTF-16.
+	undecodable bool
 }
 
 func newScanner(req Request) *scanner {
@@ -166,7 +169,7 @@ func (s *scanner) result() Result {
 			out.Dependencies[d.Name] = r
 			continue
 		}
-		r.Guards = s.guards(d, i, len(categories) == len(Categories))
+		r.Guards = s.guards(d, i, len(categories) == len(Categories) && !s.undecodable)
 		if len(r.Guards) == 0 {
 			r.Status = StatusNotFound
 		} else {

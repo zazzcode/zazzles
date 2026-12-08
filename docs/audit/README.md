@@ -195,9 +195,11 @@ becomes a `remove-unused` row whose removal clears the copies only it reaches; t
 the route it would otherwise have had as `fallback`. Check a removal with your own search, then
 with the project's build and tests after the uninstall.
 
-The scan reads only regular files inside the target, skips the directories discovery skips,
-the lockfile and `--out`, follows no symlink, runs nothing and contacts nothing. It stops at
-20,000 files, 2 MiB a file and 256 MiB in all; an incomplete scan reports no `not-found` row.
+The scan reads only regular files inside the target and skips install directories, version
+control, `--out`, virtual environments and tool caches, but walks directories such as `build`,
+`dist` and `vendor`. It follows no symlink, runs nothing and contacts nothing. It stops at
+20,000 files, 2 MiB a file and 256 MiB in all; an incomplete scan, including one that meets a
+symlink it cannot account for, reports no `not-found` row.
 Pass `--usage-scan=off` to skip it. `ingest` of supplied tool files has no scan, and
 `ingest --raw` replays the saved one. [Usage evidence](rules.md#usage-evidence) ·
 [Fields](findings-schema.md#usage-evidence)

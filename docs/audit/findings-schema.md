@@ -323,7 +323,7 @@ the default) and captures the result as `raw/projects/<n>/usage.json`, reference
 project's `usage_evidence` entry in `raw/run.json` and described by
 [`zazzles.audit.usage.v1.schema.json`](schema/zazzles.audit.usage.v1.schema.json). It holds
 `schema`, `confidence` (always `hint`), `complete`, `limit` (`file_limit`, `byte_limit`,
-`file_size` or `unreadable`, only when incomplete), `files` (text files read), `skipped`,
+`file_size`, `unreadable` or `symlink`, only when incomplete), `files` (text files read), `skipped`,
 `categories` (the reference categories evaluated: `import`, `loader`, `bin`, `argument`,
 `path`, `config-key`, `mention`) and `dependencies`, keyed by the name of each declared direct
 dependency that starts an affected copy's path. Each entry has a `status` (`referenced`,
@@ -334,7 +334,9 @@ to three `where` locations as `path:line` in path order, and the matched `catego
 guard `mention_only`. Guard codes: `scan_incomplete`, `mention_only`, `bin_unknown`,
 `dynamic_load`, `peer_provider`, `convention_loaded`, `types_package`, `has_install_script`,
 `workspace_sibling`, `opaque_declaration`, `category_unscanned`. No file content is stored.
-`ingest --raw` restores the file, so the digest replays without the target; `ingest` of
+`ingest --raw` restores the file, so the digest replays without the target; a stored
+`not-found` from an incomplete scan, with fewer than seven categories or with guards is read as
+`inconclusive` with `scan_incomplete` or `category_unscanned`; `ingest` of
 supplied tool files and `--usage-scan=off` write none, and every record then says
 `not-assessed`.
 

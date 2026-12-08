@@ -5,7 +5,6 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/zazzcode/zazzles/audit/internal/run"
 	. "github.com/zazzcode/zazzles/audit/internal/usage"
 )
 
@@ -64,7 +63,7 @@ func TestUsageNoFalseNotFound(t *testing.T) {
 			if root == "" {
 				root = "."
 			}
-			res := Scan(tree(tc.files), Request{Root: root, SkipDir: run.SkippedDir, Dependencies: []Dependency{tc.dep}, Declared: tc.declared})
+			res := Scan(tree(tc.files), Request{Root: root, Dependencies: []Dependency{tc.dep}, Declared: tc.declared})
 			r := res.Dependencies[tc.dep.Name]
 			if r.Status == StatusNotFound || r.Status == "" {
 				t.Fatalf("not-found: %+v", r)
@@ -100,15 +99,21 @@ func TestUsageDynamicLoadAnchoredPaths(t *testing.T) {
 		dynamic    bool
 	}{
 		{"__dirname concatenation", "const m = require(__dirname + '/lib/' + name);\n", false},
-		{"__filename expression", "const m = require(__filename.replace('.js', '.json'));\n", false},
+		{"__filename followed by an expression", "const m = require(__filename.replace('.js', '.json'));\n", true},
 		{"import.meta.dirname", "const m = await import(import.meta.dirname + '/plugins/' + name);\n", false},
 		{"import.meta.url", "const m = await import(import.meta.url + '/../x.js');\n", false},
 		{"path.join from __dirname", "const path = require('path');\nconst m = require(path.join(__dirname, 'routes', name));\n", false},
 		{"path.resolve from a __dirname concatenation", "const m = require(path.resolve(__dirname + \"/../config/env/\" + env.toLowerCase() + \".js\"));\n", false},
-		{"join from __dirname", "const m = require(join(__dirname, name));\n", false},
-		{"resolve from __dirname", "const m = require(resolve(__dirname, name));\n", false},
-		{"new URL from import.meta.url", "const m = await import(new URL(import.meta.url).href + name);\n", false},
-		{"fileURLToPath of import.meta.url", "const m = await import(fileURLToPath(import.meta.url) + name);\n", false},
+		{"join from __dirname with no named directory", "const m = require(join(__dirname, name));\n", true},
+		{"resolve from __dirname with no named directory", "const m = require(resolve(__dirname, name));\n", true},
+		{"new URL from import.meta.url then an expression", "const m = await import(new URL(import.meta.url).href + name);\n", true},
+		{"fileURLToPath of import.meta.url then an expression", "const m = await import(fileURLToPath(import.meta.url) + name);\n", true},
+		{"path.join from __dirname through a named directory", "const m = require(path.join(__dirname, \"config\", name));\n", false},
+		{"__dirname with only literals after it", "const m = require(__dirname + \"/x.js\");\n", false},
+		{"__dirname and a bare slash", "const m = require(__dirname + \"/\" + x);\n", true},
+		{"node_modules split across literals", "const m = require(__dirname + \"/node_\" + \"modules/\" + n);\n", true},
+		{"path.join through a variable directory", "const m = require(path.join(__dirname, dir, name));\n", true},
+		{"template with an unnamed first segment", "const m = require(`./${base}/${n}`);\n", true},
 		{"./ literal concatenation", "const m = require('./handlers/' + name);\n", false},
 		{"../ template literal", "const m = require(`../plugins/${name}`);\n", false},
 		{"/ literal concatenation", "const m = require(\"/opt/app/\" + name);\n", false},

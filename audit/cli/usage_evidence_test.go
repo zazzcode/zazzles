@@ -108,6 +108,44 @@ func TestUsageEvidenceReplay(t *testing.T) {
 			t.Fatalf("digest.md:\n%s", text)
 		}
 	})
+	t.Run("hand-edited not-found is not trusted on replay", func(t *testing.T) {
+		for _, tc := range []struct{ name, from, to, guard string }{
+			{"incomplete", `"complete":true`, `"complete":false,"limit":"file_limit"`, "scan_incomplete"},
+			{"six categories", `,"mention"]`, `]`, "category_unscanned"},
+			{"guard present", `"` + recommendationParent + `":{"status":"not-found"}`, `"` + recommendationParent + `":{"status":"not-found","guards":["peer_provider"]}`, "category_unscanned"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				edited := filepath.Join(t.TempDir(), "edited")
+				copyTree(t, out, edited)
+				usagePath := filepath.Join(edited, "raw", "projects", "1", "usage.json")
+				changed := bytes.Replace(data, []byte(tc.from), []byte(tc.to), 1)
+				if bytes.Equal(changed, data) {
+					t.Fatalf("edit %q not applied to %s", tc.from, data)
+				}
+				put(t, usagePath, changed)
+				m, err := readManifest(get(t, filepath.Join(edited, "raw", "run.json")))
+				if err != nil {
+					t.Fatal(err)
+				}
+				m.Projects[0].UsageEvidence.SHA256 = digest(changed)
+				var buf bytes.Buffer
+				e := json.NewEncoder(&buf)
+				e.SetIndent("", "  ")
+				if err := e.Encode(m); err != nil {
+					t.Fatal(err)
+				}
+				put(t, filepath.Join(edited, "raw", "run.json"), buf.Bytes())
+				replayed := filepath.Join(t.TempDir(), "replay")
+				expect(t, 0, env, "ingest", "--raw", edited, "--out", replayed)
+				for _, r := range readRecords(t, replayed) {
+					if r.Name == recommendationParent && (r.Action.Class == depdigest.ClassRemove || r.Usage.Status != "inconclusive" ||
+						!slices.Contains(r.Usage.Guards, tc.guard)) {
+						t.Fatalf("parent: class %s usage %+v", r.Action.Class, r.Usage)
+					}
+				}
+			})
+		}
+	})
 	t.Run("tampered usage evidence", func(t *testing.T) {
 		bad := filepath.Join(t.TempDir(), "bad")
 		copyTree(t, out, bad)
@@ -203,7 +241,11 @@ func TestUsageScanReadOnly(t *testing.T) {
 			t.Errorf("the target changed at %s", name)
 		}
 	}
-	// The scanner imports nothing that opens a connection or runs a process.
+	// The scanner imports only these standard packages: none of them opens a file for
+	// writing, a connection or a process (it has no os, net or os/exec), so every read goes
+	// through the read-only os.Root file system the caller passes.
+	allowed := []string{"bytes", "cmp", "encoding/binary", "encoding/json", "io", "io/fs", "maps", "path", "regexp", "slices",
+		"sort", "strconv", "strings", "unicode/utf16"}
 	files, err := filepath.Glob(filepath.Join("..", "internal", "usage", "*.go"))
 	if err != nil || len(files) == 0 {
 		t.Fatal(err)
@@ -218,7 +260,7 @@ func TestUsageScanReadOnly(t *testing.T) {
 		}
 		for _, spec := range parsed.Imports {
 			path, _ := strconv.Unquote(spec.Path.Value)
-			if path == "os/exec" || path == "net" || strings.HasPrefix(path, "net/") || path == "syscall" || path == "unsafe" {
+			if !slices.Contains(allowed, path) {
 				t.Errorf("%s imports %s", file, path)
 			}
 		}
@@ -274,7 +316,7 @@ func TestUsageTrialYield(t *testing.T) {
 			for _, name := range lock.Declared() {
 				deps = append(deps, lock.Dependencies[name])
 			}
-			res := usagescan.Scan(fsys, usagescan.Request{Root: p.Dir, SkipDir: run.SkippedDir, Dependencies: deps,
+			res := usagescan.Scan(fsys, usagescan.Request{Root: p.Dir, Dependencies: deps,
 				Declared: lock.Declared(), Limits: usageLimits})
 			if !res.Complete {
 				t.Errorf("%s %s: scan incomplete (%s)", filepath.Base(target), p.Dir, res.Limit)

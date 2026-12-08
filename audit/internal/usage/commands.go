@@ -1,6 +1,7 @@
 package usage
 
 import (
+	"path"
 	"regexp"
 	"strings"
 )
@@ -17,7 +18,7 @@ var (
 
 // wrappers precede the command word without being it.
 var wrappers = map[string]bool{"env": true, "cross-env": true, "time": true, "nohup": true, "exec": true, "sudo": true,
-	"command": true, "dotenv": true, "--": true, "RUN": true, "CMD": true, "ENTRYPOINT": true}
+	"command": true, "dotenv": true, "--": true, "RUN": true, "CMD": true, "ENTRYPOINT": true, "$": true}
 
 // runners run a package's bin by name: npx N, pnpm exec N, pnpm dlx N, npm exec N, yarn N.
 var runners = map[string]bool{"npx": true, "pnpx": true, "bunx": true, "yarn": true, "pnpm": true, "npm": true}
@@ -44,46 +45,15 @@ func (s *scanner) commandLine(text, name string, line int, surface string) {
 		s.importsIn(text, name, line, surface)
 	}
 	for _, segment := range segmentPattern.Split(text, -1) {
-		words := strings.Fields(segment)
-		i := 0
-		for i < len(words) && (assignmentPattern.MatchString(words[i]) || wrappers[unquote(words[i])] || words[i] == "-" ||
-			strings.HasSuffix(words[i], ":") || strings.HasPrefix(words[i], "-") && i > 0) {
-			i++
-		}
-		if i >= len(words) {
-			continue
-		}
-		command := strings.TrimLeft(unquote(strings.Trim(words[i], "[],")), "@-")
-		if strings.Contains(command, ".bin/") || strings.HasPrefix(command, "./") {
-			command = command[strings.LastIndexByte(command, '/')+1:]
-		}
+		command, target := commandWords(segment)
 		for _, dep := range s.bins[command] {
 			s.add(dep, name, line, surface, CategoryBin)
 		}
-		if !runners[command] {
-			continue
+		if dep, ok := s.names[target]; ok {
+			s.add(dep, name, line, surface, CategoryBin)
 		}
-		for j := i + 1; j < len(words); j++ {
-			word := unquote(words[j])
-			switch {
-			case word == "exec" || word == "dlx" || word == "x" || word == "run":
-				continue
-			case word == "-p" || word == "--package":
-				j++
-				continue
-			case strings.HasPrefix(word, "-"):
-				continue
-			}
-			if at := strings.LastIndexByte(word, '@'); at > 0 {
-				word = word[:at]
-			}
-			if dep, ok := s.names[word]; ok {
-				s.add(dep, name, line, surface, CategoryBin)
-			}
-			for _, dep := range s.bins[word] {
-				s.add(dep, name, line, surface, CategoryBin)
-			}
-			break
+		for _, dep := range s.bins[target] {
+			s.add(dep, name, line, surface, CategoryBin)
 		}
 	}
 	for _, token := range strings.FieldsFunc(text, func(r rune) bool { return strings.ContainsRune(argumentDelimiters, r) }) {
@@ -93,6 +63,65 @@ func (s *scanner) commandLine(text, name string, line int, surface string) {
 		}
 		if dep, ok := s.dependency(candidate); ok {
 			s.add(dep, name, line, surface, CategoryArgument)
+		}
+	}
+}
+
+// commandWords reads one command: its command word, skipping VAR=value assignments, wrappers
+// (env, cross-env, exec, a path to env) and YAML keys; and, when the command is a runner
+// (npx, pnpm exec, yarn), the package or bin it runs.
+func commandWords(segment string) (command, target string) {
+	words := strings.Fields(segment)
+	i := 0
+	for i < len(words) && (assignmentPattern.MatchString(words[i]) || wrappers[path.Base(unquote(words[i]))] || words[i] == "-" ||
+		strings.HasSuffix(words[i], ":") || strings.HasPrefix(words[i], "-") && i > 0) {
+		i++
+	}
+	if i >= len(words) {
+		return "", ""
+	}
+	command = strings.TrimLeft(unquote(strings.Trim(words[i], "[],")), "@-")
+	if strings.Contains(command, ".bin/") || strings.HasPrefix(command, "./") {
+		command = command[strings.LastIndexByte(command, '/')+1:]
+	}
+	if !runners[command] {
+		return command, ""
+	}
+	for j := i + 1; j < len(words); j++ {
+		word := unquote(words[j])
+		switch {
+		case word == "exec" || word == "dlx" || word == "x" || word == "run":
+			continue
+		case word == "-p" || word == "--package":
+			j++
+			continue
+		case strings.HasPrefix(word, "-"):
+			continue
+		}
+		if at := strings.LastIndexByte(word, '@'); at > 0 {
+			word = word[:at]
+		}
+		return command, word
+	}
+	return command, ""
+}
+
+// quoteSegments splits text into commands at shell separators, quotes and markup angle
+// brackets, so a command held in a quoted configuration value ("tsc --noEmit") or a <pre>
+// block starts a segment.
+var quoteSegments = regexp.MustCompile("&&|\\|\\||;|\\||\\$\\(|`|\\(|\\)|&|\"|'|<|>")
+
+// binMentions is category 7 for the bins of a dependency on the config, other and markup
+// surfaces: a member of the bin set as a whole command word, so a tool a configuration runs
+// (lint-staged's "tsc --noEmit", nodemon's "exec") holds the dependency at least at
+// mention_only.
+func (s *scanner) binMentions(text, name string, line int) {
+	for _, segment := range quoteSegments.Split(text, -1) {
+		command, target := commandWords(segment)
+		for _, word := range []string{command, target} {
+			for _, dep := range s.bins[word] {
+				s.mention(dep, name, line)
+			}
 		}
 	}
 }

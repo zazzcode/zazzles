@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -14,7 +15,6 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/zazzcode/zazzles/audit/internal/run"
 	. "github.com/zazzcode/zazzles/audit/internal/usage"
 )
 
@@ -79,7 +79,7 @@ func TestUsageLimitsAndBoundaries(t *testing.T) {
 		{"text file over the size limit", map[string]string{"src/a.js": strings.Repeat("x", 40)}, Limits{FileBytes: 16}, LimitFileSize},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			res := Scan(tree(tc.files), Request{Root: ".", SkipDir: run.SkippedDir, Dependencies: named("zz-dep"), Limits: tc.limits})
+			res := Scan(tree(tc.files), Request{Root: ".", Dependencies: named("zz-dep"), Limits: tc.limits})
 			r := res.Dependencies["zz-dep"]
 			if res.Complete || res.Limit != tc.limit || r.Status == StatusNotFound || !slices.Contains(r.Guards, GuardScanIncomplete) {
 				t.Fatalf("complete %v limit %q dependency %+v", res.Complete, res.Limit, r)
@@ -88,50 +88,87 @@ func TestUsageLimitsAndBoundaries(t *testing.T) {
 	}
 	t.Run("binary file over the size limit", func(t *testing.T) {
 		res := Scan(tree(map[string]string{"logo.png": strings.Repeat("x", 40), "src/a.js": "1;\n"}),
-			Request{Root: ".", SkipDir: run.SkippedDir, Dependencies: named("zz-dep"), Limits: Limits{FileBytes: 16}})
+			Request{Root: ".", Dependencies: named("zz-dep"), Limits: Limits{FileBytes: 16}})
 		if !res.Complete || res.Dependencies["zz-dep"].Status != StatusNotFound {
 			t.Fatalf("%+v", res)
 		}
 	})
-	t.Run("symlinks leaving the repository are not followed", func(t *testing.T) {
+	t.Run("symlinks", func(t *testing.T) {
 		dir := t.TempDir()
 		repo, outside := filepath.Join(dir, "repo"), filepath.Join(dir, "outside")
-		for _, d := range []string{filepath.Join(repo, "src"), outside} {
+		for _, d := range []string{filepath.Join(repo, "src"), filepath.Join(repo, "lib"), filepath.Join(repo, "node_modules", "zz-x"), outside} {
 			if err := os.MkdirAll(d, 0o755); err != nil {
 				t.Fatal(err)
 			}
 		}
 		write(t, filepath.Join(outside, "secret.js"), "require('zz-dep');\n")
 		write(t, filepath.Join(repo, "src", "index.js"), "module.exports = 1;\n")
-		if err := os.Symlink(filepath.Join(outside, "secret.js"), filepath.Join(repo, "src", "linked.js")); err != nil {
-			t.Skip("symlinks unavailable:", err)
+		write(t, filepath.Join(repo, "lib", "util.js"), "module.exports = 2;\n")
+		write(t, filepath.Join(repo, "node_modules", "zz-x", "index.js"), "require('zz-dep');\n")
+		link := func(target, name string) {
+			t.Helper()
+			full := filepath.Join(repo, name)
+			os.Remove(full)
+			if err := os.Symlink(target, full); err != nil {
+				t.Skip("symlinks unavailable:", err)
+			}
 		}
-		if err := os.Symlink(outside, filepath.Join(repo, "vendored")); err != nil {
-			t.Fatal(err)
+		scan := func() Result {
+			t.Helper()
+			root, err := os.OpenRoot(repo)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer root.Close()
+			return Scan(root.FS(), Request{Root: ".", Dependencies: named("zz-dep")})
 		}
-		root, err := os.OpenRoot(repo)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer root.Close()
-		res := Scan(root.FS(), Request{Root: ".", SkipDir: run.SkippedDir, Dependencies: named("zz-dep")})
-		if r := res.Dependencies["zz-dep"]; r.Status != StatusNotFound || res.Files != 1 {
-			t.Fatalf("followed a link out of the repository: files %d, %+v", res.Files, r)
+		for _, tc := range []struct {
+			name, target, at string
+			complete         bool
+		}{
+			{"inside the scan root", "../lib", "src/lib", true},
+			{"file inside the scan root", "../lib/util.js", "src/util.js", true},
+			{"out of the repository", filepath.Join(outside, "secret.js"), "src/linked.js", false},
+			{"relative out of the repository", "../../outside", "src/vendored", false},
+			{"into an always-skipped directory", "../node_modules/zz-x", "src/x", false},
+			{"dangling", "../missing.js", "src/missing.js", false},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				link(tc.target, tc.at)
+				defer os.Remove(filepath.Join(repo, tc.at))
+				res := scan()
+				r := res.Dependencies["zz-dep"]
+				if r.Status == StatusReferenced {
+					t.Fatalf("followed a link: %+v", r)
+				}
+				if res.Complete != tc.complete || !tc.complete && (res.Limit != LimitSymlink || r.Status == StatusNotFound) {
+					t.Fatalf("complete %v limit %q: %+v", res.Complete, res.Limit, r)
+				}
+			})
 		}
 	})
-	t.Run("skipped directories, --out and .zazzles/ephemeral are never read", func(t *testing.T) {
+	t.Run("always-skipped directories, --out and .zazzles/ephemeral are never read", func(t *testing.T) {
 		files := map[string]string{"src/index.js": "module.exports = 1;\n"}
-		for _, dir := range []string{"node_modules/zz-dep", "dist", "build", ".git", "coverage", "audit-out", ".zazzles/ephemeral", "packages/a/node_modules/zz-dep"} {
+		for _, dir := range []string{"node_modules/zz-dep", ".git", "coverage", ".next", ".cache", "audit-out", ".zazzles/ephemeral",
+			"packages/a/node_modules/zz-dep"} {
 			files[dir+"/index.js"] = "require('zz-dep');\n"
 		}
 		c := counting(tree(files))
-		res := Scan(c, Request{Root: ".", SkipDir: run.SkippedDir, Exclude: []string{"audit-out"}, Dependencies: named("zz-dep")})
+		res := Scan(c, Request{Root: ".", Exclude: []string{"audit-out"}, Dependencies: named("zz-dep")})
 		if r := res.Dependencies["zz-dep"]; r.Status != StatusNotFound {
 			t.Fatalf("%+v", r)
 		}
 		for name := range c.opens {
 			if name != "src/index.js" {
 				t.Errorf("read %s", name)
+			}
+		}
+	})
+	t.Run("ambiguous directory names are walked", func(t *testing.T) {
+		for _, dir := range []string{"build", "dist", "out", "vendor", "bin", "target", "tmp"} {
+			res := scanTree(map[string]string{dir + "/tool.js": "require('zz-dep');\n"}, named("zz-dep")...)
+			if r := res.Dependencies["zz-dep"]; r.Status != StatusReferenced {
+				t.Errorf("%s/ not walked: %+v", dir, r)
 			}
 		}
 	})
@@ -144,7 +181,7 @@ func TestUsageLimitsAndBoundaries(t *testing.T) {
 			"README.md":                "zz-dep\n",
 		}
 		c := counting(tree(files))
-		Scan(c, Request{Root: "app", SkipDir: run.SkippedDir, Dependencies: named("zz-dep")})
+		Scan(c, Request{Root: "app", Dependencies: named("zz-dep")})
 		got := slices.Sorted(func(yield func(string) bool) {
 			for name := range c.opens {
 				if !yield(name) {
@@ -156,7 +193,7 @@ func TestUsageLimitsAndBoundaries(t *testing.T) {
 			t.Fatalf("read %v, want %v", got, want)
 		}
 		c = counting(tree(files))
-		Scan(c, Request{Root: ".", SkipDir: run.SkippedDir, Dependencies: named("zz-dep")})
+		Scan(c, Request{Root: ".", Dependencies: named("zz-dep")})
 		if len(c.opens) != len(files) {
 			t.Fatalf("project at the root read %v", c.opens)
 		}
@@ -169,7 +206,7 @@ func TestUsageLimitsAndBoundaries(t *testing.T) {
   "overrides": {"zz-dep": "1.0.1"}
 }`}
 		c := counting(tree(files))
-		res := Scan(c, Request{Root: ".", SkipDir: run.SkippedDir, Dependencies: named("zz-dep", "zz-lint")})
+		res := Scan(c, Request{Root: ".", Dependencies: named("zz-dep", "zz-lint")})
 		if c.opens["package.json"] != 1 || c.bytes["package.json"] != len(files["package.json"]) {
 			t.Fatalf("package.json opened %d times, %d bytes read", c.opens["package.json"], c.bytes["package.json"])
 		}
@@ -212,7 +249,7 @@ func TestUsageScanReadsEachFileOnce(t *testing.T) {
 	fsys, deps := syntheticTree()
 	c := counting(fsys)
 	started := time.Now()
-	res := Scan(c, Request{Root: ".", SkipDir: run.SkippedDir, Dependencies: deps})
+	res := Scan(c, Request{Root: ".", Dependencies: deps})
 	elapsed := time.Since(started)
 	if len(fsys) != 2000 || res.Files != 2000 || len(c.opens) != 2000 {
 		t.Fatalf("tree %d files, scanned %d, opened %d", len(fsys), res.Files, len(c.opens))
@@ -221,6 +258,13 @@ func TestUsageScanReadsEachFileOnce(t *testing.T) {
 		if n != 1 || c.bytes[name] != len(fsys[name].Data) {
 			t.Fatalf("%s opened %d times, %d of %d bytes read", name, n, c.bytes[name], len(fsys[name].Data))
 		}
+	}
+	// The work per file does not grow with the dependencies: one dependency opens and reads
+	// exactly the same files and bytes as thirty.
+	one := counting(fsys)
+	Scan(one, Request{Root: ".", Dependencies: deps[:1]})
+	if !maps.Equal(one.opens, c.opens) || !maps.Equal(one.bytes, c.bytes) {
+		t.Fatal("the files opened or bytes read depend on the number of dependencies")
 	}
 	data, err := json.Marshal(res)
 	if err != nil {

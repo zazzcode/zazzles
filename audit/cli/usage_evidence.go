@@ -16,7 +16,6 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
-	"github.com/zazzcode/zazzles/audit/internal/run"
 	usagescan "github.com/zazzcode/zazzles/audit/internal/usage"
 )
 
@@ -84,7 +83,7 @@ func (b *bundle) scanUsage(companion []byte) {
 			}
 			deps = append(deps, d)
 		}
-		result := usagescan.Scan(fsys, usagescan.Request{Root: p.Dir, Exclude: b.usageExclude, SkipDir: run.SkippedDir,
+		result := usagescan.Scan(fsys, usagescan.Request{Root: p.Dir, Exclude: b.usageExclude,
 			Dependencies: deps, Declared: lock.Declared(), Limits: usageLimits})
 		data, err := json.Marshal(result)
 		if err != nil {
@@ -147,7 +146,7 @@ func loadUsage(data []byte) (*usagescan.Result, bool) {
 	reader.DisallowUnknownFields()
 	if len(data) > usageFileLimit || reader.Decode(&r) != nil || reader.Decode(new(any)) != io.EOF ||
 		r.Schema != usagescan.Schema || r.Confidence != usagescan.Confidence || r.Dependencies == nil || r.Files < 0 || r.Skipped < 0 ||
-		r.Complete != (r.Limit == "") || r.Limit != "" && !slices.Contains([]string{usagescan.LimitFiles, usagescan.LimitBytes, usagescan.LimitFileSize, usagescan.LimitUnreadable}, r.Limit) {
+		r.Complete != (r.Limit == "") || r.Limit != "" && !slices.Contains(usagescan.LimitCodes, r.Limit) {
 		return nil, false
 	}
 	for _, c := range r.Categories {
@@ -176,7 +175,29 @@ func loadUsage(data []byte) (*usagescan.Result, bool) {
 			}
 		}
 	}
+	downgradeNotFound(&r)
 	return &r, true
+}
+
+// downgradeNotFound keeps a stored not-found only where it can hold: a complete scan that
+// evaluated all seven categories and a dependency with no guard. Any other stored not-found
+// becomes inconclusive with scan_incomplete, or category_unscanned for a complete scan.
+func downgradeNotFound(r *usagescan.Result) {
+	all := !slices.ContainsFunc(usagescan.Categories, func(c string) bool { return !slices.Contains(r.Categories, c) })
+	for name, d := range r.Dependencies {
+		if d.Status != usagescan.StatusNotFound || r.Complete && all && len(d.Guards) == 0 {
+			continue
+		}
+		guard := usagescan.GuardCategoryUnscanned
+		if !r.Complete {
+			guard = usagescan.GuardScanIncomplete
+		}
+		d.Status = usagescan.StatusInconclusive
+		if !slices.Contains(d.Guards, guard) {
+			d.Guards = append(d.Guards, guard)
+		}
+		r.Dependencies[name] = d
+	}
 }
 
 // usageResult is a project's captured usage scan, nil when none was captured.

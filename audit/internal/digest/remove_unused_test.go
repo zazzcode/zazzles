@@ -152,3 +152,75 @@ func TestDigestRemovalRouteLimit(t *testing.T) {
 		}
 	}
 }
+
+// TestDigestRemovalNeedsCompleteScan: a stored not-found is trusted only from a complete scan
+// of all seven categories with no guard; otherwise the row keeps its other class and the
+// usage is inconclusive.
+func TestDigestRemovalNeedsCompleteScan(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		edit  func(*usage.Result)
+		guard string
+	}{
+		{"incomplete scan", func(u *usage.Result) { u.Complete, u.Limit = false, usage.LimitFiles }, usage.GuardScanIncomplete},
+		{"six categories", func(u *usage.Result) { u.Categories = u.Categories[:6] }, usage.GuardCategoryUnscanned},
+		{"guard present", func(u *usage.Result) {
+			d := u.Dependencies["zz-gone"]
+			d.Guards = []string{usage.GuardPeerProvider}
+			u.Dependencies["zz-gone"] = d
+		}, usage.GuardCategoryUnscanned},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := removeUnused(t)
+			edited := *f.usage
+			edited.Categories = slices.Clone(edited.Categories)
+			edited.Dependencies = map[string]usage.DependencyResult{}
+			for k, v := range f.usage.Dependencies {
+				edited.Dependencies[k] = v
+			}
+			tc.edit(&edited)
+			f.usage = &edited
+			gone := byID(built(t, f.input()).Records)["dep:package.json:zz-gone"]
+			if gone.Action.Class == ClassRemove || gone.Usage.Status != usage.StatusInconclusive || !slices.Contains(gone.Usage.Guards, tc.guard) {
+				t.Fatalf("class %s usage %+v", gone.Action.Class, gone.Usage)
+			}
+		})
+	}
+}
+
+// TestDependencyRecordUsageFit: a dependency referenced on all six surfaces at long paths
+// exceeds the record cap after the list caps; the byte fit cuts usage locations from the
+// last surface in the Used order until the record fits, and every count stays.
+func TestDependencyRecordUsageFit(t *testing.T) {
+	f := newFixture(t)
+	f.declare("zz-wide", "^1.0.0", "prod", "1.0.0")
+	f.affected(loc("zz-wide/node_modules/zz-child"), "zz-child", "1.0.0", "prod", "high", "zz-wide")
+	surfaces := map[string]usage.Surface{}
+	for i, name := range usage.SurfaceOrder {
+		var where []string
+		for j := range 3 {
+			where = append(where, strings.Repeat("deeply/nested/"+name+"/", 40)+"file"+strconv.Itoa(j)+".js:"+strconv.Itoa(i+1))
+		}
+		surfaces[name] = usage.Surface{Count: 10 + i, Files: 3, Where: where, Categories: []string{"import"}}
+	}
+	f.usage = &usage.Result{Schema: usage.Schema, Confidence: usage.Confidence, Complete: true, Files: 99, Categories: usage.Categories,
+		Dependencies: map[string]usage.DependencyResult{"zz-wide": {Status: usage.StatusReferenced, Surfaces: surfaces}}}
+	res := built(t, f.input())
+	rec := byID(res.Records)["dep:package.json:zz-wide"]
+	line, err := EncodeRecord(rec)
+	if err != nil || len(line) > RecordLimit {
+		t.Fatalf("record %d bytes: %v", len(line), err)
+	}
+	kept := 0
+	for i, name := range usage.SurfaceOrder {
+		s, ok := rec.Usage.Surfaces[name]
+		if !ok || s.Count != 10+i || s.Files != 3 {
+			t.Fatalf("%s: %+v", name, s)
+		}
+		kept += len(s.Where)
+	}
+	if kept >= 8 || len(rec.Usage.Surfaces["code"].Where) == 0 || len(rec.Usage.Surfaces["other"].Where) != 0 {
+		t.Fatalf("usage locations not cut from the end: %+v", rec.Usage.Surfaces)
+	}
+	t.Logf("record %d bytes, %d of 8 locations kept", len(line), kept)
+}

@@ -26,7 +26,8 @@
         "file_limit",
         "byte_limit",
         "file_size",
-        "unreadable"
+        "unreadable",
+        "symlink"
       ]
     },
     "files": {

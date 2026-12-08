@@ -44,7 +44,17 @@ func (s *scanner) scanFile(name, surface string, data []byte) {
 		s.scanPackageJSON(name, data)
 		return
 	}
+	if bytes.HasPrefix(data, []byte("#!")) {
+		// A leading #! line names the program that runs the file, with its arguments.
+		first, _, _ := bytes.Cut(data[2:], []byte("\n"))
+		s.commandLine(string(first), name, 1, surface)
+	}
 	kind := syntaxOf(name, data)
+	if ext := extension(name); ext == "vue" || ext == "svelte" || ext == "astro" {
+		script, markup := splitSFC(data)
+		s.scanMarkup(name, markup)
+		data = script
+	}
 	lx := lex(kind, data)
 	s.paths(name, surface, lx)
 	jsLike := kind == syntaxJS && (surface == SurfaceCode || surface == SurfaceConfig || surface == SurfaceScripts)
@@ -78,8 +88,25 @@ func (s *scanner) scanFile(name, surface string, data []byte) {
 		}
 		return
 	}
+	bins := surface == SurfaceConfig || surface == SurfaceOther || surface == SurfaceMarkup
 	for line := 1; line <= len(lx.lines); line++ {
-		s.mentionText(lx.lineText(data, line), name, line, false)
+		text := lx.lineText(data, line)
+		s.mentionText(text, name, line, false)
+		if bins {
+			s.binMentions(text, name, line)
+		}
+	}
+}
+
+// scanMarkup reads the markup part of a single-file component as the markup surface does:
+// paths, and mentions anywhere.
+func (s *scanner) scanMarkup(name string, markup []byte) {
+	lx := lexHTML(markup)
+	s.paths(name, SurfaceMarkup, lx)
+	for line := 1; line <= len(lx.lines); line++ {
+		text := lx.lineText(markup, line)
+		s.mentionText(text, name, line, false)
+		s.binMentions(text, name, line)
 	}
 }
 
@@ -158,6 +185,19 @@ func (s *scanner) loaderMatch(value string) []int {
 		}
 	}
 	add(value)
+	// A webpack loader string chains loaders with ! and passes options after ?; a loader may
+	// be written without its -loader suffix.
+	if strings.ContainsAny(value, "!?") || !strings.Contains(value, "/") {
+		for _, piece := range strings.FieldsFunc(value, func(r rune) bool { return r == '!' || r == '?' }) {
+			piece = strings.TrimSpace(piece)
+			add(piece)
+			if short, ok := strings.CutSuffix(piece, "-loader"); ok {
+				add(short)
+			} else if piece != "" {
+				add(piece + "-loader")
+			}
+		}
+	}
 	if rest, ok := strings.CutPrefix(value, "plugin:"); ok {
 		add(rest)
 		if i := strings.LastIndexByte(rest, '/'); i > 0 {
@@ -286,13 +326,18 @@ func (s *scanner) dynamicLoads(name string, lx *lexed) {
 	if m := viewEnginePattern.FindSubmatch(lx.code); m != nil {
 		s.viewEngines = append(s.viewEngines, string(m[1]))
 	}
+	minified := minifiedFile(name, lx)
+	if loadReference(name, lx, minified) || createRequirePattern.Match(lx.masked) && createRequireDynamic(lx) {
+		s.dynamic = true
+		return
+	}
 	closing, _ := brackets(lx.masked)
 	ts := strings.HasPrefix(extension(name), "ts") || strings.HasSuffix(extension(name), "ts")
 	for _, m := range calleePattern.FindAllSubmatchIndex(lx.masked, -1) {
 		callee := string(lx.masked[m[2]:m[3]])
 		lower := strings.ToLower(callee)
 		module := callee == "require" || callee == "import" || callee == "resolve" && bytes.HasSuffix(lx.masked[:m[2]], []byte("require."))
-		if !module && !strings.Contains(lower, "load") && !strings.Contains(lower, "plugin") {
+		if !module && (minified || !strings.Contains(lower, "load") && !strings.Contains(lower, "plugin")) {
 			continue
 		}
 		open := m[1] - 1
@@ -314,6 +359,57 @@ func (s *scanner) dynamicLoads(name string, lx *lexed) {
 			}
 		}
 	}
+}
+
+// minifiedLine is the line length past which a file counts as minified.
+const minifiedLine = 5000
+
+// minifiedFile reports a minified file: .min. in its name or a line longer than 5,000 bytes.
+// Its names are mangled or library-internal (this.$element.load(url) in a browser bundle), so
+// the name-based parts of dynamic_load carry no signal there; module loader calls still do.
+func minifiedFile(name string, lx *lexed) bool {
+	if strings.Contains(path.Base(name), ".min.") {
+		return true
+	}
+	for i, start := range lx.lines {
+		end := len(lx.raw)
+		if i+1 < len(lx.lines) {
+			end = lx.lines[i+1] - 1
+		}
+		if end-start > minifiedLine {
+			return true
+		}
+	}
+	return false
+}
+
+// createRequirePattern is createRequire(...)( — a require made for a location, then called.
+var createRequirePattern = regexp.MustCompile(`\bcreateRequire\s*\(`)
+
+// createRequireDynamic reports createRequire(...)(x) with x not a string literal.
+func createRequireDynamic(lx *lexed) bool {
+	for _, m := range createRequirePattern.FindAllIndex(lx.masked, -1) {
+		close, ok := matchParen(lx.masked, m[1]-1)
+		if !ok {
+			continue
+		}
+		rest := close + 1
+		for rest < len(lx.masked) && spaceByte(lx.masked[rest]) {
+			rest++
+		}
+		if rest >= len(lx.masked) || lx.masked[rest] != '(' {
+			continue
+		}
+		end, ok := matchParen(lx.masked, rest)
+		if !ok {
+			return true
+		}
+		args := arguments(lx.masked, rest+1, end)
+		if len(args) > 0 && !literalArgument(lx, args[0][0], args[0][1]) && !anchoredArgument(lx, args[0][0], args[0][1]) {
+			return true
+		}
+	}
+	return false
 }
 
 // arguments splits masked[from:to] at its top-level commas into trimmed [start, end) spans;
@@ -348,62 +444,6 @@ func arguments(masked []byte, from, to int) [][2]int {
 	}
 	emit(to)
 	return out
-}
-
-// anchors start an expression anchored to a file location.
-var anchors = []string{"__dirname", "__filename", "import.meta.url", "import.meta.dirname"}
-
-// anchorCall is a path-building call whose first argument may be an anchor.
-var anchorCall = regexp.MustCompile(`^(?:path\.join|path\.resolve|join|resolve|new\s+URL|fileURLToPath)\s*\(`)
-
-// anchoredArgument reports whether code[a:b] is anchored to a file location, so it cannot
-// resolve a bare package name: it starts with __dirname, __filename, import.meta.url or
-// import.meta.dirname; or is a path.join, path.resolve, join, resolve, new URL or
-// fileURLToPath call whose first argument starts with one of those; or starts with a string
-// or template literal whose text starts with ./, ../ or /. An argument naming node_modules is
-// never anchored.
-func anchoredArgument(lx *lexed, a, b int) bool {
-	text := string(lx.code[a:b])
-	if strings.Contains(text, "node_modules") {
-		return false
-	}
-	if startsWithAnchor(text) {
-		return true
-	}
-	if m := anchorCall.FindStringIndex(text); m != nil {
-		open := a + m[1] - 1
-		depth, close := 0, -1
-		for i := open; i < b && close < 0; i++ {
-			switch lx.masked[i] {
-			case '(', '[', '{':
-				depth++
-			case ')', ']', '}':
-				depth--
-				if depth == 0 {
-					close = i
-				}
-			}
-		}
-		if close < 0 {
-			return false
-		}
-		args := arguments(lx.masked, open+1, close)
-		return len(args) > 0 && startsWithAnchor(string(lx.code[args[0][0]:args[0][1]]))
-	}
-	if len(text) > 1 && strings.ContainsRune("'\"`", rune(text[0])) {
-		value := text[1:]
-		return strings.HasPrefix(value, "./") || strings.HasPrefix(value, "../") || strings.HasPrefix(value, "/")
-	}
-	return false
-}
-
-func startsWithAnchor(text string) bool {
-	for _, anchor := range anchors {
-		if rest, ok := strings.CutPrefix(text, anchor); ok && (rest == "" || !identByte(rest[0])) {
-			return true
-		}
-	}
-	return false
 }
 
 // literalArgument reports whether masked[a:b] is a single string literal without

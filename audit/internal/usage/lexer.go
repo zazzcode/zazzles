@@ -2,6 +2,7 @@ package usage
 
 import (
 	"bytes"
+	"regexp"
 	"sort"
 )
 
@@ -121,12 +122,8 @@ func (j *jsLexer) code(i int, untilBrace bool) int {
 			j.lx.blank(i, i+end)
 			i += end
 			continue
-		case c == '/' && i+1 < n && src[i+1] == '*':
-			end := bytes.Index(src[i+2:], []byte("*/"))
-			stop := n
-			if end >= 0 {
-				stop = i + 2 + end + 2
-			}
+		case c == '/' && i+1 < n && src[i+1] == '*' && j.blockComment(i):
+			stop := i + 2 + bytes.Index(src[i+2:], []byte("*/")) + 2
 			j.lx.blank(i, stop)
 			i = stop
 			continue
@@ -166,6 +163,16 @@ func (j *jsLexer) code(i int, untilBrace bool) int {
 		i++
 	}
 	return n
+}
+
+// blockComment decides whether /* at i opens a comment. An unterminated one is not a comment,
+// and neither is one right after a word or a > (text of a JSX element, such as
+// <p>Match /* globs</p>): treating it as code only errs toward referenced.
+func (j *jsLexer) blockComment(i int) bool {
+	if bytes.Index(j.src[i+2:], []byte("*/")) < 0 {
+		return false
+	}
+	return j.prev != 'a' && j.prev != '>'
 }
 
 func (j *jsLexer) regexAllowed() bool {
@@ -361,4 +368,41 @@ func quotedLiterals(lx *lexed) {
 			quote, start = c, i+1
 		}
 	}
+}
+
+// sfcScript finds the script blocks of a single-file component (.vue, .svelte, .astro) and
+// an Astro frontmatter block.
+var sfcScript = regexp.MustCompile(`(?is)<script\b[^>]*>(.*?)</script\s*>`)
+
+// splitSFC returns a single-file component twice, offsets unchanged: with only its script
+// blocks (and Astro frontmatter) kept, to lex as code, and with those blocks blanked, to read
+// as markup.
+func splitSFC(src []byte) (script, markup []byte) {
+	script, markup = bytes.Clone(src), bytes.Clone(src)
+	keep := make([]bool, len(src))
+	for _, m := range sfcScript.FindAllSubmatchIndex(src, -1) {
+		for i := m[2]; i < m[3]; i++ {
+			keep[i] = true
+		}
+	}
+	trimmed := bytes.TrimLeft(src, " \t\r\n")
+	if bytes.HasPrefix(trimmed, []byte("---")) {
+		start := len(src) - len(trimmed) + 3
+		if end := bytes.Index(src[start:], []byte("\n---")); end >= 0 {
+			for i := start; i < start+end; i++ {
+				keep[i] = true
+			}
+		}
+	}
+	for i, k := range keep {
+		if src[i] == '\n' {
+			continue
+		}
+		if k {
+			markup[i] = ' '
+		} else {
+			script[i] = ' '
+		}
+	}
+	return script, markup
 }

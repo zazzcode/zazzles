@@ -7,7 +7,6 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/zazzcode/zazzles/audit/internal/run"
 	. "github.com/zazzcode/zazzles/audit/internal/usage"
 )
 
@@ -29,7 +28,7 @@ func named(names ...string) []Dependency {
 }
 
 func scanTree(files map[string]string, deps ...Dependency) Result {
-	return Scan(tree(files), Request{Root: ".", SkipDir: run.SkippedDir, Dependencies: deps})
+	return Scan(tree(files), Request{Root: ".", Dependencies: deps})
 }
 
 func TestUsageCategories(t *testing.T) {
@@ -37,7 +36,7 @@ func TestUsageCategories(t *testing.T) {
 		"zz-loaded", "zz-setup", "zz-babel-thing", "zz-register", "zz-runner", "zz-configured", "zz-topkey")
 	deps = append(deps, Dependency{Name: "zz-lint", Bins: []string{"zz-lint-bin"}, HasBin: true, BinsKnown: true})
 	res := Scan(os.DirFS(filepath.Join("..", "..", "testdata", "usage", "categories")),
-		Request{Root: ".", SkipDir: run.SkippedDir, Dependencies: deps})
+		Request{Root: ".", Dependencies: deps})
 	if !res.Complete || len(res.Categories) != 7 {
 		t.Fatalf("scan complete %v, categories %v", res.Complete, res.Categories)
 	}
@@ -132,7 +131,7 @@ func TestUsageGuards(t *testing.T) {
 		{"category unscanned", with(map[string]string{"package.json": `{"scripts": {`}), Dependency{Name: "zz-dep", BinsKnown: true}, nil, GuardCategoryUnscanned},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			req := Request{Root: ".", SkipDir: run.SkippedDir, Dependencies: []Dependency{tc.dep}}
+			req := Request{Root: ".", Dependencies: []Dependency{tc.dep}}
 			if tc.req != nil {
 				tc.req(&req)
 			}

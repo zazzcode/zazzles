@@ -10,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zazzcode/zazzles/audit/internal/run"
 	. "github.com/zazzcode/zazzles/audit/internal/usage"
 )
 
@@ -44,7 +43,7 @@ func manifests(t *testing.T, dir string) map[string]map[string]any {
 		if err != nil {
 			return err
 		}
-		if entry.IsDir() && run.SkippedDir(entry.Name()) {
+		if entry.IsDir() && SkippedDir(entry.Name()) {
 			return filepath.SkipDir
 		}
 		if entry.Name() != "package.json" {
@@ -98,7 +97,7 @@ func TestUsageRemovalBreaksNothing(t *testing.T) {
 				deps = append(deps, Dependency{Name: name, Bins: f.Bins, HasBin: f.HasBin || len(f.Bins) > 0,
 					BinsKnown: !f.BinsUnknown, InstallScript: f.InstallScript, Peer: f.Peer})
 			}
-			res := Scan(os.DirFS(source), Request{Root: fixture.Root, SkipDir: run.SkippedDir, Dependencies: deps, Declared: declared})
+			res := Scan(os.DirFS(source), Request{Root: fixture.Root, Dependencies: deps, Declared: declared})
 			if !res.Complete || len(res.Categories) != len(Categories) {
 				t.Fatalf("scan complete %v, categories %v", res.Complete, res.Categories)
 			}

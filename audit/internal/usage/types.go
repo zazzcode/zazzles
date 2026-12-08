@@ -77,7 +77,13 @@ const (
 	LimitBytes      = "byte_limit"
 	LimitFileSize   = "file_size"
 	LimitUnreadable = "unreadable"
+	// LimitSymlink is a symlink whose target lies outside the scan root, inside an
+	// always-skipped directory, dangling or unresolvable: what it points at is not read.
+	LimitSymlink = "symlink"
 )
+
+// LimitCodes lists every limit code.
+var LimitCodes = []string{LimitFiles, LimitBytes, LimitFileSize, LimitUnreadable, LimitSymlink}
 
 // MaxLocations is how many path:line strings a surface's where and a mentions list hold.
 const MaxLocations = 3
@@ -146,8 +152,6 @@ type Request struct {
 	Root string
 	// Exclude lists slash paths relative to the repository root that are never read.
 	Exclude []string
-	// SkipDir reports the directory names the discovery walk skips.
-	SkipDir func(name string) bool
 	// Dependencies are the declared direct dependencies to report, keyed by name.
 	Dependencies []Dependency
 	// Declared names every declared direct dependency of the project, for convention hosts.

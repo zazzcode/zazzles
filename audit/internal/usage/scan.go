@@ -2,11 +2,14 @@ package usage
 
 import (
 	"bytes"
+	"encoding/binary"
 	"io"
 	"io/fs"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
+	"unicode/utf16"
 )
 
 // lockfileNames are never scanned.
@@ -27,6 +30,7 @@ func Scan(fsys fs.FS, req Request) Result {
 	if root == "" {
 		root = "."
 	}
+	s.root = root
 	s.walk(fsys, root, func(string) bool { return true })
 	if root != "." && s.limit != LimitFiles && s.limit != LimitBytes {
 		s.walkRootCI(fsys)
@@ -49,6 +53,10 @@ func (s *scanner) walk(fsys fs.FS, dir string, keep func(string) bool) {
 			if name != dir && (s.skipDir(entry.Name()) || s.excluded(name)) {
 				return fs.SkipDir
 			}
+			return nil
+		}
+		if entry.Type()&fs.ModeSymlink != 0 && !s.excluded(name) {
+			s.symlink(fsys, name)
 			return nil
 		}
 		if !entry.Type().IsRegular() || slices.Contains(lockfileNames, entry.Name()) || s.excluded(name) || !keep(name) {
@@ -86,8 +94,49 @@ func (s *scanner) walkRootCI(fsys fs.FS) {
 	}
 }
 
-func (s *scanner) skipDir(name string) bool {
-	return s.req.SkipDir != nil && s.req.SkipDir(name)
+// alwaysSkipped are the directories the usage walk never enters: install directories,
+// version-control metadata, Zazzles' own folder, virtual environments, and tool caches and
+// outputs that never hold hand-written source. Directories with an ambiguous name (build,
+// out, dist, vendor, bin, target, tmp) are walked: the file and byte limits keep a large
+// bundle from making the scan wrong, only incomplete. It is not the discovery skip list.
+var alwaysSkipped = []string{"node_modules", ".git", ".hg", ".svn", ".zazzles", ".venv", "venv", "site-packages",
+	"__pycache__", ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache", ".parcel-cache", "coverage", ".nyc_output",
+	".pnpm-store", ".yarn"}
+
+// SkippedDir reports whether the usage walk never enters a directory of this name.
+func SkippedDir(name string) bool { return slices.Contains(alwaysSkipped, name) }
+
+func (s *scanner) skipDir(name string) bool { return SkippedDir(name) }
+
+// symlink checks a link the walk does not follow. One whose target lies inside the scan root,
+// outside any always-skipped directory, is skipped: the target is walked on its own path. Any
+// other (target outside the scan root, in a skipped directory, dangling or unresolvable)
+// makes the scan incomplete. No link is ever followed out of the repository.
+func (s *scanner) symlink(fsys fs.FS, name string) {
+	target, err := fs.ReadLink(fsys, name)
+	if err != nil || target == "" || path.IsAbs(target) || strings.HasPrefix(target, `\`) {
+		s.incomplete(LimitSymlink)
+		return
+	}
+	resolved := path.Join(path.Dir(name), target)
+	inside := s.root == "." || resolved == s.root || strings.HasPrefix(resolved, s.root+"/")
+	if resolved == ".." || strings.HasPrefix(resolved, "../") || !inside || skippedPath(resolved) {
+		s.incomplete(LimitSymlink)
+		return
+	}
+	if _, err := fs.Stat(fsys, name); err != nil {
+		s.incomplete(LimitSymlink)
+	}
+}
+
+// skippedPath reports a path with an always-skipped directory among its segments.
+func skippedPath(name string) bool {
+	for _, part := range strings.Split(name, "/") {
+		if SkippedDir(part) {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *scanner) excluded(name string) bool {
@@ -145,7 +194,19 @@ func (s *scanner) read(fsys fs.FS, name string, entry fs.DirEntry) error {
 	}
 	s.total += int64(len(data))
 	if bytes.IndexByte(data, 0) >= 0 {
-		return nil
+		// A NUL byte marks a binary file, unless the extension is one the scan reads as text:
+		// then UTF-16 with a byte-order mark is decoded, and anything else leaves a category
+		// unscanned rather than dropping the file silently.
+		if !textExtension(extension(name)) {
+			return nil
+		}
+		decoded, ok := decodeUTF16(data)
+		if !ok {
+			s.undecodable = true
+			s.skipped++
+			return nil
+		}
+		data = decoded
 	}
 	s.files++
 	s.scanFile(name, classify(name, data), data)
@@ -157,7 +218,7 @@ func extension(name string) string {
 }
 
 var (
-	codeExtensions   = []string{"js", "cjs", "mjs", "jsx", "ts", "cts", "mts", "tsx", "vue", "svelte", "coffee"}
+	codeExtensions   = []string{"js", "cjs", "mjs", "jsx", "ts", "cts", "mts", "tsx", "vue", "svelte", "astro", "coffee"}
 	markupExtensions = []string{"html", "htm", "ejs", "pug", "jade", "hbs", "handlebars", "mustache", "njk", "swig", "twig",
 		"css", "scss", "sass", "less", "styl"}
 	shellExtensions  = []string{"sh", "bash", "zsh", "ksh", "fish"}
@@ -205,6 +266,17 @@ func underScripts(name string) bool {
 	return false
 }
 
+// shellShebang is a #! line that runs a shell.
+var shellShebang = regexp.MustCompile(`^#![ \t]*\S*/(?:env[ \t]+(?:-\S+[ \t]+)*)?(?:sh|bash|zsh|ksh|dash|fish)\b`)
+
+// shellFile reports a file in shell syntax wherever it lies: a shell extension, a hook under
+// .husky/, or an extensionless file with a shell shebang. Every line is a command line.
+func shellFile(name string, data []byte) bool {
+	ext := extension(name)
+	return slices.Contains(shellExtensions, ext) || strings.HasPrefix(name, ".husky/") || strings.Contains(name, "/.husky/") ||
+		ext == "" && shellShebang.Match(data)
+}
+
 // classify assigns a file to exactly one surface, first match wins.
 func classify(name string, data []byte) string {
 	base, ext := path.Base(name), extension(name)
@@ -213,7 +285,9 @@ func classify(name string, data []byte) string {
 		return SurfaceCI
 	case base == "package.json":
 		return SurfaceConfig
-	case underScripts(name) && (slices.Contains(shellExtensions, ext) || slices.Contains(scriptExtensions, ext) || bytes.HasPrefix(data, []byte("#!"))):
+	case shellFile(name, data):
+		return SurfaceScripts
+	case underScripts(name) && (slices.Contains(scriptExtensions, ext) || bytes.HasPrefix(data, []byte("#!"))):
 		return SurfaceScripts
 	case configName(base, ext):
 		return SurfaceConfig
@@ -259,7 +333,7 @@ func syntaxOf(name string, data []byte) syntax {
 		return syntaxCSS
 	case slices.Contains([]string{"scss", "sass", "less", "styl"}, ext):
 		return syntaxSass
-	case ext == "toml" || slices.Contains(shellExtensions, ext) || ciName(base) ||
+	case ext == "toml" || shellFile(name, data) || ciName(base) ||
 		bytes.HasPrefix(data, []byte("#!")) || ext == "ini" || ext == "cfg" || ext == "env":
 		return syntaxHash
 	}
@@ -280,4 +354,29 @@ func lex(kind syntax, data []byte) *lexed {
 		return lexCSS(data, true)
 	}
 	return lexPlain(data)
+}
+
+// textExtension reports an extension the scan reads as text on a named surface.
+func textExtension(ext string) bool {
+	return slices.Contains(codeExtensions, ext) || slices.Contains(markupExtensions, ext) || slices.Contains(shellExtensions, ext) ||
+		slices.Contains(configExtensions, ext)
+}
+
+// decodeUTF16 decodes UTF-16 text that starts with a byte-order mark.
+func decodeUTF16(data []byte) ([]byte, bool) {
+	var order binary.ByteOrder
+	switch {
+	case len(data) >= 2 && data[0] == 0xFF && data[1] == 0xFE:
+		order = binary.LittleEndian
+	case len(data) >= 2 && data[0] == 0xFE && data[1] == 0xFF:
+		order = binary.BigEndian
+	default:
+		return nil, false
+	}
+	units := make([]uint16, 0, len(data)/2)
+	for i := 2; i+1 < len(data); i += 2 {
+		units = append(units, order.Uint16(data[i:]))
+	}
+	text := []byte(string(utf16.Decode(units)))
+	return text, bytes.IndexByte(text, 0) < 0
 }

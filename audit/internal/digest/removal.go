@@ -40,10 +40,13 @@ func (b *projectBuilder) usageOf(s *subject) (usage.DependencyResult, bool) {
 	return r, true
 }
 
-// notFound reports ladder rule 1: every category was scanned and nothing matched.
+// notFound reports ladder rule 1: a complete scan evaluated all seven categories, nothing
+// matched and no guard applied. A stored not-found that fails any of these is not trusted.
 func (b *projectBuilder) notFound(s *subject) bool {
 	r, ok := b.usageOf(s)
-	return ok && r.Status == usage.StatusNotFound
+	u := b.usageResult()
+	return ok && r.Status == usage.StatusNotFound && u.Complete && len(r.Guards) == 0 &&
+		!slices.ContainsFunc(usage.Categories, func(c string) bool { return !slices.Contains(u.Categories, c) })
 }
 
 func (b *projectBuilder) anyNotFound() bool {
@@ -113,6 +116,16 @@ func (b *projectBuilder) usageRecord(s *subject) *Usage {
 		return &Usage{Status: usageNotAssessed}
 	}
 	u := &Usage{Status: r.Status, Confidence: usage.Confidence, Guards: slices.Clone(r.Guards), Mentions: slices.Clone(r.Mentions)}
+	if r.Status == usage.StatusNotFound && !b.notFound(s) {
+		guard := usage.GuardCategoryUnscanned
+		if !b.usageResult().Complete {
+			guard = usage.GuardScanIncomplete
+		}
+		u.Status = usage.StatusInconclusive
+		if !slices.Contains(u.Guards, guard) {
+			u.Guards = append(u.Guards, guard)
+		}
+	}
 	first := true
 	for _, name := range usage.SurfaceOrder {
 		surface, found := r.Surfaces[name]

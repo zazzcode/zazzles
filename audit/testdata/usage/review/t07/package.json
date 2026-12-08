@@ -1,0 +1,1 @@
+{"name": "t-t07", "version": "1.0.0", "dependencies": {"zz-ora": "^1.0.0"}, "scripts": {"build": "node build/build.js"}}

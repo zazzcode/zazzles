@@ -2,11 +2,14 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"flag"
 	"html"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -261,6 +264,9 @@ func TestSummaryGolden(t *testing.T) {
 func checkGolden(t *testing.T, key, file, out string) {
 	t.Helper()
 	actual := get(t, filepath.Join(out, file))
+	if file == "raw/run.json" {
+		actual = withoutRunRecord(t, actual)
+	}
 	golden := filepath.Join("../testdata/golden", key+"."+filepath.Base(file))
 	if *update {
 		put(t, golden, actual)
@@ -362,4 +368,137 @@ func TestFailOn(t *testing.T) {
 	expect(t, 0, testEnv(), "run", "--target", target, "--out", filepath.Join(dir, "gate-prod"), "--fail-on", "high", "--scope", "prod")
 	put(t, filepath.Join(target, "python", "requirements.txt"), []byte("example==1.0\n"))
 	expect(t, 3, testEnv(), "run", "--target", target, "--out", filepath.Join(dir, "gate-plus-gap"), "--fail-on", "high")
+}
+
+func TestBundleHasNoCacheFiles(t *testing.T) {
+	t.Setenv("NVD_API_KEY", "test-capture-key")
+	fakeTools(t, "pnpm")
+	dir := t.TempDir()
+	full := cloneFixture(t, filepath.Join(dir, "full"), "pnpm/vuln-nextjs")
+	stubs := newAuditStubs(t)
+	env := stubs.env()
+	args := []string{"run", "--remediation-facts", "--package-freshness"}
+
+	// Find an advisory that alone contributes one CVE.
+	calibration := filepath.Join(dir, "calibration")
+	expect(t, 0, env, append(args, "--target", full, "--out", calibration, "--cache-dir", filepath.Join(dir, "calibration-cache"))...)
+	owners := map[string]map[string]bool{}
+	byAdvisory := map[string][]string{}
+	for _, p := range findings(t, calibration).Projects {
+		for _, l := range p.Libraries {
+			for _, a := range l.Advisories {
+				for _, id := range a.IDs {
+					if !strings.HasPrefix(id, "GHSA-") || a.Enrichment == nil {
+						continue
+					}
+					for _, c := range a.Enrichment.CVEStatus {
+						if owners[c.CVE] == nil {
+							owners[c.CVE] = map[string]bool{}
+						}
+						owners[c.CVE][id] = true
+						if !slices.Contains(byAdvisory[id], c.CVE) {
+							byAdvisory[id] = append(byAdvisory[id], c.CVE)
+						}
+					}
+				}
+			}
+		}
+	}
+	ghsa, added := "", ""
+	for _, id := range slices.Sorted(maps.Keys(byAdvisory)) {
+		if cves := byAdvisory[id]; len(cves) == 1 && len(owners[cves[0]]) == 1 {
+			ghsa, added = id, cves[0]
+			break
+		}
+	}
+	if ghsa == "" {
+		t.Fatal("fixture has no advisory with a CVE of its own")
+	}
+
+	// The earlier lockfile lacks that advisory.
+	earlier := cloneFixture(t, filepath.Join(dir, "earlier"), "pnpm/vuln-nextjs")
+	for _, name := range []string{"all.json", "prod.json"} {
+		file := filepath.Join(earlier, name)
+		var report map[string]any
+		if err := json.Unmarshal(get(t, file), &report); err != nil {
+			t.Fatal(err)
+		}
+		advisories := report["advisories"].(map[string]any)
+		for key, item := range advisories {
+			if item.(map[string]any)["github_advisory_id"] == ghsa {
+				delete(advisories, key)
+			}
+		}
+		data, err := json.Marshal(report)
+		if err != nil {
+			t.Fatal(err)
+		}
+		put(t, file, data)
+	}
+	cache := filepath.Join(dir, "cache")
+	first := filepath.Join(dir, "first")
+	expect(t, 0, env, append(args, "--target", earlier, "--out", first, "--cache-dir", cache)...)
+	cves := map[string]bool{}
+	for _, p := range findings(t, first).Projects {
+		for _, l := range p.Libraries {
+			for _, a := range l.Advisories {
+				for _, c := range a.Enrichment.CVEStatus {
+					cves[c.CVE] = true
+				}
+			}
+		}
+	}
+	epss := 0
+	for name, data := range cacheTree(t, filepath.Join(cache, "v1")) {
+		var entry struct {
+			Source  string `json:"source"`
+			Request string `json:"request"`
+			Body    struct {
+				Data []struct {
+					CVE string `json:"cve"`
+				} `json:"data"`
+			} `json:"body"`
+		}
+		if err := json.Unmarshal(data, &entry); err != nil {
+			t.Fatal(err)
+		}
+		switch {
+		case strings.HasPrefix(name, "advisories/epss/"):
+			epss++
+			if entry.Source != "epss" || !cves[entry.Request] || len(entry.Body.Data) > 1 ||
+				len(entry.Body.Data) == 1 && entry.Body.Data[0].CVE != entry.Request {
+				t.Errorf("%s holds more than its CVE's values: %s", name, data)
+			}
+		case strings.HasPrefix(name, "advisories/kev"):
+			if name != "advisories/kev.json" {
+				t.Errorf("unexpected KEV file %s", name)
+			}
+		}
+	}
+	if epss != len(cves) || cves[added] {
+		t.Fatalf("%d EPSS files for %d CVEs", epss, len(cves))
+	}
+	if _, err := os.Stat(filepath.Join(cache, "v1", "advisories", "kev.json")); err != nil {
+		t.Fatal("KEV catalogue was not cached once")
+	}
+
+	stubs.reset()
+	second := filepath.Join(dir, "second")
+	expect(t, 0, env, append(args, "--target", full, "--out", second, "--cache-dir", cache)...)
+	var epssRequests []string
+	for _, u := range stubs.urls {
+		if strings.Contains(u, "api.first.org") {
+			epssRequests = append(epssRequests, u)
+		}
+	}
+	if len(epssRequests) != 1 || !strings.HasSuffix(epssRequests[0], "?cve="+added) {
+		t.Fatalf("added CVE %s gave EPSS requests %v", added, epssRequests)
+	}
+	for _, out := range []string{first, second} {
+		for _, name := range []string{"advisories", "candidate-metadata.json", "package-metadata.json"} {
+			if _, err := os.Stat(filepath.Join(out, name)); !os.IsNotExist(err) {
+				t.Errorf("bundle contains %s", name)
+			}
+		}
+	}
 }

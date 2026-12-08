@@ -89,7 +89,7 @@ func (c *CandidateClient) archiveEvidence(ctx context.Context, key, name, versio
 		archive.Reason = "artifact_limit"
 		return archive
 	}
-	data, reason := c.get(ctx, release.Tarball, "application/octet-stream", artifactCompressedLimit, &c.limits.compressed, "artifact")
+	data, _, reason := c.get(ctx, release.Tarball, "application/octet-stream", artifactCompressedLimit, &c.limits.compressed, "artifact")
 	if reason != "" {
 		archive.Reason = reason
 		return archive

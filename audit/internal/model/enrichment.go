@@ -11,6 +11,27 @@ type Enrichment struct {
 	CVEStatus []CVESources `json:"cve_status,omitempty"`
 }
 
+// EnrichedDetails reports whether advisory_details means the findings carry advisory
+// enrichment and ordering: "enabled" after lookups, or "cached" and "partial" after an offline
+// run the shared cache answered. Every reader of advisory_details uses it.
+func EnrichedDetails(details string) bool {
+	return details == "enabled" || details == "cached" || details == "partial"
+}
+
+// CachedAnswer reports whether an offline run answered any of the advisory's lookups from
+// the shared cache.
+func (e *Enrichment) CachedAnswer() bool {
+	if e == nil {
+		return false
+	}
+	for _, state := range []string{e.Status.OSV, e.Status.NVD, e.Status.KEV, e.Status.EPSS} {
+		if state == "cached" {
+			return true
+		}
+	}
+	return false
+}
+
 type SourceStatus struct {
 	OSV     string            `json:"osv"`
 	NVD     string            `json:"nvd"`

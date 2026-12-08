@@ -172,7 +172,7 @@ func TestEPSSReader(t *testing.T) {
 		mu.Unlock()
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"status":"OK","status-code":200,"data":[]}`))}, nil
 	}))
-	cache := NewCache("", time.Now, time.Hour, c)
+	cache := NewCache(nil, time.Now, c, CacheOptions{})
 	result := fetchEPSS(context.Background(), cache, ids)
 	slices.Sort(received)
 	if len(result) != len(ids) || !slices.Equal(received, ids) {

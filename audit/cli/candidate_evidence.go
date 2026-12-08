@@ -29,16 +29,14 @@ type candidateEvidence struct {
 	runtimes map[int]*facts.RuntimeBaseline
 }
 
-func newCandidateEvidence(out string, options enrichmentFlags, env Env) *candidateEvidence {
+func newCandidateEvidence(options enrichmentFlags, env Env, rc *runContext) *candidateEvidence {
 	if !options.remediationFacts {
 		return nil
 	}
-	var cache freshness.CandidateSnapshot
-	if data, err := boundedRawFile(out, freshness.CandidateCacheFile, candidateInputLimit); err == nil {
-		cache, _ = freshness.DecodeCandidateSnapshot(data)
-	}
-	now := env.Now().UTC()
-	live := freshness.NewCandidateClient(now, options.maxAge, options.offline, env.packageTransport, cache)
+	now := rc.fetchTime(env)
+	live := freshness.NewCandidateClient(now, options.maxAge, options.offline, env.packageTransport, freshness.CandidateSnapshot{})
+	live.UseRegistry(rc.packageRegistry(env, options.offline))
+	live.SetClock(env.Now)
 	// Rule: the package-level advisory lookup is an OSV query, so it runs only when OSV is a selected source.
 	if slices.Contains(options.selected, enrich.OSV) {
 		live.CheckAdvisories(env.advisoryTransport)
@@ -46,6 +44,43 @@ func newCandidateEvidence(out string, options enrichmentFlags, env Env) *candida
 	return &candidateEvidence{
 		assessedAt: now, floor: options.minReleaseAge, evaluator: recommendationEvaluator, ctx: env.Context, inspect: options.inspectArtifacts, live: live,
 	}
+}
+
+// prefetch warms the registry client with the packuments of every affected copy's package and
+// each package on its paths, before demand-driven evaluation reads them one at a time.
+func (s *candidateEvidence) prefetch(copies facts.ProjectCopies, graph facts.Graph) {
+	if s == nil || s.live == nil {
+		return
+	}
+	var names []string
+	add := func(name, ecosystem string, public bool) {
+		if public && freshness.RegistryCandidateKey(ecosystem, name) == "" {
+			names = append(names, name)
+		}
+	}
+	for _, copy := range copies.Copies {
+		if copy.Status != "affected" {
+			continue
+		}
+		add(copy.Name, copies.Ecosystem, copy.Public)
+		for _, route := range copy.Paths {
+			for _, location := range route.Locations {
+				if node, ok := graph.Nodes[location]; ok {
+					add(node.Name, copies.Ecosystem, node.Public)
+				}
+			}
+		}
+	}
+	slices.Sort(names)
+	s.live.Prefetch(s.ctx, slices.Compact(names))
+}
+
+// captureTime is the time the live client spent inside registry and advisory fetches.
+func (s *candidateEvidence) captureTime() time.Duration {
+	if s == nil || s.live == nil {
+		return 0
+	}
+	return s.live.CaptureTime()
 }
 
 func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {

@@ -43,6 +43,34 @@ type Env struct {
 	advisoryClock      func() time.Time
 	advisoryWait       func(context.Context, time.Duration) error
 	buildInfo          func() (*debug.BuildInfo, bool)
+	// fetchWorkers bounds concurrent OSV, EPSS and registry fetches; zero means 4.
+	fetchWorkers int
+}
+
+// userCacheDir locates the default shared cache. Tests replace it so no test touches the
+// developer's cache directory.
+var userCacheDir = os.UserCacheDir
+
+// nvdNotice estimates how long unkeyed NVD lookups take at 5 requests per 30 seconds.
+func nvdNotice(lookups int) string {
+	seconds := (lookups + 4) / 5 * 30
+	minutes, rest := seconds/60, seconds%60
+	estimate := plural(minutes, "minute")
+	switch {
+	case minutes == 0:
+		estimate = plural(rest, "second")
+	case rest != 0:
+		estimate += " " + plural(rest, "second")
+	}
+	return fmt.Sprintf("NVD: %d lookups without NVD_API_KEY take about %s (5 per 30 s). Set NVD_API_KEY or pass --sources osv,kev,epss.",
+		lookups, estimate)
+}
+
+func plural(n int, unit string) string {
+	if n == 1 {
+		return "1 " + unit
+	}
+	return fmt.Sprintf("%d %ss", n, unit)
 }
 
 // Run handles one audit command and returns its process exit status.

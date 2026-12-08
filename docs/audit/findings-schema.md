@@ -186,7 +186,7 @@ only its own evaluator version, so an older raw bundle needs a fresh run. Replay
 checks the saved options and evidence times, selects the recorded evaluator, and re-derives
 the companion before validating its bytes. An absent evaluator marker identifies the
 original evaluator. Replay and report regeneration use saved evidence and make
-no registry requests. Report regeneration needs the raw bundle to validate recommendations. The candidate metadata cache is separate from package freshness.
+no registry requests. Report regeneration needs the raw bundle to validate recommendations. Registry documents are cached in the shared cache, not in the bundle.
 Legacy npm cache records carry npm public-registry identity through their original schema
 and still require proof of public provenance from the locked input. PyPI and Packagist
 records use distinct registry and package keys. A Packagist release records its `conflicts`
@@ -325,7 +325,11 @@ enrichment.
 ### Enrichment and ordering
 
 These fields are additive in `zazzles.audit/v1`. `advisory_details` at the top level is `enabled`
-after enrichment or `offline` when lookups were disabled. Older findings can omit it. The run
+after enrichment or `offline` when lookups were disabled. An offline run that answered lookups
+from the shared cache records `cached` when the cache answered every lookup and `partial` when it
+answered some. All three count as enriched: totals, the summary and `--fail-on` use the ordering
+band. In a `partial` run an advisory the cache answered nothing for has no `ordering` and keeps
+its tool band. Older findings can omit it. The run
 manifest retains `advisory_details` and, for enriched output, an `advisory_evidence` declaration
 with the `path` and `sha256` of `raw/enrichment.json`. Replay verifies that digest and compares
 the snapshot’s unaugmented tool facts against the raw audit evidence before restoring the
@@ -336,7 +340,7 @@ enriched findings, including failed or skipped lookups.
 | `rank` | One-based run-wide library order. In HTML, each project and dependency scope displays its applicable rows in rank order. |
 | `ordering` | The advisory's optional CVSS `score`, `source`, and display `band`. A tool label remains available when a score is missing. |
 | `enrichment` | `aliases`, optional `osv`, `nvd`, `kev`, and `epss` records, plus `status` and optional `cve_status`. |
-| `status` | One field for each source. Values are `fetched`, `not_found`, `not_applicable`, `failed`, or `skipped`. The optional `reasons` map names a failed source or source and public identifier. |
+| `status` | One field for each source. Values are `fetched`, `not_found`, `not_applicable`, `failed`, or `skipped`, and `cached` for a lookup an offline run answered from the shared cache. The optional `reasons` map names a failed source or source and public identifier. |
 | `cve_status` | Per-`cve` status for `nvd`, `kev`, and `epss`. |
 | `tool_fix` | Original tool fix object when enrichment removes an unresolved advisory or changes the selected target. The enriched `fix.source` shows `tool`, `osv`, or `nvd`. |
 
@@ -371,14 +375,26 @@ installed version. Runtime rows cite `file`, `declaration`, and `source`, with t
 `status` and `eol` date when known. Absence of a date or age represents unknown evidence.
 
 The manifest's optional `package_freshness` flag indicates that the digested enrichment snapshot
-contains maintenance results. Replacement reports can reuse a compact `package-metadata.json`
-cache. The replay snapshot supplies the evaluated findings even without that cache.
+contains maintenance results. The replay snapshot supplies the evaluated findings. Older bundles
+may hold a `package-metadata.json`, `candidate-metadata.json` or `advisories/` cache; a
+replacement run or refresh removes them, and new bundles never write them.
 
 ## Run manifest schema
 
 `raw/run.json` uses `zazzles.audit.run/v1`. It shares the findings metadata fields and records
 `mode` (`run` or `external`) and `ecosystem_filter`. Its `limits` records pre-normalization
 limits. Their parser-derived counterparts are reconstructed from evidence during replay.
+
+`timings` and `cache` describe the run that wrote the manifest. They are not evidence: a raw
+replay writes its own `timings` and omits `cache`, because it consults no source.
+
+| Field | Meaning |
+| --- | --- |
+| `timings.total_ms` | Milliseconds from the start of the command until the manifest was written |
+| `timings.phases[]` | `name` and `ms` for each phase that ran, in this order: `discover`, `native_audit`, `copy_graph`, `advisories`, `freshness`, `candidate_capture`, `candidate_evaluation`, `usage_scan`, `digest`, `projection`, `render`, `publish`. `candidate_capture` is time inside registry and package advisory fetches, prefetch included; `candidate_evaluation` is the rest of evaluation |
+| `cache.dir` | How the shared cache directory was chosen: `user-cache`, `env` (`ZAZZLES_AUDIT_CACHE`) or `flag` (`--cache-dir`). The path is never recorded |
+| `cache.enabled`, `cache.disabled_reason` | Whether the cache was used; when not, `flag` (`--no-cache`) or `unwritable` |
+| `cache.sources[]` | One entry for each source the run consulted, from `osv`, `nvd`, `epss`, `kev`, `registry` and `schedules`, with network `requests`, cache `hits`, `oldest_hit_age_s` when there were hits, the age limit `limit_s` applied in this run, and for `nvd` whether requests were `keyed` |
 
 Each projects entry holds the discovered `project` and any coverage decision made before parsing,
 the computed `outcome` with optional `outcome_reason`, and the attempted `passes`. A pass has

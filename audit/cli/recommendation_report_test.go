@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -53,8 +54,12 @@ func TestRecommendationReportParity(t *testing.T) {
 		return &http.Response{StatusCode: 403, Body: http.NoBody}, nil
 	})
 	calls := 0
+	// Prefetch fetches concurrently; the mutex orders the stub\'s counter.
+	var callsMu sync.Mutex
 	env.packageTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
+		callsMu.Lock()
 		calls++
+		callsMu.Unlock()
 		switch req.URL.Host {
 		case "registry.npmjs.org":
 			return npmRecommendationResponse(req)

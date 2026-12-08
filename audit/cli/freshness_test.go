@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -12,10 +13,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zazzcode/zazzles/audit/internal/freshness"
+	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 )
 
 func TestFreshnessRunReplay(t *testing.T) {
+	t.Setenv(cachedir.EnvVar, t.TempDir())
 	env := testEnv()
 	env.advisoryTransport = adviceTransport(func(*http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: 404, Body: http.NoBody}, nil
@@ -47,13 +49,15 @@ func TestFreshnessRunReplay(t *testing.T) {
 	maint := old.Projects[0].Maintenance
 	count := requests.Load()
 	if maint == nil || len(maint.Packages) != 3 || len(maint.Runtime) == 0 || count != 3 || selectedRequests.Load() != 0 ||
-		!bytes.Contains(get(t, filepath.Join(out, "report.html")), []byte("Runtime and dependency maintenance")) ||
-		len(get(t, filepath.Join(out, freshness.CacheFile))) == 0 {
+		!bytes.Contains(get(t, filepath.Join(out, "report.html")), []byte("Runtime and dependency maintenance")) {
 		t.Fatal("package freshness output was not published")
+	}
+	if _, err := os.Stat(filepath.Join(out, "package-metadata.json")); !os.IsNotExist(err) {
+		t.Fatal("package metadata cache was written into the bundle")
 	}
 	expect(t, 0, env, append(args, "--replace")...)
 	if requests.Load() != count {
-		t.Fatal("replacement did not reuse the package metadata cache")
+		t.Fatal("replacement did not reuse the shared package metadata cache")
 	}
 	env.Now = func() time.Time { return fixedTime.Add(time.Minute) }
 	replay := filepath.Join(dir, "replay")

@@ -3,7 +3,6 @@ package freshness
 import (
 	"context"
 	"maps"
-	"net/http"
 	"slices"
 	"strings"
 	"sync"
@@ -15,20 +14,17 @@ import (
 
 const maintenanceAgeDays = 365
 
-// Evaluate enriches the full local inventory. The returned compact registry
-// evidence can be published with the bundle and reused on replacement runs.
+// Evaluate enriches the full local inventory through the step's registry client. An offline
+// client answers from the shared cache only; a package it cannot answer is "offline".
 func Evaluate(ctx context.Context, inventories [][]model.LockedPackage, reports []*model.Maintenance,
-	out string, now time.Time, maxAge time.Duration, offline bool, transport http.RoundTripper) ([]byte, error) {
+	now time.Time, reg *Registry) {
 	allowed := map[string]bool{}
 	for _, inventory := range inventories {
 		for _, p := range inventory {
 			allowed[p.Name] = allowed[p.Name] || p.Public
 		}
 	}
-	results := map[string]lookup{}
-	if !offline {
-		results = resolveNames(ctx, allowed, out, now, maxAge, transport)
-	}
+	results := resolveNames(ctx, allowed, now, reg)
 	for i, inventory := range inventories {
 		report := reports[i]
 		if report == nil {
@@ -36,54 +32,32 @@ func Evaluate(ctx context.Context, inventories [][]model.LockedPackage, reports 
 		}
 		for _, item := range inventory {
 			found := results[item.Name]
-			switch {
-			case !item.Public:
+			if !item.Public {
 				found = lookup{state: "unverified"}
-			case offline:
-				found.state = "offline"
 			}
 			report.Packages = append(report.Packages, assess(item, found, now))
 		}
 	}
-	if offline {
-		return nil, nil
-	}
-	cache := map[string]metadata{}
-	for key, result := range results {
-		if result.state == "fetched" {
-			cache[key] = result.record
-		}
-	}
-	return encodeCache(cache)
 }
 
-func resolveNames(ctx context.Context, allowed map[string]bool, out string, now time.Time, maxAge time.Duration,
-	transport http.RoundTripper) map[string]lookup {
-	previous := loadCache(out)
+func resolveNames(ctx context.Context, allowed map[string]bool, now time.Time, reg *Registry) map[string]lookup {
 	var names []string
-	picked := map[string]lookup{}
 	for _, name := range slices.Sorted(maps.Keys(allowed)) {
-		if !allowed[name] {
-			continue
-		}
-		if saved := previous[name]; maxAge > 0 && saved.Releases != nil && !saved.Fetched.After(now) &&
-			now.Sub(saved.Fetched) < maxAge {
-			picked[name] = lookup{record: saved, state: "fetched"}
-		} else {
+		if allowed[name] {
 			names = append(names, name)
 		}
 	}
-	client := registryClient(transport)
 	result := make([]lookup, len(names))
 	var workers sync.WaitGroup
-	for worker := range min(4, len(names)) {
+	for worker := range min(reg.workers, len(names)) {
 		workers.Go(func() {
-			for i := worker; i < len(names); i += 4 {
-				result[i] = fetch(ctx, client, names[i], now)
+			for i := worker; i < len(names); i += reg.workers {
+				result[i] = fetch(ctx, reg, names[i], now)
 			}
 		})
 	}
 	workers.Wait()
+	picked := make(map[string]lookup, len(names))
 	for i, name := range names {
 		picked[name] = result[i]
 	}

@@ -60,7 +60,7 @@ func TestComposerEnrichment(t *testing.T) {
 			if tc.offline {
 				Clear(&f)
 			} else {
-				Apply(context.Background(), &f, NewCache("", time.Now, time.Hour, client), []Source{OSV})
+				Apply(context.Background(), &f, NewCache(nil, time.Now, client, CacheOptions{}), []Source{OSV})
 			}
 			got := f.Projects[0].Libraries[0]
 			if got.Fix.Target != tc.want || got.Fix.Available != (tc.want != "") ||

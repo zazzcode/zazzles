@@ -308,9 +308,11 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, error) {
 			Dir: p.Dir, Ecosystem: p.Ecosystem, Copies: assessment.Status, Reasons: assessment.Reasons,
 		}
 		if b.candidates != nil {
+			evaluationStart := b.run.now()
 			status.Candidates = assessment.Status
 			switch {
 			case graph != nil:
+				b.candidates.prefetch(assessment, *graph)
 				var candidates facts.ProjectCandidates
 				if b.candidates.evaluator == recommendationEvaluator {
 					graphV2 := b.recommendationNodeGraph(i, p, *graph)
@@ -336,6 +338,7 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, error) {
 				companion.Candidates = append(companion.Candidates, candidates)
 				available = true
 			}
+			b.run.addEvaluation(b.run.now().Sub(evaluationStart))
 		}
 		reference.Projects = append(reference.Projects, status)
 		companion.Projects = append(companion.Projects, assessment)

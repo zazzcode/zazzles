@@ -15,8 +15,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/zazzcode/zazzles/audit/internal/enrich"
-	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
@@ -49,6 +47,9 @@ type manifest struct {
 	PlatformEvidence           *model.File        `json:"platform_evidence,omitempty"`
 	Limits                     []string           `json:"limits"`
 	Projects                   []projectRun       `json:"projects"`
+	// Timings and Cache describe the run that wrote the manifest, not its evidence.
+	Timings *model.RunTimings `json:"timings,omitempty"`
+	Cache   *model.RunCache   `json:"cache,omitempty"`
 }
 
 type projectRun struct {
@@ -74,11 +75,12 @@ type passRun struct {
 }
 
 type bundle struct {
-	Manifest        manifest
-	Raw             map[string][]byte
-	PackageMetadata []byte
-	candidates      *candidateEvidence
-	platformReplay  bool
+	Manifest       manifest
+	Raw            map[string][]byte
+	candidates     *candidateEvidence
+	platformReplay bool
+	// run measures the publishing command; nil measures nothing.
+	run *runContext
 }
 
 func newBundle(target string, options commonFlags, d run.Discovery, now time.Time, mode string) bundle {
@@ -246,15 +248,14 @@ func (b bundle) parsePass(p projectRun, pass passRun) ([]model.Library, []string
 	return libraries, limits, nil
 }
 
-func (b bundle) publish(out string, findings model.Findings, replace bool, cache *enrich.Cache) error {
-	names := managed
-	if b.PackageMetadata != nil {
-		names = append([]string{freshness.CacheFile}, names...)
-	}
-	return b.publishWith(out, findings, replace, cache, names)
+func (b bundle) publish(out string, findings model.Findings, replace bool, rc *runContext) error {
+	return b.publishWith(out, findings, replace, rc, publishedNames())
 }
 
-func (b bundle) publishWith(out string, findings model.Findings, replace bool, cache *enrich.Cache, names []string) error {
+func (b bundle) publishWith(out string, findings model.Findings, replace bool, rc *runContext, names []string) error {
+	started := rc.now()
+	var derive, render time.Duration
+	b.run = rc
 	b.Manifest.Run = findings.Run
 	delete(b.Raw, rawCompanion)
 	delete(b.Raw, candidateInputsPath)
@@ -266,10 +267,9 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, c
 		b.Manifest.CandidateAssessedAt = b.candidates.assessedAt.UTC().Format(time.RFC3339Nano)
 	}
 	var companion []byte
-	var candidateCache []byte
 	if findings.Remediation != nil {
 		var err error
-		companion, err = b.deriveCopies(&findings)
+		companion, err = b.measureCopies(&findings, &derive)
 		if err != nil {
 			return err
 		}
@@ -277,7 +277,7 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, c
 			inputs, encodeErr := b.candidates.encode()
 			if encodeErr != nil {
 				b.candidates.useLimitedSnapshot()
-				companion, err = b.deriveCopies(&findings)
+				companion, err = b.measureCopies(&findings, &derive)
 				if err != nil {
 					return err
 				}
@@ -288,10 +288,6 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, c
 			}
 			b.Raw[candidateInputsPath] = inputs
 			b.Manifest.CandidateInputs = &model.File{Path: candidateInputsPath, SHA256: digest(inputs)}
-			if b.candidates.live != nil {
-				candidateCache = inputs
-				names = append([]string{freshness.CandidateCacheFile}, names...)
-			}
 		}
 		if companion != nil {
 			b.Raw[rawCompanion] = companion
@@ -323,30 +319,47 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, c
 		if err := os.MkdirAll(filepath.Join(stage, "raw"), 0755); err != nil {
 			return err
 		}
-		if err := writeArtifact(filepath.Join(stage, "raw", "run.json"), func(w io.Writer) error {
-			e := json.NewEncoder(w)
-			e.SetIndent("", "  ")
-			return e.Encode(b.Manifest)
-		}); err != nil {
-			return err
-		}
-		if b.PackageMetadata != nil {
-			if err := os.WriteFile(filepath.Join(stage, freshness.CacheFile), b.PackageMetadata, 0644); err != nil {
-				return err
-			}
-		}
 		if companion != nil {
 			if err := os.WriteFile(filepath.Join(stage, companionName), companion, 0644); err != nil {
 				return err
 			}
 		}
-		if candidateCache != nil {
-			if err := os.WriteFile(filepath.Join(stage, freshness.CandidateCacheFile), candidateCache, 0644); err != nil {
-				return err
-			}
+		renderStart := rc.now()
+		if err := writeFindingsBundle(stage, findings); err != nil {
+			return err
 		}
-		return writeFindingsBundle(stage, findings, cache)
+		render = rc.now().Sub(renderStart)
+		rc.add("render", render)
+		rc.add("publish", rc.now().Sub(started)-derive-render)
+		// The manifest is written last so it can carry the run's timings.
+		b.Manifest.Timings, b.Manifest.Cache = rc.record()
+		return writeArtifact(filepath.Join(stage, "raw", "run.json"), func(w io.Writer) error {
+			e := json.NewEncoder(w)
+			e.SetIndent("", "  ")
+			return e.Encode(b.Manifest)
+		})
 	})
+}
+
+// measureCopies derives the copy graph and candidates, splitting the time into the copy
+// graph, candidate capture (time inside registry fetches) and the rest of evaluation.
+func (b bundle) measureCopies(f *model.Findings, derive *time.Duration) ([]byte, error) {
+	start := b.run.now()
+	evaluated := b.run.evaluationTime()
+	captured := b.candidates.captureTime()
+	companion, err := b.deriveCopies(f)
+	total := b.run.now().Sub(start)
+	*derive += total
+	evaluation := b.run.evaluationTime() - evaluated
+	capture := b.candidates.captureTime() - captured
+	b.run.add("copy_graph", total-evaluation)
+	if b.candidates != nil {
+		if b.candidates.live != nil {
+			b.run.add("candidate_capture", capture)
+		}
+		b.run.add("candidate_evaluation", evaluation-capture)
+	}
+	return companion, err
 }
 
 func isManifest(data []byte) bool {

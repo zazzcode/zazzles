@@ -43,6 +43,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if *timeout <= 0 {
 		return usage(stderr, "--timeout must be positive")
 	}
+	rc := newRunContext(env)
 	target, err := absDir(options.target)
 	if err != nil {
 		return usage(stderr, err.Error())
@@ -51,12 +52,18 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if err != nil {
 		return usage(stderr, err.Error())
 	}
+	if err := rc.openCache(detail, target, out, env); err != nil {
+		return usage(stderr, err.Error())
+	}
+	discoverStart := rc.now()
 	d := run.Detect(target, out)
 	phpRuntimes, err := readPHPRuntimes(phpSources, d.Projects)
 	if err != nil {
 		return usage(stderr, err.Error())
 	}
 	b := newBundle(target, options, d, env.Now(), "run")
+	rc.add("discover", rc.now().Sub(discoverStart))
+	nativeStart := rc.now()
 	_, ci := os.LookupEnv("CI")
 	canPrompt := !ci && !*noInput && env.IsTerminal != nil && env.IsTerminal()
 	var stdin *bufio.Reader
@@ -71,18 +78,17 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	b.recordOutcomes(f)
 	b.captureCopyDeclarations(target, detail.remediationFacts)
 	b.captureRecommendationInputs(target, detail, env)
+	rc.add("native_audit", rc.now().Sub(nativeStart))
 	f.Remediation = &model.Remediation{}
-	b.candidates = newCandidateEvidence(out, detail, env)
-	cache := enrichFindings(&f, out, detail, env)
+	b.candidates = newCandidateEvidence(detail, env, rc)
+	enrichFindings(&f, detail, env, rc, stderr)
 	if packageFreshness.enabled {
-		if err := b.checkMaintenance(&f, target, out, detail, packageFreshness, env); err != nil {
-			return operational(stderr, err)
-		}
+		b.checkMaintenance(&f, target, detail, packageFreshness, env, rc)
 	}
 	now := env.Now()
 	assessPlatform(&f, target, phpRuntimes, now)
 	collectImageReports(&f, imageReports, now)
-	if err := b.publish(out, f, options.replace, cache); err != nil {
+	if err := b.publish(out, f, options.replace, rc); err != nil {
 		return operational(stderr, err)
 	}
 	return finish(f, out, stdout, stderr)

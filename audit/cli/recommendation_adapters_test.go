@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -199,11 +200,15 @@ func TestPythonRecommendationInputs(t *testing.T) {
 			}
 			put(t, raw, []byte(body))
 			calls := 0
+			// Prefetch fetches concurrently; the mutex orders the stub\'s counter.
+			var callsMu sync.Mutex
 			env := testEnv()
 			env.publicPyPIDefaults = func(string) bool { return true }
 			env.advisoryTransport = adviceTransport(noAdvisoryLookup)
 			env.packageTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
+				callsMu.Lock()
 				calls++
+				callsMu.Unlock()
 				if req.URL.Host != "pypi.org" {
 					t.Fatalf("unexpected request: %s", req.URL)
 				}

@@ -18,7 +18,8 @@ func (f Findings) GateHits() []GateHit {
 		for _, library := range project.Libraries {
 			for _, a := range library.Advisories {
 				severity := a.Severity
-				if f.AdvisoryDetails != "offline" && a.Ordering != nil && a.Ordering.Score != nil {
+				// Findings older than advisory_details carry no ordering, so "" behaves like enrichment.
+				if (f.AdvisoryDetails == "" || EnrichedDetails(f.AdvisoryDetails)) && a.Ordering != nil && a.Ordering.Score != nil {
 					severity = a.Ordering.Band
 					if severity == "medium" {
 						severity = "moderate"

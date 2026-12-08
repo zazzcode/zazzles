@@ -28,7 +28,13 @@ const (
 	copyRole      = "declarations"
 	copyByteLimit = 64 << 20
 	copyFileLimit = 1 << 20
+	// prettyCompanionLimit bounds the bytes read of an indented companion whose compact form
+	// is within copyByteLimit.
+	prettyCompanionLimit = 4 * copyByteLimit
 )
+
+// companionLimit is the compact-byte limit deriveCopies applies; tests lower it.
+var companionLimit = copyByteLimit
 
 type copyCompanion struct {
 	Schema string `json:"schema"`
@@ -377,12 +383,12 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, *evaluationTrace, error
 	if b.candidates != nil && b.candidates.evaluator == recommendationEvaluator && len(companion.Candidates) > 0 {
 		companion.CandidateEvaluationVersion = new(recommendationEvaluator)
 	}
-	pretty := f.Run.PrettyOutput()
-	data, err := encodeCompanion(companion, pretty)
+	// The limit is measured on the compact bytes, so --pretty never changes what is kept.
+	data, err := encodeCompanion(companion, false)
 	if err != nil {
 		return nil, nil, err
 	}
-	if len(data) > copyByteLimit && len(companion.Candidates) > 0 {
+	if len(data) > companionLimit && len(companion.Candidates) > 0 {
 		trace = nil
 		companion.Candidates = nil
 		for i := range reference.Projects {
@@ -392,12 +398,12 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, *evaluationTrace, error
 				p.Reasons = append(p.Reasons, "candidate_companion_limit")
 			}
 		}
-		data, err = encodeCompanion(companion, pretty)
+		data, err = encodeCompanion(companion, false)
 		if err != nil {
 			return nil, nil, err
 		}
 	}
-	if len(data) > copyByteLimit {
+	if len(data) > companionLimit {
 		stripCopyCounts(f)
 		for i := range reference.Projects {
 			p := &reference.Projects[i]
@@ -406,6 +412,11 @@ func (b bundle) deriveCopies(f *model.Findings) ([]byte, *evaluationTrace, error
 			}
 		}
 		return nil, nil, nil
+	}
+	if f.Run.PrettyOutput() {
+		if data, err = encodeCompanion(companion, true); err != nil {
+			return nil, nil, err
+		}
 	}
 	displayCandidates(f, companion.Candidates)
 	reference.Path, reference.Schema, reference.SHA256 = companionName, model.RemediationSchema, digest(data)
@@ -534,14 +545,18 @@ func checkCompanionForReport(out string, f *model.Findings) {
 		displayCandidates(f, nil)
 		return
 	}
+	limit := int64(copyByteLimit)
+	if f.Run.PrettyOutput() {
+		limit = prettyCompanionLimit
+	}
 	info, err := os.Lstat(filepath.Join(out, companionName))
-	if err != nil || !info.Mode().IsRegular() || info.Size() > copyByteLimit {
+	if err != nil || !info.Mode().IsRegular() || info.Size() > limit {
 		f.CopyDetailsUnavailable = true
 		return
 	}
-	data, err := boundedRawFile(out, companionName, copyByteLimit)
+	data, err := boundedRawFile(out, companionName, limit)
 	var companion copyCompanion
-	if err != nil || len(data) > copyByteLimit || digest(data) != record.SHA256 ||
+	if err != nil || int64(len(data)) > limit || digest(data) != record.SHA256 ||
 		json.Unmarshal(data, &companion) != nil || companion.Schema != model.RemediationSchema ||
 		len(companion.Projects) != len(record.Projects) {
 		f.CopyDetailsUnavailable = true

@@ -448,7 +448,9 @@ func TestOldLayoutBundleStillRead(t *testing.T) {
 			if _, err := os.Stat(filepath.Join(replay, filepath.FromSlash(rawCompanion))); !os.IsNotExist(err) {
 				t.Fatal("replay of an old bundle kept the raw/ copy")
 			}
-			// report and enrich replay the saved bundle, so they compare the companion too.
+			// enrich replays the saved bundle, so it compares the companion too. report checks the
+			// companion's digest and replays only a companion that holds recommendations: the
+			// built bundle, not legacy08, whose first-evaluator companion has none.
 			reported := filepath.Join(dir, tc.name+"-report")
 			copyTree(t, tc.bundle, reported)
 			expect(t, tc.exit, env, "report", "--out", reported)

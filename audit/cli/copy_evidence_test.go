@@ -3,9 +3,11 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"testing"
 )
@@ -240,5 +242,36 @@ func TestStableCopyIDs(t *testing.T) {
 	}
 	if err := json.Unmarshal(data, &raw); err != nil || !slices.Equal(raw.Candidates[0].Plan.Covered, plan.Covered) {
 		t.Fatalf("plan.covered is not a list of strings: %v", err)
+	}
+}
+
+func TestCompanionLimitIgnoresPretty(t *testing.T) {
+	dir := t.TempDir()
+	target, env := recommendationFixture(t, dir)
+	full := filepath.Join(dir, "full")
+	recommendationRun(t, env, target, full)
+	compactSize := len(get(t, filepath.Join(full, companionName)))
+	saved := companionLimit
+	t.Cleanup(func() { companionLimit = saved })
+	// Between the compact and the indented size: both encodings keep the candidates. Below the
+	// compact size: both drop them alike.
+	for _, tc := range []struct {
+		limit int
+		kept  bool
+	}{{compactSize + compactSize/4, true}, {compactSize - 1, false}} {
+		companionLimit = tc.limit
+		compact, pretty := filepath.Join(dir, fmt.Sprint("compact-", tc.limit)), filepath.Join(dir, fmt.Sprint("pretty-", tc.limit))
+		recommendationRun(t, env, target, compact)
+		recommendationRun(t, env, target, pretty, "--pretty")
+		if tc.kept && len(get(t, filepath.Join(pretty, companionName))) <= tc.limit {
+			t.Fatal("the indented companion fits the limit; the case proves nothing")
+		}
+		a, b := readRecommendationCompanion(t, compact), readRecommendationCompanion(t, pretty)
+		if !reflect.DeepEqual(a, b) || (len(a.Candidates) > 0) != tc.kept {
+			t.Fatalf("limit %d: compact keeps %d candidate sections, pretty %d, want kept=%v", tc.limit, len(a.Candidates), len(b.Candidates), tc.kept)
+		}
+		if !reflect.DeepEqual(findings(t, compact).Remediation.Projects, findings(t, pretty).Remediation.Projects) {
+			t.Fatalf("limit %d: project statuses differ between compact and pretty", tc.limit)
+		}
 	}
 }

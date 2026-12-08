@@ -189,7 +189,7 @@ Four files, draft 2020-12, restricted to these keywords: `$schema`, `$id`, `$def
 | --- | --- | --- |
 | `zazzles.audit.v1.schema.json` | `findings.json` | `true` on objects that carry ecosystem inputs; `false` elsewhere |
 | `zazzles.audit.remediation.v1.schema.json` | `remediation.json` | `false` |
-| `zazzles.audit.run.v1.schema.json` | `raw/run.json` | `false` |
+| `zazzles.audit.run.v1.schema.json` | `raw/run.json` | `false`, except the same ecosystem-input objects, which `run.json` embeds |
 | `zazzles.audit.candidate-inputs.v1.schema.json` | The decompressed inputs | `false` |
 
 Each property has a one-sentence `description`. `release_evidence[].support` and
@@ -390,3 +390,16 @@ bundle sizes for AC10 and, if the saved bundles are available, AC11.
     `audit/cli/run_record.go`, `audit/internal/model/run_record.go`,
     `audit/internal/facts/recommendation_types.go` and
     `audit/internal/freshness/candidate_encoding.go` (split from `candidates.go`).
+- 2026-12-08, independent review of the pull request (no blocking finding; 4 pebbles, 1 sand),
+  all fixed:
+  - The 64 MiB companion limit is always measured on the compact bytes, so `--pretty` keeps or
+    drops candidates exactly as a compact run does (`TestCompanionLimitIgnoresPretty`). A
+    new-layout bundle recorded as pretty may therefore be read up to four times that limit.
+  - The open objects of each schema are pinned by `TestSchemaOpenObjects`: `Input`,
+    `PythonInput` and `PythonMarkers` in the findings and run schemas, none elsewhere.
+  - `TestDeprecatedDescriptions` asserts the `Deprecated:` prefix on the four deprecated
+    properties.
+  - The remediation schema gains enums for the closed lists the evaluator writes (`action`,
+    `status`, `result`, `resolves_status`, `change_size`, `coverage`, `eligibility`,
+    `advisory_scope`). `reason` properties stay strings, because the evaluator composes them.
+

@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -135,6 +136,25 @@ func TestValidatorRejects(t *testing.T) {
 				}
 			}
 		})
+	}
+	// A candidate status outside the evaluator's closed list fails in both modes.
+	companion, err := os.ReadFile(filepath.Join(testdata, "recommendations", "bundle", "remediation.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(companion, &doc); err != nil {
+		t.Fatal(err)
+	}
+	doc["candidates"].([]any)[0].(map[string]any)["assessments"].([]any)[0].(map[string]any)["status"] = "bogus"
+	bogus, _ := json.Marshal(doc)
+	for _, mode := range []Mode{Current, Legacy} {
+		if e, ok := Validate(Remediation, bogus, mode).(*Error); !ok || e.Pointer != "/candidates/0/assessments/0/status" {
+			t.Errorf("bogus status in %s mode: %v", mode, e)
+		}
+	}
+	if err := Validate(Remediation, companion, Current); err != nil {
+		t.Fatal(err)
 	}
 	// Each keyword of the subset is enforced.
 	s := mustCompile(t, `{"$defs":{"item":{"type":"object","properties":{"kind":{"const":"a"},"n":{"type":"integer","minimum":1}},"required":["kind"]},
@@ -325,6 +345,78 @@ func checkEvaluatorFour(t *testing.T) {
 	for _, mode := range []Mode{Current, Legacy} {
 		if err := Validate(Remediation, withLedger, mode); err != nil {
 			t.Fatalf("deprecated ledger in %s mode: %v", mode, err)
+		}
+	}
+}
+
+// TestSchemaOpenObjects pins every object that accepts unknown properties, so a new open
+// object cannot appear unnoticed. An object schema with properties and no
+// additionalProperties is open too.
+func TestSchemaOpenObjects(t *testing.T) {
+	inputs := []string{"/$defs/Input", "/$defs/PythonInput", "/$defs/PythonMarkers"}
+	want := map[string][]string{Findings: inputs, Run: inputs, Remediation: nil, CandidateInputs: nil}
+	for _, name := range Names() {
+		data, err := Raw(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var doc any
+		if err := json.Unmarshal(data, &doc); err != nil {
+			t.Fatal(err)
+		}
+		var open []string
+		var walk func(v any, at string)
+		walk = func(v any, at string) {
+			switch value := v.(type) {
+			case map[string]any:
+				additional, set := value["additionalProperties"]
+				_, closedShape := value["properties"]
+				if additional == true || closedShape && !set {
+					open = append(open, at)
+				}
+				for key, child := range value {
+					walk(child, at+"/"+key)
+				}
+			case []any:
+				for i, child := range value {
+					walk(child, at+"/"+strconv.Itoa(i))
+				}
+			}
+		}
+		walk(doc, "")
+		slices.Sort(open)
+		if !slices.Equal(open, want[name]) {
+			t.Errorf("%s open objects %v, want %v", name, open, want[name])
+		}
+	}
+}
+
+// TestDeprecatedDescriptions requires the Deprecated: prefix on the fields the specification
+// names and on the fields earlier builds wrote that this build no longer writes.
+func TestDeprecatedDescriptions(t *testing.T) {
+	for _, tc := range []struct{ file, def, property string }{
+		{Remediation, "RecommendationRelease", "support"},
+		{Remediation, "ProjectCandidates", "groups"},
+		{Remediation, "CandidateResult", "ledger"},
+		{CandidateInputs, "CandidateRelease", "omitted_fields"},
+	} {
+		data, err := Raw(tc.file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var doc struct {
+			Defs map[string]struct {
+				Properties map[string]struct {
+					Description string `json:"description"`
+				} `json:"properties"`
+			} `json:"$defs"`
+		}
+		if err := json.Unmarshal(data, &doc); err != nil {
+			t.Fatal(err)
+		}
+		property, ok := doc.Defs[tc.def].Properties[tc.property]
+		if !ok || !strings.HasPrefix(property.Description, "Deprecated:") {
+			t.Errorf("%s #/$defs/%s/%s: description %q lacks the Deprecated: prefix", tc.file, tc.def, tc.property, property.Description)
 		}
 	}
 }

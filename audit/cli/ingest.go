@@ -392,12 +392,15 @@ func readBundleManifest(source string, m manifest, data []byte, reevaluate bool)
 		}
 	}
 	if r := b.Manifest.Remediation; r != nil && r.Path != "" {
-		// The 64 MiB companion limit applies to the bytes read, in either layout.
-		path := companionName
+		// The 64 MiB companion limit applies to the bytes read of an old bundle; a new bundle's
+		// limit applied to its compact bytes, so an indented companion may be larger.
+		path, limit := companionName, int64(copyByteLimit)
 		if b.oldLayout {
 			path = rawCompanion
+		} else if b.Manifest.Run.PrettyOutput() {
+			limit = prettyCompanionLimit
 		}
-		if b.companionEvidence, err = load(path, r.SHA256, copyByteLimit); err != nil {
+		if b.companionEvidence, err = load(path, r.SHA256, limit); err != nil {
 			return bundle{}, err
 		}
 	}

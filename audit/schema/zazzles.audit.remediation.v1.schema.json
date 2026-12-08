@@ -48,10 +48,15 @@
         },
         "status": {
           "description": "The status of this candidate assessment.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "candidate-found",
+            "none-available",
+            "unknown"
+          ]
         },
         "reason": {
-          "description": "The reason of this candidate assessment.",
+          "description": "The reason of this candidate assessment. It is a code the evaluator composes, not a closed list.",
           "type": "string"
         },
         "results": {
@@ -106,10 +111,15 @@
         },
         "result": {
           "description": "The result of this candidate edge result.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "clears",
+            "rejected",
+            "unknown"
+          ]
         },
         "reason": {
-          "description": "The reason of this candidate edge result.",
+          "description": "The reason of this candidate edge result. It is a code the evaluator composes, not a closed list.",
           "type": "string"
         }
       },
@@ -129,10 +139,15 @@
         },
         "result": {
           "description": "The result of this candidate entry.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "clears",
+            "rejected",
+            "unknown"
+          ]
         },
         "reason": {
-          "description": "The reason of this candidate entry.",
+          "description": "The reason of this candidate entry. It is a code the evaluator composes, not a closed list.",
           "type": "string"
         },
         "basis": {
@@ -167,7 +182,15 @@
         },
         "action": {
           "description": "The action of this candidate group.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "published-fix",
+            "range-refresh",
+            "direct-upgrade",
+            "parent-upgrade",
+            "ancestor-upgrade",
+            "bundle-owner-upgrade"
+          ]
         },
         "package": {
           "description": "The package of this candidate group.",
@@ -187,7 +210,14 @@
         },
         "change_size": {
           "description": "The change size of this candidate group.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "major",
+            "minor",
+            "patch",
+            "revision",
+            "unknown"
+          ]
         },
         "scope": {
           "description": "The scope of this candidate group.",
@@ -242,7 +272,15 @@
       "properties": {
         "action": {
           "description": "The action of this candidate result.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "published-fix",
+            "range-refresh",
+            "direct-upgrade",
+            "parent-upgrade",
+            "ancestor-upgrade",
+            "bundle-owner-upgrade"
+          ]
         },
         "package": {
           "description": "The package of this candidate result.",
@@ -262,14 +300,26 @@
         },
         "change_size": {
           "description": "The change size of this candidate result.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "major",
+            "minor",
+            "patch",
+            "revision",
+            "unknown"
+          ]
         },
         "status": {
           "description": "The status of this candidate result.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "candidate-found",
+            "none-available",
+            "unknown"
+          ]
         },
         "reason": {
-          "description": "The reason of this candidate result.",
+          "description": "The reason of this candidate result. It is a code the evaluator composes, not a closed list.",
           "type": "string"
         },
         "basis": {
@@ -449,7 +499,7 @@
           ]
         },
         "reason": {
-          "description": "Why the copy's status is unknown.",
+          "description": "Why the copy's status is unknown. It is a code the evaluator composes, not a closed list.",
           "type": "string"
         },
         "advisory_ids": {
@@ -534,7 +584,7 @@
           "type": "string"
         },
         "reason": {
-          "description": "The reason of this edge.",
+          "description": "The reason of this edge. It is a code the evaluator composes, not a closed list.",
           "type": "string"
         },
         "pin": {
@@ -577,7 +627,7 @@
           "type": "string"
         },
         "reason": {
-          "description": "The reason of this edge gap.",
+          "description": "The reason of this edge gap. It is a code the evaluator composes, not a closed list.",
           "type": "string"
         },
         "excluded": {
@@ -633,7 +683,18 @@
       "properties": {
         "action": {
           "description": "The action of this recommendation action.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "range-refresh",
+            "parent-upgrade",
+            "bundle-owner-upgrade",
+            "direct-upgrade",
+            "intermediate-refresh",
+            "child-refresh",
+            "dependency-resolution",
+            "remove-override",
+            "runtime-upgrade"
+          ]
         },
         "package": {
           "description": "The package of this recommendation action.",
@@ -679,11 +740,23 @@
         },
         "resolves_status": {
           "description": "The resolves status of this recommendation action.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "clears",
+            "affected",
+            "unknown"
+          ]
         },
         "change_size": {
           "description": "`change_size` compares Current with Target.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "major",
+            "minor",
+            "patch",
+            "revision",
+            "unknown"
+          ]
         },
         "refactor_required": {
           "description": "The refactor required of this recommendation action.",
@@ -758,7 +831,7 @@
           "type": "string"
         },
         "reason": {
-          "description": "The reason of this plan exclusion.",
+          "description": "The reason of this plan exclusion. It is a code the evaluator composes, not a closed list.",
           "type": "string"
         }
       },
@@ -947,19 +1020,39 @@
         },
         "status": {
           "description": "The status of this recommendation.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "candidate-found",
+            "none-available",
+            "unknown"
+          ]
         },
         "coverage": {
           "description": "The coverage of this recommendation.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "unknown"
+          ]
         },
         "eligibility": {
           "description": "The eligibility of this recommendation.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "eligible",
+            "ineligible",
+            "unknown"
+          ]
         },
         "advisory_scope": {
           "description": "The advisory scope of this recommendation.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "complete",
+            "complete-for-snapshot",
+            "partial"
+          ]
         },
         "covered": {
           "description": "Affected copies the recommendation clears.",
@@ -983,7 +1076,7 @@
           }
         },
         "reason": {
-          "description": "The reason of this recommendation.",
+          "description": "The reason of this recommendation. It is a code the evaluator composes, not a closed list.",
           "type": "string"
         },
         "release_evidence": {
@@ -1048,7 +1141,18 @@
       "properties": {
         "action": {
           "description": "The action of this recommendation action.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "range-refresh",
+            "parent-upgrade",
+            "bundle-owner-upgrade",
+            "direct-upgrade",
+            "intermediate-refresh",
+            "child-refresh",
+            "dependency-resolution",
+            "remove-override",
+            "runtime-upgrade"
+          ]
         },
         "package": {
           "description": "The package of this recommendation action.",
@@ -1094,11 +1198,23 @@
         },
         "resolves_status": {
           "description": "The resolves status of this recommendation action.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "clears",
+            "affected",
+            "unknown"
+          ]
         },
         "change_size": {
           "description": "`change_size` compares Current with Target.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "major",
+            "minor",
+            "patch",
+            "revision",
+            "unknown"
+          ]
         },
         "refactor_required": {
           "description": "The refactor required of this recommendation action.",
@@ -1135,18 +1251,30 @@
         },
         "change_size": {
           "description": "The change size of this recommendation alternative.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "major",
+            "minor",
+            "patch",
+            "revision",
+            "unknown"
+          ]
         },
         "coverage": {
           "description": "The coverage of this recommendation alternative.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "unknown"
+          ]
         },
         "covered": {
           "description": "The covered of this recommendation alternative.",
           "type": "integer"
         },
         "reason": {
-          "description": "The reason of this recommendation alternative.",
+          "description": "The reason of this recommendation alternative. It is a code the evaluator composes, not a closed list.",
           "type": "string"
         }
       },
@@ -1201,7 +1329,7 @@
           "type": "string"
         },
         "reason": {
-          "description": "The reason of this recommendation copy.",
+          "description": "The reason of this recommendation copy. It is a code the evaluator composes, not a closed list.",
           "type": "string"
         },
         "next_steps": {
@@ -1304,7 +1432,15 @@
       "properties": {
         "action": {
           "description": "The action of this recommendation step.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "refresh",
+            "manifest-edit",
+            "parent-upgrade",
+            "override",
+            "upgrade-blocked",
+            "replace"
+          ]
         },
         "package": {
           "description": "The package of this recommendation step.",
@@ -1326,7 +1462,7 @@
           }
         },
         "reason": {
-          "description": "The reason of this recommendation step.",
+          "description": "The reason of this recommendation step. It is a code the evaluator composes, not a closed list.",
           "type": "string"
         },
         "resolves_to": {
@@ -1335,7 +1471,12 @@
         },
         "resolves_status": {
           "description": "The resolves status of this recommendation step.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "clears",
+            "affected",
+            "unknown"
+          ]
         },
         "current": {
           "description": "The installed release the step changes; for a parent-upgrade, the parent's release once the plan is applied.",
@@ -1343,7 +1484,14 @@
         },
         "change_size": {
           "description": "The change size of this recommendation step.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "major",
+            "minor",
+            "patch",
+            "revision",
+            "unknown"
+          ]
         },
         "refactor_required": {
           "description": "The refactor required of this recommendation step.",
@@ -1373,15 +1521,30 @@
         },
         "status": {
           "description": "The status of this recommendation trial.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "candidate-found",
+            "none-available",
+            "unknown"
+          ]
         },
         "coverage": {
           "description": "The coverage of this recommendation trial.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "unknown"
+          ]
         },
         "eligibility": {
           "description": "The eligibility of this recommendation trial.",
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "eligible",
+            "ineligible",
+            "unknown"
+          ]
         },
         "covered": {
           "description": "The covered of this recommendation trial.",

@@ -67,6 +67,7 @@ func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input 
 		in.Projects[i].Policy = versionPolicy(p.Ecosystem)
 		if i < len(b.Manifest.Projects) {
 			in.Projects[i].Graph, in.Projects[i].Locked = b.lockGraph(i, p)
+			in.Projects[i].Usage = b.usageResult(i)
 		}
 	}
 	if b.candidates != nil {

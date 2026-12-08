@@ -157,7 +157,7 @@
       "type": "object",
       "properties": {
         "status": {
-          "description": "Usage status; not-assessed until usage scanning exists.",
+          "description": "Usage status: referenced, not-found (every category scanned, nothing matched, no guard), inconclusive, or not-assessed when the project's files were not scanned.",
           "type": "string",
           "enum": [
             "referenced",
@@ -210,6 +210,14 @@
           "items": {
             "type": "string",
             "pattern": "^[a-z0-9_]+$"
+          }
+        },
+        "mentions": {
+          "description": "Up to three path:line locations where the name is only mentioned; written with the guard mention_only.",
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "string"
           }
         }
       },

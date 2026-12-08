@@ -380,7 +380,7 @@ func TestRunRecordTimingsAndCache(t *testing.T) {
 		names = append(names, phase.Name)
 		phases[phase.Name] = phase.MS
 	}
-	want := "discover,native_audit,copy_graph,advisories,candidate_capture,candidate_evaluation,digest,render,publish"
+	want := "discover,native_audit,copy_graph,advisories,candidate_capture,candidate_evaluation,usage_scan,digest,render,publish"
 	if strings.Join(names, ",") != want {
 		t.Fatalf("phases %v, want %s", names, want)
 	}
@@ -432,7 +432,7 @@ func TestRunRecordTimingsAndCache(t *testing.T) {
 	for _, phase := range runManifest(t, plain).Timings.Phases {
 		names = append(names, phase.Name)
 	}
-	if strings.Join(names, ",") != "discover,native_audit,copy_graph,advisories,digest,render,publish" {
+	if strings.Join(names, ",") != "discover,native_audit,copy_graph,advisories,usage_scan,digest,render,publish" {
 		t.Fatalf("offline run phases %v", names)
 	}
 }

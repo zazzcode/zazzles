@@ -1942,6 +1942,10 @@
           "description": "The copy declarations of this project run.",
           "$ref": "#/$defs/Input"
         },
+        "usage_evidence": {
+          "description": "The captured usage scan of this project, raw/projects/<n>/usage.json (zazzles.audit.usage/v1); absent when the scan was off or the project was not an npm or pnpm project with affected copies.",
+          "$ref": "#/$defs/Input"
+        },
         "passes": {
           "description": "Audit tool passes and their saved outputs.",
           "type": "array",

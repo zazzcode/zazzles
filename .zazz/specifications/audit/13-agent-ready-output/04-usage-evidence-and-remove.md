@@ -144,7 +144,7 @@ code in `usage.guards`, when any of these holds. With none, and a complete scan,
 | `scan_incomplete` | The scan hit a limit, skipped a text file over the size limit, or could not read a considered file |
 | `mention_only` | Category 7 matched |
 | `bin_unknown` | `N` has a bin (`hasBin`, or a `bin` entry) and its bin names could not be read |
-| `dynamic_load` | Any `code` or `config` file calls `require`, `import()`, `require.resolve`, or a callee whose name contains `load` or `plugin`, with an argument that is not a string literal; or reads a directory and passes entries to such a call. Applies to production and development dependencies alike |
+| `dynamic_load` | Any `code` or `config` file calls `require`, `import()`, `require.resolve`, or a callee whose name contains `load` or `plugin`, with an argument that is not a string literal; or reads a directory and passes entries to such a call. An argument anchored to a file location does not raise it: one that starts with `__dirname`, `__filename`, `import.meta.url` or `import.meta.dirname`; a call to `path.join`, `path.resolve`, `join`, `resolve`, `new URL` or `fileURLToPath` whose first argument is one of those; or a literal, template or concatenation whose first piece is a string starting with `./`, `../` or `/`. An argument whose text contains `node_modules` is never exempt, and variables are not followed. Applies to production and development dependencies alike |
 | `peer_provider` | Another installed package declares `N` as a peer dependency, required or optional |
 | `convention_loaded` | `N` matches a name pattern that another declared dependency loads by convention, and that host is declared. The table is data in `guards.go`: host, pattern. Initial rows: `load-grunt-tasks`, `matchdep` and `jit-grunt` with `grunt-*` and `@*/grunt-*`; `gulp-load-plugins` with `gulp-*`; `eslint` with `eslint-plugin-*`, `eslint-config-*`, `@*/eslint-plugin*`, `@*/eslint-config*`, `*eslint-parser*`; `@babel/core` and `babel-core` with `@babel/preset-*`, `@babel/plugin-*`, `babel-plugin-*`, `babel-preset-*`; `prettier` with `prettier-plugin-*`, `@*/prettier-plugin-*`; `jest` with `jest-environment-*`, `jest-*`, `ts-jest`, `babel-jest`; `mocha` with `mocha-*`; `karma` with `karma-*`; `postcss` with `postcss-*`; `webpack` with `*-loader`, `*-webpack-plugin`; `rollup` with `rollup-plugin-*`, `@rollup/plugin-*`; `vite` with `vite-plugin-*`, `@vitejs/*`, `sass`, `less`, `terser`; `next` with `typescript`, `sass`, `sharp`, `eslint-config-next`; `stylelint` with `stylelint-*`; `typescript` with `tslib`, `@tsconfig/*`; `nyc` with `@istanbuljs/*`; `express` and `koa` with view-engine names resolved through `app.set("view engine", ...)` when any such call exists |
 | `types_package` | `N` starts with `@types/` |
@@ -335,3 +335,35 @@ prepare the owner-run one.
   invariant reads "inside the repository", AC4 additions; S37 — `mention` covers `code` string
   literals and new `convention_loaded` rows for `next` and `vite`, AC4 additions; S11 — `Used`
   order includes `other`.
+- 2026-12-08, implementation (lead decisions on points the documents left open):
+  - AC13 yield, measured offline on the three trial applications at their audited revisions.
+    First run: no `not-found` row anywhere. NodeGoat's `csurf` and `dont-sniff-mimetype`, whose
+    only requires are commented out, were held by `dynamic_load`, raised by one call,
+    `require(path.resolve(__dirname + "/../config/env/" + …))`. The anchored-path exemption
+    was added for that form. Second run: vulnerable-node 8 declared, 8 referenced; vuln-nextjs
+    12 declared, 11 referenced, `react-dom` inconclusive (`dynamic_load`, `peer_provider`,
+    `workspace_sibling`); NodeGoat 36 declared, 32 referenced, 2 `not-found` (`csurf`,
+    `dont-sniff-mimetype`), `helmet` inconclusive (`mention_only`), `mocha` inconclusive
+    (`peer_provider`).
+  - Known false trigger, left as is because it only withholds a removal: JSX text such as
+    `payload (blocked)` reads as a call whose name contains `load`.
+  - AC12 is owner-run and has not been run. In a disposable copy of each application, run the
+    audit, uninstall every `remove-unused` row, then run install, build and tests.
+  - The scan runs after the companion exists and covers the declared names that start an
+    affected copy's path. `usage.json` also records `confidence: "hint"` and, for an incomplete
+    scan, `limit`.
+  - The companion marks `route_limit` per project, so in a project with that reason a removal
+    counts no copy as cleared. A copy the removed dependency's own upgrade would have cleared,
+    still reached by a kept declaration, stays left with reason `own_action_removed`.
+  - A removal row has `code_change` `unlikely` with reason `removal`, no alternatives, and is
+    never in the decision set.
+  - Toward `referenced` or `inconclusive` only: `mention` also applies on the `ci` and
+    `scripts` surfaces; other `package.json` strings are read as command lines; loader keys
+    gain `use` and `testEnvironment`; a file with a NUL byte is ignored as binary; an npm v1
+    lockfile or a missing lock entry gives `bin_unknown`; an unparseable `package.json` gives
+    `category_unscanned`; `workspace_sibling` holds when two or more manifests declare the name.
+  - pnpm bin names are read from `node_modules/<name>/package.json`, outside the walk.
+  - The remove template is confirmed on npm 12.2.0 and pnpm 12.23.0 against a local registry
+    stub. Measured on the synthetic tree of AC9: scan about 45 ms, `usage.json` 4,978 bytes.
+  - Fixed while testing: in npm a declared name with no installed entry resolved to the
+    lockfile's root entry; it now has unknown bins.

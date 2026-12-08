@@ -47,6 +47,10 @@ type row struct {
 	scope      string
 	via        string
 	decision   bool
+	// removed marks a remove-unused row (usage not-found); fallback is its class without
+	// ladder rule 1.
+	removed  bool
+	fallback *fallbackRow
 }
 
 // ownAction is the action a dependency row takes on its own declaration.

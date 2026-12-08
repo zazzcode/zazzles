@@ -1,0 +1,14 @@
+{
+  "name": "zz-monorepo",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "vite": "^5.0.0",
+    "terser": "^5.0.0",
+    "@types/zz-node": "^1.0.0",
+    "zz-unused-root": "^1.0.0"
+  }
+}

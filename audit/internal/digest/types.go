@@ -72,13 +72,15 @@ type Opaque struct {
 	Integrity string `json:"integrity,omitempty"`
 }
 
-// Usage is the usage evidence of a declared dependency; this build writes only the status
-// not-assessed.
+// Usage is the usage evidence of a declared dependency (specification 04): not-assessed when
+// the project's files were not scanned, else a hint labelled with confidence hint.
 type Usage struct {
 	Status     string             `json:"status"`
 	Confidence string             `json:"confidence,omitempty"`
 	Surfaces   map[string]Surface `json:"surfaces,omitempty"`
 	Guards     []string           `json:"guards,omitempty"`
+	// Mentions holds up to three path:line locations of name mentions, with guard mention_only.
+	Mentions []string `json:"mentions,omitempty"`
 }
 
 // Surface is where a dependency was referenced in one category of files.

@@ -23,6 +23,7 @@
 | [What audit never does](#what-audit-never-does) | Audit's only target write is the approved Node lockfile command; tool output is treated as data. |
 | [Run folders](#run-folders) | Audit stores findings, HTML, Markdown, a manifest and raw evidence in an explicit output directory. |
 | [Limits](#limits) | The report lists run limits; the dependency audit does not assess source-code reachability. |
+| [Usage evidence](#usage-evidence) | A lexical scan reports each declared dependency as referenced, not-found or inconclusive; only not-found becomes `remove-unused`. |
 | [Dependency maintenance](#dependency-maintenance) | Vulnerability auditing checks resolved direct and transitive versions; `--package-freshness` adds maintenance rows. |
 | [Advisory enrichment](#advisory-enrichment) | How audit adds public advisory sources to findings; topics below. |
 | [Four public advisory sources](#four-public-advisory-sources) | OSV resolves advisory IDs and aliases; NVD, KEV and EPSS use the CVEs, and only identifiers leave audit. |
@@ -419,7 +420,9 @@ The complete folder supports independent verification after the target and tools
 
 The report shows [run limits](findings-schema.md#findings-schema), including unsupported
 ecosystems, incomplete discovery, unknown historical versions and missing evidence. The
-dependency audit does not assess source-code reachability.
+dependency audit does not assess source-code reachability. The usage scan is a hint about
+whether project files reference a declared dependency, at three levels (`referenced`,
+`not-found`, `inconclusive`); it does not show that vulnerable code is or is not reached.
 
 ### What we recommend
 
@@ -621,8 +624,8 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   move inside the breaking line, an override inside it, a parent move across it, an override
   across it, then replace. A parent step naming a package that is not a declared dependency is
   not chosen, and an override is never written into a vendored copy.
-- **Action classes.** Each row has one class, chosen in this order: `remove-unused` (after a
-  usage scan finds no reference; not written by this release), `replace` (no release of the
+- **Action classes.** Each row has one class, chosen in this order: `remove-unused` (the usage
+  scan found no reference in any category; see [Usage evidence](#usage-evidence)), `replace` (no release of the
   dependency clears a copy, or every left copy it alone controls has a `replace` step for it),
   `major`, `bump` or `parent-led` for a row with its own action (across the breaking line, own
   copy affected, own copy clear), then `override` or `refresh-in-range` when a set clears its
@@ -637,6 +640,50 @@ Offline evaluation uses eligible cached inputs. Raw replay uses only the evidenc
 at the saved assessment time. OSV contributes affected-version evidence where captured.
 NVD, CISA KEV, and FIRST EPSS availability describes advisory enrichment and prioritization.
 Those sources do not supply package selectors or published dependency releases.
+
+## Usage evidence
+
+### What audit does
+
+`run` scans the files of each npm and pnpm project with affected copies for references to the
+declared direct dependencies those copies are reached from, and captures the result in
+`raw/projects/<n>/usage.json`. The scan root is the project directory, which for a workspace
+is the workspace root, so a dependency one member declares is matched in every member's files;
+the repository-root CI files are read too. Each file goes to one surface (`ci`, `scripts`,
+`config`, `code`, `markup`, or `other` for any other text file), and `package.json` is one
+`config` file whose `scripts` are matched as `scripts` lines and whose dependency sections are
+never matched. Seven categories are checked: `import` (a module specifier), `loader` (a name
+passed to a loading call or listed under a key such as `plugins` or `preset`), `bin` (a command
+word naming one of the package's commands, or `npx`, `pnpm exec` and `yarn` forms), `argument`
+(the name as a whole word on a command line), `path` (`node_modules/<name>/`, adjacent
+`"node_modules", "<name>"` literals, `~<name>/`), `config-key` (the name as a configuration key)
+and `mention` (the name as a word anywhere else, or in a code string literal). Matching is
+lexical, exact on the name and blind to comments in the first six categories. A match in the
+first six makes the dependency `referenced`. A dependency is `not-found` only when the scan was
+complete, all seven categories were evaluated, nothing matched and no guard applied; otherwise
+it is `inconclusive` with its guards: a mention only, unknown bin names, a dynamic `require`,
+`import()` or loading call anywhere, a peer of another package, a name a declared host loads by
+convention, a `@types/` package, an install script, a workspace sibling, a git, URL or path
+declaration, an unscanned category, or an incomplete scan. A dynamic call does not count when
+its argument is anchored to a file location: it starts with `__dirname`, `__filename`,
+`import.meta.url` or `import.meta.dirname`; it is a `path.join`, `path.resolve`, `join`,
+`resolve`, `new URL` or `fileURLToPath` call whose first argument starts with one of those; or
+it starts with a string or template literal beginning `./`, `../` or `/`. Such a path cannot
+name a bare package, unless it contains `node_modules`, which keeps the guard.
+[Usage fields](findings-schema.md#usage-evidence)
+
+### What we recommend
+
+Treat `remove-unused` as a recommendation. Confirm it with your own usage search, uninstall,
+then run the project's install, build and tests before merging. Read an `inconclusive` row's
+guards and mentions: they say where to look. Use `--usage-scan=off` when the files must not be
+read.
+
+### Why
+
+A false `not-found` breaks a build when the removal is applied unattended, while a false
+`inconclusive` costs one look. The scan therefore errs toward `inconclusive`, and a removal is
+still verified twice outside the audit, by a usage pass and by the build and tests.
 
 ## Dependency maintenance
 

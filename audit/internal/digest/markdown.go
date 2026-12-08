@@ -295,7 +295,7 @@ func writeConditions(b *strings.Builder, h Header, views []view) {
 	} else {
 		w("- Advisory sources: none selected.\n")
 	}
-	w("- Usage scan: not assessed.\n")
+	w("- Usage scan: %s.\n", usageConditions(views))
 	if h.Inspect {
 		w("- Vendored contents: inspected (`--inspect-artifacts`).\n")
 	} else {
@@ -512,6 +512,7 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 	if commandOnly {
 		return strings.Join(parts, " ")
 	}
+	parts = append(parts, usageText(r)...)
 	if r.Clears != nil && r.Clears.Copies == 0 && r.Clears.Via != "" {
 		if n, ok := orderOf[r.Clears.Via]; ok {
 			parts = append(parts, fmt.Sprintf("Its copies are cleared by row %d (%s).", n, span(r.Clears.Via)))
@@ -541,9 +542,11 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 			if len(cc.Crosses) > 0 {
 				line += " (lines " + strings.Join(spans(cc.Crosses), ", ") + ")"
 			}
-			parts = append(parts, line+"; usage not assessed.")
+			parts = append(parts, line+"; "+likelyUsage(cc.Reasons)+".")
 		case hintUnlikely:
-			parts = append(parts, "Code change unlikely: within the installed line.")
+			if !slices.Contains(cc.Reasons, "removal") {
+				parts = append(parts, "Code change unlikely: within the installed line.")
+			}
 		default:
 			parts = append(parts, "Code change unknown: "+strings.Join(cc.Reasons, ", ")+".")
 		}

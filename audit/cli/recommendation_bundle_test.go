@@ -383,7 +383,8 @@ func TestRecommendationFixtureBundle(t *testing.T) {
 	dir := t.TempDir()
 	target, env := recommendationFixture(t, dir)
 	out := filepath.Join(dir, "out")
-	recommendationRun(t, env, target, out, "--no-cache")
+	// The fixture bundle holds recommendations, not usage: its target has no source files.
+	recommendationRun(t, env, target, out, "--no-cache", "--usage-scan=off")
 	files := map[string][]byte{}
 	for _, name := range []string{"findings.json", companionName, digestName, dependenciesName} {
 		files[name] = get(t, filepath.Join(out, name))

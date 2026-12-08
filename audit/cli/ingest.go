@@ -377,6 +377,9 @@ func readBundleManifest(source string, m manifest, data []byte, reevaluate bool)
 				return bundle{}, errors.New("invalid saved dependency declarations")
 			}
 		}
+		if err := readUsageEvidence(p, readEvidence, b.Raw); err != nil {
+			return bundle{}, err
+		}
 		for _, pass := range p.Passes {
 			if err := read(pass.Input.Path, pass.Input.SHA256); err != nil {
 				return bundle{}, err
@@ -528,7 +531,7 @@ func (b bundle) validateManifest() error {
 		}
 		if input := entry.CopyDeclarations; input != nil &&
 			(m.Remediation == nil || entry.Lock == nil || !nodeCopies(entry.Project.Ecosystem) ||
-				!validEvidence(i, *input, copySource, copyRole)) {
+				!validEvidence(i, *input, copySource, copyRole)) || !validUsageEvidence(i, entry, m) {
 			return invalid
 		}
 	}

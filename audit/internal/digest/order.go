@@ -58,9 +58,24 @@ func (b *projectBuilder) order() {
 		)
 	})
 	claimed := map[string]bool{}
+	removed := map[string]bool{}
 	total := len(b.ordered)
 	for i, r := range rows {
 		r.position = i + 1
+		if r.removed {
+			// A removal claims the copies whose every path starts at a declaration removed
+			// by this row or a removal above it.
+			removed[r.id] = true
+			for _, c := range b.ordered {
+				if c.removal && !claimed[c.c.Location] && !slices.ContainsFunc(c.subjects, func(id string) bool { return !removed[id] }) {
+					claimed[c.c.Location] = true
+					r.claimed = append(r.claimed, c)
+					c.cleared = r
+				}
+			}
+			r.openAfter = total - len(claimed)
+			continue
+		}
 		for _, c := range b.ordered {
 			if r.clearSet[c.c.Location] && !claimed[c.c.Location] {
 				claimed[c.c.Location] = true

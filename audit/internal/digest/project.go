@@ -28,6 +28,8 @@ type copyInfo struct {
 	route  Route
 	line   string
 	group  string
+	// removal marks a copy every path of which starts at a removed declaration.
+	removal bool
 }
 
 // subject is a declared direct dependency: one (manifest path, normalized name).
@@ -122,6 +124,12 @@ func (b *projectBuilder) build() string {
 	b.reconcileOwnMoves()
 	b.placeLeftovers()
 	b.dependencyRows()
+	if b.anyNotFound() {
+		// The ladder first classifies every row without rule 1, which is each removal's
+		// fallback; the removals then settle which copies stay left.
+		b.classify()
+		b.applyRemovals()
+	}
 	b.placeResiduals()
 	b.classify()
 	b.order()

@@ -250,7 +250,8 @@ func installedVersions(t *testing.T, tool, lockfile, name string) []string {
 // TestTemplatesIntegration runs each template with each installed package manager.
 func TestTemplatesIntegration(t *testing.T) {
 	majors := []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}
-	every := map[Template][]int{TemplateInstall: majors, TemplateRefresh: majors, TemplateOverride: majors, TemplateOverrideScoped: majors}
+	every := map[Template][]int{TemplateInstall: majors, TemplateRefresh: majors, TemplateOverride: majors, TemplateOverrideScoped: majors,
+		TemplateRemove: majors}
 	all := Confirmations{"npm": every, "pnpm": every}
 	for _, tool := range []string{"npm", "pnpm"} {
 		t.Run(tool, func(t *testing.T) {
@@ -311,7 +312,8 @@ func TestTemplatesIntegration(t *testing.T) {
 				return dir
 			}
 			// failures collects, per template, every way it did not do what the table promises.
-			failures := map[Template][]string{TemplateInstall: nil, TemplateRefresh: nil, TemplateOverride: nil, TemplateOverrideScoped: nil}
+			failures := map[Template][]string{TemplateInstall: nil, TemplateRefresh: nil, TemplateOverride: nil, TemplateOverrideScoped: nil,
+				TemplateRemove: nil}
 			fail := func(template Template, format string, args ...any) {
 				failures[template] = append(failures[template], fmt.Sprintf(format, args...))
 			}
@@ -395,8 +397,20 @@ func TestTemplatesIntegration(t *testing.T) {
 					fail(TemplateOverrideScoped, "override-scoped: the tree does not pass the configuration gate")
 				}
 			}
+			// The remove template must drop the declaration and its locked copy, and nothing else.
+			s = &subject{name: "zz-tool", section: "devDependencies", declared: "^1.0.0", manifest: "package.json"}
+			commands, reason = cc.removeCommand(s, ".")
+			if dir := check(TemplateRemove, "remove", commands, reason, true, nil, [][]string{{`"zz-parent"`}}); dir != "" {
+				manifest, lockfile := read(t, filepath.Join(dir, "package.json")), read(t, filepath.Join(dir, lockName))
+				if bytes.Contains(manifest, []byte(`"zz-tool"`)) || len(installedVersions(t, tool, filepath.Join(dir, lockName), "zz-tool")) > 0 {
+					fail(TemplateRemove, "remove: zz-tool is still declared or locked")
+				}
+				if !bytes.Contains(lockfile, []byte("zz-parent")) {
+					fail(TemplateRemove, "remove: another dependency left the lockfile")
+				}
+			}
 			major, _ := toolMajor(version)
-			for _, template := range []Template{TemplateInstall, TemplateRefresh, TemplateOverride, TemplateOverrideScoped} {
+			for _, template := range []Template{TemplateInstall, TemplateRefresh, TemplateOverride, TemplateOverrideScoped, TemplateRemove} {
 				problems := failures[template]
 				switch {
 				case len(problems) == 0:

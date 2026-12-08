@@ -20,6 +20,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
+	"github.com/zazzcode/zazzles/audit/internal/usage"
 )
 
 var update = flag.Bool("update", false, "rewrite the digest goldens")
@@ -40,6 +41,7 @@ type fixture struct {
 	trial    func(int, string, string) ([]string, bool)
 	confirm  *Confirmations
 	noCand   bool
+	usage    *usage.Result
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -193,7 +195,7 @@ func (f *fixture) input() Input {
 		Copies:    []facts.ProjectCopies{copies},
 		Evaluator: &evaluator,
 		Projects: []ProjectInput{{Graph: &f.graph, Policy: facts.VersionPolicy{NPM: true, Match: npm.MatchRange, Valid: model.IsVersion,
-			Stable: model.IsStableVersion, Compare: model.CompareVersions, ChangeSize: model.VersionChange}}},
+			Stable: model.IsStableVersion, Compare: model.CompareVersions, ChangeSize: model.VersionChange}, Usage: f.usage}},
 		Packages: f.packages,
 		Trial:    f.trial,
 		Commands: f.confirm,

@@ -16,6 +16,10 @@ import (
 
 var skippedDirs = []string{".zazzles", "node_modules", "vendor", ".git", ".venv", "venv", "site-packages", ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache", "dist", "build", "out", "coverage"}
 
+// SkippedDir reports whether the discovery walk skips a directory of this name; the usage
+// scan shares the list.
+func SkippedDir(name string) bool { return slices.Contains(skippedDirs, name) }
+
 // EcosystemKnown reports whether the repository walker recognizes the ecosystem.
 func EcosystemKnown(s string) bool { return model.AuditEcosystemKnown(s) }
 

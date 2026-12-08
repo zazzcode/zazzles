@@ -113,22 +113,30 @@ in this order:
 2. Description, chosen by rule and never by a model call:
    - The advisory title is always shown whole. It is the one-line statement of the flaw.
    - Under it, text from the advisory database's stored description (`mechanism.text`); NVD's is
-     used only when the advisory database has none.
+     used only when the advisory database has none, and is taken from the first CVE in alias
+     order.
    - Preparation: a leading Markdown heading or label (`Impact`, `Summary`, `Overview`,
      `Description`, `Details`, with or without `#` marks or a colon) is dropped; reading stops at
      the next heading; Markdown emphasis and link marks are removed and link text kept. From
      NVD text, a first sentence of the form "<product> is a ..." that names no flaw is skipped.
    - Selection: leading sentences are added while the total stays at or under 300 characters,
-     always ending at a sentence boundary. A first sentence longer than 300 characters is cut
-     at a word boundary with an ellipsis.
+     always ending at a sentence boundary. A sentence ends at `.`, `!` or `?` followed by a space
+     and an upper-case letter, except when the mark follows a digit or a single letter (as in
+     `e.g.` or `U.S.`). A first sentence longer than 300 characters is cut at a word boundary with
+     an ellipsis.
    - Nothing is added when the prepared text is empty or only repeats the title.
    - A fixed version is never taken from this prose; item 4 uses the structured fields.
-3. Weakness (CWE ID and name) and named affected functions, when present.
+3. Weakness: each CWE ID linked to its definition page; and named affected functions, when
+   present.
 4. **Version to patch.** The affected range and the first fixed version, one line per source
-   that states one (advisory database, NVD fixed release), and a confirmation line: the
-   recommended target from the digest record and whether it is at or above every stated fixed
-   version. A disagreement between sources, or a target below a stated fixed version, is shown
-   as a warning and is never collapsed.
+   that states one (advisory database, NVD fixed release), and a confirmation line for each
+   affected copy: the version the plan installs for the advisory's package, which is the
+   dependency's `action.target` when the package is the dependency itself and otherwise the `to`
+   of its package record in a set. The line states whether that version is at or above every
+   stated fixed version. A copy left open shows `left open (<reason>)`; a copy cleared by a row
+   that predicts no version for the package shows `cleared by <row ID>; version not predicted`.
+   A disagreement between sources, or a version below a stated fixed version, is shown as a
+   warning and is never collapsed.
 5. The libraries the advisory affects, as links to their rows.
 6. At most five links: the advisory database record, the NVD record for each CVE (at most two),
    then references typed as a fix, patch or release, in source order.
@@ -136,8 +144,9 @@ in this order:
 
 Removed from the HTML: the full reference list, the per-source evidence blocks with their
 repeated mechanism, symbol and CVSS tables, the NVD analysis status and per-CVE status lines when
-every source answered, and CVSS vector strings. All of it stays in `findings.json` and is
-reachable with `audit query advisories`; each block ends with that command for its ID.
+every source answered, and CVSS vector strings. All of it stays in `findings.json`. Each block
+ends with `audit query advisories --id <ID>`, which prints the advisory's summary fields
+([05](05-audit-query.md)).
 
 **Evidence for the description rule.** Sampled on 2026-12-08 from the saved start audits of
 NodeGoat, vuln-nextjs and vulnerable-node: 286 distinct advisories.
@@ -154,7 +163,8 @@ NodeGoat, vuln-nextjs and vulnerable-node: 286 distinct advisories.
 | First sentence longer than 300 | 38 | 6 |
 
 Every advisory has a title: median 62 characters, longest 154. Eight advisories have no
-description from either source. A cut at 600 characters would end more than half of the advisory
+description from either source: all 8 advisories without advisory database text also had no NVD
+text, so the NVD fallback is untested by the sample. A cut at 600 characters would end more than half of the advisory
 database texts mid-thought and show the heading marks; the first sentence after a dropped
 heading is the statement of the flaw in the sampled texts. NVD first sentences are short because
 many are a product introduction, which is why NVD is the fallback and that sentence is skipped.
@@ -226,7 +236,7 @@ sections, so the two files cannot drift. `markdown()` and its entity escaping ar
 | AC10 | Size: `report.html` for the synthetic large graph (30 dependencies, 190 affected copies, 220 advisories with 1.65 occurrences each and 38 references each) is at most 1.2 MB. | `TestReportSizeBudget` |
 | AC11 | `audit report --out <bundle>` regenerates both files offline and byte-identically to the run's own output. | Existing report replay tests, with updated goldens |
 | AC12 | Saved bundles after replay (environment variable of 02): NodeGoat `report.html` at most 1.2 MB and `summary.md` at most 60,000 bytes; vuln-nextjs `summary.md` at most 12,000 bytes. Skipped by default because the bundles are not in the repository. | `TestSavedBundleReports`; measured values in the run log |
-| AC13 | Advisory content: an advisory block holds the items of "Report: advisory content" in order and nothing else; the title is whole and the added description is at most 300 characters and ends at a sentence boundary, except a single longer sentence, which is cut at a word boundary with an ellipsis; a description that repeats the title is not shown; a leading heading or label is dropped and reading stops at the next heading; Markdown marks do not appear; NVD text is used only when the advisory database has none, and its product-introduction sentence is skipped; at most five links appear and the advisory database and NVD records come first; a fixture advisory with 38 references and two NVD records renders no source-evidence block and no vector string; the version-to-patch lines name each source's fixed version and the confirmation line; a target below a stated fixed version, and two sources that disagree, each render the warning outside any collapsed element. | `TestReportAdvisoryContent` (table) |
+| AC13 | Advisory content: an advisory block holds the items of "Report: advisory content" in order and nothing else; the title is whole and the added description is at most 300 characters and ends at a sentence boundary as defined there (no split after `e.g.` or a version number), except a single longer sentence, which is cut at a word boundary with an ellipsis; each CWE ID links to its definition page; a description that repeats the title is not shown; a leading heading or label is dropped and reading stops at the next heading; Markdown marks do not appear; NVD text is used only when the advisory database has none, is taken from the first CVE in alias order, and its product-introduction sentence is skipped; at most five links appear and the advisory database and NVD records come first; a fixture advisory with 38 references and two NVD records renders no source-evidence block and no vector string; the version-to-patch lines name each source's fixed version and one confirmation line per affected copy; for an advisory on a transitive package, the confirmation uses the `to` of that package's set record, not the declared dependency's target, a copy left open shows `left open (<reason>)`, and a copy cleared by a row that predicts no version for the package shows `cleared by <row ID>; version not predicted`; a version below a stated fixed version, and two sources that disagree, each render the warning outside any collapsed element; each block ends with `audit query advisories --id <ID>`. | `TestReportAdvisoryContent` (table) |
 
 ## 7. Verification scenarios
 
@@ -265,7 +275,7 @@ de-duplication, the list cap, the filter, and the summary last. Regenerate golde
 commit and explain the diff. Run `go test -count=1 ./audit/...`, `go vet ./audit/...`,
 `CGO_ENABLED=0 go build ./audit/...` and the Markdown lint.
 
-- [ ] AC1 to AC11 pass; AC12 measured or reported as not run.
+- [ ] AC1 to AC11 and AC13 pass; AC12 measured or reported as not run.
 - [ ] `docs/audit/` pages updated in the same pull request.
 - [ ] A browser check of both fixtures is recorded.
 
@@ -291,5 +301,10 @@ and delete the entity escaper. Do not change any JSON output.
   advisory content" and AC13; narrowed the "every fact remains reachable" invariant; lowered the
   size budgets of AC10 and AC12 from 1.8 MB to 1.2 MB. The 1.2 MB figure is an estimate, not a
   measurement; the implementer confirms it on the synthetic graph and records the result.
+- 2026-12-08, second review of those additions: R7 (definition of done covers AC13), R8 (the
+  confirmation line uses the version the plan installs for the advisory's own package, per
+  affected copy), R9 (each block ends with `audit query advisories --id <ID>`), R10 (CWE IDs
+  linked, no CWE names) and R25 (sentence-end rule, NVD text from the first CVE in alias order,
+  NVD fallback untested by the sample) applied.
 
 No implementation changes recorded.

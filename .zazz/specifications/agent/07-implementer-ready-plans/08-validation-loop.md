@@ -25,7 +25,7 @@ full loop on the finished framework and adds the execution trials.
 ## Audit inputs this phase assumes
 
 A digest, detail records and the query command for each target at its pinned start commit, where
-the audit provides them. Every fact A1 to A14 of
+the audit provides them. Every fact A1 to A17 of
 [07.6](06-fix-first-workflow.md#audit-inputs-this-phase-assumes) that is absent or partial is
 filled by its bounded fallback, and the results record which. M1 runs before the workflow phase
 and uses the audit output the layer-2 skills already read. One additional round in this phase

@@ -214,9 +214,10 @@ source, and no test reads `NVD_API_KEY` from the developer's environment.
 
 Networked audit runs made while implementing or validating this initiative use an NVD API key
 (owner direction, 2026-12-08). The key reaches the audit process through the `NVD_API_KEY`
-environment variable only, is never printed or passed as an argument, and each such run is
-confirmed keyed from `cache.sources` (`"name": "nvd"`, `"keyed": true`) in `raw/run.json`. A run
-that would be unkeyed is not started.
+environment variable only and is never printed or passed as an argument. Before starting, the
+agent checks that `NVD_API_KEY` is non-empty without printing it (`[ -n "$NVD_API_KEY" ]`); a run
+that would be unkeyed is not started. After the run, the agent confirms `keyed: true` on the
+`nvd` entry of `cache.sources` in `raw/run.json`.
 
 ## 8. Backward compatibility and migration
 
@@ -258,5 +259,8 @@ specification in the assigned worktree. Use local HTTP stubs for every request. 
 evaluator behaviour or the companion's content. Report the request counts from AC1 and AC5.
 
 ## 13. Implementation and review change log
+
+- 2026-12-08, second review of the 2026-12-08 additions: R23 applied (the NVD key is checked as
+  non-empty before a networked run and confirmed keyed in `raw/run.json` after it).
 
 No implementation changes recorded.

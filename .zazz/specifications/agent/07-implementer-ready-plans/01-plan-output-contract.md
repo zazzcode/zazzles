@@ -395,8 +395,8 @@ a dependency with no item. Decision IDs are `D<n>`; baseline check IDs are `C<nn
 
 ## Records
 
-| # | Record | Declared dependency | Scope | Advisory | Severity | Target | How cleared | Item | End state |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| # | Record | Declared dependency | Scope | Advisory | Severity | Exploited | Target | How cleared | Item | End state |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
 ## Totals
 
@@ -426,9 +426,14 @@ a dependency with no item. Decision IDs are `D<n>`; baseline check IDs are `C<nn
 | Plan lines outside the ledger | |
 | Findings planned as cleared | |
 | Lines per cleared finding | |
+| Reachability checks | |
+| Reachability commands and files | |
+| Confirmed not reachable | |
+| Not established | |
 ```
 
-`End state` is `cleared-by-item`, `awaiting-sized-refactor-sign-up` or `residual`.
+`End state` is `cleared-by-item`, `awaiting-sized-refactor-sign-up` or `residual`. `Exploited` is
+`yes` or `no`.
 
 ### `templates/plan-review-report.md` (plan-review skill)
 
@@ -521,7 +526,7 @@ check says otherwise.
 | L17 | `Plan status` is neither `exercised` nor `unexercised`, or an item's `Dry run` value is outside its enumeration |
 | L18 (warning) | A document or the whole plan exceeds its size budget |
 | L19 | A work order's `Read first` or `Tests` section names a check ID (`C<nn>` or `P<nn>`) that has no row in `01-baseline.md` Checks or Characterisation probes |
-| L20 | A residual item's `Disposition` is neither `explained` nor `open`; or it is `explained` while a ledger row it names has `Severity` `critical` or `high`, or while its `Exposure evidence` section is empty |
+| L20 | A residual item's `Disposition` is neither `explained` nor `open`; or it is `explained` while a ledger row it names has `Severity` `critical` or `high` or `Exploited` `yes`, or while its `Exposure evidence` section is empty or starts with `None` |
 
 The enumerations in L05 are the values in the series index under
 [Classification](README.md#classification). The script keeps each enumeration in one variable at
@@ -546,7 +551,7 @@ None. This phase adds files and leaves every existing rule where it is.
 | AC2 | No plan template contains the words "must", "never" or "always" in any case, and each stays within its byte budget: overview 2,600, baseline 1,800, work order 2,400, spec brief 2,200, residual 900, final verification 1,200, ledger 2,200 | Same test, purity subtest |
 | AC3 | `plan-authoring.md` has the eleven sections above in order and is at most 150 lines | `go test -count=1 -run TestPlanAuthoringGuide ./agent/` |
 | AC4 | The lint exits 0 with no `FAIL` line on `agent/testdata/plans/example` | `go test -count=1 -run TestPlanLint ./agent/` |
-| AC5 | For each check L01 to L17, L19 and L20 the test applies one mutation to a temporary copy of the example and the lint exits 1 with a `FAIL` line naming that check | Same test, one subtest per check |
+| AC5 | For each check L01 to L17 and L19 the test applies one mutation to a temporary copy of the example, and for L20 one mutation per branch (a `Disposition` outside the enumeration; `explained` with a named ledger row of `Severity` `critical` or `high`; `explained` with a named ledger row of `Exploited` `yes`; `explained` with an empty `Exposure evidence`; `explained` with an `Exposure evidence` that starts with `None`); each time the lint exits 1 with a `FAIL` line naming that check | Same test, one subtest per check, and one per L20 branch |
 | AC6 | The example exceeds no budget; a copy with one work order padded past 160 lines prints `WARN L18` and exits 0 | Same test |
 | AC7 | The plan-review skill names the lint, the report template and the report path, and the report template has the four sections above | `go test -count=1 -run TestPlanReviewStructure ./agent/` |
 | AC8 | `go test ./agent/...` passes at this layer, with only this layer applied to `stage`, and the Markdown check passes | `go test -count=1 ./agent/...` and `go run ./tools/mdlint -all agent/assets` |
@@ -561,7 +566,7 @@ All in `agent/assets_test.go`. No test is removed or weakened in this phase.
 | --- | --- |
 | `TestPlanTemplateSkeletons` | New. `checkHeadings` per template with the lists above; `checkColumns` for every table whose header is written above; purity and byte-budget subtests |
 | `TestPlanAuthoringGuide` | New. Heading list and line count |
-| `TestPlanLint` | New. Runs `sh` on the script with the example, then one mutation per failing check (L01 to L17, L19, L20) on a `t.TempDir()` copy. Skips with a message when `sh` is unavailable, as the installer tests do |
+| `TestPlanLint` | New. Runs `sh` on the script with the example, then one mutation per failing check (L01 to L17, L19) and one per L20 branch (five) on a `t.TempDir()` copy. Skips with a message when `sh` is unavailable, as the installer tests do |
 | `TestPlanReviewStructure` | New. Section heading, the three names, report template headings |
 | `TestReaderPrompt` | New. Reads `testdata/plans/reader-prompt.md`: its headings and the seven sheet fields; no sample application name |
 | `TestSkillStructure`, `TestSkillReferences` | No edit. Confirm they pass: new backticked paths inside skill files resolve against the file's own skill root, so target paths are written with the full `.zazzles/runs/<run-id>/` prefix. A file of the plan-review skill names a lead-skill file only in the companion form, the `zazzles-dependency-remediation` skill's `scripts/plan-lint.sh`, which the test resolves against the lead skill. A bare backticked lead path fails |

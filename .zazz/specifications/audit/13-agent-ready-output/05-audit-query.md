@@ -17,7 +17,9 @@ loading `findings.json` or `remediation.json` and without the network.
   `audit/cli/output.go`; the bundle loader used by `report` (`audit/cli/report.go`,
   `checkCompanionForReport`); `restoreCandidateInputs` in `audit/cli/candidate_evidence.go`;
   `facts.EvaluateRecommendations` and the per-release checks in
-  `audit/internal/facts/candidate_routes.go`.
+  `audit/internal/facts/candidate_routes.go`; the exported per-release entry point in
+  `audit/internal/facts/explain.go`, which [03](03-per-dependency-digest.md) adds and `release`
+  reuses; `namedFunctions` in `audit/internal/report/advisories.go`.
 
 **Evidence.** There is no query command. In three trials planners wrote ad hoc scripts over a
 16 MB companion, and one did not open the 76 MB candidate inputs at all because nothing said
@@ -43,7 +45,6 @@ which question they answer.
 | `audit/cli/query_views.go` | New | One function per subcommand |
 | `audit/cli/query_release.go` | New | On-demand release explanation |
 | `audit/cli/main.go` | Modified | `case "query"`; usage text |
-| `audit/internal/facts/candidates.go` (or a new `explain.go` beside it) | Modified | An exported entry point that evaluates one package release against one project's copies and returns ledger rows |
 | `docs/audit/README.md`, new `docs/audit/query.md`, `docs/README.md` | Modified, new | User guide with every subcommand |
 | `audit/testdata/query/` | New | Golden output per subcommand and fixture |
 
@@ -60,8 +61,9 @@ audit query <subcommand> [arguments] --bundle <dir> [--format jsonl|table] [filt
 | `--project <dir>` | all | Restrict to one project directory |
 | `--scope prod\|dev` | `deps`, `residual`, `advisories` | Filter by scope |
 | `--class <list>` | `deps` | Comma-separated action classes |
-| `--decision` | `deps` | Only records of the decision set (README section 6); combines with the other filters |
+| `--decision` | `deps` | Every record of the decision set (README section 6), residual groups included; ignores `--kind` and combines with the other filters |
 | `--kind <list>` | `deps` | Comma-separated record kinds; default `dependency,runtime,set` |
+| `--id <list>` | `advisories` | Comma-separated primary advisory IDs or aliases; only those advisories |
 | `--band <list>` | `deps`, `advisories`, `residual` | Comma-separated bands |
 | `--by controller\|owner\|reason` | `residual` | Grouping; default `controller` |
 | `--units` | `summary` | Add the other counting units, labelled |
@@ -86,8 +88,21 @@ applies to its bundle (current or legacy).
 | `schema` | `findings`, `remediation`, `run`, `candidate-inputs` or `dependency` | The embedded schema file, verbatim |
 | `validate` | none | Per file: `file`, `schema`, `mode` (`current` or `legacy`), `result` (`valid`, `valid-legacy` or `invalid`), and `error` with a JSON pointer when invalid |
 
+`deps --decision` computes membership from record fields with the rule of
+[03](03-per-dependency-digest.md) and README section 6: `action.class`; `code_change.hint` equal
+to `likely`; `basis` equal to `step`; a non-empty `target.compatibility`; `opaque`;
+`usage.status` equal to `inconclusive`; the runtime record's `impact`; `leaves.by_reason`
+holding `higher_step_available`; and the `route.class` and `worst_band` of each `residual[]`
+entry and residual group. It does not parse `digest.md`.
+
+`symbols` in `advisories` is the union of `enrichment.osv.affected_symbols[].name` and
+`enrichment.nvd[].affected_symbols[].name`, sorted and deduplicated as `namedFunctions` in
+`audit/internal/report/advisories.go` builds them, cut at 10. The field is omitted when the
+union is empty.
+
 `release` reads `raw/remediation-inputs.json.gz` and runs the current evaluator's release check
-for that package and version. It answers `{"error":"evaluator_mismatch","saved":4,"current":5}`
+for that package and version, through the exported entry point in
+`audit/internal/facts/explain.go` that [03](03-per-dependency-digest.md) adds. It answers `{"error":"evaluator_mismatch","saved":4,"current":5}`
 with exit 3 when the bundle was written by another evaluator, and
 `{"error":"inputs_missing"}` with exit 3 when the bundle has no candidate inputs. When the
 bundle has an evaluation trace, `release` still computes; the trace is not an input.
@@ -126,7 +141,7 @@ column sets are fixed by the goldens. Example outputs are in
 | AC7 | `summary` totals equal the digest verdict for the same bundle; `summary --units` labels every extra count. | `TestQuerySummaryMatchesDigest` |
 | AC8 | Bounded work on the synthetic large graph of 02: no subcommand except `release` decompresses the candidate inputs, and `summary`, `deps` and `dep` do not decode `findings.json`. | `TestQueryReadsOnlyWhatItNeeds` (counting file-system double); measured times are recorded in the pull request, not asserted |
 | AC9 | On the saved NodeGoat bundle after replay (environment variable of 02): `residual --by controller` lists `grunt-npm-install` first with `copies` 39 (and `shared` 10); `why request@2.88.0` names `cypress` as controller. Skipped by default because the bundles are not in the repository. | `TestSavedBundleQueries` |
-| AC10 | `deps --decision` returns exactly the records whose rows the digest's verdict line names, byte for byte as in `dependencies.jsonl`, and nothing when the set is empty; `advisories` prints `symbols` when the advisory names affected functions and omits the field otherwise. | `TestQueryDecisionSet`, `TestQueryAdvisorySymbols` |
+| AC10 | `deps --decision` returns exactly the records whose rows and left-open groups the digest's verdict line names, byte for byte as in `dependencies.jsonl`, including a dependency record selected only by a `residual[]` entry (route `none`, or `worst_band` `high`) and a `residual-group` record, whatever `--kind` says, and nothing when the set is empty; the membership is computed from record fields, and the counting file-system double of AC8 records no read of `digest.md`. `advisories` prints `symbols` as the sorted, deduplicated union of the OSV and NVD affected-symbol names, at most 10, and omits the field when there are none; `advisories --id` returns only the named advisories, matched by primary ID or alias, and exits 2 for an ID the bundle does not hold. | `TestQueryDecisionSet`, `TestQueryAdvisorySymbols`, `TestQueryAdvisoryID` |
 
 ## 7. Verification scenarios
 
@@ -158,7 +173,7 @@ Start with `summary`, `deps` and `dep` against the 03 fixture, then `copy`, `why
 `advisories`, `schema`, `validate`, and `release` last. Run `go test -count=1 ./audit/...`,
 `go vet ./audit/...`, `CGO_ENABLED=0 go build ./audit/...` and the Markdown lint.
 
-- [ ] AC1 to AC8 pass; AC9 measured or reported as not run.
+- [ ] AC1 to AC8 and AC10 pass; AC9 measured or reported as not run.
 - [ ] `docs/audit/query.md` exists and is listed in `docs/audit/README.md` and `docs/README.md`.
 
 ## 11. Open questions
@@ -175,5 +190,10 @@ check. Add goldens for both formats.
 
 - 2026-12-08, owner direction: added `deps --decision`, `symbols` in `advisories` output and
   AC10.
+- 2026-12-08, second review of those additions: R1 (the per-release entry point
+  `audit/internal/facts/explain.go` is defined in 03 and reused here; removed from this scope),
+  R4 (`--decision` returns residual groups and ignores `--kind`), R7 (definition of done covers
+  AC10), R9 (`advisories --id`) and R21 (`symbols` source fields; `--decision` membership from
+  record fields, not from `digest.md`) applied.
 
 No implementation changes recorded.

@@ -60,7 +60,7 @@ the resolved release is not terminal.
 | `audit/internal/facts/recommendation_types.go` | Modified | New fields below |
 | `audit/cli/candidate_evidence.go`, `audit/internal/freshness/candidates.go` | Modified | Lookup allowance for packages outside the lock; reason codes |
 | `audit/cli/recommendation_inputs.go` | Modified | `recommendationEvaluator` incremented |
-| `audit/internal/digest/build.go` | Modified | Use projected coverage; `introduces` note; newest alternative |
+| `audit/internal/digest/build.go` | Modified | Use projected coverage; `introduces` note; projected `within-line` and `full-coverage` alternatives |
 | `audit/schema/zazzles.audit.remediation.v1.schema.json`, `zazzles.audit.dependency.v1.schema.json` and `docs/audit/schema/` copies | Modified | New optional fields |
 | `docs/audit/rules.md`, `docs/audit/findings-schema.md` | Modified | The projection rule, its limits and fields |
 | `audit/testdata/recommendations/projection/` | New | Synthetic graphs and metadata |
@@ -198,7 +198,8 @@ needed more and names the count in `limits`.
   `step`. The record carries the note code `projected_tree`. This is the one rule for `basis` on
   projected recommendations, in this file and in the initiative plan.
 - `clears` includes `removed_by_target` and `replaced_by_target` copies.
-- `alternatives[]` gains the projected `full-coverage` and `newest` entries with their `clears`.
+- `alternatives[]` gains the projected entries with their `clears`: the newest release of the
+  installed line as `within-line` and the newest release of a later line as `full-coverage`.
 - A projection with unmet peers sets the flag `peers`.
 
 ## 4. Out of scope
@@ -300,5 +301,8 @@ select a projection that introduces an affected version. Use synthetic fixtures 
 the reason counts from AC12 if the saved bundles are available.
 
 ## 13. Implementation and review change log
+
+- 2026-12-08, second review of the 2026-12-08 additions: R2 applied (the projected alternatives
+  use the kinds `within-line` and `full-coverage`; there is no `newest` kind).
 
 No implementation changes recorded.

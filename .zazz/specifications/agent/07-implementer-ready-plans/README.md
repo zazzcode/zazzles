@@ -161,7 +161,10 @@ stops for any other reason. Refactor sign-ups are batched once, up front, with s
 brief has a size-`S` option that option is the default and no sign-up is sent. Every finding ends
 in one of three states: `cleared-by-item`, `awaiting-sized-refactor-sign-up`, or `residual` with a
 reason and a re-check condition. An item awaiting a sign-up is not a residual. No risk is accepted
-and no scope is deferred by the agent: such a finding is a residual the closeout lists. Agents
+and no scope is deferred by the agent: such a finding is a residual the closeout lists. Critical,
+high and known-exploited findings are always cleared; a moderate or low finding that only a
+refactor would clear may close as an `explained` residual when the reachability check confirms
+it is not reachable ([phase 6](06-fix-first-workflow.md#reachability-check)). Agents
 continue past a blocked item. Overrides and removals of unreferenced dependencies apply without
 asking.
 
@@ -550,7 +553,7 @@ questions about the design, not questions a run asks.
     digest guide and templates are also read on every planning run, so they are counted.
 26. **Severity decides what may close with an explanation** (owner, 2026-12-08). A critical or
     high finding is always cleared, because a security audit still flags it. A moderate or low
-    finding that only a refactor would clear, with recorded evidence that the vulnerable code is
+    finding that only a refactor, a replacement or a "do not" row would clear, with recorded evidence that the vulnerable code is
     not reachable, closes as an `explained` residual instead of a refactor sign-up. Unused
     dependencies are removed at any severity. When "not reachable" cannot be
     confirmed, the finding is upgraded, removed, replaced or refactored (owner, same day).
@@ -559,9 +562,13 @@ questions about the design, not questions a run asks.
     the audit data, so `explained` is expected to be the exception (phase 6 has the figures).
 27. **Reachability is checked by the planner in the target repository, and only at the last
     step** (owner, 2026-12-08): a triggered guide, `guides/reachability-check.md`, loaded when a
-    moderate or low finding is left with only a refactor. It is bounded to 15 commands and 15
-    files per package and entry point and has two outcomes, `confirmed-not-reachable` and
-    `not-established`. Phase 6 owns it.
+    moderate or low finding is left with only a refactor, a replacement or a "do not" row. It is
+    bounded to 15 commands and 15 files per package and entry point and has two outcomes,
+    `confirmed-not-reachable` and `not-established`. Phase 6 owns it.
+28. **A small refactor is cheaper than the check** (owner, 2026-12-08: if determining
+    reachability needs more analysis, refactor instead). When the spec brief has an `S` refactor
+    option, the reachability check is skipped and the refactor proceeds by default. The check
+    stops, with `not-established`, as soon as confirming would need more than its procedure.
 
 ## Review record
 
@@ -619,6 +626,25 @@ Verify check that starts its own process counts for item execution (directive 8)
 only when every target meets every reading target, and pnpm rows in the 04 phase check are
 marked not verified. No finding was declined.
 
+### Second review, 2026-12-08: the severity and reachability additions
+
+A second independent review covered only the additions of 2026-12-08 in this series and the
+audit initiative. Its findings are numbered R1 to R25; the rows below are those that touch this
+series. The audit initiative's review record lists the rest. All were applied.
+
+| Finding | Subject | Disposition |
+| --- | --- | --- |
+| R3 | The reachability row spends every-session bytes | Applied: the row's cost is stated and paid for under the budget rules; AC14 wording; phase check (06) |
+| R11 | Audit capabilities for band and known-exploited status, the decision set and alternatives | Applied: A15 to A17 with fallbacks; every full-list "A1 to A14" now "A1 to A17"; the "if declined" option reads the `within-line` alternative (06, 08) |
+| R12 | Where severity comes from | Applied: the advisory's `band` and `kev` from `audit query advisories`, recorded in the ledger (06) |
+| R13 | Known-exploited status not in the ledger; L20 branches untested | Applied: Records column `Exploited`; L20 covers it and an `Exposure evidence` that starts with `None`; one mutation per L20 branch (01) |
+| R14 | Command output inside the residual item | Applied: output and excerpts go to an evidence file; `Exposure evidence` lists and links them (06) |
+| R15 | Cost rows for reachability checks | Applied: four rows; the ledger template is about 1,100 bytes against its 2,200-byte budget, which is not raised (01) |
+| R16 | Explained residuals at closeout and in the rubric | Applied: closeout table, AC12, rubric row under `Decisions and authority` (06) |
+| R17 | Tests for the reachability guide and the every-session budget | Applied (06) |
+| R19 | "Only a refactor" worded three ways | Applied: "a refactor, a replacement or a 'do not' row" in severity steps 3 and 4, the critical-or-high decision row and decision 27 (06, index) |
+| R24 | Decision policy summary omitted the severity rule | Applied (index) |
+
 ## Change log
 
 ### 2026-12-07 — Drafted
@@ -632,7 +658,11 @@ directory.
 Added after the review, on the owner's direction: the four-step severity order and three
 decision rows in phase 6 (the decision table now has twenty-two rows; the review record's count
 of nineteen is historical), a `Disposition` field on the residual skeleton and lint check L20 in
-phase 1; and the triggered reachability guide with AC14 in phase 6. Not independently reviewed.
+phase 1; and the triggered reachability guide with AC14 in phase 6. These additions were then
+independently reviewed the same day (findings R1 to R25, shared with the audit initiative); the
+R-findings that touch this series were applied, as the review record lists: R3, R11, R12, R14,
+R16, R17 and R19 in phase 6, R13 and R15 in phase 1, R11 in phase 8, and R19, R24 and decision 28 in this
+index. The phase specifications have no change log of their own, so this entry records them.
 
 ### 2026-12-08 — Independent review applied
 

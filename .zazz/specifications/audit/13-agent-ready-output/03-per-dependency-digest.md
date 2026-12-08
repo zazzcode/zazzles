@@ -23,7 +23,9 @@ route contradicts a selected action.
   `RuntimeBaseline` in `audit/internal/facts/recommendation_types.go` and `candidate_types.go`;
   `consolidatePlan` and `planRemaining` in `recommendation_consolidate.go`; `deriveCopies` in
   `audit/cli/copy_evidence.go`; `publish` in `audit/cli/output.go`; `CandidatePackage` in
-  `audit/internal/freshness/candidates.go`; `model.Maintenance`.
+  `audit/internal/freshness/candidates.go`; `model.Maintenance`; `RecommendationTrial` and
+  `RecommendationAlternative` in `recommendation_types.go`, and the per-release checks in
+  `audit/internal/facts/candidate_routes.go`, which `explain.go` wraps.
 
 **Evidence.** NodeGoat's plan has 41 actions for 41 copies; 33 are per-location refreshes, 8 of
 them the same `kind-of 6.0.2` to `6.0.3`. 11 left copies carry a refresh step with
@@ -62,6 +64,7 @@ breaking-change pointer; none is emitted.
 | `audit/internal/digest/commands.go` | New | Command templates per tool |
 | `audit/internal/digest/markdown.go` | New | `digest.md` rendering and overflow rules |
 | `audit/internal/digest/jsonl.go` | New | `dependencies.jsonl` encoding |
+| `audit/internal/facts/explain.go` | New | An exported entry point that evaluates one package release against one project's copies with the existing per-release checks and returns, per copy, the result, reason and blocking edges. The builder uses it for each alternative's `leaves`; `audit query release` ([05](05-audit-query.md)) reuses it. It does not alter the checks |
 | `audit/schema/zazzles.audit.dependency.v1.schema.json`, `docs/audit/schema/` copy | New | The record schema |
 | `audit/cli/copy_evidence.go`, `output.go`, `manifest.go`, `report.go`, `ingest.go` | Modified | Build and publish both files on `run`, `ingest` and `report`; record path and digest in `run.json` as `digest` and `dependencies`; add to `managed` |
 | `audit/internal/freshness/candidates.go`, `candidate_registries.go` | Modified | Capture `repository` per package |
@@ -211,7 +214,9 @@ Other left copies go to `residual-group` records:
 
 A group's ID names the package or owner, not the controller set or a version, so it does not
 change when a controller is added, removed or upgraded. `controllers`, `packages` (name,
-version, copies) and `by_reason` are fields of the group.
+version, copies) and `by_reason` are fields of the group. Each `residual[]` entry and each group
+records `worst_band`, the worst band among its left copies; it is the `Worst band` column of
+`## Left open` and an input to the decision set.
 
 **Target facts.** `target.runtime`, `target.deprecated`, `target.published` and unmet peers come
 from the release evidence of the recommendation (`release_evidence[]`, `unmet_peers`) or, for a
@@ -248,36 +253,58 @@ to the target's (for `0.x`, each minor line). No changelog file is fetched.
 
 ### Decision set, exploit markers and alternatives
 
-**Decision set.** A row is in the decision set when its class is `major`, `replace` or `none`, or
-its flags include `code-change`, `step`, `peers`, `opaque` or `usage?`
-([README section 6](README.md#decision-set)). The verdict prints
-`Decision set: rows <numbers>. Open their records; every other row is complete here.`, or
-`Decision set: none.` when it is empty. For every row outside the set, the digest row and its
-`Commands and notes` entry together state the class, the target, each command and the counts, so
-no fact a work item needs is only in the record.
+**Decision set.** The rule of [README section 6](README.md#decision-set). A row is in the
+decision set when any of these holds:
+
+- its class is `major`, `replace` or `none`;
+- its class is `runtime-prerequisite` and the runtime record's `impact` is not empty;
+- its flags include `code-change`, `step`, `peers`, `opaque` or `usage?`;
+- it has left copies with reason `higher_step_available`, so it carries that rule's
+  `full-coverage` alternative;
+- its `residual[]` has an entry whose `route.class` is `replace` or `none`, or whose
+  `worst_band` is `critical` or `high`.
+
+A `residual-group` record is in the set when its `route.class` is `replace` or `none`, or its
+`worst_band` is `critical` or `high`. The verdict prints
+`Decision set: rows <numbers>; left-open groups <IDs>.` followed by
+`Open their records; every other row is complete here.`; the groups clause is omitted when no
+group is in the set, the rows clause when no row is, and `Decision set: none.` is printed when
+the set is empty. For every row outside the
+set, the digest row and its `Commands and notes` entry together state the class, the target,
+each command and the counts, so no fact a work item needs is only in the record.
 
 **Exploit markers.** `advisories.kev` is the number of primary advisories affecting copies
 reachable from the subject that the known-exploited catalogue lists; it is omitted when 0 or
-when the catalogue was not fetched. `advisories.epss_max` is the highest EPSS probability among
-them, rounded to two decimals; it is omitted when no score was fetched. The flag `exploited` is
-set exactly when `advisories.kev` is 1 or more.
+when the catalogue was not fetched, so a consumer reads a missing `kev` together with the `kev`
+fetch status in the run conditions. `advisories.epss_max` is the highest EPSS probability among
+them, to three significant digits; it is omitted when no score was fetched. The flag `exploited`
+is set exactly when `advisories.kev` is 1 or more.
 
 **Alternatives.** Written only for rows of the decision set, at most three, in this order:
 
-1. `within-line`: among the releases the recommendation evaluated (`evaluated[]`), the one that
-   crosses no breaking boundary from the installed version and clears the most affected copies,
-   the lowest such release on a tie. Written only when the row's own target crosses a breaking
+1. `within-line`: among the releases the recommendation evaluated (`evaluated[]`) with
+   `status: candidate-found` and `eligibility: eligible`, the one that crosses no breaking
+   boundary from the record's `installed` version and clears the most affected copies, the
+   lowest such release on a tie. Written only when the row's own target crosses a breaking
    boundary. When no evaluated release qualifies, none is written and the record carries the note
    code `no_within_line_candidate`.
-2. The recommendation's own `alternatives[]`, mapped to `minimum`, `newest` or `full-coverage` by
-   their existing kind, skipping any whose target equals the row's target.
+2. The recommendation's own `alternatives[]`: `minimum` becomes `minimum`, `full_coverage`
+   becomes `full-coverage`, an entry with an empty `kind` (a same-line patch near the target) is
+   skipped, and any entry whose target equals the row's target is skipped.
 3. The `full-coverage` alternative of the `higher_step_available` rule above.
 
 Each carries `target`, `change`, `status`, and `clears` and `leaves` counted in affected copies
 as if that alternative were the only action applied, and `leaves_worst`, the worst band among
-the copies it leaves, omitted when it leaves none. Every record's `leaves` carries `by_band`,
-which sums to `leaves.copies`. These are what the framework's severity rule reads: whether
-declining a refactor leaves anything critical or high. `reason` is a code, never package text.
+the copies it leaves, omitted when it leaves none. The recommendation's trials and alternatives
+hold only a count (`covered`), not which copies a release clears, so the builder computes
+`leaves` and `leaves_worst` itself: for each alternative it re-runs the evaluator's per-release
+check for that controller and target over the saved candidate inputs, through the exported entry
+point in `audit/internal/facts/explain.go` (Scope). A copy reachable from the subject is left
+when that check does not clear it; `leaves_worst` is the worst band among the left copies. When
+the candidate inputs are absent, `leaves` and `leaves_worst` are omitted and the record carries
+the note code `alternative_leaves_unknown`. Every record's `leaves` carries `by_band`, which sums
+to `leaves.copies`. These are what the framework's severity rule reads: whether declining a
+refactor leaves anything critical or high. `reason` is a code, never package text.
 
 ### Command templates
 
@@ -387,10 +414,10 @@ change does not touch it.
 | AC16 | Without a companion every row is class `none` with `basis: step` and the run condition says evaluation was off; a project whose copies are not computed has no action table and a stated reason; an affected copy with no path is in `res:<dir>:unattributed` and counted in `open_after`; totals balance in each case. | `TestDigestWithoutCompanion`, `TestDigestUnattributedCopies` |
 | AC17 | Order: `standalone_clears` is the same whatever the input order of plan actions; rows sort by class, then `standalone_clears`, band, scope, name, ID; two rows of one class that share copies show equal `standalone_clears` and different `clears`; `ordering.band` value `medium` is counted as `moderate`. | `TestDigestCanonicalOrder` (table, inputs shuffled) |
 | AC18 | ID persistence: for a before and after fixture pair in which one dependency is upgraded, one removed and an unrelated one added, every surviving dependency, runtime, set and residual-group ID is unchanged, a shared-package group keeps its ID although its controller list changed, and no ID contains a version. | `TestRecordIDsPersistAcrossFix` (fixtures `audit/testdata/ids/before`, `after`, shared with 02) |
-| AC19 | `code_change.hint` takes each of its three values under its rule with the stated reason codes; `code-change` is set only for `likely`; no record or digest contains a `decision` flag. | `TestDigestCodeChangeHint` (table) |
-| AC20 | Decision set: on a fixture with one row of each class and one row for each of the flags `code-change`, `step`, `peers`, `opaque` and `usage?`, the verdict line names exactly the rows the rule selects, and `Decision set: none.` is printed when no row qualifies. For every row outside the set, the class, target, each command and the four counts in its record all appear in its digest row or `Commands and notes` entry. | `TestDigestDecisionSet` |
-| AC21 | Exploit markers: `advisories.kev` and the `exploited` flag are present exactly when a reachable advisory is in the catalogue; `epss_max` is the highest value, two decimals; both are omitted when the source was not fetched. | `TestDigestExploitMarkers` (table) |
-| AC22 | Alternatives: a `major` row whose recommendation evaluated a release inside the installed line gets a `within-line` alternative with `clears`, `leaves` and `leaves_worst`; `leaves.by_band` sums to `leaves.copies` on every record; one with no such release gets the note `no_within_line_candidate`; no alternative repeats the row's target; a row outside the decision set has no `alternatives`; at most three are written in the stated order. | `TestDigestAlternatives` (table) |
+| AC19 | `code_change.hint` takes each of its three values under its rule with the stated reason codes; `code-change` is set only for `likely`; no `decision` value appears in the Flags column or in any record field. | `TestDigestCodeChangeHint` (table) |
+| AC20 | Decision set: on a fixture with one row of each class and one row for each of the flags `code-change`, `step`, `peers`, `opaque` and `usage?`, plus a `runtime-prerequisite` row with and one without `impact`, a `bump` row with a `higher_step_available` copy, a `bump` row whose `residual[]` entry has route `none`, a `bump` row whose only `residual[]` entry has route `override` and `worst_band` `high`, a `residual-group` with route `replace`, one with route `override` and `worst_band` `critical`, and one with route `override` and `worst_band` `moderate`, the verdict line names exactly the rows and left-open groups the rule selects (the last group not among them), and `Decision set: none.` is printed when nothing qualifies. For every row outside the set, the class, target, each command and the four counts in its record all appear in its digest row or `Commands and notes` entry. | `TestDigestDecisionSet` |
+| AC21 | Exploit markers: `advisories.kev` and the `exploited` flag are present exactly when a reachable advisory is in the catalogue; `epss_max` is the highest value, to three significant digits; `kev` is omitted when it is 0 or the catalogue was not fetched, and the run conditions then state the `kev` fetch status; `epss_max` is omitted when no score was fetched. | `TestDigestExploitMarkers` (table) |
+| AC22 | Alternatives: a `major` row whose recommendation evaluated a `candidate-found`, `eligible` release inside the installed line gets a `within-line` alternative with `clears`, `leaves` and `leaves_worst`, where `leaves` equals the copies the per-release check of `explain.go` does not clear; `leaves.by_band` sums to `leaves.copies` on every record; one with no such release gets the note `no_within_line_candidate`; recommendation alternatives of kind `minimum` and `full_coverage` become `minimum` and `full-coverage`, and one with an empty `kind` is not written; no alternative repeats the row's target; without candidate inputs, alternatives carry no `leaves` or `leaves_worst` and the record has the note `alternative_leaves_unknown`; a row outside the decision set has no `alternatives`; at most three are written in the stated order. | `TestDigestAlternatives` (table) |
 
 ## 7. Verification scenarios and the template integration check
 
@@ -444,7 +471,7 @@ step promotion, the guard, classes, commands, pointers, overflow and replay. Use
 package names in fixtures. Run `go test -count=1 ./audit/...`, `go vet ./audit/...`,
 `CGO_ENABLED=0 go build ./audit/...` and the Markdown lint.
 
-- [ ] AC1 to AC12 and AC14 to AC19 pass; AC13 measured or reported as not run.
+- [ ] AC1 to AC12 and AC14 to AC22 pass; AC13 measured or reported as not run.
 - [ ] The template integration check was run by hand, isolated as described, and the pull request
       lists each template as confirmed or `template_unverified`.
 - [ ] `docs/audit/` pages updated in the same pull request.
@@ -471,5 +498,14 @@ integration results.
   including `within-line`, `leaves.by_band` and `leaves_worst` for the framework's severity rule,
   and AC20 to AC22. The builder rule for `alternatives` was
   unspecified before this change apart from the `full-coverage` case.
+- 2026-12-08, second review of those additions: R1 (alternative `leaves` computed by re-running
+  the per-release check through `audit/internal/facts/explain.go`, moved here from 05, with the
+  note `alternative_leaves_unknown`), R2 (alternative kind mapping from the code's `minimum`,
+  `full_coverage` and empty kinds; no `newest`), R4, R5 and R18 (decision set covers residual
+  groups, residual entries, the `higher_step_available` alternative, a runtime row with `impact`,
+  and every critical or high residual line; `worst_band` on residual entries and groups), R7
+  (definition of done covers AC20 to AC22), R20 (`within-line` reads `candidate-found` and
+  `eligible` trials and the record's `installed`), R22 (`epss_max` to three significant digits;
+  missing `kev` read with the fetch status) and R24 (AC19 wording) applied.
 
 No implementation changes recorded.

@@ -57,6 +57,9 @@ Every other dependency proceeds.
 | A12 | The counting unit and the starting total | Digest verdict; `audit query summary` | Ledger Source, Count unit | The planner defines the unit and reconciles its totals to the findings file |
 | A13 | Majors crossed and where to read about them | `code_change.crosses`, `code_change.pointers`; links only, no changelog content | The breaking-change map | The planner reads the linked notes for the versions crossed; with no pointer, the repository field from the guide's Inspect queries |
 | A14 | A re-audit that accepts a tree carrying the plan's own overrides | Audit run on the candidate | Verify and final verification | The native audit for that item, with the limit stated in its Verify section |
+| A15 | Band and known-exploited status per advisory | `audit query advisories`, fields `band` and `kev`; the record's `advisories.kev` | Ledger `Severity` and `Exploited`; the severity order | The native audit's severity; no known-exploited lookup is attempted |
+| A16 | The decision set: the rows and left-open groups whose record the planner must open | The verdict's `Decision set` line; `audit query deps --decision` | Which records the planner reads | Open every record |
+| A17 | Alternatives with what each leaves | `alternatives[]`, the `within-line` kind, `leaves_worst` | Spec brief Sized options and the "if declined" text | One lock-only preview of the newest in-line release, then the native audit |
 
 Each fact the planner fills by fallback is one row of the ledger's `Audit facts that are not
 records`: Fact is the fact ID, Source is `derived by planner`, Handling is the fallback used.
@@ -74,7 +77,7 @@ records`: Fact is the fact ID, Source is `derived by planner`, Handling is the f
 
 | Path | Change |
 | --- | --- |
-| `L/SKILL.md` | Opening paragraph names the digest as the input and the plan directory as the output. Session row "Specify an item" becomes "Specify a needs-spec item". Boundary sentence for the Lead reworded (see Decision policy). Router row for `guides/audit-digest.md` |
+| `L/SKILL.md` | Opening paragraph names the digest as the input and the plan directory as the output. Session row "Specify an item" becomes "Specify a needs-spec item". Boundary sentence for the Lead reworded (see Decision policy). Router row for `guides/audit-digest.md`. One "Load when" row for `guides/reachability-check.md` (section "Reachability check") |
 | `L/process/01-intake.md` | Reads the digest first; records its ID, date and count units; lists facts that are absent or partial and the fallback for each. The digest-first steps go inside the existing sections, whose names and order are pinned (`TestStartingAudit`, `TestAuditStepZero`). Earlier-schema companions are a fallback path of at most ten lines. At most 9,000 bytes is the phase 7 cap; do not grow the file here |
 | `L/process/02-triage.md` | Retitled "Profile and classify". Steps: match profiles; read the digest rows; run the usage pass; set work type, version distance and needs spec per row; bounded research for rows with no route. The path walk and parent-group investigation remain as the fallback for A1 and A11 |
 | `L/process/03-plan.md` | "Plan to zero before forming items" and "Recommend an order" are replaced by the seven-step route below. "Form work items" follows the route |
@@ -84,7 +87,7 @@ records`: Fact is the fact ID, Source is `derived by planner`, Handling is the f
 | `L/guides/guardrails.md` | The heading "Never without the committer's own answer" becomes "Never; the finding becomes a residual". The override entry is removed (it is a default). The vendored-patch and policy entries stay under the renamed heading. "Preview a dependency change on a disposable copy" points at the dry-run rule |
 | `L/guides/checkpoints.md` | "Implementation approval" applies to needs-spec items. Settings rows for `checkpoints.tier1_specs_together` and `spec_review.tier1_separate` say "retired: read, reported, ignored" |
 | `L/guides/roles.md` | Investigator row: also runs route previews and dry runs in a throwaway copy. Lead boundary reworded. Implementer row: "runs each work order or specification" |
-| `L/process/09-closeout.md`, `L/templates/closeout-report.md` | The closeout report gains one table, "Awaiting a refactor sign-up": item, options with sizes, what each leaves unresolved, the "if declined" text. Findings of those items are disposition `open`. Residuals are listed with reason and re-check condition; an unmet objective and a newly introduced check failure are reported here, not asked about. Existing `## ` headings of the template are unchanged |
+| `L/process/09-closeout.md`, `L/templates/closeout-report.md` | The closeout report gains two tables. "Awaiting a refactor sign-up": item, options with sizes, what each leaves unresolved, the "if declined" text; findings of those items are disposition `open`. "Explained residuals": finding, severity, explanation, evidence, re-check condition. Residuals are listed with reason and re-check condition; an unmet objective and a newly introduced check failure are reported here, not asked about. Existing `## ` headings of the template are unchanged |
 | `L/guides/usage-inventory.md` | Adds the usage-pass evidence classes: source imports, scripts, CI, build or task configuration, deployment files, documentation commands. A dependency is unreferenced only when every class was searched and the searches are recorded |
 | `L/guides/plan-authoring.md` | New section `Dry run`, placed before `Size budget`. The `Size budget` section gains: fill the ledger's Cost table |
 | `L/cards/*.md` | `Process` and `Dry run` header values checked against this phase's tables; no other change |
@@ -92,7 +95,7 @@ records`: Fact is the fact ID, Source is `derived by planner`, Handling is the f
 | `S/zazzles-spec-builder/SKILL.md` | Author mode: input is a spec brief with a recorded refactor sign-up |
 | `S/zazzles-spec-driven/SKILL.md` | Intake accepts a work order or a greenlit specification; steps and expected results come from the document, not from a card |
 | `S/zazzles-pr-review/spec-axis.md`, `remediation-checks.md` | The contract reviewed against is the work order or the specification; the item's Expected diff rule and Definition of done are inputs |
-| `S/zazzles-remediation-plan-review/rubric.md` | Rows for the dry-run rule, the decision policy and the cost table (below) |
+| `S/zazzles-remediation-plan-review/rubric.md` | Rows for the dry-run rule, the decision policy, the re-run of `explained` residuals and the cost table (below) |
 | `agent/assets/zazzles/config.json` | The two retired keys are removed from the shipped default |
 | `agent/assets_test.go`, `agent/install/install_test.go` | Tests that change in this phase, below |
 
@@ -133,7 +136,7 @@ At most 120 lines and 7,500 bytes.
 ## Earlier audit output
 ```
 
-The first table has one row per capability A1 to A14. The crosswalk is the only place a digest
+The first table has one row per capability A1 to A17. The crosswalk is the only place a digest
 action type is mapped to a work type; `guides/glossary.md` links to it. An action type the
 table does not list is classified by the fallback for A2 and reported in the plan review inputs.
 Expected crosswalk, from the action classes the audit initiative drafts (section "Action
@@ -221,7 +224,7 @@ Rules stated with the route:
 | Plan review still has material findings after three rounds | Affected items become `residual`; the rest proceeds |
 | A runtime or service change outside the stated objective | Do not make it; `residual`, unless a `runtime-move` prerequisite in the plan requires it |
 | An application edit no item requires | Do not make it |
-| A finding rated critical or high, or listed as known-exploited, that only a refactor or a replacement clears | Never closed by an explanation, because a security audit still flags it. The refactor sign-up below applies. With no route at all it is a `residual` with disposition `open`, and closeout reports the objective as not met |
+| A finding rated critical or high, or listed as known-exploited, that only a refactor, a replacement or a "do not" row would clear | Never closed by an explanation, because a security audit still flags it. The refactor sign-up below applies. With no route at all it is a `residual` with disposition `open`, and closeout reports the objective as not met |
 | A finding rated moderate or low that only a refactor, a replacement or a "do not" row would clear, with recorded evidence that the vulnerable code is not reachable | Do not escalate and send no sign-up. `residual` with disposition `explained`: the explanation, its evidence and a re-check condition |
 | A finding rated moderate or low under the same condition, where the vulnerable code is reachable or reachability cannot be established | Treated as high: the refactor sign-up applies |
 | Any other risk acceptance or scope deferral | Never asked and never taken. The finding is a `residual` with disposition `open`, its reason and re-check condition, listed at closeout |
@@ -235,17 +238,20 @@ Severity and reachability, applied in this order to each finding (owner, 2026-12
 1. **Unused, any severity:** remove the dependency.
 2. **A route that needs no refactor, any severity:** apply it (refresh, bump, major without code
    change, parent-led, override). An explanation never replaces an available fix.
-3. **Only a refactor or a replacement is left, critical or high, or known-exploited:** it must
-   be cleared. The refactor sign-up applies.
-4. **Only a refactor or a replacement is left, moderate or low:** the planner assesses whether
-   the vulnerable code is reachable. Not reachable: `residual` with disposition `explained`.
-   Reachable or not established: step 3.
+3. **Only a refactor, a replacement or a "do not" row is left, critical or high, or
+   known-exploited:** it must be cleared. The refactor sign-up applies.
+4. **Only a refactor, a replacement or a "do not" row is left, moderate or low:** the planner
+   assesses whether the vulnerable code is reachable. Not reachable: `residual` with disposition
+   `explained`. Reachable or not established: step 3.
 
-Severity is the digest's band for the finding. "Not reachable" is the planner's judgement and
+Severity is the advisory's band from `audit query advisories`, field `band`, with `medium`
+counted as `moderate`, as recorded in the ledger's `Severity` column; a finding is
+known-exploited when that advisory's `kev` is true. "Not reachable" is the planner's judgement and
 holds only with all of this recorded in the residual item's `Exposure evidence`: the vulnerable
 function, module or configuration the advisory names (`audit query advisories`, field `symbols`,
-or the advisory text); the search commands run over source, scripts, CI and configuration with
-their output; how the package comes to be installed; and one paragraph of reasoning. When the
+or the advisory text); the search commands run over source, scripts, CI and configuration, with
+their output in the item's evidence file; how the package comes to be installed; and one
+paragraph of reasoning. When the
 advisory names no function and its text identifies no precondition, reachability is not
 established. The plan reviewer checks every `explained` residual; one that fails goes to step 3.
 The audit supplies the band, the known-exploited marker and the named functions; it does not
@@ -285,6 +291,9 @@ Refactor sign-up:
 - A sign-up is required only when the brief has no `S` option. All sign-ups are sent once, after
   plan review, as one table: item, options with sizes, what each leaves unresolved, the
   "if declined" residual text.
+- The "if declined" option is the record's `within-line` alternative when one exists (A17). Its
+  `leaves_worst` decides whether declining leaves a critical or high finding open; when it does,
+  the "if declined" text says so.
 - The run does not wait. Items awaiting an answer are `blocked` with end state
   `awaiting-sized-refactor-sign-up`; every other item proceeds.
 - An answer is recorded in the ledger's Decisions log with the owner's words.
@@ -306,8 +315,12 @@ and dry runs happen in a throwaway copy outside the target."
 
 `L/guides/reachability-check.md`, at most 70 lines and 4,500 bytes. `L/SKILL.md` gains one row
 under "Load when": trigger "A moderate or low finding is left with only a refactor, a replacement
-or a 'do not' row", load `guides/reachability-check.md`. No session loads it otherwise, so it adds
-nothing to the every-session or plan-row budgets.
+or a 'do not' row", load `guides/reachability-check.md`. The guide itself is loaded by no session
+otherwise and adds nothing to the plan-row budget. The row adds about 150 bytes to `SKILL.md`,
+which is in the every-session set (`TestEverySessionBudget`, 17,052 of 17,500 bytes at
+`262e94b4`). This phase pays for it by moving text out of `SKILL.md`, as the series index's
+[budget rules](README.md#budgets-at-each-phase) require, and the PR records the every-session
+bytes before and after.
 
 The planner can establish reachability in the target repository, within limits: it has the
 source, the installed packages and the audit's paths. It cannot run a whole-program analysis, so
@@ -316,8 +329,15 @@ reports a finding as proven reachable. The guide has these sections, in this ord
 
 **When to run.** Only at step 4 of the severity order, in route step 6, after the route preview
 shows what is left. Not for a critical, high or known-exploited finding; not for a finding that a
-refresh, bump, parent move or override clears; not for an unused dependency. One check per
-package and entry point covers every advisory that shares them.
+refresh, bump, parent move or override clears; not for an unused dependency. Not when the spec
+brief has an `S` refactor option: that refactor already proceeds by default without a question,
+so the planner refactors and spends nothing on the check. One check per package and entry point
+covers every advisory that shares them.
+
+The check is a quick look, not an investigation. Its only purpose is to avoid a refactor of size
+`M` or `L` when the answer is plain. As soon as confirming would need more than the procedure
+below (tracing through several packages, running the application, reading bundled source), the
+planner stops, records `not-established` and takes the refactor route.
 
 **Procedure.**
 
@@ -339,12 +359,16 @@ package and entry point covers every advisory that shares them.
 
 **Budget.** At most 15 commands and 15 files read per package and entry point. When the budget
 ends without confirmation the result is `not-established`. The plan ledger's Cost table records
-the commands and files spent on reachability checks and how many findings took each outcome.
+the checks run, the commands and files spent on them, and how many findings took each outcome
+(rows `Reachability checks`, `Reachability commands and files`, `Confirmed not reachable` and
+`Not established`, [phase 1](01-plan-output-contract.md)).
 
-**Record.** In the residual item's `Exposure evidence`: the entry point and where that claim
-comes from; each command with its output; each file and line read; one paragraph of reasoning;
-and the re-check condition, which is any change to the version of the package or its dependent,
-or new code that imports the package.
+**Record.** The commands with their output and the file excerpts go to
+`.zazzles/runs/<run-id>/evidence/<item-id>/reachability.md`. The residual item's
+`Exposure evidence` holds the entry point and where that claim comes from, the list of commands
+run, the `file:line` references read, one paragraph of reasoning, the re-check condition (any
+change to the version of the package or its dependent, or new code that imports the package) and
+the path of the evidence file.
 
 **Outcome.** `confirmed-not-reachable`: `residual` with disposition `explained`.
 `not-established`: the finding is upgraded, removed, replaced or refactored, and the refactor
@@ -370,7 +394,9 @@ Rubric rows added under `Verification and evidence`: the Counts table matches th
 evidence; every item that meets the item-execution condition says `executed`, or the plan says
 `unexercised`; no `Expect:` on an inspection command is marked `UNVERIFIED` in an exercised plan.
 Under `Decisions and authority`: every Owner decisions row of kind `default` matches the policy
-table or states why it differs; every ledger row has one of the three end states. Under
+table or states why it differs; every ledger row has one of the three end states; every
+`explained` residual's recorded commands were re-run and reproduce, and one that does not
+becomes `open` and goes to step 3 of the severity order. Under
 `Coverage and counts`: the Cost table is filled and an over-budget plan states why.
 
 ## Rules that move
@@ -396,7 +422,7 @@ table or states why it differs; every ledger row has one of the three end states
 
 | ID | Criterion | Verification |
 | --- | --- | --- |
-| AC1 | `guides/audit-digest.md` has the six sections, a row for each of A1 to A14 in the first table and in the fallback table, the disagreement section's three rules, and is at most 120 lines and 7,500 bytes | `go test -count=1 -run TestAuditDigestGuide ./agent/` |
+| AC1 | `guides/audit-digest.md` has the six sections, a row for each of A1 to A17 in the first table and in the fallback table, the disagreement section's three rules, and is at most 120 lines and 7,500 bytes | `go test -count=1 -run TestAuditDigestGuide ./agent/` |
 | AC2 | Every work type in the glossary appears in the crosswalk's Work type column, except `prepare-fork` and `teaching-scenario-retirement`, which the route assigns | Same test, crosswalk subtest |
 | AC3 | `process/03-plan.md` has a `Route` section whose numbered steps are the seven above, in order | `go test -count=1 -run TestWorkflowOrder ./agent/` |
 | AC4 | `process/04-specify.md` states it applies only when needs spec is `yes`; each card's `Process` value agrees with the proportional-process map for its work type. The test holds the work-type to Process map itself, copied from the index; the index is not read at test time | `go test -count=1 -run TestProportionalProcess ./agent/` |
@@ -407,9 +433,9 @@ table or states why it differs; every ledger row has one of the three end states
 | AC9 | Publication and role limits are unchanged in meaning | `TestRunAuthorityLimits` passes unedited; `TestRoleBoundaries` passes with the one Lead string changed |
 | AC10 | `go test ./agent/...` passes at this layer, with layers 1 to 6 applied, and the Markdown check passes | `go test -count=1 ./agent/...` and `go run ./tools/mdlint -all agent/assets` |
 | AC11 | No shipped skill file tells an agent to ask the committer or owner about anything but refactor size and publication. Phrases absent: "committer's own answer" outside the publication rule, "ask the committer", "stops for the committer" | `TestDecisionPolicy`, questions subtest; the publication sentences pinned by `TestRunAuthorityLimits` and `TestRoleBoundaries` are allowlisted |
-| AC12 | The closeout template has the "Awaiting a refactor sign-up" table and its existing headings | `TestCloseoutVocabulary` unedited; `TestDecisionPolicy`, closeout subtest |
+| AC12 | The closeout template has the "Awaiting a refactor sign-up" and "Explained residuals" tables, each with the columns stated in Files changed, and its existing headings | `TestCloseoutVocabulary` unedited; `TestDecisionPolicy`, closeout subtest |
 | AC13 | The every-session set stays within 17,500 bytes and the router under 150 lines; `guides/run-authority.md` is at most 8,500 bytes and `guides/usage-inventory.md` at most 3,000 | `TestEverySessionBudget`, `TestSkillStructure`, `TestDecisionPolicy` size subtest; before and after figures in the PR |
-| AC14 | `guides/reachability-check.md` has the sections When to run, Procedure, Budget, Record and Outcome in that order, the five procedure steps, the two outcome names and no third, and is at most 70 lines and 4,500 bytes; `SKILL.md` has exactly one row that loads it, with the stated trigger; no process file, card or every-session file names it | `go test -count=1 -run 'TestReachabilityGuide' ./agent/...` |
+| AC14 | `guides/reachability-check.md` has the sections When to run, Procedure, Budget, Record and Outcome in that order, the five procedure steps, the rule that an `S` refactor option skips the check, the two outcome names and no third, and is at most 70 lines and 4,500 bytes; `SKILL.md` has exactly one row that loads it, with the stated trigger; no process file, card or other every-session guide names it | `go test -count=1 -run 'TestReachabilityGuide' ./agent/...` |
 
 ## Tests that change in this phase
 
@@ -418,6 +444,7 @@ table or states why it differs; every ledger row has one of the three end states
 | `TestSkillStructure` | Lead list: `guides/audit-digest.md` replaces any `audit-recommendations` entry |
 | `TestAuditPlannerRoutes` | The `guides/audit-recommendations.md` entry is removed; its terms that describe earlier companions are asserted on the "Earlier audit output" section only if the sentences survive, otherwise dropped and listed in the PR. Replaced by `TestAuditDigestGuide`. The `process/02-triage.md` terms ("Keep Audit targets for covered paths", "Research versions only for unresolved paths") stay |
 | `TestAuditDigestGuide`, `TestWorkflowOrder`, `TestProportionalProcess`, `TestDecisionPolicy` | New, as AC1 to AC6 |
+| `TestReachabilityGuide` | New, as AC14 |
 | `TestPlanAuthoringGuide` | Heading list gains `Dry run` |
 | `TestPlanLint` | L17 extended: an exercised plan with an unexercised item fails |
 | `TestRoleBoundaries` | Lead string becomes "never implement a work order or specification, or change the target's tracked files other than the audit-output ignore line and a planned prepare-fork item's edits, as the lead" |
@@ -425,6 +452,7 @@ table or states why it differs; every ledger row has one of the three end states
 | `TestCloseoutVocabulary` | Unchanged; must pass |
 | `TestGuardrails` | Second heading becomes `Never; the finding becomes a residual`; the other four stay |
 | `TestRunAuthorityRouting`, `TestRunAuthorityLimits` | Unchanged; must pass |
+| `TestEverySessionBudget` | Unchanged; must pass with the new `SKILL.md` rows. The PR states the every-session bytes before and after |
 | `TestPlanRowBudget` | Constant lowered to the measured value rounded up to the next 1,000 |
 | `agent/install/install_test.go` `TestKeptConfigNote` | Confirm the note about keys absent from a kept config still passes with two fewer default keys; adjust the expected list if it names them |
 
@@ -453,8 +481,10 @@ table or states why it differs; every ledger row has one of the three end states
 Go suites, whole-tree Markdown lint, lint on the example fixture.
 
 Router bytes: the digest row replaces the audit-recommendations wording and the opening paragraph
-is rewritten at the same length or shorter. If the set grows, shorten the opening paragraph; the
-program table stays.
+is rewritten at the same length or shorter. The "Load when" row for
+`guides/reachability-check.md` adds about 150 bytes; it is paid for in the same PR by moving text
+out of `SKILL.md` under the index's budget rules. If the set grows, shorten the opening paragraph;
+the program table stays.
 
 Required measurement checkpoint M2, on the owner's go-ahead: regenerate the plans for all three
 targets with the installed skills of this layer (from digests where the audit provides them,

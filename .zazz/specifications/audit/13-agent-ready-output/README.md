@@ -1,6 +1,6 @@
 # Audit 13 — Agent-ready audit output
 
-**Drafted:** 2026-12-07; revised 2026-12-08 after independent review. **State:** draft for owner review; implementation by a separate session.
+**Drafted:** 2026-12-07; revised 2026-12-08 after independent review and a second review of that day's additions. **State:** draft for owner review; implementation by a separate session.
 **Integration branch:** `stage`. **Review shape:** one stacked lane, nine pull requests.
 
 This directory is the plan and the contract for making Dependency Audit output cheap for an agent
@@ -265,7 +265,7 @@ refresh, a parent move without a breaking boundary, an override without a breaki
 parent move across a breaking boundary that the evaluator found, an override across a breaking
 boundary, replace. An override is never written into a vendored copy.
 
-**One target.** `action.target` is the only version a planner acts on. Minimum, newest and
+**One target.** `action.target` is the only version a planner acts on. Within-line, minimum and
 full-coverage versions appear under `alternatives` in the record and never in the digest.
 
 **No escalation flag.** The audit does not decide what needs an owner decision. It reports
@@ -285,7 +285,7 @@ The file has these sections in this order. Headings and column names are fixed t
    hold only in that order while `Alone` holds in any order.
 5. `## Verdict`: one sentence with the affected-copy total and scope split; one sentence with
    planned, left and the number of rows whose code-change hint is `likely`; one line naming the
-   rows of the decision set (below); one table of copies by scope and band.
+   rows and left-open groups of the decision set (below); one table of copies by scope and band.
 6. `## Run conditions`: a bullet per condition. Scope, tool and version, target revision, lockfile
    path and digest, advisory sources and their fetch status, candidate evaluation on or off,
    release-age policy (declared and effective), runtime baseline, usage scan status, vendored
@@ -332,10 +332,25 @@ known-exploited catalogue).
 
 ### Decision set
 
-The digest is the whole of what a planner needs for most rows. The **decision set** is the rows
-where it is not: a row is in it when its class is `major`, `replace` or `none`, or its flags
-include `code-change`, `step`, `peers`, `opaque` or `usage?`. Residual lines whose route is
-`replace` or `none` are in it too.
+The digest is the whole of what a planner needs for most rows. The **decision set** is the
+records where it is not. A row is in it when any of these holds:
+
+- its class is `major`, `replace` or `none`;
+- its class is `runtime-prerequisite` and the runtime record's `impact` is not empty;
+- its flags include `code-change`, `step`, `peers`, `opaque` or `usage?`;
+- it has left copies with reason `higher_step_available`, so it carries a `full-coverage`
+  alternative from that rule ([03](03-per-dependency-digest.md));
+- its `residual[]` has an entry whose `route.class` is `replace` or `none`, or whose worst band
+  is `critical` or `high`; the dependency's own record is then in the set.
+
+A `residual-group` record is in the set when its `route.class` is `replace` or `none`, or its
+worst band is `critical` or `high`. Every residual line whose worst band is `critical` or `high`
+is therefore in the set, whatever its route.
+
+The verdict line is `Decision set: rows <numbers>; left-open groups <IDs>.`, followed by
+`Open their records; every other row is complete here.` The groups clause is omitted when no
+group is in the set, the rows clause when no row is, and the line is `Decision set: none.` when
+the set is empty.
 
 - A row outside the decision set is complete in the digest: class, target, command, counts and
   runtime. A planner writes its work item from the row and its `Commands and notes` entry and
@@ -343,7 +358,8 @@ include `code-change`, `step`, `peers`, `opaque` or `usage?`. Residual lines who
 - A row inside it needs its record, which carries what a route or refactor decision rests on:
   where the dependency is used, what the move crosses, where the release notes are, what the
   target requires, the alternatives with what each clears and leaves, and what stays open.
-- The verdict names the rows, and `audit query deps --decision` returns exactly their records.
+- The verdict names the rows and groups, and `audit query deps --decision` returns exactly their
+  records, computed from record fields.
 
 Expected reading cost on a NodeGoat-size graph: the digest (at most 32 KB) plus about ten records
 (at most 4 KB each), against 150 KB for the whole detail file. The figures are estimates until
@@ -396,7 +412,8 @@ bundle. Everything else is illustrative and is not a replayed result: the `Used`
 `remove-unused` and `replace` classes show the state after specifications 04 and 08; the `Alone`,
 `Clears`, `Leaves` and `Open` values show the arithmetic; 21 dependency rows, 30 refresh-set
 lines and most residual lines are left out, which is why the shown rows do not add up to the
-verdict. The omissions are editorial; the overflow rules were not applied.
+verdict. The omissions are editorial; the overflow rules were not applied. The `Decision set`
+line applies the rule above to the shown rows and `Left open` lines only.
 
 ````markdown
 # Dependency audit digest
@@ -410,7 +427,7 @@ Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcomm
 
 189 affected copies in 1 project: 52 production, 137 development.
 Planned: 80 cleared by 9 rows. Left: 109 in 31 lines. Code change likely: 4 rows.
-Decision set: rows 3, 5, 6, 7, 8. Open their records; every other row is complete here.
+Decision set: rows 3, 4, 5, 6, 7, 8; left-open groups `res:.:shared:qs`, `res:.:vendored:npm`. Open their records; every other row is complete here.
 
 | Scope | Critical | High | Moderate | Low | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -444,7 +461,7 @@ Decision set: rows 3, 5, 6, 7, 8. Open their records; every other row is complet
 
 ### Commands and notes
 
-1. `rt:.:node`: no package-manager command. Bind the runtime to `24.x` (supported until `2028-04-30`).
+1. `rt:.:node`: no package-manager command. Bind the runtime to `24.x` (supported until `2028-04-30`). No installed package's declared runtime range excludes `24.x`.
 2. `dep:package.json:helmet`: `npm uninstall helmet`. No reference found in any of 7 categories.
 3. `set:.:refresh`: `npm update ansi-regex kind-of minimist` and 30 more names in `## Refresh set`. Alone it clears 44; 2 of those are removed by row 2. 9 copies rest on an unverified step.
 4. `dep:package.json:express`: `npm install express@4.22.0`. Used at `server.js:3` and 4 more. Code change unlikely: within the 4.x line. Leaves `send@0.16.2` and shares `cookie@0.3.1`, `qs@6.5.2`.
@@ -529,14 +546,14 @@ Advisory IDs are the advisory's primary ID.
 | `project` | object | `dir`, `ecosystem`, `tool`, `manifest` (path of the manifest that declares the subject, when one does) |
 | `scope` | string | `prod` or `dev`; a subject in both is `prod` |
 | `affected` | object | `copies` (integer), `by_band` (object of integers), `prod`, `dev`, `shared` (copies also reachable from another declared dependency) |
-| `advisories` | object | `ids` (primary advisory IDs affecting copies reachable from the subject, worst band first, at most 20), `more` (count beyond `ids`), `kev` (count of those advisories in the known-exploited catalogue; omitted when 0), `epss_max` (highest EPSS probability among them, two decimals; omitted when no score was fetched) |
+| `advisories` | object | `ids` (primary advisory IDs affecting copies reachable from the subject, worst band first, at most 20), `more` (count beyond `ids`), `kev` (count of those advisories in the known-exploited catalogue; omitted when 0 or when the catalogue was not fetched, so a missing `kev` is read together with the `kev` fetch status in the run conditions), `epss_max` (highest EPSS probability among them, to three significant digits; omitted when no score was fetched) |
 | `action` | object | See below |
 | `standalone_clears` | integer | Section 4; order-independent |
 | `clears` | object | `copies`, `by_band`, `via` (ID of the set row when cleared there), `refs` (copy IDs, at most 20), `more` (count beyond `refs`) |
 | `leaves` | object | `copies`, `by_band` (object of integers; sums to `copies`), `by_reason` (object of integers keyed by reason code), `groups` (residual-group IDs), `refs`, `more` |
 | `open_after` | integer | Section 4 |
 | `basis` | string | `plan` when every cleared copy comes from an evaluated plan action; `step` when any comes from an unverified next step, an incompletely evidenced projection, or no companion exists; `usage` for `remove-unused` |
-| `notes` | array of string | Codes from a closed list, for example `partial_replace`, `usage_inconclusive`, `projected_tree`; never free text from package metadata |
+| `notes` | array of string | Codes from a closed list, for example `partial_replace`, `usage_inconclusive`, `projected_tree`, `no_within_line_candidate`, `alternative_leaves_unknown`; never free text from package metadata |
 
 `clears`, `leaves` and `open_after` are valid only in the canonical order.
 
@@ -575,8 +592,8 @@ check. 03's pull request states which templates were confirmed.
 | `usage` | object | `status` (`referenced`, `not-found`, `inconclusive`, `not-assessed`), `confidence` (`hint`), `surfaces` (object keyed by `code`, `scripts`, `ci`, `config`, `markup`, `other`; each has `count`, `files` (distinct files matched), `where` with at most 3 `path:line` strings, and `categories`), `guards` (codes that made it inconclusive) |
 | `target` | object | `version`, `in_declared_range` (boolean: the declared range already admits the target), `published`, `deprecated` (boolean, absent when unknown), `runtime` (object keyed by runtime name), `runtime_status` (`met_by_current`, `needs_recommended`, `exceeds_recommended`, `unknown`), `compatibility` (strings naming unmet constraints) |
 | `code_change` | object | `hint` (`likely`, `unlikely`, `unknown`), `reasons` (the evidence codes below), `crosses` (version lines crossed), `pointers` (objects with `kind` of `repository` or `releases`, and `url`) |
-| `alternatives` | array of object | At most 3, only on rows of the decision set: `kind` (`within-line`, `minimum`, `newest`, `full-coverage`), `target`, `change`, `clears` and `leaves` (affected copies, as if applied alone), `leaves_worst` (worst band among the copies it leaves; omitted when it leaves none), `status`, `reason`. `within-line` is the best release that crosses no breaking boundary and is the option a planner offers when a refactor is declined |
-| `residual` | array of object | Left copies only this dependency reaches, grouped by reason: `id` (`<dependency ID>#<reason>`), `reason`, `copies`, `packages` (name, version, copies), `route` (an `action` object), `refs` |
+| `alternatives` | array of object | At most 3, only on rows of the decision set: `kind` (`within-line`, `minimum`, `full-coverage`), `target`, `change`, `clears` and `leaves` (affected copies, as if applied alone), `leaves_worst` (worst band among the copies it leaves; omitted when it leaves none), `status`, `reason`. `within-line` is the best release that crosses no breaking boundary and is the option a planner offers when a refactor is declined. `leaves` and `leaves_worst` come from re-running the evaluator's per-release check for that controller and target over the saved candidate inputs ([03](03-per-dependency-digest.md)); without candidate inputs both are omitted and the record carries the note `alternative_leaves_unknown` |
+| `residual` | array of object | Left copies only this dependency reaches, grouped by reason: `id` (`<dependency ID>#<reason>`), `reason`, `copies`, `worst_band`, `packages` (name, version, copies), `route` (an `action` object), `refs` |
 | `ecosystem_detail` | object | Free-form per ecosystem; never required by a consumer. npm and pnpm: `locations`, `peers`, `vendored_owners`, `workspace` |
 
 `code_change.hint`, a closed set with one rule each:
@@ -596,11 +613,12 @@ It is a hint about where to look, not a size estimate.
 | `runtime` | `name`, `current`, `current_status`, `recommended`, `recommended_eol`, `impact` (packages whose declared runtime range excludes the recommended line, at most 20) |
 | `set` | `members` (package record IDs), `packages` (count), `locations` (count) |
 | `package` | `name`, `from` (array of versions), `to`, `locations` (count), `predicted_status` (`clears`, `affected`, `unknown`), `controllers` (dependency IDs that reach it), `set` (ID of its set) |
-| `residual-group` | `by` (`shared-package`, `vendored-owner`, `unattributed`), `controllers` (dependency IDs), `owner` (name and version, for vendored groups), `packages` (name, version, copies), `by_reason`, `route` (an `action` object), `refs`, `more` |
+| `residual-group` | `by` (`shared-package`, `vendored-owner`, `unattributed`), `controllers` (dependency IDs), `owner` (name and version, for vendored groups), `packages` (name, version, copies), `by_reason`, `worst_band`, `route` (an `action` object), `refs`, `more` |
 
 ### Example record
 
-One line in the file; wrapped here for reading.
+One line in the file; wrapped here for reading. Row 4 of the filled example: it is in the
+decision set because its `residual[]` entry has route `none`, so it carries `alternatives`.
 
 ```json
 {"schema":"zazzles.audit.dependency/v1","kind":"dependency","id":"dep:package.json:express","order":4,
@@ -608,9 +626,10 @@ One line in the file; wrapped here for reading.
  "name":"express","declared":"^4.13.4","declared_in":"dependencies","installed":"4.16.4",
  "own_copy_affected":true,"scope":"prod",
  "usage":{"status":"referenced","confidence":"hint",
-  "surfaces":{"code":{"count":5,"where":["server.js:3"],"categories":["import"]}}},
+  "surfaces":{"code":{"count":5,"files":4,"where":["server.js:3"],"categories":["import"]}}},
  "affected":{"copies":8,"by_band":{"critical":1,"high":3,"moderate":4},"prod":8,"dev":0,"shared":3},
- "advisories":{"ids":["GHSA-jqcg-44mw-7w3h","GHSA-rhx6-c78j-4q9w","GHSA-37ch-88jc-xwx2"],"more":10},
+ "advisories":{"ids":["GHSA-jqcg-44mw-7w3h","GHSA-rhx6-c78j-4q9w","GHSA-37ch-88jc-xwx2"],"more":10,
+  "epss_max":0.0421},
  "action":{"class":"bump","target":"4.22.0","change":"minor","manifest_edit":true,
   "commands":["npm install express@4.22.0"],"cwd":".","recommendation":"5e1815c42817"},
  "target":{"version":"4.22.0","in_declared_range":true,"deprecated":false,"runtime":{"node":">= 0.10.0"},
@@ -619,11 +638,14 @@ One line in the file; wrapped here for reading.
   "pointers":[{"kind":"releases","url":"https://github.com/expressjs/express/releases"}]},
  "standalone_clears":1,
  "clears":{"copies":1,"by_band":{"moderate":1},"refs":["c-41b0c2d9aa"]},
- "leaves":{"copies":3,"by_reason":{"range_excludes":3},"groups":["res:.:shared:cookie","res:.:shared:qs"]},
+ "leaves":{"copies":3,"by_band":{"high":1,"moderate":2},"by_reason":{"range_excludes":3},
+  "groups":["res:.:shared:cookie","res:.:shared:qs"]},
  "open_after":143,"basis":"plan",
  "residual":[{"id":"dep:package.json:express#range_excludes","reason":"range_excludes","copies":1,
-  "packages":[{"name":"send","version":"0.16.2","copies":1}]}],
- "alternatives":[{"kind":"minimum","target":"4.20.0","change":"minor","clears":1,"status":"partial"}]}
+  "worst_band":"moderate","packages":[{"name":"send","version":"0.16.2","copies":1}],
+  "route":{"class":"none"}}],
+ "alternatives":[{"kind":"minimum","target":"4.20.0","change":"minor","clears":1,"leaves":7,
+  "leaves_worst":"critical","status":"partial"}]}
 ```
 
 ## 8. `audit query`
@@ -696,7 +718,7 @@ inputs 1.1 MB, compressed inputs about 0.9 MB). After 09: about 6 MB.
 After the restructure, the remediation planner reads `digest.md` first, one record per work item,
 and uses `audit query` for anything else. The framework initiative is drafted at
 `.zazz/specifications/agent/07-implementer-ready-plans/` (not yet merged); its
-`06-fix-first-workflow.md` lists the audit capabilities it assumes as A1 to A14 and owns the
+`06-fix-first-workflow.md` lists the audit capabilities it assumes as A1 to A17 and owns the
 crosswalk from action class to work type.
 
 **The class is a starting route, not a verdict.** The planner treats `action.class` as the
@@ -729,6 +751,9 @@ the predicted counts per stage in that order; a planner that reorders rows uses
 | A12 Defined count units for records, copies and advisories | 03 | Section 4 defines the one unit used for counts and each of the other four with its source field |
 | A13 Majors crossed and release-notes pointers for each major row | 03 | `code_change.crosses`, `code_change.pointers`. Pointers are a repository URL and, for two hosts, a releases URL; no changelog is fetched or parsed |
 | A14 A re-audit that accepts a tree carrying the plan's own overrides | 03 | The read-only configuration gate accepts pnpm `overrides` and `minimumReleaseAgeExclude`; npm `overrides` are already accepted |
+| A15 Band and known-exploited status per advisory | 03, 05 | `audit query advisories` fields `band` and `kev`; the record's `advisories.kev`. Framework fallback: the native audit's severity, with no known-exploited lookup attempted |
+| A16 The decision set | 03, 05 | The verdict's `Decision set` line; `audit query deps --decision`. Framework fallback: open every record |
+| A17 Alternatives with what each leaves | 03 | `alternatives[]`, the `within-line` kind, `leaves_worst`. Framework fallback: one lock-only preview of the newest in-line release |
 
 Not delivered, with the reason: paths and per-advisory severity inside records (A9, size cap;
 served by 05); commands for Composer and Python tools, and for any npm or pnpm template whose
@@ -1003,3 +1028,33 @@ The review's sequencing note (usage ahead of query) was applied by renumbering 0
 suggestion to split 02 so that IDs and schemas land before slimming was not taken: 03 needs copy
 IDs and the schema validator together, and one pull request keeps the golden regeneration in one
 place. Decision owner: project owner; default: keep 02 whole.
+
+### Second review, 2026-12-08: the owner-directed additions
+
+A second independent review covered only the additions of 2026-12-08 in this set and the
+framework set (decision set, exploit markers, alternatives, advisory content, the NVD key). Its
+findings are numbered R1 to R25; the rows below are those that touch this set. All were applied.
+"Applied with change" marks where the lead's decision or the files' own wording went further
+than, or differently from, the proposed text.
+
+| Finding | Subject | Disposition | Where |
+| --- | --- | --- | --- |
+| R1 | Alternative `leaves` cannot be computed from `covered` counts | Applied: the builder re-runs the per-release check through `audit/internal/facts/explain.go`, now in 03's scope and reused by 05; note `alternative_leaves_unknown` | Section 7 `alternatives`, `notes`; 03 Scope, Alternatives, AC22; 05 Scope, `release` |
+| R2 | Alternative kinds did not match the code; no `newest` kind | Applied | Section 5 "One target"; section 7 `alternatives`; 03 Alternatives, AC22; 06 Scope, Digest effects |
+| R4 | Residual lines in the decision set; verdict format; `--decision` and residual groups | Applied with change: `worst_band` added to `residual[]` entries and residual groups so membership is computable from records | Section 6 Decision set, example verdict; section 7 fields; 03 Decision set, Residual lists, AC20; 05 flags, AC10 |
+| R5 | Rows carrying the `higher_step_available` alternative | Applied with change: under the full rule the example's `express` row is in the set (its residual route is `none`), so its `alternatives` member was kept, with `leaves` and `leaves_worst` added | Section 6 Decision set; section 7 example record; 03 Decision set |
+| R6 | Example record fields | Applied | Section 7 example record |
+| R7 | Definition-of-done checklists omitted the new criteria | Applied | 03, 05 and 09 section 10 |
+| R8 | Confirmation line used the declared dependency's target | Applied | 09 advisory content item 4, AC13 |
+| R9 | `audit query advisories` had no per-ID filter | Applied (option 1): `--id` added | 05 flags, AC10; 09 advisory content |
+| R10 | CWE names do not exist in the data | Applied | 09 advisory content item 3, AC13 |
+| R11 | Framework capabilities A15 to A17 missing from the consumers table | Applied | Section 11 |
+| R18 | Runtime rows with `impact`; critical and high residual lines | Applied; the example's verdict line recomputed from its own rows and `Left open` lines | Section 6 Decision set and example; 03 Decision set, AC20 |
+| R20 | `within-line` trial filter and installed version | Applied with the code's literal `candidate-found` (hyphen), not `candidate_found` | 03 Alternatives, AC22 |
+| R21 | `symbols` source and `--decision` membership | Applied; field and function names checked in `audit/internal/model/enrichment.go` and `audit/internal/report/advisories.go` | 05 subcommands, AC10 |
+| R22 | `epss_max` precision; missing `kev` | Applied | Section 7 `advisories`; 03 Exploit markers, AC21 |
+| R23 | NVD key check before and after a run | Applied | 01 section 7 |
+| R24 | AC19 wording clashed with the verdict's "Decision set" text | Applied | 03 AC19 |
+| R25 | Sentence end, NVD text source, untested fallback | Applied | 09 advisory content, AC13 |
+
+R3, R12 to R17 and R19 touch only the framework set and are recorded in its review record.

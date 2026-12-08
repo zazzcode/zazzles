@@ -24,9 +24,12 @@ covers local and CI use. The advisory client times out each request after 30 sec
 transient transport failures and HTTP 408, 429, 500, 502, 503 and 504 up to three times. It honors
 `Retry-After`. An unsuccessful lookup appears in the source status and, on failure, the limits.
 
-Response evidence is cached under `advisories/` in the output folder. Use
-`audit enrich --out <dir>` to refresh the reports from the cache or fetch answers that expired.
-The default maximum age is 24 hours. Set `--max-age 0` to fetch fresh answers immediately.
+Responses are kept in the [shared cache](README.md#shared-cache) outside the output folder, so
+an audit in a fresh output directory reuses answers an earlier audit fetched. Use
+`audit enrich --out <dir>` to refresh the reports from the shared cache or fetch answers that
+expired. The default age limit is 24 hours for OSV, EPSS and KEV and 168 hours for NVD. An
+explicit `--max-age` applies to every source; set `--max-age 0` to fetch fresh answers
+immediately. `--no-cache` neither reads nor writes the cache.
 Use `--sources osv,nvd` to select sources or `--offline` to skip advisory requests. For a report
 without any network or package-manager calls, redraw saved findings with `audit report` or
 replay saved run evidence with `audit ingest --raw`.
@@ -42,6 +45,9 @@ hash without a public tarball URL leaves its registry unverified. A pnpm entry w
 publication date can supply the installed release date locally. To retain registry evidence when
 generating pnpm lockfiles, enable [`lockfileIncludeTarballUrl`](https://pnpm.io/settings#lockfileincludetarballurl).
 
-The run's `package-metadata.json` caches compact release facts for reuse with `--replace`.
-The same `--max-age` setting controls reuse. `--offline` disables the metadata requests.
+Registry responses are kept in the [shared cache](README.md#shared-cache) for 24 hours, or for an
+explicit `--max-age`, and package freshness and candidate capture share one registry client, so
+a run requests each package document at most once. A response from a registry that needs a
+credential is never cached. `--offline` makes no metadata request and uses cached responses
+inside their age limit.
 See [Dependency maintenance rules](rules.md#dependency-maintenance) for the status rules.

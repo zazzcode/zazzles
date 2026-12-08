@@ -13,11 +13,27 @@ import (
 const (
 	DetailsFetched = "enabled"
 	DetailsOffline = "offline"
+	// DetailsCached marks an offline run whose every lookup the shared cache answered, and
+	// DetailsPartial one where it answered some.
+	DetailsCached  = "cached"
+	DetailsPartial = "partial"
 )
+
+// cachedState is the per-advisory status of a lookup an offline run answered from the cache.
+const cachedState = "cached"
+
+// HasDetails reports whether advisory_details means enrichment evidence is present.
+func HasDetails(details string) bool { return model.EnrichedDetails(details) }
 
 type result[T any] struct {
 	value  T
 	status lookupStatus
+}
+
+// lookedUp is a result and whether it came from the shared cache.
+type lookedUp[T any] struct {
+	result[T]
+	cached bool
 }
 
 type advisoryTarget struct {
@@ -90,7 +106,8 @@ func Clear(f *model.Findings) {
 	}
 }
 
-// Apply refreshes advisory evidence without altering the audit tool's fields.
+// Apply refreshes advisory evidence without altering the audit tool's fields. An offline cache
+// answers lookups from the shared cache only.
 func Apply(ctx context.Context, f *model.Findings, cache *Cache, sources []Source) {
 	Clear(f)
 	f.AdvisoryDetails = DetailsFetched
@@ -103,14 +120,23 @@ func Apply(ctx context.Context, f *model.Findings, cache *Cache, sources []Sourc
 	}
 	osv := map[string]result[*osvRecord]{}
 	if slices.Contains(sources, OSV) {
-		osv = parallelLookup(distinct(osvIDs), func(id string) result[*osvRecord] {
+		osvIDs = distinct(osvIDs)
+		found := parallelLookup(osvIDs, cache.options.Workers, func(id string) lookedUp[*osvRecord] {
 			r := cache.fetch(ctx, OSV, id)
 			value, status := readOSV(r, id)
 			if status.state != failed {
 				cache.store(OSV, id, r)
 			}
-			return result[*osvRecord]{value, status}
+			return lookedUp[*osvRecord]{result[*osvRecord]{value, status}, r.cached}
 		})
+		for _, id := range osvIDs {
+			r := found[id]
+			status, keep := cache.offlineStatus(r.cached, r.status)
+			if !keep {
+				r.value = nil
+			}
+			osv[id] = result[*osvRecord]{r.value, status}
+		}
 	}
 	var cves []string
 	for _, row := range rows {
@@ -137,13 +163,32 @@ func Apply(ctx context.Context, f *model.Findings, cache *Cache, sources []Sourc
 
 	nvd := map[string]result[*nvdRecord]{}
 	if slices.Contains(sources, NVD) {
+		cached := map[string]response{}
+		pending := 0
 		for _, id := range cves {
-			r := cache.fetch(ctx, NVD, id)
+			if r, ok := cache.lookup(NVD, id); ok {
+				cached[id] = r
+			} else {
+				pending++
+			}
+		}
+		if pending > 10 && !cache.options.Offline && cache.client != nil && !cache.client.Keyed() && cache.options.NVDNotice != nil {
+			cache.options.NVDNotice(pending)
+		}
+		for _, id := range cves {
+			r, ok := cached[id]
+			if !ok {
+				r = cache.network(ctx, NVD, []string{id})
+			}
 			value, status := readNVD(r, id)
-			nvd[id] = result[*nvdRecord]{value, status}
 			if status.state != failed {
 				cache.store(NVD, id, r)
 			}
+			status, keep := cache.offlineStatus(r.cached, status)
+			if !keep {
+				value = nil
+			}
+			nvd[id] = result[*nvdRecord]{value: value, status: status}
 		}
 	}
 	kevVersion, kevEntries, kevStatus := "", map[string]model.KEVEntry{}, lookupStatus{state: skipped}
@@ -152,6 +197,10 @@ func Apply(ctx context.Context, f *model.Findings, cache *Cache, sources []Sourc
 		kevVersion, kevEntries, kevStatus = readKEV(r)
 		if kevStatus.state != failed {
 			cache.store(KEV, "", r)
+		}
+		var keep bool
+		if kevStatus, keep = cache.offlineStatus(r.cached, kevStatus); !keep {
+			kevVersion, kevEntries = "", map[string]model.KEVEntry{}
 		}
 	}
 	epss := map[string]result[model.EPSSScore]{}
@@ -163,6 +212,13 @@ func Apply(ctx context.Context, f *model.Findings, cache *Cache, sources []Sourc
 	}
 	fillFixes(rows)
 	f.Limits = slices.Compact(f.Limits)
+	if cache.options.Offline {
+		f.AdvisoryDetails = DetailsCached
+		if cache.misses > 0 {
+			f.AdvisoryDetails = DetailsPartial
+		}
+	}
+	// Ranking reads advisory_details, so a partial run ranks by the bands it displays.
 	model.RankFindings(f)
 }
 
@@ -182,7 +238,7 @@ func (row *advisoryTarget) applyCVE(f *model.Findings, sources []Source, nvd map
 		if score := epss[id].value; score.CVE != "" {
 			e.EPSS = append(e.EPSS, score)
 		}
-		if kevStatus.state == fetched {
+		if kevStatus.state == fetched || kevStatus.state == cachedState {
 			entry, listed := kev[id]
 			if !listed {
 				entry = model.KEVEntry{CVE: id, CatalogVersion: kevVersion}
@@ -239,7 +295,7 @@ func recordFailure(source Source, id string, r lookupStatus, e *model.Enrichment
 }
 
 func aggregateStatus(states []string) string {
-	for _, s := range []string{failed, fetched, notFound, skipped} {
+	for _, s := range []string{failed, fetched, cachedState, notFound, skipped} {
 		if slices.Contains(states, s) {
 			return s
 		}
@@ -252,12 +308,13 @@ func distinct(values []string) []string {
 	return slices.Compact(values)
 }
 
-func parallelLookup[T any](ids []string, lookup func(string) T) map[string]T {
+func parallelLookup[T any](ids []string, workers int, lookup func(string) T) map[string]T {
 	values := make([]T, len(ids))
 	var wg sync.WaitGroup
-	for worker := range min(4, len(ids)) {
+	workers = max(1, workers)
+	for worker := range min(workers, len(ids)) {
 		wg.Go(func() {
-			for i := worker; i < len(ids); i += 4 {
+			for i := worker; i < len(ids); i += workers {
 				values[i] = lookup(ids[i])
 			}
 		})
@@ -276,7 +333,7 @@ func fetchEPSS(ctx context.Context, cache *Cache, ids []string) map[string]resul
 	for _, id := range ids {
 		if r, ok := cache.lookup(EPSS, id); ok {
 			records, status := readEPSS(r)
-			found[id] = epssResult(records, status, id)
+			found[id] = cache.offlineEPSS(epssResult(records, status, id), true)
 		} else {
 			missing = append(missing, id)
 		}
@@ -285,9 +342,9 @@ func fetchEPSS(ctx context.Context, cache *Cache, ids []string) map[string]resul
 	for group := range slices.Chunk(missing, 100) {
 		batches = append(batches, strings.Join(group, ","))
 	}
-	groups := parallelLookup(batches, func(key string) map[string]result[model.EPSSScore] {
+	groups := parallelLookup(batches, cache.options.Workers, func(key string) map[string]result[model.EPSSScore] {
 		ids := strings.Split(key, ",")
-		r := cache.client.fetch(ctx, EPSS, ids)
+		r := cache.network(ctx, EPSS, ids)
 		records, status := readEPSS(r)
 		for id := range records {
 			if !slices.Contains(ids, id) {
@@ -297,7 +354,7 @@ func fetchEPSS(ctx context.Context, cache *Cache, ids []string) map[string]resul
 		group := make(map[string]result[model.EPSSScore], len(ids))
 		for _, id := range ids {
 			if status.state != failed {
-				cache.store(EPSS, id, r)
+				cache.storeEPSS(id, r)
 			}
 			group[id] = epssResult(records, status, id)
 		}
@@ -305,10 +362,19 @@ func fetchEPSS(ctx context.Context, cache *Cache, ids []string) map[string]resul
 	})
 	for _, g := range groups {
 		for id, r := range g {
-			found[id] = r
+			found[id] = cache.offlineEPSS(r, false)
 		}
 	}
 	return found
+}
+
+// offlineEPSS applies the offline status to one CVE's score.
+func (c *Cache) offlineEPSS(r result[model.EPSSScore], cached bool) result[model.EPSSScore] {
+	status, keep := c.offlineStatus(cached, r.status)
+	if !keep {
+		return result[model.EPSSScore]{status: status}
+	}
+	return result[model.EPSSScore]{value: r.value, status: status}
 }
 
 func epssResult(records map[string]model.EPSSScore, status lookupStatus, id string) result[model.EPSSScore] {
@@ -316,7 +382,7 @@ func epssResult(records map[string]model.EPSSScore, status lookupStatus, id stri
 		return result[model.EPSSScore]{status: status}
 	}
 	if score, ok := records[id]; ok {
-		return result[model.EPSSScore]{score, status}
+		return result[model.EPSSScore]{value: score, status: status}
 	}
 	return result[model.EPSSScore]{status: lookupStatus{state: notFound}}
 }

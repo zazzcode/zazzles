@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -147,11 +148,27 @@ func advisoryName(ecosystem, name string) string {
 	}
 }
 
-// post sends one bounded OSV query. Pages share a total byte budget.
+// post sends one bounded OSV query. Pages share a total byte budget, charged on the stored
+// size whether the page is fetched or read from the shared cache.
 func (c *CandidateClient) post(ctx context.Context, address string, payload []byte) ([]byte, string) {
 	limit := min(advisoryPageBytes, c.limits.advisories)
 	if limit < 1 {
 		return nil, "advisories_limit"
+	}
+	start := c.clock()
+	defer func() { c.capture += c.clock().Sub(start) }()
+	store := c.registry.store
+	origin, request := cachedir.Origin(address), string(payload)
+	rel := "advisories/osv/" + cachedir.Key("query", request) + ".json"
+	if e, ok := store.Get(cachedir.OSV, rel, request, origin, nil); ok && e.Status == http.StatusOK && !e.FetchedAt.After(c.registry.now) {
+		body := []byte(e.Body)
+		read := min(int64(len(body)), limit+1)
+		c.limits.advisories -= read
+		if read > limit {
+			return nil, "advisories_limit"
+		}
+		store.Hit(cachedir.OSV, e.FetchedAt)
+		return body, ""
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, address, bytes.NewReader(payload))
 	if err != nil {
@@ -160,6 +177,7 @@ func (c *CandidateClient) post(ctx context.Context, address string, payload []by
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "zazzles-audit")
+	store.Request(cachedir.OSV)
 	response, err := c.osvClient.Do(req)
 	if err != nil {
 		return nil, "advisories_unavailable"
@@ -178,6 +196,10 @@ func (c *CandidateClient) post(ctx context.Context, address string, payload []by
 	}
 	if err != nil {
 		return nil, "advisories_unavailable"
+	}
+	if json.Valid(body) {
+		store.Put(rel, cachedir.Entry{Source: cachedir.OSV, Request: request, Origin: origin,
+			FetchedAt: c.registry.now, Status: http.StatusOK, Body: body})
 	}
 	return body, ""
 }

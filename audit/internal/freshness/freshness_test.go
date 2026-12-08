@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -45,12 +46,13 @@ func TestRegistryFreshness(t *testing.T) {
 		},
 		{{Name: "example", Version: "1.2.0", Public: true}},
 	}
-	out := t.TempDir()
+	cacheDir := t.TempDir()
 	now := time.Date(2026, 11, 29, 0, 0, 0, 0, time.UTC)
+	store := testStore(t, cacheDir, now, time.Hour)
 	reports := []*model.Maintenance{{}, {}}
-	encoded, err := Evaluate(t.Context(), inventory, reports, out, now, time.Hour, false, transport)
-	if err != nil || calls.Load() != 1 {
-		t.Fatalf("expected one public lookup: %v, %d", err, calls.Load())
+	Evaluate(t.Context(), inventory, reports, now, NewRegistry(transport, store, now, false, 0))
+	if calls.Load() != 1 {
+		t.Fatalf("expected one public lookup: %d", calls.Load())
 	}
 	row := reports[0].Packages[0]
 	if !row.Overdue || !row.StaleLockedVersion || row.NoRecentRelease || row.Deprecated == "" || row.Latest != "2.0.0" || row.WithinRange != "1.2.0" ||
@@ -63,22 +65,33 @@ func TestRegistryFreshness(t *testing.T) {
 		reports[1].Packages[0].UpdateStatus != "parent_review" {
 		t.Fatalf("incorrect private or transitive evidence: %+v, %+v", reports[0].Packages[1], reports[1].Packages[0])
 	}
-	if err := os.WriteFile(filepath.Join(out, CacheFile), encoded, 0600); err != nil {
-		t.Fatal(err)
-	}
 	inventory[0][0].Published = "2022-01-01"
 	for _, offline := range []bool{false, true} {
 		reports = []*model.Maintenance{{}, {}}
-		if _, err := Evaluate(context.Background(), inventory, reports, out, now, time.Hour, offline, transport); err != nil {
-			t.Fatal(err)
-		}
-		if calls.Load() != 1 || reports[0].Packages[0].PublicationSource != "pnpm_lockfile" {
-			t.Fatal("cache or offline mode made a request or lost the lockfile publication date")
-		}
-		if offline && (reports[0].Packages[0].Latest != "" || reports[0].Packages[0].LastPublished != "") {
-			t.Fatal("offline output used remote release metadata")
+		Evaluate(context.Background(), inventory, reports, now, NewRegistry(transport, testStore(t, cacheDir, now, time.Hour), now, offline, 0))
+		if calls.Load() != 1 || reports[0].Packages[0].PublicationSource != "pnpm_lockfile" || reports[0].Packages[0].Latest != "2.0.0" {
+			t.Fatal("shared cache or offline mode made a request or lost the lockfile publication date")
 		}
 	}
+	reports = []*model.Maintenance{{}, {}}
+	Evaluate(context.Background(), inventory, reports, now, NewRegistry(transport, nil, now, true, 0))
+	if calls.Load() != 1 || reports[0].Packages[0].Metadata != "offline" || reports[0].Packages[0].Latest != "" ||
+		reports[0].Packages[0].LastPublished != "" {
+		t.Fatal("offline output without a cache used remote release metadata")
+	}
+}
+
+func testStore(t *testing.T, dir string, now time.Time, limit time.Duration) *cachedir.Store {
+	t.Helper()
+	limits := map[string]time.Duration{}
+	for _, source := range cachedir.Sources {
+		limits[source] = limit
+	}
+	store, err := cachedir.Open(dir, func() time.Time { return now }, limits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return store
 }
 
 func TestMaintenanceAgeWithoutStableUpgrade(t *testing.T) {
@@ -103,12 +116,12 @@ func TestMaintenanceAgeWithoutStableUpgrade(t *testing.T) {
 
 func TestRegistryDoesNotFollowRedirects(t *testing.T) {
 	calls := 0
-	client := registryClient(stubTransport(func(*http.Request) (*http.Response, error) {
+	reg := NewRegistry(stubTransport(func(*http.Request) (*http.Response, error) {
 		calls++
 		return &http.Response{StatusCode: 302, Header: http.Header{"Location": {"https://example.test"}},
 			Body: http.NoBody}, nil
-	}))
-	if found := fetch(t.Context(), client, "example", time.Now()); found.state != "unavailable" || calls != 1 {
+	}), nil, time.Now(), false, 0)
+	if found := fetch(t.Context(), reg, "example", time.Now()); found.state != "unavailable" || calls != 1 {
 		t.Fatalf("unexpected redirect outcome: %s, %d", found.state, calls)
 	}
 }

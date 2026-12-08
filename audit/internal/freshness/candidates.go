@@ -7,12 +7,12 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"net/url"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -20,9 +20,6 @@ const (
 	candidateSchema        = "zazzles.audit.candidate-inputs/v1"
 	CandidateEvidenceBytes = 256 << 20
 )
-
-// CandidateCacheFile is separate from the release dates used by package freshness.
-const CandidateCacheFile = "candidate-metadata.json"
 
 // CandidateSnapshot contains only evidence accessed during a candidate evaluation.
 type CandidateSnapshot struct {
@@ -94,28 +91,79 @@ type candidateLimits struct {
 // CandidateClient gathers deterministic evidence in the caller's stable work order.
 // It is intended for one audit step and is not concurrent.
 type CandidateClient struct {
-	now         time.Time
-	maxAge      time.Duration
-	offline     bool
-	client      *http.Client
-	cache, used CandidateSnapshot
-	limits      candidateLimits
+	now     time.Time
+	offline bool
+	client  *http.Client
+	used    CandidateSnapshot
+	limits  candidateLimits
 	// withAdvisories is set by CheckAdvisories.
 	withAdvisories bool
 	osvClient      *http.Client
+	// registry fetches registry documents; UseRegistry shares the step's client and cache.
+	registry *Registry
+	// clock measures capture, the time spent inside registry and advisory fetches.
+	clock   func() time.Time
+	capture time.Duration
 }
 
-// NewCandidateClient prepares an empty evidence set and receives an optional prior cache.
-func NewCandidateClient(now time.Time, maxAge time.Duration, offline bool, transport http.RoundTripper, cache CandidateSnapshot) *CandidateClient {
-	if cache.Schema != candidateSchema {
-		cache = CandidateSnapshot{}
-	}
+// offlineMiss marks a document an offline client could not read from the shared cache.
+const offlineMiss = "offline"
+
+// NewCandidateClient prepares an empty evidence set. Registry documents are reused through the
+// registry client and its shared cache, never through a prior bundle.
+func NewCandidateClient(now time.Time, offline bool, transport http.RoundTripper) *CandidateClient {
 	return &CandidateClient{
-		now: now.UTC(), maxAge: maxAge, offline: offline, client: registryClient(transport), cache: cache,
+		now: now.UTC(), offline: offline, client: registryClient(transport),
+		registry: NewRegistry(transport, nil, now, offline, 0), clock: time.Now,
 		used: CandidateSnapshot{Schema: candidateSchema, Packages: map[string]CandidatePackage{}, Artifacts: map[string]CandidateArchive{}},
 		limits: candidateLimits{lookups: 2000, archives: 50, entries: 20_000, metadata: 1 << 30,
 			compressed: 128 << 20, unpacked: 512 << 20, manifest: 1 << 20, advisories: advisoryTotalBytes},
 	}
+}
+
+// UseRegistry makes the client read registry documents through the step's shared registry
+// client, so freshness and candidate capture request each document at most once.
+func (c *CandidateClient) UseRegistry(r *Registry) {
+	if r != nil {
+		c.registry = r
+	}
+}
+
+// SetClock sets the clock that measures capture time.
+func (c *CandidateClient) SetClock(clock func() time.Time) {
+	if clock != nil {
+		c.clock = clock
+	}
+}
+
+// CaptureTime is the time spent inside registry and advisory fetches, prefetch included.
+func (c *CandidateClient) CaptureTime() time.Duration { return c.capture }
+
+// Prefetch warms the registry client with the packuments of the named public npm packages,
+// a few at a time. It only warms: the packages are not added to the evidence set, the lookup
+// limit is not charged, and an evaluation reads exactly what it would read without it.
+func (c *CandidateClient) Prefetch(ctx context.Context, names []string) {
+	if c.offline {
+		return
+	}
+	var addresses []string
+	seen := map[string]bool{}
+	for _, name := range names {
+		if seen[name] || !model.IsNPMPackageName(name) || len(addresses) >= c.limits.lookups {
+			continue
+		}
+		if _, used := c.used.Packages[name]; used {
+			continue
+		}
+		seen[name] = true
+		addresses = append(addresses, npmAddress(name))
+	}
+	if len(addresses) == 0 {
+		return
+	}
+	start := c.clock()
+	c.registry.warm(ctx, addresses)
+	c.capture += c.clock().Sub(start)
 }
 
 // Package returns evidence only for a package whose specific source was proven public.
@@ -136,35 +184,59 @@ func (c *CandidateClient) packageEvidence(ctx context.Context, name string) Cand
 		return CandidatePackage{Reason: "metadata_limit"}
 	}
 	c.limits.lookups--
-	saved, found := c.cache.Packages[name]
-	found = found && saved.Releases != nil
-	// A record cached before publish times were captured cannot answer the release-age rule,
-	// so it is treated as expired.
-	if found && saved.PublishTimesRead && c.current(saved.Fetched) {
-		return saved
-	}
-	if c.offline {
-		if found {
-			return CandidatePackage{Reason: "metadata_expired"}
-		}
+	result, reason := c.document(ctx, npmAddress(name))
+	if reason == offlineMiss {
 		return CandidatePackage{Reason: "metadata_missing"}
 	}
-	body, reason := c.get(ctx, registry+url.PathEscape(name), "application/json", responseLimit, &c.limits.metadata, "metadata")
 	if reason != "" {
 		return CandidatePackage{Reason: reason}
 	}
-	return readCandidatePackage(body, name, c.now)
+	if result.candidate == nil {
+		return CandidatePackage{Reason: "metadata_unavailable"}
+	}
+	return *result.candidate
 }
 
-func (c *CandidateClient) current(fetched time.Time) bool {
-	return c.maxAge > 0 && !fetched.IsZero() && !fetched.After(c.now) && c.now.Sub(fetched) < c.maxAge
+// document reads one registry document through the shared registry client within the
+// per-object limit and the step's remaining metadata budget. It is charged on the stored size,
+// whether fetched or read from the cache, as a bounded read of the response would have been.
+func (c *CandidateClient) document(ctx context.Context, address string) (registryResult, string) {
+	remaining := &c.limits.metadata
+	limit := min(responseLimit, *remaining)
+	if limit < 1 {
+		return registryResult{}, "metadata_limit"
+	}
+	start := c.clock()
+	defer func() { c.capture += c.clock().Sub(start) }()
+	result := c.registry.get(ctx, address)
+	switch {
+	case result.offline:
+		return registryResult{}, offlineMiss
+	case result.failed && result.timeout:
+		return registryResult{}, "metadata_timeout"
+	case result.status != http.StatusOK:
+		return registryResult{}, "metadata_unavailable"
+	}
+	readLimit := min(limit+1, *remaining)
+	read := min(result.size, readLimit)
+	*remaining -= read
+	if read > limit || readLimit == limit && read == limit {
+		return registryResult{}, "metadata_limit"
+	}
+	if result.failed {
+		return registryResult{}, "metadata_unavailable"
+	}
+	return result, ""
 }
 
+// get fetches one artifact directly within its per-object limit and the step's remaining budget.
 func (c *CandidateClient) get(ctx context.Context, address, accept string, perObject int64, remaining *int64, category string) ([]byte, string) {
 	limit := min(perObject, *remaining)
 	if limit < 1 {
 		return nil, category + "_limit"
 	}
+	start := c.clock()
+	defer func() { c.capture += c.clock().Sub(start) }()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
 		return nil, category + "_unavailable"
@@ -174,11 +246,9 @@ func (c *CandidateClient) get(ctx context.Context, address, accept string, perOb
 	if category == "artifact" {
 		req.Header.Set("Accept-Encoding", "identity")
 	}
+	c.registry.store.Request(cachedir.Registry)
 	response, err := c.client.Do(req)
 	if err != nil {
-		if category == "metadata" && timeoutError(err) {
-			return nil, "metadata_timeout"
-		}
 		return nil, category + "_unavailable"
 	}
 	defer response.Body.Close()

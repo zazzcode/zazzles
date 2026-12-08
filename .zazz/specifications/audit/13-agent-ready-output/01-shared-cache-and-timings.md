@@ -302,4 +302,41 @@ evaluator behaviour or the companion's content. Report the request counts from A
   injected clock; S19 applied — replayable from the bundle directory; L1 applied — header targets
   `audit-13-00-specs`.
 
-No implementation changes recorded.
+- 2026-12-08, implementation. Choices where this specification was silent:
+  - `timings` and `cache` are top-level members of `raw/run.json`, beside `run`, because the `run`
+    record is copied into `findings.json` and compared on replay. A raw replay writes its own
+    `timings` and no `cache` object: it consults no source.
+  - Package-level OSV queries made during candidate capture are cached under `advisories/osv/`
+    with the request payload as identity and counted as `osv`; without this AC1 cannot reach
+    zero requests with `--remediation-facts`. Tarballs are counted as `registry` requests and
+    not cached. Only HTTP 200 registry responses are cached; advisory sources also cache 404.
+  - The directory check of AC9 applies to `--cache-dir` and `ZAZZLES_AUDIT_CACHE`, not to the
+    default user cache directory, so that auditing a home directory still works.
+  - `cached` and `partial` count as enriched wherever `enabled` does (totals, gate, summary),
+    through one predicate, `model.EnrichedDetails`. In a `partial` run an advisory the cache did
+    not answer has no `ordering` and keeps its tool band
+    (`TestOfflineCachedMatchesOnlineBands`).
+  - Offline reads from the cache cover advisories, freshness, npm packuments and Packagist. PyPI
+    release documents and package advisory queries stay offline as before.
+  - The notice prints the exact estimate (21 minutes for 207 lookups; the example line above
+    rounds to 20).
+  - Caches found inside an older bundle (`advisories/`, `candidate-metadata.json`,
+    `package-metadata.json`) are no longer read and are removed on `run --replace` and `enrich`.
+  - Outside the scope table, minimally: `audit/cli/copy_evidence.go` (prefetch and the
+    `copy_graph` and `candidate_evaluation` split), `audit/cli/replay.go`, `audit/internal/model`
+    and `audit/internal/report/summary.go` (the enriched predicate),
+    `docs/audit/advisory-sources.md` and `docs/audit/rules.md`.
+- 2026-12-08, independent review of the pull request (2 rocks, 4 pebbles), all fixed:
+  - A cache entry stamped after the run's own fetch instant is a miss and is fetched again, so a
+    bundle always replays when two audits share a cache (`TestCacheEntryNewerThanRunIsRefetched`
+    in `audit/cli/cache_entry_test.go`).
+  - The run-wide registry memo keeps no response body: npm packuments are reduced to the two
+    trimmed views their readers need, and other documents are handed to their single reader
+    (`TestRegistryMemoIsBounded` in `audit/internal/freshness`). One request per packument still
+    holds with and without the disk cache.
+  - In a `partial` offline run ranks are computed after uncovered advisories lose their
+    ordering, so rank and displayed band agree.
+  - Registry responses are cached only for the public origins `registry.npmjs.org`, `pypi.org`
+    and `repo.packagist.org`; the unused credential branch and the prior-snapshot plumbing of the
+    candidate client are removed.
+

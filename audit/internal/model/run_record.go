@@ -288,9 +288,90 @@ func (r *RunRecord) ValidFor(version, scope, failOn, advisoryDetails string) boo
 
 func (o AdvisoryOptions) matchesDetails(details string) bool {
 	if o.Offline {
-		return details == "offline"
+		// An offline run that answered lookups from the shared cache records cached or partial.
+		return details == "offline" || details != "enabled" && EnrichedDetails(details)
 	}
 	return details == "enabled"
+}
+
+// RunTimings records where a run's time went. It describes the run, not its evidence, so a
+// raw replay writes its own values.
+type RunTimings struct {
+	TotalMS int64      `json:"total_ms"`
+	Phases  []RunPhase `json:"phases"`
+}
+
+// RunPhase is the time one phase of the run took.
+type RunPhase struct {
+	Name string `json:"name"`
+	MS   int64  `json:"ms"`
+}
+
+// RunPhases is the closed list of phase names in report order.
+var RunPhases = []string{"discover", "native_audit", "copy_graph", "advisories", "freshness", "candidate_capture",
+	"candidate_evaluation", "usage_scan", "digest", "projection", "render", "publish"}
+
+// RunCache records how the run used the shared cache. Dir says how the directory was chosen;
+// the path itself is never recorded.
+type RunCache struct {
+	Dir            string           `json:"dir"`
+	Enabled        bool             `json:"enabled"`
+	DisabledReason string           `json:"disabled_reason,omitempty"`
+	Sources        []RunCacheSource `json:"sources"`
+}
+
+// RunCacheSource counts one source's network requests and cache hits.
+type RunCacheSource struct {
+	Name          string `json:"name"`
+	Requests      int    `json:"requests"`
+	Hits          int    `json:"hits"`
+	OldestHitAgeS *int64 `json:"oldest_hit_age_s,omitempty"`
+	LimitS        int64  `json:"limit_s"`
+	Keyed         *bool  `json:"keyed,omitempty"`
+}
+
+// RunCacheSources is the closed list of source names in report order.
+var RunCacheSources = []string{"osv", "nvd", "epss", "kev", "registry", "schedules"}
+
+// Valid checks phase names, order and values.
+func (t *RunTimings) Valid() bool {
+	if t == nil {
+		return true
+	}
+	if t.TotalMS < 0 || t.Phases == nil {
+		return false
+	}
+	last := -1
+	for _, phase := range t.Phases {
+		at := slices.Index(RunPhases, phase.Name)
+		if at <= last || phase.MS < 0 {
+			return false
+		}
+		last = at
+	}
+	return true
+}
+
+// Valid checks the closed lists and that counts are not negative.
+func (c *RunCache) Valid() bool {
+	if c == nil {
+		return true
+	}
+	if !slices.Contains([]string{"user-cache", "env", "flag"}, c.Dir) || c.Sources == nil ||
+		c.Enabled != (c.DisabledReason == "") || !slices.Contains([]string{"", "flag", "unwritable"}, c.DisabledReason) {
+		return false
+	}
+	last := -1
+	for _, source := range c.Sources {
+		at := slices.Index(RunCacheSources, source.Name)
+		if at <= last || source.Requests < 0 || source.Hits < 0 || source.LimitS < 0 ||
+			source.OldestHitAgeS != nil && (*source.OldestHitAgeS < 0 || source.Hits == 0) ||
+			(source.Keyed != nil) != (source.Name == "nvd") {
+			return false
+		}
+		last = at
+	}
+	return true
 }
 
 // AuditEcosystemKnown reports whether the walker recognizes an ecosystem.

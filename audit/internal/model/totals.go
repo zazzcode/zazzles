@@ -52,7 +52,7 @@ type Totals struct {
 // ComputeTotals derives the reporting counts from the final normalized findings.
 func ComputeTotals(f Findings) Totals {
 	totals := Totals{BandSource: "tool"}
-	useOrdering := f.AdvisoryDetails == "enabled"
+	useOrdering := EnrichedDetails(f.AdvisoryDetails)
 	if useOrdering {
 		totals.BandSource = "ordering"
 	}

@@ -16,6 +16,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 )
 
 // Source names one of the advisory services that audit can contact.
@@ -97,7 +99,12 @@ type Client struct {
 	sleep     func(context.Context, time.Duration) error
 	nvdStarts []time.Time
 	nvdDenied bool
+	// store counts every request sent; it never sees the key.
+	store *cachedir.Store
 }
+
+// Keyed reports whether NVD requests carry an API key.
+func (c *Client) Keyed() bool { return c != nil && c.key != "" }
 
 type response struct {
 	status int
@@ -178,6 +185,7 @@ func (c *Client) send(ctx context.Context, source Source, u string) (response, b
 	if source == NVD && c.key != "" {
 		req.Header.Set("apiKey", c.key)
 	}
+	c.store.Request(string(source))
 	res, err := c.http.Do(req)
 	if err != nil {
 		return response{reason: "request failed"}, transient(err), ""

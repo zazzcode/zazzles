@@ -3,149 +3,141 @@ package enrich
 import (
 	"context"
 	"encoding/json"
-	"errors"
-	"io"
 	"net/http"
-	"os"
-	"path/filepath"
 	"slices"
-	"strings"
-	"sync"
 	"time"
+
+	"github.com/zazzcode/zazzles/audit/internal/cachedir"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-type entry struct {
-	FetchedAt time.Time       `json:"fetched_at"`
-	URL       string          `json:"url"`
-	Status    int             `json:"http_status"`
-	Response  json.RawMessage `json:"response,omitempty"`
+// offlineMiss marks a lookup the cache could not answer during an offline run.
+const offlineMiss = "offline"
+
+// CacheOptions controls how a run uses the shared advisory cache.
+type CacheOptions struct {
+	// Offline makes no request; lookups are answered from the shared cache or skipped.
+	Offline bool
+	// Workers bounds concurrent OSV and EPSS requests; zero means 4.
+	Workers int
+	// NVDNotice is told how many uncached NVD lookups an unkeyed run needs when there are
+	// more than ten.
+	NVDNotice func(lookups int)
 }
 
-// Cache stages selected responses until the audit output is published.
+// Cache answers advisory lookups from the shared cache directory and stores what it fetches.
 type Cache struct {
-	previous string
-	now      func() time.Time
-	maxAge   time.Duration
-	client   *Client
-	mu       sync.Mutex
-	entries  map[string]entry
+	shared  *cachedir.Store
+	now     func() time.Time
+	client  *Client
+	options CacheOptions
+	hits    int
+	misses  int
 }
 
-// NewCache reads fresh responses from a prior bundle and stages them for publication.
-func NewCache(previous string, now func() time.Time, maxAge time.Duration, client *Client) *Cache {
-	return &Cache{previous: previous, now: now, maxAge: maxAge, client: client, entries: map[string]entry{}}
+// NewCache reads and writes entries in the shared store. A nil store caches nothing.
+func NewCache(store *cachedir.Store, now func() time.Time, client *Client, options CacheOptions) *Cache {
+	if now == nil {
+		now = time.Now
+	}
+	if options.Workers <= 0 {
+		options.Workers = 4
+	}
+	if client != nil {
+		client.store = store
+	}
+	return &Cache{shared: store, now: now, client: client, options: options}
 }
 
-func cacheName(source Source, id string) string {
+// entryKey names the cache file, the request identity and the origin of one lookup.
+func entryKey(source Source, id string) (rel, request, origin string) {
+	var ids []string
 	if source == KEV && id == "" {
-		return "kev.json"
+		return "advisories/kev.json", "catalog", cachedir.Origin(kevURL)
 	}
+	ids = []string{id}
 	if source == OSV && osvID(id) || (source == NVD || source == EPSS) && cvePattern.MatchString(id) {
-		return string(source) + "/" + id + ".json"
+		return "advisories/" + string(source) + "/" + cachedir.Key(id) + ".json", id, cachedir.Origin(requestURL(source, ids))
 	}
-	return ""
+	return "", "", ""
+}
+
+func (c *Cache) entry(source Source, id string) (cachedir.Entry, bool) {
+	rel, request, origin := entryKey(source, id)
+	if rel == "" {
+		return cachedir.Entry{}, false
+	}
+	var reject func([]byte) bool
+	if c.client != nil {
+		reject = c.client.containsKey
+	}
+	return c.shared.Get(string(source), rel, request, origin, reject)
 }
 
 func (c *Cache) lookup(source Source, id string) (response, bool) {
-	key := cacheName(source, id)
-	if c.maxAge <= 0 || key == "" || c.previous == "" {
+	e, ok := c.entry(source, id)
+	if !ok {
 		return response{}, false
 	}
-	content, err := readCache(c.previous, key)
-	if err != nil || c.client != nil && c.client.containsKey(content) {
-		return response{}, false
+	c.shared.Hit(string(source), e.FetchedAt)
+	var ids []string
+	if id != "" {
+		ids = []string{id}
 	}
-	now := c.now()
-	var e entry
-	if json.Unmarshal(content, &e) != nil || e.FetchedAt.IsZero() || e.FetchedAt.After(now) ||
-		now.Sub(e.FetchedAt) >= c.maxAge || !cacheURLMatches(e.URL, source, id) ||
-		e.Status != http.StatusOK && e.Status != http.StatusNotFound ||
-		e.Status == http.StatusOK && !json.Valid(e.Response) ||
-		e.Status == http.StatusNotFound && e.Response != nil {
-		return response{}, false
-	}
-	c.put(key, e)
-	return response{status: e.Status, url: e.URL, body: e.Response, cached: true}, true
+	return response{status: e.Status, url: requestURL(source, ids), body: e.Body, cached: true}, true
 }
 
-func cacheURLMatches(cached string, source Source, id string) bool {
-	if source != EPSS {
-		var ids []string
-		if source != KEV {
-			ids = []string{id}
-		}
-		return cached == requestURL(source, ids)
-	}
-	query, ok := strings.CutPrefix(cached, "https://api.first.org/data/v1/epss?cve=")
-	ids := strings.Split(query, ",")
-	return ok && slices.Contains(ids, id) && requestURL(EPSS, ids) == cached
-}
-
-func readCache(dir, key string) ([]byte, error) {
-	s, err := os.Lstat(dir)
-	if err != nil {
-		return nil, err
-	}
-	if !s.IsDir() {
-		return nil, errors.New("advisory cache is not a directory")
-	}
-	root, err := os.OpenRoot(dir)
-	if err != nil {
-		return nil, err
-	}
-	defer root.Close()
-	if parent := filepath.Dir(key); parent != "." {
-		s, err := root.Lstat(parent)
-		if err != nil || !s.IsDir() {
-			return nil, errors.New("invalid advisory cache directory")
-		}
-	}
-	s, err = root.Lstat(key)
-	if err != nil || !s.Mode().IsRegular() || s.Size() > 2*maxBody {
-		return nil, errors.New("invalid advisory cache file")
-	}
-	f, err := root.Open(key)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	return io.ReadAll(io.LimitReader(f, 2*maxBody+1))
+// covered reports, without counting a hit, whether the cache answers a lookup.
+func (c *Cache) covered(source Source, id string) bool {
+	_, ok := c.entry(source, id)
+	return ok
 }
 
 func (c *Cache) store(source Source, id string, r response) {
-	key := cacheName(source, id)
-	if key != "" && !r.cached && r.reason == "" && (r.status == http.StatusOK || r.status == http.StatusNotFound) {
-		c.put(key, entry{c.now().UTC(), r.url, r.status, r.body})
+	if r.cached || r.reason != "" || r.status != http.StatusOK && r.status != http.StatusNotFound {
+		return
 	}
+	rel, request, origin := entryKey(source, id)
+	if rel == "" || c.client != nil && c.client.containsKey(r.body) {
+		return
+	}
+	c.shared.Put(rel, cachedir.Entry{Source: string(source), Request: request, Origin: origin,
+		FetchedAt: c.now().UTC(), Status: r.status, Body: r.body})
 }
 
-func (c *Cache) put(key string, e entry) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.entries[key] = e
+// storeEPSS keeps only one CVE's values from a batched response.
+func (c *Cache) storeEPSS(id string, r response) {
+	if r.cached || r.reason != "" || r.status != http.StatusOK {
+		return
+	}
+	var data struct {
+		Data []json.RawMessage `json:"data"`
+	}
+	if json.Unmarshal(r.body, &data) != nil {
+		return
+	}
+	rows := []json.RawMessage{}
+	for _, row := range data.Data {
+		var v struct {
+			CVE string `json:"cve"`
+		}
+		if json.Unmarshal(row, &v) == nil && v.CVE == id {
+			rows = append(rows, row)
+		}
+	}
+	body, err := json.Marshal(map[string]any{"status": "OK", "status-code": 200, "data": rows})
+	if err != nil {
+		return
+	}
+	c.store(EPSS, id, response{status: http.StatusOK, url: requestURL(EPSS, []string{id}), body: body})
 }
 
-// Write publishes the cache into a fresh staging directory.
-func (c *Cache) Write(dest string) error {
-	if c == nil {
-		return nil
+// network fetches a lookup the cache did not answer.
+func (c *Cache) network(ctx context.Context, source Source, ids []string) response {
+	if c.options.Offline || c.client == nil {
+		return response{reason: offlineMiss}
 	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	for key, e := range c.entries {
-		file := filepath.Join(dest, "advisories", key)
-		if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
-			return err
-		}
-		data, err := json.Marshal(e)
-		if err != nil {
-			return err
-		}
-		if err := os.WriteFile(file, append(data, '\n'), 0644); err != nil {
-			return err
-		}
-	}
-	return nil
+	return c.client.fetch(ctx, source, ids)
 }
 
 func (c *Cache) fetch(ctx context.Context, source Source, id string) response {
@@ -156,5 +148,45 @@ func (c *Cache) fetch(ctx context.Context, source Source, id string) response {
 	if id != "" {
 		ids = []string{id}
 	}
-	return c.client.fetch(ctx, source, ids)
+	return c.network(ctx, source, ids)
+}
+
+// offlineStatus turns the outcome of an offline lookup into cached or skipped.
+func (c *Cache) offlineStatus(cached bool, status lookupStatus) (lookupStatus, bool) {
+	if !c.options.Offline {
+		return status, true
+	}
+	if cached && status.state != failed {
+		c.hits++
+		return lookupStatus{state: cachedState}, true
+	}
+	c.misses++
+	return lookupStatus{state: skipped}, false
+}
+
+// OfflineCoverage reports whether an offline run can answer any lookup from the cache. It counts
+// no hit, so a run it rejects keeps today's offline output.
+func OfflineCoverage(f *model.Findings, cache *Cache, sources []Source) bool {
+	if cache == nil || !cache.shared.Enabled() {
+		return false
+	}
+	rows := targets(f)
+	var cves []string
+	for _, row := range rows {
+		if row.osvID != "" && slices.Contains(sources, OSV) && cache.covered(OSV, row.osvID) {
+			return true
+		}
+		for _, id := range row.advisory.IDs {
+			if cvePattern.MatchString(id) {
+				cves = append(cves, id)
+			}
+		}
+	}
+	cves = distinct(cves)
+	for _, id := range cves {
+		if slices.Contains(sources, NVD) && cache.covered(NVD, id) || slices.Contains(sources, EPSS) && cache.covered(EPSS, id) {
+			return true
+		}
+	}
+	return len(cves) > 0 && slices.Contains(sources, KEV) && cache.covered(KEV, "")
 }

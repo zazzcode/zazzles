@@ -160,6 +160,27 @@ reused.
 Use `--offline` on a run to skip advisory lookups. The package manager can still contact its
 registry. For a zero-network workflow, use saved evidence with `ingest --raw` or `report`.
 
+### Shared cache
+
+`run`, `ingest` and `enrich` keep advisory and registry responses in a shared cache outside the
+run folder, so a second audit in a fresh output directory reuses what an earlier audit fetched.
+The cache lives in `ZAZZLES_AUDIT_CACHE` when it is set, otherwise in `zazzles/audit` under the
+user cache directory (`~/Library/Caches` on macOS, `$XDG_CACHE_HOME` or `~/.cache` on Linux).
+Pass `--cache-dir DIR` to choose another directory. It must be outside `--target` and `--out`.
+Pass `--no-cache` to neither read nor write it.
+
+| Source | Default age limit |
+| --- | --- |
+| OSV, EPSS, KEV, registry documents | 24 hours |
+| NVD | 168 hours |
+
+An explicit `--max-age` applies to every source, and `--max-age 0` fetches everything again.
+`--offline` makes no request but still uses cache entries inside their limits. Lookups the cache
+answers get the status `cached` and the rest `skipped`. `--offline --no-cache` reads nothing.
+The cache never holds the NVD key, a credential, or a response from a registry that needs one.
+Concurrent audits can share it. Nothing expires it, so delete the directory at any time to
+reclaim space. `raw/run.json` records requests and cache hits for each source, without the path.
+
 ### Setup: NVD API key
 
 1. [Request a free NVD API key](https://nvd.nist.gov/developers/request-an-api-key).
@@ -169,6 +190,12 @@ registry. For a zero-network workflow, use saved evidence with `ingest --raw` or
 4. In CI, set `NVD_API_KEY` from the workflow's secret store.
 
 Audit sends the key in the NVD request header. An empty value enables the keyless rate limit.
+Without a key NVD allows 5 requests per 30 seconds, so 60 CVEs take about 6 minutes. When a run
+needs more than 10 NVD lookups that the shared cache cannot answer and no key is set, Audit
+prints one line with the estimate, `ceil(lookups / 5) * 30` seconds, before it starts. Set the key,
+or pass `--sources osv,kev,epss` to skip NVD. NVD entries stay in the shared cache for 168 hours, so
+a later audit that week repeats only the lookups for new CVEs. `cache.sources` in
+`raw/run.json` records `keyed` for NVD.
 
 ## Runtime and dependency maintenance
 
@@ -197,7 +224,8 @@ result, including package freshness, with no network access.
 
 Run with `--no-input` and a threshold such as `--fail-on high` if a job should fail on high or
 critical advisories. Add `--scope prod` when the gate applies only to production. Upload the run
-folder and use `summary.md` in the job summary.
+folder and use `summary.md` in the job summary. To reuse responses between jobs, cache the
+directory named by `--cache-dir` or `ZAZZLES_AUDIT_CACHE`, not the output directory.
 
 | Code | Meaning |
 |---:|---|

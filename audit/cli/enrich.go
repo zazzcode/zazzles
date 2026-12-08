@@ -3,11 +3,14 @@ package cli
 import (
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 	"github.com/zazzcode/zazzles/audit/internal/enrich"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/report"
@@ -16,6 +19,9 @@ import (
 type enrichmentFlags struct {
 	offline          bool
 	maxAge           time.Duration
+	maxAgeSet        bool
+	cacheDir         string
+	noCache          bool
 	sources          string
 	selected         []enrich.Source
 	remediationFacts bool
@@ -26,10 +32,36 @@ type enrichmentFlags struct {
 func (o *enrichmentFlags) bind(fs *flag.FlagSet) {
 	fs.BoolVar(&o.offline, "offline", false, "skip advisory and package metadata requests")
 	fs.StringVar(&o.sources, "sources", "osv,nvd,kev,epss", "comma-separated advisory sources")
-	fs.DurationVar(&o.maxAge, "max-age", 24*time.Hour, "maximum metadata cache age (0 forces a refresh)")
+	o.maxAge = 24 * time.Hour
+	fs.Var(&maxAgeFlag{&o.maxAge, &o.maxAgeSet}, "max-age", "maximum metadata cache age for every source (0 forces a refresh; default per source)")
+	fs.StringVar(&o.cacheDir, "cache-dir", "", "shared advisory and registry cache (default "+cachedir.EnvVar+" or the user cache directory)")
+	fs.BoolVar(&o.noCache, "no-cache", false, "neither read nor write the shared cache")
 	fs.BoolVar(&o.remediationFacts, "remediation-facts", false, "check eligible npm, PyPI and Packagist releases for remediation candidates")
 	fs.DurationVar(&o.minReleaseAge, "min-release-age", 24*time.Hour, "never recommend an npm or pnpm release younger than this (0 disables the floor)")
 	fs.BoolVar(&o.inspectArtifacts, "inspect-artifacts", false, "inspect verified archives for bundled dependency evidence")
+}
+
+// maxAgeFlag records whether --max-age was given, because an explicit value replaces the
+// per-source defaults.
+type maxAgeFlag struct {
+	value *time.Duration
+	set   *bool
+}
+
+func (f *maxAgeFlag) String() string {
+	if f == nil || f.value == nil {
+		return (24 * time.Hour).String()
+	}
+	return f.value.String()
+}
+
+func (f *maxAgeFlag) Set(raw string) error {
+	d, err := time.ParseDuration(raw)
+	if err != nil {
+		return err
+	}
+	*f.value, *f.set = d, true
+	return nil
 }
 
 func (o *enrichmentFlags) validate(stderr io.Writer) bool {
@@ -58,16 +90,22 @@ func (o *enrichmentFlags) validate(stderr io.Writer) bool {
 	return true
 }
 
-func enrichFindings(f *model.Findings, out string, o enrichmentFlags, env Env) *enrich.Cache {
-	if o.offline {
-		enrich.Clear(f)
-		f.AdvisoryDetails = enrich.DetailsOffline
-		return nil
-	}
-	client := enrich.NewClient(version, env.advisoryTransport, env.advisoryClock, env.advisoryWait)
-	cache := enrich.NewCache(filepath.Join(out, "advisories"), env.Now, o.maxAge, client)
-	enrich.Apply(env.Context, f, cache, o.selected)
-	return cache
+func enrichFindings(f *model.Findings, o enrichmentFlags, env Env, rc *runContext, stderr io.Writer) {
+	rc.measure("advisories", func() {
+		client := enrich.NewClient(version, env.advisoryTransport, env.advisoryClock, env.advisoryWait)
+		rc.advisory = client
+		cache := enrich.NewCache(rc.store, env.Now, client, enrich.CacheOptions{
+			Offline: o.offline, Workers: env.fetchWorkers,
+			NVDNotice: func(lookups int) { fmt.Fprintln(stderr, nvdNotice(lookups)) },
+		})
+		// An offline run the cache cannot help keeps today's offline output exactly.
+		if o.offline && !enrich.OfflineCoverage(f, cache, o.selected) {
+			enrich.Clear(f)
+			f.AdvisoryDetails = enrich.DetailsOffline
+			return
+		}
+		enrich.Apply(env.Context, f, cache, o.selected)
+	})
 }
 
 func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
@@ -88,6 +126,10 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if err != nil {
 		return operational(stderr, err)
 	}
+	rc := newRunContext(env)
+	if err := rc.openCache(options, "", out, env); err != nil {
+		return usage(stderr, err.Error())
+	}
 	f, err := loadFindings(out)
 	if err != nil {
 		return operational(stderr, err)
@@ -107,19 +149,15 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		if err != nil {
 			return operational(stderr, err)
 		}
-		cache := enrichFindings(&f, out, options, env)
+		enrichFindings(&f, options, env, rc, stderr)
 		f.CandidateReport = nil
 		refreshPlatform(&f, env.Now())
 		recordEnrichStep(&f, options, env)
 		if options.remediationFacts && f.Remediation == nil {
 			f.Remediation = &model.Remediation{}
 		}
-		b.candidates = newCandidateEvidence(out, options, env)
-		names := managed
-		if cache == nil {
-			names = []string{"raw", companionName, "report.html", "summary.md", "findings.json"}
-		}
-		if err := b.publishWith(out, f, true, cache, names); err != nil {
+		b.candidates = newCandidateEvidence(options, env, rc)
+		if err := b.publishWith(out, f, true, rc, publishedNames()); err != nil {
 			return operational(stderr, err)
 		}
 	case errors.Is(err, os.ErrNotExist):
@@ -127,18 +165,15 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 			return operational(stderr, errors.New("candidate assessment requires a raw audit bundle"))
 		}
 		// A findings-only bundle can be refreshed on its own, like report.
-		cache := enrichFindings(&f, out, options, env)
+		enrichFindings(&f, options, env, rc, stderr)
 		refreshPlatform(&f, env.Now())
 		recordEnrichStep(&f, options, env)
 		f.Remediation = nil
 		stripCopyCounts(&f)
 		computeTotals(&f)
-		names := []string{companionName, "report.html", "summary.md", "findings.json"}
-		if cache != nil {
-			names = append([]string{"advisories"}, names...)
-		}
+		names := append(slices.Clone(legacyNames), companionName, "report.html", "summary.md", "findings.json")
 		if err := publish(out, names, true, func(stage string) error {
-			return writeFindingsBundle(stage, f, cache)
+			return writeFindingsBundle(stage, f)
 		}); err != nil {
 			return operational(stderr, err)
 		}
@@ -148,10 +183,7 @@ func enrichCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	return finish(f, out, stdout, stderr)
 }
 
-func writeFindingsBundle(stage string, f model.Findings, cache *enrich.Cache) error {
-	if err := cache.Write(stage); err != nil {
-		return err
-	}
+func writeFindingsBundle(stage string, f model.Findings) error {
 	if err := writeArtifact(filepath.Join(stage, "findings.json"), func(w io.Writer) error {
 		return report.WriteFindings(w, f)
 	}); err != nil {

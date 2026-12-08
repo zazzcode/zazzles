@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -135,11 +134,13 @@ func TestNVDKeyNeverWritten(t *testing.T) {
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"reflected":"fake-test-nvd-\u006bey"}`))}, nil
 	}), nil, nil)
-	cache := NewCache("", time.Now, time.Hour, c)
+	dir := t.TempDir()
+	store := openTestStore(t, dir, time.Now, time.Hour)
+	cache := NewCache(store, time.Now, c, CacheOptions{})
 	const id = "CVE-2025-29927"
 	r := cache.fetch(context.Background(), NVD, id)
 	cache.store(NVD, id, r)
-	if r.reason != "unrecognized response" || len(r.body) != 0 || len(cache.entries) != 0 {
+	if r.reason != "unrecognized response" || len(r.body) != 0 || len(cacheFiles(t, dir)) != 0 {
 		t.Fatal("secret made it past the response boundary")
 	}
 }
@@ -152,14 +153,12 @@ func TestEnrichCache(t *testing.T) {
 		return 200
 	})
 	now := time.Unix(12345, 0)
-	cache := NewCache("", func() time.Time { return now }, time.Hour, c)
+	dir := t.TempDir()
+	cache := NewCache(openTestStore(t, dir, func() time.Time { return now }, time.Hour), func() time.Time { return now }, c, CacheOptions{})
 	cache.store(NVD, id, cache.fetch(context.Background(), NVD, id))
-	out := t.TempDir()
-	if err := cache.Write(out); err != nil {
-		t.Fatal(err)
-	}
 	for _, age := range []time.Duration{time.Hour, 0} {
-		cache = NewCache(filepath.Join(out, "advisories"), func() time.Time { return now.Add(time.Minute) }, age, c)
+		later := func() time.Time { return now.Add(time.Minute) }
+		cache = NewCache(openTestStore(t, dir, later, age), later, c, CacheOptions{})
 		if r := cache.fetch(context.Background(), NVD, id); r.status != 200 {
 			t.Fatal("failed lookup")
 		}

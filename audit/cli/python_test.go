@@ -312,7 +312,11 @@ func TestIngestPip(t *testing.T) {
 	replay := filepath.Join(root, "replay")
 	expect(t, 3, testEnv(), "ingest", "--raw", filepath.Join(mixed, "raw"), "--out", replay)
 	for _, file := range []string{"findings.json", "report.html", "summary.md", "raw/run.json"} {
-		if !bytes.Equal(get(t, filepath.Join(mixed, file)), get(t, filepath.Join(replay, file))) {
+		before, after := get(t, filepath.Join(mixed, file)), get(t, filepath.Join(replay, file))
+		if file == "raw/run.json" {
+			before, after = withoutRunRecord(t, before), withoutRunRecord(t, after)
+		}
+		if !bytes.Equal(before, after) {
 			t.Fatalf("replay changed %s", file)
 		}
 	}

@@ -19,7 +19,7 @@ func (b *bundle) recordAdvisories(f model.Findings) error {
 	b.Manifest.AdvisoryEvidence = nil
 	delete(b.Raw, enrichmentEvidencePath)
 	b.Manifest.PackageFreshness = hasMaintenance(f)
-	if f.AdvisoryDetails != enrich.DetailsFetched && !b.Manifest.PackageFreshness {
+	if !enrich.HasDetails(f.AdvisoryDetails) && !b.Manifest.PackageFreshness {
 		return nil
 	}
 	var data bytes.Buffer

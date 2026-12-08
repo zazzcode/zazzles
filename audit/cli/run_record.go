@@ -1,11 +1,17 @@
 package cli
 
 import (
+	"errors"
 	"maps"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/cachedir"
+	"github.com/zazzcode/zazzles/audit/internal/enrich"
+	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -106,4 +112,194 @@ func recordEnrichStep(f *model.Findings, detail enrichmentFlags, env Env) {
 func computeTotals(f *model.Findings) {
 	totals := model.ComputeTotals(*f)
 	f.Totals = &totals
+}
+
+// runContext measures a command's phases and owns its shared cache, advisory client and
+// registry client. A nil runContext measures and caches nothing.
+type runContext struct {
+	clock      func() time.Time
+	started    time.Time
+	phases     map[string]time.Duration
+	evaluation time.Duration
+	store      *cachedir.Store
+	kind       string
+	disabled   string
+	sources    []string
+	advisory   *enrich.Client
+	registry   *freshness.Registry
+	fetchedAt  time.Time
+	// recordCache is false for a raw replay, which consults no source.
+	recordCache bool
+}
+
+func newRunContext(env Env) *runContext {
+	return &runContext{clock: env.Now, started: env.Now(), phases: map[string]time.Duration{}, kind: cachedir.KindUser}
+}
+
+func (rc *runContext) now() time.Time {
+	if rc == nil {
+		return time.Time{}
+	}
+	return rc.clock()
+}
+
+func (rc *runContext) add(name string, d time.Duration) {
+	if rc == nil {
+		return
+	}
+	rc.phases[name] += max(0, d)
+}
+
+// addEvaluation accumulates time spent evaluating candidates, capture included.
+func (rc *runContext) addEvaluation(d time.Duration) {
+	if rc != nil {
+		rc.evaluation += max(0, d)
+	}
+}
+
+func (rc *runContext) evaluationTime() time.Duration {
+	if rc == nil {
+		return 0
+	}
+	return rc.evaluation
+}
+
+func (rc *runContext) measure(name string, run func()) {
+	start := rc.now()
+	run()
+	rc.add(name, rc.now().Sub(start))
+}
+
+// sourceLimits returns each source's age limit: an explicit --max-age applies to every source.
+func (o enrichmentFlags) sourceLimits() map[string]time.Duration {
+	limits := map[string]time.Duration{
+		cachedir.OSV: 24 * time.Hour, cachedir.NVD: 168 * time.Hour, cachedir.EPSS: 24 * time.Hour,
+		cachedir.KEV: 24 * time.Hour, cachedir.Registry: 24 * time.Hour, cachedir.Schedules: 24 * time.Hour,
+	}
+	if o.maxAgeSet {
+		for source := range limits {
+			limits[source] = o.maxAge
+		}
+	}
+	return limits
+}
+
+// openCache chooses and opens the shared cache. It fails only for a --cache-dir or
+// ZAZZLES_AUDIT_CACHE inside the target or output directory; an unusable directory leaves the
+// cache disabled.
+func (rc *runContext) openCache(o enrichmentFlags, target, out string, env Env) error {
+	rc.recordCache = true
+	limits := o.sourceLimits()
+	rc.store = cachedir.Disabled(env.Now, limits)
+	rc.kind = cachedir.Kind(o.cacheDir, os.Getenv)
+	rc.sources = nil
+	for _, source := range o.selected {
+		rc.sources = append(rc.sources, string(source))
+	}
+	if o.noCache && o.cacheDir == "" {
+		rc.disabled = cachedir.DisabledFlag
+		return nil
+	}
+	root, kind, err := cachedir.Resolve(o.cacheDir, os.Getenv, userCacheDir)
+	rc.kind = kind
+	if err == nil && kind != cachedir.KindUser {
+		resolved := resolvedPath(root)
+		for _, parent := range []string{target, out} {
+			if parent != "" && (resolved == "" || within(parent, resolved)) {
+				name := "--cache-dir"
+				if kind == cachedir.KindEnv {
+					name = cachedir.EnvVar
+				}
+				return errors.New(name + " must be outside --target and --out")
+			}
+		}
+	}
+	switch {
+	case o.noCache:
+		rc.disabled = cachedir.DisabledFlag
+	case err != nil:
+		rc.disabled = cachedir.DisabledUnwritable
+	default:
+		store, openErr := cachedir.Open(root, env.Now, limits)
+		if openErr != nil {
+			rc.disabled = cachedir.DisabledUnwritable
+		} else {
+			rc.store = store
+		}
+	}
+	return nil
+}
+
+// resolvedPath makes a path absolute and resolves symbolic links in its existing ancestors.
+func resolvedPath(p string) string {
+	abs, err := filepath.Abs(p)
+	if err != nil {
+		return ""
+	}
+	var missing []string
+	for dir := abs; ; dir = filepath.Dir(dir) {
+		if real, err := filepath.EvalSymlinks(dir); err == nil {
+			return filepath.Join(append([]string{real}, missing...)...)
+		}
+		if dir == filepath.Dir(dir) {
+			return abs
+		}
+		missing = append([]string{filepath.Base(dir)}, missing...)
+	}
+}
+
+// useRegistry records that registry documents are fetched in this run.
+func (rc *runContext) useRegistry() {
+	if rc != nil && !slices.Contains(rc.sources, cachedir.Registry) {
+		rc.sources = append(rc.sources, cachedir.Registry)
+	}
+}
+
+// packageRegistry returns the run's single registry client, created on first use.
+func (rc *runContext) packageRegistry(env Env, offline bool) *freshness.Registry {
+	if rc.registry == nil {
+		rc.useRegistry()
+		rc.registry = freshness.NewRegistry(env.packageTransport, rc.store, rc.fetchTime(env), offline, env.fetchWorkers)
+	}
+	return rc.registry
+}
+
+// fetchTime is the instant that stamps the run's registry responses and candidate assessment.
+func (rc *runContext) fetchTime(env Env) time.Time {
+	if rc.fetchedAt.IsZero() {
+		rc.fetchedAt = env.Now().UTC()
+	}
+	return rc.fetchedAt
+}
+
+// record returns the run's timings and cache use for raw/run.json.
+func (rc *runContext) record() (*model.RunTimings, *model.RunCache) {
+	if rc == nil {
+		return nil, nil
+	}
+	timings := &model.RunTimings{TotalMS: rc.now().Sub(rc.started).Milliseconds(), Phases: []model.RunPhase{}}
+	timings.TotalMS = max(0, timings.TotalMS)
+	for _, name := range model.RunPhases {
+		if d, ran := rc.phases[name]; ran {
+			timings.Phases = append(timings.Phases, model.RunPhase{Name: name, MS: d.Milliseconds()})
+		}
+	}
+	if !rc.recordCache {
+		return timings, nil
+	}
+	cache := &model.RunCache{Dir: rc.kind, Enabled: rc.store.Enabled(), DisabledReason: rc.disabled, Sources: []model.RunCacheSource{}}
+	for _, stats := range rc.store.Stats(rc.sources) {
+		entry := model.RunCacheSource{Name: stats.Name, Requests: stats.Requests, Hits: stats.Hits,
+			LimitS: int64(stats.Limit / time.Second)}
+		if stats.Hits > 0 {
+			age := int64(stats.OldestHitAge / time.Second)
+			entry.OldestHitAgeS = &age
+		}
+		if stats.Name == cachedir.NVD {
+			keyed := rc.advisory.Keyed()
+			entry.Keyed = &keyed
+		}
+		cache.Sources = append(cache.Sources, entry)
+	}
+	return timings, cache
 }

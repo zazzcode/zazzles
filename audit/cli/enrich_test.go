@@ -16,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -123,6 +124,8 @@ func TestOffline(t *testing.T) {
 }
 
 func TestEnrichCache(t *testing.T) {
+	// The shared cache, not the output directory, carries responses between runs.
+	t.Setenv(cachedir.EnvVar, t.TempDir())
 	env := testEnv()
 	services := fixtureServices(t)
 	useServices(&env, services)

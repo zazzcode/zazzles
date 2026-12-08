@@ -62,27 +62,20 @@ func (c *CandidateClient) Inspect(ctx context.Context, name, version string, eli
 	if archive, ok := c.used.Artifacts[key]; ok {
 		return archive
 	}
-	archive := c.archiveEvidence(ctx, key, name, version, release)
+	archive := c.archiveEvidence(ctx, name, version, release)
 	c.used.Artifacts[key] = archive
 	return archive
 }
 
-func (c *CandidateClient) archiveEvidence(ctx context.Context, key, name, version string, release CandidateRelease) CandidateArchive {
+func (c *CandidateClient) archiveEvidence(ctx context.Context, name, version string, release CandidateRelease) CandidateArchive {
 	archive := CandidateArchive{Integrity: release.Integrity, ReleaseSHA256: candidateReleaseDigest(release)}
 	if c.limits.archives == 0 {
 		archive.Reason = "artifact_limit"
 		return archive
 	}
 	c.limits.archives--
-	saved, found := c.cache.Artifacts[key]
-	if found && saved.Complete && validCandidateArchive(name, version, release, saved) && c.current(saved.Fetched) {
-		return saved
-	}
 	if c.offline {
 		archive.Reason = "bundle_unverified"
-		if found && saved.Complete && saved.Integrity == release.Integrity && saved.ReleaseSHA256 == archive.ReleaseSHA256 {
-			archive.Reason = "artifact_expired"
-		}
 		return archive
 	}
 	if c.limits.unpacked == 0 {

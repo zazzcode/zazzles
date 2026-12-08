@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -24,8 +25,12 @@ func TestCandidateReplayAndNetwork(t *testing.T) {
 		return &http.Response{StatusCode: 404, Body: http.NoBody}, nil
 	})
 	calls := 0
+	// Prefetch fetches concurrently; the mutex orders the stub\'s counter.
+	var callsMu sync.Mutex
 	env.packageTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
+		callsMu.Lock()
 		calls++
+		callsMu.Unlock()
 		if req.URL.Host != "registry.npmjs.org" {
 			t.Fatalf("unexpected package source: %s", req.URL.Host)
 		}

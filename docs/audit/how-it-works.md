@@ -98,6 +98,13 @@ the run's effective options and tool provenance. `report.html` is a standalone r
 `summary.md` is a compact overview for CI. The `raw/` directory holds tool stdout, captured
 input bytes, and the replay manifest. [Run folder rules](rules.md#run-folders)
 
+Advisory and registry responses are not kept in the run folder. They go to a shared cache
+outside it, so audits in fresh output directories reuse each other's responses within each
+source's age limit. Freshness and candidate capture share one registry client, so a run
+requests each registry document at most once. OSV lookups and registry fetches run up to 4 at a
+time; NVD keeps its own pacing. A run folder never needs the cache: `ingest --raw` and `report`
+work from the folder alone. [Shared cache](README.md#shared-cache)
+
 ## Rule layers
 
 Upgrade targets come from rules in three layers. Audit implements the first two in Go:

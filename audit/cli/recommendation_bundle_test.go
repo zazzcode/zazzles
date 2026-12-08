@@ -10,9 +10,11 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -208,6 +210,8 @@ func TestNodeRecommendationAdapters(t *testing.T) {
 }
 
 func TestRecommendationBundleReplay(t *testing.T) {
+	// The offline refresh below reads the registry documents the first run left in the shared cache.
+	t.Setenv(cachedir.EnvVar, t.TempDir())
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target, out := filepath.Join(dir, "target"), filepath.Join(dir, "out")
@@ -221,8 +225,12 @@ func TestRecommendationBundleReplay(t *testing.T) {
 	env := testEnv()
 	env.advisoryTransport = adviceTransport(noAdvisoryLookup)
 	calls := 0
+	// Prefetch fetches concurrently; the mutex orders the stub\'s counter.
+	var callsMu sync.Mutex
 	env.packageTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
+		callsMu.Lock()
 		calls++
+		callsMu.Unlock()
 		return npmRecommendationResponse(req)
 	})
 	before := filepath.Join(dir, "before")
@@ -250,7 +258,7 @@ func TestRecommendationBundleReplay(t *testing.T) {
 	replay, external := filepath.Join(dir, "replay"), filepath.Join(dir, "external")
 	expect(t, 1, env, "ingest", "--raw", raw, "--out", replay)
 	expect(t, 1, env, "ingest", "--target", target, "--out", external, "--sources", "osv", "--fail-on", "high", "--remediation-facts", "--min-release-age=0",
-		"--npm-all", filepath.Join(target, "all.json"), "--npm-prod", filepath.Join(target, "prod.json"))
+		"--no-cache", "--npm-all", filepath.Join(target, "all.json"), "--npm-prod", filepath.Join(target, "prod.json"))
 	for _, folder := range []string{replay, external} {
 		got := findings(t, folder)
 		if !bytes.Equal(data, get(t, filepath.Join(folder, companionName))) || got.Projects[0].Counts != original.Projects[0].Counts {

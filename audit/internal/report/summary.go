@@ -52,7 +52,7 @@ func WriteSummary(w io.Writer, f model.Findings) error {
 	if f.AdvisoryDetails == "offline" {
 		b.WriteString("\nAdvisory detail was not fetched (offline).\n")
 	}
-	if f.AdvisoryDetails == "enabled" {
+	if model.EnrichedDetails(f.AdvisoryDetails) {
 		summarizeAdvisories(&b, f)
 	} else {
 		summarizeToolLibraries(&b, f)

@@ -29,7 +29,7 @@ func TestPyPICandidateEvidence(t *testing.T) {
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})
-	client := NewCandidateClient(when, time.Hour, false, transport, CandidateSnapshot{})
+	client := NewCandidateClient(when, false, transport)
 	if got := client.RegistryPackage(t.Context(), "python", "private-fictional", false); got.Reason != "registry_ineligible" || len(paths) != 0 {
 		t.Fatal("unproven registry source reached PyPI")
 	}
@@ -48,9 +48,13 @@ func TestPyPICandidateEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	offline := NewCandidateClient(when, time.Hour, true, transport, decoded)
-	if got := offline.RegistryPackage(t.Context(), "python", "fictional", true); !reflect.DeepEqual(got, pypi) || len(paths) != 3 {
-		t.Fatalf("offline snapshot drifted or accessed network: %+v", got)
+	if !reflect.DeepEqual(decoded.Registries[RegistryCandidateKey("python", "fictional")], pypi) {
+		t.Fatal("PyPI evidence drifted through the snapshot")
+	}
+	// A PyPI record needs one document per release, so an offline client does not assemble it.
+	offline := NewCandidateClient(when, true, transport)
+	if got := offline.RegistryPackage(t.Context(), "python", "fictional", true); got.Reason != "metadata_missing" || len(paths) != 3 {
+		t.Fatalf("offline PyPI lookup: %+v, requests %d", got, len(paths))
 	}
 }
 

@@ -83,6 +83,8 @@ func ingestRaw(fs *flag.FlagSet, raw string, options commonFlags, env Env, stdou
 	if disallowed || raw == "" {
 		return usage(stderr, "--raw only accepts --out and --replace")
 	}
+	// A raw replay consults no source, so it records timings and no cache use.
+	rc := newRunContext(env)
 	source, err := canonicalOutput(raw)
 	if err != nil {
 		return operational(stderr, err)
@@ -102,7 +104,7 @@ func ingestRaw(fs *flag.FlagSet, raw string, options commonFlags, env Env, stdou
 	f.GeneratedAt = env.Now().UTC().Format(time.RFC3339Nano)
 	b.Manifest.GeneratedAt = f.GeneratedAt
 	b.platformReplay = true
-	if err := b.publish(out, f, options.replace, nil); err != nil {
+	if err := b.publish(out, f, options.replace, rc); err != nil {
 		return operational(stderr, err)
 	}
 	return finish(f, out, stdout, stderr)
@@ -113,18 +115,25 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	if err != nil || len(inputs) == 0 {
 		return usage(stderr, "external ingest requires --target and at least one saved audit file")
 	}
+	rc := newRunContext(env)
 	out, err := destination(options.out, target, "", options.replace)
 	if err != nil {
 		return usage(stderr, err.Error())
 	}
+	if err := rc.openCache(detail, target, out, env); err != nil {
+		return usage(stderr, err.Error())
+	}
+	discoverStart := rc.now()
 	d := run.Detect(target, out)
 	b := newBundle(target, options, d, env.Now(), "external")
+	rc.add("discover", rc.now().Sub(discoverStart))
 	b.Manifest.Limits = append(b.Manifest.Limits, "external audit evidence provenance is supplied by the caller; target revision is checkout metadata")
 	paths, err := matchInputs(b, inputs, out)
 	if err != nil {
 		return usage(stderr, err.Error())
 	}
 
+	nativeStart := rc.now()
 	for i := range b.Manifest.Projects {
 		if err := b.ingestProject(i, target, paths[i], versions); err != nil {
 			return operational(stderr, err)
@@ -135,18 +144,17 @@ func ingestExternal(inputs []suppliedPass, versions map[string]string, options c
 	b.recordOutcomes(f)
 	b.captureCopyDeclarations(target, detail.remediationFacts)
 	b.captureRecommendationInputs(target, detail, env)
+	rc.add("native_audit", rc.now().Sub(nativeStart))
 	f.Remediation = &model.Remediation{}
-	b.candidates = newCandidateEvidence(out, detail, env)
-	cache := enrichFindings(&f, out, detail, env)
+	b.candidates = newCandidateEvidence(detail, env, rc)
+	enrichFindings(&f, detail, env, rc, stderr)
 	if packageFreshness.enabled {
-		if err := b.checkMaintenance(&f, target, out, detail, packageFreshness, env); err != nil {
-			return operational(stderr, err)
-		}
+		b.checkMaintenance(&f, target, detail, packageFreshness, env, rc)
 	}
 	now := env.Now()
 	assessPlatform(&f, target, nil, now)
 	collectImageReports(&f, nil, now)
-	if err := b.publish(out, f, options.replace, cache); err != nil {
+	if err := b.publish(out, f, options.replace, rc); err != nil {
 		return operational(stderr, err)
 	}
 	return finish(f, out, stdout, stderr)
@@ -373,10 +381,11 @@ func (b bundle) validateManifest() error {
 		!slices.Contains([]string{"empty", "workspace", "monorepo", "single"}, m.Layout) {
 		return invalid
 	}
-	if m.AdvisoryDetails != "" && m.AdvisoryDetails != enrich.DetailsOffline && m.AdvisoryDetails != enrich.DetailsFetched {
+	if m.AdvisoryDetails != "" && m.AdvisoryDetails != enrich.DetailsOffline && !enrich.HasDetails(m.AdvisoryDetails) ||
+		!m.Timings.Valid() || !m.Cache.Valid() {
 		return invalid
 	}
-	if m.AdvisoryDetails == enrich.DetailsFetched || m.PackageFreshness {
+	if enrich.HasDetails(m.AdvisoryDetails) || m.PackageFreshness {
 		if m.AdvisoryEvidence == nil || m.AdvisoryEvidence.Path != enrichmentEvidencePath ||
 			!sha256Pattern.MatchString(m.AdvisoryEvidence.SHA256) {
 			return invalid

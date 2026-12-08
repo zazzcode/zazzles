@@ -32,7 +32,7 @@
 | [Missing advisory evidence](#missing-advisory-evidence) | Records fetched, inapplicable, skipped, missing or failed answers per source; failures appear in limits. |
 | [Mechanisms, functions, and NVD links](#mechanisms-functions-and-nvd-links) | Shows the source description, named mechanisms and symbols, and one NVD link per known CVE. |
 | [Exact fixed releases](#exact-fixed-releases) | Fills an unresolved fix from an exact OSV or NVD fixed release and recomputes the library target. |
-| [Offline and cached results](#offline-and-cached-results) | Reuses responses under 24 hours old; `--offline` skips advisory requests. |
+| [Offline and cached results](#offline-and-cached-results) | Reuses shared-cache responses inside their age limit (24 hours, NVD 168 hours); `--offline` makes no advisory request. |
 | [NVD access and retries](#nvd-access-and-retries) | Paces NVD to five requests per 30 seconds without a key, 50 with one, and retries only transient failures. |
 | [Python](#python) | How audit handles Python projects; topics below. |
 | [Pinned requirements](#pinned-requirements) | Accepts exact `==` pins and passes a flattened snapshot of exact pins and markers to pip-audit. |
@@ -381,7 +381,10 @@ A report should preserve evidence and leave upgrade decisions under your control
 
 Audit stores findings, HTML, Markdown, and a [manifest and raw evidence](findings-schema.md#run-manifest-schema).
 A run or ingest requires an explicit output directory. Replacement validates the destination
-and manages `raw/`, `advisories/`, `findings.json`, `report.html` and `summary.md`. A lockfile must retain the
+and manages `raw/`, `remediation.json`, `findings.json`, `report.html` and `summary.md`.
+It also removes the `advisories/`, `candidate-metadata.json` and `package-metadata.json`
+caches an older bundle may hold; responses now live in the
+[shared cache](README.md#shared-cache) outside the output directory. A lockfile must retain the
 same bytes for both audit passes. A change during the run fails that project.
 
 Replay validates evidence roles, paths and digests before publishing, retaining the producer,
@@ -775,18 +778,24 @@ is required for an actionable upgrade target.
 
 #### What audit does
 
-Reuses responses younger than 24 hours by default. `--offline` skips advisory requests.
-`audit report` redraws findings, and `audit ingest --raw` replays tool evidence without a network.
-A fresh package-manager audit has its usual registry behavior.
+Reuses responses from the [shared cache](README.md#shared-cache) outside the output directory:
+24 hours for OSV, EPSS, KEV and registry documents and 168 hours for NVD, or an explicit
+`--max-age` for every source. `--offline` makes no advisory request; lookups the cache answers
+get the status `cached`, the rest `skipped`, and `advisory_details` is `cached` or `partial`.
+`--offline --no-cache` reads nothing. `audit report` redraws findings, and `audit ingest --raw`
+replays tool evidence without a network or the cache. A fresh package-manager audit has its
+usual registry behavior.
 
 #### What we recommend
 
 Use `--offline` when advisory network access is unavailable. Run `audit enrich` when saved
-answers are older than a day or use `--max-age 0` to fetch immediately.
+answers are older than a day or use `--max-age 0` to fetch immediately. Delete the cache
+directory at any time to reclaim space.
 
 #### Why
 
-Caching improves repeat runs and keeps the advisory evidence beside the results.
+Every audit writes to a fresh output directory, so only a cache outside it helps repeat runs.
+The run folder keeps the evidence it used, so it never needs the cache to be replayed.
 
 ### NVD access and retries
 

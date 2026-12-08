@@ -128,7 +128,7 @@ func TestEnrichmentKeepsToolFacts(t *testing.T) {
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(string(nvd.body)))}, nil
 	}))
-	cache := NewCache("", time.Now, time.Hour, c)
+	cache := NewCache(nil, time.Now, c, CacheOptions{})
 	Apply(context.Background(), &f, cache, []Source{NVD})
 	got := f.Projects[0].Libraries[0].Advisories[0]
 	if got.Enrichment == nil || len(got.Enrichment.NVD) != 1 || got.Ordering == nil || got.Ordering.Score == nil ||

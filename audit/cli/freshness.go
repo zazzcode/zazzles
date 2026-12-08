@@ -37,7 +37,9 @@ func (o freshnessFlags) validate() error {
 	return nil
 }
 
-func (b *bundle) checkMaintenance(f *model.Findings, target, out string, detail enrichmentFlags, packages freshnessFlags, env Env) error {
+func (b *bundle) checkMaintenance(f *model.Findings, target string, detail enrichmentFlags, packages freshnessFlags, env Env, rc *runContext) {
+	start := rc.now()
+	defer func() { rc.add("freshness", rc.now().Sub(start)) }()
 	now := env.Now().UTC()
 	inventories := make([][]model.LockedPackage, len(f.Projects))
 	reports := make([]*model.Maintenance, len(f.Projects))
@@ -75,8 +77,5 @@ func (b *bundle) checkMaintenance(f *model.Findings, target, out string, detail 
 			}
 		}
 	}
-	var err error
-	b.PackageMetadata, err = freshness.Evaluate(env.Context, inventories, reports, out, now,
-		detail.maxAge, detail.offline, env.packageTransport)
-	return err
+	freshness.Evaluate(env.Context, inventories, reports, now, rc.packageRegistry(env, detail.offline))
 }

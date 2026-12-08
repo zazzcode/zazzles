@@ -13,7 +13,6 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
-	"github.com/zazzcode/zazzles/audit/internal/testgraph"
 )
 
 // recommendationFixture writes the npm recommendation target (with an unresolved edge) and an
@@ -503,19 +502,7 @@ func fileSize(t *testing.T, name string) int64 {
 
 func TestLargeGraphBundleBudget(t *testing.T) {
 	fakeTools(t)
-	dir := t.TempDir()
-	graph := testgraph.Build(30, 190, 700)
-	target := filepath.Join(dir, "target")
-	put(t, filepath.Join(target, "package.json"), graph.Manifest)
-	put(t, filepath.Join(target, "package-lock.json"), graph.Lockfile)
-	put(t, filepath.Join(dir, "audit.json"), graph.Audit)
-	env := testEnv()
-	env.advisoryTransport = adviceTransport(noAdvisoryLookup)
-	env.packageTransport = graph.Registry()
-	out := filepath.Join(dir, "out")
-	audit := filepath.Join(dir, "audit.json")
-	expect(t, 0, env, "ingest", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0",
-		"--no-cache", "--npm-all", audit, "--npm-prod", audit)
+	out := largeGraphBundle(t)
 	companion := readRecommendationCompanion(t, out)
 	affected := 0
 	for _, c := range companion.Projects[0].Copies {

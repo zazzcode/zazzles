@@ -41,6 +41,11 @@ func runIsolated(m *testing.M) int {
 		return 1
 	}
 	defer os.RemoveAll(base)
+	defer func() {
+		if largeGraph.dir != "" {
+			os.RemoveAll(largeGraph.dir)
+		}
+	}()
 	userCacheDir = func() (string, error) { return os.MkdirTemp(base, "user-") }
 	return m.Run()
 }

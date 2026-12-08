@@ -14,7 +14,6 @@ import (
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
-	"github.com/zazzcode/zazzles/audit/internal/testgraph"
 )
 
 // countingFiles counts the bundle files each query reads.
@@ -259,19 +258,7 @@ func TestQuerySummaryMatchesDigest(t *testing.T) {
 // TestQueryReadsOnlyWhatItNeeds is AC8, on the synthetic large graph with stored records.
 func TestQueryReadsOnlyWhatItNeeds(t *testing.T) {
 	fakeTools(t)
-	dir := t.TempDir()
-	graph := testgraph.Build(30, 190, 700)
-	target := filepath.Join(dir, "target")
-	put(t, filepath.Join(target, "package.json"), graph.Manifest)
-	put(t, filepath.Join(target, "package-lock.json"), graph.Lockfile)
-	put(t, filepath.Join(dir, "audit.json"), graph.Audit)
-	env := testEnv()
-	env.advisoryTransport = adviceTransport(noAdvisoryLookup)
-	env.packageTransport = graph.Registry()
-	out := filepath.Join(dir, "out")
-	audit := filepath.Join(dir, "audit.json")
-	expect(t, 0, env, "ingest", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0",
-		"--no-cache", "--npm-all", audit, "--npm-prod", audit)
+	out := largeGraphBundle(t)
 	counter := countReads(t)
 	copyID := jsonLines(t, queryOK(t, "why", "zz-v0-0", "--bundle", out))[0]["copy"].(string)
 	for _, tc := range []struct {

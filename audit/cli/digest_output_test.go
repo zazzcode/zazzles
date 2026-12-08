@@ -12,7 +12,6 @@ import (
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
-	"github.com/zazzcode/zazzles/audit/internal/testgraph"
 )
 
 func TestRawReplayDigest(t *testing.T) {
@@ -231,19 +230,7 @@ func TestFinishPrintsVerdict(t *testing.T) {
 
 func TestDigestSizeBudget(t *testing.T) {
 	fakeTools(t)
-	dir := t.TempDir()
-	graph := testgraph.Build(30, 190, 700)
-	target := filepath.Join(dir, "target")
-	put(t, filepath.Join(target, "package.json"), graph.Manifest)
-	put(t, filepath.Join(target, "package-lock.json"), graph.Lockfile)
-	put(t, filepath.Join(dir, "audit.json"), graph.Audit)
-	env := testEnv()
-	env.advisoryTransport = adviceTransport(noAdvisoryLookup)
-	env.packageTransport = graph.Registry()
-	out := filepath.Join(dir, "out")
-	audit := filepath.Join(dir, "audit.json")
-	expect(t, 0, env, "ingest", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0",
-		"--no-cache", "--npm-all", audit, "--npm-prod", audit)
+	out := largeGraphBundle(t)
 	md, records := fileSize(t, filepath.Join(out, digestName)), fileSize(t, filepath.Join(out, dependenciesName))
 	decoded, err := depdigest.Decode(get(t, filepath.Join(out, dependenciesName)))
 	if err != nil {

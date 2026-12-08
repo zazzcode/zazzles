@@ -160,7 +160,7 @@ func (c *CandidateClient) post(ctx context.Context, address string, payload []by
 	store := c.registry.store
 	origin, request := cachedir.Origin(address), string(payload)
 	rel := "advisories/osv/" + cachedir.Key("query", request) + ".json"
-	if e, ok := store.Get(cachedir.OSV, rel, request, origin, nil); ok && e.Status == http.StatusOK {
+	if e, ok := store.Get(cachedir.OSV, rel, request, origin, nil); ok && e.Status == http.StatusOK && !e.FetchedAt.After(c.registry.now) {
 		body := []byte(e.Body)
 		read := min(int64(len(body)), limit+1)
 		c.limits.advisories -= read

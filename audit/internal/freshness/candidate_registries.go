@@ -62,30 +62,22 @@ func (c *CandidateClient) registryPackageEvidence(ctx context.Context, key, ecos
 		return CandidatePackage{Reason: "metadata_limit"}
 	}
 	c.limits.lookups--
-	saved, ok := c.cache.Registries[key]
-	if ok && saved.Releases != nil && c.current(saved.Fetched) {
-		return saved
-	}
-	offlineReason := "metadata_missing"
-	if ok && saved.Releases != nil {
-		offlineReason = "metadata_expired"
-	}
 	if ecosystem == "python" {
 		// A PyPI record needs one document per release, so an offline client does not
 		// assemble it from the cache.
 		if c.offline {
-			return CandidatePackage{Reason: offlineReason}
+			return CandidatePackage{Reason: "metadata_missing"}
 		}
 		return c.readPyPI(ctx, name)
 	}
-	body, fetched, reason := c.get(ctx, "https://"+Packagist+"/p2/"+name+".json", "application/json", responseLimit, &c.limits.metadata, "metadata")
+	result, reason := c.document(ctx, "https://"+Packagist+"/p2/"+name+".json")
 	if reason == offlineMiss {
-		return CandidatePackage{Reason: offlineReason}
+		return CandidatePackage{Reason: "metadata_missing"}
 	}
 	if reason != "" {
 		return CandidatePackage{Reason: reason}
 	}
-	return readPackagist(body, name, fetched)
+	return readPackagist(result.body, name, result.fetched)
 }
 
 type pypiFile struct {
@@ -111,10 +103,11 @@ var sha256Digest = regexp.MustCompile(`^[a-f0-9]{64}$`)
 
 func (c *CandidateClient) readPyPI(ctx context.Context, name string) CandidatePackage {
 	address := "https://" + PyPI + "/pypi/" + url.PathEscape(name)
-	body, fetched, reason := c.get(ctx, address+"/json", "application/json", responseLimit, &c.limits.metadata, "metadata")
+	document, reason := c.document(ctx, address+"/json")
 	if reason != "" {
 		return CandidatePackage{Reason: reason}
 	}
+	body, fetched := document.body, document.fetched
 	var data pypiResponse
 	if json.Unmarshal(body, &data) != nil || model.PythonPackage(data.Info.Name) != name || data.Releases == nil {
 		return CandidatePackage{Reason: "metadata_unavailable"}
@@ -142,7 +135,8 @@ func (c *CandidateClient) readPyPI(ctx context.Context, name string) CandidatePa
 				release.DependencyReason = "metadata_limit"
 			default:
 				c.limits.lookups--
-				body, releaseFetched, reason := c.get(ctx, address+"/"+url.PathEscape(version)+"/json", "application/json", responseLimit, &c.limits.metadata, "metadata")
+				releaseDocument, reason := c.document(ctx, address+"/"+url.PathEscape(version)+"/json")
+				body, releaseFetched := releaseDocument.body, releaseDocument.fetched
 				if reason != "" {
 					release.DependencyReason = reason
 				} else {

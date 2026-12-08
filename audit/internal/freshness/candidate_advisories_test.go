@@ -51,7 +51,8 @@ func TestCandidateAdvisoriesPagesAndFilters(t *testing.T) {
 	const second = `{"id":"GHSA-1","affected":[{"package":{"name":"minimatch","ecosystem":"npm"},"versions":["9.0.0"]}]},
 		{"id":"GHSA-unrelated","affected":[{"package":{"name":"minimatch","ecosystem":"PyPI"},"versions":["1"]}]}`
 	var seen []string
-	client := NewCandidateClient(candidateNow, time.Hour, false, stubTransport(registryTransport), CandidateSnapshot{})
+	store := testStore(t, t.TempDir(), candidateNow, time.Hour)
+	client := sharedCandidateClient(candidateNow, false, stubTransport(registryTransport), store)
 	client.CheckAdvisories(advisoryTransport(t, func(token string) (int, string) {
 		if token == "" {
 			return 200, advisoryPage(first, "next")
@@ -78,8 +79,8 @@ func TestCandidateAdvisoriesPagesAndFilters(t *testing.T) {
 	if _, err := DecodeCandidateSnapshot(data); err != nil {
 		t.Fatalf("advisory evidence does not replay: %v", err)
 	}
-	// A current cache hit reuses the evidence without another OSV request.
-	cached := NewCandidateClient(candidateNow, time.Hour, true, stubTransport(registryTransport), snapshot)
+	// A current shared-cache hit reuses the advisory pages without another OSV request.
+	cached := sharedCandidateClient(candidateNow, false, stubTransport(registryTransport), store)
 	cached.CheckAdvisories(advisoryTransport(t, nil, &seen))
 	if again := cached.Package(t.Context(), "minimatch", true); len(again.Advisories) != 2 || !again.AdvisoriesChecked {
 		t.Fatalf("cached advisories lost: %+v", again)
@@ -103,13 +104,14 @@ func TestCandidateAdvisoryFailuresDoNotFailTheSearch(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			seen = nil
-			client := NewCandidateClient(candidateNow, time.Hour, false, stubTransport(registryTransport), CandidateSnapshot{})
+			client := NewCandidateClient(candidateNow, false, stubTransport(registryTransport))
 			client.CheckAdvisories(advisoryTransport(t, run.osv, &seen))
 			if run.offline {
-				// Seed the cache so the registry document itself is available offline.
-				warm := NewCandidateClient(candidateNow, time.Hour, false, stubTransport(registryTransport), CandidateSnapshot{})
+				// Seed the shared cache so the registry document itself is available offline.
+				store := testStore(t, t.TempDir(), candidateNow, time.Hour)
+				warm := sharedCandidateClient(candidateNow, false, stubTransport(registryTransport), store)
 				warm.Package(t.Context(), "minimatch", true)
-				client = NewCandidateClient(candidateNow, time.Hour, true, stubTransport(registryTransport), warm.Snapshot())
+				client = sharedCandidateClient(candidateNow, true, stubTransport(registryTransport), store)
 				client.CheckAdvisories(advisoryTransport(t, nil, &seen))
 			}
 			pkg := client.Package(t.Context(), "minimatch", true)
@@ -126,7 +128,7 @@ func TestCandidateAdvisoryFailuresDoNotFailTheSearch(t *testing.T) {
 }
 
 func TestCandidateAdvisoriesAreOptIn(t *testing.T) {
-	client := NewCandidateClient(candidateNow, time.Hour, false, stubTransport(registryTransport), CandidateSnapshot{})
+	client := NewCandidateClient(candidateNow, false, stubTransport(registryTransport))
 	if pkg := client.Package(t.Context(), "minimatch", true); pkg.AdvisoriesChecked || pkg.AdvisoryReason != "" || false {
 		t.Fatalf("advisories fetched without opt-in: %+v", pkg)
 	}

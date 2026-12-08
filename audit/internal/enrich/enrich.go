@@ -212,19 +212,14 @@ func Apply(ctx context.Context, f *model.Findings, cache *Cache, sources []Sourc
 	}
 	fillFixes(rows)
 	f.Limits = slices.Compact(f.Limits)
-	model.RankFindings(f)
 	if cache.options.Offline {
 		f.AdvisoryDetails = DetailsCached
 		if cache.misses > 0 {
 			f.AdvisoryDetails = DetailsPartial
-			// An advisory the cache answered nothing for keeps its tool band everywhere.
-			for _, row := range rows {
-				if !row.advisory.Enrichment.CachedAnswer() {
-					row.advisory.Ordering = nil
-				}
-			}
 		}
 	}
+	// Ranking reads advisory_details, so a partial run ranks by the bands it displays.
+	model.RankFindings(f)
 }
 
 func (row *advisoryTarget) applyCVE(f *model.Findings, sources []Source, nvd map[string]result[*nvdRecord],

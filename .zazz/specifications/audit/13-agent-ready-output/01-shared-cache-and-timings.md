@@ -326,3 +326,17 @@ evaluator behaviour or the companion's content. Report the request counts from A
     `copy_graph` and `candidate_evaluation` split), `audit/cli/replay.go`, `audit/internal/model`
     and `audit/internal/report/summary.go` (the enriched predicate),
     `docs/audit/advisory-sources.md` and `docs/audit/rules.md`.
+- 2026-12-08, independent review of the pull request (2 rocks, 4 pebbles), all fixed:
+  - A cache entry stamped after the run's own fetch instant is a miss and is fetched again, so a
+    bundle always replays when two audits share a cache (`TestCacheEntryNewerThanRunIsRefetched`
+    in `audit/cli/cache_entry_test.go`).
+  - The run-wide registry memo keeps no response body: npm packuments are reduced to the two
+    trimmed views their readers need, and other documents are handed to their single reader
+    (`TestRegistryMemoIsBounded` in `audit/internal/freshness`). One request per packument still
+    holds with and without the disk cache.
+  - In a `partial` offline run ranks are computed after uncovered advisories lose their
+    ordering, so rank and displayed band agree.
+  - Registry responses are cached only for the public origins `registry.npmjs.org`, `pypi.org`
+    and `repo.packagist.org`; the unused credential branch and the prior-snapshot plumbing of the
+    candidate client are removed.
+

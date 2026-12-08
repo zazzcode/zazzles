@@ -11,10 +11,11 @@ import (
 	"io"
 	"net/http"
 	"reflect"
-	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 )
 
 var candidateNow = time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
@@ -33,14 +34,15 @@ func TestCandidateCacheEvidence(t *testing.T) {
 		    "dist":{"tarball":"https://registry.npmjs.org/@scope/parent/-/parent-1.4.0.tgz"}}
 	}}`
 	requests := 0
-	client := NewCandidateClient(candidateNow, time.Hour, false, stubTransport(func(req *http.Request) (*http.Response, error) {
+	cacheDir := t.TempDir()
+	client := sharedCandidateClient(candidateNow, false, stubTransport(func(req *http.Request) (*http.Response, error) {
 		requests++
 		if req.URL.Scheme != "https" || req.URL.Host != "registry.npmjs.org" || req.URL.Path != "/"+public ||
 			req.Header.Get("Authorization") != "" || req.URL.User != nil || req.URL.RawQuery != "" {
 			t.Fatalf("unexpected registry request: %s", req.URL)
 		}
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(document))}, nil
-	}), CandidateSnapshot{})
+	}), testStore(t, cacheDir, candidateNow, time.Hour))
 	if result := client.Package(t.Context(), public, false); result.Reason != "registry_ineligible" || requests != 0 {
 		t.Fatalf("private route triggered lookup: %+v, requests=%d", result, requests)
 	}
@@ -74,12 +76,14 @@ func TestCandidateCacheEvidence(t *testing.T) {
 		t.Fatal("offline lookup tried to use the transport")
 		return nil, nil
 	})
-	offline := NewCandidateClient(candidateNow.Add(time.Minute), time.Hour, true, blockTransport, decoded)
+	later := candidateNow.Add(time.Minute)
+	offline := sharedCandidateClient(later, true, blockTransport, testStore(t, cacheDir, later, time.Hour))
 	if reused := offline.Package(t.Context(), public, true); !reflect.DeepEqual(reused, record) {
 		t.Fatalf("offline cache did not reuse complete release field evidence: %+v", reused)
 	}
-	expired := NewCandidateClient(candidateNow.Add(2*time.Hour), time.Hour, true, blockTransport, decoded)
-	if reason := expired.Package(t.Context(), public, true).Reason; reason != "metadata_expired" {
+	stale := candidateNow.Add(2 * time.Hour)
+	expired := sharedCandidateClient(stale, true, blockTransport, testStore(t, cacheDir, stale, time.Hour))
+	if reason := expired.Package(t.Context(), public, true).Reason; reason != "metadata_missing" {
 		t.Fatalf("stale evidence used offline: %q", reason)
 	}
 	if _, err := DecodeCandidateSnapshot([]byte(`{"packages":{"example":{"releases":{"1.0.0":{}}}}}`)); err == nil {
@@ -98,7 +102,8 @@ func TestBundledCandidateEvidence(t *testing.T) {
 		{path: "package/node_modules/alias/node_modules/@scope/child/package.json", body: `{"name":"@scope/child","version":"3.0.0","optionalDependencies":{},"peerDependencies":{},"bundleDependencies":[]}`},
 	}
 	data := candidateArchiveFixture(t, entries)
-	client, requests := candidateArchiveClient(t, data, testIntegrity512(data), CandidateSnapshot{}, false)
+	store := testStore(t, t.TempDir(), candidateNow, time.Hour)
+	client, requests := candidateArchiveClientWith(t, data, testIntegrity512(data), false, store, nil)
 	client.Package(t.Context(), "parent", true)
 	want := []CandidateBundleEntry{
 		{Path: "package/node_modules/alias", Name: "bundled-child", Version: "1.2.3"},
@@ -115,18 +120,20 @@ func TestBundledCandidateEvidence(t *testing.T) {
 	if err != nil || bytes.Contains(encoded, []byte("ignored")) {
 		t.Fatalf("cache did not project archive manifests: %v", err)
 	}
-	cache, err := DecodeCandidateSnapshot(encoded)
-	if err != nil {
+	if _, err := DecodeCandidateSnapshot(encoded); err != nil {
 		t.Fatal(err)
 	}
-	offline, offlineRequests := candidateArchiveClient(t, data, testIntegrity512(data), cache, true)
-	offline.Package(t.Context(), "parent", true)
-	if cached := offline.Inspect(t.Context(), "parent", "1.0.0", true); !reflect.DeepEqual(cached, result) || *offlineRequests != 0 {
-		t.Fatalf("offline could not reuse archive evidence: %+v, requests=%d", cached, *offlineRequests)
+	// The shared cache keeps the packument but never archives: offline, the archive stays unverified.
+	offline, offlineRequests := candidateArchiveClientWith(t, data, testIntegrity512(data), true, store, nil)
+	if pkg := offline.Package(t.Context(), "parent", true); !pkg.Complete {
+		t.Fatalf("offline client lost the cached packument: %+v", pkg)
+	}
+	if cached := offline.Inspect(t.Context(), "parent", "1.0.0", true); cached.Reason != "bundle_unverified" || cached.Complete || *offlineRequests != 0 {
+		t.Fatalf("offline archive inspection: %+v, requests=%d", cached, *offlineRequests)
 	}
 
 	emptyArchive := candidateArchiveFixture(t, entries[:1])
-	empty, _ := candidateArchiveClient(t, emptyArchive, testIntegrity512(emptyArchive), CandidateSnapshot{}, false)
+	empty, _ := candidateArchiveClient(t, emptyArchive, testIntegrity512(emptyArchive), false)
 	empty.Package(t.Context(), "parent", true)
 	if found := empty.Inspect(t.Context(), "parent", "1.0.0", true); !found.Complete || found.Packages == nil || len(found.Packages) != 0 {
 		t.Fatalf("verified empty archive did not establish absence: %+v", found)
@@ -138,27 +145,23 @@ func TestBundleRootSelectorsRequireAgreement(t *testing.T) {
 		path: "package/package.json",
 		body: `{"name":"parent","version":"1.0.0","dependencies":{"child":"^2.0.0"}}`,
 	}})
-	client, _ := candidateArchiveClient(t, data, testIntegrity512(data), CandidateSnapshot{}, false)
+	client, _ := candidateArchiveClient(t, data, testIntegrity512(data), false)
 	client.Package(t.Context(), "parent", true)
 	first := client.Inspect(t.Context(), "parent", "1.0.0", true)
 	if !first.Complete || first.RootVerified {
 		t.Fatalf("mismatched registry selectors were treated as verified: %+v", first)
 	}
-	record := client.Snapshot().Packages["parent"]
-	release := record.Releases["1.0.0"]
-	release.Dependencies = map[string]string{"child": "^2.0.0"}
-	release.OmittedFields = slices.DeleteFunc(slices.Clone(release.OmittedFields), func(field string) bool { return field == "dependencies" })
-	record.Releases["1.0.0"] = release
-	// A stale cached comparison must not be reused when the projected release changes.
-	refreshed, requests := candidateArchiveClient(t, data, release.Integrity, client.Snapshot(), false)
+	integrity := client.Snapshot().Packages["parent"].Releases["1.0.0"].Integrity
+	// A registry release that declares the same selectors agrees with the archive.
+	agreeing := map[string]any{"name": "parent", "version": "1.0.0", "dependencies": map[string]string{"child": "^2.0.0"}}
+	refreshed, requests := candidateArchiveClientWith(t, data, integrity, false, nil, agreeing)
 	refreshed.Package(t.Context(), "parent", true)
 	second := refreshed.Inspect(t.Context(), "parent", "1.0.0", true)
-	if !second.Complete || !second.RootVerified || first.ReleaseSHA256 == second.ReleaseSHA256 || *requests != 1 {
-		t.Fatalf("archive verification was not refreshed for changed metadata: %+v, requests=%d", second, *requests)
+	if !second.Complete || !second.RootVerified || first.ReleaseSHA256 == second.ReleaseSHA256 || *requests != 2 {
+		t.Fatalf("archive verification did not follow the release metadata: %+v, requests=%d", second, *requests)
 	}
-	release.OmittedFields = nil
-	record.Releases["1.0.0"] = release
-	unproven, _ := candidateArchiveClient(t, data, release.Integrity, refreshed.Snapshot(), false)
+	// Without its identity the manifest cannot evidence omitted fields, so agreement is unproven.
+	unproven, _ := candidateArchiveClientWith(t, data, integrity, false, nil, map[string]any{"dependencies": map[string]string{"child": "^2.0.0"}})
 	unproven.Package(t.Context(), "parent", true)
 	if result := unproven.Inspect(t.Context(), "parent", "1.0.0", true); !result.Complete || result.RootVerified {
 		t.Fatalf("missing registry evidence was treated as agreement: %+v", result)
@@ -210,7 +213,7 @@ func TestCandidateLimits(t *testing.T) {
 			if integrity == "" {
 				integrity = testIntegrity512(data)
 			}
-			client, _ := candidateArchiveClient(t, data, integrity, CandidateSnapshot{}, false)
+			client, _ := candidateArchiveClient(t, data, integrity, false)
 			if tc.limits != nil {
 				tc.limits(&client.limits)
 			}
@@ -222,7 +225,7 @@ func TestCandidateLimits(t *testing.T) {
 		})
 	}
 
-	client, requests := candidateArchiveClient(t, nil, "", CandidateSnapshot{}, false)
+	client, requests := candidateArchiveClient(t, nil, "", false)
 	client.limits.metadata = 5
 	if first := client.Package(t.Context(), "parent", true); first.Reason != "metadata_limit" ||
 		client.limits.metadata != 0 || *requests != 1 {
@@ -235,7 +238,7 @@ func TestCandidateLimits(t *testing.T) {
 
 func TestCandidateArchiveRequiresCanonicalTarball(t *testing.T) {
 	requests := 0
-	client := NewCandidateClient(candidateNow, time.Hour, false, stubTransport(func(req *http.Request) (*http.Response, error) {
+	client := NewCandidateClient(candidateNow, false, stubTransport(func(req *http.Request) (*http.Response, error) {
 		requests++
 		if requests != 1 || req.URL.String() != registry+"parent" {
 			t.Fatalf("unexpected request: %s", req.URL)
@@ -243,7 +246,7 @@ func TestCandidateArchiveRequiresCanonicalTarball(t *testing.T) {
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(
 			`{"name":"parent","versions":{"1.0.0":{"dist":{"tarball":"https://registry.npmjs.org:443/parent/-/parent-1.0.0.tgz","integrity":"` +
 				testIntegrity512(nil) + `"}}}}`))}, nil
-	}), CandidateSnapshot{})
+	}))
 	record := client.Package(t.Context(), "parent", true)
 	if record.Releases["1.0.0"].Tarball != "" || client.Inspect(t.Context(), "parent", "1.0.0", true).Reason != "bundle_unverified" || requests != 1 {
 		t.Fatal("noncanonical artifact URL was retained or accessed")
@@ -293,15 +296,21 @@ func candidateArchiveFixture(t *testing.T, entries []archiveFixtureEntry) []byte
 	return data.Bytes()
 }
 
-func candidateArchiveClient(t *testing.T, data []byte, integrity string, cache CandidateSnapshot, offline bool) (*CandidateClient, *int) {
+func candidateArchiveClient(t *testing.T, data []byte, integrity string, offline bool) (*CandidateClient, *int) {
+	t.Helper()
+	return candidateArchiveClientWith(t, data, integrity, offline, nil, nil)
+}
+
+// candidateArchiveClientWith serves the parent packument with its 1.0.0 manifest replaced by
+// manifest when one is given, through a registry client on store.
+func candidateArchiveClientWith(t *testing.T, data []byte, integrity string, offline bool, store *cachedir.Store, manifest map[string]any) (*CandidateClient, *int) {
 	t.Helper()
 	const address = registry + "parent/-/parent-1.0.0.tgz"
-	packument, err := json.Marshal(map[string]any{
-		"name": "parent",
-		"versions": map[string]any{
-			"1.0.0": map[string]any{"name": "parent", "version": "1.0.0", "dist": map[string]string{"tarball": address, "integrity": integrity}},
-		},
-	})
+	if manifest == nil {
+		manifest = map[string]any{"name": "parent", "version": "1.0.0"}
+	}
+	manifest["dist"] = map[string]string{"tarball": address, "integrity": integrity}
+	packument, err := json.Marshal(map[string]any{"name": "parent", "versions": map[string]any{"1.0.0": manifest}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -322,7 +331,14 @@ func candidateArchiveClient(t *testing.T, data []byte, integrity string, cache C
 		}
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(bytes.NewReader(body))}, nil
 	})
-	return NewCandidateClient(candidateNow, time.Hour, offline, transport, cache), &requests
+	return sharedCandidateClient(candidateNow, offline, transport, store), &requests
+}
+
+// sharedCandidateClient reads registry documents through a registry client on store.
+func sharedCandidateClient(now time.Time, offline bool, transport http.RoundTripper, store *cachedir.Store) *CandidateClient {
+	client := NewCandidateClient(now, offline, transport)
+	client.UseRegistry(NewRegistry(transport, store, now, offline, 0))
+	return client
 }
 
 func testIntegrity512(data []byte) string {
@@ -342,8 +358,8 @@ func TestCandidatePackageCapturesPublishTimes(t *testing.T) {
 	}
 }
 
-// A record cached by a build that did not read publish times is refetched online and
-// expired offline, so the release-age rule never runs on missing times.
+// A record served from the shared cache is read again from the raw packument, so it always
+// carries publish times and the release-age rule never runs on missing times.
 func TestCandidateCacheWithoutPublishTimesIsRefreshed(t *testing.T) {
 	const document = `{"name":"example","versions":{"1.0.0":{}},"time":{"1.0.0":"2026-01-01T00:00:00Z"}}`
 	requests := 0
@@ -351,21 +367,18 @@ func TestCandidateCacheWithoutPublishTimesIsRefreshed(t *testing.T) {
 		requests++
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(document))}, nil
 	})
-	warm := NewCandidateClient(candidateNow, time.Hour, false, transport, CandidateSnapshot{})
+	dir := t.TempDir()
+	warm := sharedCandidateClient(candidateNow, false, transport, testStore(t, dir, candidateNow, time.Hour))
 	fresh := warm.Package(t.Context(), "example", true)
 	if !fresh.PublishTimesRead || fresh.Releases["1.0.0"].Published != "2026-01-01T00:00:00Z" {
 		t.Fatalf("fresh record = %+v", fresh)
 	}
-	old := warm.Snapshot()
-	record := old.Packages["example"]
-	record.PublishTimesRead = false
-	old.Packages["example"] = record
-	online := NewCandidateClient(candidateNow.Add(time.Minute), time.Hour, false, transport, old)
-	if got := online.Package(t.Context(), "example", true); requests != 2 || !got.PublishTimesRead {
-		t.Fatalf("old cache was reused online: requests=%d record=%+v", requests, got)
-	}
-	offline := NewCandidateClient(candidateNow.Add(time.Minute), time.Hour, true, transport, old)
-	if got := offline.Package(t.Context(), "example", true); got.Reason != "metadata_expired" || requests != 2 {
-		t.Fatalf("old cache offline: requests=%d record=%+v", requests, got)
+	later := candidateNow.Add(time.Minute)
+	for _, offline := range []bool{false, true} {
+		client := sharedCandidateClient(later, offline, transport, testStore(t, dir, later, time.Hour))
+		if got := client.Package(t.Context(), "example", true); requests != 1 || !got.PublishTimesRead ||
+			got.Releases["1.0.0"].Published != "2026-01-01T00:00:00Z" {
+			t.Fatalf("offline=%v: requests=%d record=%+v", offline, requests, got)
+		}
 	}
 }

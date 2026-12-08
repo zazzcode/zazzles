@@ -34,7 +34,7 @@ func newCandidateEvidence(options enrichmentFlags, env Env, rc *runContext) *can
 		return nil
 	}
 	now := rc.fetchTime(env)
-	live := freshness.NewCandidateClient(now, options.maxAge, options.offline, env.packageTransport, freshness.CandidateSnapshot{})
+	live := freshness.NewCandidateClient(now, options.offline, env.packageTransport)
 	live.UseRegistry(rc.packageRegistry(env, options.offline))
 	live.SetClock(env.Now)
 	// Rule: the package-level advisory lookup is an OSV query, so it runs only when OSV is a selected source.

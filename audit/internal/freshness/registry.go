@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -49,7 +50,14 @@ func registryClient(transport http.RoundTripper) *http.Client {
 
 // Registry is the one package-registry client of an audit step. Freshness and candidate
 // capture share it, so each registry document is requested at most once per run; documents
-// fetched from a public registry without a credential are kept in the shared cache.
+// fetched from a public registry origin are kept in the shared cache.
+//
+// Memory bound: the memo never retains a response body after it is delivered. An npm
+// packument, the only kind both consumers read, is kept as two trimmed views parsed at load
+// time (the release dates and deprecations freshness reads, and the candidate release view),
+// and its body is released at once. Any other document (PyPI, Packagist) has one consumer,
+// which memoizes its own result, so it is handed over and dropped from the memo. At most one
+// body per in-flight request, workers times responseLimit, is held transiently.
 type Registry struct {
 	client  *http.Client
 	store   *cachedir.Store
@@ -60,6 +68,14 @@ type Registry struct {
 	calls   map[string]*registryCall
 }
 
+// registryRetainedBodyBound is the most response-body bytes the memo holds once deliveries finish.
+const registryRetainedBodyBound = 0
+
+// publicOrigins are the only origins whose documents are read from or written to the cache.
+// The registry never sends a credential; a project whose registry configuration carries one
+// is never sent to the registry at all (PublicRegistryDefaults).
+var publicOrigins = []string{"https://registry.npmjs.org", "https://" + PyPI, "https://" + Packagist}
+
 type registryCall struct {
 	done   chan struct{}
 	result registryResult
@@ -67,10 +83,21 @@ type registryCall struct {
 
 type registryResult struct {
 	status                    int
-	body                      []byte
+	size                      int64
 	fetched                   time.Time
 	timeout, failed, tooLarge bool
 	offline, cached           bool
+	// body is set only for a non-npm document, for its single consumer.
+	body []byte
+	// fresh and candidate are the trimmed views of an npm packument.
+	fresh     *freshView
+	candidate *CandidatePackage
+}
+
+// freshView is what freshness reads from a packument, before the run's clock is applied.
+type freshView struct {
+	valid    bool
+	releases map[string]release
 }
 
 // NewRegistry creates the step's registry client. now stamps network responses; a nil store
@@ -94,6 +121,8 @@ func registryIdentity(address string) (origin, request string) {
 	return origin, strings.TrimPrefix(u.Path, "/")
 }
 
+func npmDocument(origin string) bool { return origin+"/" == registry }
+
 func (r *Registry) get(ctx context.Context, address string) registryResult {
 	origin, request := registryIdentity(address)
 	key := origin + "\n" + request
@@ -110,21 +139,29 @@ func (r *Registry) get(ctx context.Context, address string) registryResult {
 	call = &registryCall{done: make(chan struct{})}
 	r.calls[key] = call
 	r.mu.Unlock()
-	call.result = r.load(ctx, address, nil)
+	call.result = r.load(ctx, address)
 	close(call.done)
+	if call.result.body != nil {
+		// A non-npm document goes to its one consumer; the memo keeps nothing of it.
+		r.mu.Lock()
+		delete(r.calls, key)
+		r.mu.Unlock()
+	}
 	return call.result
 }
 
-// load reads one document from the shared cache or the network. header carries any extra
-// request header; a request with a credential is never cached.
-func (r *Registry) load(ctx context.Context, address string, header http.Header) registryResult {
+// load reads one document from the shared cache or the network and reduces an npm packument
+// to its views.
+func (r *Registry) load(ctx context.Context, address string) registryResult {
 	origin, request := registryIdentity(address)
 	rel := "packuments/" + cachedir.Key(origin, request) + ".json"
-	credential := origin == "" || header.Get("Authorization") != "" || header.Get("Cookie") != ""
-	if !credential {
-		if e, ok := r.store.Get(cachedir.Registry, rel, request, origin, nil); ok && e.Status == http.StatusOK {
+	cacheable := slices.Contains(publicOrigins, origin)
+	if cacheable {
+		// An entry stamped after this run's fetch instant, written by a later audit or under a
+		// skewed clock, is a miss: replay inputs never carry a time after the assessment.
+		if e, ok := r.store.Get(cachedir.Registry, rel, request, origin, nil); ok && e.Status == http.StatusOK && !e.FetchedAt.After(r.now) {
 			r.store.Hit(cachedir.Registry, e.FetchedAt)
-			return registryResult{status: http.StatusOK, body: e.Body, fetched: e.FetchedAt, cached: true}
+			return r.reduce(registryResult{status: http.StatusOK, fetched: e.FetchedAt, cached: true}, origin, request, e.Body)
 		}
 	}
 	if r.offline {
@@ -133,11 +170,6 @@ func (r *Registry) load(ctx context.Context, address string, header http.Header)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
 		return registryResult{failed: true}
-	}
-	for name, values := range header {
-		for _, value := range values {
-			req.Header.Add(name, value)
-		}
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "zazzles-audit")
@@ -151,13 +183,43 @@ func (r *Registry) load(ctx context.Context, address string, header http.Header)
 		return registryResult{status: response.StatusCode}
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, responseLimit+1))
-	result := registryResult{status: http.StatusOK, body: body, fetched: r.now, failed: err != nil,
-		tooLarge: len(body) > responseLimit}
-	if !credential && !result.failed && !result.tooLarge && req.URL.User == nil && json.Valid(body) {
+	result := registryResult{status: http.StatusOK, fetched: r.now, failed: err != nil, tooLarge: len(body) > responseLimit}
+	if cacheable && !result.failed && !result.tooLarge && json.Valid(body) {
 		r.store.Put(rel, cachedir.Entry{Source: cachedir.Registry, Request: request, Origin: origin,
 			FetchedAt: r.now, Status: http.StatusOK, Body: body})
 	}
+	return r.reduce(result, origin, request, body)
+}
+
+// reduce records the body's size and keeps either the npm views or, for any other
+// document, the body for its consumer.
+func (r *Registry) reduce(result registryResult, origin, request string, body []byte) registryResult {
+	result.size = int64(len(body))
+	if !npmDocument(origin) {
+		result.body = body
+		if result.body == nil {
+			result.body = []byte{}
+		}
+		return result
+	}
+	if result.failed || result.tooLarge {
+		return result
+	}
+	view := readFreshView(body, request)
+	candidate := readCandidatePackage(body, request, result.fetched)
+	result.fresh, result.candidate = &view, &candidate
 	return result
+}
+
+// retainedBytes is the size of the response bodies the memo still holds.
+func (r *Registry) retainedBytes() int64 {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var n int64
+	for _, call := range r.calls {
+		n += int64(len(call.result.body))
+	}
+	return n
 }
 
 // warm fetches documents concurrently so later demand-driven reads find them in memory.
@@ -190,13 +252,19 @@ func fetch(ctx context.Context, reg *Registry, name string, now time.Time) looku
 		return lookup{state: "unavailable"}
 	case result.status == http.StatusNotFound:
 		return lookup{state: "not_found"}
-	case result.status != http.StatusOK:
+	case result.status != http.StatusOK || result.fresh == nil || !result.fresh.valid:
 		return lookup{state: "unavailable"}
 	}
-	return readMetadata(bytes.NewReader(result.body), name, now)
+	meta := metadata{Releases: make(map[string]release, len(result.fresh.releases))}
+	for version, r := range result.fresh.releases {
+		meta.Releases[version] = release{Published: safePublished(r.Published, now), Deprecated: r.Deprecated}
+	}
+	return lookup{record: meta, state: "fetched"}
 }
 
-func readMetadata(body io.Reader, name string, now time.Time) lookup {
+// readFreshView keeps each release's raw publish time and its deprecation message. The run's
+// clock is applied when freshness reads the view.
+func readFreshView(body []byte, name string) freshView {
 	var input struct {
 		Name     string                     `json:"name"`
 		Times    map[string]json.RawMessage `json:"time"`
@@ -204,11 +272,11 @@ func readMetadata(body io.Reader, name string, now time.Time) lookup {
 			Deprecated json.RawMessage `json:"deprecated"`
 		} `json:"versions"`
 	}
-	decoder := json.NewDecoder(body)
+	decoder := json.NewDecoder(bytes.NewReader(body))
 	if decoder.Decode(&input) != nil || decoder.Decode(new(any)) != io.EOF || input.Name != name || input.Versions == nil {
-		return lookup{state: "unavailable"}
+		return freshView{}
 	}
-	meta := metadata{Releases: make(map[string]release)}
+	view := freshView{valid: true, releases: make(map[string]release)}
 	for version, v := range input.Versions {
 		if !model.IsVersion(version) {
 			continue
@@ -217,11 +285,9 @@ func readMetadata(body io.Reader, name string, now time.Time) lookup {
 		if data := input.Times[version]; json.Unmarshal(data, &published) != nil {
 			published = ""
 		}
-		meta.Releases[version] = release{
-			Published: safePublished(published, now), Deprecated: deprecation(v.Deprecated),
-		}
+		view.releases[version] = release{Published: published, Deprecated: deprecation(v.Deprecated)}
 	}
-	return lookup{record: meta, state: "fetched"}
+	return view
 }
 
 func deprecation(v json.RawMessage) string {

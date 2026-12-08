@@ -128,7 +128,8 @@ func compareAdvisories(a, b Advisory) int {
 }
 
 // RankFindings sets advisory ordering and assigns a deterministic rank to
-// library records across the run. Tool scores and labels remain intact.
+// library records across the run. Tool scores and labels remain intact. Set advisory_details
+// first: a partial offline run orders only the advisories the cache answered.
 func RankFindings(f *Findings) {
 	type row struct {
 		project int
@@ -143,6 +144,11 @@ func RankFindings(f *Findings) {
 			}
 			for k := range l.Advisories {
 				l.Advisories[k].Ordering = orderAdvisory(l.Advisories[k])
+				// In a partial offline run an advisory the cache answered nothing for has no
+				// ordering and ranks and displays by its tool band.
+				if f.AdvisoryDetails == "partial" && !l.Advisories[k].Enrichment.CachedAnswer() {
+					l.Advisories[k].Ordering = nil
+				}
 			}
 			slices.SortStableFunc(l.Advisories, func(a, b Advisory) int {
 				return cmp.Or(compareAdvisories(a, b), slices.Compare(a.IDs, b.IDs))

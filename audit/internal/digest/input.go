@@ -3,6 +3,7 @@ package digest
 import (
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/usage"
 )
 
 // Input is everything the builder reads. Every field is taken from the saved bundle, so the
@@ -39,6 +40,8 @@ type ProjectInput struct {
 	// Policy orders and matches versions of the project's ecosystem; a zero policy compares
 	// versions as semver.
 	Policy facts.VersionPolicy
+	// Usage is the project's captured usage scan; nil when it was not assessed.
+	Usage *usage.Result
 }
 
 // LockEntry is a lockfile entry's source evidence.

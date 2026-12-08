@@ -32,7 +32,9 @@ func (b *projectBuilder) classify() {
 		b.runtime.class = ClassRuntime
 	}
 	for _, id := range slices.Sorted(maps.Keys(b.deps)) {
-		b.classifyDependency(b.deps[id])
+		if !b.deps[id].removed {
+			b.classifyDependency(b.deps[id])
+		}
 	}
 }
 
@@ -116,12 +118,19 @@ func (b *projectBuilder) isReplace(r *row) bool {
 	return sole > 0
 }
 
-// codeChange is the hint with the evidence it cites.
-func (b *projectBuilder) codeChange(r *row) *CodeChange {
+// codeChange is the hint with the evidence it cites; u is the record's usage.
+func (b *projectBuilder) codeChange(r *row, u *Usage) *CodeChange {
+	s := r.subject
+	if r.removed {
+		cc := &CodeChange{Hint: hintUnlikely, Reasons: []string{"removal"}}
+		if repo := b.repository(s.name); repo != "" {
+			cc.Pointers = pointers(repo)
+		}
+		return cc
+	}
 	if r.own == nil {
 		return nil
 	}
-	s := r.subject
 	cc := &CodeChange{}
 	switch {
 	case b.eco() == "python":
@@ -129,7 +138,7 @@ func (b *projectBuilder) codeChange(r *row) *CodeChange {
 	case r.own.change == "" || r.own.change == changeUnknown:
 		cc.Hint, cc.Reasons = hintUnknown, []string{"change_size_unknown"}
 	case r.own.breaking:
-		cc.Hint, cc.Reasons = hintLikely, []string{"crosses_breaking_boundary", "usage_not_assessed"}
+		cc.Hint, cc.Reasons = hintLikely, []string{"crosses_breaking_boundary", usageReason(u)}
 		cc.Crosses = crossedLines(s.installed, r.own.target)
 	default:
 		cc.Hint, cc.Reasons = hintUnlikely, []string{"within_line"}

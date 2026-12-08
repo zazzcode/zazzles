@@ -1,0 +1,7 @@
+{
+  "name": "zz-api",
+  "dependencies": {
+    "zz-db": "^1.0.0",
+    "zz-unused-api": "^1.0.0"
+  }
+}

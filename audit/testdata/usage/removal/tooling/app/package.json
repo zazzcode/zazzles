@@ -1,0 +1,20 @@
+{
+  "name": "zz-tooling",
+  "private": true,
+  "scripts": {
+    "format": "zzpt fmt"
+  },
+  "dependencies": {
+    "express": "^4.0.0",
+    "zz-views": "^1.0.0",
+    "zz-native": "^1.0.0"
+  },
+  "devDependencies": {
+    "zz-linter": "^1.0.0",
+    "load-grunt-tasks": "^5.0.0",
+    "grunt-zz-copy": "^1.0.0",
+    "zz-pnpm-tool": "^1.0.0",
+    "zz-peer-target": "^1.0.0",
+    "zz-unused-tool": "^1.0.0"
+  }
+}

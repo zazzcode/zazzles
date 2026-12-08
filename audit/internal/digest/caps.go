@@ -134,7 +134,9 @@ func recordFits(r Record) bool {
 //   - a dependency record drops the last package of the residual[] entry listing the most (the
 //     later entry on a tie) into its packages_more; then the last ref of the entry listing the
 //     most refs into its more, then of leaves.refs and clears.refs; then folds the last entry
-//     other than other into the other entry, as the eight-entry cap does;
+//     other than other into the other entry, as the eight-entry cap does; then the last of
+//     usage.mentions, then the last usage location of the last surface in the Used order that
+//     still lists one (the surface's count and files keep the total);
 //   - a residual group drops the last of group.packages, then of group.controllers, into their
 //     sibling counts.
 //
@@ -169,7 +171,7 @@ func fitStep(r *Record) bool {
 			r.Clears.Refs, r.Clears.More = trimLast(r.Clears.Refs), r.Clears.More+1
 			return true
 		}
-		return foldResidual(r)
+		return foldResidual(r) || fitUsage(r)
 	case r.Kind == KindPackage:
 		return fitPackage(r)
 	case r.Kind == KindSet:
@@ -274,4 +276,26 @@ func foldResidual(r *Record) bool {
 	o.More += len(folded.Refs) + folded.More
 	o.Route = Route{Class: ClassNone, Change: changeNone}
 	return true
+}
+
+// fitUsage drops the last usage mention, else the last location of the last surface in the
+// Used order that lists one; count and files keep the totals.
+func fitUsage(r *Record) bool {
+	u := r.Usage
+	if u == nil {
+		return false
+	}
+	if len(u.Mentions) > 0 {
+		u.Mentions = trimLast(u.Mentions)
+		return true
+	}
+	order := []string{"code", "scripts", "ci", "config", "markup", "other"}
+	for i := len(order) - 1; i >= 0; i-- {
+		if s, ok := u.Surfaces[order[i]]; ok && len(s.Where) > 0 {
+			s.Where = trimLast(s.Where)
+			u.Surfaces[order[i]] = s
+			return true
+		}
+	}
+	return false
 }

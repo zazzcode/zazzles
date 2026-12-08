@@ -95,6 +95,7 @@ const (
 	commandConflict     = "command_conflicts_earlier_row"
 	basisPlan           = "plan"
 	basisStep           = "step"
+	basisUsage          = "usage"
 	setRefresh          = "refresh"
 	setParent           = "parent"
 	setOverride         = "override"

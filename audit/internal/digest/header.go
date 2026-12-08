@@ -45,6 +45,8 @@ type ProjectHeader struct {
 	Withheld             int
 	Runtime, ReleaseAge  string
 	CopiesComputed       bool
+	// Usage is the usage scan's run condition, "" when the project was not scanned.
+	Usage string
 }
 
 func newHeader(in Input) Header {
@@ -147,6 +149,7 @@ func (b *projectBuilder) fillHeader(ph *ProjectHeader) {
 		ph.Table[c.scope][c.band]++
 	}
 	ph.Unknown, ph.Dropped, ph.Withheld = b.unknown, b.dropped, b.withheld
+	ph.Usage = b.usageCondition()
 	if b.copies != nil && b.copies.Status == "partial" {
 		ph.Partial = slices.Clone(b.copies.Reasons)
 	}

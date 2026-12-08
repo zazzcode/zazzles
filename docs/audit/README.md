@@ -178,10 +178,31 @@ route or refactor decision needs; every other row is complete in the digest.
 
 Commands are emitted only from templates a hand-run integration check confirmed: npm 12 for
 `npm install`, `npm update` and the version-scoped `npm pkg set 'overrides[<name>@<from>]=<to>'`,
-and pnpm 12 for `pnpm add`.
+and pnpm 12 for `pnpm add`; `npm uninstall` and `pnpm remove` for a removal on both npm 12
+and pnpm 12.
 Other rows name `template_unverified` and leave the command to your package-manager guide.
 [Classes and route preference](rules.md#how-targets-are-chosen-on-real-graphs) ·
 [Record fields](findings-schema.md#digest-and-dependency-records)
+
+### Usage scan
+
+`run` also reads the files of each npm and pnpm project with affected copies and reports, per
+declared dependency, whether project files reference it: `referenced` (with the surface, such
+as `code` or `script`, in the `Used` column), `not-found` (`no`) or `inconclusive` (`?`, with
+the guards that held it in the record). It is a hint about references, labelled `confidence:
+hint`, and says nothing about whether vulnerable code is reached. A `not-found` dependency
+becomes a `remove-unused` row whose removal clears the copies only it reaches; the record keeps
+the route it would otherwise have had as `fallback`. Check a removal with your own search, then
+with the project's build and tests after the uninstall.
+
+The scan reads only regular files inside the target and skips install directories, version
+control, `--out`, virtual environments and tool caches, but walks directories such as `build`,
+`dist` and `vendor`. It follows no symlink, runs nothing and contacts nothing. It stops at
+20,000 files, 2 MiB a file and 256 MiB in all; an incomplete scan, including one that meets a
+symlink it cannot account for, reports no `not-found` row.
+Pass `--usage-scan=off` to skip it. `ingest` of supplied tool files has no scan, and
+`ingest --raw` replays the saved one. [Usage evidence](rules.md#usage-evidence) ·
+[Fields](findings-schema.md#usage-evidence)
 
 ## Advisory enrichment
 

@@ -1,0 +1,2 @@
+all:
+	zz-make run

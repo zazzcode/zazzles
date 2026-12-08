@@ -38,12 +38,16 @@ type Confirmations map[string]map[Template][]int
 //   - npm 12, rerun on 2026-12-08: the version-scoped override key
 //     `npm pkg set 'overrides[<name>@<from>]=<to>'` forced only the copies at that version and
 //     left another installed version of the same name alone; the tree passes the gate.
+//   - remove, run on 2026-12-08 (npm 12.2.0, pnpm 12.23.0): npm uninstall and pnpm remove each
+//     dropped the declaration from the manifest and its copy from the lockfile and left the
+//     other dependencies locked, with no request beyond the local stub. A workspace member's
+//     pnpm --filter form was not exercised.
 //   - pnpm 12: install passed (pnpm add writes the exact target as the declared range). refresh
 //     is unverified: pnpm update rewrote a declared dependency's range in package.json. override
 //     is unverified: pnpm pkg set rejected the bracket form (ERR_PNPM_PKG_INVALID_PROPERTY_PATH).
 var confirmed = Confirmations{
-	"npm":  {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}, TemplateOverrideScoped: {12}},
-	"pnpm": {TemplateInstall: {12}},
+	"npm":  {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}, TemplateOverrideScoped: {12}, TemplateRemove: {12}},
+	"pnpm": {TemplateInstall: {12}, TemplateRemove: {12}},
 }
 
 func (c Confirmations) allows(tool, version string, t Template) bool {
@@ -119,6 +123,30 @@ func (cc commandContext) installCommand(s *subject, target, projectDir string) (
 		args = append(args, "-w")
 	}
 	return []string{strings.Join(append(args, spec), " ")}, ""
+}
+
+// removeCommand is the remove-unused template: npm uninstall <name>, or pnpm remove <name>
+// with --filter for a workspace member. An npm workspace member gets no command, as for
+// install.
+func (cc commandContext) removeCommand(s *subject, projectDir string) ([]string, string) {
+	if cc.tool != "npm" && cc.tool != "pnpm" {
+		return nil, commandNotImpl
+	}
+	if !cc.confirmations.allows(cc.tool, cc.version, TemplateRemove) || !validName(s.name) {
+		return nil, commandUnverified
+	}
+	member := memberDir(projectDir, s.manifest)
+	if cc.tool == "npm" {
+		if member != "" {
+			return nil, commandUnverified
+		}
+		return []string{"npm uninstall " + s.name}, ""
+	}
+	args := []string{"pnpm", "remove"}
+	if member != "" {
+		args = append(args, "--filter", "./"+member)
+	}
+	return []string{strings.Join(append(args, s.name), " ")}, ""
 }
 
 // refreshCommand is the refresh-set template: every member name once, sorted.

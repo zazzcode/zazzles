@@ -115,7 +115,8 @@ library, `dependents` describe resolving edges, and `paths` show short routes fr
 manifests. Unresolved or excluded copies include a reason. The optional `bundle_owner` and
 `override` properties carry only supported evidence. A declared override's `verified` flag
 distinguishes a projected constraint from evidence it produced the lockfile. The raw manifest
-references a bounded `copy_declarations` projection when captured. Raw replay checks the
+references a bounded `copy_declarations` projection when captured, and the project's usage
+scan as `usage_evidence` ([Usage evidence](#usage-evidence)). Raw replay checks the
 companion digest and the original evidence used to produce the copy assessment.
 
 Each copy carries a version-free `id` and the `anchor` it is built from, so a copy keeps its ID
@@ -307,11 +308,51 @@ record cuts `residual[].packages` (the entry listing the most first), then `resi
 `other` as the eight-entry cap does; a package record cuts `clears.refs`,
 `ecosystem_detail.locations`, `package.controllers`, then `package.moves`; a set record cuts
 `clears.refs`, then `set.members`; a runtime record cuts `runtime.impact`; a residual group
-cuts `group.packages`, then `group.controllers`. Every copy stays counted. A record that still
+cuts `group.packages`, then `group.controllers`; a dependency record whose residual list is
+already folded then cuts `usage.mentions`, then the last `usage.surfaces[*].where` location of
+the last surface in the `Used` order. Every copy stays counted. A record that still
 does not fit writes neither file and `limits` records `digest_record_over_cap`. A residual `route` is `class`,
 `package`, `target` and `change`, and each `residual[]` entry records `scope` from its own left
 copies by the rule rows use; reason codes match `^[a-z0-9_]+$` and never hold package
 text. The full contract is section 7 of the Audit 13 initiative.
+
+### Usage evidence
+
+`run` scans the files of each npm and pnpm project with affected copies (`--usage-scan=auto`,
+the default) and captures the result as `raw/projects/<n>/usage.json`, referenced by the
+project's `usage_evidence` entry in `raw/run.json` and described by
+[`zazzles.audit.usage.v1.schema.json`](schema/zazzles.audit.usage.v1.schema.json). It holds
+`schema`, `confidence` (always `hint`), `complete`, `limit` (`file_limit`, `byte_limit`,
+`file_size`, `unreadable` or `symlink`, only when incomplete), `files` (text files read), `skipped`,
+`categories` (the reference categories evaluated: `import`, `loader`, `bin`, `argument`,
+`path`, `config-key`, `mention`) and `dependencies`, keyed by the name of each declared direct
+dependency that starts an affected copy's path. Each entry has a `status` (`referenced`,
+`not-found` or `inconclusive`), `surfaces` for a referenced one (keyed by `code`, `scripts`,
+`ci`, `config`, `markup`, `other`, each with `count` matched lines, `files` distinct files, up
+to three `where` locations as `path:line` in path order, and the matched `categories`),
+`guards` for an inconclusive one, and `mentions` (up to three `path:line` locations) with the
+guard `mention_only`. Guard codes: `scan_incomplete`, `mention_only`, `bin_unknown`,
+`dynamic_load`, `peer_provider`, `convention_loaded`, `types_package`, `has_install_script`,
+`workspace_sibling`, `opaque_declaration`, `category_unscanned`. No file content is stored.
+`ingest --raw` restores the file, so the digest replays without the target; a stored
+`not-found` from an incomplete scan, with fewer than seven categories or with guards is read as
+`inconclusive` with `scan_incomplete` or `category_unscanned`; `ingest` of
+supplied tool files and `--usage-scan=off` write none, and every record then says
+`not-assessed`.
+
+A dependency record's `usage` copies the status, adds `confidence: hint`, and keeps three
+`where` locations for the first surface in the `Used` order and one for each further surface;
+`count` and `files` keep the totals. A `not-found` dependency is a `remove-unused` row with
+`basis: usage`, no target, the remove command when its template is confirmed, `code_change`
+`unlikely` with reason `removal`, and `fallback`, the action (`class`, `target`, `change`,
+`commands`, `command_reason`) the class ladder gives without the removal rule; `fallback`
+changes no count. An `inconclusive` dependency keeps its other class, with the note
+`usage_inconclusive`, its `guards` and the flag `usage?`; a `referenced` one matched only on
+`ci` or `scripts` carries the note `referenced_by_tooling_only`. A removal clears an affected
+copy when every one of its `paths` starts at a removed declaration, and no copy of a project
+whose paths were cut by `route_limit`. A copy that a removed dependency's own upgrade would
+have cleared, but that a kept declaration still reaches, stays open with the reason
+`own_action_removed`.
 
 ### Database and image declarations
 

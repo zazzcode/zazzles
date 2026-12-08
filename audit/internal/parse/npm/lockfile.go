@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/usage"
 )
 
 type lockfile struct {
@@ -30,6 +31,48 @@ type packageEntry struct {
 	Development  map[string]string `json:"devDependencies"`
 	Optional     map[string]string `json:"optionalDependencies"`
 	Peer         map[string]string `json:"peerDependencies"`
+	// Bin and HasInstallScript feed the usage scan's bin names and install-script guard.
+	Bin              json.RawMessage `json:"bin"`
+	HasInstallScript bool            `json:"hasInstallScript"`
+}
+
+// UsageFacts reads, for each dependency the members' manifests declare, its installed copy's
+// bin names and install script, and whether another installed package declares it as a peer.
+// A declared name without an installed entry has unknown bins.
+func UsageFacts(data []byte, members []string) (usage.LockFacts, error) {
+	lock, err := readLockfile(data)
+	if err != nil || lock.Packages == nil {
+		return usage.LockFacts{}, errors.New("npm lockfile has no package entries")
+	}
+	peers := map[string]bool{}
+	for location, entry := range lock.Packages {
+		if entry != nil && !entry.Link && strings.Contains(location, "node_modules/") {
+			for name := range entry.Peer {
+				peers[name] = true
+			}
+		}
+	}
+	facts := usage.LockFacts{Dependencies: map[string]usage.Dependency{}}
+	for _, member := range members {
+		root := member
+		if root == "." {
+			root = ""
+		}
+		entry := lock.Packages[root]
+		if entry == nil {
+			continue
+		}
+		for _, name := range dependencyNames(entry, true) {
+			d := usage.Dependency{Name: name, HasBin: true, Peer: peers[name]}
+			if location := resolve(lock, root, name); location != "" && lock.Packages[location] != nil {
+				installed := lock.Packages[location]
+				d.Bins, d.BinsKnown = usage.BinNames(name, installed.Bin)
+				d.HasBin, d.InstallScript = len(d.Bins) > 0 || !d.BinsKnown, installed.HasInstallScript
+			}
+			facts.Add(d)
+		}
+	}
+	return facts, nil
 }
 
 func readLockfile(data []byte) (lockfile, error) {

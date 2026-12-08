@@ -43,7 +43,7 @@ func (b *projectBuilder) records() ([]Record, string) {
 			continue
 		}
 		r := b.deps[rec.ID]
-		if InDecisionSet(*rec, runtimeOrder, runtimeRecord) || len(b.higher[r.id]) > 0 {
+		if !r.removed && (InDecisionSet(*rec, runtimeOrder, runtimeRecord) || len(b.higher[r.id]) > 0) {
 			alternatives, notes := b.alternatives(r)
 			rec.Alternatives = alternatives
 			rec.Notes = appendUnique(rec.Notes, notes...)
@@ -110,7 +110,7 @@ func (b *projectBuilder) dependencyRecord(r *row) Record {
 	rec := Record{
 		Schema: Schema, Kind: KindDependency, ID: r.id, Order: intp(r.position), Project: b.projectRef(s.manifest),
 		Name: s.name, DeclaredIn: s.section, Installed: s.installed, Opaque: s.opaque, Scope: r.scope,
-		OwnCopyAffected: boolp(b.affected[s.location] != nil), Usage: &Usage{Status: usageNotAssessed},
+		OwnCopyAffected: boolp(b.affected[s.location] != nil), Usage: b.usageRecord(s),
 		Affected: counts(reachable, s), Advisories: b.advisories(reachable), StandaloneClears: intp(r.standalone),
 		Clears: b.cleared(r, r.claimed), Leaves: b.left(b.leftCopies(r)), OpenAfter: intp(r.openAfter),
 		Residual: b.residualCauses(r),
@@ -124,6 +124,12 @@ func (b *projectBuilder) dependencyRecord(r *row) Record {
 	cc := b.commandContext()
 	action := &Action{Class: r.class, Cwd: b.dir()}
 	switch {
+	case r.removed:
+		action.ManifestEdit = true
+		action.Commands, action.CommandReason = cc.removeCommand(s, b.dir())
+		rec.CodeChange = b.codeChange(r, rec.Usage)
+		rec.Basis = basisUsage
+		rec.Fallback = b.fallbackAction(r)
 	case r.own != nil:
 		action.Target, action.Change, action.ManifestEdit = r.own.target, r.own.change, true
 		action.Commands, action.CommandReason = cc.installCommand(s, r.own.target, b.dir())
@@ -134,7 +140,7 @@ func (b *projectBuilder) dependencyRecord(r *row) Record {
 		if rec.Target.RuntimeStatus == runtimeNeeds && b.runtime != nil {
 			action.Requires = []string{b.runtime.id}
 		}
-		rec.CodeChange = b.codeChange(r)
+		rec.CodeChange = b.codeChange(r, rec.Usage)
 		rec.Basis = basisPlan
 		if !r.own.fromPlan {
 			rec.Basis = basisStep
@@ -148,6 +154,7 @@ func (b *projectBuilder) dependencyRecord(r *row) Record {
 		}
 	}
 	rec.Action = action
+	rec.Notes = append(rec.Notes, usageNotes(rec.Usage)...)
 	if r.own != nil && slices.ContainsFunc(rec.Residual, func(c ResidualCause) bool { return c.Route.Class == ClassReplace }) {
 		rec.Notes = append(rec.Notes, NotePartialReplace)
 	}

@@ -35,7 +35,10 @@ type inventoryPackage struct {
 	OS               yaml.Node         `yaml:"os"`
 	CPU              yaml.Node         `yaml:"cpu"`
 	PeerDependencies map[string]string `yaml:"peerDependencies"`
-	Resolution       struct {
+	// HasBin and RequiresBuild feed the usage scan; the lockfile records no bin names.
+	HasBin        bool `yaml:"hasBin"`
+	RequiresBuild bool `yaml:"requiresBuild"`
+	Resolution    struct {
 		Integrity string `yaml:"integrity"`
 		Tarball   string `yaml:"tarball"`
 		Repo      string `yaml:"repo"`

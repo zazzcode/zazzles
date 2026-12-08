@@ -1,0 +1,34 @@
+{
+  "name": "zz-webshop",
+  "private": true,
+  "scripts": {
+    "start": "node -r zz-dotenv/config server.js",
+    "test": "zz-test-runner --require zz-test-setup --reporter zz-test-reporter",
+    "build": "zz-bundler --preset zz-bundle-preset"
+  },
+  "dependencies": {
+    "zz-http": "^1.0.0",
+    "zz-router": "^1.0.0",
+    "zz-template": "^1.0.0",
+    "zz-dotenv": "^1.0.0",
+    "zz-frontend": "^1.0.0",
+    "zz-theme": "^1.0.0",
+    "zz-assets": "^1.0.0",
+    "zz-unused-a": "^1.0.0",
+    "zz-unused-b": "^1.0.0"
+  },
+  "devDependencies": {
+    "zz-test-runner": "^1.0.0",
+    "zz-test-setup": "^1.0.0",
+    "zz-test-reporter": "^1.0.0",
+    "zz-bundler": "^1.0.0",
+    "zz-bundle-preset": "^1.0.0",
+    "zz-jest-setup": "^1.0.0",
+    "zz-jest-preset": "^1.0.0",
+    "zz-types-only": "^1.0.0",
+    "zz-codegen": "^1.0.0",
+    "zz-karma-thing": "^1.0.0",
+    "zz-tooling-json": "^1.0.0",
+    "zz-unused-c": "^1.0.0"
+  }
+}

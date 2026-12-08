@@ -211,7 +211,7 @@ func TestFinishPrintsVerdict(t *testing.T) {
 	}
 	lines := strings.Split(strings.TrimSpace(result.stdout), "\n")
 	if len(lines) != 2 || lines[0] != filepath.Join(canonical, "report.html") ||
-		lines[1] != "3 affected copies (3 prod): 3 planned in 1 rows, 0 left. See "+filepath.Join(canonical, digestName) {
+		lines[1] != "3 affected copies (3 prod): 3 planned in 2 rows, 0 left. See "+filepath.Join(canonical, digestName) {
 		t.Fatalf("stdout:\n%s", result.stdout)
 	}
 	h := depdigest.Header{Projects: []depdigest.ProjectHeader{

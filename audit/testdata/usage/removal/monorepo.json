@@ -1,0 +1,18 @@
+{
+  "root": ".",
+  "facts": {
+    "next": {"bins": ["next"]},
+    "vite": {"bins": ["vite"]},
+    "terser": {"bins": ["terser"]}
+  },
+  "references": [
+    {"dependency": "zz-shared-lib", "form": "declared in one member, imported from a sibling", "file": "packages/api/src/index.js", "text": "from 'zz-shared-lib'"},
+    {"dependency": "zz-db", "form": "import", "file": "packages/api/src/index.js", "text": "require('zz-db')"},
+    {"dependency": "next", "form": "bin in a member script", "file": "packages/web/package.json", "text": "\"next dev\""},
+    {"dependency": "vite", "form": "bin in a script", "file": "package.json", "text": "\"vite build\""},
+    {"dependency": "sharp", "form": "loaded by convention under next", "file": "packages/web/next.config.js", "text": "images"},
+    {"dependency": "terser", "form": "loaded by convention under vite", "file": "vite.config.js", "text": "minify: 'terser'"},
+    {"dependency": "@types/zz-node", "form": "types under compilerOptions", "file": "tsconfig.json", "text": "\"types\": [\"zz-node\"]"}
+  ],
+  "not_found": ["zz-unused-api", "zz-unused-root", "zz-unused-web"]
+}

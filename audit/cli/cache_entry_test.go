@@ -64,7 +64,8 @@ func TestCacheEntryNewerThanRunIsRefetched(t *testing.T) {
 	if !refetched {
 		t.Fatal("an entry stamped after the run's fetch time was used")
 	}
-	if inputs := get(t, filepath.Join(out, filepath.FromSlash(candidateInputsPath))); bytes.Contains(inputs, []byte(fixedTime.Add(time.Hour).Format(time.RFC3339))) {
+	inputs, err := gunzipBytes(get(t, filepath.Join(out, filepath.FromSlash(candidateInputsPath))), candidateInputLimit)
+	if err != nil || bytes.Contains(inputs, []byte(fixedTime.Add(time.Hour).Format(time.RFC3339))) {
 		t.Fatal("replay inputs carry a time after the assessment")
 	}
 	replay := filepath.Join(dir, "replay")

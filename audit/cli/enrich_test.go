@@ -291,7 +291,7 @@ func TestReplayEnrichedFindings(t *testing.T) {
 	if !reflect.DeepEqual(old, got) {
 		t.Fatal("enriched replay changed saved findings")
 	}
-	evidence := filepath.Join(out, filepath.FromSlash(enrichmentEvidencePath))
+	evidence := filepath.Join(out, advisoryEvidencePath)
 	put(t, evidence, append(get(t, evidence), ' '))
 	expect(t, 3, env, "ingest", "--raw", filepath.Join(out, "raw"), "--out", filepath.Join(dir, "tampered"))
 }

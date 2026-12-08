@@ -4,8 +4,9 @@
 
 ## Findings schema
 
-`findings.json` uses schema identifier `zazzles.audit/v1`. Consumers should inspect project
-status and discovery coverage before interpreting counts.
+`findings.json` uses schema identifier `zazzles.audit/v1`, described by
+[`zazzles.audit.v1.schema.json`](schema/zazzles.audit.v1.schema.json). Consumers should inspect
+project status and discovery coverage before interpreting counts.
 
 | Key | Meaning |
 |---|---|
@@ -28,6 +29,36 @@ status and discovery coverage before interpreting counts.
 
 The `run` and `totals` fields are optional for older bundles. Older audit binaries that
 strictly validate fields may reject newer bundles.
+
+### Schemas and encoding
+
+Each JSON file of a bundle has a JSON Schema (draft 2020-12), published under
+[`schema/`](schema/) and embedded in the audit binary:
+
+| File | Schema |
+|---|---|
+| `findings.json` | [`zazzles.audit.v1.schema.json`](schema/zazzles.audit.v1.schema.json) |
+| `remediation.json` | [`zazzles.audit.remediation.v1.schema.json`](schema/zazzles.audit.remediation.v1.schema.json) |
+| `raw/run.json` | [`zazzles.audit.run.v1.schema.json`](schema/zazzles.audit.run.v1.schema.json) |
+| `raw/remediation-inputs.json.gz`, decompressed | [`zazzles.audit.candidate-inputs.v1.schema.json`](schema/zazzles.audit.candidate-inputs.v1.schema.json) |
+
+The schemas use only `$schema`, `$id`, `$defs`, local `$ref`, `type`, `properties`, `required`,
+`additionalProperties`, `items`, `enum`, `const`, `oneOf` discriminated by a `const` property,
+`minimum`, `maxItems`, `pattern` and `description`. Objects are closed
+(`additionalProperties: false`), except the input records `inputs[]`, `python_inputs[]` and
+`python_markers` of `findings.json`. Fields that are deprecated keep their schema entry, and the
+entry's description begins with or contains `Deprecated:`.
+
+A bundle is validated in one of two modes chosen from its own `raw/run.json`. It is **current**
+when it uses the single-copy layout below and its `candidate_evaluation_version` equals the
+build's evaluator or is absent. Otherwise it is **legacy**: every object accepts unknown
+properties and only the top-level `schema` is required, while the types, enums and patterns of
+known properties still apply. No command refuses a bundle that is valid in legacy mode.
+
+`findings.json` and `remediation.json` are compact: `encoding/json` without indentation and one
+trailing newline. `--pretty` on `run`, `ingest` and `enrich` indents both by two spaces and is
+recorded as `run.options.pretty`; `ingest --raw` writes a bundle the way its record says.
+`raw/run.json` stays indented.
 
 ### Run provenance
 
@@ -74,7 +105,8 @@ locked instances of flagged package names. The findings `remediation` record use
 `path`, `sha256` and `schema` when the companion exists. Each entry under `projects` records
 the `dir`, `ecosystem`, copy coverage in `copies` and, when applicable, `reasons`.
 Coverage is `computed`, `partial`, `unsupported` or `not_requested`. A package-version
-record has `affected_copies` when its affected copy count is established.
+record has `affected_copies` when its affected copy count is established. The companion is
+described by [`zazzles.audit.remediation.v1.schema.json`](schema/zazzles.audit.remediation.v1.schema.json).
 
 The `zazzles.audit.remediation/v1` companion preserves `location`, `scope`, version and
 assessment (`affected`, `clear`, or `unknown`). A `record` links an affected copy to its
@@ -85,6 +117,18 @@ distinguishes a projected constraint from evidence it produced the lockfile. The
 references a bounded `copy_declarations` projection when captured. Raw replay checks the
 companion digest and the original evidence used to produce the copy assessment.
 
+Each copy carries a version-free `id` and the `anchor` it is built from, so a copy keeps its ID
+when it is upgraded. The anchor is the repository-relative manifest path followed by the
+dependency names along the copy's shortest path, joined by `>`, for example
+`package.json>express>body-parser>qs`. A name is the one the parent uses, so an alias
+(`"b": "npm:a@1"`) has its own anchor. Among equally short paths the byte-first is used. When
+two copies of a project share an anchor, each appends `#` and its location; a copy without a
+path uses `unattributed>` and its location; both carry `anchor_fallback: true` and change ID
+when the location does. The `id` is `c-` and the first 10 hex digits of the SHA-256 of `dir`,
+`ecosystem` and the anchor, separated by newlines, or 16 digits for copies whose 10 digits
+collide. A copy's ID also changes when the path its anchor uses disappears or a shorter or
+byte-earlier path appears.
+
 ### Candidate evidence
 
 With `--remediation-facts`, project coverage includes `candidates`. The companion can
@@ -92,8 +136,18 @@ include one assessment per affected copy and groups keyed to an exact proposed r
 The `action` describes what changes, `change_size` describes the version difference, and
 `status` describes the availability of evidence. A `none-available` result means the
 eligible releases were exhausted with evidence. An `unknown` result identifies a gap through
-its `reason`. The ordered candidate `ledger` distinguishes a known target from a proven
-minimum. Each group identifies covered and uncovered copy locations.
+its `reason`. Each group identifies covered and uncovered copy locations. The groups are
+deprecated in favour of recommendations.
+
+The evaluator's ledger, each release's outcome in search order, is not written to
+`remediation.json` any more; the deprecated `ledger` field remains in the schema for older
+companions. With `--evaluation-trace`, `run`, `ingest` and `enrich` write
+`raw/evaluation-trace.jsonl.gz` and record its `path` and `sha256` as `evaluation_trace` in
+`raw/run.json`. Each line holds one outcome per project, `action`, package, `version`,
+`result`, `reason`, `basis`, `integrity` and edge results, with the `copies` (IDs, or
+`locations` for copies without an ID) that share it; each edge is written once as its own line
+with an `e-` ID. Read it with `gunzip -c`. No command reads the trace and a replay does not
+reproduce it.
 
 Evaluator version 2 adds `edge_gaps` and `recommendations` to evaluated candidate sections.
 An absent field means the saved evaluator did not compute it. A gap identifies its
@@ -104,7 +158,8 @@ applicable gaps by ID.
 A recommendation identifies the controller and its manifest declaration. The ordered
 `actions` include exact child and intermediate targets, the selectors those targets must
 satisfy, and any manifest edits. `covered` and `remaining` identify unique locked locations,
-applicable advisory IDs, and selecting edges. An observed copy whose finding record could
+applicable advisory IDs, and selecting edges, and each entry carries the `copy` ID beside its
+`location`. An observed copy whose finding record could
 not be matched can appear in `remaining` without a `record` reference. A
 `dependency-resolution` action names a dependency of a changed release that the package
 manager resolves afresh, with the selector it must satisfy. It needs no command of its
@@ -136,7 +191,7 @@ onward and checks every target against every published advisory:
 | `alternatives[].kind` | `minimum` names the lowest candidate release that covers the controller's own copy when the chosen target is higher; patch alternatives omit it |
 | `runtime_option` | The lowest controller release that clears the controller's own affected copy but needs a newer runtime, with its `engines`; only when the controller is itself affected |
 | `remaining[].next_steps` | What would clear a copy the recommendation leaves: `refresh`, `manifest-edit`, `parent-upgrade`, `override` (npm and pnpm only), `upgrade-blocked` or `replace`, each with the package, location, exact target, blocking selectors and reason |
-| `plan` | One project plan built from the recommendations: picked recommendation IDs, deduplicated `actions` with the recommendations each serves, `conflicts` naming a recommendation left out because it wants a different target for a package an earlier pick changes, `covered` locations and `remaining` copies |
+| `plan` | One project plan built from the recommendations: picked recommendation IDs, deduplicated `actions` with the recommendations each serves, `conflicts` naming a recommendation left out because it wants a different target for a package an earlier pick changes, `covered` locations, `covered_copies` (the copy ID of each covered location, in the same order) and `remaining` copies |
 | `next_steps[].resolves_to`, `resolves_status` | On a `refresh` step and a `range-refresh` action: the release the package manager selects today, the highest stable release every selector admits, and whether it `clears`, is `affected` or is `unknown` against every captured advisory |
 | `plan.excluded` | Each recommendation the plan leaves out, with `conflict`, `no_added_coverage` or the recommendation's own status |
 | `evaluated[].blockers` | For a controller release held by `range_excludes`, the excluding selectors as `<declaring package> → <package> <range>`, at most five and a `+N more` entry |
@@ -173,7 +228,14 @@ A deprecated npm release is never a new target or step. The run's `options.min_r
 records the floor (`--min-release-age`, default `24h`), and replay uses it with the saved
 assessment time, so the answer does not change as releases age.
 
-The raw manifest binds normalized release and artifact evidence through `candidate_inputs`.
+The raw manifest binds normalized release and artifact evidence through `candidate_inputs`:
+`raw/remediation-inputs.json.gz`, gzip without a file name or time, whose digest covers the
+compressed bytes and whose 256 MiB limit applies to the decompressed bytes. The inputs leave
+out only unknown values; a known-empty map or list is written as `{}` or `[]`, and `integrity`
+and `tarball` are kept as captured. Inputs written before this layout are uncompressed, use
+explicit `null` for unknown and list `omitted_fields`, which are read as known-empty. The
+decompressed inputs are described by
+[`zazzles.audit.candidate-inputs.v1.schema.json`](schema/zazzles.audit.candidate-inputs.v1.schema.json).
 With OSV selected, each package entry in those inputs also carries `advisories`, every
 non-withdrawn OSV advisory published for the package, with `advisories_checked` or an
 `advisory_reason` such as `advisories_offline`, `advisories_unavailable` or `advisories_limit`. An
@@ -181,8 +243,12 @@ npm release records its registry `published` time, and `publish_times_read` mark
 entry read by a build that captures them; a cached entry without it is fetched again, or
 expires when offline.
 Versions 2 to 5 capture `candidate_evaluation_version` and `candidate_assessed_at`, and
-versions 3 to 5 also record `candidate_evaluation_version` in the companion. An audit build reads
-only its own evaluator version, so an older raw bundle needs a fresh run. Replay
+versions 3 to 5 also record `candidate_evaluation_version` in the companion. `ingest --raw`
+reads only its own evaluator version. `ingest --raw <dir> --reevaluate --out <new>` accepts a
+saved bundle of another evaluator, runs the current evaluator on its saved inputs with the saved
+assessment time and options, makes no request, answers a package the inputs lack as
+`metadata_limit` and records that answer in the new inputs, and stamps `reevaluated_from` with
+the saved `candidate_evaluation_version` and the `run_sha256` of the saved `raw/run.json`. Replay
 checks the saved options and evidence times, selects the recorded evaluator, and re-derives
 the companion before validating its bytes. An absent evaluator marker identifies the
 original evaluator. Replay and report regeneration use saved evidence and make
@@ -306,7 +372,8 @@ or threshold hits.
 
 ### Advisories and fixes
 
-An advisory's `ids` lists its GHSA, CVE aliases and registry number when given. Registry numbers
+An advisory's `id` is its primary ID: the first GHSA ID in `ids`, else the first CVE, else the
+first entry. `ids` lists its GHSA, CVE aliases and registry number when given. Registry numbers
 use the shared `npm-advisory:` prefix. The count uses the registry number first and the first ID
 when no registry number exists. Advisory rows sort by their ID lists.
 
@@ -331,7 +398,8 @@ answered some. All three count as enriched: totals, the summary and `--fail-on` 
 band. In a `partial` run an advisory the cache answered nothing for has no `ordering` and keeps
 its tool band. Older findings can omit it. The run
 manifest retains `advisory_details` and, for enriched output, an `advisory_evidence` declaration
-with the `path` and `sha256` of `raw/enrichment.json`. Replay verifies that digest and compares
+with the `path` and `sha256` of `findings.json` itself (`raw/enrichment.json`, a copy, in
+bundles written before the single-copy layout). Replay verifies that digest and compares
 the snapshot’s unaugmented tool facts against the raw audit evidence before restoring the
 enriched findings, including failed or skipped lookups.
 
@@ -381,9 +449,26 @@ replacement run or refresh removes them, and new bundles never write them.
 
 ## Run manifest schema
 
-`raw/run.json` uses `zazzles.audit.run/v1`. It shares the findings metadata fields and records
-`mode` (`run` or `external`) and `ecosystem_filter`. Its `limits` records pre-normalization
-limits. Their parser-derived counterparts are reconstructed from evidence during replay.
+`raw/run.json` uses `zazzles.audit.run/v1`, described by
+[`zazzles.audit.run.v1.schema.json`](schema/zazzles.audit.run.v1.schema.json). It shares the
+findings metadata fields and records `mode` (`run` or `external`) and `ecosystem_filter`. Its
+`limits` records pre-normalization limits. Their parser-derived counterparts are reconstructed
+from evidence during replay.
+
+A bundle holds each file once: `findings.json` and `remediation.json` at the top level, and
+under `raw/` the manifest, tool evidence, `remediation-inputs.json.gz` and, with
+`--evaluation-trace`, `evaluation-trace.jsonl.gz`. Bundles written before this layout also kept
+`raw/enrichment.json`, `raw/remediation.json` and an uncompressed `raw/remediation-inputs.json`;
+they are still read, and a bundle that shows both layouts is rejected. For such a bundle,
+replay verifies the saved companion against its digest and compares it with the re-derived one
+as decoded values, without the `id`, `copy`, `covered_copies`, `anchor` and `anchor_fallback`
+fields the newer build adds and the `ledger` it no longer writes.
+
+`audit ingest --raw` accepts the bundle directory or its `raw/` child; it reads `run.json` from
+`raw/` and `findings.json` and `remediation.json` from the bundle directory. A `raw/` folder
+copied alone replays only when its manifest names neither file; otherwise ingest fails naming
+the missing file. `reevaluated_from` and `evaluation_trace` appear only on bundles that
+`--reevaluate` and `--evaluation-trace` wrote.
 
 `timings` and `cache` describe the run that wrote the manifest. They are not evidence: a raw
 replay writes its own `timings` and omits `cache`, because it consults no source.

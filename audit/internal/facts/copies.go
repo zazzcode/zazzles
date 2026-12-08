@@ -3,6 +3,7 @@ package facts
 import (
 	"cmp"
 	"maps"
+	"path"
 	"slices"
 	"strings"
 
@@ -24,20 +25,25 @@ type RecordCopies struct {
 
 // Copy is one locked location of a package name flagged in the project.
 type Copy struct {
-	Location    string     `json:"location"`
-	Name        string     `json:"name"`
-	Version     string     `json:"version,omitempty"`
-	Scope       string     `json:"scope"`
-	Status      string     `json:"status"`
-	Reason      string     `json:"reason,omitempty"`
-	AdvisoryIDs []string   `json:"advisory_ids,omitempty"`
-	Record      *RecordKey `json:"record,omitempty"`
-	Dependents  []Edge     `json:"dependents"`
-	Paths       []Route    `json:"paths"`
-	Public      bool       `json:"public"`
-	Bundled     *bool      `json:"bundled,omitempty"`
-	BundleOwner string     `json:"bundle_owner,omitempty"`
-	Override    *Override  `json:"override,omitempty"`
+	// ID is stable across versions of the copy; Anchor is the version-free string it is built
+	// from. AnchorFallback marks an anchor that had to include the locator.
+	ID             string     `json:"id,omitempty"`
+	Anchor         string     `json:"anchor,omitempty"`
+	AnchorFallback bool       `json:"anchor_fallback,omitempty"`
+	Location       string     `json:"location"`
+	Name           string     `json:"name"`
+	Version        string     `json:"version,omitempty"`
+	Scope          string     `json:"scope"`
+	Status         string     `json:"status"`
+	Reason         string     `json:"reason,omitempty"`
+	AdvisoryIDs    []string   `json:"advisory_ids,omitempty"`
+	Record         *RecordKey `json:"record,omitempty"`
+	Dependents     []Edge     `json:"dependents"`
+	Paths          []Route    `json:"paths"`
+	Public         bool       `json:"public"`
+	Bundled        *bool      `json:"bundled,omitempty"`
+	BundleOwner    string     `json:"bundle_owner,omitempty"`
+	Override       *Override  `json:"override,omitempty"`
 }
 
 // ProjectCopies records the installed-copy assessment and its coverage.
@@ -143,7 +149,89 @@ func Assess(graph Graph, project model.Project, scope string, exact map[string][
 		assessment.Reasons = slices.Sorted(maps.Keys(reasons))
 		assessment.Complete = false
 	}
+	assignCopyIDs(project.Dir, project.Ecosystem, assessment.Copies, index)
 	return assessment
+}
+
+// assignCopyIDs gives each copy its anchor and ID. The anchor is the manifest path joined
+// with the dependency names along the copy's shortest path, then the byte-first one; copies
+// that share an anchor, and copies without a path, fall back to their locator.
+func assignCopyIDs(dir, ecosystem string, copies []Copy, index graphIndex) {
+	byAnchor := map[string][]int{}
+	for i := range copies {
+		c := &copies[i]
+		c.Anchor, c.AnchorFallback = copyAnchor(dir, *c, index), false
+		if c.Anchor == "" {
+			c.Anchor, c.AnchorFallback = "unattributed>"+c.Location, true
+		}
+		byAnchor[c.Anchor] = append(byAnchor[c.Anchor], i)
+	}
+	for _, shared := range byAnchor {
+		if len(shared) < 2 {
+			continue
+		}
+		for _, i := range shared {
+			copies[i].Anchor += "#" + copies[i].Location
+			copies[i].AnchorFallback = true
+		}
+	}
+	assignIDs(copies, func(anchor string, digits int) string { return CopyID(dir, ecosystem, anchor, digits) })
+}
+
+// assignIDs uses 10 digits, and for every copy whose 10-digit ID another copy shares, 16.
+func assignIDs(copies []Copy, id func(anchor string, digits int) string) {
+	for _, digits := range []int{10, 16, 64} {
+		byID := map[string][]int{}
+		for i := range copies {
+			if digits == 10 || copies[i].ID == "" {
+				copies[i].ID = id(copies[i].Anchor, digits)
+				byID[copies[i].ID] = append(byID[copies[i].ID], i)
+			}
+		}
+		collided := false
+		for _, shared := range byID {
+			if len(shared) > 1 {
+				collided = true
+				for _, i := range shared {
+					copies[i].ID = ""
+				}
+			}
+		}
+		if !collided {
+			return
+		}
+	}
+}
+
+// copyAnchor builds the anchor from the copy's routes, or returns "" when it has none.
+func copyAnchor(dir string, c Copy, index graphIndex) string {
+	best, bestLength := "", 0
+	for _, route := range c.Paths {
+		names := []string{route.Name}
+		for i := 1; i < len(route.Locations); i++ {
+			names = append(names, edgeName(index, route.Locations[i-1], route.Locations[i]))
+		}
+		anchor := path.Join(dir, route.Manifest) + ">" + strings.Join(names, ">")
+		if best == "" || len(route.Locations) < bestLength || len(route.Locations) == bestLength && anchor < best {
+			best, bestLength = anchor, len(route.Locations)
+		}
+	}
+	return best
+}
+
+// edgeName is the name the parent at from uses for the dependency locked at to: an alias
+// keeps its own name. Without a recorded edge it is the locked package name.
+func edgeName(index graphIndex, from, to string) string {
+	name := ""
+	for _, edge := range index.outgoing[from] {
+		if edge.To == to && edge.Name != "" && (name == "" || edge.Name < name) {
+			name = edge.Name
+		}
+	}
+	if name == "" {
+		name = index.nodes[to].Name
+	}
+	return name
 }
 
 func compareRecord(a, b RecordKey) int {

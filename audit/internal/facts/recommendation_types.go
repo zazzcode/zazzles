@@ -76,11 +76,13 @@ type RecommendationStep struct {
 // ConsolidatedPlan combines a project's candidate recommendations into one ordered set of
 // actions that covers the most affected copies, with conflicting targets and uncovered copies.
 type ConsolidatedPlan struct {
-	Recommendations []string             `json:"recommendations"`
-	Actions         []PlanAction         `json:"actions"`
-	Conflicts       []PlanConflict       `json:"conflicts,omitempty"`
-	Covered         []string             `json:"covered"`
-	Remaining       []RecommendationCopy `json:"remaining"`
+	Recommendations []string       `json:"recommendations"`
+	Actions         []PlanAction   `json:"actions"`
+	Conflicts       []PlanConflict `json:"conflicts,omitempty"`
+	Covered         []string       `json:"covered"`
+	// CoveredCopies lists the copy ID of each Covered location, in the same order.
+	CoveredCopies []string             `json:"covered_copies,omitempty"`
+	Remaining     []RecommendationCopy `json:"remaining"`
 	// Excluded names each recommendation the plan does not use and why.
 	Excluded []PlanExclusion `json:"excluded,omitempty"`
 }
@@ -132,7 +134,9 @@ type RecommendationAction struct {
 }
 
 type RecommendationCopy struct {
-	Location    string     `json:"location"`
+	Location string `json:"location"`
+	// Copy is the ID of the installed copy at Location.
+	Copy        string     `json:"copy,omitempty"`
 	Record      *RecordKey `json:"record,omitempty"`
 	Name        string     `json:"name"`
 	Version     string     `json:"version,omitempty"`

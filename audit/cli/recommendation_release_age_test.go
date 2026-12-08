@@ -118,8 +118,8 @@ func TestEffectiveReleaseAge(t *testing.T) {
 func TestReplayUsesSavedReleaseAgeFloor(t *testing.T) {
 	for saved, want := range map[string]time.Duration{"72h0m0s": 72 * time.Hour, "0s": 0, "": 0} {
 		yes := true
-		b := bundle{Raw: map[string][]byte{candidateInputsPath: []byte(`{"schema":"zazzles.audit.candidate-inputs/v1","packages":{},"artifacts":{}}`)}}
-		b.Manifest.CandidateInputs = &model.File{Path: candidateInputsPath}
+		b := bundle{Raw: map[string][]byte{legacyCandidateInputsPath: []byte(`{"schema":"zazzles.audit.candidate-inputs/v1","packages":{},"artifacts":{}}`)}}
+		b.Manifest.CandidateInputs = &model.File{Path: legacyCandidateInputsPath}
 		b.Manifest.CandidateEvaluationVersion = new(recommendationEvaluator)
 		b.Manifest.CandidateAssessedAt = "2026-06-10T12:00:00Z"
 		b.Manifest.Run = &model.RunRecord{Options: &model.RunOptions{AdvisoryOptions: model.AdvisoryOptions{

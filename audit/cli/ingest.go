@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -30,7 +31,8 @@ func ingestCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	detail.bind(fs)
 	var packageFreshness freshnessFlags
 	packageFreshness.bind(fs)
-	raw := fs.String("raw", "", "previous run's raw directory")
+	raw := fs.String("raw", "", "previous bundle directory, or its raw/ directory")
+	reevaluate := fs.Bool("reevaluate", false, "with --raw, evaluate the saved candidate inputs again with this build's evaluator")
 	var inputs []suppliedPass
 	for _, tool := range []string{"npm", "pnpm", run.PipAudit, run.Composer} {
 		flagTool := tool
@@ -64,7 +66,10 @@ func ingestCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		return usage(stderr, err.Error())
 	}
 	if explicitlySet(fs, "raw") {
-		return ingestRaw(fs, *raw, options, env, stdout, stderr)
+		return ingestRaw(fs, *raw, *reevaluate, options, env, stdout, stderr)
+	}
+	if *reevaluate {
+		return usage(stderr, "--reevaluate requires --raw")
 	}
 	if err := packageFreshness.validate(); err != nil {
 		return usage(stderr, err.Error())
@@ -75,13 +80,13 @@ func ingestCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	return ingestExternal(inputs, versions, options, detail, packageFreshness, env, stdout, stderr)
 }
 
-func ingestRaw(fs *flag.FlagSet, raw string, options commonFlags, env Env, stdout, stderr io.Writer) int {
+func ingestRaw(fs *flag.FlagSet, raw string, reevaluate bool, options commonFlags, env Env, stdout, stderr io.Writer) int {
 	disallowed := false
 	fs.Visit(func(f *flag.Flag) {
-		disallowed = disallowed || f.Name != "out" && f.Name != "replace" && f.Name != "raw"
+		disallowed = disallowed || f.Name != "out" && f.Name != "replace" && f.Name != "raw" && f.Name != "reevaluate"
 	})
 	if disallowed || raw == "" {
-		return usage(stderr, "--raw only accepts --out and --replace")
+		return usage(stderr, "--raw only accepts --out, --replace and --reevaluate; the encoding follows the saved run")
 	}
 	// A raw replay consults no source, so it records timings and no cache use.
 	rc := newRunContext(env)
@@ -89,17 +94,35 @@ func ingestRaw(fs *flag.FlagSet, raw string, options commonFlags, env Env, stdou
 	if err != nil {
 		return operational(stderr, err)
 	}
+	// The bundle directory or its raw/ child: run.json is always read from raw/.
+	if info, err := os.Lstat(filepath.Join(source, "raw", "run.json")); err == nil && info.Mode().IsRegular() {
+		source = filepath.Join(source, "raw")
+	}
 	out, err := destination(options.out, "", source, options.replace)
 	if err != nil {
 		return usage(stderr, err.Error())
 	}
-	b, err := readBundle(source)
+	data, err := run.ReadRegular(filepath.Join(source, "run.json"))
 	if err != nil {
 		return operational(stderr, err)
+	}
+	m, err := readManifest(data)
+	if err != nil {
+		return operational(stderr, err)
+	}
+	b, err := readBundleManifest(source, m, data, reevaluate)
+	if err != nil {
+		return operational(stderr, err)
+	}
+	if reevaluate && b.Manifest.CandidateEvaluationVersion == nil {
+		return operational(stderr, errors.New("--reevaluate needs a bundle with a saved candidate assessment"))
 	}
 	f, err := b.replay()
 	if err != nil {
 		return operational(stderr, err)
+	}
+	if reevaluate {
+		b.Manifest.ReevaluatedFrom = &reevaluation{CandidateEvaluationVersion: *b.Manifest.CandidateEvaluationVersion, RunSHA256: b.savedRunSHA256}
 	}
 	f.GeneratedAt = env.Now().UTC().Format(time.RFC3339Nano)
 	b.Manifest.GeneratedAt = f.GeneratedAt
@@ -265,6 +288,8 @@ func (b *bundle) ingestProject(index int, target string, inputs, versions map[st
 	return nil
 }
 
+// readBundle reads a bundle through its raw/ directory: run.json and tool evidence under raw/,
+// and the top-level findings.json and remediation.json in the directory above it.
 func readBundle(source string) (bundle, error) {
 	data, err := run.ReadRegular(filepath.Join(source, "run.json"))
 	if err != nil {
@@ -274,27 +299,49 @@ func readBundle(source string) (bundle, error) {
 	if err != nil {
 		return bundle{}, err
 	}
-	b := bundle{Manifest: m, Raw: map[string][]byte{}}
+	return readBundleManifest(source, m, data, false)
+}
+
+func readBundleManifest(source string, m manifest, data []byte, reevaluate bool) (bundle, error) {
+	root := filepath.Dir(source)
+	b := bundle{Manifest: m, Raw: map[string][]byte{}, reevaluate: reevaluate, savedRunSHA256: digest(data)}
+	old, err := bundleLayout(source, m)
+	if err != nil {
+		return bundle{}, err
+	}
+	b.oldLayout = old
 	if err := b.validateManifest(); err != nil {
 		return bundle{}, err
 	}
-	readEvidence := func(path, sha256 string, limit int64) error {
-		item := strings.TrimPrefix(path, "raw/")
+	load := func(path, sha256 string, limit int64) ([]byte, error) {
+		dir, item := source, strings.TrimPrefix(path, "raw/")
+		if !strings.HasPrefix(path, "raw/") {
+			dir, item = root, path
+			if _, err := os.Lstat(filepath.Join(root, item)); errors.Is(err, os.ErrNotExist) {
+				return nil, fmt.Errorf("bundle file %s is missing; a raw/ folder alone replays tool evidence only", path)
+			}
+		}
 		var data []byte
 		var err error
 		if limit == 0 {
-			data, err = rawFile(source, item)
+			data, err = rawFile(dir, item)
 		} else {
-			data, err = boundedRawFile(source, item, limit)
+			data, err = boundedRawFile(dir, item, limit)
 		}
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if digest(data) != sha256 {
-			return errors.New("raw audit evidence digest mismatch")
+			return nil, errors.New("raw audit evidence digest mismatch")
 		}
-		b.Raw[path] = data
-		return nil
+		return data, nil
+	}
+	readEvidence := func(path, sha256 string, limit int64) error {
+		data, err := load(path, sha256, limit)
+		if err == nil {
+			b.Raw[path] = data
+		}
+		return err
 	}
 	read := func(path, sha256 string) error { return readEvidence(path, sha256, 0) }
 	for _, p := range b.Manifest.Projects {
@@ -340,12 +387,17 @@ func readBundle(source string) (bundle, error) {
 		}
 	}
 	if e := b.Manifest.AdvisoryEvidence; e != nil {
-		if err := read(e.Path, e.SHA256); err != nil {
+		if b.findingsEvidence, err = load(e.Path, e.SHA256, 0); err != nil {
 			return bundle{}, err
 		}
 	}
 	if r := b.Manifest.Remediation; r != nil && r.Path != "" {
-		if err := readEvidence(rawCompanion, r.SHA256, copyByteLimit); err != nil {
+		// The 64 MiB companion limit applies to the bytes read, in either layout.
+		path := companionName
+		if b.oldLayout {
+			path = rawCompanion
+		}
+		if b.companionEvidence, err = load(path, r.SHA256, copyByteLimit); err != nil {
 			return bundle{}, err
 		}
 	}
@@ -364,6 +416,26 @@ func readBundle(source string) (bundle, error) {
 	}
 
 	return b, nil
+}
+
+// bundleLayout reports whether a bundle uses the layout of builds before Audit 13.02, which
+// duplicated findings.json, remediation.json and uncompressed inputs under raw/. A bundle that
+// shows both layouts is invalid.
+func bundleLayout(source string, m manifest) (old bool, err error) {
+	present := func(name string) bool {
+		info, err := os.Lstat(filepath.Join(source, name))
+		return err == nil && info.Mode().IsRegular()
+	}
+	old = m.AdvisoryEvidence != nil && m.AdvisoryEvidence.Path == enrichmentEvidencePath ||
+		m.CandidateInputs != nil && m.CandidateInputs.Path == legacyCandidateInputsPath ||
+		m.Remediation != nil && m.Remediation.Path != "" && present(companionName)
+	current := m.AdvisoryEvidence != nil && m.AdvisoryEvidence.Path == advisoryEvidencePath ||
+		m.CandidateInputs != nil && m.CandidateInputs.Path == candidateInputsPath ||
+		m.EvaluationTrace != nil || m.ReevaluatedFrom != nil || m.Run.PrettyOutput()
+	if current && (old || present(companionName) || present("enrichment.json") || present("remediation-inputs.json")) {
+		return false, errors.New("bundle mixes the earlier raw/ copies with the single-copy layout")
+	}
+	return old, nil
 }
 
 var sha256Pattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
@@ -386,7 +458,7 @@ func (b bundle) validateManifest() error {
 		return invalid
 	}
 	if enrich.HasDetails(m.AdvisoryDetails) || m.PackageFreshness {
-		if m.AdvisoryEvidence == nil || m.AdvisoryEvidence.Path != enrichmentEvidencePath ||
+		if m.AdvisoryEvidence == nil || m.AdvisoryEvidence.Path != advisoryEvidencePath && m.AdvisoryEvidence.Path != enrichmentEvidencePath ||
 			!sha256Pattern.MatchString(m.AdvisoryEvidence.SHA256) {
 			return invalid
 		}
@@ -410,9 +482,13 @@ func (b bundle) validateManifest() error {
 	}
 	enabled, _ := m.Run.CandidateOptions()
 	if m.CandidateEvaluationVersion != nil {
-		if _, err := time.Parse(time.RFC3339Nano, m.CandidateAssessedAt); err != nil ||
-			*m.CandidateEvaluationVersion != recommendationEvaluator || !enabled {
+		if _, err := time.Parse(time.RFC3339Nano, m.CandidateAssessedAt); err != nil || !enabled || *m.CandidateEvaluationVersion < 1 {
 			return invalid
+		}
+		// Only --reevaluate accepts another evaluator's saved assessment.
+		if v := *m.CandidateEvaluationVersion; v != recommendationEvaluator && !b.reevaluate {
+			return fmt.Errorf("saved candidate evaluator %d differs from this build's %d; use ingest --raw --reevaluate to evaluate its saved inputs again",
+				v, recommendationEvaluator)
 		}
 	} else if m.CandidateAssessedAt != "" {
 		return invalid
@@ -421,7 +497,15 @@ func (b bundle) validateManifest() error {
 		return invalid
 	}
 	if input := m.CandidateInputs; input != nil &&
-		(m.Remediation == nil || input.Path != candidateInputsPath || !sha256Pattern.MatchString(input.SHA256)) {
+		(m.Remediation == nil || input.Path != candidateInputsPath && input.Path != legacyCandidateInputsPath ||
+			!sha256Pattern.MatchString(input.SHA256)) {
+		return invalid
+	}
+	if trace := m.EvaluationTrace; trace != nil &&
+		(m.CandidateInputs == nil || trace.Path != evaluationTracePath || !sha256Pattern.MatchString(trace.SHA256)) {
+		return invalid
+	}
+	if from := m.ReevaluatedFrom; from != nil && (from.CandidateEvaluationVersion < 1 || !sha256Pattern.MatchString(from.RunSHA256)) {
 		return invalid
 	}
 	if input := m.PlatformEvidence; input != nil &&

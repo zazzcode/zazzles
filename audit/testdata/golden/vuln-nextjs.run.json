@@ -57,7 +57,7 @@
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "cad8dcab6a2b3eb7594a9b74f5df4bd048a68ed96af20b01f5abf863a8724ee2",
+    "sha256": "b3aba18ff0fb91a52344014b2f33477c670466d96ea0699c87e09f1a05770ba3",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {

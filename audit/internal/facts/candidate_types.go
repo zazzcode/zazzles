@@ -144,7 +144,8 @@ type CandidateResult struct {
 	MinimumKnown bool              `json:"minimum_known"`
 	Engines      map[string]string `json:"engines,omitempty"`
 	Peers        map[string]string `json:"peers,omitempty"`
-	Ledger       []CandidateEntry  `json:"ledger"`
+	// Ledger is filled by the evaluator; the bundle writer moves it to the evaluation trace.
+	Ledger []CandidateEntry `json:"ledger,omitempty"`
 }
 
 // CandidateEntry records the evidence outcome for one release in search order.
@@ -186,3 +187,10 @@ type CandidateGroup struct {
 	Covered      []CandidateCopy `json:"covered"`
 	Uncovered    []CandidateCopy `json:"uncovered"`
 }
+
+// CompleteRelease and TerminalRelease expose the evaluator's release predicates, so saved
+// evidence can be checked to give the evaluator the same answers after a round trip.
+func CompleteRelease(release Release) bool { return completeRelease(release) }
+
+// TerminalRelease reports whether a release is known to select no further packages.
+func TerminalRelease(release Release) bool { return terminalRelease(release) }

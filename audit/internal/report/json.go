@@ -16,14 +16,31 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-// WriteFindings encodes the versioned findings file.
+// WriteFindings encodes the versioned findings file compactly, or indented by two spaces when
+// the run record asks for pretty output, with one trailing newline.
 func WriteFindings(w io.Writer, f model.Findings) error {
-	if !validFindings(f) {
-		return errors.New("normalized findings failed schema validation")
+	data, err := EncodeFindings(f)
+	if err != nil {
+		return err
 	}
-	encoder := json.NewEncoder(w)
-	encoder.SetIndent("", "  ")
-	return encoder.Encode(f)
+	_, err = w.Write(data)
+	return err
+}
+
+// EncodeFindings returns the exact bytes WriteFindings writes.
+func EncodeFindings(f model.Findings) ([]byte, error) {
+	if !validFindings(f) {
+		return nil, errors.New("normalized findings failed schema validation")
+	}
+	var data bytes.Buffer
+	encoder := json.NewEncoder(&data)
+	if f.Run.PrettyOutput() {
+		encoder.SetIndent("", "  ")
+	}
+	if err := encoder.Encode(f); err != nil {
+		return nil, err
+	}
+	return data.Bytes(), nil
 }
 
 // ReadFindings validates saved findings before they can drive status or rendering.

@@ -1,6 +1,7 @@
 package model
 
 import (
+	"encoding/json"
 	"flag"
 	"strings"
 	"testing"
@@ -88,5 +89,36 @@ func TestScopeLabels(t *testing.T) {
 				t.Fatalf("scopes = %v, want %q", scopes, tc.want)
 			}
 		})
+	}
+}
+
+func TestAdvisoryPrimaryID(t *testing.T) {
+	for _, tc := range []struct {
+		ids  []string
+		want string
+	}{
+		{[]string{"npm-advisory:1", "CVE-2024-1", "GHSA-aaaa-bbbb-cccc"}, "GHSA-aaaa-bbbb-cccc"},
+		{[]string{"GHSA-first-0000-0000", "GHSA-second-000-0000"}, "GHSA-first-0000-0000"},
+		{[]string{"PYSEC-2024-1", "CVE-2024-2", "CVE-2024-3"}, "CVE-2024-2"},
+		{[]string{"npm-advisory:9", "PYSEC-2024-1"}, "npm-advisory:9"},
+		{nil, ""},
+	} {
+		if got := (Advisory{IDs: tc.ids}).ID(); got != tc.want {
+			t.Errorf("%v: %q, want %q", tc.ids, got, tc.want)
+		}
+	}
+	data, err := json.Marshal(Advisory{IDs: []string{"CVE-2024-2", "GHSA-x"}, Severity: "high", Source: "npm"})
+	if err != nil || !strings.HasPrefix(string(data), `{"id":"GHSA-x","ids":["CVE-2024-2","GHSA-x"]`) {
+		t.Fatalf("encoded advisory: %s %v", data, err)
+	}
+	var decoded Advisory
+	if err := json.Unmarshal(data, &decoded); err != nil || decoded.ID() != "GHSA-x" {
+		t.Fatalf("decoded advisory: %+v %v", decoded, err)
+	}
+	if json.Unmarshal([]byte(`{"id":"CVE-2024-2","ids":["CVE-2024-2","GHSA-x"],"severity":"high","source":"npm"}`), &decoded) == nil {
+		t.Fatal("an id that is not the primary ID was accepted")
+	}
+	if json.Unmarshal([]byte(`{"ids":["GHSA-x"],"severity":"high","source":"npm","surprise":1}`), &decoded) == nil {
+		t.Fatal("an unknown advisory field was accepted")
 	}
 }

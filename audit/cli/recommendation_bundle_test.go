@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"net/http"
+	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -17,7 +17,6 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/cachedir"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
-	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
 const recommendationSecond = "zazzles-fixture-second"
@@ -284,32 +283,14 @@ func TestRecommendationBundleReplay(t *testing.T) {
 		t.Fatal("lock file digest changed")
 	}
 
+	// legacy08 is a frozen bundle of the first candidate evaluator in the layout before Audit
+	// 13.02 (raw/ copies of the companion and findings, uncompressed inputs); it is never
+	// regenerated. Its companion is compared as decoded values without the fields this build adds.
 	frozenPath := filepath.Join("../testdata", "recommendations", "legacy08", "raw")
-	if *update {
-		legacy := filepath.Join(dir, "legacy")
-		b.candidates.evaluator = 0
-		f := b.normalize()
-		f.Remediation = &model.Remediation{}
-		if err := b.publish(legacy, f, false, nil); err != nil {
-			t.Fatal(err)
-		}
-		if err := filepath.WalkDir(filepath.Join(legacy, "raw"), func(name string, item fs.DirEntry, err error) error {
-			if err != nil || item.IsDir() {
-				return err
-			}
-			rel, err := filepath.Rel(filepath.Join(legacy, "raw"), name)
-			if err == nil {
-				put(t, filepath.Join(frozenPath, rel), get(t, name))
-			}
-			return err
-		}); err != nil {
-			t.Fatal(err)
-		}
-	}
 	legacyOut := filepath.Join(dir, "restored-08")
 	expect(t, 1, env, "ingest", "--raw", frozenPath, "--out", legacyOut)
 	legacy := get(t, filepath.Join(frozenPath, companionName))
-	if !bytes.Equal(legacy, get(t, filepath.Join(legacyOut, companionName))) ||
+	if !sameOldCompanion(legacy, get(t, filepath.Join(legacyOut, companionName))) ||
 		bytes.Contains(get(t, filepath.Join(legacyOut, "raw", "run.json")), []byte("candidate_evaluation_version")) ||
 		!bytes.Contains(legacy, []byte("unresolved_route")) || !bytes.Contains(data, []byte("range-refresh")) {
 		t.Fatal("legacy and localized evaluators failed their replay contracts")
@@ -327,7 +308,7 @@ func TestRecommendationBundleReplay(t *testing.T) {
 func checkRecommendationTamper(t *testing.T, b bundle, env Env, raw, dir string) {
 	t.Helper()
 	manifestPath := filepath.Join(raw, "run.json")
-	companionPath := filepath.Join(raw, companionName)
+	companionPath := filepath.Join(filepath.Dir(raw), companionName)
 	origManifest, origData := get(t, manifestPath), get(t, companionPath)
 	inputPath := filepath.Join(raw, strings.TrimPrefix(candidateInputsPath, "raw/"))
 	origInputs := get(t, inputPath)
@@ -341,7 +322,7 @@ func checkRecommendationTamper(t *testing.T, b bundle, env Env, raw, dir string)
 			case "digest":
 				put(t, companionPath, append(bytes.Clone(origData), ' '))
 			case "semantic":
-				tampered := bytes.Replace(origData, []byte(`"coverage": "partial"`), []byte(`"coverage": "complete"`), 1)
+				tampered := bytes.Replace(origData, []byte(`"coverage":"partial"`), []byte(`"coverage":"complete"`), 1)
 				if bytes.Equal(tampered, origData) {
 					t.Fatal("fixture lost partial coverage")
 				}
@@ -352,7 +333,11 @@ func checkRecommendationTamper(t *testing.T, b bundle, env Env, raw, dir string)
 			case "evaluator":
 				changed.CandidateEvaluationVersion = new(99)
 			case "future-evidence":
-				snapshot, err := freshness.DecodeCandidateSnapshot(origInputs)
+				plain, err := gunzipBytes(origInputs, candidateInputLimit)
+				if err != nil {
+					t.Fatal(err)
+				}
+				snapshot, err := freshness.DecodeCandidateSnapshot(plain)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -362,7 +347,11 @@ func checkRecommendationTamper(t *testing.T, b bundle, env Env, raw, dir string)
 						snapshot.Packages[name] = pkg
 					}
 				}
-				encoded, err := freshness.EncodeCandidateSnapshot(snapshot)
+				plain, err = freshness.EncodeCandidateSnapshot(snapshot)
+				if err != nil {
+					t.Fatal(err)
+				}
+				encoded, err := gzipBytes(plain)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -381,6 +370,166 @@ func checkRecommendationTamper(t *testing.T, b bundle, env Env, raw, dir string)
 			result := expect(t, 3, env, "ingest", "--raw", raw, "--out", filepath.Join(dir, "invalid-"+mode))
 			if mode == "semantic" && !strings.Contains(result.stderr, "remediation evidence does not match the audit inputs") {
 				t.Fatalf("digest-valid false coverage did not reach semantic validation: %s", result.stderr)
+			}
+		})
+	}
+}
+
+// fixtureBundlePath is a new-layout bundle of the npm recommendation fixture, kept current by
+// TestRecommendationFixtureBundle. Its raw/run.json omits the run's timings and cache use.
+var fixtureBundlePath = filepath.Join("..", "testdata", "recommendations", "bundle")
+
+func TestRecommendationFixtureBundle(t *testing.T) {
+	dir := t.TempDir()
+	target, env := recommendationFixture(t, dir)
+	out := filepath.Join(dir, "out")
+	recommendationRun(t, env, target, out, "--no-cache")
+	files := map[string][]byte{}
+	for _, name := range []string{"findings.json", companionName} {
+		files[name] = get(t, filepath.Join(out, name))
+	}
+	for name := range manifestFiles(t, out) {
+		if strings.HasPrefix(name, "raw/") {
+			files[name] = get(t, filepath.Join(out, filepath.FromSlash(name)))
+		}
+	}
+	files["raw/run.json"] = withoutRunRecord(t, get(t, filepath.Join(out, "raw", "run.json")))
+	for name, data := range files {
+		golden := filepath.Join(fixtureBundlePath, filepath.FromSlash(name))
+		if *update {
+			put(t, golden, data)
+		}
+		if !bytes.Equal(data, get(t, golden)) {
+			t.Errorf("%s differs from the fixture bundle; regenerate with -update", name)
+		}
+	}
+}
+
+// expandTrace reads an evaluation trace and expands each row once per listed copy, keyed by
+// copy ID, action and package, in row order.
+func expandTrace(t *testing.T, data []byte) map[string][]facts.CandidateEntry {
+	t.Helper()
+	plain, err := gunzipBytes(data, candidateInputLimit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type row struct {
+		Project, Action, Package, Version, Result, Reason, Basis, Integrity string
+		Copies, Locations                                                   []string
+		Edge                                                                string
+		Edges                                                               []struct{ Edge, Result, Reason string }
+	}
+	edges := map[string]facts.Edge{}
+	var rows []row
+	seen := map[string]bool{}
+	for _, line := range bytes.Split(bytes.TrimSuffix(plain, []byte("\n")), []byte("\n")) {
+		var r row
+		if err := json.Unmarshal(line, &r); err != nil {
+			t.Fatal(err)
+		}
+		if r.Edge != "" {
+			var edge facts.Edge
+			if err := json.Unmarshal(line, &edge); err != nil || edges[r.Edge] != (facts.Edge{}) {
+				t.Fatalf("edge %s repeated or invalid: %v", r.Edge, err)
+			}
+			edges[r.Edge] = edge
+			continue
+		}
+		key, _ := json.Marshal([]any{r.Project, r.Action, r.Package, r.Version, r.Result, r.Reason, r.Basis, r.Integrity, r.Edges})
+		if seen[string(key)] {
+			t.Fatalf("trace repeats a row: %s", line)
+		}
+		seen[string(key)] = true
+		rows = append(rows, r)
+	}
+	expanded := map[string][]facts.CandidateEntry{}
+	for _, r := range rows {
+		entry := facts.CandidateEntry{Version: r.Version, Result: r.Result, Reason: r.Reason, Basis: r.Basis, Integrity: r.Integrity}
+		for _, e := range r.Edges {
+			edge, known := edges[e.Edge]
+			if !known {
+				t.Fatalf("row names unknown edge %s", e.Edge)
+			}
+			entry.Edges = append(entry.Edges, facts.CandidateEdgeResult{Edge: edge, Result: e.Result, Reason: e.Reason})
+		}
+		for _, id := range append(r.Copies, r.Locations...) {
+			key := id + "|" + r.Action + "|" + r.Package
+			expanded[key] = append(expanded[key], entry)
+		}
+	}
+	return expanded
+}
+
+func TestEvaluationTraceRoundTrip(t *testing.T) {
+	fakeTools(t)
+	for _, tool := range []string{"npm", "pnpm"} {
+		t.Run(tool, func(t *testing.T) {
+			dir := t.TempDir()
+			target := filepath.Join(dir, "target")
+			manifest, lock := nodeRecommendationLock(true)
+			lockName := "package-lock.json"
+			if tool == "pnpm" {
+				lockName, lock = "pnpm-lock.yaml", pnpmRecommendationLock(false)
+			}
+			put(t, filepath.Join(target, "package.json"), []byte(manifest))
+			put(t, filepath.Join(target, lockName), []byte(lock))
+			input := filepath.Join(dir, "audit.json")
+			put(t, input, []byte(nodeRecommendationNative(tool == "pnpm")))
+			env := testEnv()
+			env.advisoryTransport = adviceTransport(noAdvisoryLookup)
+			env.packageTransport = adviceTransport(npmRecommendationResponse)
+			args := func(out string) []string {
+				return []string{"ingest", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0",
+					"--" + tool + "-all", input, "--" + tool + "-prod", input}
+			}
+			plain, traced := filepath.Join(dir, "plain"), filepath.Join(dir, "traced")
+			expect(t, 0, env, args(plain)...)
+			expect(t, 0, env, append(args(traced), "--evaluation-trace")...)
+			if bytes.Contains(get(t, filepath.Join(plain, companionName)), []byte(`"ledger"`)) || runManifest(t, plain).EvaluationTrace != nil {
+				t.Fatal("ledger or trace written by default")
+			}
+			if !bytes.Equal(get(t, filepath.Join(plain, companionName)), get(t, filepath.Join(traced, companionName))) {
+				t.Fatal("the trace changed remediation.json")
+			}
+			ref := runManifest(t, traced).EvaluationTrace
+			if ref == nil || ref.Path != evaluationTracePath {
+				t.Fatalf("trace not recorded: %+v", ref)
+			}
+			data := get(t, filepath.Join(traced, filepath.FromSlash(evaluationTracePath)))
+			if digest(data) != ref.SHA256 {
+				t.Fatal("trace digest mismatch")
+			}
+			expanded := expandTrace(t, data)
+			companion := readRecommendationCompanion(t, traced)
+			ids := copyIDs(companion.Projects[0])
+			var captured []struct {
+				Project, Location, Action, Package string
+				Ledger                             []facts.CandidateEntry
+			}
+			if err := json.Unmarshal(get(t, filepath.Join("..", "testdata", "recommendations", "trace", tool+".ledger.json")), &captured); err != nil {
+				t.Fatal(err)
+			}
+			want := map[string][]facts.CandidateEntry{}
+			for _, row := range captured {
+				if len(row.Ledger) == 0 {
+					continue
+				}
+				id := ids[row.Location]
+				if id == "" {
+					id = row.Location
+				}
+				key := id + "|" + row.Action + "|" + row.Package
+				want[key] = append(want[key], row.Ledger...)
+			}
+			if len(want) == 0 || !reflect.DeepEqual(expanded, want) {
+				t.Fatalf("expanded trace differs from the ledger the previous build wrote:\n got %+v\nwant %+v", expanded, want)
+			}
+			// The trace is not replayed.
+			replay := filepath.Join(dir, "replay")
+			expect(t, 0, env, "ingest", "--raw", traced, "--out", replay)
+			if _, err := os.Stat(filepath.Join(replay, filepath.FromSlash(evaluationTracePath))); !os.IsNotExist(err) ||
+				!bytes.Equal(get(t, filepath.Join(replay, companionName)), get(t, filepath.Join(traced, companionName))) {
+				t.Fatal("replay reproduced the trace or changed the companion")
 			}
 		})
 	}

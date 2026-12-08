@@ -42,6 +42,9 @@ type RunOptions struct {
 	PackageFreshnessInclude []string `json:"package_freshness_include"`
 	Timeout                 string   `json:"timeout,omitempty"`
 	NoInput                 *bool    `json:"no_input,omitempty"`
+	// Pretty records that findings.json and remediation.json are indented; a raw replay
+	// writes them the same way.
+	Pretty bool `json:"pretty,omitempty"`
 }
 
 type RunBuild struct {
@@ -141,7 +144,15 @@ func (o RunOptions) Arguments() []string {
 	if o.NoInput != nil {
 		args = append(args, "--timeout="+o.Timeout, "--no-input="+strconv.FormatBool(*o.NoInput))
 	}
+	if o.Pretty {
+		args = append(args, "--pretty=true")
+	}
 	return args
+}
+
+// PrettyOutput reports whether the record asks for indented findings and remediation files.
+func (r *RunRecord) PrettyOutput() bool {
+	return r != nil && r.Options != nil && r.Options.Pretty
 }
 
 var (

@@ -98,7 +98,7 @@ func TestReplayRunRecord(t *testing.T) {
 	useServices(&env, fixtureServices(t))
 	expect(t, 0, env, "enrich", "--out", out, "--sources", "kev")
 	manifestPath := filepath.Join(out, "raw", "run.json")
-	evidencePath := filepath.Join(out, filepath.FromSlash(enrichmentEvidencePath))
+	evidencePath := filepath.Join(out, advisoryEvidencePath)
 	originalManifest, originalEvidence := get(t, manifestPath), get(t, evidencePath)
 	b, err := readBundle(filepath.Join(out, "raw"))
 	if err != nil {

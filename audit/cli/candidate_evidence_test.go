@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -147,7 +148,8 @@ func TestCandidateAdvisoriesCapturedAndReplayed(t *testing.T) {
 	})
 	out := filepath.Join(dir, "out")
 	expect(t, 0, env, "run", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts")
-	if queries == 0 || !bytes.Contains(get(t, filepath.Join(out, "raw", "remediation-inputs.json")), []byte(`"advisories_checked":true`)) {
+	inputs, err := gunzipBytes(get(t, filepath.Join(out, filepath.FromSlash(candidateInputsPath))), candidateInputLimit)
+	if err != nil || queries == 0 || !bytes.Contains(inputs, []byte(`"advisories_checked":true`)) {
 		t.Fatalf("advisory evidence was not captured (%d queries)", queries)
 	}
 	captured := queries
@@ -155,5 +157,93 @@ func TestCandidateAdvisoriesCapturedAndReplayed(t *testing.T) {
 	expect(t, 0, env, "ingest", "--raw", filepath.Join(out, "raw"), "--out", replay)
 	if queries != captured || !bytes.Equal(get(t, filepath.Join(out, companionName)), get(t, filepath.Join(replay, companionName))) {
 		t.Fatal("replay queried advisories or changed the companion")
+	}
+}
+
+func TestCandidateInputsKeepKnownEmpty(t *testing.T) {
+	no := false
+	tarball := func(version string) string {
+		return "https://registry.npmjs.org/dep/-/dep-" + version + ".tgz"
+	}
+	snapshot := freshness.CandidateSnapshot{Schema: "zazzles.audit.candidate-inputs/v1", Artifacts: map[string]freshness.CandidateArchive{},
+		Packages: map[string]freshness.CandidatePackage{"dep": {Fetched: fixedTime, Complete: true, Releases: map[string]freshness.CandidateRelease{
+			// Known-empty: every map and list evidenced empty.
+			"1.0.0": {Dependencies: map[string]string{}, OptionalDependencies: map[string]string{}, PeerDependencies: map[string]string{},
+				Engines: map[string]string{}, Overrides: map[string]string{}, Bundled: []string{}, Deprecated: &no,
+				Tarball: tarball("1.0.0"), Integrity: "sha512-" + strings.Repeat("A", 86) + "=="},
+			// Unknown: nothing evidenced.
+			"2.0.0": {Tarball: tarball("2.0.0")},
+			// Omitted by a full release manifest: read as known-empty.
+			"3.0.0": {Dependencies: map[string]string{"x": "^1.0.0"}, Tarball: tarball("3.0.0"),
+				OmittedFields: []string{"bundled", "deprecated", "engines", "optional_dependencies", "overrides", "peer_dependencies"}},
+		}}}}
+	releases := func(s freshness.CandidateSnapshot) map[string]facts.Release {
+		evidence := &candidateEvidence{snapshot: s}
+		return evidence.Releases(facts.Node{Name: "dep", Ecosystem: "npm", Public: true}).Releases
+	}
+	plain, err := freshness.EncodeCandidateSnapshot(snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	compressed, err := gzipBytes(plain)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decompressed, err := gunzipBytes(compressed, candidateInputLimit)
+	if err != nil || !bytes.Equal(decompressed, plain) {
+		t.Fatalf("gzip round trip: %v", err)
+	}
+	decoded, err := freshness.DecodeCandidateSnapshot(decompressed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(plain, []byte(`"1.0.0":{"dependencies":{},`)) || !bytes.Contains(plain, []byte(`"2.0.0":{"tarball":`)) ||
+		bytes.Contains(plain, []byte("null")) || bytes.Contains(plain, []byte("omitted_fields")) || !bytes.Contains(plain, []byte(`"integrity":"sha512-`)) {
+		t.Fatalf("known-empty and unknown are not distinct in %s", plain)
+	}
+	before, after := releases(snapshot), releases(decoded)
+	if !reflect.DeepEqual(before, after) {
+		t.Fatalf("evaluator inputs changed:\n%+v\n%+v", before, after)
+	}
+	for version, release := range before {
+		if facts.CompleteRelease(release) != facts.CompleteRelease(after[version]) || facts.TerminalRelease(release) != facts.TerminalRelease(after[version]) {
+			t.Errorf("%s: release predicates changed", version)
+		}
+	}
+	if !facts.TerminalRelease(after["1.0.0"]) || facts.CompleteRelease(after["2.0.0"]) || after["2.0.0"].Dependencies != nil {
+		t.Fatal("known-empty and unknown releases read alike")
+	}
+	// An old file with omitted_fields still decodes as before.
+	legacy := get(t, filepath.Join("..", "testdata", "recommendations", "legacy08", "raw", "remediation-inputs.json"))
+	old, err := freshness.DecodeLegacyCandidateSnapshot(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := freshness.DecodeCandidateSnapshot(legacy); err == nil {
+		t.Fatal("an old file passed as compact inputs")
+	}
+	reencoded, err := freshness.EncodeCandidateSnapshot(old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fresh, err := freshness.DecodeCandidateSnapshot(reencoded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name := range old.Packages {
+		a := (&candidateEvidence{snapshot: old}).Releases(facts.Node{Name: name, Ecosystem: "npm", Public: true})
+		b := (&candidateEvidence{snapshot: fresh}).Releases(facts.Node{Name: name, Ecosystem: "npm", Public: true})
+		if !reflect.DeepEqual(a, b) || len(a.Releases) == 0 || !facts.CompleteRelease(a.Releases["1.0.0"]) {
+			t.Fatalf("%s: old omitted_fields evidence reads differently", name)
+		}
+	}
+	// Replay of a bundle whose registry documents omit fields reproduces the companion.
+	dir := t.TempDir()
+	target, env := recommendationFixture(t, dir)
+	out, replay := filepath.Join(dir, "out"), filepath.Join(dir, "replay")
+	recommendationRun(t, env, target, out)
+	expect(t, 0, env, "ingest", "--raw", out, "--out", replay)
+	if !bytes.Equal(get(t, filepath.Join(out, companionName)), get(t, filepath.Join(replay, companionName))) {
+		t.Fatal("replay of known-empty inputs changed the companion")
 	}
 }

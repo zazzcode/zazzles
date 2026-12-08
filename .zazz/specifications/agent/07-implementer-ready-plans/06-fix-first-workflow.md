@@ -45,10 +45,10 @@ Every other dependency proceeds.
 | --- | --- | --- | --- | --- |
 | A1 | One row per declared direct dependency that has findings, with a stable row ID, manifest and scope | Digest action table; one record per row | Rows of the overview's Direct dependency decisions | One pass with slot `explain-copy` over the affected package names, grouping copies by the declaration that controls them |
 | A2 | One action class per row from a closed list | `action.class` | Work type, through the crosswalk | Classify by rule from installed version, target and declared range; no research |
-| A3 | The one target per row, and whether the declared range admits it | `action.target`, `target.in_declared_range` | Target; version distance | One version listing per package with the guide's Inspect queries; the lowest stable release outside every advisory range |
-| A4 | The package-manager command per row | `action.commands`; present only where the audit verified it (npm and pnpm) | The work order's Steps | The slot command from the ecosystem guide |
+| A3 | The one target per row, and whether the declared range admits it | `action.target`, `target.in_declared_range`; a set member whose locations move to different versions has no single target and lists `package.moves` (`from`, `to`, `locations`) | Target; version distance; one step per move for such a member | One version listing per package with the guide's Inspect queries; the lowest stable release outside every advisory range |
+| A4 | The package-manager command per row | `action.commands`; present only where the audit verified it. A row without one states why in `action.command_reason`: `template_unverified` (every pnpm refresh and override, and npm workspace members), `command_conflicts_earlier_row` (the command would change a copy an earlier row moves), `opaque_declaration` or `no_command_for_class`. A set record whose list was cut to fit carries `action.commands_more`; the digest's `Commands and notes` entry and the member package records hold the whole sequence | The work order's Steps; a row with a `command_reason` takes the fallback, and a `command_conflicts_earlier_row` row is planned after the row it conflicts with | The slot command from the ecosystem guide |
 | A5 | Copies cleared per row in the audit's order, and what each row's subject leaves open | `clears` and `open_after`, the per-stage counts in the audit's order; `leaves`, what stays open after every row | Copies cleared and left; the Counts rows `After <item ID>` and `Expected end`, which are predictions by definition and carry no marker | The route preview's native audit after each stage |
-| A6 | Usage per row: referenced by source, script, CI or configuration, or not found | `usage`; `not-assessed` until the audit's usage-evidence specification lands | The `Used by` cell; candidates for `remove-unused` | The usage pass: one search per evidence class per declared dependency |
+| A6 | Usage per row: referenced by source, script, CI or configuration, or not found | `usage`: `status` (`referenced`, `not-found`, `inconclusive`, `not-assessed`), surfaces with locations, and `guards` naming why a no-match row is `inconclusive`. A `remove-unused` row carries `fallback`, the action to take if a reference is found. `not-assessed` when the scan was off or the bundle predates it | The `Used by` cell; candidates for `remove-unused`. An `inconclusive` row keeps its upgrade class and the planner settles its guards with the usage pass; a `remove-unused` row that the usage pass contradicts takes its `fallback` | The usage pass: one search per evidence class per declared dependency |
 | A7 | Runtime the target needs | `target.runtime`, `target.runtime_status` | A `runtime-move` prerequisite; Requires | One metadata query per target with the guide's Compatibility signals |
 | A8 | Stable IDs for rows, records and copies | Record IDs | Ledger row numbers; PR "Ledger rows and advisories" | The planner numbers ledger rows in audit order |
 | A9 | Detail per record: advisory IDs, severity, scope; installed paths | `dependencies.jsonl` records; paths through `audit query`, not in the records | Ledger Records | The findings file of the earlier schema |
@@ -107,7 +107,10 @@ records`: Fact is the fact ID, Source is `derived by planner`, Handling is the f
 
 ### `guides/audit-digest.md`
 
-At most 120 lines and 7,500 bytes.
+At most 150 lines and 9,500 bytes. The owner raised the cap from 120 lines and 7,500 bytes on
+2026-12-08: the two seventeen-row tables, the crosswalk and the rules fill the old cap before
+the notes on A3, A4 and A6 that the audit as built requires. The guide loads only in planning
+sessions and is not part of the every-session set.
 
 ```markdown
 # Plan from the audit digest
@@ -422,7 +425,7 @@ becomes `open` and goes to step 3 of the severity order. Under
 
 | ID | Criterion | Verification |
 | --- | --- | --- |
-| AC1 | `guides/audit-digest.md` has the six sections, a row for each of A1 to A17 in the first table and in the fallback table, the disagreement section's three rules, and is at most 120 lines and 7,500 bytes | `go test -count=1 -run TestAuditDigestGuide ./agent/` |
+| AC1 | `guides/audit-digest.md` has the six sections, a row for each of A1 to A17 in the first table and in the fallback table, the disagreement section's three rules, and is at most 150 lines and 9,500 bytes | `go test -count=1 -run TestAuditDigestGuide ./agent/` |
 | AC2 | Every work type in the glossary appears in the crosswalk's Work type column, except `prepare-fork` and `teaching-scenario-retirement`, which the route assigns | Same test, crosswalk subtest |
 | AC3 | `process/03-plan.md` has a `Route` section whose numbered steps are the seven above, in order | `go test -count=1 -run TestWorkflowOrder ./agent/` |
 | AC4 | `process/04-specify.md` states it applies only when needs spec is `yes`; each card's `Process` value agrees with the proportional-process map for its work type. The test holds the work-type to Process map itself, copied from the index; the index is not read at test time | `go test -count=1 -run TestProportionalProcess ./agent/` |

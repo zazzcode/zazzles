@@ -127,19 +127,19 @@ Common to both sets, with the per-file caps the test also asserts:
 | `process/03-plan.md` | 12,000 |
 | `guides/plan-authoring.md` | 9,500 |
 | `guides/glossary.md` | 7,000 |
-| `guides/audit-digest.md` | 7,500 |
+| `guides/audit-digest.md` | 9,500 |
 | `guides/usage-inventory.md` | 3,000 |
 | `guides/run-authority.md` | 8,500 |
 | `guides/checkpoints.md` | 8,500 |
 | Seven `templates/plan/` files | 13,300 |
 | `ecosystems/README.md` | 5,000 |
 | The largest manager guide | 11,000 |
-| Common total at the caps | 120,800 |
+| Common total at the caps | 122,800 |
 
 | Set | Adds | At the caps | Limit |
 | --- | --- | ---: | --- |
-| Typical | `cards/baseline.md`, `cards/remove-unused.md`, `cards/refresh-in-range.md`, `cards/direct-bump.md`, `cards/major-no-code-change.md` (5 x 3,500); the largest profile (2,200); one stack note (2,500, counted at its cap even when no note exists) | 143,000 | Hard cap 157,300 (the caps plus 10%) |
-| Worst case | All fourteen cards (49,000); all three profiles (6,600); one stack note (2,500) | 178,900 | Reported in the test log; not capped |
+| Typical | `cards/baseline.md`, `cards/remove-unused.md`, `cards/refresh-in-range.md`, `cards/direct-bump.md`, `cards/major-no-code-change.md` (5 x 3,500); the largest profile (2,200); one stack note (2,500, counted at its cap even when no note exists) | 145,000 | Hard cap 159,500 (the caps plus 10%) |
+| Worst case | All fourteen cards (49,000); all three profiles (6,600); one stack note (2,500) | 180,900 | Reported in the test log; not capped |
 
 For comparison, the load before this series is about 182,000 bytes, and the three process files
 measure 44,891 bytes at `262e94b4` against a combined cap of 30,000 here. The planner's load
@@ -148,7 +148,7 @@ falls by about a fifth at the caps; the larger gain is the implementer's path.
 Rules:
 
 - Before measuring, bring each file under its cap by cutting text or moving it to its owner.
-- If the typical set exceeds 157,300, or a file exceeds its cap, cut text. A cap is never raised
+- If the typical set exceeds 159,500, or a file exceeds its cap, cut text. A cap is never raised
   without the owner; when no cut is possible without losing a rule, stop and report the per-file
   bytes.
 - `TestEverySessionBudget` stays at 17,500. Each card, profile and stack note keeps its own cap
@@ -194,7 +194,7 @@ Documents, each row naming source, destination and "kept", "linked" or "deleted"
 
 | ID | Criterion | Verification |
 | --- | --- | --- |
-| AC1 | The typical planning set is at most 157,300 bytes; every file in the common table is within its cap; the test log prints the typical and worst-case totals | `go test -count=1 -v -run TestPlannerLoadBudget ./agent/` |
+| AC1 | The typical planning set is at most 159,500 bytes; every file in the common table is within its cap; the test log prints the typical and worst-case totals | `go test -count=1 -v -run TestPlannerLoadBudget ./agent/` |
 | AC2 | Each owned rule's key phrase appears in its owner and in no other shipped skill file. Phrases: "never merges", "lowest stable release that clears" (present from 07.6), "outside the audited target", "write the lockfile", "no installed path remains". Where the owner's sentence lacks the phrase it is reworded to contain it | `go test -count=1 -run TestSingleOwner ./agent/`; the companion one-line boundaries pinned by `TestRoleBoundaries` are allowlisted |
 | AC3 | The plan reviewer has a roles row, a handoff prompt section, a router row and a stated round limit | `go test -count=1 -run TestPlanReviewerWiring ./agent/`; `TestTemplateSections` handoff subtest lists seven roles |
 | AC4 | No shipped skill file contains "Adapted from"; `agent/PROVENANCE.md` names each of the five adapted skills with a full commit ID | `TestCompanionPortable` as edited |

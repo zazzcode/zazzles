@@ -317,8 +317,8 @@ profiles and stack notes. [Phase 7](07-consolidation.md#planner-load-budget) mea
 
 | Set | Cards and notes counted | At the per-file caps | Limit |
 | --- | --- | --- | --- |
-| Typical | Baseline, `remove-unused`, `refresh-in-range`, `direct-bump`, `major-no-code-change`; one profile; one stack note | 143,000 bytes | Hard cap 157,300 bytes (caps plus 10%) |
-| Worst case | All fourteen cards; all three profiles; one stack note | 178,900 bytes | Reported in the test log, not capped |
+| Typical | Baseline, `remove-unused`, `refresh-in-range`, `direct-bump`, `major-no-code-change`; one profile; one stack note | 145,000 bytes | Hard cap 159,500 bytes (caps plus 10%) |
+| Worst case | All fourteen cards; all three profiles; one stack note | 180,900 bytes | Reported in the test log, not capped |
 
 The load before this series is about 182,000 bytes. Files rarely sit at their caps, so the
 measured typical value is expected to be lower; the test also prints it. When a measured value is
@@ -435,7 +435,7 @@ No punch-list item is unplaced.
 | The shell lint is brittle on Markdown tables | The lint checks headings, fixed table headers and enumerations only; a Go test runs it on a good fixture and on one mutation per check |
 | The digest contract changes after phase 6 | The crosswalk is one table in `guides/audit-digest.md`; an unknown action class falls back to planner classification; a follow-up PR corrects field names |
 | The slot contract is wrong for single-version ecosystems | Phase 4 states each slot's Python and Composer reading and the four additions the review found; the first non-Node guide may amend the contract in its own PR |
-| The planner load is cut by about a fifth, not by half | Stated honestly: typical set at most 157,300 bytes against about 182,000. The gain this series claims is in the implementer's path (one work order, one card, the baseline), not in the planner's |
+| The planner load is cut by about a fifth, not by half | Stated honestly: typical set at most 159,500 bytes against about 182,000. The gain this series claims is in the implementer's path (one work order, one card, the baseline), not in the planner's |
 | The rubric becomes the new place rules accrete | Capped at 150 rows and 25,000 bytes with a retiring rule (phase 7) |
 | The installed skills are a hybrid between layers 2 and 7 | `stage` is not promoted to `main` in that window; interim legend in the authoring guide |
 | A deferred checkpoint lets unmeasured layers pile up | The layer after a checkpoint does not merge without a result or a recorded waiver |
@@ -452,7 +452,7 @@ Strongest objections:
 - **Nothing was executed.** Prototype scores measure readability. The prototypes contained
   commands that fail. Execution is first measured in phase 8.
 - **The planner's load barely shrinks.** At the per-file caps the typical planning load is
-  143,000 bytes. The design moves governance out of the implementer's path; it does not make
+  145,000 bytes. The design moves governance out of the implementer's path; it does not make
   planning cheap. A reader who expected "less is more" for the planner will not find it here.
 - **Sixteen mandatory work-order sections** are filled with "None and a reason" for a one-command
   refresh. The governance proxy now counts them as actionable, which makes the 35% target
@@ -499,7 +499,7 @@ questions about the design, not questions a run asks.
 | Is a prerelease target ever acceptable? | No; the finding becomes a residual |
 | Does `teaching-scenario-retirement` need a specification? | Yes |
 | Plan-review round limit | Three; unresolved items become residuals and the rest proceeds |
-| Typical planner-load cap after phase 7 | 157,300 bytes, from the per-file caps plus 10% |
+| Typical planner-load cap after phase 7 | 159,500 bytes, from the per-file caps plus 10% |
 | Do retired tier settings in `.zazzles/config.json` still act? | No; they are read, reported as retired and ignored |
 | Readers per tier per plan | Two; a difference under 0.5 is no change |
 
@@ -535,7 +535,7 @@ questions about the design, not questions a run asks.
 18. **The framework never waits on the audit.** Each digest fact has a bounded fallback; a
     dependency becomes a residual only when the fallback fails.
 19. **Honest load figures.** The 90,000-byte target is withdrawn. The typical planner load is
-    capped at 157,300 bytes and the worst case is reported.
+    capped at 159,500 bytes and the worst case is reported.
 20. **Two required measurement checkpoints,** M1 after layer 2 and M2 after layer 6, on the
     owner's go-ahead; a deferred checkpoint blocks the merge of the next layer, not its drafting.
 21. **Two readers per tier per plan;** the score is their mean; a difference under 0.5 is no
@@ -583,7 +583,7 @@ file is in the ignored experiment directory. Dispositions:
 | F4 | Handoff "playbook, ecosystem and guides" retarget | Applied (03) |
 | F5 | Retired-terms allowlist and `05-implement.md` | Applied (03, 07) |
 | F6 | Router growth against the every-session budget | Applied (index, and a "Router bytes" line in 02 to 07) |
-| F7 | 90,000-byte budget unreachable | Applied with change: two measured sets, typical cap 157,300 from per-file caps plus 10%, worst case reported; per-file caps added |
+| F7 | 90,000-byte budget unreachable | Applied with change: two measured sets, typical cap 157,300 from per-file caps plus 10%, worst case reported; per-file caps added The cap became 159,500 on 2026-12-08, when the owner raised the `guides/audit-digest.md` cap to 9,500 bytes. |
 | F8 | Phase 6 stop rule makes the audit a hard dependency | Applied with change: never stop; bounded fallback per fact, then a residual for that dependency |
 | F9 | Residual reasons and the awaiting end state | Applied with change: reasons reconciled with every route in 05 and 06 |
 | F10 | Stop-early items with no default | Applied with change: six rows, worded so none asks the owner; nineteen rows |

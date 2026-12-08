@@ -53,7 +53,8 @@ The digest's verdict as one object: `unit` (`affected_copies`), `total`, `prod`,
 (`unknown` when not 0), `by_band`, `planned`, `planned_on_steps` (copies cleared by rows whose
 `basis` is `step`), `left`, `rows` (record counts for `dependency`, `runtime`, `set` and
 `package`), `residual_lines`, `code_change_likely`, `order` (`canonical`), `complete`, `limits`
-and `evaluator`. `complete` is false when copies of unknown status exist, when a project's copies
+and `evaluator`. `limits` holds the items of the digest's `Limits` run condition, run-level and
+project-level, with the same text in the same order. `complete` is false when copies of unknown status exist, when a project's copies
 are partial, or when a project's copies were not computed.
 
 `--units` adds `units` with the other counting units of the digest's run conditions:
@@ -94,7 +95,9 @@ as `reason`.
 ### `why <name>` or `why <name@version>`
 
 Per matching copy: `copy`, `roots` (how many declarations reach it), `shortest` (the shortest
-path from a declaration as `name@version` steps), `controllers` and `vendored_in`.
+path from a declaration as `name@version` steps), `controllers` and `vendored_in`. Without
+`raw/`, the saved lockfile graph is missing, so only the copy's own step carries a version and
+the steps above it are names.
 
 ### `residual`
 
@@ -103,7 +106,9 @@ counts the left copies only it reaches and `shared` those it reaches together wi
 `by_band` and `by_reason` describe the copies it alone reaches. `--by owner` gives one line per
 `## Left open` line (a `residual[]` entry or a residual group), and `--by reason` one line per
 reason code; there `shared` counts copies more than one dependency reaches. Every line has
-`scope` and the `route` of its worst copy. Lines are ordered by `copies`, then `shared`,
+`scope`. A controller or reason line prints `route` only when every copy it counts has the same
+route; otherwise it prints `routes`, the number of those copies per route class. An owner line
+prints the `route` its residual line stores. Lines are ordered by `copies`, then `shared`,
 descending.
 
 ### `advisories`
@@ -118,10 +123,13 @@ an ID the bundle does not hold is an error.
 
 Why a release was or was not chosen. It runs the current evaluator's copy-level check over the
 saved `raw/remediation-inputs.json.gz` and prints `{"evaluator":n}`, then one line per affected
-copy and candidate action that moves the named package: `copy`, `package` (the copy's own
-package, which differs from the named one when the named package is a controller above it),
-`action`, `result` (`clears`, `rejected` or `unknown`), `reason` and `blocking` (the selecting
-edges that do not clear, as `from` and `range`). An evaluation trace is not needed and not read.
+copy, candidate action and install of the named package that action moves: `copy`, `package`
+(the copy's own package, which differs from the named one when the named package is a
+controller above it), `action`, `at` (the install location of the named package the check acts
+on), `result` (`clears`, `rejected` or `unknown`), `reason` and `blocking` (the selecting edges
+that do not clear, as `from` and `range`). A copy reached through two installs of the package
+has two lines, which can differ. Lines are sorted by `copy`, `action` and `at`. An evaluation
+trace is not needed and not read.
 
 ### `schema <kind>`
 
@@ -134,7 +142,9 @@ One line per file: `file`, `schema`, `mode` (`current` or `legacy`) and `result`
 `valid-legacy`, `invalid` or `absent`), with `error` naming the JSON pointer of the first broken
 rule. It checks `raw/run.json`, `findings.json`, `remediation.json`, the decompressed candidate
 inputs, every `usage.json` and every line of `dependencies.jsonl`; an invalid record line also
-has `line`. A file run.json records must match its recorded digest. When any file is invalid the
+has `line`. Beyond the schema, a record line is invalid with a `reason` when it exceeds 4,096
+bytes (`record_over_cap`), repeats the ID of an earlier line (`duplicate_id`) or is not valid
+UTF-8 (`invalid_utf8`); `deps` and `dep` exit 3 on such a file. A file run.json records must match its recorded digest. When any file is invalid the
 command exits 3 and prints its report on standard error instead of standard output, so a CI
 step can run it before uploading a run folder.
 
@@ -151,7 +161,8 @@ another evaluator, which exits 3 with `{"error":"evaluator_mismatch","saved":4,"
 
 Every file is read inside the run folder, within the size limit the audit's own readers apply,
 and checked against the digest `raw/run.json` records. A symbolic link, a file over its limit or
-a digest mismatch is an error, not a partial answer.
+a digest mismatch is an error, not a partial answer. Compressed candidate inputs are counted
+before they are held, so a stream that expands past 256 MiB is refused without buffering it.
 
 | Code | Meaning |
 | ---: | --- |

@@ -1,2 +1,2 @@
-REASON               COPIES  SHARED  BY_BAND           BY_REASON              SCOPE  ROUTE
-no_clearing_release  2       1       moderate=1 low=1  no_clearing_release=2  prod   class=replace package=zq-pb change=none
+REASON               COPIES  SHARED  BY_BAND           BY_REASON              SCOPE  ROUTE  ROUTES
+no_clearing_release  2       1       moderate=1 low=1  no_clearing_release=2  prod          replace=2

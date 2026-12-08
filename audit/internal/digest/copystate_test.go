@@ -2,6 +2,7 @@ package digest
 
 import (
 	"maps"
+	"slices"
 	"testing"
 )
 
@@ -55,7 +56,7 @@ func TestParseTotalsRoundTrip(t *testing.T) {
 			}
 			want := res.Header.Totals()
 			if !maps.Equal(got.ByScope, want.ByScope) || !maps.Equal(got.ByBand, want.ByBand) || got.UnknownStatus != want.UnknownStatus ||
-				got.Partial != want.Partial || got.NotComputed != want.NotComputed {
+				got.Partial != want.Partial || got.NotComputed != want.NotComputed || !slices.Equal(got.Limits, want.Limits) {
 				t.Fatalf("parsed %+v, header %+v", got, want)
 			}
 			if name == "partial-unknown" && (want.UnknownStatus == 0 && !want.Partial) {

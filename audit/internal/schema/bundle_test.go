@@ -1,9 +1,13 @@
 package schema
 
 import (
+	"bytes"
+	"compress/gzip"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -76,4 +80,54 @@ func TestValidateBundleBoundedReads(t *testing.T) {
 			t.Fatalf("a missing file: %v", err)
 		}
 	})
+}
+
+// zeroBomb is a gzip stream of n zero bytes, compressed to a few hundred kilobytes.
+func zeroBomb(t *testing.T, n int64) []byte {
+	t.Helper()
+	var out bytes.Buffer
+	w := gzip.NewWriter(&out)
+	if _, err := io.CopyN(w, zeroReader{}, n); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return out.Bytes()
+}
+
+type zeroReader struct{}
+
+func (zeroReader) Read(p []byte) (int, error) {
+	clear(p)
+	return len(p), nil
+}
+
+// allocated is the bytes the function allocates.
+func allocated(f func()) uint64 {
+	var before, after runtime.MemStats
+	runtime.GC()
+	runtime.ReadMemStats(&before)
+	f()
+	runtime.ReadMemStats(&after)
+	return after.TotalAlloc - before.TotalAlloc
+}
+
+// TestDecompressInputsStopsAtLimit checks that a stream expanding past the limit is refused
+// without buffering it, and that one within the limit is decompressed whole.
+func TestDecompressInputsStopsAtLimit(t *testing.T) {
+	bomb := zeroBomb(t, InputsLimit+1)
+	var err error
+	used := allocated(func() { _, err = DecompressInputs(bomb) })
+	if err == nil {
+		t.Fatal("a stream past the limit was decompressed")
+	}
+	if used > 8<<20 {
+		t.Fatalf("refusing the stream allocated %d bytes", used)
+	}
+	small := zeroBomb(t, 1<<20)
+	plain, err := DecompressInputs(small)
+	if err != nil || len(plain) != 1<<20 {
+		t.Fatalf("a stream within the limit: %d bytes, %v", len(plain), err)
+	}
 }

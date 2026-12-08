@@ -1,17 +1,20 @@
 package cli
 
 import (
+	"cmp"
 	"errors"
 	"slices"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
 // release runs the current evaluator's copy-level check for one package release over the
 // saved candidate inputs: one line per (affected copy, action) whose candidate actions
-// include the package. The evaluation trace is not an input.
+// include the package, once per install of the package the action moves (`at`). The evaluation
+// trace is not an input.
 func (q *queryBundle) release(o queryOptions) ([]outLine, error) {
 	if !q.hasRun || q.m.CandidateInputs == nil {
 		return nil, bundleFailure("inputs_missing")
@@ -35,11 +38,53 @@ func (q *queryBundle) release(o queryOptions) ([]outLine, error) {
 	name, version := o.args[0], o.args[1]
 	known := false
 	var checks []outLine
+	for _, rp := range releaseProjects(b, f, o.project) {
+		for _, node := range rp.graph.Nodes {
+			known = known || node.Name == name
+		}
+		packages := map[string]string{}
+		for _, c := range rp.copies.Copies {
+			packages[c.Location] = c.Name
+		}
+		found := facts.ExplainRelease(rp.graph, rp.project, rp.copies, f.Scope, b.candidates, versionPolicy(rp.project.Ecosystem), name, version)
+		slices.SortStableFunc(found, func(x, y facts.ReleaseCheck) int {
+			return cmp.Or(cmp.Compare(x.Copy, y.Copy), cmp.Compare(x.Action, y.Action), cmp.Compare(x.ActionLocation, y.ActionLocation))
+		})
+		for i, check := range found {
+			// Each (copy, action, install of the named package) is checked once.
+			if i > 0 && found[i-1].Copy == check.Copy && found[i-1].Action == check.Action && found[i-1].ActionLocation == check.ActionLocation {
+				continue
+			}
+			blocking := []object{}
+			for _, edge := range check.Blocking {
+				blocking = append(blocking, object{{"from", edge.Edge.From}, {"range", edge.Edge.Range}})
+			}
+			line := object{{"copy", check.Copy}, {"package", packages[check.Location]}, {"action", check.Action}, {"at", check.ActionLocation},
+				{"result", check.Result}}.add("reason", check.Reason)
+			checks = append(checks, outLine{obj: append(line, entry{"blocking", blocking})})
+		}
+	}
+	if !known {
+		return nil, &queryError{exit: exitUsage, object: object{{"error", "unknown_id"}, {"id", name}}}
+	}
+	return append([]outLine{{obj: object{{"evaluator", recommendationEvaluator}}}}, limited(checks, o.limit)...), nil
+}
+
+// releaseProject is one npm or pnpm project prepared for the evaluator.
+type releaseProject struct {
+	project model.Project
+	graph   facts.Graph
+	copies  facts.ProjectCopies
+}
+
+// releaseProjects prepares each npm and pnpm project's graph and copies exactly as a raw replay
+// evaluates them.
+func releaseProjects(b bundle, f model.Findings, only string) []releaseProject {
+	var out []releaseProject
 	for i, p := range f.Projects {
-		if o.project != "" && p.Dir != o.project || i >= len(b.Manifest.Projects) || !nodeCopies(p.Ecosystem) {
+		if only != "" && p.Dir != only || i >= len(b.Manifest.Projects) || !nodeCopies(p.Ecosystem) {
 			continue
 		}
-		// The graph and copies are prepared exactly as a raw replay evaluates them.
 		assessment, graph := b.assessProjectCopies(i, p, f.Scope)
 		if graph == nil {
 			continue
@@ -50,27 +95,9 @@ func (q *queryBundle) release(o queryOptions) ([]outLine, error) {
 			copies.Reasons = slices.Compact(slices.Sorted(slices.Values(append(copies.Reasons, assessment.Reasons...))))
 			copies.Complete, copies.Status = false, "partial"
 		}
-		for _, node := range evaluated.Nodes {
-			known = known || node.Name == name
-		}
-		packages := map[string]string{}
-		for _, c := range copies.Copies {
-			packages[c.Location] = c.Name
-		}
-		for _, check := range facts.ExplainRelease(evaluated, p, copies, f.Scope, b.candidates, versionPolicy(p.Ecosystem), name, version) {
-			blocking := []object{}
-			for _, edge := range check.Blocking {
-				blocking = append(blocking, object{{"from", edge.Edge.From}, {"range", edge.Edge.Range}})
-			}
-			line := object{{"copy", check.Copy}, {"package", packages[check.Location]}, {"action", check.Action},
-				{"result", check.Result}}.add("reason", check.Reason)
-			checks = append(checks, outLine{obj: append(line, entry{"blocking", blocking})})
-		}
+		out = append(out, releaseProject{project: p, graph: evaluated, copies: copies})
 	}
-	if !known {
-		return nil, &queryError{exit: exitUsage, object: object{{"error", "unknown_id"}, {"id", name}}}
-	}
-	return append([]outLine{{obj: object{{"evaluator", recommendationEvaluator}}}}, limited(checks, o.limit)...), nil
+	return out
 }
 
 // digestFiles checks every file run.json records against its digest as it is read.
@@ -125,6 +152,9 @@ func (q *queryBundle) validate(o queryOptions) ([]outLine, error) {
 		line := object{{"file", r.File}, {"schema", schema.IdentifierFor(r.Schema)}, {"mode", r.Mode.String()}, {"result", r.Result}}
 		if r.Line > 0 {
 			line = append(line, entry{"line", r.Line})
+		}
+		if r.Reason != "" {
+			line = append(line, entry{"reason", r.Reason})
 		}
 		if r.Err != nil {
 			invalid = true

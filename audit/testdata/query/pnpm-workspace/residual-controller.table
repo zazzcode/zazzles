@@ -1,4 +1,4 @@
-CONTROLLER                                 COPIES  SHARED  BY_BAND            BY_REASON        SCOPE  ROUTE
-dep:package.json:next                      3       0       critical=1 high=2  not_evaluated=3  prod   class=none package=next change=none
-dep:targets/react2shell/package.json:next  3       0       critical=1 high=2  not_evaluated=3  prod   class=none package=next change=none
+CONTROLLER                                 COPIES  SHARED  BY_BAND            BY_REASON        SCOPE  ROUTE                                     ROUTES
+dep:package.json:next                      3       0       critical=1 high=2  not_evaluated=3  prod                                             none=3
+dep:targets/react2shell/package.json:next  3       0       critical=1 high=2  not_evaluated=3  prod                                             none=3
 dep:package.json:eslint-config-next        1       0       high=1             not_evaluated=1  dev    class=none package=minimatch change=none

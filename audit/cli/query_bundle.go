@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"path"
@@ -114,9 +113,13 @@ func (q *queryBundle) loadRecords() error {
 		if err != nil {
 			return err
 		}
-		lines := bytes.Split(bytes.TrimSuffix(data, []byte("\n")), []byte("\n"))
-		if len(data) == 0 {
-			lines = nil
+		lines := schema.RecordLines(data)
+		problems := schema.RecordProblems(lines)
+		for i := range lines {
+			if reason := problems[i+1]; reason != "" {
+				return bundleFailure("invalid", entry{"file", q.m.Dependencies.Path}, entry{"line", i + 1}, entry{"reason", reason},
+					entry{"message", schema.ProblemText(reason)})
+			}
 		}
 		for i, line := range lines {
 			if err := schema.Validate(schema.Dependency, line, q.mode); err != nil {

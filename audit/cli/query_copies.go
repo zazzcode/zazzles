@@ -293,7 +293,12 @@ func (q *queryBundle) why(o queryOptions) ([]outLine, error) {
 		var shortest []string
 		if best != nil {
 			for _, location := range best.Locations {
-				shortest = append(shortest, labelAt(graph, location))
+				label := labelAt(graph, location)
+				// Without the saved graph only the copy's own version is known.
+				if graph == nil && location == c.Location && c.Version != "" {
+					label = c.Name + "@" + c.Version
+				}
+				shortest = append(shortest, label)
 			}
 		}
 		line := object{{"copy", c.ID}, {"roots", len(roots)}}
@@ -395,16 +400,15 @@ func (q *queryBundle) advisories(o queryOptions) ([]outLine, error) {
 			}
 		}
 		if len(o.ids) > 0 {
-			hit := ""
+			hit := false
 			for _, id := range o.ids {
 				if id == a.ID() || slices.Contains(aliases, id) {
-					hit = id
+					hit, matched[id] = true, true
 				}
 			}
-			if hit == "" {
+			if !hit {
 				continue
 			}
-			matched[hit] = true
 		}
 		band := advisoryBand(a)
 		if o.scope != "" && !v.scopes[o.scope] || len(o.bands) > 0 && !slices.Contains(o.bands, band) {

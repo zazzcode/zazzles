@@ -226,3 +226,64 @@ func fileExists(name string) bool {
 	_, err := os.Stat(name)
 	return err == nil
 }
+
+// queryTwoInstalls audits a project where zq-dup is reached through two installs of zq-mid:
+// the declared zq-mid 1.0.0 and zq-gamma's nested zq-mid 2.0.0. zq-mid 1.1.0 clears zq-dup
+// at the first install, and zq-gamma's exact selector excludes it at the second.
+func queryTwoInstalls(t *testing.T) string {
+	t.Helper()
+	fakeTools(t, "npm")
+	dir := t.TempDir()
+	target := filepath.Join(dir, "target")
+	registry := map[string]map[string]map[string]string{
+		"zq-mid":   {"1.0.0": {"zq-dup": "1.0.0"}, "1.1.0": {"zq-dup": "^1.1.0"}, "2.0.0": {"zq-dup": "1.0.0"}},
+		"zq-gamma": {"1.0.0": {"zq-mid": "2.0.0"}},
+		"zq-dup":   {"1.0.0": {}, "1.1.0": {}},
+	}
+	row := func(name, version string, deps map[string]string) map[string]any {
+		r := map[string]any{"version": version, "resolved": "https://registry.npmjs.org/" + name + "/-/" + name + "-" + version + ".tgz"}
+		if len(deps) > 0 {
+			r["dependencies"] = deps
+		}
+		return r
+	}
+	roots := map[string]string{"zq-mid": "^1.0.0", "zq-gamma": "^1.0.0"}
+	packages := map[string]any{
+		"":                      map[string]any{"name": "zq-installs", "version": "1.0.0", "dependencies": roots},
+		"node_modules/zq-mid":   row("zq-mid", "1.0.0", registry["zq-mid"]["1.0.0"]),
+		"node_modules/zq-gamma": row("zq-gamma", "1.0.0", registry["zq-gamma"]["1.0.0"]),
+		"node_modules/zq-gamma/node_modules/zq-mid": row("zq-mid", "2.0.0", registry["zq-mid"]["2.0.0"]),
+		"node_modules/zq-dup":                       row("zq-dup", "1.0.0", nil),
+	}
+	manifest, _ := json.Marshal(map[string]any{"name": "zq-installs", "version": "1.0.0", "dependencies": roots})
+	lock, _ := json.Marshal(map[string]any{"name": "zq-installs", "version": "1.0.0", "lockfileVersion": 3, "packages": packages})
+	native, _ := json.Marshal(map[string]any{"auditReportVersion": 2, "metadata": map[string]any{"vulnerabilities": map[string]int{"high": 1, "total": 1}},
+		"vulnerabilities": map[string]any{"zq-dup": map[string]any{"name": "zq-dup", "isDirect": false, "severity": "high", "range": "<1.1.0",
+			"nodes": []string{"node_modules/zq-dup"}, "fixAvailable": true,
+			"via": []any{map[string]any{"source": 300, "name": "zq-dup", "title": "Fixture advisory zq-dup",
+				"url": "https://github.com/advisories/GHSA-zq00-0000-0005", "severity": "high", "range": "<1.1.0"}}}}})
+	put(t, filepath.Join(target, "package.json"), manifest)
+	put(t, filepath.Join(target, "package-lock.json"), lock)
+	put(t, filepath.Join(target, "index.js"), []byte("require('zq-mid');\nrequire('zq-gamma');\n"))
+	put(t, filepath.Join(target, "all.json"), native)
+	put(t, filepath.Join(target, "prod.json"), native)
+	env := testEnv()
+	env.advisoryTransport = adviceTransport(noAdvisoryLookup)
+	env.packageTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
+		name := strings.TrimPrefix(req.URL.Path, "/")
+		releases := map[string]any{}
+		for version, deps := range registry[name] {
+			releases[version] = map[string]any{"name": name, "version": version, "dependencies": deps,
+				"dist": map[string]string{"tarball": "https://registry.npmjs.org/" + name + "/-/" + name + "-" + version + ".tgz"}}
+		}
+		if len(releases) == 0 {
+			return &http.Response{StatusCode: 404, Body: http.NoBody}, nil
+		}
+		data, _ := json.Marshal(map[string]any{"name": name, "versions": releases})
+		return releaseReply(data)
+	})
+	out := filepath.Join(dir, "out")
+	expect(t, 0, env, "run", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0",
+		"--no-cache", "--evaluation-trace")
+	return out
+}

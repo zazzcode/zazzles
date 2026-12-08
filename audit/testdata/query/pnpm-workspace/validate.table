@@ -1,4 +1,4 @@
-FILE                            SCHEMA                             MODE     RESULT  LINE  ERROR
+FILE                            SCHEMA                             MODE     RESULT  LINE  REASON  ERROR
 raw/run.json                    zazzles.audit.run/v1               current  valid
 findings.json                   zazzles.audit/v1                   current  valid
 remediation.json                zazzles.audit.remediation/v1       current  valid

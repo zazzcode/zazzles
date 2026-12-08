@@ -53,7 +53,7 @@ func (q *queryBundle) summary(o queryOptions) ([]outLine, error) {
 	if n := totals.ByScope["unknown"]; n > 0 {
 		out = append(out, entry{"unknown", n})
 	}
-	limits := q.m.Limits
+	limits := totals.Limits
 	if limits == nil {
 		limits = []string{}
 	}
@@ -311,11 +311,23 @@ type residualGroup struct {
 
 // residual groups the left copies by controller, by the residual line that owns them, or by
 // reason. By controller, copies counts the left copies only that controller reaches and
-// shared those it reaches with others.
+// shared those it reaches with others. A controller or reason line prints route only when all
+// its copies share one, else routes, the count per route class; an owner line prints the route
+// its residual line stores.
 func (q *queryBundle) residual(o queryOptions) ([]outLine, error) {
 	states, err := q.dispositions()
 	if err != nil {
 		return nil, err
+	}
+	// The route each residual line stores, which owner lines print.
+	storedRoutes := map[string]depdigest.Route{}
+	for _, r := range q.records {
+		for _, cause := range r.Residual {
+			storedRoutes[cause.ID] = cause.Route
+		}
+		if r.Group != nil {
+			storedRoutes[r.ID] = r.Group.Route
+		}
 	}
 	groups := map[string]*residualGroup{}
 	at := func(key string) *residualGroup {
@@ -379,16 +391,38 @@ func (q *queryBundle) residual(o queryOptions) ([]outLine, error) {
 		if o.scope != "" && scope != o.scope || len(o.bands) > 0 && !slices.Contains(o.bands, worst) {
 			continue
 		}
-		routeObject := object{{"class", route.Class}}.add("package", route.Package).add("target", route.Target).add("change", route.Change)
 		reasons := object{}
 		for _, reason := range slices.Sorted(maps.Keys(byReason)) {
 			reasons = append(reasons, entry{reason, byReason[reason]})
 		}
 		line := object{{o.by, g.key}, {"copies", len(g.counted)}, {"shared", shared}, {"by_band", bandObject(byBand)},
-			{"by_reason", reasons}, {"scope", scope}, {"route", routeObject}}
+			{"by_reason", reasons}, {"scope", scope}}
+		classes := map[string]int{}
+		same := true
+		for _, c := range basis {
+			classes[c.Route.Class]++
+			same = same && c.Route == basis[0].Route
+		}
+		if stored, ok := storedRoutes[g.key]; ok && o.by == "owner" {
+			route, same = stored, true
+		}
+		if same {
+			line = append(line, entry{"route", routeObject(route)})
+		} else {
+			counts := object{}
+			for _, class := range slices.Sorted(maps.Keys(classes)) {
+				counts = append(counts, entry{class, classes[class]})
+			}
+			line = append(line, entry{"routes", counts})
+		}
 		lines = append(lines, outLine{obj: line})
 	}
 	return limited(lines, o.limit), nil
+}
+
+// routeObject prints a route object.
+func routeObject(r depdigest.Route) object {
+	return object{{"class", r.Class}}.add("package", r.Package).add("target", r.Target).add("change", r.Change)
 }
 
 func residualScope(copies []depdigest.CopyState) string {

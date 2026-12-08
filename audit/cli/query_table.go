@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"io"
+	"regexp"
 	"strconv"
 	"strings"
 	"unicode"
@@ -59,8 +60,8 @@ var queryColumns = map[string][]string{
 	"why copy":          {"copy", "roots", "shortest", "controllers", "vendored_in"},
 	"advisories id":     {"id", "package", "versions", "band", "band_source", "epss", "kev", "affected", "fixed", "symbols", "copies", "aliases", "url"},
 	"release evaluator": {"evaluator"},
-	"release copy":      {"copy", "package", "action", "result", "reason", "blocking"},
-	"validate file":     {"file", "schema", "mode", "result", "line", "error"},
+	"release copy":      {"copy", "package", "action", "at", "result", "reason", "blocking"},
+	"validate file":     {"file", "schema", "mode", "result", "line", "reason", "error"},
 }
 
 var recordColumns = []string{"#", "ID", "ACTION", "TARGET", "ALONE", "CLEARS", "LEAVES", "OPEN", "FLAGS"}
@@ -76,7 +77,7 @@ func tableColumns(sub string, line outLine) []string {
 		first = line.obj[0].key
 	}
 	if sub == "residual" && first != "more" {
-		return []string{first, "copies", "shared", "by_band", "by_reason", "scope", "route"}
+		return []string{first, "copies", "shared", "by_band", "by_reason", "scope", "route", "routes"}
 	}
 	if columns, fixed := queryColumns[sub+" "+first]; fixed {
 		return columns
@@ -163,9 +164,14 @@ func cell(value any) string {
 	return cleanCell(fmt.Sprint(value))
 }
 
-// cleanCell removes terminal escape sequences, then every control or format character.
+// c1Codes are the C1 forms of terminal sequences: CSI (U+009B) with its parameters and final
+// byte, and OSC (U+009D) up to BEL or ST (U+009C).
+var c1Codes = regexp.MustCompile("\u009b[0-?]*[ -/]*[@-~]|\u009d[^\u0007\u009c\x1b]*(?:\u0007|\u009c|\x1b\\\\)?")
+
+// cleanCell removes ESC and C1 terminal sequences whole, then every control or format
+// character.
 func cleanCell(s string) string {
-	s = terminalCodes.ReplaceAllString(s, "")
+	s = c1Codes.ReplaceAllString(terminalCodes.ReplaceAllString(s, ""), "")
 	return strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) || unicode.In(r, unicode.Cf) {
 			return -1

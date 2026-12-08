@@ -141,6 +141,29 @@ Table format prints a header row and space-padded columns for the fields a perso
 column sets are fixed by the goldens. Example outputs are in
 [README section 8](README.md#8-audit-query).
 
+### Rules added after the pull request review
+
+Where these differ from the subcommand table above, these hold.
+
+- **`release`.** One line per (affected copy, action, install of the named package). Each line
+  carries `at`, the install location of the named package the check acts on. Lines are unique
+  per (`copy`, `action`, `at`) and sorted by them.
+- **`advisories --id`.** Every listed ID that matches an advisory's primary ID or an alias is
+  matched; an advisory matched by several listed IDs is printed once.
+- **`validate`.** Beyond the schema, a line of `dependencies.jsonl` is invalid with `reason`
+  `record_over_cap` (over 4,096 bytes), `duplicate_id` or `invalid_utf8`, reported with its
+  line number. `deps` and `dep` exit 3 on such a file.
+- **`summary`.** `limits` holds the items of the digest's Limits run condition, run-level and
+  project-level, with the same text in the same order.
+- **`residual`.** With `--by controller` and `--by reason`, `route` is printed only when every
+  copy the line counts has the same route object; otherwise `routes` gives the count of those
+  copies per route class. `--by owner` lines print the route their residual line stores.
+- **Compressed inputs.** They are decompressed through a size-limited reader that counts at
+  most the limit plus one byte before holding any; a stream past 256 MiB is refused without
+  being buffered.
+- **Without `raw/`.** `why` prints a version only for the copy's own step; the steps above it
+  are names, because the path chains in `findings.json` carry no versions.
+
 ## 4. Out of scope
 
 - Any write, re-render or re-evaluation that changes a bundle (`report`, `enrich`,
@@ -170,7 +193,7 @@ column sets are fixed by the goldens. Example outputs are in
 | AC6 | `schema` prints each embedded schema byte for byte, `usage` included; `validate` reports every file of a good bundle `valid`, including each `usage.json` and every line of `dependencies.jsonl`, reports an evaluator-4 fixture and the pre-change `legacy08` bundle `valid-legacy`, names the JSON pointer for a corrupted file and the line number for a corrupted `dependencies.jsonl` line, and reports a missing `dependencies.jsonl` as `absent`; every other subcommand answers on the legacy bundles with records and copy IDs computed in memory, and with `raw/` removed copy IDs use the locator fallback. | `TestQuerySchemaAndValidate` in `audit/cli/query_test.go` |
 | AC7 | `summary` totals equal the digest verdict for the same bundle; `summary --units` labels every extra count. | `TestQuerySummaryMatchesDigest` in `audit/cli/query_test.go` |
 | AC8 | Bounded work on the synthetic large graph of 02, on a bundle that has `dependencies.jsonl`: no subcommand except `release` and `validate` decompresses the candidate inputs; `summary` without `--units` and `deps` do not decode `findings.json`. Exempt: `dep` and `summary --units` may decode `findings.json`; `release` decompresses the inputs; `validate` reads every file it checks; a legacy bundle without `dependencies.jsonl` builds its records in memory and is not measured. | `TestQueryReadsOnlyWhatItNeeds` in `audit/cli/query_test.go` (counting file-system double); measured times are recorded in the pull request, not asserted |
-| AC9 | On the saved NodeGoat bundle after replay (environment variable of 02): `residual --by controller` lists `grunt-npm-install` first with `copies` 38 (and `shared` 0); `why request@2.88.0` names `cypress` as controller. Skipped by default because the bundles are not in the repository; the lead of the implementing session runs it with `ZAZZLES_AUDIT_SAVED_BUNDLES` naming copies of the saved audits, and the pull request states the result or "not run". | `TestSavedBundleQueries` in `audit/cli/query_test.go` |
+| AC9 | On the saved NodeGoat bundle after replay (environment variable of 02): `release request 2.88.0` prints no duplicate line; `residual --by controller` lists `grunt-npm-install` first with `copies` 38 (and `shared` 0); `why request@2.88.0` names `cypress` as controller. Skipped by default because the bundles are not in the repository; the lead of the implementing session runs it with `ZAZZLES_AUDIT_SAVED_BUNDLES` naming copies of the saved audits, and the pull request states the result or "not run". | `TestSavedBundleQueries` in `audit/cli/query_test.go` |
 | AC10 | `deps --decision` returns exactly the records whose rows and left-open groups the digest's verdict line names, byte for byte as in `dependencies.jsonl`, including a dependency record selected only by a `residual[]` entry (route `none`, or `worst_band` `high`), a dependency record of class `override`, a runtime record selected by a non-empty `runtime.impact` and a `residual-group` record selected by `group.route` or `group.worst_band`, whatever `--kind` says, and nothing when the set is empty; a dependency whose copies a `step`-basis set row clears is not selected by the set's `step`, and a dependency that only reaches another dependency's `higher_step_available` copy is not selected; the membership is computed from record fields, and the counting file-system double of AC8 records no read of `digest.md`. `advisories` prints `symbols` as the sorted, deduplicated union of the OSV and NVD affected-symbol names, at most 10, and omits the field when there are none; `advisories --id` returns only the named advisories, matched by primary ID or alias, and exits 2 for an ID the bundle does not hold. | `TestQueryDecisionSet`, `TestQueryAdvisorySymbols`, `TestQueryAdvisoryID` in `audit/cli/query_test.go` |
 
 ## 7. Verification scenarios
@@ -270,3 +293,16 @@ check. Add goldens for both formats.
     pnpm workspace fixture is the vuln-nextjs lockfile fixture.
   - Measured on the replayed NodeGoat bundle: `summary` and `deps` under 10 ms; `dep`,
     `residual`, `advisories` and `why` 60 to 70 ms; `validate` 140 ms; `release` 180 ms.
+- 2026-12-08, independent review of the pull request (2 rocks, 4 pebbles, 3 sand), all fixed;
+  the rules are in "Rules added after the pull request review":
+  - R1: `release` dropped the install location, so NodeGoat's `release request 2.88.0`
+    printed 6 duplicated lines, some with different results. Lines now carry `at`. AC5
+    compares each line with the evaluator's ledger per (copy, action, at), on a fixture with a
+    copy reached through two installs; the evaluation trace records no install.
+  - R2: `advisories --id` with an ID and its own alias exited 2.
+  - R3: `validate` accepted an over-cap line, a duplicate ID and invalid UTF-8.
+  - R4: `summary.limits` omitted project-level limits.
+  - R5: a gzip stream expanding to 300 MiB was refused only after 624 MB of memory; now 23 MB.
+  - R6: `residual` printed one route for a line that mixes routes.
+  - Sand: `why` versions without `raw/`; C1 control sequences in table cells; AC7 now also
+    compares `summary` totals with an in-memory build from `findings.json`.

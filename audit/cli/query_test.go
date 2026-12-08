@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/zazzcode/zazzles/audit/internal/facts"
 )
 
 // queryGoldenCases are the golden outputs of each fixture, by name and arguments.
@@ -244,70 +246,144 @@ func TestQueryIsOfflineAndReadOnly(t *testing.T) {
 	}
 }
 
-// TestQueryReleaseMatchesTrace is AC5: release prints one line per (affected copy, action) for
-// the named package, with the result, reason and blocking edges the evaluation trace holds.
+// releaseLedger runs the evaluator in process over a bundle's saved inputs, prepared as release
+// prepares them, and returns each ledger entry keyed by copy, action, install of the moved
+// package (at) and package.
+func releaseLedger(t *testing.T, out string) map[string][]facts.CandidateEntry {
+	t.Helper()
+	q, err := openQuery(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer q.close()
+	f, err := q.loadFindings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := q.rawBundle(true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ledger := map[string][]facts.CandidateEntry{}
+	for _, rp := range releaseProjects(b, f, "") {
+		ids := copyIDs(rp.copies)
+		candidates := facts.EvaluateRecommendations(rp.graph, rp.project, rp.copies, f.Scope, b.candidates, versionPolicy(rp.project.Ecosystem))
+		for _, a := range candidates.Assessments {
+			for _, r := range a.Results {
+				key := ids[a.Location] + "|" + r.Action + "|" + r.Location + "|" + r.Package
+				ledger[key] = append(ledger[key], r.Ledger...)
+			}
+		}
+	}
+	return ledger
+}
+
+// releaseOutcome is a line's or entry's result, reason and blocking edges as one string.
+func releaseOutcome(result, reason string, blocking []string) string {
+	return result + " " + reason + " [" + strings.Join(blocking, ", ") + "]"
+}
+
+// TestQueryReleaseMatchesTrace is AC5: release prints one line per (affected copy, action,
+// install of the named package) whose candidate actions include the package, with the result,
+// reason and blocking edges the evaluator's ledger holds; the evaluation trace, which does not
+// record the install, holds the same outcomes per (copy, action).
 func TestQueryReleaseMatchesTrace(t *testing.T) {
-	out := queryTwoControllers(t)
-	trace := expandTrace(t, get(t, filepath.Join(out, filepath.FromSlash(evaluationTracePath))))
+	compared, otherPackage, twoInstalls := 0, false, false
 	actions := map[string]map[string]bool{}
-	compared, otherPackage := 0, false
-	for _, release := range [][2]string{{"zq-alpha", "1.1.0"}, {"zq-beta", "2.0.0"}, {"zq-shared", "1.1.0"}, {"zq-pa", "1.1.0"}} {
-		lines := jsonLines(t, queryOK(t, "release", release[0], release[1], "--bundle", out))
-		if len(lines) < 2 || lines[0]["evaluator"].(interface{ String() string }).String() != itoa(recommendationEvaluator) {
-			t.Fatalf("release %v: %v", release, lines)
+	for fixture, out := range map[string]string{"two-controllers": queryTwoControllers(t), "two-installs": queryTwoInstalls(t)} {
+		trace := expandTrace(t, get(t, filepath.Join(out, filepath.FromSlash(evaluationTracePath))))
+		ledger := releaseLedger(t, out)
+		releases := [][2]string{{"zq-alpha", "1.1.0"}, {"zq-beta", "2.0.0"}, {"zq-shared", "1.1.0"}, {"zq-pa", "1.1.0"}}
+		if fixture == "two-installs" {
+			releases = [][2]string{{"zq-mid", "1.1.0"}, {"zq-gamma", "1.0.0"}, {"zq-dup", "1.1.0"}}
 		}
-		printed := map[string]map[string]any{}
-		for _, line := range lines[1:] {
-			copy, action, pkg := line["copy"].(string), line["action"].(string), line["package"].(string)
-			key := copy + "|" + action + "|" + release[0]
-			if printed[key] != nil {
-				t.Fatalf("release %v printed (copy, action) %s twice", release, key)
+		for _, release := range releases {
+			lines := jsonLines(t, queryOK(t, "release", release[0], release[1], "--bundle", out))
+			if len(lines) < 2 || lines[0]["evaluator"].(interface{ String() string }).String() != itoa(recommendationEvaluator) {
+				t.Fatalf("%s release %v: %v", fixture, release, lines)
 			}
-			printed[key] = line
-			otherPackage = otherPackage || pkg != release[0]
-			if actions[copy] == nil {
-				actions[copy] = map[string]bool{}
-			}
-			actions[copy][action+" "+release[0]] = true
-		}
-		// Every ledger entry of this release has its line, with the same outcome.
-		for key, entries := range trace {
-			if !strings.HasSuffix(key, "|"+release[0]) {
-				continue
-			}
-			for _, entry := range entries {
-				if entry.Version != release[1] {
-					continue
+			byAction := map[string][]string{}
+			results := map[string]map[string]bool{}
+			var keys []string
+			for _, line := range lines[1:] {
+				copy, action, at, pkg := line["copy"].(string), line["action"].(string), line["at"].(string), line["package"].(string)
+				key := copy + "|" + action + "|" + at + "|" + release[0]
+				if slices.Contains(keys, key) {
+					t.Fatalf("%s release %v printed (copy, action, at) %s twice", fixture, release, key)
 				}
-				line := printed[key]
-				if line == nil {
-					t.Fatalf("release %v has no line for the traced (copy, action) %s", release, key)
-				}
+				keys = append(keys, key)
 				var blocking []string
-				for _, edge := range entry.Edges {
-					if edge.Result != "clears" {
-						blocking = append(blocking, edge.Edge.From+" "+edge.Edge.Range)
-					}
-				}
-				var got []string
 				for _, edge := range line["blocking"].([]any) {
 					e := edge.(map[string]any)
 					from, _ := e["from"].(string)
-					got = append(got, from+" "+e["range"].(string))
+					blocking = append(blocking, from+" "+e["range"].(string))
 				}
 				reason, _ := line["reason"].(string)
-				if line["result"] != entry.Result || reason != entry.Reason || !slices.Equal(got, blocking) {
-					t.Errorf("%s %s: release %v %q %v, trace %v %q %v", key, release[1], line["result"], reason, got, entry.Result, entry.Reason, blocking)
+				outcome := releaseOutcome(line["result"].(string), reason, blocking)
+				pair := copy + "|" + action + "|" + release[0]
+				byAction[pair] = append(byAction[pair], outcome)
+				if results[pair] == nil {
+					results[pair] = map[string]bool{}
 				}
-				compared++
+				results[pair][line["result"].(string)] = true
+				twoInstalls = twoInstalls || len(results[pair]) > 1
+				otherPackage = otherPackage || pkg != release[0]
+				if actions[copy] == nil {
+					actions[copy] = map[string]bool{}
+				}
+				actions[copy][action+" "+release[0]] = true
+				// The ledger entry for this exact install, when the evaluator reached it.
+				for _, entry := range ledger[key] {
+					if entry.Version != release[1] {
+						continue
+					}
+					var want []string
+					for _, edge := range entry.Edges {
+						if edge.Result != "clears" {
+							want = append(want, edge.Edge.From+" "+edge.Edge.Range)
+						}
+					}
+					if expected := releaseOutcome(entry.Result, entry.Reason, want); outcome != expected {
+						t.Errorf("%s %s: release %s, ledger %s", fixture, key, outcome, expected)
+					}
+					compared++
+				}
+			}
+			if !slices.IsSorted(keys) {
+				t.Errorf("%s release %v lines are not sorted by (copy, action, at): %v", fixture, release, keys)
+			}
+			// Every traced entry of this release is one of the printed outcomes of its (copy, action).
+			for pair, entries := range trace {
+				if !strings.HasSuffix(pair, "|"+release[0]) {
+					continue
+				}
+				for _, entry := range entries {
+					if entry.Version != release[1] {
+						continue
+					}
+					var want []string
+					for _, edge := range entry.Edges {
+						if edge.Result != "clears" {
+							want = append(want, edge.Edge.From+" "+edge.Edge.Range)
+						}
+					}
+					if !slices.Contains(byAction[pair], releaseOutcome(entry.Result, entry.Reason, want)) {
+						t.Errorf("%s %s %s: trace %s is not among the printed %v", fixture, pair, release[1],
+							releaseOutcome(entry.Result, entry.Reason, want), byAction[pair])
+					}
+					compared++
+				}
 			}
 		}
 	}
-	if compared < 3 {
-		t.Fatalf("only %d (copy, action) pairs could be compared with the trace", compared)
+	if compared < 5 {
+		t.Fatalf("only %d outcomes could be compared with the ledger and the trace", compared)
 	}
 	if !otherPackage {
 		t.Fatal("no named controller's copies belong to another package")
+	}
+	if !twoInstalls {
+		t.Fatal("no copy reached through two installs of the named package with different results")
 	}
 	if len(actions["c-98070e9a57"]) < 2 {
 		t.Fatalf("zq-shared's copy shows %d candidate actions, want two or more", len(actions["c-98070e9a57"]))

@@ -2,6 +2,7 @@ package digest
 
 import (
 	"errors"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -71,11 +72,17 @@ type Totals struct {
 	UnknownStatus int
 	Partial       bool
 	NotComputed   int
+	// Limits are the items of the run conditions' Limits line, run-level and project-level, as
+	// digest.md prints them.
+	Limits []string
 }
 
 // Totals sums the computed projects' figures, as the verdict does.
 func (h Header) Totals() Totals {
-	t := Totals{ByScope: map[string]int{}, ByBand: map[string]int{}}
+	t := Totals{ByScope: map[string]int{}, ByBand: map[string]int{}, Limits: []string{}}
+	for _, l := range h.Limits {
+		t.Limits = append(t.Limits, codeText(l))
+	}
 	for _, p := range h.Projects {
 		if p.State == stateNoCopies {
 			if p.Reason != "not_requested" {
@@ -100,7 +107,7 @@ func (h Header) Totals() Totals {
 // ParseTotals reads the totals back from a digest.md that Render wrote: the verdict table and
 // the project lines of the run conditions.
 func ParseTotals(markdown []byte) (Totals, error) {
-	t := Totals{ByScope: map[string]int{}, ByBand: map[string]int{}}
+	t := Totals{ByScope: map[string]int{}, ByBand: map[string]int{}, Limits: []string{}}
 	text := string(markdown)
 	if !strings.HasPrefix(text, "# Dependency audit digest\n") {
 		return t, errors.New("digest.md does not start with its title line")
@@ -133,6 +140,10 @@ func ParseTotals(markdown []byte) (Totals, error) {
 					t.ByBand[band] += n
 				}
 			}
+		case section == "## Run conditions" && strings.HasPrefix(line, "- Limits: "):
+			for _, item := range limitItem.FindAllStringSubmatch(line, -1) {
+				t.Limits = append(t.Limits, item[1])
+			}
 		case section == "## Run conditions" && strings.HasPrefix(line, "- Project "):
 			if strings.Contains(line, "; copies not computed (") && !strings.Contains(line, "; copies not computed (not_requested).") {
 				t.NotComputed++
@@ -158,6 +169,8 @@ func ParseTotals(markdown []byte) (Totals, error) {
 	}
 	return t, nil
 }
+
+var limitItem = regexp.MustCompile("`([^`]*)`")
 
 func cells(line string) []string {
 	parts := strings.Split(strings.Trim(line, "|"), "|")

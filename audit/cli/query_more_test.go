@@ -180,6 +180,11 @@ func TestQuerySchemaAndValidate(t *testing.T) {
 		for _, args := range [][]string{{"summary"}, {"deps"}, {"residual"}, {"why", "zazzles-fixture-child"}} {
 			queryOK(t, append(args, "--bundle", withoutRaw)...)
 		}
+		// Without raw/ only the copy's own step has a version: the companion records it.
+		why := jsonLines(t, queryOK(t, "why", "zazzles-fixture-child", "--bundle", withoutRaw))[0]["shortest"].([]any)
+		if len(why) != 2 || why[0] != "zazzles-fixture-parent" || why[1] != "zazzles-fixture-child@1.0.0" {
+			t.Errorf("shortest without raw/: %v", why)
+		}
 	})
 }
 
@@ -208,6 +213,34 @@ func TestQuerySummaryMatchesDigest(t *testing.T) {
 			for band, n := range totals.ByBand {
 				if bands[band].(json.Number).String() != strconv.Itoa(n) {
 					t.Errorf("by_band %s: %v, digest %d", band, bands[band], n)
+				}
+			}
+			// Independently of digest.md: the totals of an in-memory build from findings.json.
+			q, err := openQuery(out)
+			if err != nil {
+				t.Fatal(err)
+			}
+			built, err := q.build()
+			q.close()
+			if err != nil {
+				t.Fatal(err)
+			}
+			independent := built.Header.Totals()
+			sum := 0
+			for _, n := range independent.ByScope {
+				sum += n
+			}
+			for field, want := range map[string]int{"total": sum, "prod": independent.ByScope["prod"], "dev": independent.ByScope["dev"]} {
+				if got := summary[field].(json.Number).String(); got != strconv.Itoa(want) {
+					t.Errorf("%s: summary %s, in-memory build %d", field, got, want)
+				}
+			}
+			if len(bands) != len(independent.ByBand) {
+				t.Errorf("by_band %v, in-memory build %v", bands, independent.ByBand)
+			}
+			for band, n := range independent.ByBand {
+				if bands[band] == nil || bands[band].(json.Number).String() != strconv.Itoa(n) {
+					t.Errorf("by_band %s: %v, in-memory build %d", band, bands[band], n)
 				}
 			}
 			units := summary["units"].(map[string]any)
@@ -317,6 +350,16 @@ func TestSavedBundleQueries(t *testing.T) {
 	if !cypress {
 		t.Error("why request@2.88.0 does not name cypress as controller")
 	}
+	// A copy reached through several installs of request prints one line per install.
+	lines := strings.Split(strings.TrimSuffix(queryOK(t, "release", "request", "2.88.0", "--bundle", out), "\n"), "\n")
+	seen := map[string]bool{}
+	for _, line := range lines {
+		if seen[line] {
+			t.Errorf("release request 2.88.0 repeats a line: %s", line)
+		}
+		seen[line] = true
+	}
+	t.Logf("release request 2.88.0: %d lines", len(lines))
 }
 
 // decisionRecords crafts a project's records from the fixture's: each member of the decision
@@ -504,6 +547,10 @@ func TestQueryAdvisoryID(t *testing.T) {
 	if got := ids("--id", "GHSA-zq00-0000-0003,npm-advisory:201"); !slices.Equal(got, []string{"GHSA-zq00-0000-0002", "GHSA-zq00-0000-0003"}) {
 		t.Errorf("--id by primary ID and alias: %v", got)
 	}
+	// An ID and its own alias name one advisory, printed once.
+	if got := ids("--id", "GHSA-zq00-0000-0001,CVE-2026-0001"); !slices.Equal(got, []string{"GHSA-zq00-0000-0001"}) {
+		t.Errorf("--id with an ID and its alias: %v", got)
+	}
 	r := queryRun("advisories", "--bundle", out, "--id", "GHSA-zq00-0000-0001,GHSA-nope-nope-nope")
 	if r.code != 2 || r.stdout != "" || r.stderr != `{"error":"unknown_id","id":"GHSA-nope-nope-nope"}`+"\n" {
 		t.Fatalf("unknown --id: exit %d, %q, %q", r.code, r.stdout, r.stderr)
@@ -560,7 +607,8 @@ func TestQueryBoundedReads(t *testing.T) {
 // TestQueryLimitsMatchReaders pins the schema package's read limits to the audit's own.
 func TestQueryLimitsMatchReaders(t *testing.T) {
 	if schema.FindingsLimit != copyByteLimit || schema.RemediationLimit != prettyCompanionLimit || schema.InputsLimit != candidateInputLimit ||
-		schema.DependenciesLimit != depdigest.FileLimit || schema.UsageLimit != usageFileLimit {
+		schema.DependenciesLimit != depdigest.FileLimit || schema.UsageLimit != usageFileLimit ||
+		schema.RecordLimit != depdigest.RecordLimit {
 		t.Fatal("schema read limits differ from the audit's readers")
 	}
 }

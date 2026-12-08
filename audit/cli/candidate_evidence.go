@@ -5,7 +5,6 @@ import (
 	"compress/gzip"
 	"context"
 	"errors"
-	"io"
 	"slices"
 	"strconv"
 	"strings"
@@ -15,6 +14,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/freshness"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
 // candidateInputsPath holds the gzip-compressed inputs; legacyCandidateInputsPath is where
@@ -228,26 +228,10 @@ func gzipBytes(plain []byte) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
-// gunzipBytes decompresses one gzip member within limit bytes.
+// gunzipBytes decompresses one gzip member within limit bytes, refusing a stream past the
+// limit before buffering it (schema.Gunzip).
 func gunzipBytes(data []byte, limit int64) ([]byte, error) {
-	source := bytes.NewReader(data)
-	reader, err := gzip.NewReader(source)
-	if err != nil {
-		return nil, err
-	}
-	reader.Multistream(false)
-	plain, err := io.ReadAll(io.LimitReader(reader, limit+1))
-	if err != nil {
-		return nil, err
-	}
-	if int64(len(plain)) > limit {
-		return nil, errors.New("compressed evidence exceeds its size limit")
-	}
-	// bytes.Reader is a ByteReader, so gzip reads no further than the member's end.
-	if source.Len() != 0 {
-		return nil, errors.New("compressed evidence has trailing data")
-	}
-	return plain, reader.Close()
+	return schema.Gunzip(data, limit, true)
 }
 
 func (s *candidateEvidence) useLimitedSnapshot() {

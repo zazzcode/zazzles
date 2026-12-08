@@ -1,3 +1,3 @@
-OWNER                                         COPIES  SHARED  BY_BAND     BY_REASON              SCOPE  ROUTE
+OWNER                                         COPIES  SHARED  BY_BAND     BY_REASON              SCOPE  ROUTE                                        ROUTES
 dep:package.json:zq-beta#no_clearing_release  1       0       moderate=1  no_clearing_release=1  dev    class=replace package=zq-pb change=none
 res:.:shared:zq-common                        1       1       low=1       no_clearing_release=1  prod   class=replace package=zq-common change=none

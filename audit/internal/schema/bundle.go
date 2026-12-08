@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // Size limits of the bundle files a reader accepts, the same the audit's own readers apply.
@@ -118,7 +119,63 @@ type FileResult struct {
 	Result string
 	// Line is the 1-based dependencies.jsonl line of an invalid record, else 0.
 	Line int
-	Err  error
+	// Reason is the code of a record-line rule beyond the schema: record_over_cap,
+	// duplicate_id or invalid_utf8.
+	Reason string
+	Err    error
+}
+
+// RecordLimit is the most bytes a dependencies.jsonl record line may hold.
+const RecordLimit = 4096
+
+// Reasons a dependencies.jsonl line breaks a rule the schema cannot express.
+const (
+	ReasonOverCap     = "record_over_cap"
+	ReasonDuplicateID = "duplicate_id"
+	ReasonInvalidUTF8 = "invalid_utf8"
+)
+
+// RecordLines splits dependencies.jsonl into its lines.
+func RecordLines(data []byte) [][]byte {
+	if len(data) == 0 {
+		return nil
+	}
+	return bytes.Split(bytes.TrimSuffix(data, []byte("\n")), []byte("\n"))
+}
+
+// RecordProblems names, by 1-based line, each record line that holds invalid UTF-8, exceeds
+// RecordLimit or repeats the ID of an earlier line.
+func RecordProblems(lines [][]byte) map[int]string {
+	problems := map[int]string{}
+	seen := map[string]bool{}
+	for i, line := range lines {
+		var record struct {
+			ID string `json:"id"`
+		}
+		switch {
+		case !utf8.Valid(line):
+			problems[i+1] = ReasonInvalidUTF8
+		case len(line) > RecordLimit:
+			problems[i+1] = ReasonOverCap
+		case json.Unmarshal(line, &record) == nil && record.ID != "":
+			if seen[record.ID] {
+				problems[i+1] = ReasonDuplicateID
+			}
+			seen[record.ID] = true
+		}
+	}
+	return problems
+}
+
+// ProblemText describes a record-line reason code.
+func ProblemText(reason string) string {
+	switch reason {
+	case ReasonOverCap:
+		return "record exceeds 4096 bytes"
+	case ReasonDuplicateID:
+		return "record repeats the ID of an earlier line"
+	}
+	return "record is not valid UTF-8"
 }
 
 // ValidateBundle validates every JSON document of a bundle directory (or its raw/ child) in
@@ -245,9 +302,14 @@ func CheckBundle(files Files, evaluator int) (Mode, []FileResult, error) {
 		return mode, append(results, failed(Dependency, records, err)), nil
 	}
 	invalid := false
-	for i, line := range bytes.Split(bytes.TrimSuffix(data, []byte("\n")), []byte("\n")) {
-		if len(data) == 0 {
-			break
+	lines := RecordLines(data)
+	problems := RecordProblems(lines)
+	for i, line := range lines {
+		if reason := problems[i+1]; reason != "" {
+			results = append(results, FileResult{File: records, Schema: Dependency, Mode: mode, Result: ResultInvalid, Line: i + 1,
+				Reason: reason, Err: errors.New(ProblemText(reason))})
+			invalid = true
+			continue
 		}
 		if r := check(Dependency, records, line, i+1); r.Result == ResultInvalid {
 			results, invalid = append(results, r), true
@@ -265,15 +327,53 @@ func CheckBundle(files Files, evaluator int) (Mode, []FileResult, error) {
 
 // DecompressInputs decompresses gzip-compressed candidate inputs within InputsLimit.
 func DecompressInputs(data []byte) ([]byte, error) {
-	reader, err := gzip.NewReader(bytes.NewReader(data))
+	plain, err := Gunzip(data, InputsLimit, false)
 	if err != nil {
-		return nil, err
-	}
-	plain, err := io.ReadAll(io.LimitReader(reader, InputsLimit+1))
-	if err != nil || len(plain) > InputsLimit {
 		return nil, errors.New("candidate inputs are unreadable or exceed their limit")
 	}
 	return plain, nil
+}
+
+// Gunzip decompresses data within limit bytes. A first pass counts the decompressed bytes
+// through a reader that stops at limit+1 and buffers nothing, so a stream past the limit is
+// refused before any of it is held; a second pass fills one buffer of the exact size. single
+// accepts one gzip member and refuses trailing data.
+func Gunzip(data []byte, limit int64, single bool) ([]byte, error) {
+	open := func() (*gzip.Reader, *bytes.Reader, error) {
+		source := bytes.NewReader(data)
+		reader, err := gzip.NewReader(source)
+		if err != nil {
+			return nil, nil, err
+		}
+		reader.Multistream(!single)
+		return reader, source, nil
+	}
+	reader, source, err := open()
+	if err != nil {
+		return nil, err
+	}
+	n, err := io.Copy(io.Discard, io.LimitReader(reader, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if n > limit {
+		return nil, errors.New("compressed evidence exceeds its size limit")
+	}
+	// bytes.Reader is a ByteReader, so gzip reads no further than the member's end.
+	if single && source.Len() != 0 {
+		return nil, errors.New("compressed evidence has trailing data")
+	}
+	if err := reader.Close(); err != nil {
+		return nil, err
+	}
+	if reader, _, err = open(); err != nil {
+		return nil, err
+	}
+	plain := make([]byte, n)
+	if _, err := io.ReadFull(reader, plain); err != nil {
+		return nil, err
+	}
+	return plain, reader.Close()
 }
 
 func firstExisting(files Files, names ...string) string {

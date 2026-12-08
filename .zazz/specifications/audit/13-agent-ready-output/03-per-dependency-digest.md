@@ -305,6 +305,9 @@ Rule 2 (`replace`) in companion terms: the dependency's usage is not `not-found`
 `none-available` or `eligibility: ineligible`, or (b) every left copy it alone controls has a
 `replace` step whose `package` is the dependency's own package. A recommendation of status
 `unknown` gives class `none`, never `replace`; the hold reason appears in `leaves.by_reason`.
+Either form needs at least one left copy reachable from the dependency: when the refresh,
+parent or override set clears every copy, rules 6 and 7 apply instead, because nothing is left
+to replace.
 
 **Order.** Three steps, in this sequence, so that no sort key depends on the order it produces:
 
@@ -378,6 +381,7 @@ no record exceeds 4,096 bytes on a large tree:
 | `group.packages`, `residual[].packages` | 20, worst band first, then name | `packages_more` |
 | `package.controllers`, `group.controllers` | 20, ID order | `controllers_more` |
 | `set.members` | 50, ID order | `members_more` |
+| `action.commands` of a `set` record | Cut from the end until the record fits 4,096 bytes; the closing lockfile command stays last. A refresh command that does not fit is first written as commands of at most 20 names | `action.commands_more` |
 | `leaves.groups` | 20, ID order | `groups_more` |
 | `runtime.impact` | 20, name order | `impact_more` |
 | `residual[]` | 8 entries, worst band then copies descending; the rest summed into one entry of reason `other` | the `other` entry's `copies` |
@@ -390,6 +394,22 @@ Measured on synthetic records with real NodeGoat names (sampling T4, 2026-12-08)
 1.35 KB; without the caps one record reached 4,156 bytes (six usage surfaces) and a vendored
 owner with more than about 70 packages or a set with more than about 100 members would exceed
 the 4,096-byte cap.
+
+A set record's commands are the one list whose size follows member name length, so it is cut by
+bytes, not by count. The whole sequence stays recoverable from the member `package` records,
+each of which carries its own command, and `digest.md` always prints the set's whole command,
+assembled from those records when `commands_more` is above 0.
+
+**Byte fit.** The list caps bound counts, not name lengths, so a last step guarantees the cap.
+It runs only on a record that still exceeds 4,096 bytes, and each step stops as soon as the
+record fits. A dependency record first loses the last package of the `residual[]` entry that
+lists the most packages (the later entry on a tie), one at a time, each counted in that entry's
+`packages_more`; then refs the same way, from `residual[]` entries, then `leaves.refs` and
+`clears.refs`, each counted in its `more`; then its last `residual[]` entry is folded into the
+`other` entry, as the eight-entry cap does, until it fits. A residual-group record loses
+packages from the end of `group.packages`, then controllers from the end of
+`group.controllers`. A record that still does not fit fails the digest build, which is recorded
+as in AC29; no over-cap line is ever written.
 
 **Target facts.** `target.runtime`, `target.deprecated`, `target.published` and unmet peers come
 from the release evidence of the recommendation (`release_evidence[]`, `unmet_peers`) or, for a
@@ -804,4 +824,45 @@ integration results.
   manifest, the lead runs the template check and confirms only majors run; S33 — `fallback`
   held in the schema for 04.
 
-No implementation changes recorded.
+- 2026-12-08, implementation (lead decisions on points the documents left open):
+  - Class rule 2 needs at least one left copy. Read literally, form (b) held vacuously for a
+    dependency with no left copy, which made NodeGoat's `body-parser` and `csurf` `replace`
+    rows although the sets clear them.
+  - A set record's `action.commands` is cut by bytes with `action.commands_more`. Without it a
+    120-member set with 13-character names measured 4,690 bytes, and NodeGoat's override set
+    is 3,742 bytes.
+  - A byte fit follows the list caps. With 25-character scoped names in every capped list a
+    dependency record measured 20,921 bytes (eight `residual[]` entries and `other`, 20
+    packages each) and a residual group 4,017 bytes.
+  - Guard (a) is keyed by package and location. A step at or below a plan target is dropped;
+    against an earlier chosen route only a strictly lower target is dropped, and an equal
+    target joins the same move.
+  - A covered location with no action at that location goes to the controller action of the
+    first plan recommendation that covers it, then to that recommendation's first moving
+    action. Only a covered location that still cannot be placed makes the digest unbalanced.
+  - An affected copy the plan never mentions is left with `not_evaluated` when it has a path
+    and `unattributed` when it has none. A candidates file from an evaluator without
+    recommendations is state 2, shown as `Candidate evaluation: limited: legacy_evaluator`.
+  - `ancestor-upgrade` and `bundle-owner-upgrade` plan actions are treated as `parent-upgrade`.
+  - The identity line's generation time is `generated_at` of `findings.json`, so both files
+    replay byte-identically whenever `findings.json` does.
+  - A residual entry or group takes the route of its worst copy; the `other` entry has route
+    `none`. With several projects the verdict names decision-set rows as `` `dir` n ``.
+  - Unbound runtime: a requirement that admits the recommended line is `needs_recommended`,
+    one that does not is `exceeds_recommended`, no requirement is `met_by_current`.
+  - A package record's `clears` is its share of its set row's claim; `predicted_status` is
+    `clears` for plan and refresh-step members and `unknown` for override steps.
+  - An npm workspace member gets no command (`template_unverified`). `report` renders from
+    stored records and, when it builds both files, rewrites `raw/run.json` in place. A
+    findings-only `enrich` writes no digest and removes a stale one. `digest_unbalanced` is
+    removed from limits when a bundle is read.
+  - Template check (npm 12.2.0, pnpm 12.23.0, node 24.21.0, local registry stub, no foreign
+    request): install confirmed on both; refresh and override confirmed on npm; pnpm refresh
+    (`pnpm update` rewrote a declared range) and pnpm override (`pnpm pkg set` rejected the
+    bracket form) are `template_unverified` and get no command.
+  - Outside the scope table, minimally: `audit/cli/digest_output.go`,
+    `audit/internal/model/clean.go` (`RepositoryURL`), `audit/internal/schema/schema.go`
+    (fifth schema; `ValidateBundle` checks every record line).
+  - Measured on the saved bundles: NodeGoat 102 records, `digest.md` 18,465 bytes,
+    `dependencies.jsonl` 113,800 bytes, 115 cleared and 74 left of 189; vuln-nextjs 13 records,
+    4,774 and 14,033 bytes, 10 and 1 of 11; vulnerable-node (state 2) 3 records, 0 and 5 of 5.

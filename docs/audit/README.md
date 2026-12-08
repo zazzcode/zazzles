@@ -154,6 +154,34 @@ old bundle lacks a required manifest or binding, run Audit against the same pinn
 target to capture it. Audit leaves the target tree unchanged. Verify installed
 clearance in a package-manager preview, then audit the resulting lockfile.
 
+## Read the digest
+
+Every `run`, `ingest` and `enrich` writes `digest.md` and `dependencies.jsonl` beside
+`report.html`; `report` re-renders `digest.md` from the stored records. The console prints a
+verdict line after the report path:
+
+```text
+189 affected copies (52 prod): 115 planned in 10 rows, 74 left. See audit-out/digest.md
+```
+
+`digest.md` is one ordered action table per project: a row per declared direct dependency
+that reaches an affected copy, a runtime row when the runtime must move, and the refresh,
+parent and override sets. Every number counts **affected copies**, one installed instance of
+a package version that an advisory affects; copies of unknown status are a run condition and
+are counted nowhere. Each row has one class (`runtime-prerequisite`, `remove-unused`,
+`refresh-in-range`, `bump`, `major`, `parent-led`, `override`, `replace` or `none`), at most one
+target and, when the package-manager template is confirmed for the tool's major version, the
+exact command. `Clears` and `Open` hold only in the printed order; `Alone` holds in any order;
+`Leaves` is what stays open after every row, listed under `## Left open`. The verdict names the
+decision set, the rows and left-open groups whose `dependencies.jsonl` record carries what a
+route or refactor decision needs; every other row is complete in the digest.
+
+Commands are emitted only from templates a hand-run integration check confirmed: npm 12 for
+`npm install`, `npm update` and `npm pkg set 'overrides[...]'`, and pnpm 12 for `pnpm add`.
+Other rows name `template_unverified` and leave the command to your package-manager guide.
+[Classes and route preference](rules.md#how-targets-are-chosen-on-real-graphs) ·
+[Record fields](findings-schema.md#digest-and-dependency-records)
+
 ## Advisory enrichment
 
 Normal runs and external-file ingest look up advisories from OSV, NVD, KEV, and EPSS. Each

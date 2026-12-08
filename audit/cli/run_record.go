@@ -136,6 +136,8 @@ type runContext struct {
 	fetchedAt  time.Time
 	// recordCache is false for a raw replay, which consults no source.
 	recordCache bool
+	// digest is what finish prints about the digest the publish wrote.
+	digest digestSummary
 }
 
 func newRunContext(env Env) *runContext {

@@ -1,0 +1,57 @@
+package digest
+
+import (
+	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+// Input is everything the builder reads. Every field is taken from the saved bundle, so the
+// records and digest.md are pure functions of it.
+type Input struct {
+	Findings model.Findings
+	// Copies and Candidates are the companion's projects and candidates; nil without one.
+	Copies     []facts.ProjectCopies
+	Candidates []facts.ProjectCandidates
+	// Evaluator is the companion's candidate evaluator version, nil when not recorded.
+	Evaluator *int
+	// Projects is indexed like Findings.Projects.
+	Projects []ProjectInput
+	// Packages holds the saved candidate inputs by package name, nil when none were captured.
+	Packages map[string]PackageFacts
+	// Trial replays the coordinated trial of one controller and target over the saved
+	// candidate inputs (facts.ExplainControllerTrial), returning the covered locations. It is
+	// nil, or returns false, when the candidate inputs are absent.
+	Trial func(project int, controller, target string) ([]string, bool)
+	// Commands overrides the confirmed-template table; tests set it.
+	Commands *Confirmations
+}
+
+// ProjectInput is a project's saved lockfile graph and version rules.
+type ProjectInput struct {
+	// Graph is the lockfile graph; nil when the lockfile could not be read.
+	Graph *facts.Graph
+	// Locked holds the lockfile's resolved and integrity per location, when the lockfile
+	// records them.
+	Locked map[string]LockEntry
+	// Policy orders and matches versions of the project's ecosystem; a zero policy compares
+	// versions as semver.
+	Policy facts.VersionPolicy
+}
+
+// LockEntry is a lockfile entry's source evidence.
+type LockEntry struct {
+	Resolved, Integrity string
+}
+
+// PackageFacts is what the saved candidate inputs hold about one package.
+type PackageFacts struct {
+	Repository string
+	Releases   map[string]ReleaseFacts
+}
+
+// ReleaseFacts is one release's runtime requirement, deprecation and publish time.
+type ReleaseFacts struct {
+	Engines    map[string]string
+	Deprecated *bool
+	Published  string
+}

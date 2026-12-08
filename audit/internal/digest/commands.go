@@ -1,0 +1,187 @@
+package digest
+
+import (
+	"path"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+// Template names one row of the command template table.
+type Template string
+
+// The command templates per tool.
+const (
+	TemplateRemove   Template = "remove"
+	TemplateInstall  Template = "install"
+	TemplateRefresh  Template = "refresh"
+	TemplateOverride Template = "override"
+)
+
+// Confirmations records, per tool and template, the tool major versions the hand-run
+// integration check (commands_integration_test.go, build tag pmintegration) passed on. A
+// template is emitted only for a confirmed major; every other row has no command and
+// command_reason template_unverified.
+type Confirmations map[string]map[Template][]int
+
+// confirmed is the table the integration check settled, run on 2026-12-08 with npm 12.2.0 and
+// pnpm 12.23.0 (node 24.21.0):
+//   - npm 12: install (bump, parent-led, major; --save-dev, --save-exact and a scoped name),
+//     refresh (npm update rewrote no declared range, a declared dependency among the names
+//     included) and override (the bracket form wrote flat keys for a dotted and a scoped name,
+//     and the tree passes the configuration gate) all passed.
+//   - pnpm 12: install passed (pnpm add writes the exact target as the declared range). refresh
+//     is unverified: pnpm update rewrote a declared dependency's range in package.json. override
+//     is unverified: pnpm pkg set rejected the bracket form (ERR_PNPM_PKG_INVALID_PROPERTY_PATH).
+var confirmed = Confirmations{
+	"npm":  {TemplateInstall: {12}, TemplateRefresh: {12}, TemplateOverride: {12}},
+	"pnpm": {TemplateInstall: {12}},
+}
+
+func (c Confirmations) allows(tool, version string, t Template) bool {
+	major, ok := toolMajor(version)
+	return ok && slices.Contains(c[tool][t], major)
+}
+
+func toolMajor(version string) (int, bool) {
+	head, _, _ := strings.Cut(strings.TrimPrefix(version, "v"), ".")
+	n, err := strconv.Atoi(head)
+	return n, err == nil && n > 0
+}
+
+// commandContext is what a template needs about the project.
+type commandContext struct {
+	tool, version string
+	workspace     bool
+	confirmations Confirmations
+}
+
+func (b *projectBuilder) commandContext() commandContext {
+	table := confirmed
+	if b.in.Commands != nil {
+		table = *b.in.Commands
+	}
+	return commandContext{tool: b.project.Tool.Name, version: b.project.Tool.Version,
+		workspace: len(b.project.Workspaces) > 1, confirmations: table}
+}
+
+func validName(name string) bool { return model.IsNPMPackageName(name) }
+
+func validVersion(version string) bool {
+	return model.IsVersion(version) && !strings.ContainsAny(version, " '\"`")
+}
+
+// installCommand is the template for bump, parent-led and major on a declared dependency.
+func (cc commandContext) installCommand(s *subject, target, projectDir string) ([]string, string) {
+	if cc.tool != "npm" && cc.tool != "pnpm" {
+		return nil, commandNotImpl
+	}
+	if s.opaque != nil {
+		return nil, commandOpaque
+	}
+	if !cc.confirmations.allows(cc.tool, cc.version, TemplateInstall) || !validName(s.name) || !validVersion(target) {
+		return nil, commandUnverified
+	}
+	member := memberDir(projectDir, s.manifest)
+	spec := s.name + "@" + target
+	if cc.tool == "npm" {
+		if member != "" {
+			return nil, commandUnverified
+		}
+		args := []string{"npm", "install"}
+		switch s.section {
+		case "devDependencies":
+			args = append(args, "--save-dev")
+		case "optionalDependencies":
+			args = append(args, "--save-optional")
+		}
+		if exactPin(s.declared) {
+			args = append(args, "--save-exact")
+		}
+		return []string{strings.Join(append(args, spec), " ")}, ""
+	}
+	args := []string{"pnpm", "add"}
+	if s.section == "devDependencies" {
+		args = append(args, "-D")
+	}
+	switch {
+	case member != "":
+		args = append(args, "--filter", "./"+member)
+	case cc.workspace:
+		args = append(args, "-w")
+	}
+	return []string{strings.Join(append(args, spec), " ")}, ""
+}
+
+// refreshCommand is the refresh-set template: every member name once, sorted.
+func (cc commandContext) refreshCommand(names []string) ([]string, string) {
+	if cc.tool != "npm" && cc.tool != "pnpm" {
+		return nil, commandNotImpl
+	}
+	if !cc.confirmations.allows(cc.tool, cc.version, TemplateRefresh) {
+		return nil, commandUnverified
+	}
+	var valid []string
+	for _, name := range names {
+		if validName(name) {
+			valid = append(valid, name)
+		}
+	}
+	if len(valid) == 0 {
+		return nil, commandUnverified
+	}
+	slices.Sort(valid)
+	valid = slices.Compact(valid)
+	args := []string{cc.tool, "update"}
+	if cc.tool == "pnpm" && cc.workspace {
+		args = append(args, "-r")
+	}
+	return []string{strings.Join(append(args, valid...), " ")}, ""
+}
+
+// overrideCommands are the override-set template: one pkg set per member in the bracket form,
+// then one lockfile-only install.
+func (cc commandContext) overrideCommands(members [][2]string) ([]string, string) {
+	if cc.tool != "npm" && cc.tool != "pnpm" {
+		return nil, commandNotImpl
+	}
+	if !cc.confirmations.allows(cc.tool, cc.version, TemplateOverride) {
+		return nil, commandUnverified
+	}
+	key, finish := "overrides", "npm install --package-lock-only"
+	if cc.tool == "pnpm" {
+		key, finish = "pnpm.overrides", "pnpm install --lockfile-only"
+	}
+	var out []string
+	for _, m := range members {
+		if !validName(m[0]) || !validVersion(m[1]) {
+			continue
+		}
+		out = append(out, cc.tool+" pkg set '"+key+"["+m[0]+"]="+m[1]+"'")
+	}
+	if len(out) == 0 {
+		return nil, commandUnverified
+	}
+	return append(out, finish), ""
+}
+
+// memberDir is the workspace member directory of a manifest relative to the project, or ""
+// for the project's own manifest.
+func memberDir(projectDir, manifest string) string {
+	dir := path.Dir(manifest)
+	rel := strings.TrimPrefix(dir, strings.TrimSuffix(projectDir, "/")+"/")
+	if dir == projectDir || projectDir == "." && dir == "." {
+		return ""
+	}
+	if projectDir == "." {
+		return dir
+	}
+	return rel
+}
+
+// exactPin reports whether a declared range is one exact version.
+func exactPin(declared string) bool {
+	return model.IsVersion(strings.TrimPrefix(strings.TrimSpace(declared), "="))
+}

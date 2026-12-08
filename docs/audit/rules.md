@@ -338,6 +338,13 @@ loading, and prevents pnpm from downloading a different manager. If the pin conf
 the lockfile or a pinned pnpm version is unavailable, the project fails. npm may report a
 different installed version with a limit.
 
+The read-only configuration check rejects any `pnpm` setting in `package.json` except an
+`overrides` object, and any `pnpm-workspace.yaml` key it does not know except top-level
+`overrides` and `minimumReleaseAgeExclude`. Override keys must be a package name, `name@range`
+or `parent>name`, and values a version or range; `link:`, `file:`, `workspace:`, `npm:`
+aliases, URLs and `-` are rejected. A tree that carries the override set the digest recommends
+can therefore be audited again.
+
 ### What we recommend
 
 Keep `packageManager` aligned with the lockfile. Provision the requested pnpm using
@@ -588,6 +595,29 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   release companions in step. A target found only that way leaves the minimum unknown.
   Evaluated releases held by `range_excludes` name the excluding selectors. A run looks up at most 2,000 packages and 1 GiB of
   metadata, and keeps at most 256 MiB of candidate evidence for replay.
+
+- **Digest rows.** `digest.md` and `dependencies.jsonl` turn the plan into one row per declared
+  direct dependency, plus a runtime row and the refresh, parent and override sets. Every count
+  is in affected copies, and each affected copy is cleared by exactly one row or left in exactly
+  one line of `## Left open`. Per-location refreshes of one package merge into one package
+  record. A left copy whose refresh step `clears` joins the refresh set; a parent move of a
+  package that is not a declared dependency joins the parent set, or the override set when its
+  dependents' ranges exclude the target. A step naming a declared dependency without its own
+  action becomes that row's action, marked `step`. Before a route is chosen, a step is dropped
+  when the plan already moves the same package at that location to the same or a higher
+  target, when an earlier chosen route moves it higher, when its copy is already covered, or
+  when its `current` differs from what the plan leaves there; the count is a run condition.
+- **Route preference for a left copy.** First available wins: a refresh that `clears`, a parent
+  move inside the breaking line, an override inside it, a parent move across it, an override
+  across it, then replace. A parent step naming a package that is not a declared dependency is
+  not chosen, and an override is never written into a vendored copy.
+- **Action classes.** Each row has one class, chosen in this order: `remove-unused` (after a
+  usage scan finds no reference; not written by this release), `replace` (no release of the
+  dependency clears a copy, or every left copy it alone controls has a `replace` step for it),
+  `major`, `bump` or `parent-led` for a row with its own action (across the breaking line, own
+  copy affected, own copy clear), then `override` or `refresh-in-range` when a set clears its
+  copies, else `none`. Rows sort by class, then the copies each row clears alone, worst band,
+  production first, name and ID. [Record fields](findings-schema.md#digest-and-dependency-records)
 
 Public registry requests require evidence of the locked dependency's origin. Private,
 direct-URL, VCS, local, and ambiguous dependencies can leave candidate evidence unavailable.

@@ -89,10 +89,11 @@ type pypiFile struct {
 
 type pypiResponse struct {
 	Info struct {
-		Name           string          `json:"name"`
-		Version        string          `json:"version"`
-		RequiresDist   json.RawMessage `json:"requires_dist"`
-		RequiresPython *string         `json:"requires_python"`
+		Name           string            `json:"name"`
+		Version        string            `json:"version"`
+		RequiresDist   json.RawMessage   `json:"requires_dist"`
+		RequiresPython *string           `json:"requires_python"`
+		ProjectURLs    map[string]string `json:"project_urls"`
 	} `json:"info"`
 	Releases map[string][]pypiFile `json:"releases"`
 	URLs     []pypiFile            `json:"urls"`
@@ -113,6 +114,12 @@ func (c *CandidateClient) readPyPI(ctx context.Context, name string) CandidatePa
 		return CandidatePackage{Reason: "metadata_unavailable"}
 	}
 	record := CandidatePackage{Fetched: fetched, Complete: true, Releases: map[string]CandidateRelease{}}
+	for _, key := range []string{"Source", "Source Code", "Repository", "Code", "source", "repository"} {
+		if repository := model.RepositoryURL(data.Info.ProjectURLs[key]); repository != "" {
+			record.Repository = repository
+			break
+		}
+	}
 	versions := slices.SortedFunc(maps.Keys(data.Releases), func(a, b string) int {
 		if order, ok := model.ComparePythonVersions(a, b); ok && order != 0 {
 			return order
@@ -314,6 +321,14 @@ func readPackagist(body []byte, name string, now time.Time) CandidatePackage {
 			}
 		}
 		release.Deprecated = candidateDeprecated(fields["abandoned"])
+		var source struct {
+			URL string `json:"url"`
+		}
+		if json.Unmarshal(fields["source"], &source) == nil {
+			if repository := model.RepositoryURL(source.URL); repository != "" && record.Repository == "" {
+				record.Repository = repository
+			}
+		}
 		record.Releases[version] = release
 	}
 	return record

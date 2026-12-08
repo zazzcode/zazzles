@@ -91,7 +91,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if err := b.publish(out, f, options.replace, rc); err != nil {
 		return operational(stderr, err)
 	}
-	return finish(f, out, stdout, stderr)
+	return finishRun(f, out, rc, stdout, stderr)
 }
 
 func scopes(scope string) []string {

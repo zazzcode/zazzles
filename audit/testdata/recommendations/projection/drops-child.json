@@ -1,0 +1,32 @@
+{
+  "comment": "A test runner whose 2.x line drops the deprecated HTTP client oldhttp (affected, no fixed release) for newhttp, which is not in the lock. The locked helper is reused; its metadata is not captured, so one-level resolution cannot judge the change, while the projected tree can.",
+  "graph": {
+    "Nodes": {
+      "node_modules/runner": {"Location": "node_modules/runner", "Name": "runner", "Version": "1.0.0", "Public": true},
+      "node_modules/oldhttp": {"Location": "node_modules/oldhttp", "Name": "oldhttp", "Version": "1.0.0", "Public": true},
+      "node_modules/helper": {"Location": "node_modules/helper", "Name": "helper", "Version": "1.2.0", "Public": true}
+    },
+    "Edges": [
+      {"manifest": "package.json", "to": "node_modules/runner", "name": "runner", "range": "^1.0.0", "kind": "prod"},
+      {"from": "node_modules/runner", "to": "node_modules/oldhttp", "name": "oldhttp", "range": "^1.0.0", "kind": "prod"},
+      {"from": "node_modules/runner", "to": "node_modules/helper", "name": "helper", "range": "^1.0.0", "kind": "prod"}
+    ]
+  },
+  "project": {
+    "dir": ".", "ecosystem": "npm", "status": "audited",
+    "libraries": [{"name": "oldhttp", "version": "1.0.0", "scope": "prod",
+      "advisories": [{"ids": ["GHSA-test-oldhttp"], "affected": "1.0.0"}]}]
+  },
+  "packages": {
+    "runner": {"Complete": true, "AdvisoriesComplete": true, "Releases": {
+      "1.0.0": {"Dependencies": {"oldhttp": "^1.0.0", "helper": "^1.0.0"}},
+      "1.1.0": {"Dependencies": {"oldhttp": "^1.0.0", "helper": "^1.0.0"}},
+      "2.0.0": {"Dependencies": {"newhttp": "^1.0.0", "helper": "^1.1.0"}}
+    }},
+    "oldhttp": {"Complete": true, "AdvisoriesComplete": true, "Releases": {"1.0.0": {}}},
+    "newhttp": {"Complete": true, "AdvisoriesComplete": true, "Releases": {
+      "1.0.0": {}, "1.2.0": {"Dependencies": {"tinyutil": "^2.0.0"}}
+    }},
+    "tinyutil": {"Complete": true, "AdvisoriesComplete": true, "Releases": {"2.0.0": {}, "2.1.0": {}}}
+  }
+}

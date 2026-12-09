@@ -655,6 +655,33 @@
       ],
       "additionalProperties": false
     },
+    "Introduced": {
+      "description": "A projected package version installed afresh (not a reused locked copy) that captured advisories affect, whether or not the same version is locked elsewhere.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Package name.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Projected version.",
+          "type": "string"
+        },
+        "advisory_ids": {
+          "description": "IDs of the captured advisories that affect the version.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "advisory_ids"
+      ],
+      "additionalProperties": false
+    },
     "Override": {
       "description": "Override is a recorded declaration that applies to the locked copy.",
       "type": "object",
@@ -979,6 +1006,21 @@
         "release_age": {
           "description": "`release_age` records the effective minimum release age that held too-new releases from every target, and which source set it.",
           "$ref": "#/$defs/ReleaseAgeRecord"
+        },
+        "limits": {
+          "description": "Run-wide projection limits a projection of this project reached: projection_lookups (the projection lookup allowance of 2,000, separate from the capture's) and projection_time (the 120-second wall-time bound of projection fetches).",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "projection_lookups",
+              "projection_time"
+            ]
+          }
+        },
+        "projection_lookups": {
+          "description": "Count of packages outside the lock this project looked up for projection.",
+          "type": "integer"
         }
       },
       "required": [
@@ -1176,6 +1218,10 @@
         "installed_deprecated": {
           "description": "The registry's deprecation flag for the controller's installed release, so a planner sees when a route keeps a deprecated controller.",
           "type": "boolean"
+        },
+        "projection": {
+          "description": "Present when the selected target rests on a projected tree: the tree the target release would install, projected from captured registry metadata. Rows that rest on it keep requires_resolution, and the package manager's preview remains the proof.",
+          "$ref": "#/$defs/RecommendationProjection"
         }
       },
       "required": [
@@ -1303,7 +1349,7 @@
       "type": "object",
       "properties": {
         "kind": {
-          "description": "\"minimum\" for the lowest release that covers the controller's own copy when the recommended target is higher; empty for a same-line patch alternative.",
+          "description": "\"minimum\" for the lowest release that covers the controller's own copy when the recommended target is higher, \"full_coverage\" for a later line that covers more, \"within_line\" for a projected release of the installed line; empty for a same-line patch alternative.",
           "type": "string"
         },
         "target": {
@@ -1337,6 +1383,10 @@
         "reason": {
           "description": "The reason of this recommendation alternative. It is a code the evaluator composes, not a closed list.",
           "type": "string"
+        },
+        "projected": {
+          "description": "The alternative was judged on its projected tree; its reason is introduces_affected or advisory_scope_partial when it could not be selected for that.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -1401,7 +1451,7 @@
           }
         },
         "becomes": {
-          "description": "The locked location this copy resolves to once the plan is applied, when the plan's changed releases select another installed copy that is still affected.",
+          "description": "The locked location this copy resolves to once the plan is applied: on a remaining becomes_locked_copy entry, another installed copy that is still affected, whose own entry carries the next steps; on a covered replaced_by_target entry, the reused locked copy at the clean projected version.",
           "type": "string"
         },
         "hold": {
@@ -1421,6 +1471,50 @@
         "advisory_ids",
         "selectors",
         "reason"
+      ],
+      "additionalProperties": false
+    },
+    "RecommendationProjection": {
+      "description": "The projected tree a selected target rests on.",
+      "type": "object",
+      "properties": {
+        "target": {
+          "description": "The projected controller release.",
+          "type": "string"
+        },
+        "packages": {
+          "description": "Count of package versions in the projected tree, reused locked copies and their locked subtrees included.",
+          "type": "integer"
+        },
+        "reused": {
+          "description": "Count of locked copies the projected tree reuses where a dependency would be resolved, each taken with its locked subtree; the packages of those subtrees are counted in packages, not here.",
+          "type": "integer"
+        },
+        "fetched": {
+          "description": "Count of packages outside the lock whose registry metadata the projection read.",
+          "type": "integer"
+        },
+        "introduces": {
+          "description": "Projected package versions installed afresh, not reused locked copies, that captured advisories affect; always empty on a selected target.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Introduced"
+          }
+        },
+        "unmet_peers": {
+          "description": "Required peers of projected packages that no projected or locked copy satisfies, as \"dependent version → peer selector (installed version)\" or \"(not installed)\". They do not hold the projection.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "target",
+        "packages",
+        "reused",
+        "fetched",
+        "introduces"
       ],
       "additionalProperties": false
     },
@@ -1641,6 +1735,14 @@
           "items": {
             "type": "string"
           }
+        },
+        "projected": {
+          "description": "The trial was judged on the release's projected tree; its held codes then include any projection_* stop reason.",
+          "type": "boolean"
+        },
+        "remaining": {
+          "description": "Copies a projected trial leaves; the copies it clears are covered.",
+          "type": "integer"
         }
       },
       "required": [

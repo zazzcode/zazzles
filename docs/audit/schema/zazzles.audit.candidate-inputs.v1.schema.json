@@ -29,6 +29,17 @@
       "additionalProperties": {
         "$ref": "#/$defs/CandidatePackage"
       }
+    },
+    "projection_stops": {
+      "description": "Each package a projection could not look up because the run-wide projection allowance was spent (projection_lookups) or its wall time had passed (projection_time), by npm package name or ecosystem/registry/name key; replay stops at the same package.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "enum": [
+          "projection_lookups",
+          "projection_time"
+        ]
+      }
     }
   },
   "required": [

@@ -60,6 +60,9 @@ func TestSavedBundleConsolidatedResidual(t *testing.T) {
 				"node_modules/cookie":   {"node_modules/csurf", "0.3.1"},
 				"node_modules/fsevents": {"node_modules/forever-monitor/node_modules/chokidar", "^1.2.7"},
 			}},
+		// Evaluator 7 (Audit 13.06): both next rows keep 15.5.29; the projected 16.5.1 that clears
+		// one more copy crosses a breaking boundary 15.5.29 does not, so it is the full-coverage
+		// alternative and the figures are unchanged.
 		{name: "vuln-nextjs", cleared: "10", left: "1"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

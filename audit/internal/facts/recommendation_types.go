@@ -28,11 +28,15 @@ type Recommendation struct {
 	// InstalledDeprecated is the registry's deprecation flag for the controller's installed
 	// release, so a planner sees when a route keeps a deprecated controller.
 	InstalledDeprecated *bool `json:"installed_deprecated,omitempty"`
-	searchIncomplete    bool
+	// Projection is present when the selected target rests on a projected tree.
+	Projection       *RecommendationProjection `json:"projection,omitempty"`
+	searchIncomplete bool
 	// changed and resolved record the releases the chosen plan installs, so next steps are
 	// judged on the graph the plan produces.
 	changed  map[string]releaseChoice
 	resolved bool
+	// projection is the projected tree this result was judged on, when it was projected.
+	projection *Projection
 }
 
 // RecommendationRuntimeOption is a controller release held only because it requires a runtime
@@ -172,9 +176,10 @@ type RecommendationCopy struct {
 	Reason      string     `json:"reason"`
 	// NextSteps is set on remaining copies: what would clear the copy outside this plan.
 	NextSteps []RecommendationStep `json:"next_steps,omitempty"`
-	// Becomes is the locked location this copy resolves to once the plan is applied, when the
-	// plan's changed releases select another installed copy that is still affected. That copy's
-	// own entry carries the next steps.
+	// Becomes is the locked location this copy resolves to once the plan is applied: on a
+	// remaining becomes_locked_copy entry, another installed copy that is still affected, whose
+	// own entry carries the next steps; on a covered replaced_by_target entry, the reused locked
+	// copy at the clean projected version.
 	Becomes string `json:"becomes,omitempty"`
 	// Hold is set on a plan remaining entry the consolidated graph could not answer:
 	// consolidated_graph_unknown, consolidated_conflict, consolidated_limit or
@@ -195,13 +200,18 @@ type RecommendationRelease struct {
 
 type RecommendationAlternative struct {
 	// Kind is "minimum" for the lowest release that covers the controller's own copy when the
-	// recommended target is higher; empty for a same-line patch alternative.
+	// recommended target is higher, "full_coverage" for a later line that covers more,
+	// "within_line" for a projected release of the installed line; empty for a same-line patch
+	// alternative.
 	Kind       string `json:"kind,omitempty"`
 	Target     string `json:"target"`
 	ChangeSize string `json:"change_size"`
 	Coverage   string `json:"coverage"`
 	Covered    int    `json:"covered"`
 	Reason     string `json:"reason,omitempty"`
+	// Projected marks an alternative judged on its projected tree; its Kind is "within_line"
+	// for the installed line's newest release and "full_coverage" for a later line's.
+	Projected bool `json:"projected,omitempty"`
 }
 
 type RecommendationTrial struct {
@@ -214,4 +224,8 @@ type RecommendationTrial struct {
 	// Blockers names the selectors behind a range_excludes or peer hold, such as
 	// "eslint-plugin-react-hooks → eslint ^8.0.0", so the planner need not look them up.
 	Blockers []string `json:"blockers,omitempty"`
+	// Projected is set when the trial was judged on its projected tree; Remaining is then the
+	// number of copies it leaves, and Covered the number it clears.
+	Projected bool `json:"projected,omitempty"`
+	Remaining *int `json:"remaining,omitempty"`
 }

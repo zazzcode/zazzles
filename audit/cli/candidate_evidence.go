@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/enrich"
@@ -41,6 +42,11 @@ type candidateEvidence struct {
 	// reevaluate answers a package the saved inputs lack as metadata_limit and records that
 	// answer, instead of metadata_missing.
 	reevaluate bool
+	// projection is the run-wide projection allowance on the run's clock; projectionTime is the
+	// time spent in projection fetches and prefetches, in nanoseconds.
+	projection     *facts.ProjectionAllowance
+	clock          func() time.Time
+	projectionTime atomic.Int64
 }
 
 func newCandidateEvidence(options enrichmentFlags, env Env, rc *runContext) *candidateEvidence {
@@ -57,9 +63,13 @@ func newCandidateEvidence(options enrichmentFlags, env Env, rc *runContext) *can
 	}
 	return &candidateEvidence{
 		assessedAt: now, floor: options.minReleaseAge, evaluator: recommendationEvaluator, ctx: env.Context, inspect: options.inspectArtifacts, live: live,
-		trace: options.evaluationTrace,
+		trace: options.evaluationTrace, clock: env.Now,
+		projection: facts.NewProjectionAllowanceOf(projectionLookupAllowance, facts.ProjectionTimeAllowance, env.Now),
 	}
 }
+
+// projectionLookupAllowance is the run-wide projection lookup allowance; tests lower it.
+var projectionLookupAllowance = facts.ProjectionLookupAllowance
 
 // prefetch warms the registry client with the packuments of every affected copy's package and
 // each package on its paths, before demand-driven evaluation reads them one at a time.
@@ -153,6 +163,79 @@ func (s *candidateEvidence) Releases(node facts.Node) facts.ReleaseSnapshot {
 		}
 	}
 	return result
+}
+
+// ProjectionReleases answers a projection's lookup of a package outside the lock. A live run
+// charges a lookup that needs a fetch to the projection allowance, not the capture's, and saves
+// each stop with the inputs; replay reads the saved stop, so it stops at the same package.
+func (s *candidateEvidence) ProjectionReleases(node facts.Node) facts.ReleaseSnapshot {
+	if !node.Public {
+		return facts.ReleaseSnapshot{Reason: "registry_ineligible"}
+	}
+	key := freshness.RegistryCandidateKey(node.Ecosystem, node.Name)
+	stop := key
+	if stop == "" {
+		stop = node.Name
+	}
+	if s.live == nil {
+		if reason, ok := s.snapshot.ProjectionStops[stop]; ok {
+			return facts.ReleaseSnapshot{Reason: reason}
+		}
+		return s.Releases(node)
+	}
+	if reason, ok := s.live.ProjectionStop(stop); ok {
+		return facts.ReleaseSnapshot{Reason: reason}
+	}
+	if !s.live.Has(node.Ecosystem, node.Name) {
+		if reason := s.projection.Take(); reason != "" {
+			s.live.RecordProjectionStop(stop, reason)
+			return facts.ReleaseSnapshot{Reason: reason}
+		}
+		start := s.now()
+		s.live.ProjectionPackage(s.ctx, node.Ecosystem, node.Name)
+		s.projectionTime.Add(int64(s.now().Sub(start)))
+	}
+	return s.Releases(node)
+}
+
+// PrefetchProjection warms the shared cache with a projected package's npm packument and the
+// first page of its OSV advisories. The evaluator reads both again in its deterministic order,
+// which does all the accounting. Nothing is fetched once the projection allowance or its wall
+// time is spent, or for a package whose lookup already stopped.
+func (s *candidateEvidence) PrefetchProjection(node facts.Node) {
+	if s.live == nil || !node.Public || s.projection.Spent() {
+		return
+	}
+	stop := freshness.RegistryCandidateKey(node.Ecosystem, node.Name)
+	if stop == "" {
+		stop = node.Name
+	}
+	if _, stopped := s.live.ProjectionStop(stop); stopped {
+		return
+	}
+	start := s.now()
+	ecosystem := node.Ecosystem
+	if freshness.RegistryCandidateKey(node.Ecosystem, node.Name) == "" {
+		s.live.WarmPackage(s.ctx, node.Name)
+		ecosystem = "npm"
+	}
+	s.live.WarmAdvisories(s.ctx, ecosystem, node.Name)
+	s.projectionTime.Add(int64(s.now().Sub(start)))
+}
+
+func (s *candidateEvidence) now() time.Time {
+	if s.clock == nil {
+		return time.Time{}
+	}
+	return s.clock()
+}
+
+// projectionDuration is the time spent in projection fetches and prefetches.
+func (s *candidateEvidence) projectionDuration() time.Duration {
+	if s == nil {
+		return 0
+	}
+	return time.Duration(s.projectionTime.Load())
 }
 
 func knownSelectors(release freshness.CandidateRelease, field string, value map[string]string) map[string]string {

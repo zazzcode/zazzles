@@ -72,7 +72,7 @@ func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input 
 	}
 	if b.candidates != nil {
 		in.Packages = candidateFacts(b.candidates.snapshot)
-		in.Trial = b.trialReplay(f)
+		in.Trial = b.trialReplay(f, in.Candidates)
 	}
 	return in
 }
@@ -135,7 +135,7 @@ var trialReplays atomic.Int64
 
 // trialReplay replays a controller trial over the saved candidate inputs, as a raw replay
 // would evaluate them, and returns the covered locations.
-func (b bundle) trialReplay(f model.Findings) func(int, string, string) ([]string, bool) {
+func (b bundle) trialReplay(f model.Findings, candidates []facts.ProjectCandidates) func(int, string, string) ([]string, bool) {
 	trialReplays.Add(1)
 	type prepared struct {
 		graph  facts.Graph
@@ -169,7 +169,8 @@ func (b bundle) trialReplay(f model.Findings) func(int, string, string) ([]strin
 		if !entry.ok {
 			return nil, false
 		}
-		trial, ok := facts.ExplainControllerTrial(entry.graph, p, entry.copies, f.Scope, replay, versionPolicy(p.Ecosystem), controller, target)
+		trial, ok := facts.ExplainControllerTrial(entry.graph, p, entry.copies, f.Scope, replay, versionPolicy(p.Ecosystem), controller, target,
+			recordedProjection(candidates, p, controller, target))
 		if !ok {
 			return nil, false
 		}
@@ -260,4 +261,25 @@ func (rc *runContext) recordDigest(d digestOutput) {
 		return
 	}
 	rc.digest = d.summary
+}
+
+// recordedProjection reports whether the companion records the release's trial for the
+// controller as projected, so the replayed trial is the one the evaluator recorded.
+func recordedProjection(candidates []facts.ProjectCandidates, p model.Project, controller, target string) bool {
+	for _, entry := range candidates {
+		if entry.Dir != p.Dir || entry.Ecosystem != p.Ecosystem || entry.Recommendations == nil {
+			continue
+		}
+		for _, rec := range *entry.Recommendations {
+			if rec.Controller.To != controller {
+				continue
+			}
+			for _, trial := range rec.Evaluated {
+				if trial.Target == target {
+					return trial.Projected
+				}
+			}
+		}
+	}
+	return false
 }

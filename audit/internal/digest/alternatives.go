@@ -11,12 +11,16 @@ type trial = facts.RecommendationTrial
 // alternatives builds at most three alternatives for a decision-set dependency row: the best
 // within-line release when the row's target crosses a breaking boundary, the recommendation's
 // own minimum and full-coverage alternatives, the lower step targets as minimum, and the
-// full-coverage target of a higher_step_available step. It also returns the note codes.
+// full-coverage target of a higher_step_available step. Projected alternatives come first: the
+// installed line's newest release as within-line, then a later line's as full-coverage, then the
+// minimum; a step full-coverage of the same target is dropped, and of two full-coverage
+// alternatives that clear as much the nearer line stays. It also returns the note codes.
 func (b *projectBuilder) alternatives(r *row) ([]Alternative, []string) {
-	if r.own == nil && len(b.higher[r.id]) == 0 {
+	s := r.subject
+	projected := projectedAlternatives(s.rec)
+	if r.own == nil && len(b.higher[r.id]) == 0 && len(projected) == 0 {
 		return nil, nil
 	}
-	s := r.subject
 	target := ""
 	if r.own != nil {
 		target = r.own.target
@@ -32,7 +36,12 @@ func (b *projectBuilder) alternatives(r *row) ([]Alternative, []string) {
 		out = append(out, a)
 	}
 	rec := s.rec
-	if r.own != nil && r.own.breaking {
+	for _, a := range projected {
+		if a.Kind == "within_line" {
+			add(b.alternative(r, alternativeWithin, a.Target, a.Coverage, code(a.Reason), a.Covered))
+		}
+	}
+	if r.own != nil && r.own.breaking && !slices.ContainsFunc(out, func(a Alternative) bool { return a.Kind == alternativeWithin }) {
 		within, evaluated := b.withinLine(s, rec)
 		switch {
 		case within != nil:
@@ -43,13 +52,22 @@ func (b *projectBuilder) alternatives(r *row) ([]Alternative, []string) {
 			notes = append(notes, NoteNoWithinLineEvaluated)
 		}
 	}
-	if rec != nil && r.own != nil && r.own.fromPlan {
+	for _, a := range projected {
+		if a.Kind == "full_coverage" {
+			add(b.alternative(r, alternativeFull, a.Target, a.Coverage, code(a.Reason), a.Covered))
+		}
+	}
+	// A row without its own action that lists projected alternatives also lists its
+	// recommendation's own, so a clean minimum is not lost beside them.
+	if rec != nil && (r.own != nil && r.own.fromPlan || r.own == nil && len(projected) > 0) {
 		for _, a := range rec.Alternatives {
 			kind := ""
-			switch a.Kind {
-			case "minimum":
+			switch {
+			case a.Projected:
+				continue
+			case a.Kind == "minimum":
 				kind = alternativeMinimum
-			case "full_coverage":
+			case a.Kind == "full_coverage":
 				kind = alternativeFull
 			default:
 				continue
@@ -65,6 +83,11 @@ func (b *projectBuilder) alternatives(r *row) ([]Alternative, []string) {
 	for _, step := range b.higher[r.id] {
 		add(b.alternative(r, alternativeFull, step.Target, coverageUnknown, "", -1))
 	}
+	out = b.nearestFullCoverage(out, projected)
+	// Rule: a planner can act only on a clean alternative, so one that introduces affected
+	// versions or whose advisory coverage is partial ranks after every clean one; the order
+	// above holds inside each group.
+	slices.SortStableFunc(out, func(x, y Alternative) int { return boolRank(unusable(x)) - boolRank(unusable(y)) })
 	if len(out) > capAlternatives {
 		out = out[:capAlternatives]
 	}
@@ -146,4 +169,45 @@ func coverageOrUnknown(coverage string) string {
 		return coverage
 	}
 	return coverageUnknown
+}
+
+// projectedAlternatives lists a recommendation's projected alternatives.
+func projectedAlternatives(rec *facts.Recommendation) []facts.RecommendationAlternative {
+	if rec == nil {
+		return nil
+	}
+	var out []facts.RecommendationAlternative
+	for _, a := range rec.Alternatives {
+		if a.Projected {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+// unusable reports an alternative a planner cannot act on as it stands.
+func unusable(a Alternative) bool {
+	return a.Reason == reasonIntroducesAffected || a.Reason == "advisory_scope_partial"
+}
+
+func boolRank(v bool) int {
+	if v {
+		return 1
+	}
+	return 0
+}
+
+// nearestFullCoverage drops a full-coverage alternative when another on a nearer line clears
+// the same number of copies and either of the two is projected.
+func (b *projectBuilder) nearestFullCoverage(alts []Alternative, projected []facts.RecommendationAlternative) []Alternative {
+	isProjected := func(target string) bool {
+		return slices.ContainsFunc(projected, func(p facts.RecommendationAlternative) bool { return p.Target == target })
+	}
+	all := slices.Clone(alts)
+	return slices.DeleteFunc(alts, func(a Alternative) bool {
+		return a.Kind == alternativeFull && slices.ContainsFunc(all, func(o Alternative) bool {
+			return o.Kind == alternativeFull && o.Target != a.Target && o.Clears == a.Clears && b.compare(o.Target, a.Target) < 0 &&
+				(isProjected(a.Target) || isProjected(o.Target))
+		})
+	})
 }

@@ -104,6 +104,14 @@ func (s *coordinatedSearch) releaseEdges(location string, choice releaseChoice, 
 			}
 		}
 	}
+	// Rule: a release judged on its projected tree routes only through the locked copies the
+	// projection reuses; the rest of its tree is the projection's package set.
+	if p := s.projections[location]; p != nil && p.Target == choice.version {
+		if p.Stop != "" {
+			return nil, nil, p.Stop
+		}
+		return slices.Clone(p.Edges), nil, ""
+	}
 	var edges, resolutions []Edge
 	for _, dep := range deps {
 		if !spendVisit(&s.budget) {

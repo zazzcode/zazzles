@@ -91,12 +91,7 @@ func (c *CandidateClient) fetchAdvisories(ctx context.Context, ecosystem, name s
 	var found []CandidateAdvisory
 	token := ""
 	for range advisoryMaxPages {
-		query := map[string]any{"package": map[string]string{"name": name, "ecosystem": ecosystem}}
-		if token != "" {
-			query["page_token"] = token
-		}
-		payload, _ := json.Marshal(query)
-		body, reason := c.post(ctx, osvQuery, payload)
+		body, reason := c.post(ctx, osvQuery, advisoryPayload(ecosystem, name, token))
 		if reason != "" {
 			return nil, reason
 		}
@@ -221,4 +216,54 @@ func validCandidateAdvisories(pkg CandidatePackage) bool {
 		}
 	}
 	return true
+}
+
+// advisoryPayload is the OSV package query for one page of a package's advisories.
+func advisoryPayload(ecosystem, name, token string) []byte {
+	query := map[string]any{"package": map[string]string{"name": name, "ecosystem": ecosystem}}
+	if token != "" {
+		query["page_token"] = token
+	}
+	payload, _ := json.Marshal(query)
+	return payload
+}
+
+// WarmAdvisories fetches the first page of a package's OSV advisories into the shared cache, so
+// the later demand-driven read finds it there. It only warms: nothing is added to the evidence
+// set, and neither the advisory byte budget nor the capture time is charged here; the later read
+// charges the stored size exactly as a fetch would. It does nothing offline, without advisory
+// lookups or without an enabled cache, and is safe for concurrent use while no other method of
+// the client runs.
+func (c *CandidateClient) WarmAdvisories(ctx context.Context, ecosystem, name string) {
+	store := c.registry.store
+	if !c.withAdvisories || c.offline || !store.Enabled() {
+		return
+	}
+	payload := advisoryPayload(osvEcosystem(ecosystem), name, "")
+	origin, request := cachedir.Origin(osvQuery), string(payload)
+	rel := "advisories/osv/" + cachedir.Key("query", request) + ".json"
+	if e, ok := store.Get(cachedir.OSV, rel, request, origin, nil); ok && e.Status == http.StatusOK && !e.FetchedAt.After(c.registry.now) {
+		return
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, osvQuery, bytes.NewReader(payload))
+	if err != nil {
+		return
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("User-Agent", "zazzles-audit")
+	store.Request(cachedir.OSV)
+	response, err := c.osvClient.Do(req)
+	if err != nil {
+		return
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK || response.ContentLength > advisoryPageBytes {
+		return
+	}
+	body, err := io.ReadAll(io.LimitReader(response.Body, advisoryPageBytes+1))
+	if err == nil && int64(len(body)) <= advisoryPageBytes && json.Valid(body) {
+		store.Put(rel, cachedir.Entry{Source: cachedir.OSV, Request: request, Origin: origin,
+			FetchedAt: c.registry.now, Status: http.StatusOK, Body: body})
+	}
 }

@@ -130,7 +130,8 @@ func (p *planSearch) reconciler(plan *ConsolidatedPlan, recommendations, picked 
 		}
 	}
 	r.coordinatedSearch = &coordinatedSearch{candidateSearch: p.search, root: recommendations[0].Controller, gaps: p.gaps,
-		affected: p.affected, uncertain: p.uncertain, budget: recommendationBudget, resolve: resolve}
+		affected: p.affected, uncertain: p.uncertain, budget: recommendationBudget, resolve: resolve, projections: projectionsOf(picked),
+		consolidated: true}
 	for _, copy := range p.affected {
 		r.copies[copy.Location] = copy
 	}
@@ -292,7 +293,7 @@ func (r *reconciler) apply(copy Copy, entry RecommendationCopy, release Release,
 		r.covered[location] = true
 		ids := r.record(copy, "covered", entry.Reason, selected)
 		r.reconciled[len(r.reconciled)-1].MovedBy = r.movedBy(ids, selected)
-		if _, moved := r.changed[location]; entry.Target != "" && !moved {
+		if _, moved := r.changed[location]; entry.Target != "" && !moved && entry.Reason != replacedByTarget {
 			child := r.graph.nodes[location]
 			refresh := RecommendationAction{Action: "child-refresh", Package: child.Name, Location: location, Current: copy.Version,
 				Target: entry.Target, Selectors: selected}
@@ -457,4 +458,21 @@ func (r *reconciler) write() {
 	r.plan.Actions = append(actions, r.appended...)
 	slices.SortStableFunc(r.reconciled, func(a, b PlanReconciliation) int { return strings.Compare(a.Location, b.Location) })
 	r.plan.Reconciled = r.reconciled
+}
+
+// projectionsOf maps each picked recommendation's controller to the projected tree its target
+// rests on. Rule: where a selected recommendation rests on a projection, the consolidated graph
+// takes that projection's memoized package set as the controller's changed subtree.
+func projectionsOf(picked []Recommendation) map[string]*Projection {
+	var out map[string]*Projection
+	for _, rec := range picked {
+		if rec.projection == nil || rec.projection.Stop != "" {
+			continue
+		}
+		if out == nil {
+			out = map[string]*Projection{}
+		}
+		out[rec.Controller.To] = rec.projection
+	}
+	return out
 }

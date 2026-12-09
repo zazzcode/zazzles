@@ -20,7 +20,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
-const recommendationEvaluator = 6
+const recommendationEvaluator = 7
 const pythonDeclarationName = "python-declarations.json"
 
 type pythonDeclarations struct {
@@ -203,6 +203,8 @@ func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope 
 			result.Groups = append(result.Groups, assessment.Groups...)
 			*result.Recommendations = append(*result.Recommendations, *assessment.Recommendations...)
 			*result.EdgeGaps = append(*result.EdgeGaps, *assessment.EdgeGaps...)
+			result.Limits = append(result.Limits, assessment.Limits...)
+			result.ProjectionLookups += assessment.ProjectionLookups
 			result.Status = "computed"
 		}
 		if result.Status != "computed" {
@@ -210,6 +212,8 @@ func (b bundle) otherCandidateGraphsOnRuntime(index int, p model.Project, scope 
 		}
 		slices.Sort(result.Reasons)
 		result.Reasons = slices.Compact(result.Reasons)
+		slices.Sort(result.Limits)
+		result.Limits = slices.Compact(result.Limits)
 		if len(result.Reasons) > 0 {
 			result.Status = "partial"
 		}

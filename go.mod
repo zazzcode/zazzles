@@ -13,3 +13,5 @@ require (
 	github.com/tree-sitter/tree-sitter-typescript v0.23.2 // indirect
 	gopkg.in/yaml.v3 v3.0.1
 )
+
+// PROBE: go.mod change for the CI selection test (reverted before review).

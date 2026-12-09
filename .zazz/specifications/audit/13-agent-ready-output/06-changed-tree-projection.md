@@ -508,3 +508,23 @@ the reason counts from AC12 if the saved bundles are available.
     `advisory_scope_partial` reason), so the companion, the digest and `evaluated[]` never give
     two figures for one release (`TestProjectionAlternativeFollowsProjectedTrial`; vuln-nextjs
     `eslint-config-next` minimum 13.5.0 now states covered 0).
+
+- 2026-12-09, diagnosis, no code change (lead request: an npm project whose only affected copy sits
+  three levels below the controller). The copy was reported with a major `parent-upgrade` although
+  the candidate evidence holds a `range-refresh` group and `audit query release` says `clears`.
+  Cause: `coordinatedSearch.choose` (`recommendations.go`) runs the resolution pass only when the
+  evidenced pass finds no `candidate-found` plan. The controller's in-place trial needs that pass,
+  because `evaluateMember` holds a refreshed child that declares dependencies with
+  `child_routes_unverified` unless `resolvedChild` can check each of them against captured
+  advisories; the evidenced pass found a later major that removes the route (`route_removed`), so
+  the pass never ran, `evaluated[0]` stayed `unknown`, and the in-range refresh produced no
+  `child-refresh` action. Depth is not the cause: a direct child is held the same way. This is
+  the Audit 10 decision "evidenced routes first" and decision 5 above working as written, so it
+  is not a defect. The gap is that the preference order (refresh-in-range before major) cannot
+  act on a route the search did not evaluate. The saved bundle lacks the packument of the refreshed
+  child's own dependency, so the resolution pass cannot be replayed offline and the outcome is
+  unverified. Proposed for the owner, not implemented: run the resolution pass also when the
+  selected evidenced plan crosses a breaking boundary and the in-place trial was held by
+  `child_routes_unverified`, preferring its in-place plan when it clears; and a note code (schema
+  change) that tells the planner the in-place refresh was held, in place of
+  `no_within_line_evaluated`, which reads as if nothing on the installed line was tried.

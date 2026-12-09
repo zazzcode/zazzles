@@ -453,3 +453,41 @@ func TestDigestKeepsARefreshTheLockedRangesAdmit(t *testing.T) {
 		t.Fatal("a refresh the locked ranges admit left the refresh set")
 	}
 }
+
+// A direct move to a release the declared range already admits needs no manifest edit: it is a
+// refresh, in the refresh set with the update command, not a bump that rewrites the range.
+func TestDigestInRangeDirectMoveIsARefresh(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		manifestEdit bool
+		class        string
+	}{{"range admits the release", false, ClassRefresh}, {"range excludes it", true, ClassBump}} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFixture(t)
+			f.confirm = &allConfirmed
+			f.declare("zz-host", "^1.0.0", "prod", "1.0.0")
+			f.affected(loc("zz-host"), "zz-host", "1.0.0", "prod", "high", "zz-host")
+			f.rec("rec-1", "zz-host", "candidate-found", loc("zz-host"))
+			f.action("direct-upgrade", "zz-host", loc("zz-host"), "1.0.0", "1.0.1", "patch", "rec-1")
+			f.plan.Actions[len(f.plan.Actions)-1].ManifestEdit = tc.manifestEdit
+			f.cover(loc("zz-host"))
+			res := built(t, f.input())
+			var class string
+			var commands []string
+			for _, r := range res.Records {
+				if r.Action != nil && (r.Kind == KindDependency || r.Kind == KindSet) && r.Action.Class != "" && r.Clears != nil && r.Clears.Copies == 1 {
+					class, commands = r.Action.Class, r.Action.Commands
+				}
+			}
+			if class != tc.class {
+				t.Fatalf("class %q (commands %v), want %q", class, commands, tc.class)
+			}
+			if tc.manifestEdit && !slices.Equal(commands, []string{"npm install zz-host@1.0.1"}) {
+				t.Fatalf("commands %v", commands)
+			}
+			if !tc.manifestEdit && !slices.Equal(commands, []string{"npm update zz-host"}) {
+				t.Fatalf("commands %v", commands)
+			}
+		})
+	}
+}

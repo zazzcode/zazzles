@@ -162,7 +162,11 @@ func (b *projectBuilder) placePlan() string {
 			continue
 		}
 		switch {
-		case a.Action == "range-refresh" || a.Action == "child-refresh":
+		// Rule: a direct move of a declared dependency's own copy to a release its declared range
+		// admits needs no manifest edit (`manifest_edit` false), so it is a refresh of the package,
+		// not a bump that rewrites the range.
+		case a.Action == "range-refresh" || a.Action == "child-refresh" ||
+			a.Action == "direct-upgrade" && b.declared(a.Location) && !a.ManifestEdit:
 			r = b.packageRow(setRefresh, a.Package)
 			r.addMove(a.RecommendationAction, b)
 			r.plan = true

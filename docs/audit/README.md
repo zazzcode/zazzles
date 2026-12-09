@@ -241,7 +241,7 @@ the route it would otherwise have had as `fallback`. Check a removal with your o
 with the project's build and tests after the uninstall.
 
 The scan reads only regular files inside the target and skips install directories, version
-control, `--out`, virtual environments and tool caches, but walks directories such as `build`,
+control, the agent tool folders at the repository root (`.agents`, `.claude`, `.codex`, `.cursor`), `--out`, virtual environments and tool caches, but walks directories such as `build`,
 `dist` and `vendor`. It follows no symlink, runs nothing and contacts nothing. It stops at
 20,000 files, 2 MiB a file and 256 MiB in all; an incomplete scan, including one that meets a
 symlink it cannot account for, reports no `not-found` row.

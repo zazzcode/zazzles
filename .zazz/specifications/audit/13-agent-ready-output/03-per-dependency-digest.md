@@ -986,3 +986,30 @@ integration results.
   `TestUsageFactsNameTheDeclaringMembers`. Moved: the pnpm-workspace query goldens and the
   vuln-nextjs report, run and enriched goldens (the nested `next` row shows its own manifest's
   samples). Bundles saved before this change have no `members` and replay with the old samples.
+
+- 2026-12-09, two small defects from a third planning run.
+  - In-range direct move credited as a bump. A declared `^1.10.0` with 1.12.0 installed and
+    1.12.1 clearing was class `bump` with `npm install <name>@1.12.1`, which rewrites the range,
+    although the recommendation's action had `manifest_edit: false`, the record
+    `target.in_declared_range: true` and `audit query release` called the direct upgrade
+    `rejected` (`manifest_edit_unnecessary`) and the refresh `clears`. Cause: `placePlan`
+    (`audit/internal/digest/place.go`) sent every plan action at a declared location to the
+    dependency row's own action (`planOwnAction`), which classes it `bump` or `major` by size and
+    writes the install command; it never read `ManifestEdit`. Fix: a `direct-upgrade` of a
+    declared dependency with `manifest_edit` false is a package-row refresh, so the row is
+    `refresh-in-range`, in the refresh set, with the package manager's update command (pnpm uses
+    the same code and its own template). A parent move that needs no edit keeps its class
+    (`parent-led`); that is unchanged and noted as an open question for the owner. The digest
+    fixture helper now sets `ManifestEdit` on direct and parent moves, as the evaluator does;
+    `TestDigestInRangeDirectMoveIsARefresh` failed first (class `bump`). No saved expectation or
+    golden moved.
+  - Usage scan reading tooling. `.zazzles` was already never entered; the agent tool folders were
+    scanned, so an installed skill's script counted as a `scripts` reference. The walk now also
+    skips `.agents`, `.claude`, `.codex` and `.cursor` at the repository root, the folders
+    `agent/install/harnesses.conf` names (`TestUsageSkipsAgentToolingFolders`, failed first); the
+    same names deeper in the tree are scanned, and a link into one makes the scan incomplete, as
+    a link into any skipped directory does. Direction: a dependency named only in agent tooling is
+    now `not-found`, which makes it a `remove-unused` candidate rather than hiding the removal
+    behind a framework file. The candidate is only a recommendation that the framework's usage
+    gate and the build must confirm; making it `inconclusive` instead would need a new guard
+    (closed schema list), left to the owner.

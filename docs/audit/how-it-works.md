@@ -127,7 +127,9 @@ never researches one. [From audit to fixed dependencies](../dependency-remediati
 For each affected copy Audit names the first route that works, in this order: a refresh of the
 package inside the ranges its dependents already declare, a move of a parent inside its current
 major line, an override inside that line, a parent move across a major line, an override across
-it, and last a replacement when no release clears the copy. When the first plan Audit finds is a breaking
+it, and last a replacement when no release clears the copy. A move of a dependency you declare to a
+release its declared range already admits is a refresh (`npm update`), not a bump that rewrites
+the range. When the first plan Audit finds is a breaking
 upgrade but an in-range refresh could clear the same copies, Audit checks that refresh too: it
 reads the registry documents and advisories of the dependencies the refreshed package brings
 that the lockfile does not hold, works out what the package manager would install for them, and
@@ -184,7 +186,9 @@ in every member's files, so the counts and the status are for the whole project.
 locations a row shows follows its declaration: a dependency declared in a manifest below the
 root lists the locations under that manifest's directory first, and a root declaration that a
 nested manifest also declares lists the locations outside the nested directories first, so two
-declarations of one package no longer show the same samples. The scan is lexical. It says
+declarations of one package no longer show the same samples. The scan skips install directories, version control, caches, and the agent tool folders at the
+repository root (`.agents`, `.claude`, `.codex`, `.cursor`) and Audit's own `.zazzles` folder, which hold
+installed skills and rules rather than application code. The scan is lexical. It says
 whether something refers to the package, not whether that code runs. [Usage evidence](rules.md#usage-evidence)
 
 ## Database and container declarations

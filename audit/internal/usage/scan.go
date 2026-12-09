@@ -50,7 +50,7 @@ func (s *scanner) walk(fsys fs.FS, dir string, keep func(string) bool) {
 			return nil
 		}
 		if entry.IsDir() {
-			if name != dir && (s.skipDir(entry.Name()) || s.excluded(name)) {
+			if name != dir && (s.skipDir(entry.Name()) || agentToolDir(name) || s.excluded(name)) {
 				return fs.SkipDir
 			}
 			return nil
@@ -95,13 +95,22 @@ func (s *scanner) walkRootCI(fsys fs.FS) {
 }
 
 // alwaysSkipped are the directories the usage walk never enters: install directories,
-// version-control metadata, Zazzles' own folder, virtual environments, and tool caches and
+// version-control metadata, Zazzles' own folder, the agent tool folders at the repository root,
+// virtual environments, and tool caches and
 // outputs that never hold hand-written source. Directories with an ambiguous name (build,
 // out, dist, vendor, bin, target, tmp) are walked: the file and byte limits keep a large
 // bundle from making the scan wrong, only incomplete. It is not the discovery skip list.
 var alwaysSkipped = []string{"node_modules", ".git", ".hg", ".svn", ".zazzles", ".venv", "venv", "site-packages",
 	"__pycache__", ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache", ".parcel-cache", "coverage", ".nyc_output",
 	".pnpm-store", ".yarn"}
+
+// agentToolDirs are the folders at the repository root where the agent harnesses' installers
+// write skills and rules (agent/install/harnesses.conf); they hold tooling, not application code.
+var agentToolDirs = []string{".agents", ".claude", ".codex", ".cursor"}
+
+// agentToolDir reports a repository-root agent tool folder. The same name deeper in the tree is
+// an ordinary directory.
+func agentToolDir(name string) bool { return slices.Contains(agentToolDirs, name) }
 
 // SkippedDir reports whether the usage walk never enters a directory of this name.
 func SkippedDir(name string) bool { return slices.Contains(alwaysSkipped, name) }
@@ -131,7 +140,11 @@ func (s *scanner) symlink(fsys fs.FS, name string) {
 
 // skippedPath reports a path with an always-skipped directory among its segments.
 func skippedPath(name string) bool {
-	for _, part := range strings.Split(name, "/") {
+	parts := strings.Split(name, "/")
+	if agentToolDir(parts[0]) {
+		return true
+	}
+	for _, part := range parts {
 		if SkippedDir(part) {
 			return true
 		}

@@ -878,7 +878,9 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   and nothing it reaches is cleared; when a release or set clears some of its copies the class
   comes from what clears them and the record carries `partial_replace`),
   `major`, `bump` or `parent-led` for a row with its own action (across the breaking line, own
-  copy affected, own copy clear), then `override` or `refresh-in-range` when a set clears its
+  copy affected, own copy clear; a move of the dependency's own copy to a release its declared
+  range admits needs no manifest edit and is a refresh, not a `bump`), then `override` or
+  `refresh-in-range` when a set clears its
   copies, else `none`. Rows sort by class, then the copies each row clears alone, worst band,
   production first, name and ID. With an unbound runtime, a target whose runtime requirement
   every line of the runtime schedule satisfies needs no runtime move.
@@ -906,7 +908,8 @@ root-manifest declaration that a nested manifest also declares lists the locatio
 nested declaring directory first. Each group keeps path order, and counts and status do not
 change. The walk has its own skip rule, not the discovery
 list: it never enters `node_modules`, `.git`, `.hg`, `.svn`, `.zazzles`, `--out`, `.venv`,
-`venv`, `site-packages`, `__pycache__`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `.cache`,
+`venv`, `site-packages`, the agent tool folders `.agents`, `.claude`, `.codex` and `.cursor` at the
+repository root, `__pycache__`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `.cache`,
 `.parcel-cache`, `coverage`, `.nyc_output`, `.pnpm-store` or `.yarn`, and it walks directories
 with ambiguous names such as `build`, `out`, `dist`, `vendor`, `bin`, `target` and `tmp`, where
 hand-written source also lives. It reads regular files only and follows no symlink: a link whose
@@ -932,6 +935,12 @@ Matching is lexical, exact on the name and blind to comments in the first six ca
 unterminated `/*`, or one right after a word or a `>` (JSX text), is not a comment. A text file
 with a NUL byte is decoded as UTF-16 when it has a byte-order mark, and otherwise leaves a
 category unscanned.
+
+The agent tool folders hold installed skills and rules, not application code, so a reference
+there is not application usage: a dependency named only there is `not-found` when nothing else
+refers to it. That makes it a `remove-unused` candidate, which the usage scan only suggests;
+confirm it with your own search before removing it. The same names below the repository root
+are ordinary directories and are scanned.
 
 A match in the first six makes the dependency `referenced`. A dependency is `not-found` only
 when the scan was complete, all seven categories were evaluated, nothing matched and no guard

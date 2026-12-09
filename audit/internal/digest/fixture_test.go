@@ -143,6 +143,8 @@ func (f *fixture) action(kind, pkg, location, current, target, change string, re
 	if kind == "child-refresh" || kind == "range-refresh" {
 		a.ResolvesStatus = "clears"
 	}
+	// A direct or parent move edits the declared range unless a test says its range admits it.
+	a.ManifestEdit = kind == "direct-upgrade" || kind == "parent-upgrade"
 	f.plan.Actions = append(f.plan.Actions, a)
 	for _, id := range recs {
 		if !slices.Contains(f.plan.Recommendations, id) {

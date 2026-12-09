@@ -17,7 +17,7 @@ import (
 const testdata = "../../testdata"
 
 // currentEvaluator mirrors the audit's candidate evaluator version for mode selection.
-const currentEvaluator = 5
+const currentEvaluator = 6
 
 // TestGoldensValidate checks every golden and sample JSON under audit/testdata that carries one
 // of the four schema identifiers, and the legacy and evaluator-4 bundles in legacy mode.
@@ -307,9 +307,9 @@ func checkEvaluatorFour(t *testing.T) {
 		return hex.EncodeToString(h[:])
 	}
 	oldCompanion, oldFindings := sum(files["remediation.json"]), sum(files["findings.json"])
-	files["remediation.json"] = bytes.Replace(files["remediation.json"], []byte(`"candidate_evaluation_version":5`), []byte(`"candidate_evaluation_version":4`), 1)
+	files["remediation.json"] = bytes.Replace(files["remediation.json"], []byte(`"candidate_evaluation_version":`+strconv.Itoa(currentEvaluator)), []byte(`"candidate_evaluation_version":4`), 1)
 	files["findings.json"] = bytes.ReplaceAll(files["findings.json"], []byte(oldCompanion), []byte(sum(files["remediation.json"])))
-	run := bytes.Replace(files["raw/run.json"], []byte(`"candidate_evaluation_version": 5`), []byte(`"candidate_evaluation_version": 4`), 1)
+	run := bytes.Replace(files["raw/run.json"], []byte(`"candidate_evaluation_version": `+strconv.Itoa(currentEvaluator)), []byte(`"candidate_evaluation_version": 4`), 1)
 	run = bytes.ReplaceAll(run, []byte(oldCompanion), []byte(sum(files["remediation.json"])))
 	files["raw/run.json"] = bytes.ReplaceAll(run, []byte(oldFindings), []byte(sum(files["findings.json"])))
 	for name, data := range files {

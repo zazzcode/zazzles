@@ -35,7 +35,7 @@ func TestSavedBundleDigests(t *testing.T) {
 		dependencies, runtime, refresh int
 		ids                            []string
 	}{
-		{name: "nodegoat", affected: 189, dependencies: 29, runtime: 1, refresh: 24},
+		{name: "nodegoat", reevaluate: true, affected: 189, dependencies: 29, runtime: 1, refresh: 24},
 		{name: "vuln-nextjs", reevaluate: true, affected: 11, ids: []string{"dep:package.json:next", "dep:targets/react2shell/package.json:next"}},
 		{name: "vulnerable-node", optional: true},
 	} {

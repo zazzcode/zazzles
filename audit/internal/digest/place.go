@@ -123,10 +123,21 @@ func (b *projectBuilder) placePlan() string {
 	if plan == nil {
 		return ""
 	}
+	reconciled := map[string]facts.PlanReconciliation{}
+	for _, entry := range plan.Reconciled {
+		if entry.Change == "covered" {
+			reconciled[entry.Location] = entry
+		}
+	}
 	actionRow := map[string]*row{}
 	planTarget := map[pkgLoc]string{}
 	for _, a := range plan.Actions {
 		var r *row
+		// Rule: a refresh of a copy only a recommendation's changed releases select moves with that
+		// recommendation's controller row, so it is not a refresh-set member with its own command.
+		if a.Action == "child-refresh" && reconciled[a.Location].MovedBy != "" {
+			continue
+		}
 		switch a.Action {
 		case "runtime-upgrade":
 			b.runtimeRow(a.RecommendationAction)
@@ -181,7 +192,17 @@ func (b *projectBuilder) placePlan() string {
 		if c == nil || c.cleared != nil {
 			continue
 		}
+		// Rule: a location the consolidated graph covers is cleared by the controller row of the
+		// recommendation whose changed releases alone select it, else by its child-refresh row,
+		// else by the controller action of the first recommendation the reconciliation names.
 		r := actionRow[location]
+		entry, ok := reconciled[location]
+		if ok && entry.MovedBy != "" {
+			r = b.recommendationRow(entry.MovedBy, plan, actionRow)
+		}
+		if r == nil && ok && len(entry.Recommendations) > 0 {
+			r = b.recommendationRow(entry.Recommendations[0], plan, actionRow)
+		}
 		if r == nil {
 			r = b.coveringRow(location, plan, actionRow)
 		}
@@ -206,18 +227,31 @@ func (b *projectBuilder) coveringRow(location string, plan *facts.ConsolidatedPl
 		if r == nil || !slices.ContainsFunc(r.Covered, func(c facts.RecommendationCopy) bool { return c.Location == location }) {
 			continue
 		}
-		if row := actionRow[r.Controller.To]; row != nil {
+		if row := b.recommendationRow(id, plan, actionRow); row != nil {
 			return row
 		}
-		for _, a := range r.Actions {
-			if a.Target != "" && actionRow[a.Location] != nil {
-				return actionRow[a.Location]
-			}
+	}
+	return nil
+}
+
+// recommendationRow is the row of a plan recommendation's controller action, else of its first
+// moving action.
+func (b *projectBuilder) recommendationRow(id string, plan *facts.ConsolidatedPlan, actionRow map[string]*row) *row {
+	r := b.recs[id]
+	if r == nil {
+		return nil
+	}
+	if row := actionRow[r.Controller.To]; row != nil {
+		return row
+	}
+	for _, a := range r.Actions {
+		if a.Target != "" && actionRow[a.Location] != nil {
+			return actionRow[a.Location]
 		}
-		for _, a := range plan.Actions {
-			if a.Target != "" && slices.Contains(a.Recommendations, id) && actionRow[a.Location] != nil {
-				return actionRow[a.Location]
-			}
+	}
+	for _, a := range plan.Actions {
+		if a.Target != "" && slices.Contains(a.Recommendations, id) && actionRow[a.Location] != nil {
+			return actionRow[a.Location]
 		}
 	}
 	return nil
@@ -330,250 +364,6 @@ func (b *projectBuilder) clear(c *copyInfo, r *row) {
 
 func (b *projectBuilder) leave(c *copyInfo, reason string, route Route) {
 	c.reason, c.route = reason, route
-}
-
-// placeRemaining applies the contradiction guard to one remaining entry's next steps, in
-// their order, then chooses its route by the preference order and places the copy.
-func (b *projectBuilder) placeRemaining(entry facts.RecommendationCopy, covered map[string]bool, planTarget, chosen map[pkgLoc]string) {
-	if covered[entry.Location] {
-		b.dropped += len(entry.NextSteps)
-		return
-	}
-	c := b.affected[entry.Location]
-	if c == nil || c.cleared != nil || c.reason != "" {
-		return
-	}
-	var kept []facts.RecommendationStep
-	var joiner *row
-	var joined facts.RecommendationStep
-	for _, step := range entry.NextSteps {
-		drop, mover := b.contradicts(step, planTarget, chosen)
-		switch {
-		case mover != nil:
-			if joiner == nil {
-				joiner, joined = mover, step
-			}
-		case drop:
-			b.dropped++
-		default:
-			kept = append(kept, step)
-		}
-	}
-	if joiner != nil {
-		b.join(c, joiner, joined)
-		return
-	}
-	if len(entry.NextSteps) > 0 && len(kept) == 0 {
-		b.leave(c, ReasonContradicts, Route{Class: ClassNone, Package: c.c.Name, Change: changeNone})
-		return
-	}
-	step, rank := b.pick(kept, c)
-	switch rank {
-	case rankRefresh:
-		r := b.packageRow(setRefresh, step.Package)
-		r.addMove(stepAction(step), b)
-		r.step = true
-		b.choose(chosen, step, r)
-		b.clear(c, r)
-	case rankParent, rankParentBreaking:
-		s := b.subjectAt(step.Location, nil)
-		r := b.depRow(s)
-		if r.own != nil && r.own.fromPlan {
-			b.higher[s.id] = append(b.higher[s.id], step)
-			b.leave(c, ReasonHigherStep, b.stepRoute(step, c))
-			return
-		}
-		b.stepOwnAction(r, step)
-		b.choose(chosen, step, r)
-		b.clear(c, r)
-	case rankOverride, rankOverrideBreaking:
-		r := b.packageRow(setOverride, step.Package)
-		r.addMove(stepAction(step), b)
-		r.step = true
-		r.predicted = predictedUnknown
-		b.choose(chosen, step, r)
-		b.clear(c, r)
-	case rankReplace, rankBlocked:
-		reason := step.Reason
-		if reason == "" {
-			reason = entry.Reason
-		}
-		b.leave(c, code(reason), b.stepRoute(step, c))
-	default:
-		route := Route{Class: ClassNone, Package: c.c.Name, Change: changeNone}
-		if len(kept) > 0 {
-			route = b.stepRoute(kept[0], c)
-		}
-		b.leave(c, code(entry.Reason), route)
-	}
-}
-
-// choose records the route a step takes, so later steps at the same package and location
-// are judged against it.
-func (b *projectBuilder) choose(chosen map[pkgLoc]string, step facts.RecommendationStep, r *row) {
-	key := pkgLoc{step.Package, step.Location}
-	chosen[key] = b.higherOf(chosen[key], step.Target)
-	if b.compare(step.Target, chosen[key]) == 0 || b.movers[key] == nil {
-		b.movers[key] = r
-	}
-}
-
-// join clears a copy whose step a move at the same package and location already reaches: the
-// copy joins that move, whichever came first in the file. A lower parent step joining a
-// step-derived dependency action is kept as a lower target, as when it came first.
-func (b *projectBuilder) join(c *copyInfo, r *row, step facts.RecommendationStep) {
-	if r.kind == KindDependency && r.own != nil && !r.own.fromPlan && (step.Action == "parent-upgrade" || step.Action == "manifest-edit") {
-		b.stepOwnAction(r, step)
-	}
-	b.clear(c, r)
-}
-
-func stepAction(s facts.RecommendationStep) facts.RecommendationAction {
-	target := s.Target
-	if s.Action == "refresh" && s.ResolvesTo != "" {
-		target = s.ResolvesTo
-	}
-	return facts.RecommendationAction{Action: s.Action, Package: s.Package, Location: s.Location, Current: s.Current, Target: target}
-}
-
-// stepOwnAction promotes a parent or manifest step naming a dependency without an own plan
-// action: the highest target is the action, each lower target an alternative of kind minimum.
-func (b *projectBuilder) stepOwnAction(r *row, step facts.RecommendationStep) {
-	r.step = true
-	if r.own == nil {
-		r.own = &ownAction{target: step.Target, change: stepChange(step, b), breaking: stepBreaking(step), steps: []facts.RecommendationStep{step}}
-		return
-	}
-	r.own.steps = append(r.own.steps, step)
-	switch c := b.compare(step.Target, r.own.target); {
-	case c > 0:
-		previous := r.own.target
-		r.own.lower = append(r.own.lower, facts.RecommendationStep{Package: step.Package, Target: previous, ChangeSize: r.own.change})
-		r.own.target, r.own.change, r.own.breaking = step.Target, stepChange(step, b), stepBreaking(step)
-	case c < 0:
-		r.own.lower = append(r.own.lower, step)
-	}
-}
-
-func stepChange(s facts.RecommendationStep, b *projectBuilder) string {
-	if s.ChangeSize != "" {
-		return s.ChangeSize
-	}
-	if s.Current != "" && s.Target != "" {
-		return b.policy.ChangeSize(s.Current, s.Target)
-	}
-	return changeUnknown
-}
-
-func stepBreaking(s facts.RecommendationStep) bool {
-	return s.ChangeSize == changeMajor || s.RefactorRequired
-}
-
-// contradicts is the guard. A step a move at that package and location already reaches (a
-// selected action at the same or a higher target, or an earlier chosen route at a higher one)
-// returns that move's row: the copy joins it. A step whose current release differs from what
-// the plan leaves there is dropped.
-func (b *projectBuilder) contradicts(s facts.RecommendationStep, planTarget, chosen map[pkgLoc]string) (bool, *row) {
-	key := pkgLoc{s.Package, s.Location}
-	if s.Target != "" {
-		if t, ok := planTarget[key]; ok && b.compare(s.Target, t) <= 0 {
-			return true, b.movers[key]
-		}
-		if t, ok := chosen[key]; ok && b.compare(s.Target, t) < 0 {
-			return true, b.movers[key]
-		}
-	}
-	if s.Current == "" || s.Location == "" {
-		return false, nil
-	}
-	left := planTarget[key]
-	if left == "" && b.nameAt(s.Location) == s.Package {
-		left = b.versionAt(s.Location)
-	}
-	return left != "" && left != s.Current, nil
-}
-
-// Route preference ranks, first available wins.
-const (
-	rankNone = iota
-	rankRefresh
-	rankParent
-	rankOverride
-	rankParentBreaking
-	rankOverrideBreaking
-	rankReplace
-	rankBlocked
-)
-
-// pick chooses a left copy's route: refresh, a parent move without a breaking boundary, an
-// override without one, a parent move across one, an override across one, replace. A parent
-// step naming a package that is not a declared dependency is not chosen, and an override is
-// never written into a vendored copy.
-func (b *projectBuilder) pick(steps []facts.RecommendationStep, c *copyInfo) (facts.RecommendationStep, int) {
-	best, bestRank := facts.RecommendationStep{}, rankNone
-	for _, s := range steps {
-		rank := rankNone
-		switch s.Action {
-		case "refresh":
-			if s.ResolvesStatus == predictedClears && s.Target != "" {
-				rank = rankRefresh
-			}
-		case "parent-upgrade", "manifest-edit":
-			if s.Target != "" && b.declared(s.Location) {
-				rank = rankParent
-				if stepBreaking(s) {
-					rank = rankParentBreaking
-				}
-			}
-		case "override":
-			if s.Target != "" && (c.c.Bundled == nil || !*c.c.Bundled) {
-				rank = rankOverride
-				if stepBreaking(s) {
-					rank = rankOverrideBreaking
-				}
-			}
-		case "replace":
-			rank = rankReplace
-		case "upgrade-blocked":
-			rank = rankBlocked
-		}
-		if rank != rankNone && (bestRank == rankNone || rank < bestRank) {
-			best, bestRank = s, rank
-		}
-	}
-	return best, bestRank
-}
-
-// stepRoute is the route object of a step: its class, the package it acts on, its target and
-// change size.
-func (b *projectBuilder) stepRoute(s facts.RecommendationStep, c *copyInfo) Route {
-	route := Route{Package: s.Package, Target: s.Target, Change: s.ChangeSize}
-	switch s.Action {
-	case "refresh":
-		route.Class = ClassRefresh
-	case "override":
-		route.Class = ClassOverride
-	case "replace":
-		route.Class, route.Target = ClassReplace, ""
-	case "upgrade-blocked":
-		route.Class = ClassNone
-	default:
-		switch {
-		case stepBreaking(s):
-			route.Class = ClassMajor
-		case s.Package == c.c.Name:
-			route.Class = ClassBump
-		default:
-			route.Class = ClassParent
-		}
-	}
-	if route.Change == "" {
-		route.Change = changeUnknown
-		if route.Class == ClassReplace || route.Class == ClassNone {
-			route.Change = changeNone
-		}
-	}
-	return route
 }
 
 // placeLeftovers leaves every affected copy the plan did not place: without a path it is

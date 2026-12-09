@@ -572,8 +572,32 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   in `through`, when the parent's other selectors admit that parent release or are root
   declarations the step lists for editing. When a changed release makes the package manager reuse another locked copy
   that is still affected, the copy is `becomes_locked_copy` and names that location in
-  `becomes`; that copy's own entry carries the steps. Steps are computed per recommendation,
-  so a step can still change when several recommendations are applied together.
+  `becomes`; that copy's own entry carries the steps. A recommendation's own steps stay on its
+  own graph, so a reader of one recommendation sees a self-consistent answer.
+- **Plan on the combined graph.** Audit judges the plan on the graph that all its picked
+  recommendations produce together: the union of their controller and intermediate releases and
+  the releases the plan's refreshes install (`resolves_to`, the release the package manager
+  selects, else `target`), routed from every controller the recommendations
+  were computed for. Each affected copy those changes reach gets the same clearing rule a single
+  recommendation uses, so the plan and the recommendations agree on what clears; a copy they do
+  not reach keeps its disposition. A copy the combined graph no longer selects is judged only
+  against the dependencies resolved afresh by the recommendations that reach it, because
+  another recommendation's resolved subtree could at most install a new copy elsewhere. A covered copy the combined graph no longer clears returns to
+  `remaining` and the refresh that served only it is dropped; a refresh whose target the
+  combined selectors exclude moves to the highest admitted clearing release on its line, else
+  the lowest; a remaining copy the combined graph clears is covered, with a `child-refresh`
+  appended when it needs one. When that retargets, removes or appends a refresh the graph
+  routes through, Audit builds the graph again through what the plan now installs, at most three
+  times. `plan.reconciled` lists each such change. The steps of what
+  remains are searched on the combined graph, so a parent step for a package the plan moves
+  starts from the plan's release and offers only higher ones. A parent or manifest step that
+  leaves other selectors excluding every clearing release lists them in
+  `remaining_selectors`, because it does not clear the copy alone. Where the combined graph
+  cannot be built (an unknown route, two picks moving one location differently, an ambiguous
+  dependency route or a spent allowance), the copies it reaches keep their own reason, get no
+  step and carry `hold`; nothing is derived from missing evidence. Why: a step judged on one
+  recommendation's graph can name a release the plan already passes, or a parent move that a
+  second pin defeats, and a planner acting on it would do work that clears nothing.
 - **Unmet peers.** A refresh or resolution names the peers a release it installs requires and
   an installed copy does not satisfy, as `unmet_peers` on the plan action. Every installed copy
   of the peer is checked, so an entry can name a copy the dependent would not use. They are
@@ -589,7 +613,10 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   conditional copies. Semver promises such a release needs no rework, and it carries later
   fixes, so it outlasts the minimum. A new major is never chosen for this reason.
 - **Bounds.** One controller search visits at most 200,000 graph locations, and the
-  resolution search has its own allowance. A trial changes at most two intermediate packages
+  resolution search has its own allowance. The combined plan graph has its own allowance of
+  200,000 visits, and its step search 20,000 release scans per picked recommendation; a spent
+  allowance holds the copies not yet judged with `consolidated_limit`, which the project
+  reasons name. A trial changes at most two intermediate packages
   at once. The search on the current declarations may spend a quarter of the remaining
   allowance and each controller release an eighth, so higher controller releases are still
   tried on large graphs; a cut-short search leaves the minimum unknown. A tenth of the
@@ -610,7 +637,14 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   a record lists `moves` when they differ. When the plan or an earlier chosen route already
   moves a step's package at that location to the same or a higher target, the copy joins that
   move, whatever the file order. A step is dropped when its copy is already covered or when its
-  `current` differs from what the plan leaves there; the count is a run condition. When a
+  `current` differs from what the plan leaves there; the count is a run condition. From
+  evaluator 6 the plan's steps are already judged on the combined graph, so for its companions
+  this check finds nothing; it stays for companions of earlier evaluators. A step with
+  `remaining_selectors` is never a clearing route: the copy takes the next route that has
+  none, or is left with that step's route. A location `plan.reconciled` marks `covered` is
+  cleared by the controller row its `moved_by` names, since only that recommendation's changed
+  releases select it and it cannot move before that row; otherwise by its `child-refresh` row,
+  else by the controller action of the first recommendation it names, and a held copy with no step is left with its `hold` as reason. When a
   refresh or parent set moves a declared dependency's own copy at least as far as the
   dependency's own action, the set's move replaces that action; when the own action goes
   further, the set no longer names it.

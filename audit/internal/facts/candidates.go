@@ -146,7 +146,11 @@ func evaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 	}
 	if policy != nil && source != nil && match != nil {
 		*result.Recommendations = search.recommendations(project, locked, *result.EdgeGaps)
-		result.Plan = consolidatePlan(*result.Recommendations)
+		affected, uncertain := splitCopies(locked)
+		result.Plan = consolidatePlan(*result.Recommendations, &planSearch{search: &search, affected: affected, uncertain: uncertain, gaps: *result.EdgeGaps})
+		if result.Plan != nil && slices.ContainsFunc(result.Plan.Remaining, func(c RecommendationCopy) bool { return c.Hold == holdLimit }) {
+			reasons[holdLimit] = true
+		}
 		for _, item := range *result.Recommendations {
 			if item.Status == unknown || item.Coverage != "complete" || item.Status == candidateFound && !item.MinimumKnown {
 				reasons[fallbackReason(item.Reason, "recommendation_incomplete")] = true

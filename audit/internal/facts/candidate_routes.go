@@ -14,11 +14,18 @@ func (s *candidateSearch) checkAlternateRoute(target, changed string) string {
 }
 
 func (s *candidateSearch) alternateRoute(target, changed string, remaining *int) string {
+	return s.alternateRouteAvoiding(target, map[string]bool{changed: true}, remaining)
+}
+
+// alternateRouteAvoiding is alternateRoute with a set of locations to avoid: it reports
+// "alternate_route" when a manifest declaration reaches target without passing through any of
+// them, "route_limit" when the budget runs out, and "" otherwise.
+func (s *candidateSearch) alternateRouteAvoiding(target string, avoid map[string]bool, remaining *int) string {
 	queue := []string{target}
 	seen := make(map[string]bool)
 	for i := 0; i < len(queue); i++ {
 		location := queue[i]
-		if location == changed || seen[location] {
+		if avoid[location] || seen[location] {
 			continue
 		}
 		seen[location] = true
@@ -29,7 +36,7 @@ func (s *candidateSearch) alternateRoute(target, changed string, remaining *int)
 			if edge.Manifest != "" {
 				return "alternate_route"
 			}
-			if !seen[edge.From] && edge.From != changed {
+			if !seen[edge.From] && !avoid[edge.From] {
 				queue = append(queue, edge.From)
 			}
 		}

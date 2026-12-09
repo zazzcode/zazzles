@@ -441,6 +441,13 @@
           "items": {
             "$ref": "#/$defs/PlanExclusion"
           }
+        },
+        "reconciled": {
+          "description": "Locations, in location order, whose disposition or plan action changed when the plan was judged on the graph all its selected actions produce together. Omitted when empty.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PlanReconciliation"
+          }
         }
       },
       "required": [
@@ -838,6 +845,60 @@
       "required": [
         "recommendation",
         "reason"
+      ],
+      "additionalProperties": false
+    },
+    "PlanReconciliation": {
+      "description": "PlanReconciliation is one location the consolidated graph judged differently from the individual recommendations.",
+      "type": "object",
+      "properties": {
+        "location": {
+          "description": "Locked location of the affected copy.",
+          "type": "string"
+        },
+        "copy": {
+          "description": "ID of the installed copy at location.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Package name of the copy.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Installed version of the copy.",
+          "type": "string"
+        },
+        "change": {
+          "description": "What changed: covered (a remaining copy the consolidated graph clears), uncovered (a covered copy it does not clear) or retargeted (the target of the action that refreshes a covered copy).",
+          "type": "string",
+          "enum": [
+            "covered",
+            "uncovered",
+            "retargeted"
+          ]
+        },
+        "reason": {
+          "description": "The member rule's reason on the consolidated graph. It is a code the evaluator composes, not a closed list.",
+          "type": "string"
+        },
+        "recommendations": {
+          "description": "IDs of the picked recommendations whose changed releases select the location on the consolidated graph, sorted.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "moved_by": {
+          "description": "On a covered location every consolidated selector of which is a changed controller or intermediate release: the first recommendation that changes one, whose controller action must be applied before the copy can move.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "location",
+        "name",
+        "change",
+        "reason",
+        "recommendations"
       ],
       "additionalProperties": false
     },
@@ -1342,6 +1403,16 @@
         "becomes": {
           "description": "The locked location this copy resolves to once the plan is applied, when the plan's changed releases select another installed copy that is still affected.",
           "type": "string"
+        },
+        "hold": {
+          "description": "Set only on a plan remaining entry the consolidated graph could not answer; the entry keeps its individual reason and has no next step.",
+          "type": "string",
+          "enum": [
+            "consolidated_graph_unknown",
+            "consolidated_conflict",
+            "consolidated_limit",
+            "consolidated_identity_ambiguous"
+          ]
         }
       },
       "required": [
@@ -1502,6 +1573,13 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        },
+        "remaining_selectors": {
+          "description": "Set only on parent-upgrade and manifest-edit steps of plan remaining entries: the copy's other incoming selectors on the consolidated graph that exclude every clearing release, in selector order, so the step alone does not clear the copy.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Edge"
           }
         }
       },

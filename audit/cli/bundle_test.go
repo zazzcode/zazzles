@@ -244,11 +244,17 @@ func writeManifest(t *testing.T, out string, m manifest) {
 // follows recomputed.
 func evaluatorFourBundle(t *testing.T, dir string) string {
 	t.Helper()
-	out := filepath.Join(dir, "evaluator-4")
-	copyTree(t, fixtureBundlePath, out)
+	return evaluatorBundle(t, fixtureBundlePath, filepath.Join(dir, "evaluator-4"), 4)
+}
+
+// evaluatorBundle copies a bundle and rewrites it as the given earlier evaluator wrote it.
+func evaluatorBundle(t *testing.T, src, out string, version int) string {
+	t.Helper()
+	copyTree(t, src, out)
 	m := runManifest(t, out)
 	companion := get(t, filepath.Join(out, companionName))
-	rewritten := bytes.Replace(companion, []byte(`"candidate_evaluation_version":5`), []byte(`"candidate_evaluation_version":4`), 1)
+	rewritten := bytes.Replace(companion, []byte(`"candidate_evaluation_version":`+itoa(recommendationEvaluator)),
+		[]byte(`"candidate_evaluation_version":`+itoa(version)), 1)
 	if bytes.Equal(rewritten, companion) {
 		t.Fatal("fixture companion lacks its evaluator version")
 	}
@@ -257,7 +263,7 @@ func evaluatorFourBundle(t *testing.T, dir string) string {
 	put(t, filepath.Join(out, "findings.json"), findingsData)
 	m.Remediation.SHA256 = digest(rewritten)
 	m.AdvisoryEvidence.SHA256 = digest(findingsData)
-	m.CandidateEvaluationVersion = new(4)
+	m.CandidateEvaluationVersion = new(version)
 	writeManifest(t, out, m)
 	return out
 }

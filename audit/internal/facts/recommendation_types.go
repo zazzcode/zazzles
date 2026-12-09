@@ -71,6 +71,10 @@ type RecommendationStep struct {
 	// Through names, for a parent-upgrade of an ancestor, the releases the package manager is
 	// expected to install below it down to the clearing copy, as "name version".
 	Through []string `json:"through,omitempty"`
+	// RemainingSelectors is set only on parent-upgrade and manifest-edit steps in the plan's
+	// remaining entries: the copy's other incoming selectors on the consolidated graph that
+	// exclude every clearing release, so the step alone does not clear the copy.
+	RemainingSelectors []Edge `json:"remaining_selectors,omitempty"`
 }
 
 // ConsolidatedPlan combines a project's candidate recommendations into one ordered set of
@@ -85,6 +89,28 @@ type ConsolidatedPlan struct {
 	Remaining     []RecommendationCopy `json:"remaining"`
 	// Excluded names each recommendation the plan does not use and why.
 	Excluded []PlanExclusion `json:"excluded,omitempty"`
+	// Reconciled lists, in location order, the locations whose disposition or plan action
+	// changed when the plan was judged on the graph all its selected actions produce together.
+	Reconciled []PlanReconciliation `json:"reconciled,omitempty"`
+}
+
+// PlanReconciliation is one location the consolidated graph judged differently from the
+// individual recommendations: Change is "covered", "uncovered" or "retargeted"; Reason is the
+// member rule's reason; Recommendations are the picked recommendations whose changed releases
+// select the location on the consolidated graph.
+type PlanReconciliation struct {
+	Location        string   `json:"location"`
+	Copy            string   `json:"copy,omitempty"`
+	Name            string   `json:"name"`
+	Version         string   `json:"version,omitempty"`
+	Change          string   `json:"change"`
+	Reason          string   `json:"reason"`
+	Recommendations []string `json:"recommendations"`
+	// MovedBy is set on a covered location every consolidated selector of which comes from a
+	// changed release (a controller or intermediate, not a refresh) of one picked
+	// recommendation: the copy cannot move before that recommendation's controller action is
+	// applied. It names the first such recommendation.
+	MovedBy string `json:"moved_by,omitempty"`
 }
 
 // PlanExclusion is a recommendation left out of the plan: "conflict" (it wants another target
@@ -150,6 +176,10 @@ type RecommendationCopy struct {
 	// plan's changed releases select another installed copy that is still affected. That copy's
 	// own entry carries the next steps.
 	Becomes string `json:"becomes,omitempty"`
+	// Hold is set on a plan remaining entry the consolidated graph could not answer:
+	// consolidated_graph_unknown, consolidated_conflict, consolidated_limit or
+	// consolidated_identity_ambiguous. The entry keeps its individual reason and has no step.
+	Hold string `json:"hold,omitempty"`
 }
 
 type RecommendationRelease struct {

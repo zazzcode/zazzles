@@ -99,18 +99,34 @@ reconciled: section 3.4 applies with the hold `consolidated_conflict` to every r
 
 The consolidated graph is `proposedEdges` over the selected changes, started from every root
 declaration the recommendations were computed for, with dependency resolution enabled when any
-picked recommendation was chosen with it. It uses its own visit allowance of
-`recommendationBudget`. When no recommendation is picked, the plan is written as today.
+picked recommendation was chosen with it. It also routes through the release each plan refresh
+(`child-refresh`, or a controller `range-refresh` at a location no selected change moves)
+installs, when that release's dependency metadata is complete, so the copies below a refreshed
+package see what it declares; the member rule still judges the refreshed copy itself against the
+consolidated selectors. The installed release is the refresh's `resolves_to`, the highest stable
+release every selector admits, which the package manager selects, and its `target` only when
+`resolves_to` is not known. When 3.2 retargets, removes or appends a refresh whose installed
+release the graph routes differently, the graph is built again through what the plan now
+installs and every copy judged anew. The graph is built at most three times; when the third
+build would still change the routing, the copies a selected change or routed refresh reaches are
+held with `consolidated_limit` (3.4) and covered copies stay as the recommendations left them.
+Each build uses its own visit allowance of `recommendationBudget`. When no recommendation is picked, the plan is written as today.
 
 ### 3.2 Covered and remaining on the consolidated graph
 
-Each originally affected copy is given the member rule of `planFor` (the choice between
-`evaluateMember` and `resolvedMember`, and their outcomes) on the consolidated graph, with the
-selected changes as `changed`:
+Each originally affected copy that a selected change or plan refresh reaches on the locked graph
+is given the member rule of `planFor` (the choice between `evaluateMember` and
+`resolvedMember`, and their outcomes) on the consolidated graph, with the selected changes as
+`changed`. A copy nothing reaches keeps its disposition, because there the consolidated graph is
+the locked graph and a different answer could only come from the search mode. The member rule
+consults, for a copy, only the dependencies resolved afresh by the picked recommendations whose
+moved releases reach that copy: the copy is counted by its location, so another
+recommendation's freshly resolved subtree could at most install a new copy elsewhere, and each
+recommendation already carries `requires_resolution` for its own resolved tree:
 
 | Before | Member rule on the consolidated graph | After |
 | --- | --- | --- |
-| Covered | Clears, and the plan action at that location, when there is one, names a target every consolidated selector admits | Covered, unchanged |
+| Covered | Clears, and the plan action at that location, when there is one, names a target every consolidated selector admits | Covered, unchanged (also when it clears with no plan action at its location: no action is added) |
 | Covered | Clears, but the consolidated selectors exclude the plan action's target | Covered; the action's target becomes the highest release on the same line as that target that every consolidated selector admits and that clears ([Audit 10](10-real-target-recommendations.md#decisions), "Highest compatible target"); when that line has none, the lowest clearing release the selectors admit; `plan.reconciled` records it with `change: "retargeted"` |
 | Covered | Does not clear | Remaining with the member rule's reason; a plan action that only refreshed that location is removed; `plan.reconciled` records it with `change: "uncovered"` |
 | Remaining | Clears with no selector left (`route_removed`) | Covered; `plan.reconciled` records it with `change: "covered"` |
@@ -130,7 +146,12 @@ copy is carried by that copy's entry.
 disposition or action changed: `location`, `copy`, `name`, `version`, `change`
 (`covered`, `uncovered`, `retargeted`), `reason` (the member rule's reason) and
 `recommendations` (the IDs of the picked recommendations whose changed releases select that
-location on the consolidated graph, sorted). A plan action appended or retargeted here carries
+location on the consolidated graph, sorted; when none selects it any more, those that selected
+it on the locked graph, then those whose changes reach it, then those that list it, else every
+picked recommendation). A covered entry also carries `moved_by` when every consolidated
+selector of the location is a changed controller or intermediate release (not a refresh): the
+first of its `recommendations` that changes one, whose controller action must be applied before
+the copy can move. A plan action appended or retargeted here carries
 the same IDs in its `recommendations`. `plan.covered` and `plan.covered_copies` include the
 newly covered locations. The field is omitted when empty.
 
@@ -159,25 +180,27 @@ while `csurf` 1.9.0 pins `0.3.1`; `fsevents` 1.2.9 has a step through `nodemon` 
 changes. Today's digest counts both copies as cleared.
 
 The search has one allowance per project of `nextStepVisits` multiplied by the number of picked
-recommendations. Reasons for which no step is searched (`nextStepSkipped`) are unchanged.
+recommendations (the test hook is the unexported `consolidatedStepVisits`). Reasons for which no
+step is searched (`nextStepSkipped`) are unchanged.
 
 ### 3.4 When the consolidated graph cannot answer
 
-No downgrade, removal or step is ever derived from missing evidence. The copy keeps the reason of
-its individual entry, carries no next step, and carries `hold`, a new additive string on
+No downgrade, removal or step is ever derived from missing evidence. The copy keeps its
+individual entry and reason, carries no next step, and carries `hold`, a new additive string on
 `plan.remaining[]` entries:
 
 | `hold` | Cause | Applies to |
 | --- | --- | --- |
 | `consolidated_graph_unknown` | `proposedEdges` returned a reason for the selected changes (for example `changed_dependency_route` in a combination no single recommendation had) | Every remaining copy that a selected change reaches; covered copies stay as the individual recommendations left them |
 | `consolidated_conflict` | Section 3.1 | The same |
-| `consolidated_limit` | The visit allowance of 3.1 or the step allowance of 3.3 is spent | The copies not yet reconciled, in location order |
+| `consolidated_limit` | The visit allowance of 3.1 or the step allowance of 3.3 is spent, or the graph builds of 3.1 run out | The copies not yet reconciled, in location order |
 | `consolidated_identity_ambiguous` | The copy's location is reached on the consolidated graph by a changed release whose dependency of that name has more than one locked route (`ambiguous_dependency_route`) | That copy |
 
-A remaining copy that no selected change reaches (no path from a changed location on the locked
-graph) is not affected by a hold: its individual entry and steps are already on the right graph
+Here "reached" means a path on the locked graph from a selected change or from a refresh the
+consolidated graph routes through (3.1). A remaining copy nothing reaches is not affected by a
+hold: its individual entry and steps are already on the right graph
 and are kept, with `remaining_selectors` of 3.3 computed on the locked graph, which for such a
-copy is the consolidated graph. `candidates[].reasons[]` gains `consolidated_limit` when that hold was
+copy is the consolidated graph, from their own allowance of `nextStepVisits` release scans. `candidates[].reasons[]` gains `consolidated_limit` when that hold was
 written.
 
 ### 3.5 The digest-side guard
@@ -207,9 +230,12 @@ builder.
   half 2. The copy takes the next route in the preference order of the
   [index](13-agent-ready-output/README.md#5-action-classes) that has none, or is left with its
   reason and that step's route.
-- The digest places a location that `plan.reconciled` marks `covered`: at the `child-refresh`
-  action for it when one exists, else at the controller action of the first recommendation named
-  in the entry's `recommendations`. A remaining copy with `hold` and no step is left with the
+- The digest places a location that `plan.reconciled` marks `covered`: at the controller row of
+  the recommendation the entry's `moved_by` names, because the copy cannot move before that row
+  is applied; its `child-refresh` is then not a refresh-set member and gets no command of its
+  own. Without `moved_by` (a plan refresh also selects the copy, and both move in the refresh
+  row), at the `child-refresh` action for it when one exists, else at the controller action of
+  the first recommendation named in the entry's `recommendations`. A remaining copy with `hold` and no step is left with the
   hold as its reason code and route `none`.
 
 ## 4. Decisions
@@ -249,14 +275,18 @@ not in the repository.
 | ID | Criterion | Verification |
 | --- | --- | --- |
 | AC1 | A remaining copy behind two changed controllers: every step uses the selected releases as `current` and the consolidated selectors. No step names, for a package and location a plan action moves, a target at or below that action's target. A higher release that admits a clearing version is still written, with `current` equal to the plan's target. A parent step that replaces one of two excluding parents carries the other in `remaining_selectors`; one that replaces every excluding selector carries none. | `TestConsolidatedResidualUsesSelectedGraph` (table: below, equal, higher, two parents with one movable) |
-| AC2 | The six rows of the table in 3.2, one case each: covered stays; covered retargeted; covered uncovered with its refresh action removed; remaining covered by removal; remaining covered with an appended `child-refresh`; remaining stays. Each changed location is in `plan.reconciled` with its `change`, `reason` and `recommendations`; every affected location is in exactly one of `plan.covered` and `plan.remaining`; `covered_copies` matches `covered`. A copy still affected through another parent stays remaining. | `TestConsolidatedResidualPreservesCoverage` (table) |
-| AC3 | Each hold of 3.4 is produced by its cause, leaves the copy with its individual reason, no step and no new coverage; a remaining copy that no selected change reaches keeps its individual steps under every hold; `consolidated_limit` is named in the project reasons. | `TestConsolidatedResidualHolds` (one row per hold; the limit rows lower the two allowances through test hooks) |
+| AC2 | The six rows of the table in 3.2, one case each: covered stays; covered retargeted; covered uncovered with its refresh action removed; remaining covered by removal; remaining covered with an appended `child-refresh`; remaining stays. Also: a refresh is routed
+through its `resolves_to` (a copy its installed release pins stays remaining) and through a
+retargeted release; an uncovered refresh is no longer routed (a copy its old release pins stays
+remaining); a copy removed by one pick beside a pick chosen with resolution stays covered; an
+entry whose selectors are all changed releases carries `moved_by`. Each changed location is in `plan.reconciled` with its `change`, `reason` and `recommendations`; every affected location is in exactly one of `plan.covered` and `plan.remaining`; `covered_copies` matches `covered`. A copy still affected through another parent stays remaining. | `TestConsolidatedResidualPreservesCoverage` (table) |
+| AC3 | Each hold of 3.4 is produced by its cause, leaves the copy with its individual reason, no step and no new coverage; a remaining copy that no selected change reaches keeps its individual steps under every hold; `consolidated_limit` is named in the project reasons; a step search that finishes on exactly the last visit of the allowance is not held. | `TestConsolidatedResidualHolds` (one row per hold; the limit rows lower the two allowances through test hooks) |
 | AC4 | The picked recommendations, the order of pre-existing plan actions and every field of `recommendations[]` are byte-identical to a build without reconciliation for the same inputs; two runs give identical output; a vendored copy and a `becomes_locked_copy` entry are unchanged. | `TestConsolidatedResidualLeavesRecommendations` |
 | AC5 | A Composer fixture with a shared controller path is reconciled through the same code: one stale parent step disappears and no `override` step appears. | `TestConsolidatedResidualComposer` |
 | AC6 | Raw replay of a new bundle reproduces `remediation.json` byte for byte; a bundle of the previous evaluator is refused without `--reevaluate` and accepted with it. | `TestConsolidatedResidualRawReplay` in `audit/cli` |
-| AC7 | Digest: on the two-controller fixture and on a fixture with a `covered` reconciliation, half 1 of the guard finds nothing (no `Dropped contradicting steps` condition, no note `residual_steps_dropped`), the reconciled location is cleared by the row section 3.5 names, a held copy is one `## Left open` line with the hold as reason, a copy whose only parent step has `remaining_selectors` is not cleared by that step's row (it takes its override step, or is left), and totals balance. | `TestDigestConsolidatedPlan` in `audit/internal/digest` |
+| AC7 | Digest: on the two-controller fixture and on a fixture with a `covered` reconciliation, half 1 of the guard finds nothing (no `Dropped contradicting steps` condition, no note `residual_steps_dropped`), the reconciled location is cleared by the row section 3.5 names (a `moved_by` location by that recommendation's controller row, with no refresh-set membership or command), a held copy is one `## Left open` line with the hold as reason, a copy whose only parent step has `remaining_selectors` is not cleared by that step's row (it takes its override step, or is left), and totals balance. | `TestDigestConsolidatedPlan` in `audit/internal/digest` |
 | AC8 | The remediation schema accepts `plan.reconciled` and `plan.remaining[].hold`, and both are documented. | `TestSchemaDocumented` and the schema tests in `audit/internal/schema` |
-| AC9 | Saved NodeGoat and vuln-nextjs bundles, re-evaluated offline: no step in `plan.remaining` names a package and location a plan action moves at a target at or below that action's target (7 such pairs before on NodeGoat, 5 of them at or below); the digest drops no contradicting step (2 before on NodeGoat); every copy whose disposition differs from the evaluator 5 replay (NodeGoat 115 cleared and 74 left of 189, vuln-nextjs 10 and 1 of 11) is listed with its reason, and a copy that leaves `cleared` is explained by a selector the consolidated graph keeps (expected: `cookie` 0.3.1 through `csurf`, `fsevents` 1.2.9 through `forever`). | Lead: `TestSavedBundleConsolidatedResidual` in `audit/cli`; table in the run log and the pull request |
+| AC9 | Saved NodeGoat and vuln-nextjs bundles, re-evaluated offline: no step in `plan.remaining` names a package and location a plan action moves at a target at or below that action's target (7 such pairs before on NodeGoat, 5 of them at or below); the digest drops no contradicting step (2 before on NodeGoat); every copy whose disposition differs from the evaluator 5 replay (NodeGoat 115 cleared and 74 left of 189, vuln-nextjs 10 and 1 of 11) is listed with its reason, and a copy whose parent step leaves a selector the consolidated graph keeps (`cookie` 0.3.1 through `csurf`, `fsevents` 1.2.9 through `forever`) leaves its parent row and is cleared by the override set (basis step). | Lead: `TestSavedBundleConsolidatedResidual` in `audit/cli`; table in the run log and the pull request |
 
 ## 7. Test strategy
 
@@ -316,4 +346,41 @@ coverage differences and the replay result.
   clearances), V75 (a retarget takes the highest admitted release on the same line), V77 (index
   decision 43 exists).
 
-No implementation changes recorded.
+- 2026-12-08, implementation (evaluator 6). Built as written, with these decisions recorded in
+  3.1 to 3.4: the graph routes through each plan refresh's release when its metadata is complete,
+  and through a retargeted refresh's new release; only copies a selected change or refresh
+  reaches are re-judged; the member rule consults per copy only the resolutions of the picks that
+  reach it (lead decision after the first measurement, which had uncovered six copies through
+  the union of every pick's resolutions); a hold restores the individual entry; an unreached held
+  copy's `remaining_selectors` use their own allowance; a covered copy that clears with no plan
+  action gets none; the `recommendations` fallback chain. Files: `recommendation_reconcile.go`
+  and `recommendation_reconcile_steps.go`; the digest's remaining-entry placement moved to
+  `place_remaining.go` to keep `place.go` under the size limit. Saved-bundle figures after
+  re-evaluation: NodeGoat 115 cleared and 74 left of 189 (unchanged totals), no dropped step (2
+  before), no remaining step at or below a plan target (5 before); vuln-nextjs 10 and 1 of 11,
+  unchanged. On NodeGoat `cookie` 0.3.1 (kept by `csurf` `0.3.1`), `fsevents` 1.2.9 (kept by
+  `forever-monitor`'s `chokidar ^1.2.7`), `braces` 2.3.2, `lodash` 4.17.11, `minimatch` 3.0.4
+  and `qs` 6.5.2 move from parent or refresh rows to the override set; `ms` 0.7.1 under `mocha`
+  and `send` 0.16.2 are covered on evidence by appended `child-refresh` actions instead of a
+  digest join.
+
+- 2026-12-08, independent review of the pull request (2 rocks, 1 pebble, 5 sand). R1: the graph
+  routed a refresh through its `target` instead of the release the package manager installs; it
+  now routes through `resolves_to`, else `target` (3.1), with a regression row in
+  `TestConsolidatedResidualPreservesCoverage` where `resolves_to` pins an affected child that
+  stays remaining. R2: a refresh the "uncovered" row removes stayed routed; the graph is now built
+  again without it, together with retargeted and appended refreshes, at most three times, after
+  which the reached copies are held with `consolidated_limit` (3.1, 3.4), with a regression row.
+  P1 (lead decision): a covered reconciliation whose selectors are all changed releases carries
+  `moved_by`, and the digest credits it to that recommendation's controller row instead of the
+  refresh set (3.5), with a regression in `TestDigestConsolidatedPlan`. On NodeGoat this does not
+  move `ms` 0.7.1 under `mocha`: its only selector is `mocha/node_modules/debug`, which the plan
+  moves by a `child-refresh` (2.2.0 to 3.1.0), not as an intermediate release, so by this rule
+  both move in the refresh row; `send` 0.16.2 also stays there. S1: appended refreshes are now
+  routed by the R2 rebuild. S2: "reached" includes routed refreshes, now stated in 3.4. S3: a step
+  search that spends the allowance is run again with one visit more, so one that finished on
+  exactly the last visit keeps its steps (test row in `TestConsolidatedResidualHolds`). S4: the
+  routing and retarget helpers moved to `recommendation_reconcile_routes.go`. S5 (replay of
+  `dependencies.jsonl` after re-evaluation) is pre-existing and left for its own change. The five
+  bundles replay with the same totals and the same clearing row for every copy as before the
+  review.

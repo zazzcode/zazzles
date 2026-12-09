@@ -11,10 +11,21 @@ import (
 // afresh because no evidenced lock route admits them. A resolved dependency's subtree is not
 // evidenced, so it is not traversed.
 func (s *coordinatedSearch) proposedEdges(changed map[string]releaseChoice) (map[string][]Edge, []Edge, string) {
+	return s.proposedEdgesFrom([]string{s.root.To}, changed)
+}
+
+// proposedEdgesFrom is proposedEdges started from several root locations at once: the
+// consolidated plan starts from every controller its recommendations were computed for, and
+// s.subtree is the union of their subtrees.
+func (s *coordinatedSearch) proposedEdgesFrom(starts []string, changed map[string]releaseChoice) (map[string][]Edge, []Edge, string) {
 	incoming := make(map[string][]Edge)
 	var resolutions []Edge
 	reached := make(map[string]bool)
-	queue := []string{s.root.To}
+	queue := slices.Clone(starts)
+	avoid := make(map[string]bool, len(starts))
+	for _, start := range starts {
+		avoid[start] = true
+	}
 	for i := 0; i < len(queue); i++ {
 		location := queue[i]
 		if reached[location] {
@@ -56,7 +67,7 @@ func (s *coordinatedSearch) proposedEdges(changed map[string]releaseChoice) (map
 			case edge.From == "" || !s.subtree[edge.From]:
 				incoming[location] = append(incoming[location], edge)
 			case !reached[edge.From]:
-				switch s.alternateRoute(edge.From, s.root.To, &s.budget) {
+				switch s.alternateRouteAvoiding(edge.From, avoid, &s.budget) {
 				case "route_limit":
 					return nil, nil, "recommendation_limit"
 				case "alternate_route":

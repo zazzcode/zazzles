@@ -32,14 +32,7 @@ type coordinatedSearch struct {
 
 func (s *candidateSearch) recommendations(project model.Project, locked []Copy, gaps []EdgeGap) []Recommendation {
 	results := []Recommendation{}
-	var affected, uncertain []Copy
-	for _, copy := range locked {
-		if copy.Status == "affected" && copy.Record != nil {
-			affected = append(affected, copy)
-		} else if copy.Status == unknown && copy.Reason != "out_of_scope" {
-			uncertain = append(uncertain, copy)
-		}
-	}
+	affected, uncertain := splitCopies(locked)
 	if len(affected) == 0 {
 		return results
 	}
@@ -91,6 +84,19 @@ func (s *candidateSearch) recommendations(project model.Project, locked []Copy, 
 	return results
 }
 
+// splitCopies returns the affected copies with a record and the copies whose status is unknown
+// for a reason other than scope.
+func splitCopies(locked []Copy) (affected, uncertain []Copy) {
+	for _, copy := range locked {
+		if copy.Status == "affected" && copy.Record != nil {
+			affected = append(affected, copy)
+		} else if copy.Status == unknown && copy.Reason != "out_of_scope" {
+			uncertain = append(uncertain, copy)
+		}
+	}
+	return affected, uncertain
+}
+
 // recommend runs one controller's coordinated search; ok is false when the controller has no
 // affected copy in its subtree.
 func (s *candidateSearch) recommend(root Edge, affected, uncertain []Copy, gaps []EdgeGap, paired []string) (Recommendation, bool) {
@@ -121,8 +127,13 @@ func (s *candidateSearch) recommend(root Edge, affected, uncertain []Copy, gaps 
 }
 
 func (s *coordinatedSearch) indexMembers() {
+	s.indexMembersFrom([]string{s.root.To})
+}
+
+// indexMembersFrom collects the subtree below the start locations and the affected copies in it.
+func (s *coordinatedSearch) indexMembersFrom(starts []string) {
 	s.subtree = make(map[string]bool)
-	queue := []string{s.root.To}
+	queue := slices.Clone(starts)
 	for i := 0; i < len(queue); i++ {
 		if s.subtree[queue[i]] {
 			continue

@@ -34,9 +34,20 @@ func (s *coordinatedSearch) addNextSteps(r *Recommendation) {
 }
 
 func (s *coordinatedSearch) copySteps(copy RecommendationCopy, local *int) []RecommendationStep {
+	node, clearing, fallback, ok := s.clearingReleases(copy, local)
+	if !ok || len(clearing) == 0 {
+		return fallback
+	}
+	return s.clearingSteps(node, copy, clearing, local)
+}
+
+// clearingReleases lists the eligible stable releases above the copy that clear it of every
+// captured advisory. With none, fallback is the upgrade-blocked or replace step to name, if any;
+// ok is false when the copy has no release evidence or the allowance ran out.
+func (s *coordinatedSearch) clearingReleases(copy RecommendationCopy, local *int) (Node, []string, []RecommendationStep, bool) {
 	node, ok := s.graph.nodes[copy.Location]
 	if !ok || !node.Public || s.policy == nil {
-		return nil
+		return node, nil, nil, false
 	}
 	node.Location = copy.Location
 	snapshot := s.snapshot(node)
@@ -47,7 +58,7 @@ func (s *coordinatedSearch) copySteps(copy RecommendationCopy, local *int) []Rec
 	deprecated := false
 	for _, version := range versions {
 		if !spendVisit(local) {
-			return nil
+			return node, nil, nil, false
 		}
 		if !s.newer(copy.Version, version) || !s.policy.Stable(version) {
 			continue
@@ -77,17 +88,23 @@ func (s *coordinatedSearch) copySteps(copy RecommendationCopy, local *int) []Rec
 		if blocked != nil {
 			// A release clears the copy but cannot be installed as the project stands; replacing
 			// the package would be the wrong advice.
-			return []RecommendationStep{*blocked}
+			return node, nil, []RecommendationStep{*blocked}, true
 		}
 		if !snapshot.Complete || len(versions) == 0 {
-			return nil
+			return node, nil, nil, true
 		}
 		reason := "no_clearing_release"
 		if newest := snapshot.Releases[versions[len(versions)-1]]; deprecated || newest.Deprecated != nil && *newest.Deprecated {
 			reason = "no_clearing_release_deprecated"
 		}
-		return []RecommendationStep{{Action: "replace", Package: copy.Name, Location: copy.Location, Reason: reason}}
+		return node, nil, []RecommendationStep{{Action: "replace", Package: copy.Name, Location: copy.Location, Reason: reason}}, true
 	}
+	return node, clearing, nil, true
+}
+
+// clearingSteps names what would install a clearing release: a refresh when the selectors
+// already admit one, else the manifest edits, parent upgrades and overrides that would.
+func (s *coordinatedSearch) clearingSteps(node Node, copy RecommendationCopy, clearing []string, local *int) []RecommendationStep {
 	// Rule: a step names the highest compatible clearing release (same major as the lowest fix),
 	// since it needs no rework and carries later fixes. A refresh stays a refresh: its target is
 	// the highest compatible clearing release the current selectors already admit.

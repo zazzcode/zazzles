@@ -313,7 +313,7 @@ func TestSavedBundleQueries(t *testing.T) {
 	env := testEnv()
 	env.packageTransport, env.advisoryTransport = failingTransport(t), failingTransport(t)
 	out := filepath.Join(t.TempDir(), "out")
-	if r := invoke(env, "ingest", "--raw", saved, "--out", out); r.code != 0 && r.code != 1 {
+	if r := invoke(env, "ingest", "--raw", saved, "--reevaluate", "--out", out); r.code != 0 && r.code != 1 {
 		t.Fatalf("replay exited %d: %s", r.code, r.stderr)
 	}
 	residual := jsonLines(t, queryOK(t, "residual", "--by", "controller", "--bundle", out))

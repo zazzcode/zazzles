@@ -272,7 +272,7 @@ func TestRound3BecomesLockedCopy(t *testing.T) {
 	if entry.Reason != "becomes_locked_copy" || entry.Target != "1.1.0" || entry.Becomes != "c-new" || len(entry.NextSteps) != 0 {
 		t.Fatalf("entry = %+v", entry)
 	}
-	plan := consolidatePlan(recs)
+	plan := consolidatePlan(recs, nil)
 	j := slices.IndexFunc(plan.Remaining, func(c RecommendationCopy) bool { return c.Location == "c-old" })
 	if j < 0 || plan.Remaining[j].Becomes != "c-new" || plan.Remaining[j].Reason != "becomes_locked_copy" {
 		t.Fatalf("plan.Remaining lost the becomes entry: %+v", plan.Remaining)

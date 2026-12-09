@@ -511,7 +511,12 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   baseline below can evaluate on a newer supported line. A nested
   Node project without its own pin or `engines.node` inherits the nearest `.nvmrc`,
   `.node-version` or `engines.node` in a parent directory up to the target root, and the
-  companion records where the binding came from.
+  companion records where the binding came from. Container files and CI do not change the
+  binding. The run conditions of the digest name the runtime's images beside the floor, such as
+  ``Runtime: `node` `20.0.0` (eol); images declare `node:22-slim`; targets assume `24.x`.``, from
+  the image declarations the platform inventory records (a Dockerfile, a Compose file or a
+  workflow container, at or under the project's directory). Audit does not read the Node version
+  a CI step sets (`actions/setup-node`), so the line names no CI version.
 - **Runtime baseline.** Audit compares the bound Node.js, PHP or Python version with a pinned
   support schedule. When it is end-of-life, ends within a year or is unbound, Audit recommends
   the oldest line with at least a year of support left that is not older than the current
@@ -576,7 +581,23 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
 - **Overrides.** npm and pnpm apply overrides only from the project's root manifest, so the
   overrides a dependency release publishes are ignored. A root override that Audit does not
   model, such as `lru-cache@^11` or an override scoped to one parent, holds only the packages
-  it can pin. A `$name` value follows the root declaration.
+  it can pin. A `$name` value follows the root declaration. A root override of the form
+  `name: range` that the locked copy satisfies replaces the ranges its dependents declare:
+  every check treats a release the override admits as admitted for every dependent, and a
+  refresh forecast (`resolves_to`) is the highest release of the override's range, subject to
+  the release age, not of the dependents' ranges. A copy it governs is therefore cleared by a
+  refresh of the package, and `audit query release` answers `clears` for a release of its range
+  that the dependents exclude. A release outside the override's range still needs the override
+  changed: the recommendation lists `remove-override` and holds the copy
+  `override_removal_requires_resolution`. The first-pass candidate list keeps its own hold,
+  `override_unverified`, for every copy that carries an override. Why: a copy kept outside its
+  parents' ranges by an override was credited to a parent upgrade that npm does not act on.
+- **pnpm overrides.** pnpm overrides are read from the lockfile, `pnpm-workspace.yaml` and the
+  member manifests (`name`, `name@range`, `parent>name`) and none is modelled: the package each
+  key pins, the last name of a `parent>name` chain, is held as an unverified override, and the
+  rest of the project is assessed. A key of another shape, or an unreadable declaration, holds
+  the project (`overrides_incompletely_captured`, `declarations_unavailable`). The npm rule
+  above for a plain `name: range` override is not applied to pnpm.
 - **Every published advisory.** When OSV is a selected source, Audit also asks OSV for every
   advisory published for each package whose releases it looks up, and saves the answer with
   the release evidence for replay. Every target, next step and resolved release is checked
@@ -645,6 +666,12 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   release evidence is incomplete, gets no step. When a newer runtime would let the controller clear,
   the recommendation names that release and its `engines`. When the chosen target is above
   the lowest candidate release, the minimum is listed as an alternative.
+- **A parent move that keeps the locked child.** A `parent-upgrade` step names a parent release
+  only when that release's declaration excludes the child's locked version. A release whose
+  declaration still admits it leaves the child where it is, because the package manager keeps a
+  locked version that satisfies every selector; the step would clear nothing alone and is
+  skipped for the next release. Audit does not name the two-command route (move the parent, then
+  refresh the child) as a step; a recommendation names it as a `child-refresh` action.
 - **Steps on the planned graph.** Next steps are judged on the graph the recommendation's own
   plan produces, so a step names the parent release the plan installs, not the one locked
   today. A parent-upgrade step skips parent releases that a known advisory covers. When the
@@ -654,7 +681,10 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   declarations the step lists for editing. When a changed release makes the package manager reuse another locked copy
   that is still affected, the copy is `becomes_locked_copy` and names that location in
   `becomes`; that copy's own entry carries the steps. A recommendation's own steps stay on its
-  own graph, so a reader of one recommendation sees a self-consistent answer.
+  own graph, so a reader of one recommendation sees a self-consistent answer. A refresh of an
+  intermediate that makes the package manager select another locked copy of the parent, so the
+  copy's route disappears, is not a step: the copy keeps the override or other route the steps
+  name, and the package manager's `why` command shows the shorter one.
 - **Plan on the combined graph.** Audit judges the plan on the graph that all its picked
   recommendations produce together: the union of their controller and intermediate releases and
   the releases the plan's refreshes install (`resolves_to`, the release the package manager
@@ -782,7 +812,14 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   direct dependency, plus a runtime row and the refresh, parent and override sets. Every count
   is in affected copies, and each affected copy is cleared by exactly one row or left in exactly
   one line of `## Left open`. Per-location refreshes of one package merge into one package
-  record. A left copy whose refresh step `clears` joins the refresh set; a parent move of a
+  record. A refresh whose selectors all come from releases another plan action installs, whose
+  locked release those selectors exclude and which the ranges locked today do not admit, runs
+  when that action does: it is no refresh-set or parent-set member, the row that moves the
+  controller clears its copies, and an intermediate the controller installs gets no row. A
+  copy that becomes another locked copy (`becomes_locked_copy`) is cleared by the row that
+  clears that copy, counts in that row's `Clears` and not in its `Alone`, and is no longer
+  left. A refresh set member shows the release the package manager selects (`resolves_to`).
+  A left copy whose refresh step `clears` joins the refresh set; a parent move of a
   package that is not a declared dependency joins the parent set, or the override set when its
   dependents' ranges exclude the target. A step naming a declared dependency without its own
   action becomes that row's action, marked `step`. A package keeps each location's own target;
@@ -846,7 +883,7 @@ Those sources do not supply package selectors or published dependency releases.
 `run` scans the files of each npm and pnpm project with affected copies for references to the
 declared direct dependencies those copies are reached from, and captures the result in
 `raw/projects/<n>/usage.json`. The scan root is the project directory, which for a workspace
-is the workspace root, so a dependency one member declares is matched in every member's files;
+is the workspace root, so a dependency one member declares is matched in every member's files, so two declarations of one package in different members print the same usage;
 the repository-root CI files are read too. The walk has its own skip rule, not the discovery
 list: it never enters `node_modules`, `.git`, `.hg`, `.svn`, `.zazzles`, `--out`, `.venv`,
 `venv`, `site-packages`, `__pycache__`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `.cache`,
@@ -982,7 +1019,10 @@ Leave enrichment enabled for normal runs.
 #### Why
 
 The tools often provide a GitHub advisory without a CVE. OSV can connect it to the other sources
-without sending target files, package names, or versions.
+without sending target files, package names, or versions. A project in which the detection
+tool found no advisory sends no identifier, so the run conditions state each source as `none to
+look up: no advisories found`, which does not limit trust; `no captured advisory lookups` remains
+for a project that was not audited or whose lookups were not recorded.
 
 ### Source provenance
 

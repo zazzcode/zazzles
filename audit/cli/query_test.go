@@ -108,10 +108,10 @@ func TestQueryDepsBytesAndFilters(t *testing.T) {
 		{[]string{"--scope", "prod", "--class", "parent-led"}, []string{"dep:package.json:zq-alpha"}},
 		{[]string{"--scope", "dev", "--class", "parent-led"}, nil},
 		{[]string{"--class", "major,parent-led"}, []string{"dep:package.json:zq-beta", "dep:package.json:zq-alpha"}},
-		{[]string{"--kind", "package"}, []string{"pkg:.:refresh:zq-pa"}},
+		{[]string{"--kind", "package"}, []string{"pkg:.:refresh:zq-dc"}},
 		{[]string{"--kind", "residual-group", "--scope", "prod"}, []string{"res:.:shared:zq-common"}},
-		// set:.:refresh's worst non-zero band is high; zq-alpha's is critical.
-		{[]string{"--band", "high"}, []string{"set:.:refresh"}},
+		// set:.:refresh's worst non-zero band is moderate; zq-alpha's is critical.
+		{[]string{"--band", "moderate"}, []string{"set:.:refresh", "dep:package.json:zq-delta"}},
 		{[]string{"--band", "critical", "--class", "parent-led"}, []string{"dep:package.json:zq-alpha"}},
 	} {
 		if got := ids(queryOK(t, append([]string{"deps", "--bundle", out}, tc.args...)...)); !slices.Equal(got, tc.want) {

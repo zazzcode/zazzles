@@ -281,6 +281,10 @@ that bring their owner. [Vendored copies](rules.md#how-targets-are-chosen-on-rea
 | `next_steps[].action: owner-upgrade` | Move the controller (`package`) to `target`, which installs the owner at `owner` (`name`, `version`); `verify: "inspect-artifacts"` |
 | `next_steps[].action: owner-override` | Force the owner (`package`) to `target`; `verify: "inspect-artifacts"` while its archive is unverified |
 
+Evaluator version 10 treats a verified root npm override as the selector of the package it
+names, skips a parent release that keeps the locked child, and forecasts a refresh by the
+override's range; it adds no field. [Overrides](rules.md#how-targets-are-chosen-on-real-graphs)
+
 A deprecated npm release is never a new target or step. The run's `options.min_release_age`
 records the floor (`--min-release-age`, default `24h`), and replay uses it with the saved
 assessment time, so the answer does not change as releases age.

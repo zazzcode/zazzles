@@ -28,6 +28,9 @@ type copyInfo struct {
 	route  Route
 	line   string
 	group  string
+	// chained marks a copy that becomes another locked copy once its controller moves and is
+	// cleared by the row that clears that copy; no row clears it alone.
+	chained bool
 	// removal marks a copy every path of which starts at a removed declaration.
 	removal bool
 }

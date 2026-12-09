@@ -160,18 +160,12 @@ func TestNodeRecommendationAdapters(t *testing.T) {
 				t.Fatalf("missing controller: %+v", data)
 			}
 			rec := (*data.Recommendations)[i]
-			if mode == "npm-nested-override" {
-				// A nested override holds only the package it pins; its sibling is still assessed.
+			if mode == "npm-nested-override" || mode == "pnpm-override" {
+				// An override Audit does not model holds only the package it pins; its sibling is still assessed.
 				child := slices.IndexFunc(rec.Remaining, func(copy facts.RecommendationCopy) bool { return copy.Name == "zazzles-fixture-child" })
 				if rec.Coverage == "complete" || child < 0 || rec.Remaining[child].Reason != "override_unverified" ||
 					slices.ContainsFunc(rec.Covered, func(copy facts.RecommendationCopy) bool { return copy.Name == "zazzles-fixture-child" }) {
-					t.Fatalf("nested override was not held for its package: %+v", rec)
-				}
-				return
-			} else if strings.HasSuffix(mode, "override") {
-				if rec.Status != "unknown" || rec.Coverage == "complete" || rec.Reason != "overrides_incompletely_captured" ||
-					len(rec.GapIDs) == 0 || len(rec.Covered) != 0 {
-					t.Fatalf("unprojected override did not hold the recommendation: %+v", rec)
+					t.Fatalf("override was not held for its package: %+v", rec)
 				}
 				if mode == "pnpm-override" {
 					historical := filepath.Join(dir, "historical")

@@ -197,11 +197,48 @@ func (b *projectBuilder) fillHeader(ph *ProjectHeader) {
 		} else {
 			line += "not bound by the project"
 		}
+		// Rule: the declared floor binds the runtime; the images the project builds and runs on, already
+		// recorded by the platform inventory, are named beside it so a planner sees the difference.
+		if b.in.Findings.Platform != nil {
+			if images := runtimeImages(rt.Runtime, b.project.Dir, b.in.Findings.Platform.Images); images != "" {
+				line += "; images declare " + images
+			}
+		}
 		if rt.Recommended != "" {
 			line += "; targets assume `" + codeText(rt.Recommended) + "`"
 		}
 		ph.Runtime = line + "."
 	}
+}
+
+// maxRuntimeImages bounds the image references named in the runtime condition.
+const maxRuntimeImages = 4
+
+// runtimeImages lists the distinct `name:tag` references of the images of the project's runtime
+// (the repository's last path element is the runtime's name) declared at or under the project's
+// directory, as code spans, "" when there are none. An image without a tag names no version.
+func runtimeImages(runtime, dir string, images []model.PlatformImage) string {
+	seen := map[string]bool{}
+	var refs []string
+	for _, image := range images {
+		if image.Tag == "" || path.Base(image.Repository) != runtime || dir != "." && !strings.HasPrefix(image.File, dir+"/") {
+			continue
+		}
+		if ref := runtime + ":" + image.Tag; !seen[ref] {
+			seen[ref] = true
+			refs = append(refs, ref)
+		}
+	}
+	slices.Sort(refs)
+	more := len(refs) - maxRuntimeImages
+	if more > 0 {
+		refs = refs[:maxRuntimeImages]
+	}
+	out := strings.Join(spans(refs), ", ")
+	if more > 0 {
+		out += " and " + strconv.Itoa(more) + " more"
+	}
+	return out
 }
 
 // appliedReleaseAge is the minimum the companion records as applied to the project's candidates

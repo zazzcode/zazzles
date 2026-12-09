@@ -9,6 +9,11 @@ func (s *candidateSearch) resolvesTo(node Node, selectors []Edge) (string, strin
 	if s.policy == nil || len(selectors) == 0 {
 		return "", ""
 	}
+	// Rule: under a verified root override only the override's range selects the release, not
+	// the ranges its dependents declare.
+	if selector := overrideRange(node); selector != "" {
+		selectors = []Edge{{Name: node.Name, Range: selector, Kind: "override"}}
+	}
 	snapshot := s.snapshot(node)
 	versions := s.versions(snapshot)
 	for i := len(versions) - 1; i >= 0; i-- {

@@ -141,6 +141,13 @@ func (b *projectBuilder) placePlan() string {
 		if a.Action == "child-refresh" && reconciled[a.Location].MovedBy != "" {
 			continue
 		}
+		// Rule: a child or intermediate refresh whose selectors all come from releases another plan
+		// action installs, and which the locked release does not satisfy, runs when that action
+		// does: the package manager selects it then. It is no refresh-set or parent-set member, and
+		// the copies it clears belong to the row that moves the controller.
+		if (a.Action == "child-refresh" || a.Action == "intermediate-refresh") && b.selectedByPlanMove(a, plan) {
+			continue
+		}
 		switch a.Action {
 		case "runtime-upgrade":
 			b.runtimeRow(a.RecommendationAction)
@@ -219,7 +226,39 @@ func (b *projectBuilder) placePlan() string {
 	for _, entry := range plan.Remaining {
 		b.placeRemaining(entry, covered, planTarget, chosen)
 	}
+	// Rule: a copy that becomes another locked copy has no steps of its own; when the row of a
+	// plan action or step clears that copy, it clears this one too.
+	for _, entry := range plan.Remaining {
+		c, dest := b.affected[entry.Location], b.affected[entry.Becomes]
+		if entry.Becomes != "" && c != nil && dest != nil && c.cleared == nil && c.reason == code(entry.Reason) &&
+			len(entry.NextSteps) == 0 && dest.cleared != nil {
+			c.reason, c.route, c.chained = "", Route{}, true
+			b.clear(c, dest.cleared)
+		}
+	}
 	return ""
+}
+
+// selectedByPlanMove reports whether every selector of a refresh comes from a release that
+// another plan action installs (an action with a target other than a refresh of a locked
+// copy), some selector excludes the release locked now, and the ranges locked now exclude the
+// target, so the refresh is not admissible before that action.
+func (b *projectBuilder) selectedByPlanMove(a facts.PlanAction, plan *facts.ConsolidatedPlan) bool {
+	if len(a.Selectors) == 0 || b.policy.Match == nil || b.lockedRangesAdmit(a.Location, a.Target) {
+		return false
+	}
+	excluded := false
+	for _, selector := range a.Selectors {
+		if selector.From == "" || !slices.ContainsFunc(plan.Actions, func(other facts.PlanAction) bool {
+			return other.Location == selector.From && other.Target != "" && other.Action != "range-refresh" && other.Action != "child-refresh"
+		}) {
+			return false
+		}
+		if matches, supported := b.policy.Match(a.Current, selector.Range); supported && !matches {
+			excluded = true
+		}
+	}
+	return excluded
 }
 
 // coveringRow attributes a covered location that no action moves (removed by its parent's
@@ -298,7 +337,7 @@ func (r *row) addMove(a facts.RecommendationAction, b *projectBuilder) {
 		r.from[a.Current] = true
 	}
 	target := a.Target
-	if a.ResolvesTo != "" && a.Action == "range-refresh" {
+	if a.ResolvesTo != "" && (a.Action == "range-refresh" || a.Action == "child-refresh") {
 		target = b.higherOf(target, a.ResolvesTo)
 	}
 	r.to = b.higherOf(r.to, target)
@@ -361,6 +400,25 @@ func (b *projectBuilder) admits(location, target string) bool {
 		}
 	}
 	return true
+}
+
+// lockedRangesAdmit reports whether the ranges the locked dependents declare are all known and
+// all admit the target, so a refresh reaches it before any other action moves.
+func (b *projectBuilder) lockedRangesAdmit(location, target string) bool {
+	if b.graph == nil {
+		return false
+	}
+	edges := 0
+	for _, e := range b.graph.Edges {
+		if e.To != location || e.From == "" {
+			continue
+		}
+		edges++
+		if matches, supported := b.policy.Match(target, e.Range); e.Range == "" || !supported || !matches {
+			return false
+		}
+	}
+	return edges > 0
 }
 
 func (b *projectBuilder) runtimeRow(a facts.RecommendationAction) {

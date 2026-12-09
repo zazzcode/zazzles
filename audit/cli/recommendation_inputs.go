@@ -20,7 +20,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
-const recommendationEvaluator = 9
+const recommendationEvaluator = 10
 const pythonDeclarationName = "python-declarations.json"
 
 type pythonDeclarations struct {

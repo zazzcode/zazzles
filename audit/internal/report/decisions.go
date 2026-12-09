@@ -249,8 +249,9 @@ func limitsTrust(term, text string) bool {
 }
 
 // answeredStatus lists the source statuses that are answers: the lookup returned a record, a
-// cached record, a definite "not found", or did not apply.
-var answeredStatus = map[string]bool{"fetched": true, "cached": true, "not_applicable": true, "unavailable (not_found)": true}
+// cached record, a definite "not found", did not apply, or had no advisory to look up.
+var answeredStatus = map[string]bool{"fetched": true, "cached": true, "not_applicable": true, "unavailable (not_found)": true,
+	"none to look up: no advisories found": true}
 
 // Rule: the advisory sources limit trust when none was selected or any lookup of any source
 // ended in another status: skipped, failed, not fetched, unavailable or no captured lookups.

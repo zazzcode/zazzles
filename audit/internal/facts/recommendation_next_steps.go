@@ -226,6 +226,12 @@ func (s *coordinatedSearch) parentSteps(child Node, edges []Edge, clearing []str
 			if status, _ := s.proposedAdvisories(parent, version); status == rejected {
 				continue
 			}
+			// Rule: a release whose declaration still admits the locked child leaves it where it is,
+			// because the package manager keeps a locked version that satisfies every selector; it
+			// is not a step that clears the copy.
+			if s.keepsLocked(child, byParent[location], release) {
+				continue
+			}
 			if admitted := s.admittedClearing(child, byParent[location], clearing, release); admitted != "" {
 				// Rule: emit a parent-upgrade only when it is executable. Every selector selecting the
 				// parent must admit the parent target (a lock refresh reaches it) or be a root
@@ -269,6 +275,34 @@ func (s *coordinatedSearch) parentEdits(parent Node, version string) ([]Edge, bo
 	}
 	slices.SortFunc(edits, compareEdge)
 	return edits, true
+}
+
+// keepsLocked reports whether the release declares the child's package for every edge from the
+// parent with a selector that admits the child's locked version.
+func (s *coordinatedSearch) keepsLocked(child Node, edges []Edge, release Release) bool {
+	dependencies, complete := releaseDependencies(release)
+	if !complete {
+		return false
+	}
+	for _, edge := range edges {
+		kept := false
+		for _, dependency := range dependencies {
+			if dependency.kind == "peer" || dependency.name != edge.Name {
+				continue
+			}
+			name, selector := s.constraint(dependency.name, dependency.selector)
+			if name != child.Name || strings.TrimSpace(selector) == "" {
+				continue
+			}
+			if match, supported := s.match(child.Version, selector); supported && match {
+				kept = true
+			}
+		}
+		if !kept {
+			return false
+		}
+	}
+	return len(edges) > 0
 }
 
 // admittedClearing returns the lowest clearing version that the release's non-peer declarations

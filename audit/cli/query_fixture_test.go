@@ -16,7 +16,8 @@ import (
 
 // The two-controller query fixture: zq-alpha (production) and zq-beta (development) share
 // zq-shared and zq-common, and each has a private child. zq-alpha 1.1.0 clears zq-shared and
-// zq-pa; zq-beta 2.0.0 is a major move; zq-pb and zq-common have no clearing release.
+// zq-pa; zq-beta 2.0.0 is a major move that clears zq-shared together with zq-alpha 1.1.0, a
+// joint recommendation; zq-pb and zq-common have no clearing release.
 var queryPackages = map[string]map[string]map[string]string{
 	"zq-alpha": {
 		"1.0.0": {"zq-shared": "1.0.0", "zq-pa": "1.0.0", "zq-common": "1.0.0"},

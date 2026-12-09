@@ -152,6 +152,9 @@ func (s *coordinatedSearch) releaseEdges(location string, choice releaseChoice, 
 				target = ""
 			}
 		}
+		if target == "" && dep.kind == "peer" {
+			target = s.movedPeer(name, selector, changed)
+		}
 		if target == "" && dep.kind == "peer" && slices.Contains(release.OptionalPeers, dep.name) {
 			// An optional peer that the project does not install constrains nothing, but one the
 			// dependent resolves to an installed copy must still admit it.
@@ -162,7 +165,7 @@ func (s *coordinatedSearch) releaseEdges(location string, choice releaseChoice, 
 		}
 		if target == "" {
 			// A peer is not installed by its dependent, so a changed peer route stays unverified.
-			if !s.resolve || dep.kind == "peer" || name == "" || selector == "" {
+			if !s.resolve && !s.resolveAt[location] || dep.kind == "peer" || name == "" || selector == "" {
 				return nil, nil, "changed_dependency_route"
 			}
 			resolutions = append(resolutions, Edge{From: location, Name: dep.name, Kind: dep.kind, Range: dep.selector})
@@ -178,6 +181,21 @@ func (s *coordinatedSearch) releaseEdges(location string, choice releaseChoice, 
 		edges = append(edges, edge)
 	}
 	return edges, resolutions, ""
+}
+
+// movedPeer is the moved joint controller that provides a peer: one of that name whose moved
+// release admits the selector, or "".
+func (s *coordinatedSearch) movedPeer(name, selector string, changed map[string]releaseChoice) string {
+	for _, location := range slices.Sorted(maps.Keys(s.peerProviders)) {
+		choice, moved := changed[location]
+		if !moved || s.graph.nodes[location].Name != name {
+			continue
+		}
+		if match, known := s.match(choice.version, selector); known && match {
+			return location
+		}
+	}
+	return ""
 }
 
 func (s *coordinatedSearch) evaluateMember(copy Copy, selectors []Edge, changed map[string]releaseChoice) (RecommendationCopy, Release, string) {

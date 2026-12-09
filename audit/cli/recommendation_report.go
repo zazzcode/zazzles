@@ -107,7 +107,8 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 		out := model.CandidatePlanSummary{Project: entry.Dir, Ecosystem: entry.Ecosystem, Recommendations: plan.Recommendations,
 			Covered: len(plan.Covered), Remaining: locationView(plan.Remaining)}
 		for _, action := range plan.Actions {
-			out.Actions = append(out.Actions, model.CandidatePlanAction{CandidateActionSummary: actionView(action.RecommendationAction), Recommendations: action.Recommendations})
+			out.Actions = append(out.Actions, model.CandidatePlanAction{CandidateActionSummary: actionView(action.RecommendationAction),
+				Recommendations: action.Recommendations, Joint: action.Joint})
 		}
 		for _, conflict := range plan.Conflicts {
 			out.Conflicts = append(out.Conflicts, model.CandidatePlanConflict{Package: conflict.Package, Location: conflict.Location,

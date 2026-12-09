@@ -197,8 +197,9 @@ func sameLine(installed, target string) bool {
 	return to[0] == from[0]
 }
 
-// Flags derives a record's flags from its fields alone; runtimeOrder maps runtime record IDs
-// to their row numbers.
+// Flags derives a record's flags from its fields alone; runtimeOrder maps the project's table
+// row IDs to their row numbers (the runtime row a needs flag names, the members a joint flag
+// names).
 func Flags(r Record, runtimeOrder map[string]int) []string {
 	var flags []string
 	if r.CodeChange != nil && r.CodeChange.Hint == hintLikely {
@@ -212,6 +213,9 @@ func Flags(r Record, runtimeOrder map[string]int) []string {
 	}
 	if r.Basis == basisStep && ownsAction(r) {
 		flags = append(flags, "step")
+	}
+	if flag := jointFlag(r, runtimeOrder); flag != "" {
+		flags = append(flags, flag)
 	}
 	if r.Target != nil && r.Target.RuntimeStatus == runtimeNeeds && r.Action != nil {
 		for _, id := range r.Action.Requires {

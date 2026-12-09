@@ -147,8 +147,10 @@ func (q *queryBundle) decisionSet() map[int]bool {
 		if runtimeOrder[key] == nil {
 			runtimeOrder[key] = map[string]int{}
 		}
-		if r.Kind == depdigest.KindRuntime && r.Order != nil {
+		if r.Order != nil {
 			runtimeOrder[key][r.ID] = *r.Order
+		}
+		if r.Kind == depdigest.KindRuntime && r.Order != nil {
 			runtimes[key] = &q.records[i]
 		}
 	}
@@ -207,7 +209,7 @@ func (q *queryBundle) recordLine(i int) outLine {
 	}
 	runtimeOrder := map[string]int{}
 	for _, other := range q.records {
-		if other.Kind == depdigest.KindRuntime && other.Order != nil && other.Project == r.Project {
+		if other.Order != nil && other.Project == r.Project {
 			runtimeOrder[other.ID] = *other.Order
 		}
 	}

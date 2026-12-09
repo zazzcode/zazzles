@@ -107,8 +107,8 @@ func TestQueryDepsBytesAndFilters(t *testing.T) {
 	}{
 		{[]string{"--scope", "prod", "--class", "parent-led"}, []string{"dep:package.json:zq-alpha"}},
 		{[]string{"--scope", "dev", "--class", "parent-led"}, nil},
-		{[]string{"--class", "replace,parent-led"}, []string{"dep:package.json:zq-alpha", "dep:package.json:zq-beta"}},
-		{[]string{"--kind", "package"}, []string{"pkg:.:override:zq-shared", "pkg:.:refresh:zq-pa"}},
+		{[]string{"--class", "major,parent-led"}, []string{"dep:package.json:zq-beta", "dep:package.json:zq-alpha"}},
+		{[]string{"--kind", "package"}, []string{"pkg:.:refresh:zq-pa"}},
 		{[]string{"--kind", "residual-group", "--scope", "prod"}, []string{"res:.:shared:zq-common"}},
 		// set:.:refresh's worst non-zero band is high; zq-alpha's is critical.
 		{[]string{"--band", "high"}, []string{"set:.:refresh"}},

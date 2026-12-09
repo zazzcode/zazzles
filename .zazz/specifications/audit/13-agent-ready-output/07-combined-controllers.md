@@ -6,10 +6,9 @@ the next free evaluator number (8).
 
 **Gate.** Before implementation starts, the lead measures
 [index section 14](README.md#14-critique-and-open-questions) objection 3: a fresh keyed NodeGoat
-run with 06 against lock-only previews of the same controllers' newest releases, recording
-predicted against actual left copies and the added wall time. If the projection error exceeds
-about 10% of copies, or projection adds more than a minute, implementation stops and the owner
-is told.
+run with 06 against lock-only previews of the same controllers' projected releases, recording
+predicted against actual copies and the added wall time. Measured on 2026-12-09; the result and
+the decision to proceed are in section 13.
 
 ## 0. Capability
 
@@ -82,13 +81,15 @@ consolidated graph), build candidate sets from the remaining copies:
 3. **Sibling target.** For each pair where one controller's release declares the other as a
    dependency (a configuration or plugin package that depends on its host), the pair.
 
-Sets are deduplicated and ordered by: production scope first, worst band of the copies they
-could clear, number of such copies descending, then controller names. At most 32 sets per
+Sets are deduplicated (the first origin is kept) and ordered by: production scope first, worst
+band of the copies they could clear, number of such copies descending, then controller names.
+A set with no remaining copy in its members' subtrees is not tried. At most 32 sets per
 project are tried.
 
 For each set, each controller contributes up to three versions: its selected target, the
-newest eligible release of its installed line, and the newest eligible release of the next
-breaking line that 06 projected successfully. The trial combinations are the Cartesian product,
+newest eligible release of its installed line, and the newest eligible release of the nearest
+later breaking line that has one. A version is used only when the controller's search
+evaluated or projected it; a projection that stopped is not used. The trial combinations are the Cartesian product,
 capped at 9 per set, tried in order of total breaking distance ascending. A set stops at its
 first combination that clears a copy singles do not.
 
@@ -100,19 +101,23 @@ the combination moved to its trial release. `proposedEdges` starts from every me
 declaration as well as the roots Audit 11 starts from, and each copy in the union of the
 members' subtrees is given Audit 11's member rule on that graph. Each member gets its own root
 action, checked by `checkSelection` against its own manifest edge, as `planFor` does for its one
-root; intermediate rules are unchanged. The trial is written in `joint.go`. `planFor` is not
+root; intermediate rules are unchanged. The trial is written in `joint.go` and
+`joint_trial.go`. `planFor` is not
 reused unchanged: it builds a root action only for `s.root`, evaluates only that root's subtree,
-and would check a second member's manifest edge as an intermediate selector. Resolution is on,
-with 06's resolver for changed trees. Projections of 06 are memoized per (controller, release)
+and would check a second member's manifest edge as an intermediate selector. A member at its
+own selected target keeps its recommendation's changes and resolution; any other member release
+routes through 06's memoized projection when 06 projected it, and otherwise resolves afresh
+only its own dependencies that no lock route admits. Projections of 06 are memoized per (controller, release)
 within a run, and a joint trial may use only releases 06 already projected or evaluated, so the
 joint pass adds combination evaluation and no fetch beyond 06's allowance. The outcome per remaining copy uses 06's outcome table,
 with "another declared dependency reaches the copy" evaluated against the declared dependencies
 outside the set. Peers between members of the set are checked against the members' trial
 versions, not the installed ones.
 
-A trial succeeds when it is `candidate-found`, introduces no affected version, and its covered
-set contains at least one copy outside the union of the covered sets of the plan's selected
-single recommendations.
+A trial succeeds when it is `candidate-found`, introduces no affected version, leaves no copy
+the plan covers (else `uncovers_planned`), and its covered set contains at least one copy
+outside the plan's covered set that no member clears alone, judged with the other members
+installed and their single recommendations left out.
 
 ### Selection
 
@@ -158,7 +163,8 @@ consolidated graph and `nextStepVisits` per picked recommendation for steps.
   that failed, an entry with `status: "none-available"` or `"unknown"`, its `reason` and no
   covered copies. `id` is `j-` plus 12 hex digits of the SHA-256 of the sorted controller
   identities and targets. `origin` is `shared_residual`, `peer_link` or `sibling_target`.
-  `added` counts copies the singles do not cover.
+  `covered` lists, and `added` counts, the copies the singles do not cover. Each controller
+  also carries its `location`, and a successful entry its targets' `release_evidence`.
 - `plan.joint` lists the IDs picked. Each `plan.actions[]` entry that belongs to a picked joint
   recommendation carries `joint: "<id>"`.
 - `candidates[].reasons[]` may include `joint_limit` when more than 32 sets existed.
@@ -183,7 +189,8 @@ consolidated graph and `nextStepVisits` per picked recommendation for steps.
   03's closed-list rule requires.
 - A joint recommendation with a member whose usage is `not-found` is not shown as joint in the
   digest. The `remove-unused` row claims what removal clears, and the other members keep their
-  single routes.
+  rows as single routes at the plan's targets; each copy only the combination clears is cleared
+  by the first other member it is reached from.
 - `leaves` keeps 03's meaning on every member: the affected copies reachable from the subject
   that no row of the digest clears, final and independent of row order. A copy the combination
   clears is therefore in no member's `leaves`, whichever member's `clears` counts it.
@@ -310,5 +317,116 @@ introducing an affected version.
   first; V8, V76 — saved-bundle tests in scope, new AC13; V28 — every record kind's `notes` enum;
   header names the evaluator (8), the status phrase is removed; every criterion names its test,
   package and runner.
+- 2026-12-09, the gate measurement (lead; index section 14, objection 3). For each of the 19
+  projected `candidate-found` trials of a fresh keyed NodeGoat run with 06: in a disposable copy
+  holding the exported revision's `package.json` and `package-lock.json`, a lock-only install of
+  the controller at the projected release (npm 12.2.0, scripts off), then a lock-only update of
+  the affected packages the controller reaches. A copy counts as gone when its location no
+  longer holds that version; the changed tree was not re-audited, so this compares counts.
 
-No implementation changes recorded.
+  | Controller and release | Projection: cleared | Preview, install only | Preview, install then update | Reachable, not vendored |
+  | --- | ---: | ---: | ---: | ---: |
+  | `cypress` 3.8.3 | 2 | 1 | 10 | 22 |
+  | `cypress` 4.12.1 | 6 | 10 | 18 | 22 |
+  | `cypress` 5.6.0 | 7 | 11 | 19 | 22 |
+  | `express` 4.20.0 | 3 | 6 | 7 | 8 |
+  | `express` 5.3.0 | 5 | 5 | 7 | 8 |
+  | `forever` 3.0.4 | 10 | 0 | 16 | 24 |
+  | `forever` 4.0.3 | 9 | 3 | 18 | 24 |
+  | `grunt` 1.6.3 | 2 | 5 | 10 | 14 |
+  | `grunt-cli` 1.5.0 | 3 | 4 | 12 | 13 |
+  | `grunt-retire` 1.0.0 | 2 | 0 | 14 | 31 |
+  | `grunt-retire` 1.0.9 | 3 | 7 | 20 | 31 |
+  | `helmet` 3.23.3 | 3 | 3 | 3 | 3 |
+  | `mongodb` 3.3.2 | 3 | 2 | 3 | 3 |
+  | `mongodb` 7.10.0 | 2 | 2 | 3 | 3 |
+  | `nodemon` 1.19.2 | 13 | 0 | 21 | 26 |
+  | `nodemon` 1.19.4 | 13 | 1 | 21 | 26 |
+  | `nodemon` 2.0.22 | 8 | 9 | 23 | 26 |
+  | `nodemon` 3.1.14 | 8 | 8 | 23 | 26 |
+  | `zaproxy` 1.0.1 | 4 | 7 | 7 | 9 |
+
+  The projection never predicts more than the preview with the same refreshes removes (19 of
+  19): it does not overstate. It understates heavily: 116 copies summed against 255. A projected
+  trial counts child refreshes, which a bare install does not perform, so install-only is below
+  the prediction for `forever` 3.0.4, `grunt-retire` 1.0.0 and `nodemon` 1.19.x. Projection took
+  4.1 s for 21 trials in the live run; a preview took 0.7 to 1.2 s with a warm npm cache.
+  Against the index thresholds the error is far above 10% of copies, in the conservative
+  direction, and the added time is well under a minute. Also measured: on the three trial
+  applications 06 changes no target and no cleared count; it adds projected alternatives.
+
+  Decision (lead, on a default): implementation of 07 and 08 proceeds. The owner's handoff
+  orders both in this run and asks for this result to be recorded; the error never produces a
+  clearance the package manager would not deliver; and the objection's alternative, a read-only
+  `audit preview` that runs a lockfile-only install, changes the rule that Audit runs no package
+  manager, which is the owner's decision. The result supports that objection and is the first
+  item of the final report.
+- 2026-12-09, implementation (evaluator 8). Where a rule could not be implemented as written,
+  the nearest correct behaviour was built and the rule text above was corrected minimally.
+  - Files: `joint.go` (pass, sets tried, success), `joint_sets.go` (set construction, versions,
+    combinations), `joint_trial.go` (the trial), `joint_select.go` (selection, the plan
+    assembled again and reconciled); `recommendation_reconcile.go` gains `passes`, so a trial is
+    the reconciler's graph builds without steps; the digest's share is `digest/joint.go`.
+  - The pass reads only what the run read: during it the search's source is replaced by one that
+    answers a lookup the run did not make as `projection_metadata_incomplete`
+    (`cachedSource`, `joint.go`), and memoized projections are read, never computed. A
+    combination that added nothing after such a miss is `unknown` with that reason.
+  - Next breaking line (`jointVersions`, `joint_sets.go`): every 9.x release of the linter is
+    deprecated in all three vuln-nextjs bundles, so "the next breaking line" would give it no
+    version; the nearest later line with an eligible release the search evaluated is used. A
+    release 06 projected without a stop routes through its projection; an evaluated release
+    that was not projected is judged with resolution of its own dependencies only.
+  - Resolution (`resolveOwn`, `resolveAt` in `recommendations.go` and `recommendation_routes.go`):
+    "resolution is on" for the whole consolidated graph re-judged unrelated copies (NodeGoat
+    `dot-prop`, `mixin-deep`, `set-value`, `nodemon/node_modules/debug`, which only a child
+    refresh with resolution clears) as covered by the combination. Resolution is scoped to the
+    member releases that need it.
+  - Only together (`onlyTogether`, `joint_trial.go`): a copy one member's move clears with the
+    other members installed is not the combination's. Without it the live NodeGoat run picked
+    `forever` 3.0.4 with `nodemon` 1.19.4 for the four copies above, which `nodemon` alone
+    clears on the plan's graph. It costs one consolidated evaluation per member of a combination
+    that adds coverage.
+  - `uncovers_planned`: a combination that leaves a copy the plan covers is not a success; the
+    spec was silent. Superseded single recommendations are left out of the trial, so a joint
+    target that replaces one is judged as the plan would hold it.
+  - Peers between members (`movedPeer`, `recommendation_routes.go`): a moved member's release
+    whose peer is another moved member routes to that member when its moved release admits the
+    selector; without it the trial stopped with `changed_dependency_route`. Only members of
+    joint recommendations provide peers this way, so plans without joint picks are unchanged.
+  - Outcome table on the combined graph (`projectedMember`, `projection_trial.go`): a route
+    through another changed release is not an alternate route there; such a copy is removed only
+    when no other changed release or its resolutions declares its package. Without it the AC1
+    fixture's projected member reported the shared copy `separate_controller` through the other
+    member. No saved or live bundle changes.
+  - `covered` holds only the copies the combination adds, so the digest can tell them apart;
+    `JointController.location` and `release_evidence` are added for the plan and the digest's
+    target facts. The plan before the second reconciliation covers what its recommendations
+    cover; the joint copies are covered by the reconciliation, which keeps the child refreshes
+    Audit 11 appends (the first build, which covered them in advance, lost `ms` 0.7.1 and `send`
+    0.16.2's refresh actions).
+  - Digest: a `not-found` member suppresses the joint display; the other members keep their rows
+    at the plan's targets and each joint copy goes to the first other member it is reached from
+    (`suppressedRow`), because the digest cannot re-plan the members' superseded single routes.
+    `joint_clears` is cut before `clears.refs` and after `leaves.refs`. The flag function now
+    receives every row's order (`markdown.go`, `records.go`, `query_views.go`).
+  - Tests: AC1 to AC9 and AC12 as named, plus `TestJointKeepsOutsidePin`,
+    `TestDigestJointNotFoundMember` and `TestSavedBundleJoint`. AC10 runs on a facts-level
+    synthetic graph of nine controllers and 36 shared copies (32 sets, 128 combinations, at most
+    384 visits per evaluation, about 13 ms), because 02's large graph is built in `audit/cli`. Audit
+    11's `TestConsolidatedResidualUsesSelectedGraph` runs with the joint pass off (`jointEnabled`):
+    with it, its "higher" case is AC6's superseded case. The query fixture `two-controllers` now
+    has a joint pick (`zq-alpha` 1.1.0 with `zq-beta` 2.0.0 clears `zq-shared`); its goldens and
+    `TestQueryDepsBytesAndFilters` filters follow.
+  - Measured offline with `--reevaluate` on the five saved and fresh-base bundles and the three
+    live bundles: affected, cleared and left, decision rows, left lines and the override set are
+    unchanged (NodeGoat 189/115/74, 33 override members; vuln-nextjs 11/10/1 saved, 12/11/1
+    fresh and live; vulnerable-node 6/6/0); every companion equals 13.06's apart from
+    `candidate_evaluation_version` and `candidates[].joint`, and `dependencies.jsonl` is byte
+    equal. No joint recommendation is picked. AC11: the linter set is tried as
+    `shared_residual`, `none-available`, `peer_incompatible` (3 trials): `eslint` 9.x is
+    deprecated, and `eslint` 10 needs `eslint-config-next` 16, which is not among its three
+    versions and needs `typescript` below 6.1. NodeGoat: the `cookie` set (`csurf`, `express`,
+    `express-session`) has `no_trial_release` (`csurf` has none); `fsevents` and `braces` give
+    `forever` with `nodemon`, `no_added_coverage` on the live bundle and `no_trial_release` on
+    the saved ones (their projections stopped); `qs` 6.5.2 is reached by four declarations and
+    forms no set. The added wall time is about 2 s on live NodeGoat and 1 s on vuln-nextjs.

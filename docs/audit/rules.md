@@ -640,6 +640,28 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   step and carry `hold`; nothing is derived from missing evidence. Why: a step judged on one
   recommendation's graph can name a release the plan already passes, or a parent move that a
   second pin defeats, and a planner acting on it would do work that clears nothing.
+- **Controllers moved together.** After the plan is reconciled, Audit tries sets of two or
+  three declared dependencies that the evidence names: the declarations that reach a copy the
+  plan leaves (a copy reached by four or more is skipped), a controller whose trial release is
+  held by another's peer or selector, and a controller whose release declares another. Sets are
+  ordered by production scope, worst band and number of the copies the plan leaves beneath
+  them, and at most 32 are tried (`joint_limit` otherwise). Each member contributes its selected
+  target, the newest eligible release of its installed line and the newest eligible release of
+  the nearest later line that has one, using only releases its own search evaluated or
+  projected, so the pass looks nothing up. At most nine combinations per set are tried, lowest
+  total breaking distance first; a set stops at its first success. A combination is the plan's
+  combined graph with every member moved: each member must be eligible on its own, with peers
+  between members judged at their moved releases; its manifest declaration is edited and every
+  other selector must admit it; a release 06 projected routes through its projected tree, any
+  other resolves only its own new dependencies afresh. It succeeds when it covers a copy the
+  plan does not, no member clears that copy alone (with the others left installed), it
+  introduces no affected version and it leaves no copy the plan covers. The plan picks such a
+  joint recommendation when its targets equal the picked actions, replace a lower target of a
+  member's own single recommendation (`superseded_by_joint`), or meet no picked action; any
+  other difference is a conflict. Then the plan is reconciled again on the final actions; each
+  action of a picked joint recommendation carries `joint`. Why: a copy two controllers pin
+  together is cleared by neither alone, and without trying them together the only route left is
+  an override.
 - **Unmet peers.** A refresh or resolution names the peers a release it installs requires and
   an installed copy does not satisfy, as `unmet_peers` on the plan action. Every installed copy
   of the peer is checked, so an entry can name a copy the dependent would not use. They are
@@ -690,6 +712,14 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   refresh or parent set moves a declared dependency's own copy at least as far as the
   dependency's own action, the set's move replaces that action; when the own action goes
   further, the set no longer names it.
+- **Joint rows.** The members of a picked joint recommendation keep their own rows in the
+  canonical order, each with its own class, target and command; `action.with` names the other
+  members and the flag `joint:#n` points from an earlier member to the member last in canonical
+  order, and from that member to the first. The copies only the combination clears count in
+  `clears` of that last member and in its `joint_clears`, so `open_after` holds once every
+  member is applied, and in no member's `standalone_clears` or `leaves`. When a member's usage is
+  `not-found`, the rows are not shown as joint: the removal claims what removal clears and the
+  other members keep their rows.
 - **Override commands.** With npm 12 an override member writes one key per installed version,
   `overrides[<name>@<from>]=<to>`, so it forces only the copies the record covers. Without that
   confirmed template a flat key is written only when every installed copy of the name is a

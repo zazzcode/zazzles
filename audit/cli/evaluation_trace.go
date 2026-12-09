@@ -176,6 +176,10 @@ func referenceCopies(candidates *facts.ProjectCandidates, ids map[string]string)
 			mark(r.Remaining)
 		}
 	}
+	for i := range candidates.Joint {
+		mark(candidates.Joint[i].Covered)
+		mark(candidates.Joint[i].Remaining)
+	}
 	if plan := candidates.Plan; plan != nil {
 		mark(plan.Remaining)
 		for i := range plan.Reconciled {

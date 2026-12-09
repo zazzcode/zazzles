@@ -448,6 +448,13 @@
           "items": {
             "$ref": "#/$defs/PlanReconciliation"
           }
+        },
+        "joint": {
+          "description": "IDs of the joint recommendations the plan picked, in set order. Omitted when none was picked.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -682,6 +689,142 @@
       ],
       "additionalProperties": false
     },
+    "JointController": {
+      "description": "JointController is one member of a joint recommendation.",
+      "type": "object",
+      "properties": {
+        "manifest": {
+          "description": "Manifest that declares the controller.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Declared name of the controller.",
+          "type": "string"
+        },
+        "location": {
+          "description": "Locked location of the controller.",
+          "type": "string"
+        },
+        "current": {
+          "description": "Installed release.",
+          "type": "string"
+        },
+        "target": {
+          "description": "Release it moves to; omitted on a set that found no joint recommendation.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "manifest",
+        "name",
+        "location",
+        "current"
+      ],
+      "additionalProperties": false
+    },
+    "JointRecommendation": {
+      "description": "JointRecommendation is two or three controllers moved together: Audit 11's consolidated evaluation of the plan with every controller moved to its target.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "`j-` and 12 hex digits of the SHA-256 of the sorted controller identities and targets.",
+          "type": "string",
+          "pattern": "^j-[0-9a-f]{12}$"
+        },
+        "controllers": {
+          "description": "The controllers moved together, in location order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/JointController"
+          }
+        },
+        "origin": {
+          "description": "The evidence the set came from: a remaining copy the controllers share, a peer or selector of one that holds another's trial release, or a release of one that declares the other.",
+          "type": "string",
+          "enum": [
+            "shared_residual",
+            "peer_link",
+            "sibling_target"
+          ]
+        },
+        "status": {
+          "description": "candidate-found when a combination adds a covered copy; otherwise none-available or unknown.",
+          "type": "string",
+          "enum": [
+            "candidate-found",
+            "none-available",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "description": "Why a tried set found no joint recommendation: the reason of the combination that got furthest. It is a code the evaluator composes, not a closed list.",
+          "type": "string"
+        },
+        "covered": {
+          "description": "The copies the combination clears that the plan's single recommendations do not.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecommendationCopy"
+          }
+        },
+        "added": {
+          "description": "Number of covered copies.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "remaining": {
+          "description": "The affected copies in the controllers' subtrees the combination leaves.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecommendationCopy"
+          }
+        },
+        "actions": {
+          "description": "Each controller's actions: its own recommendation's at its own target, else the controller upgrade and the dependencies its release resolves afresh.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecommendationAction"
+          }
+        },
+        "unmet_peers": {
+          "description": "Peers the actions install that an unchanged installed copy does not satisfy, judged with every controller moved.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "trials": {
+          "description": "Number of combinations tried.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "requires_resolution": {
+          "description": "The coverage rests on dependencies resolved afresh or a projected tree; a package-manager preview remains the proof.",
+          "type": "boolean"
+        },
+        "release_evidence": {
+          "description": "Each controller's target release: source, runtime and peer requirements, deprecation.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecommendationRelease"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "controllers",
+        "origin",
+        "status",
+        "covered",
+        "added",
+        "remaining",
+        "actions",
+        "unmet_peers",
+        "trials",
+        "requires_resolution"
+      ],
+      "additionalProperties": false
+    },
     "Override": {
       "description": "Override is a recorded declaration that applies to the locked copy.",
       "type": "object",
@@ -809,6 +952,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "joint": {
+          "description": "ID of the picked joint recommendation the action belongs to; its members must be applied together.",
+          "type": "string"
         }
       },
       "required": [
@@ -998,6 +1145,13 @@
         "plan": {
           "description": "The project's recommendations combined into one ordered set of actions.",
           "$ref": "#/$defs/ConsolidatedPlan"
+        },
+        "joint": {
+          "description": "Joint recommendations tried for the project: every successful one and, for each tried set that failed, an entry with status none-available or unknown, its reason and no covered copies. Omitted when no set was tried.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/JointRecommendation"
+          }
         },
         "runtime": {
           "description": "The runtime of this project candidates.",

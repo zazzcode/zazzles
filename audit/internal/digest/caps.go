@@ -133,7 +133,7 @@ func recordFits(r Record) bool {
 // caps and the set command cut, one item at a time while the record is over:
 //   - a dependency record drops the last package of the residual[] entry listing the most (the
 //     later entry on a tie) into its packages_more; then the last ref of the entry listing the
-//     most refs into its more, then of leaves.refs and clears.refs; then folds the last entry
+//     most refs into its more, then of leaves.refs, joint_clears.refs and clears.refs; then folds the last entry
 //     other than other into the other entry, as the eight-entry cap does; then the last of
 //     usage.mentions, then the last usage location of the last surface in the Used order that
 //     still lists one (the surface's count and files keep the total);
@@ -165,6 +165,10 @@ func fitStep(r *Record) bool {
 		}
 		if r.Leaves != nil && len(r.Leaves.Refs) > 0 {
 			r.Leaves.Refs, r.Leaves.More = trimLast(r.Leaves.Refs), r.Leaves.More+1
+			return true
+		}
+		if r.JointClears != nil && len(r.JointClears.Refs) > 0 {
+			r.JointClears.Refs, r.JointClears.More = trimLast(r.JointClears.Refs), r.JointClears.More+1
 			return true
 		}
 		if r.Clears != nil && len(r.Clears.Refs) > 0 {

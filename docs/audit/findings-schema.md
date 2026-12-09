@@ -258,6 +258,18 @@ peers) and `introduces_affected` (the row was chosen over, or offers, a projecti
 introduces affected versions, set only when such an alternative is listed), and the alternative reasons `introduces_affected` and
 `advisory_scope_partial`, come from these fields.
 
+Evaluator version 8 tries two or three controllers moved together and adds these fields.
+Single recommendations are unchanged; `plan.actions` changes only where a picked joint target
+replaces a member's action. [Joint rule](rules.md#how-targets-are-chosen-on-real-graphs)
+
+| Field | Meaning |
+|---|---|
+| `candidates[].joint` | Every tried set: `id` (`j-` and 12 hex digits of the SHA-256 of the sorted controller identities and targets), `controllers` (`manifest`, `name`, `location`, `current`, and on a successful entry the `target` it moves to), `origin` (`shared_residual`, `peer_link` or `sibling_target`), `status` (`candidate-found`, `none-available` or `unknown`), `reason` on a failed set (the furthest combination's, such as `no_added_coverage`, `introduces_affected`, `uncovers_planned`, `peer_incompatible`, `range_excludes` or `no_trial_release`), `covered` (the copies the combination clears that the plan's single recommendations do not), `added` (their number), `remaining` (copies in the controllers' subtrees it leaves), `actions`, `unmet_peers` (judged with every controller moved), `trials` (combinations tried), `requires_resolution` and `release_evidence` (each target release). Omitted when no set was tried |
+| `plan.joint` | The IDs of the joint recommendations the plan picked, in set order |
+| `plan.actions[].joint` | The picked joint recommendation the action belongs to; its actions must be applied together |
+| `plan.excluded[].reason: superseded_by_joint` | A picked single recommendation whose lower target a joint pick replaced |
+| `candidates[].reasons: joint_limit` | More than 32 sets existed; the first 32 in set order were tried |
+
 A deprecated npm release is never a new target or step. The run's `options.min_release_age`
 records the floor (`--min-release-age`, default `24h`), and replay uses it with the saved
 assessment time, so the answer does not change as releases age.
@@ -313,7 +325,7 @@ records by ID, then `residual-group` records by ID.
 
 | Kind | ID | Kind-specific object |
 | --- | --- | --- |
-| `dependency` | `dep:<manifest path>:<name>` | the fields sit at the top level: `name`, `declared`, `declared_in`, `installed`, `installed_deprecated`, `own_copy_affected`, `opaque`, `usage`, `target`, `code_change`, `alternatives`, `residual`, `fallback` |
+| `dependency` | `dep:<manifest path>:<name>` | the fields sit at the top level: `name`, `declared`, `declared_in`, `installed`, `installed_deprecated`, `own_copy_affected`, `opaque`, `usage`, `target`, `code_change`, `alternatives`, `residual`, `joint_clears`, `fallback` |
 | `runtime` | `rt:<dir>:<runtime>` | `runtime`: `name`, `current`, `current_status`, `recommended`, `recommended_eol`, `impact`, `impact_more` |
 | `set` | `set:<dir>:refresh`, `:parent`, `:override` | `set`: `members`, `members_more`, `packages`, `locations` |
 | `package` | `pkg:<dir>:<set>:<name>` | `package`: `name`, `from`, `to` (the one target, when every location has it) or `moves` (`from`, `to`, `locations`, at most 20, `moves_more`), `locations`, `predicted_status`, `controllers`, `controllers_more`, `set_id` |
@@ -336,7 +348,7 @@ and `action.commands_more` counts what was dropped. Every member `package` recor
 own commands, and `digest.md` always prints the set's whole command. As the last step, a record still over 4,096
 bytes is cut one item at a time from the end of a list into its sibling count: a dependency
 record cuts `residual[].packages` (the entry listing the most first), then `residual[].refs`
-(the same way), `leaves.refs` and `clears.refs`, then folds its last `residual[]` entry into
+(the same way), `leaves.refs`, `joint_clears.refs` and `clears.refs`, then folds its last `residual[]` entry into
 `other` as the eight-entry cap does; a package record cuts `clears.refs`,
 `ecosystem_detail.locations`, `package.controllers`, then `package.moves`; a set record cuts
 `clears.refs`, then `set.members`; a runtime record cuts `runtime.impact`; a residual group
@@ -346,7 +358,12 @@ the last surface in the `Used` order. Every copy stays counted. A record that st
 does not fit writes neither file and `limits` records `digest_record_over_cap`. A residual `route` is `class`,
 `package`, `target` and `change`, and each `residual[]` entry records `scope` from its own left
 copies by the rule rows use; reason codes match `^[a-z0-9_]+$` and never hold package
-text. The full contract is section 7 of the Audit 13 initiative.
+text. The members of a picked joint recommendation keep their rows; `action.with` names the
+other members, and `joint_clears` (`copies`, `by_band`, `refs` at most 20 in copy ID order,
+`more`) appears only on the member last in canonical order, counting the copies only the
+combination clears, which are part of its `clears`. That record carries the note
+`joint_clears_counted_here` and the earlier members `joint_clears_counted_at_last`. The full
+contract is section 7 of the Audit 13 initiative.
 
 ### Usage evidence
 

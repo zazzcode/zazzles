@@ -57,6 +57,7 @@ func (b *projectBuilder) order() {
 			cmp.Compare(x.id, y.id),
 		)
 	})
+	b.lastMembers(rows)
 	claimed := map[string]bool{}
 	removed := map[string]bool{}
 	total := len(b.ordered)
@@ -77,9 +78,15 @@ func (b *projectBuilder) order() {
 			continue
 		}
 		for _, c := range b.ordered {
-			if r.clearSet[c.c.Location] && !claimed[c.c.Location] {
+			// Rule: the copies only a joint recommendation clears are claimed by its member last
+			// in canonical order, so open_after holds once every member is applied.
+			joint := b.jointClaims(r, c)
+			if (r.clearSet[c.c.Location] || joint) && !claimed[c.c.Location] {
 				claimed[c.c.Location] = true
 				r.claimed = append(r.claimed, c)
+				if joint {
+					c.cleared = r
+				}
 			}
 		}
 		r.openAfter = total - len(claimed)

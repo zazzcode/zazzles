@@ -153,9 +153,14 @@ func evaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 	if policy != nil && source != nil && match != nil {
 		*result.Recommendations = search.recommendations(project, locked, *result.EdgeGaps)
 		affected, uncertain := splitCopies(locked)
-		result.Plan = consolidatePlan(*result.Recommendations, &planSearch{search: &search, affected: affected, uncertain: uncertain, gaps: *result.EdgeGaps})
+		plans := &planSearch{search: &search, affected: affected, uncertain: uncertain, gaps: *result.EdgeGaps, severity: severities(project)}
+		result.Plan = consolidatePlan(*result.Recommendations, plans)
 		if result.Plan != nil && slices.ContainsFunc(result.Plan.Remaining, func(c RecommendationCopy) bool { return c.Hold == holdLimit }) {
 			reasons[holdLimit] = true
+		}
+		result.Joint = plans.joints
+		if plans.jointLimit {
+			reasons[reasonJointLimit] = true
 		}
 		for _, item := range *result.Recommendations {
 			if item.Status == unknown || item.Coverage != "complete" || item.Status == candidateFound && !item.MinimumKnown {
@@ -173,6 +178,22 @@ func evaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 	}
 	result.Groups = candidateGroups(project, locked, result.Assessments)
 	return result
+}
+
+// severities ranks each affected package version by its worst advisory band.
+func severities(project model.Project) map[RecordKey]int {
+	out := map[RecordKey]int{}
+	for _, library := range project.Libraries {
+		key := RecordKey{library.Name, library.Version}
+		for _, advisory := range library.Advisories {
+			band := model.AdvisoryBand(advisory)
+			if band == "medium" {
+				band = "moderate"
+			}
+			out[key] = max(out[key], model.SeverityRank(band))
+		}
+	}
+	return out
 }
 
 func candidateScope(scope string) scopeSet {

@@ -1,0 +1,36 @@
+{
+  "comment": "A linter host and its configuration package. The host's 2.x line drops the affected glob it installs and requires the configuration's 2.x line as a peer; the configuration's 2.x line drops its own affected helper and requires the host's 2.x line as a peer. Alone, each 2.x release is held by the peer the other's installed 1.x release cannot satisfy.",
+  "graph": {
+    "Nodes": {
+      "node_modules/lintr": {"Location": "node_modules/lintr", "Name": "lintr", "Version": "1.0.0", "Public": true},
+      "node_modules/lintr-config": {"Location": "node_modules/lintr-config", "Name": "lintr-config", "Version": "1.0.0", "Public": true},
+      "node_modules/oldglob": {"Location": "node_modules/oldglob", "Name": "oldglob", "Version": "1.0.0", "Public": true},
+      "node_modules/cfghelp": {"Location": "node_modules/cfghelp", "Name": "cfghelp", "Version": "1.0.0", "Public": true}
+    },
+    "Edges": [
+      {"manifest": "package.json", "to": "node_modules/lintr", "name": "lintr", "range": "^1.0.0", "kind": "dev"},
+      {"manifest": "package.json", "to": "node_modules/lintr-config", "name": "lintr-config", "range": "^1.0.0", "kind": "dev"},
+      {"from": "node_modules/lintr", "to": "node_modules/oldglob", "name": "oldglob", "range": "^1.0.0", "kind": "prod"},
+      {"from": "node_modules/lintr-config", "to": "node_modules/cfghelp", "name": "cfghelp", "range": "^1.0.0", "kind": "prod"}
+    ]
+  },
+  "project": {
+    "dir": ".", "ecosystem": "npm", "status": "audited",
+    "libraries": [
+      {"name": "oldglob", "version": "1.0.0", "scope": "dev", "advisories": [{"ids": ["GHSA-test-oldglob"], "affected": "1.0.0", "severity": "high"}]},
+      {"name": "cfghelp", "version": "1.0.0", "scope": "dev", "advisories": [{"ids": ["GHSA-test-cfghelp"], "affected": "1.0.0", "severity": "moderate"}]}
+    ]
+  },
+  "packages": {
+    "lintr": {"Complete": true, "AdvisoriesComplete": true, "Releases": {
+      "1.0.0": {"Dependencies": {"oldglob": "^1.0.0"}},
+      "2.0.0": {"PeerDependencies": {"lintr-config": "^2.0.0"}}
+    }},
+    "lintr-config": {"Complete": true, "AdvisoriesComplete": true, "Releases": {
+      "1.0.0": {"Dependencies": {"cfghelp": "^1.0.0"}},
+      "2.0.0": {"PeerDependencies": {"lintr": "^2.0.0"}}
+    }},
+    "oldglob": {"Complete": true, "AdvisoriesComplete": true, "Releases": {"1.0.0": {}}},
+    "cfghelp": {"Complete": true, "AdvisoriesComplete": true, "Releases": {"1.0.0": {}}}
+  }
+}

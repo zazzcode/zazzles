@@ -81,7 +81,11 @@ type projectBuilder struct {
 	higher map[string][]facts.RecommendationStep
 	// resolved lists, per dependency ID, the packages resolved afresh under its action.
 	resolved map[string][]string
-	kevKnown bool
+	// joints holds the picked joint recommendations by ID, and jointCopy the one whose
+	// combination alone clears each copy, by location.
+	joints    map[string]*jointGroup
+	jointCopy map[string]*jointGroup
+	kevKnown  bool
 }
 
 func newProjectBuilder(in Input, index int, p model.Project, copies *facts.ProjectCopies, cand *facts.ProjectCandidates, evaluated bool) *projectBuilder {
@@ -90,7 +94,8 @@ func newProjectBuilder(in Input, index int, p model.Project, copies *facts.Proje
 		affected: map[string]*copyInfo{}, roots: map[string][]rootEdge{}, subjects: map[string]*subject{},
 		recs: map[string]*facts.Recommendation{}, deps: map[string]*row{}, packages: map[string]*row{},
 		sets: map[string]*row{}, groups: map[string]*group{}, higher: map[string][]facts.RecommendationStep{},
-		resolved: map[string][]string{}, movers: map[pkgLoc]*row{},
+		resolved: map[string][]string{}, movers: map[pkgLoc]*row{}, joints: map[string]*jointGroup{},
+		jointCopy: map[string]*jointGroup{},
 	}
 	if index < len(in.Projects) {
 		b.policy, b.graph = in.Projects[index].Policy, in.Projects[index].Graph
@@ -127,6 +132,7 @@ func (b *projectBuilder) build() string {
 	b.reconcileOwnMoves()
 	b.placeLeftovers()
 	b.dependencyRows()
+	b.settleJoints()
 	if b.anyNotFound() {
 		// The ladder first classifies every row without rule 1, which is each removal's
 		// fallback; the removals then settle which copies stay left.

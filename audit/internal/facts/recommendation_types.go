@@ -37,6 +37,12 @@ type Recommendation struct {
 	resolved bool
 	// projection is the projected tree this result was judged on, when it was projected.
 	projection *Projection
+	// resolveOwn lets the package manager resolve afresh only the dependencies of this
+	// recommendation's own changed releases, on a consolidated graph.
+	resolveOwn bool
+	// joint is set on a member of a joint recommendation standing in for its controller in a
+	// consolidated plan: the joint recommendation's ID.
+	joint string
 }
 
 // RecommendationRuntimeOption is a controller release held only because it requires a runtime
@@ -96,6 +102,8 @@ type ConsolidatedPlan struct {
 	// Reconciled lists, in location order, the locations whose disposition or plan action
 	// changed when the plan was judged on the graph all its selected actions produce together.
 	Reconciled []PlanReconciliation `json:"reconciled,omitempty"`
+	// Joint lists the IDs of the joint recommendations the plan picked.
+	Joint []string `json:"joint,omitempty"`
 }
 
 // PlanReconciliation is one location the consolidated graph judged differently from the
@@ -129,6 +137,8 @@ type PlanExclusion struct {
 type PlanAction struct {
 	RecommendationAction
 	Recommendations []string `json:"recommendations"`
+	// Joint is the ID of the picked joint recommendation the action belongs to.
+	Joint string `json:"joint,omitempty"`
 }
 
 // PlanConflict is a location that chosen recommendations move to different targets.
@@ -228,4 +238,39 @@ type RecommendationTrial struct {
 	// number of copies it leaves, and Covered the number it clears.
 	Projected bool `json:"projected,omitempty"`
 	Remaining *int `json:"remaining,omitempty"`
+}
+
+// JointRecommendation is two or three controllers moved together: Audit 11's consolidated
+// evaluation of the plan with every controller moved to its target. Covered lists the copies
+// the combination clears that the plan's single recommendations do not; Added counts them.
+// Origin names the evidence the set came from: shared_residual, peer_link or sibling_target.
+// A tried set that found no such copy has status none-available or unknown, its reason and no
+// covered copies.
+type JointRecommendation struct {
+	ID                 string                 `json:"id"`
+	Controllers        []JointController      `json:"controllers"`
+	Origin             string                 `json:"origin"`
+	Status             string                 `json:"status"`
+	Reason             string                 `json:"reason,omitempty"`
+	Covered            []RecommendationCopy   `json:"covered"`
+	Added              int                    `json:"added"`
+	Remaining          []RecommendationCopy   `json:"remaining"`
+	Actions            []RecommendationAction `json:"actions"`
+	UnmetPeers         []string               `json:"unmet_peers"`
+	Trials             int                    `json:"trials"`
+	RequiresResolution bool                   `json:"requires_resolution"`
+	// ReleaseEvidence describes each controller's target release, as a recommendation does.
+	ReleaseEvidence []RecommendationRelease `json:"release_evidence,omitempty"`
+	// trial is the successful combination, kept for selection and the plan.
+	trial *jointTrial
+}
+
+// JointController is one member of a joint recommendation: its declaration, installed release
+// and, on a successful entry, the release it moves to.
+type JointController struct {
+	Manifest string `json:"manifest"`
+	Name     string `json:"name"`
+	Location string `json:"location"`
+	Current  string `json:"current"`
+	Target   string `json:"target,omitempty"`
 }

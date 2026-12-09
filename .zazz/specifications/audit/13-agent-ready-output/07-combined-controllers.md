@@ -133,10 +133,19 @@ targets passes this rule against the picked action for the same package and loca
   package and location): the joint recommendation is listed under `conflicts`, as
   `actionConflicts` does today, and is not picked.
 
+A picked joint recommendation also supersedes (`superseded_by_joint`) every picked single
+recommendation of a member that is not at its own selected target, whatever its actions (a
+child refresh with no target included), because the trial judged the member without it; its
+actions leave the plan. A member at its own target keeps its recommendation.
+
 After the joint picks, Audit 11's reconciliation (its sections 3.1 to 3.4) runs once more on the
 final actions, so `plan.covered`, `plan.remaining` and their next steps agree with the joint
 targets. It runs within the allowances Audit 11 names: `recommendationBudget` for the
-consolidated graph and `nextStepVisits` per picked recommendation for steps.
+consolidated graph and `nextStepVisits` per picked recommendation for steps. A pick none of whose
+copies the reconciled plan covers is dropped and the plan built again; a kept pick's `covered`
+and `added` are the copies the plan covers through it. Each graph build of a trial has its own
+allowance of `recommendationBudget` visits, an evaluation at most three builds, and a
+combination its evaluation and one evaluation per member alone.
 
 ### Companion fields (`zazzles.audit.remediation/v1`, additive)
 
@@ -190,7 +199,8 @@ consolidated graph and `nextStepVisits` per picked recommendation for steps.
 - A joint recommendation with a member whose usage is `not-found` is not shown as joint in the
   digest. The `remove-unused` row claims what removal clears, and the other members keep their
   rows as single routes at the plan's targets; each copy only the combination clears is cleared
-  by the first other member it is reached from.
+  by the first other member it is reached from, else by the removed member when it reaches the
+  copy, else left with `own_action_removed`.
 - `leaves` keeps 03's meaning on every member: the affected copies reachable from the subject
   that no row of the digest clears, final and independent of row order. A copy the combination
   clears is therefore in no member's `leaves`, whichever member's `clears` counts it.
@@ -430,3 +440,58 @@ introducing an affected version.
     `forever` with `nodemon`, `no_added_coverage` on the live bundle and `no_trial_release` on
     the saved ones (their projections stopped); `qs` 6.5.2 is reached by four declarations and
     forms no set. The added wall time is about 2 s on live NodeGoat and 1 s on vuln-nextjs.
+- 2026-12-09, independent review of the pull request (2 rocks, 4 pebbles, 4 sand, 3 questions).
+  Each fix has a test that failed on the reviewed head (b32fc664) before it.
+  - R1: a successful joint entry that leaves nothing in its members' subtrees wrote
+    `"remaining": null`, which the schema rejects. Its arrays are now always lists
+    (`successful`, `coverage`); `checkCompanionSchema` validates the companion of the AC1, AC2,
+    AC6 and new cases against the remediation schema (`TestJointPeerLink` failed).
+  - R2: a member's picked single without a targeted action at the member (a child refresh)
+    stayed in the plan beside the joint move. A pick now supersedes every picked single of a
+    member not at its own target, as the trial left it out (`leftOut`, `joint_select.go`);
+    Selection and `docs/audit/rules.md` say so. Test: `TestJointConsolidation`, case "member
+    single without a move superseded" (fixture `joint/refresh-single`, the reviewer's).
+  - P1: AC10's visit assertion could not fail. Visits are now summed over every graph build of
+    an evaluation and over a combination's evaluations, solo checks included (`jointWork`,
+    `passes`); `TestJointWorkBudget` has a succeeding set, asserts the bound stated in Selection
+    (a build within `recommendationBudget`, an evaluation within three builds, a combination
+    within one evaluation per member plus one), and shows that an allowance just below the
+    measured build is reported.
+  - P2: `TestJointConsolidationPicks` runs two joint picks in one project end to end, and a
+    joint whose target differs from an earlier joint pick's, listed under `plan.conflicts`, not
+    picked, its actions absent.
+  - P3: AC7 compares with 13.06 itself: `joint/before/` holds the `ProjectCandidates` the
+    audit-13-06-projection evaluator (99afae2b) wrote for `projection/drops-child` and
+    `joint/projected-beside`, and `TestJointAbsentWhenUnneeded` asserts byte equality.
+  - P4: the `projectedMember` change now applies only when the combined graph holds joint
+    members (`peerProviders`), as `movedPeer` does; AC1 still passes, because its trial holds
+    both members. `TestJointProjectedBesideUnchanged` (fixture `joint/projected-beside`: a
+    projected pick beside an evidenced pick that both reach `oldcore`) failed: 07 had covered
+    `oldcore` without a joint pick, 13.06 keeps it `separate_controller`. It now equals 13.06
+    with the joint pass off, and Audit 11's reconciliation before the joint pass equals 13.06's
+    plan; with the pass on, the two controllers are picked together.
+  - S1: `suppressedRow` no longer counts a copy on a member that does not reach it; such a copy
+    is left with `own_action_removed` (it has no step of its own to route it), recorded in the
+    digest text (`TestDigestJointSuppressedUnreached`).
+  - S2: a picked joint with no member row is not shown and leaves its copies to the ordinary
+    placement; no nil row reaches `clear` (`TestDigestJointWithoutMemberRows` panicked).
+  - S3: AC5 also asserts that the pass's source answered no lookup on its fixture
+    (`planSearch.jointMisses`).
+  - S4: a lookup the pass answers is kept in no memo (`answersFromMemo`: release snapshots,
+    projection snapshots and archives); `TestJointMissNotMemoized`.
+  - Q2 (fixed): after the final reconciliation a pick none of whose copies the plan covers is
+    dropped and the plan built again (`supportedPlan`); a kept pick's `covered` and `added` are
+    those the plan covers. No fixture reaches the drop; `TestJointConsolidationPicks` checks the
+    agreement.
+  - Open for the owner, Q1: a `peer_link` joint whose not-found member is removed. The other
+    member's target may peer on the removed package, and npm 7 and later install missing peers,
+    which could bring the package back at a version nobody judged. The digest suppresses the
+    joint display and keeps the other members' rows; whether such a pick should be suppressed in
+    the plan as well is not decided.
+  - Open for the owner, Q3: the linter set stays `none-available`, `peer_incompatible` on all
+    three vuln-nextjs bundles. `eslint` 9.x is deprecated, and `eslint` 10 needs
+    `eslint-config-next` 16, which is not among that member's three trial versions and needs
+    `typescript` below 6.1. Widening the version list, or accepting a deprecated release in a
+    joint move, is an owner decision.
+  - Measured again with the rebuilt binary: the eight bundles' digest rows, `dependencies.jsonl`
+    and companions equal those before the review.

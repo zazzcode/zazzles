@@ -1,0 +1,272 @@
+{
+ "dir": ".",
+ "ecosystem": "npm",
+ "status": "partial",
+ "reasons": [
+  "action_evidence_incomplete",
+  "inconclusive_search",
+  "requires_resolution"
+ ],
+ "assessments": [
+  {
+   "location": "node_modules/oldhttp",
+   "record": {
+    "name": "oldhttp",
+    "version": "1.0.0"
+   },
+   "status": "unknown",
+   "reason": "action_evidence_incomplete",
+   "results": [
+    {
+     "action": "range-refresh",
+     "package": "oldhttp",
+     "location": "node_modules/oldhttp",
+     "current": "1.0.0",
+     "status": "none-available",
+     "reason": "releases_exhausted",
+     "application_declared": false,
+     "minimum_known": false
+    },
+    {
+     "action": "parent-upgrade",
+     "package": "runner",
+     "location": "node_modules/runner",
+     "current": "1.0.0",
+     "status": "unknown",
+     "reason": "inconclusive_search",
+     "application_declared": true,
+     "minimum_known": false,
+     "ledger": [
+      {
+       "version": "1.1.0",
+       "result": "rejected",
+       "reason": "range_permits_affected",
+       "edges": [
+        {
+         "edge": {
+          "from": "node_modules/runner",
+          "name": "helper",
+          "range": "^1.0.0",
+          "kind": "prod"
+         },
+         "result": "clears"
+        },
+        {
+         "edge": {
+          "from": "node_modules/runner",
+          "name": "oldhttp",
+          "range": "^1.0.0",
+          "kind": "prod"
+         },
+         "result": "rejected",
+         "reason": "range_permits_affected"
+        }
+       ]
+      },
+      {
+       "version": "2.0.0",
+       "result": "unknown",
+       "reason": "changed_dependency_route",
+       "edges": [
+        {
+         "edge": {
+          "to": "node_modules/runner",
+          "manifest": "package.json",
+          "name": "runner",
+          "range": "^1.0.0",
+          "kind": "prod"
+         },
+         "result": "clears",
+         "reason": "manifest_edit"
+        },
+        {
+         "edge": {
+          "from": "node_modules/runner",
+          "name": "helper",
+          "range": "^1.1.0",
+          "kind": "prod"
+         },
+         "result": "unknown",
+         "reason": "changed_dependency_route"
+        },
+        {
+         "edge": {
+          "from": "node_modules/runner",
+          "name": "newhttp",
+          "range": "^1.0.0",
+          "kind": "prod"
+         },
+         "result": "unknown",
+         "reason": "changed_dependency_route"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "groups": [],
+ "edge_gaps": [],
+ "recommendations": [
+  {
+   "id": "5bfbf065041cf0101108e1314ec22acb64df96640b28e8ef44f79de1aaa848c9",
+   "controller": {
+    "to": "node_modules/runner",
+    "manifest": "package.json",
+    "name": "runner",
+    "range": "^1.0.0",
+    "kind": "prod"
+   },
+   "scope": "prod",
+   "actions": [
+    {
+     "action": "parent-upgrade",
+     "package": "runner",
+     "location": "node_modules/runner",
+     "current": "1.0.0",
+     "target": "2.0.0",
+     "declaration": "^1.0.0",
+     "manifest_edits": [
+      {
+       "to": "node_modules/runner",
+       "manifest": "package.json",
+       "name": "runner",
+       "range": "^1.0.0",
+       "kind": "prod"
+      }
+     ],
+     "manifest_edit": true,
+     "selectors": [
+      {
+       "to": "node_modules/runner",
+       "manifest": "package.json",
+       "name": "runner",
+       "range": "^1.0.0",
+       "kind": "prod"
+      }
+     ],
+     "change_size": "major",
+     "refactor_required": true
+    }
+   ],
+   "minimum_known": false,
+   "requires_resolution": true,
+   "status": "candidate-found",
+   "coverage": "partial",
+   "eligibility": "eligible",
+   "advisory_scope": "complete-for-snapshot",
+   "covered": [
+    {
+     "location": "node_modules/oldhttp",
+     "record": {
+      "name": "oldhttp",
+      "version": "1.0.0"
+     },
+     "name": "oldhttp",
+     "version": "1.0.0",
+     "advisory_ids": [
+      "GHSA-test-oldhttp"
+     ],
+     "selectors": [],
+     "reason": "removed_by_target"
+    }
+   ],
+   "remaining": [],
+   "reason": "requires_resolution",
+   "release_evidence": [
+    {
+     "package": "runner",
+     "version": "2.0.0",
+     "source": "",
+     "support": "unknown"
+    }
+   ],
+   "conditional_copies": 0,
+   "evaluated": [
+    {
+     "status": "none-available",
+     "coverage": "complete",
+     "eligibility": "eligible",
+     "covered": 0,
+     "held": [
+      "no_clearing_child_release"
+     ]
+    },
+    {
+     "target": "1.1.0",
+     "status": "none-available",
+     "coverage": "complete",
+     "eligibility": "eligible",
+     "covered": 0,
+     "held": [
+      "no_clearing_child_release"
+     ]
+    },
+    {
+     "target": "2.0.0",
+     "status": "candidate-found",
+     "coverage": "partial",
+     "eligibility": "eligible",
+     "covered": 1,
+     "held": [
+      "requires_resolution"
+     ],
+     "projected": true,
+     "remaining": 0
+    }
+   ],
+   "projection": {
+    "target": "2.0.0",
+    "packages": 3,
+    "reused": 1,
+    "fetched": 2,
+    "introduces": []
+   }
+  }
+ ],
+ "plan": {
+  "recommendations": [
+   "5bfbf065041cf0101108e1314ec22acb64df96640b28e8ef44f79de1aaa848c9"
+  ],
+  "actions": [
+   {
+    "action": "parent-upgrade",
+    "package": "runner",
+    "location": "node_modules/runner",
+    "current": "1.0.0",
+    "target": "2.0.0",
+    "declaration": "^1.0.0",
+    "manifest_edits": [
+     {
+      "to": "node_modules/runner",
+      "manifest": "package.json",
+      "name": "runner",
+      "range": "^1.0.0",
+      "kind": "prod"
+     }
+    ],
+    "manifest_edit": true,
+    "selectors": [
+     {
+      "to": "node_modules/runner",
+      "manifest": "package.json",
+      "name": "runner",
+      "range": "^1.0.0",
+      "kind": "prod"
+     }
+    ],
+    "change_size": "major",
+    "refactor_required": true,
+    "recommendations": [
+     "5bfbf065041cf0101108e1314ec22acb64df96640b28e8ef44f79de1aaa848c9"
+    ]
+   }
+  ],
+  "covered": [
+   "node_modules/oldhttp"
+  ],
+  "remaining": []
+ },
+ "projection_lookups": 1
+}

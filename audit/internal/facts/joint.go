@@ -32,7 +32,7 @@ var jointEnabled = true
 
 // cachedSource answers the joint pass from what the run already read: every snapshot the search
 // read is in the search's own memo, so a lookup that reaches the source is one the run did not
-// make, and it is answered as incomplete without a fetch.
+// make; it is answered as incomplete without a fetch and kept in no memo (answersFromMemo).
 type cachedSource struct{ misses int }
 
 func (c *cachedSource) Releases(Node) ReleaseSnapshot {
@@ -68,6 +68,8 @@ type jointPass struct {
 	recs, picked []Recommendation
 	subtrees     []map[string]bool
 	source       *cachedSource
+	// combination sums the visits of the combination being tried.
+	combination int
 }
 
 // Rule: after single recommendations are picked and Audit 11 has reconciled the plan, sets of
@@ -82,7 +84,7 @@ func (p *planSearch) joint(plan *ConsolidatedPlan, recs, picked []Recommendation
 	pass := &jointPass{planSearch: p, plan: plan, recs: recs, picked: picked, subtrees: p.subtrees(recs), source: &cachedSource{}}
 	saved := p.search.source
 	p.search.source = pass.source
-	defer func() { p.search.source = saved }()
+	defer func() { p.search.source, p.jointMisses = saved, pass.source.misses }()
 	sets, limited := p.jointSets(plan, recs, pass.subtrees)
 	p.jointLimit = limited
 	if len(sets) == 0 {
@@ -139,7 +141,9 @@ func (j *jointPass) trySet(set jointSet) JointRecommendation {
 	best := 0
 	for _, combo := range combinations(versions) {
 		entry.Trials++
+		j.combination = 0
 		trial := j.trialOf(combo, union)
+		j.jointWork.maxCombination = max(j.jointWork.maxCombination, j.combination)
 		if trial.status == candidateFound {
 			return j.successful(entry, trial)
 		}
@@ -162,7 +166,8 @@ func (p *jointPass) successful(entry JointRecommendation, trial jointTrial) Join
 		entry.ReleaseEvidence = append(entry.ReleaseEvidence, cs.releaseEvidence(node, releaseChoice{m.version, m.release}))
 	}
 	entry.ID = jointID(entry.Controllers)
-	entry.Covered, entry.Added, entry.Remaining = trial.added, len(trial.added), trial.remaining
+	entry.Covered, entry.Added = append([]RecommendationCopy{}, trial.added...), len(trial.added)
+	entry.Remaining = append([]RecommendationCopy{}, trial.remaining...)
 	var peers []string
 	for _, actions := range trial.actions {
 		entry.Actions = append(entry.Actions, actions...)

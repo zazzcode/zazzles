@@ -97,7 +97,9 @@ func (b *projectBuilder) jointRow(id, location string) *row {
 // settleJoints decides, once every row exists, which picked joint recommendations are shown as
 // joint. Rule: a joint recommendation with a member whose usage is not-found is not shown as
 // joint: the removal row claims what removal clears, and the other members keep their rows as
-// single routes, each copy only the combination clears going to one of them (suppressedRow).
+// single routes, each copy only the combination clears going to a member it is reached from
+// (suppressedRow). A joint recommendation with no member row leaves its copies to the ordinary
+// placement.
 func (b *projectBuilder) settleJoints() {
 	for _, id := range slices.Sorted(maps.Keys(b.joints)) {
 		g := b.joints[id]
@@ -114,32 +116,35 @@ func (b *projectBuilder) settleJoints() {
 				continue
 			}
 			delete(b.jointCopy, c.c.Location)
-			b.clear(c, b.suppressedRow(g, removed, c))
+			if len(g.members) == 0 {
+				continue
+			}
+			if r := b.suppressedRow(g, removed, c); r != nil {
+				b.clear(c, r)
+			} else {
+				c.cleared = nil
+				b.leave(c, ReasonOwnActionRemoved, Route{Class: ClassNone, Package: c.c.Name, Change: changeNone})
+			}
 		}
 	}
 }
 
 // suppressedRow is the row a copy of a joint recommendation not shown as joint is cleared by:
 // the first other member the copy is reached from, whose single route clears it once the
-// removed member's pin is gone; else the removed member, whose removal claims the copy when
-// every path to it starts at a removed declaration; else the first other member.
+// removed member's pin is gone; else the removed member when the copy is reached from it,
+// whose removal claims the copy when every path to it starts at a removed declaration. It is
+// nil when no member reaches the copy: the combination that cleared it no longer applies, and
+// the copy is left with own_action_removed.
 func (b *projectBuilder) suppressedRow(g *jointGroup, removed int, c *copyInfo) *row {
-	var fallback *row
 	for i, m := range g.members {
-		if i == removed {
-			continue
-		}
-		if slices.Contains(c.subjects, m.id) {
+		if i != removed && slices.Contains(c.subjects, m.id) {
 			return m
 		}
-		if fallback == nil {
-			fallback = m
-		}
 	}
-	if removed >= 0 && (slices.Contains(c.subjects, g.members[removed].id) || fallback == nil) {
+	if removed >= 0 && slices.Contains(c.subjects, g.members[removed].id) {
 		return g.members[removed]
 	}
-	return fallback
+	return nil
 }
 
 // lastMembers sets each shown joint recommendation's member last in canonical order.

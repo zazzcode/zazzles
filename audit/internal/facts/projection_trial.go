@@ -96,11 +96,12 @@ func (s *coordinatedSearch) projectedMember(copy Copy, selected, resolutions []E
 		return RecommendationCopy{}, Release{}, "", false
 	}
 	// others are the changed releases other than the projected owners that reach the copy on the
-	// locked graph. On a plan's combined graph a route through them is replaced by what their new
-	// releases declare, which selects nothing here, so it is no alternate route.
+	// locked graph. On a combined graph that holds joint members, a route through them is replaced
+	// by what their new releases declare, which selects nothing here, so it is no alternate
+	// route; without joint members the 13.06 rule stands.
 	var others map[string]releaseChoice
 	if !kept {
-		if s.consolidated {
+		if s.consolidated && len(s.peerProviders) > 0 {
 			for _, location := range slices.Sorted(maps.Keys(changed)) {
 				if !avoid[location] && s.reachesAny(location, map[string]bool{copy.Location: true}) {
 					if others == nil {

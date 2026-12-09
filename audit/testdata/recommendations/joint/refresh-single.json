@@ -1,0 +1,160 @@
+{
+ "comment": "The shared-copy fixture with a fixed kitdep 1.0.1: kit's single recommendation keeps kit and refreshes kitdep, and is picked. Moved together, frame 2.0.0 and kit 2.0.0 drop oldcore and kitdep, so kit's single is superseded and its refresh leaves the plan.",
+ "graph": {
+  "Nodes": {
+   "node_modules/frame": {
+    "Location": "node_modules/frame",
+    "Name": "frame",
+    "Version": "1.0.0",
+    "Public": true
+   },
+   "node_modules/kit": {
+    "Location": "node_modules/kit",
+    "Name": "kit",
+    "Version": "1.0.0",
+    "Public": true
+   },
+   "node_modules/oldcore": {
+    "Location": "node_modules/oldcore",
+    "Name": "oldcore",
+    "Version": "1.0.0",
+    "Public": true
+   },
+   "node_modules/kitdep": {
+    "Location": "node_modules/kitdep",
+    "Name": "kitdep",
+    "Version": "1.0.0",
+    "Public": true
+   }
+  },
+  "Edges": [
+   {
+    "manifest": "package.json",
+    "to": "node_modules/frame",
+    "name": "frame",
+    "range": "^1.0.0",
+    "kind": "prod"
+   },
+   {
+    "manifest": "package.json",
+    "to": "node_modules/kit",
+    "name": "kit",
+    "range": "^1.0.0",
+    "kind": "prod"
+   },
+   {
+    "from": "node_modules/frame",
+    "to": "node_modules/oldcore",
+    "name": "oldcore",
+    "range": "^1.0.0",
+    "kind": "prod"
+   },
+   {
+    "from": "node_modules/kit",
+    "to": "node_modules/oldcore",
+    "name": "oldcore",
+    "range": "^1.0.0",
+    "kind": "prod"
+   },
+   {
+    "from": "node_modules/kit",
+    "to": "node_modules/kitdep",
+    "name": "kitdep",
+    "range": "^1.0.0",
+    "kind": "prod"
+   }
+  ]
+ },
+ "project": {
+  "dir": ".",
+  "ecosystem": "npm",
+  "status": "audited",
+  "libraries": [
+   {
+    "name": "oldcore",
+    "version": "1.0.0",
+    "scope": "prod",
+    "advisories": [
+     {
+      "ids": [
+       "GHSA-test-oldcore"
+      ],
+      "affected": "1.0.0",
+      "severity": "high"
+     }
+    ]
+   },
+   {
+    "name": "kitdep",
+    "version": "1.0.0",
+    "scope": "prod",
+    "advisories": [
+     {
+      "ids": [
+       "GHSA-test-kitdep"
+      ],
+      "affected": "1.0.0",
+      "severity": "moderate"
+     }
+    ]
+   }
+  ]
+ },
+ "packages": {
+  "frame": {
+   "Complete": true,
+   "AdvisoriesComplete": true,
+   "Releases": {
+    "1.0.0": {
+     "Dependencies": {
+      "oldcore": "^1.0.0"
+     }
+    },
+    "2.0.0": {
+     "Dependencies": {
+      "newcore": "^1.0.0"
+     }
+    }
+   }
+  },
+  "kit": {
+   "Complete": true,
+   "AdvisoriesComplete": true,
+   "Releases": {
+    "1.0.0": {
+     "Dependencies": {
+      "oldcore": "^1.0.0",
+      "kitdep": "^1.0.0"
+     }
+    },
+    "2.0.0": {
+     "Dependencies": {
+      "newcore": "^1.0.0"
+     }
+    }
+   }
+  },
+  "oldcore": {
+   "Complete": true,
+   "AdvisoriesComplete": true,
+   "Releases": {
+    "1.0.0": {}
+   }
+  },
+  "kitdep": {
+   "Complete": true,
+   "AdvisoriesComplete": true,
+   "Releases": {
+    "1.0.0": {},
+    "1.0.1": {}
+   }
+  },
+  "newcore": {
+   "Complete": true,
+   "AdvisoriesComplete": true,
+   "Releases": {
+    "1.0.0": {}
+   }
+  }
+ }
+}

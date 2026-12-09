@@ -657,9 +657,15 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   plan does not, no member clears that copy alone (with the others left installed), it
   introduces no affected version and it leaves no copy the plan covers. The plan picks such a
   joint recommendation when its targets equal the picked actions, replace a lower target of a
-  member's own single recommendation (`superseded_by_joint`), or meet no picked action; any
-  other difference is a conflict. Then the plan is reconciled again on the final actions; each
-  action of a picked joint recommendation carries `joint`. Why: a copy two controllers pin
+  member's own single recommendation, or meet no picked action; any other difference is a
+  conflict. A pick supersedes (`superseded_by_joint`) every picked single recommendation of a
+  member that does not stay at its own selected target, whatever its actions, because the trial
+  judged the member without it; its actions leave the plan. Then the plan is reconciled again on
+  the final actions, and a pick none of whose copies the reconciled plan covers is dropped and
+  the plan built again; each action of a picked joint recommendation carries `joint`, and a
+  pick's `covered` and `added` are the copies the plan covers through it. Each graph build of a
+  combination has the allowance of 200,000 visits, an evaluation at most three builds, and a
+  combination its evaluation and one per member alone. Why: a copy two controllers pin
   together is cleared by neither alone, and without trying them together the only route left is
   an override.
 - **Unmet peers.** A refresh or resolution names the peers a release it installs requires and
@@ -719,7 +725,8 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   `clears` of that last member and in its `joint_clears`, so `open_after` holds once every
   member is applied, and in no member's `standalone_clears` or `leaves`. When a member's usage is
   `not-found`, the rows are not shown as joint: the removal claims what removal clears and the
-  other members keep their rows.
+  other members keep their rows; a copy only the combination cleared goes to a member it is
+  reached from, and when none is it is left with `own_action_removed`.
 - **Override commands.** With npm 12 an override member writes one key per installed version,
   `overrides[<name>@<from>]=<to>`, so it forces only the copies the record covers. Without that
   confirmed template a flat key is written only when every installed copy of the name is a

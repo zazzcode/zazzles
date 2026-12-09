@@ -367,10 +367,20 @@ func (s *candidateSearch) snapshot(node Node) ReleaseSnapshot {
 	if saved, ok := s.snapshots[node.Location]; ok {
 		return saved
 	}
+	if s.answersFromMemo() {
+		return s.source.Releases(node)
+	}
 	snapshot := s.source.Releases(node)
 	s.snapshots[node.Location] = snapshot
 	s.mergeAdvisories(node.Name, snapshot)
 	return snapshot
+}
+
+// answersFromMemo reports that the joint pass's source is in place: a lookup that reaches it
+// is one the run did not make, answered as incomplete and kept in no memo.
+func (s *candidateSearch) answersFromMemo() bool {
+	_, ok := s.source.(*cachedSource)
+	return ok
 }
 
 func (s *candidateSearch) evaluate(copy Copy, plan actionPlan) CandidateResult {

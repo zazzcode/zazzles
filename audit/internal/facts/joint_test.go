@@ -1,14 +1,18 @@
 package facts
 
 import (
+	"encoding/json"
 	"fmt"
 	"maps"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
 const (
@@ -63,6 +67,17 @@ func TestJointRemovesSharedCopy(t *testing.T) {
 		t.Fatalf("kit's own copy lost: %v", plan.Covered)
 	}
 	checkPartition(t, result)
+	checkCompanionSchema(t, result)
+}
+
+// checkCompanionSchema validates the project's candidates, in a companion of their own, against
+// the remediation schema.
+func checkCompanionSchema(t *testing.T, result ProjectCandidates) {
+	t.Helper()
+	doc := map[string]any{"schema": "zazzles.audit.remediation/v1", "projects": []any{}, "candidates": []ProjectCandidates{result}}
+	if err := schema.Validate(schema.Remediation, mustJSON(t, doc), schema.Current); err != nil {
+		t.Fatalf("companion does not validate: %v", err)
+	}
 }
 
 // checkPartition asserts that every affected copy is in exactly one of the plan's covered and
@@ -111,6 +126,7 @@ func TestJointPeerLink(t *testing.T) {
 		t.Fatalf("plan: %+v", result.Plan)
 	}
 	checkPartition(t, result)
+	checkCompanionSchema(t, result)
 }
 
 // AC3: a combination must add coverage and introduce no affected version.
@@ -292,11 +308,54 @@ func TestJointBounds(t *testing.T) {
 		if string(first) != string(second) {
 			t.Fatal("two runs differ")
 		}
+		// The pass needed nothing the search had not read: no lookup reached its source.
+		graph, project, evidence := loadRecommendationFixture(t, "joint", "shared-copy")
+		plans, _, plan := planOf(t, graph, project, evidence, projectionPolicy())
+		if len(plan.Joint) != 1 || plans.jointMisses != 0 {
+			t.Fatalf("plan.joint %v, %d lookups the run had not made", plan.Joint, plans.jointMisses)
+		}
 	})
 }
 
+// planOf evaluates a fixture the way evaluateCandidates does and returns the plan search, the
+// recommendations and the plan.
+func planOf(t *testing.T, graph Graph, project model.Project, source CandidateSource, policy VersionPolicy) (*planSearch, []Recommendation, *ConsolidatedPlan) {
+	t.Helper()
+	copies := Assess(graph, project, "all", nil, policy.Match)
+	index := indexGraph(graph)
+	packages, _ := indexFindings(graph, project.Libraries)
+	search := &candidateSearch{graph: index, reach: index.reachability(), scope: candidateScope("all"), source: source,
+		match: policy.Match, packages: packages, policy: &policy, snapshots: map[string]ReleaseSnapshot{},
+		archives: map[archiveKey]ArchiveSnapshot{}, osv: candidateOSV(project), exactFixes: candidateExactFixes(project)}
+	gaps := search.edgeGaps(project)
+	locked := slices.Clone(copies.Copies)
+	slices.SortFunc(locked, func(a, b Copy) int { return compareStrings(a.Location, b.Location) })
+	recs := search.recommendations(project, locked, gaps)
+	affected, uncertain := splitCopies(locked)
+	plans := &planSearch{search: search, affected: affected, uncertain: uncertain, gaps: gaps, severity: severities(project)}
+	return plans, recs, consolidatePlan(recs, plans)
+}
+
+// workBeyond lists the visit counts of the joint pass above the allowance: perBuild visits for
+// one graph build, maxGraphPasses builds for one consolidated evaluation, and one evaluation
+// plus one per member alone for a combination of at most jointMaxMembers.
+func workBeyond(w jointWork, perBuild int) []string {
+	var out []string
+	if w.maxBuild > perBuild {
+		out = append(out, fmt.Sprintf("build %d > %d", w.maxBuild, perBuild))
+	}
+	if w.maxEvaluation > maxGraphPasses*perBuild {
+		out = append(out, fmt.Sprintf("evaluation %d > %d", w.maxEvaluation, maxGraphPasses*perBuild))
+	}
+	if w.maxCombination > (1+jointMaxMembers)*maxGraphPasses*perBuild {
+		out = append(out, fmt.Sprintf("combination %d > %d", w.maxCombination, (1+jointMaxMembers)*maxGraphPasses*perBuild))
+	}
+	return out
+}
+
 // AC10: on a large synthetic graph with 32 sets the pass runs at most 288 combinations, each
-// consolidated evaluation within one controller's visit allowance.
+// graph build within one controller's visit allowance, and one combination, solo checks
+// included, within its evaluations' allowances.
 func TestJointWorkBudget(t *testing.T) {
 	shares := map[string][]string{}
 	releases := map[string]map[string]Release{}
@@ -310,41 +369,40 @@ func TestJointWorkBudget(t *testing.T) {
 				pins[share] = "1.0.0"
 			}
 		}
-		// Every later release keeps its shared copies pinned, so no combination succeeds and every
-		// set runs all its combinations.
-		releases[owner] = map[string]Release{"1.1.0": {Dependencies: pins}, "2.0.0": {Dependencies: pins}}
+		// Later releases keep their shared copies pinned, except that c0 2.0.0 and c1 2.0.0 drop
+		// all of theirs, so the first set succeeds (and runs its solo checks) and every other set
+		// runs all its combinations.
+		later := Release{Dependencies: pins}
+		if i < 2 {
+			later = Release{}
+		}
+		releases[owner] = map[string]Release{"1.1.0": {Dependencies: pins}, "2.0.0": later}
 	}
 	graph, project, evidence := jointGraph(shares, releases)
-	copies := Assess(graph, project, "all", nil, caretMatch)
-	policy := projectionPolicy()
-	index := indexGraph(graph)
-	packages, _ := indexFindings(graph, project.Libraries)
-	search := &candidateSearch{graph: index, reach: index.reachability(), scope: candidateScope("all"), source: evidence,
-		match: policy.Match, packages: packages, policy: &policy, snapshots: map[string]ReleaseSnapshot{},
-		archives: map[archiveKey]ArchiveSnapshot{}, osv: candidateOSV(project), exactFixes: candidateExactFixes(project)}
-	gaps := search.edgeGaps(project)
-	locked := slices.Clone(copies.Copies)
-	slices.SortFunc(locked, func(a, b Copy) int { return compareStrings(a.Location, b.Location) })
-	recs := search.recommendations(project, locked, gaps)
-	affected, uncertain := splitCopies(locked)
-	plans := &planSearch{search: search, affected: affected, uncertain: uncertain, gaps: gaps, severity: severities(project)}
 	started := time.Now()
-	consolidatePlan(recs, plans)
-	trials := 0
+	plans, _, plan := planOf(t, graph, project, evidence, projectionPolicy())
+	trials, found := 0, 0
 	for _, j := range plans.joints {
 		if j.Trials > jointCombinationLimit {
 			t.Errorf("%s ran %d combinations", j.ID, j.Trials)
 		}
 		trials += j.Trials
+		if j.Status == candidateFound {
+			found++
+		}
 	}
-	if len(plans.joints) != jointSetLimit || !plans.jointLimit || trials == 0 || trials > jointSetLimit*jointCombinationLimit {
-		t.Fatalf("%d sets, limit %v, %d combinations", len(plans.joints), plans.jointLimit, trials)
+	if len(plans.joints) != jointSetLimit || !plans.jointLimit || found == 0 || len(plan.Joint) == 0 || trials > jointSetLimit*jointCombinationLimit {
+		t.Fatalf("%d sets, limit %v, %d found, plan.joint %v, %d combinations", len(plans.joints), plans.jointLimit, found, plan.Joint, trials)
 	}
-	if plans.jointVisits > recommendationBudget || plans.jointJudged < trials {
-		t.Fatalf("visits %d over the allowance %d, or %d evaluations for %d combinations", plans.jointVisits, recommendationBudget, plans.jointJudged, trials)
+	w := plans.jointWork
+	if beyond := workBeyond(w, recommendationBudget); len(beyond) > 0 || w.evaluations <= trials {
+		t.Fatalf("work %+v over the allowance %v, or no solo evaluations (%d for %d combinations)", w, beyond, w.evaluations, trials)
 	}
-	t.Logf("%d sets, %d combinations, %d consolidated evaluations, most visits %d, %v", len(plans.joints), trials, plans.jointJudged,
-		plans.jointVisits, time.Since(started))
+	// The counters measure: an allowance just below what one build spent is reported.
+	if beyond := workBeyond(w, w.maxBuild-1); len(beyond) == 0 {
+		t.Fatalf("a lowered allowance is not reported: %+v", w)
+	}
+	t.Logf("%d sets, %d combinations, %d evaluations, work %+v, %v", len(plans.joints), trials, w.evaluations, w, time.Since(started))
 }
 
 // AC6: consolidation of joint targets with the picked actions, and Audit 11's reconciliation
@@ -389,6 +447,27 @@ func TestJointConsolidation(t *testing.T) {
 		checkNoStaleSteps(t, plan)
 		checkPartition(t, result)
 	})
+	t.Run("member single without a move superseded", func(t *testing.T) {
+		graph, project, evidence := loadRecommendationFixture(t, "joint", "refresh-single")
+		result := evaluateProjection(graph, project, evidence, projectionPolicy())
+		kit := recommendationFor(t, result, kitLoc)
+		plan := result.Plan
+		if len(result.Joint) != 1 || len(plan.Joint) != 1 || kit.Status != candidateFound {
+			t.Fatalf("fixture: joint %+v plan %+v kit %+v", result.Joint, plan, kit)
+		}
+		if slices.Contains(plan.Recommendations, kit.ID) || !slices.Contains(plan.Excluded, PlanExclusion{Recommendation: kit.ID, Reason: reasonSuperseded}) {
+			t.Fatalf("kit's single is not superseded: %+v", plan)
+		}
+		if slices.ContainsFunc(plan.Actions, func(a PlanAction) bool { return a.Package == "kitdep" }) {
+			t.Fatalf("the refresh kit's move removes stays in the plan: %+v", plan.Actions)
+		}
+		if len(plan.Covered) < len(result.Joint[0].trial.covered) {
+			t.Fatalf("plan covers %v, the trial %v", plan.Covered, result.Joint[0].trial.covered)
+		}
+		checkNoStaleSteps(t, plan)
+		checkPartition(t, result)
+		checkCompanionSchema(t, result)
+	})
 	member := func(id, location string) jointMember {
 		return jointMember{rec: &Recommendation{ID: id}, location: location}
 	}
@@ -421,18 +500,66 @@ func TestJointConsolidation(t *testing.T) {
 	}
 }
 
-// AC7: a project without joint candidates has no joint keys and is the plan without the pass.
+// before06 reads a fixture's ProjectCandidates as the 13.06 evaluator (audit-13-06-projection,
+// 99afae2b) wrote them, frozen under audit/testdata/recommendations/joint/before.
+func before06(t *testing.T, name string) []byte {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "..", "testdata", "recommendations", "joint", "before", name+".json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func indented(t *testing.T, value any) []byte {
+	t.Helper()
+	data, err := json.MarshalIndent(value, "", " ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return append(data, '\n')
+}
+
+// AC7: a project without joint candidates has no joint keys and is byte-identical to the
+// 13.06 output for the same inputs (the facts output carries no evaluator number).
 func TestJointAbsentWhenUnneeded(t *testing.T) {
 	graph, project, evidence := loadProjection(t, "drops-child")
-	with := evaluateProjection(graph, project, evidence, projectionPolicy())
-	jointEnabled = false
-	defer func() { jointEnabled = true }()
-	graph, project, evidence = loadProjection(t, "drops-child")
-	without := evaluateProjection(graph, project, evidence, projectionPolicy())
-	data := mustJSON(t, with)
-	if strings.Contains(string(data), `"joint"`) || string(data) != string(mustJSON(t, without)) {
-		t.Fatalf("output with the joint pass differs or names joint:\n%s\n%s", data, mustJSON(t, without))
+	data := indented(t, evaluateProjection(graph, project, evidence, projectionPolicy()))
+	if strings.Contains(string(data), `"joint"`) || string(data) != string(before06(t, "drops-child")) {
+		t.Fatalf("output differs from 13.06:\n%s", data)
 	}
+}
+
+// 06's outcome table on the combined graph is unchanged for a plan without joint members: a
+// projected pick beside another picked change that also reached the copy keeps 13.06's
+// separate_controller. With the joint pass the two controllers are then tried together.
+func TestJointProjectedBesideUnchanged(t *testing.T) {
+	want := before06(t, "projected-beside")
+	jointEnabled = false
+	graph, project, evidence := loadRecommendationFixture(t, "joint", "projected-beside")
+	data := indented(t, evaluateProjection(graph, project, evidence, projectionPolicy()))
+	jointEnabled = true
+	if string(data) != string(want) {
+		t.Fatalf("plan without joint picks differs from 13.06:\n%s", data)
+	}
+	var old ProjectCandidates
+	if err := json.Unmarshal(want, &old); err != nil {
+		t.Fatal(err)
+	}
+	graph, project, evidence = loadRecommendationFixture(t, "joint", "projected-beside")
+	plans, recs, _ := planOf(t, graph, project, evidence, projectionPolicy())
+	picked, covered, rejected := pickCoverage(recs)
+	reconciled := assemblePlan(recs, picked, covered, rejected)
+	plans.reconcile(reconciled, recs, picked)
+	if string(mustJSON(t, reconciled)) != string(mustJSON(t, old.Plan)) {
+		t.Fatalf("Audit 11's reconciliation differs from 13.06:\n%s", mustJSON(t, reconciled))
+	}
+	result := evaluateProjection(graph, project, evidence, projectionPolicy())
+	if len(result.Plan.Joint) != 1 || !slices.Contains(result.Plan.Covered, "node_modules/oldcore") {
+		t.Fatalf("frame and kit together: %+v", result.Plan)
+	}
+	checkPartition(t, result)
+	checkCompanionSchema(t, result)
 }
 
 // AC9: a Composer project with a shared controller path gets a joint recommendation through
@@ -463,4 +590,84 @@ func TestJointKeepsOutsidePin(t *testing.T) {
 		t.Fatalf("core, pinned by c, was claimed: %+v", result.Plan)
 	}
 	checkPartition(t, result)
+}
+
+// AC6 through pickJoints: two joint picks in one project, and a joint recommendation whose
+// target differs from an earlier joint pick's is listed under conflicts and not picked.
+func TestJointConsolidationPicks(t *testing.T) {
+	t.Run("two picks", func(t *testing.T) {
+		graph, project, evidence := jointGraph(map[string][]string{"ab": {"a", "b"}, "cd": {"c", "d"}},
+			map[string]map[string]Release{"a": {"2.0.0": {}}, "b": {"2.0.0": {}}, "c": {"2.0.0": {}}, "d": {"2.0.0": {}}})
+		result := evaluateProjection(graph, project, evidence, projectionPolicy())
+		plan := result.Plan
+		if len(plan.Joint) != 2 || len(plan.Remaining) != 0 || len(plan.Conflicts) != 0 {
+			t.Fatalf("plan: %+v joint %+v", plan, result.Joint)
+		}
+		for _, j := range result.Joint {
+			for _, c := range j.Covered {
+				if !slices.Contains(plan.Covered, c.Location) {
+					t.Fatalf("%s claims %s, which the plan does not cover", j.ID, c.Location)
+				}
+			}
+			if j.Added != len(j.Covered) {
+				t.Fatalf("%s: added %d, covered %d", j.ID, j.Added, len(j.Covered))
+			}
+		}
+		checkNoStaleSteps(t, plan)
+		checkPartition(t, result)
+		checkCompanionSchema(t, result)
+	})
+	t.Run("conflict with an earlier joint pick", func(t *testing.T) {
+		graph, project, evidence := jointGraph(map[string][]string{"ab": {"a", "b"}, "ac": {"a", "c"}},
+			map[string]map[string]Release{"a": {"1.1.0": {Dependencies: map[string]string{"ac": "1.0.0"}}, "2.0.0": {}},
+				"b": {"2.0.0": {}}, "c": {"2.0.0": {}}})
+		result := evaluateProjection(graph, project, evidence, projectionPolicy())
+		plan := result.Plan
+		var ab, ac JointRecommendation
+		for _, j := range result.Joint {
+			switch j.Controllers[1].Name {
+			case "b":
+				ab = j
+			case "c":
+				ac = j
+			}
+		}
+		if ab.Status != candidateFound || ac.Status != candidateFound || ab.Controllers[0].Target != "1.1.0" || ac.Controllers[0].Target != "2.0.0" {
+			t.Fatalf("fixture: %+v", result.Joint)
+		}
+		if !slices.Equal(plan.Joint, []string{ab.ID}) {
+			t.Fatalf("plan.joint %v", plan.Joint)
+		}
+		i := slices.IndexFunc(plan.Conflicts, func(c PlanConflict) bool { return c.Package == "a" })
+		if i < 0 || !slices.Contains(plan.Conflicts[i].Recommendations, ac.ID) || !slices.Equal(plan.Conflicts[i].Targets, []string{"1.1.0", "2.0.0"}) {
+			t.Fatalf("conflicts: %+v", plan.Conflicts)
+		}
+		if slices.ContainsFunc(plan.Actions, func(a PlanAction) bool { return a.Joint == ac.ID || a.Package == "c" }) {
+			t.Fatalf("the conflicting joint's actions are in the plan: %+v", plan.Actions)
+		}
+		if _, ok := remainingAt(plan, "node_modules/ac"); !ok {
+			t.Fatalf("ac covered without its joint: %+v", plan)
+		}
+		checkPartition(t, result)
+		checkCompanionSchema(t, result)
+	})
+}
+
+// A lookup the joint pass answers from nothing the run read is not kept in the search's memos,
+// so a later reader of them never mistakes it for captured evidence.
+func TestJointMissNotMemoized(t *testing.T) {
+	policy := projectionPolicy()
+	source := &cachedSource{}
+	s := &candidateSearch{source: source, policy: &policy, match: policy.Match, snapshots: map[string]ReleaseSnapshot{},
+		archives: map[archiveKey]ArchiveSnapshot{}}
+	node := Node{Location: "node_modules/late", Name: "late", Version: "1.0.0", Public: true}
+	if got := s.snapshot(node); got.Complete || got.Reason != projectionIncomplete {
+		t.Fatalf("miss answered %+v", got)
+	}
+	resolved := Node{Location: "resolved:late", Name: "late", Public: true}
+	(&coordinatedSearch{candidateSearch: s}).projectionSnapshot(resolved)
+	s.checkArchive(Copy{Location: "node_modules/late/node_modules/x", Name: "x"}, node, "2.0.0", bundleUpgrade, map[string]string{})
+	if len(s.snapshots) != 0 || len(s.archives) != 0 || source.misses != 3 || s.projectionLookups != 0 {
+		t.Fatalf("misses memoized: snapshots %v archives %v misses %d lookups %d", s.snapshots, s.archives, source.misses, s.projectionLookups)
+	}
 }

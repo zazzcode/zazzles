@@ -185,3 +185,48 @@ func TestDigestJointClearsCap(t *testing.T) {
 			len(rec.Clears.Refs), rec.Clears.More)
 	}
 }
+
+// A joint copy no remaining member reaches is not counted on a member row when the joint is not
+// shown: it is left, since the combination that cleared it no longer applies.
+func TestDigestJointSuppressedUnreached(t *testing.T) {
+	f := jointFixture(t, true)
+	f.node(loc("zz-solo"), loc("zz-far"), "zz-far", "1.0.0", "1.0.0")
+	f.affected(loc("zz-far"), "zz-far", "1.0.0", "dev", "high", "zz-solo")
+	f.cover(loc("zz-far"))
+	f.cand.Joint[0].Covered = append(f.cand.Joint[0].Covered, facts.RecommendationCopy{Location: loc("zz-far"), Name: "zz-far", Version: "1.0.0"})
+	f.usage = &usage.Result{Schema: usage.Schema, Confidence: usage.Confidence, Complete: true, Files: 3, Categories: usage.Categories,
+		Dependencies: map[string]usage.DependencyResult{"zz-kit": {Status: usage.StatusNotFound}}}
+	res := built(t, f.input())
+	far := ""
+	for _, c := range res.Copies {
+		if c.Location == loc("zz-far") {
+			far = c.ID
+		}
+	}
+	for _, r := range res.Records {
+		if r.Clears != nil && slices.Contains(r.Clears.Refs, far) {
+			t.Fatalf("%s counts a copy it does not reach: %+v", r.ID, r.Clears)
+		}
+	}
+	solo := byID(res.Records)["dep:package.json:zz-solo"]
+	if solo.Leaves == nil || !slices.Contains(solo.Leaves.Refs, far) {
+		t.Fatalf("zz-far is not left: %+v", solo.Leaves)
+	}
+}
+
+// A picked joint recommendation none of whose controllers has a plan row is not shown and
+// leaves its copies to the ordinary placement.
+func TestDigestJointWithoutMemberRows(t *testing.T) {
+	f := jointFixture(t, true)
+	for i := range f.plan.Actions {
+		f.plan.Actions[i].Joint = ""
+	}
+	f.recs[0].Covered = append(f.recs[0].Covered, facts.RecommendationCopy{Location: loc("zz-core"), Name: "zz-core"},
+		facts.RecommendationCopy{Location: loc("zz-host/node_modules/zz-hp"), Name: "zz-hp"})
+	res := built(t, f.input())
+	for _, r := range res.Records {
+		if r.JointClears != nil || r.Action != nil && len(r.Action.With) > 0 {
+			t.Fatalf("%s shown as joint without member rows", r.ID)
+		}
+	}
+}

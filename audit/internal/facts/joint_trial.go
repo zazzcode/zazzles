@@ -55,9 +55,19 @@ func (j *jointPass) judge(moved []jointMember, held map[string]bool) *reconciler
 		return len(a.Recommendations) > 0 && !slices.ContainsFunc(a.Recommendations, func(id string) bool { return !replaced[id] })
 	})
 	r := j.passes(before, j.recs, hypo)
-	j.jointJudged++
-	j.jointVisits = max(j.jointVisits, recommendationBudget-r.budget)
+	j.jointWork.evaluations++
+	j.jointWork.maxBuild = max(j.jointWork.maxBuild, r.maxBuild)
+	j.jointWork.maxEvaluation = max(j.jointWork.maxEvaluation, r.spent)
+	j.combination += r.spent
 	return r
+}
+
+// jointWork is what the joint pass spent: consolidated evaluations, and the most graph visits
+// one graph build, one evaluation (at most maxGraphPasses builds) and one combination (its
+// evaluation and one per member alone) spent. Each build has its own allowance of
+// recommendationBudget visits.
+type jointWork struct {
+	evaluations, maxBuild, maxEvaluation, maxCombination int
 }
 
 func memberLocations(members []jointMember) map[string]bool {
@@ -191,6 +201,7 @@ func (j *jointPass) coverage(trial jointTrial, r *reconciler, union map[string]b
 		entry.NextSteps, entry.Hold = nil, ""
 		trial.added = append(trial.added, entry)
 	}
+	trial.remaining = []RecommendationCopy{}
 	for _, location := range slices.Sorted(maps.Keys(r.remaining)) {
 		if union[location] {
 			entry := r.remaining[location]

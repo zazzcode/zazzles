@@ -17,7 +17,9 @@ type plannedAction struct {
 // picked. One is picked when it adds a newly covered copy and each of its targets equals the
 // picked action at that package and location, replaces a lower target of the member's own
 // single recommendation, or meets no picked action there; any other difference lists it under
-// conflicts. After the picks, Audit 11's reconciliation runs again on the final actions.
+// conflicts. A picked joint supersedes every picked single of a member not at its own target,
+// as its trial left them out. After the picks, Audit 11's reconciliation runs again on the
+// final actions.
 func (p *planSearch) pickJoints(plan *ConsolidatedPlan, recs, picked []Recommendation, rejected []PlanConflict) {
 	planned := map[pkgLocation]plannedAction{}
 	for _, a := range plan.Actions {
@@ -30,6 +32,7 @@ func (p *planSearch) pickJoints(plan *ConsolidatedPlan, recs, picked []Recommend
 		covered[location] = true
 	}
 	superseded := map[string]bool{}
+	replaces := map[string][]string{}
 	var chosen []*JointRecommendation
 	var conflicts []PlanConflict
 	for i := range p.joints {
@@ -43,8 +46,14 @@ func (p *planSearch) pickJoints(plan *ConsolidatedPlan, recs, picked []Recommend
 			continue
 		}
 		chosen = append(chosen, j)
-		for _, id := range replace {
+		replaces[j.ID] = append(replace, leftOut(j, picked)...)
+		for _, id := range replaces[j.ID] {
 			superseded[id] = true
+		}
+		for loc, a := range planned {
+			if len(a.recommendations) > 0 && !slices.ContainsFunc(a.recommendations, func(id string) bool { return !superseded[id] }) {
+				delete(planned, loc)
+			}
 		}
 		maps.Copy(covered, j.trial.covered)
 		for _, a := range j.Actions {
@@ -53,15 +62,61 @@ func (p *planSearch) pickJoints(plan *ConsolidatedPlan, recs, picked []Recommend
 			}
 		}
 	}
-	if len(chosen) == 0 {
+	next := p.supportedPlan(recs, picked, chosen, replaces, rejected)
+	if next == nil {
 		if len(conflicts) > 0 {
 			plan.Conflicts = mergeConflicts(plan.Conflicts, conflicts)
 		}
 		return
 	}
-	next := p.jointPlan(recs, picked, chosen, superseded, rejected)
 	next.Conflicts = mergeConflicts(next.Conflicts, conflicts)
 	*plan = *next
+}
+
+// supportedPlan builds the plan of the joint picks and drops a pick none of whose copies the
+// reconciled plan covers, building again until every pick holds, or returns nil when none
+// does. A kept pick's covered copies and added count are those the plan covers.
+func (p *planSearch) supportedPlan(recs, picked []Recommendation, chosen []*JointRecommendation, replaces map[string][]string,
+	rejected []PlanConflict) *ConsolidatedPlan {
+	for len(chosen) > 0 {
+		superseded := map[string]bool{}
+		for _, j := range chosen {
+			for _, id := range replaces[j.ID] {
+				superseded[id] = true
+			}
+		}
+		next := p.jointPlan(recs, picked, chosen, superseded, rejected)
+		kept := slices.DeleteFunc(slices.Clone(chosen), func(j *JointRecommendation) bool {
+			return !slices.ContainsFunc(j.Covered, func(c RecommendationCopy) bool { return slices.Contains(next.Covered, c.Location) })
+		})
+		if len(kept) == len(chosen) {
+			for _, j := range chosen {
+				j.Covered = slices.DeleteFunc(j.Covered, func(c RecommendationCopy) bool { return !slices.Contains(next.Covered, c.Location) })
+				j.Added = len(j.Covered)
+			}
+			return next
+		}
+		chosen = kept
+	}
+	return nil
+}
+
+// leftOut lists the picked single recommendations a joint pick's trial left out: those of every
+// member not at its own selected target, whatever their actions. The trial judged the member's
+// controller moved without them, so the plan drops them too (superseded_by_joint).
+func leftOut(j *JointRecommendation, picked []Recommendation) []string {
+	var out []string
+	for _, m := range j.trial.members {
+		if m.own {
+			continue
+		}
+		for _, rec := range picked {
+			if rec.Controller.To == m.location {
+				out = append(out, rec.ID)
+			}
+		}
+	}
+	return out
 }
 
 // jointConflicts compares a joint recommendation's targets with the picked actions: the

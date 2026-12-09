@@ -405,7 +405,9 @@ func (s *candidateSearch) checkArchive(copy Copy, owner Node, version, action st
 	archive, saved := s.archives[key]
 	if !saved {
 		archive = s.source.Inspect(owner, version)
-		s.archives[key] = archive
+		if !s.answersFromMemo() {
+			s.archives[key] = archive
+		}
 	}
 	if !archive.Complete || archive.Integrity == "" {
 		return unknown, fallbackReason(archive.Reason, "bundle_unverified"), archive.Integrity

@@ -32,9 +32,10 @@ type planSearch struct {
 	// than were tried.
 	joints     []JointRecommendation
 	jointLimit bool
-	// jointJudged counts the consolidated evaluations of the joint pass and jointVisits is the
-	// most graph visits one of them spent.
-	jointJudged, jointVisits int
+	// jointWork counts the graph visits of the joint pass; jointMisses the lookups it answered
+	// from nothing the run had read.
+	jointWork   jointWork
+	jointMisses int
 }
 
 // reconciler judges one consolidated plan on the graph all its selected changes produce.
@@ -71,6 +72,9 @@ type reconciler struct {
 	cleared map[string]RecommendationCopy
 	// graphReason is why the consolidated graph could not be built, when it could not.
 	graphReason string
+	// spent and maxBuild are the graph visits of every build passes made for this evaluation,
+	// summed and at most.
+	spent, maxBuild int
 }
 
 // Rule: the plan's covered and remaining sets and the steps of what remains are judged on the
@@ -93,6 +97,12 @@ func (p *planSearch) passes(plan *ConsolidatedPlan, recommendations, picked []Re
 	actions := slices.Clone(plan.Actions)
 	overrides := map[string]string{}
 	var r *reconciler
+	spent, maxBuild := 0, 0
+	count := func(r *reconciler) {
+		spent += recommendationBudget - r.budget
+		maxBuild = max(maxBuild, recommendationBudget-r.budget)
+	}
+	defer func() { r.spent, r.maxBuild = spent, maxBuild }()
 	// Rule: the graph routes through what the plan installs. When a pass retargets, removes or
 	// appends a refresh whose release the graph routes differently, the graph is built again and
 	// every copy judged anew. When the passes run out first, the copies a change reaches are held
@@ -100,6 +110,7 @@ func (p *planSearch) passes(plan *ConsolidatedPlan, recommendations, picked []Re
 	for pass := 1; ; pass++ {
 		plan.Actions = slices.Clone(actions)
 		r = p.judged(plan, recommendations, picked, overrides)
+		count(r)
 		next, again := r.rerouted()
 		if !again {
 			break
@@ -109,6 +120,7 @@ func (p *planSearch) passes(plan *ConsolidatedPlan, recommendations, picked []Re
 			r = p.reconciler(plan, recommendations, picked, overrides)
 			r.indexMembersFrom(r.starts)
 			r.holdReached(r.locations(), holdLimit)
+			count(r)
 			break
 		}
 		overrides = next

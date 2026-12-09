@@ -1,0 +1,284 @@
+package main
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"os/exec"
+	"path"
+	"sort"
+	"strings"
+)
+
+// changedFiles lists the module-relative files that differ between base and head.
+// Renames count as a deletion and an addition so both paths are classified.
+func changedFiles(dir, base, head string) ([]string, error) {
+	cmd := exec.Command("git", "diff", "--name-only", "--no-renames", "-z", "--end-of-options", base, head, "--")
+	cmd.Dir = dir
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("git diff %s %s: %w: %s", base, head, err, bytes.TrimSpace(stderr.Bytes()))
+	}
+	var files []string
+	for _, f := range strings.Split(string(out), "\x00") {
+		if f != "" {
+			files = append(files, f)
+		}
+	}
+	return files, nil
+}
+
+// runAllFiles change how everything is built or tested, so they select every package.
+func runsAll(file string) bool {
+	switch file {
+	case "go.mod", "go.sum", "go.work", "go.work.sum":
+		return true
+	}
+	return strings.HasPrefix(file, ".github/") || strings.HasPrefix(file, "tools/")
+}
+
+// noGoImpact reports whether a file that no package owns, embeds or reads can be left
+// out of Go testing: documentation and agent or editor configuration. Any other
+// unclaimed file selects every package.
+func noGoImpact(file string) bool {
+	for _, prefix := range []string{"docs/", ".zazz/", ".agents/", ".claude/"} {
+		if strings.HasPrefix(file, prefix) {
+			return true
+		}
+	}
+	if strings.HasSuffix(file, ".md") {
+		return true
+	}
+	switch file {
+	case "LICENSE", ".gitignore", ".gitattributes", ".editorconfig", ".env.sample":
+		return true
+	}
+	return false
+}
+
+// selection is the chosen packages and why each was chosen.
+type selection struct {
+	m        *module
+	reasons  map[string][]string // import path -> reasons
+	notes    []string            // changed files that select nothing, and why
+	fallback string              // set when every package is tested without a package graph
+}
+
+func (s *selection) add(p *pkg, reason string) {
+	if !p.HasTests {
+		return
+	}
+	for _, r := range s.reasons[p.Path] {
+		if r == reason {
+			return
+		}
+	}
+	s.reasons[p.Path] = append(s.reasons[p.Path], reason)
+}
+
+func selectAll(m *module, reason string) selection {
+	s := selection{m: m, reasons: map[string][]string{}}
+	for _, p := range m.Pkgs {
+		s.add(p, reason)
+	}
+	return s
+}
+
+// within reports whether file is target itself or lies under directory target.
+func within(file, target string) bool {
+	return target == "." || file == target || strings.HasPrefix(file, target+"/")
+}
+
+// choose selects the packages whose tests a set of changed files can affect:
+//
+//   - go.mod, go.sum, .github/ and tools/ select every package;
+//   - a non-test Go file, or a file a package embeds, selects the package that owns it
+//     and every package whose test binary links that package;
+//   - any other file in a package directory (a _test.go file, testdata) selects that
+//     package;
+//   - a file under a path some package's tests read selects that package;
+//   - documentation selects nothing, and any other unclaimed file selects everything.
+func choose(m *module, changed []string) selection {
+	s := selection{m: m, reasons: map[string][]string{}}
+	dirs := map[string]*pkg{}
+	for _, p := range m.Pkgs {
+		dirs[p.Dir] = p
+	}
+	for _, file := range changed {
+		if runsAll(file) {
+			return selectAll(m, file+" changes how every package is built or tested")
+		}
+		claimed := false
+		dependents := func(changedPkg *pkg) {
+			for _, p := range m.Pkgs {
+				if p.Deps[changedPkg.Path] {
+					if p == changedPkg {
+						s.add(p, file+" is in the package")
+					} else {
+						s.add(p, file+" is in "+changedPkg.Path+", which its tests link")
+					}
+				}
+			}
+		}
+		for _, p := range m.Pkgs {
+			for _, e := range p.Embeds {
+				if e == file {
+					claimed = true
+					dependents(p)
+				}
+			}
+		}
+		// The nearest enclosing package directory owns the file.
+		for d := path.Dir(file); ; d = path.Dir(d) {
+			if p := dirs[d]; p != nil {
+				claimed = true
+				// A Go file below the package directory may be a package deleted by this
+				// change; its dependents are the ones its removal can break.
+				if strings.HasSuffix(file, ".go") && !strings.HasSuffix(file, "_test.go") {
+					dependents(p)
+				} else {
+					s.add(p, file+" is in the package directory")
+				}
+				break
+			}
+			if d == "." {
+				break
+			}
+		}
+		for _, p := range m.Pkgs {
+			for _, r := range p.Reads {
+				if within(file, r) {
+					claimed = true
+					s.add(p, file+" is under "+r+", which its tests read")
+				}
+			}
+		}
+		if claimed {
+			continue
+		}
+		if noGoImpact(file) {
+			s.notes = append(s.notes, file+": documentation or configuration no test reads")
+			continue
+		}
+		return selectAll(m, file+" belongs to no package and is not known to be documentation")
+	}
+	return s
+}
+
+// areaOf groups packages into CI test jobs by top-level directory. The scan command's
+// compatibility entry point at cmd/ belongs with Code Scan.
+func areaOf(dir string) string {
+	top, _, _ := strings.Cut(dir, "/")
+	switch top {
+	case "cmd":
+		return "scan"
+	case ".":
+		return "root"
+	}
+	return top
+}
+
+var areaOrder = map[string]int{"audit": 0, "scan": 1, "agent": 2}
+
+func (s selection) selected() []*pkg {
+	var out []*pkg
+	if s.m == nil {
+		return nil
+	}
+	for _, p := range s.m.Pkgs {
+		if len(s.reasons[p.Path]) > 0 {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func (s selection) matrix() []matrixEntry {
+	if s.fallback != "" {
+		return []matrixEntry{{Area: "all", Packages: "./...", NoRacePackages: "./...", NoRaceRun: "."}}
+	}
+	byArea := map[string][]*pkg{}
+	for _, p := range s.selected() {
+		a := areaOf(p.Dir)
+		byArea[a] = append(byArea[a], p)
+	}
+	areas := make([]string, 0, len(byArea))
+	for a := range byArea {
+		areas = append(areas, a)
+	}
+	sort.Slice(areas, func(i, j int) bool {
+		oi, iok := areaOrder[areas[i]]
+		oj, jok := areaOrder[areas[j]]
+		switch {
+		case iok && jok:
+			return oi < oj
+		case iok != jok:
+			return iok
+		}
+		return areas[i] < areas[j]
+	})
+	entries := []matrixEntry{}
+	for _, a := range areas {
+		e := matrixEntry{Area: a}
+		var pkgs, norace, names []string
+		all := false
+		for _, p := range byArea[a] {
+			pkgs = append(pkgs, p.Path)
+			if p.RaceSkipAll || len(p.RaceSkipped) > 0 {
+				norace = append(norace, p.Path)
+				names = append(names, p.RaceSkipped...)
+				all = all || p.RaceSkipAll
+			}
+		}
+		e.Packages = strings.Join(pkgs, " ")
+		e.NoRacePackages = strings.Join(norace, " ")
+		switch {
+		case all:
+			e.NoRaceRun = "."
+		case len(names) > 0:
+			sort.Strings(names)
+			names = compactStrings(names)
+			e.NoRaceRun = "^(" + strings.Join(names, "|") + ")$"
+		}
+		entries = append(entries, e)
+	}
+	return entries
+}
+
+func compactStrings(in []string) []string {
+	out := in[:0]
+	for i, s := range in {
+		if i == 0 || s != in[i-1] {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func (s selection) print(w io.Writer) {
+	if s.fallback != "" {
+		fmt.Fprintf(w, "every package: %s\n", s.fallback)
+		return
+	}
+	for _, n := range s.notes {
+		fmt.Fprintf(w, "no tests: %s\n", n)
+	}
+	sel := s.selected()
+	if len(sel) == 0 {
+		fmt.Fprintln(w, "no Go test package selected")
+		return
+	}
+	for _, p := range sel {
+		fmt.Fprintf(w, "%s [%s]\n", p.Path, areaOf(p.Dir))
+		for _, r := range s.reasons[p.Path] {
+			fmt.Fprintf(w, "    %s\n", r)
+		}
+	}
+	for _, e := range s.matrix() {
+		if e.NoRacePackages != "" {
+			fmt.Fprintf(w, "without -race [%s]: %s -run %s\n", e.Area, e.NoRacePackages, e.NoRaceRun)
+		}
+	}
+}

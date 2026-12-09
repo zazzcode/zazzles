@@ -257,6 +257,7 @@ func TestQuerySummaryMatchesDigest(t *testing.T) {
 
 // TestQueryReadsOnlyWhatItNeeds is AC8, on the synthetic large graph with stored records.
 func TestQueryReadsOnlyWhatItNeeds(t *testing.T) {
+	skipUnderRace(t)
 	fakeTools(t)
 	out := largeGraphBundle(t)
 	counter := countReads(t)

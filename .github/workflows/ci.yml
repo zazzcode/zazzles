@@ -9,9 +9,22 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same pull request replaces the run in progress. Pushes to
+# stage and main always finish: they are the full-suite safety net.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  build:
+  # Lints, format, vet and build for the whole module, then the choice of test
+  # packages. A pull request tests only the packages its changed files can affect
+  # (tools/testselect explains each choice in this job's log); a push to stage or
+  # main tests every package.
+  check:
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+      areas: ${{ steps.select.outputs.areas }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,5 +66,65 @@ jobs:
       - name: Build Dependency Audit without CGo
         run: CGO_ENABLED=0 go build ./audit/...
 
-      - name: Test
-        run: go test -race ./...
+      - name: Select test packages
+        id: select
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            go run ./tools/testselect -base "${GITHUB_SHA}^1" -head "$GITHUB_SHA" -github-output "$GITHUB_OUTPUT"
+          else
+            go run ./tools/testselect -all -github-output "$GITHUB_OUTPUT"
+          fi
+
+  # One job per area with selected packages, side by side. Every package runs under
+  # the race detector; tests that skip under it (skipUnderRace) run again without it.
+  test:
+    name: test (${{ matrix.area }})
+    needs: check
+    if: needs.check.outputs.areas != ''
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.check.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Test with the race detector
+        env:
+          PACKAGES: ${{ matrix.packages }}
+        run: go test -race $PACKAGES
+
+      - name: Test race-skipped tests without the race detector
+        if: matrix.norace_packages != ''
+        env:
+          PACKAGES: ${{ matrix.norace_packages }}
+          RUN: ${{ matrix.norace_run }}
+        run: go test -run "$RUN" $PACKAGES
+
+  # The one result to require if a check is ever made required: it passes only when
+  # check passed and the test jobs passed, or were skipped because nothing needed
+  # testing.
+  result:
+    needs: [check, test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every selected job to pass
+        env:
+          CHECK: ${{ needs.check.result }}
+          TEST: ${{ needs.test.result }}
+          AREAS: ${{ needs.check.outputs.areas }}
+        run: |
+          echo "check: $CHECK; test: $TEST; areas: ${AREAS:-none}"
+          [ "$CHECK" = success ] || exit 1
+          if [ -n "$AREAS" ]; then
+            [ "$TEST" = success ] || exit 1
+          else
+            [ "$TEST" = skipped ] || exit 1
+          fi

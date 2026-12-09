@@ -9,6 +9,19 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/testgraph"
 )
 
+// skipUnderRace skips a test that only builds and measures the synthetic large graph
+// when the race detector is on. Such a test starts no goroutines of its own, and the
+// worker pools its ingest runs are raced by smaller tests in this package
+// (TestConcurrentFetchEqualsSequential, the shared-cache tests), so the detector only
+// multiplies its cost. CI runs every test that calls this again without -race; see
+// tools/testselect. A test that calls it must be a top-level TestXxx function.
+func skipUnderRace(t *testing.T) {
+	t.Helper()
+	if raceDetector {
+		t.Skip("builds and measures large data with no goroutines of its own; CI runs it without -race")
+	}
+}
+
 // largeGraph holds the one bundle built from the synthetic large graph. Building it costs
 // about a minute under the race detector, so the size-budget tests share it and only read it.
 var largeGraph struct {

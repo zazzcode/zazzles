@@ -501,6 +501,7 @@ func fileSize(t *testing.T, name string) int64 {
 }
 
 func TestLargeGraphBundleBudget(t *testing.T) {
+	skipUnderRace(t)
 	fakeTools(t)
 	out := largeGraphBundle(t)
 	companion := readRecommendationCompanion(t, out)

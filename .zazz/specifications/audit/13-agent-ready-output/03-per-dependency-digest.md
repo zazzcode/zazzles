@@ -920,3 +920,20 @@ integration results.
   - Measured after the fixes: NodeGoat 98 records, 115 cleared and 74 left of 189, `digest.md`
     18,995 bytes, `dependencies.jsonl` 111,335 bytes, largest record 4,069 bytes (the override
     set, five commands cut).
+
+- 2026-12-09, `ingest --raw` replay of a live bundle added `"deprecated": false` to the `target`
+  of a dependency whose target comes from a step. Cause: the target's flag for a `step` target is
+  read from the candidate inputs. A live run read its in-memory snapshot, where a release whose
+  registry document omitted `deprecated` is recorded as omitted, so the flag was absent; the
+  saved inputs write an omitted field as known-empty (`false`), so replay wrote it. The two
+  paths already agreed for a target taken from `release_evidence[]`, where the evaluator reads an
+  omitted `deprecated` as false. The saved file cannot tell an omitted field from an evidenced
+  `false`, so replay cannot restore absence; the fix is on the live side: `candidateFacts` reads
+  an omitted `deprecated` as false, as the evaluator and the saved inputs do. A step target of a
+  release the registry never marked deprecated now writes `"deprecated": false`, as a
+  recommendation target already did; the schema (`target.deprecated`, absent when unknown) is
+  unchanged, and unknown stays absent. A bundle written before this change replays with that
+  `false` added to those targets; one written after it replays byte for byte.
+  `TestCandidateFactsMatchSavedInputs` holds the live and saved reads equal;
+  `TestDigestRawReplayReproducesLiveRecords` compares `dependencies.jsonl` and `digest.md`
+  (without the generated time) of a live run and its replay.

@@ -299,5 +299,3 @@ func fitUsage(r *Record) bool {
 	}
 	return false
 }
-
-// PROBE: audit-only change for the CI selection test (reverted before review).

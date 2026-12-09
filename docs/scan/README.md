@@ -38,5 +38,3 @@ answers against scanner evidence before classifying them.
   [why detection is generalized](../technical-approach.md#generalize-detection) rather than listed per driver or framework.
 - [Remediation philosophy](../philosophy.md) explains how to preserve behavior and existing protections.
 - [Contributing](../contributing.md) covers repository layout, verification, and pull requests.
-
-PROBE: documentation-only change for the CI selection test (reverted before review).

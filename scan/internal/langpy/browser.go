@@ -58,5 +58,3 @@ func (s *pythonSet) browserTemplates(out *analysis.AnalysisReport) error {
 	}
 	return langjs.AnalyzeInlineScripts(s.text, scripts, out)
 }
-
-// PROBE: scan-only change for the CI selection test (reverted before review).

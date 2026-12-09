@@ -41,13 +41,9 @@ jobs:
       # and the installer only when they changed. A push checks everything.
       - name: Select test packages and checks
         id: select
-        env:
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            # PROBE MODE (temporary, reverted before review): select on the pull
-            # request's latest commit only, so each probe commit is measured alone.
-            go run ./tools/testselect -base "${PR_HEAD}^1" -head "$PR_HEAD" -github-output "$GITHUB_OUTPUT"
+            go run ./tools/testselect -base "${GITHUB_SHA}^1" -head "$GITHUB_SHA" -github-output "$GITHUB_OUTPUT"
           else
             go run ./tools/testselect -all -github-output "$GITHUB_OUTPUT"
           fi

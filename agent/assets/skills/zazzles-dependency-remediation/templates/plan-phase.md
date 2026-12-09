@@ -34,7 +34,7 @@ Working directory: `<path>`
 <exact command, or file with its before and after text>
 ```
 
-Expected result: <what the command prints, or its exit status>
+Expected result: <what the command prints, or its exit status>. After a command that resolves dependencies, print the lockfile hash and compare it with the dry run's (lockfile hash line).
 Evidence: <digest row or record field, or planner check with link to saved output>
 
 The last step commits the phase's files, or says "No commit: this phase changes no tracked file".
@@ -46,7 +46,7 @@ Dry run: <passed with a link to the saved output, or Not verified: reason>
 | Check | Command | Expected result |
 | --- | --- | --- |
 | <name> | `<command>` | <output, or the saved output file plus the deciding line> |
-| Audit of this commit | `<audit command>` | <equals the saved per-phase digest> |
+| Audit of this commit | `<compare command>` | <copy count, copy set matches, recommendation drift line; the saved copies.txt> |
 
 Audit result after this phase: rows cleared <row numbers>; copies open <n>.
 

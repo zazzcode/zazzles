@@ -2,7 +2,7 @@
 
 ## Goal
 
-The audit of the result matches the plan's predictions, row by row.
+The audit of the result matches the plan's predictions: its affected copies are the left-open line.
 
 ## Depends on
 
@@ -47,19 +47,17 @@ Expected result: `set`; the audit exits 0 with `NVD_API_KEY` read from the envir
 `total` 1 and `left` 1.
 Evidence: the audit command in the plan's Run section.
 
-### Step 3: Compare with the dry-run digest
+### Step 3: Compare the copy set with the dry run's
 
 Working directory: `.`
 
 ```text
-grep -v -e ' · generated ' -e '^- Scope ' -e '^- Limits' .zazzles/runs/2026-12-09-1/evidence/dry-run/digest.md > .zazzles/ephemeral/2026-12-09-1/predicted.txt
-grep -v -e ' · generated ' -e '^- Scope ' -e '^- Limits' .zazzles/ephemeral/2026-12-09-1/audit-final/digest.md > .zazzles/ephemeral/2026-12-09-1/final.txt
-diff .zazzles/ephemeral/2026-12-09-1/predicted.txt .zazzles/ephemeral/2026-12-09-1/final.txt
+export ZAZZLES_AUDIT=/opt/zazzles/bin/audit
+sh .zazzles/runs/2026-12-09-1/evidence/harness/compare.sh .zazzles/ephemeral/2026-12-09-1/audit-final .zazzles/runs/2026-12-09-1/evidence/dry-run/copies-final.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest.md .zazzles/runs/2026-12-09-1/evidence/run/phase-06/notes.txt
 ```
 
-Expected result: `diff` prints nothing and exits 0. The ignored lines are run-specific: the header line with
-`generated`, the `Scope` condition with the target revision and the `Limits` condition, which carries the skipped-directory count.
-Evidence: the saved dry-run digest in the plan's Run section.
+Expected result, three lines: `copies 1`, `copy set matches`, `recommendation drift: none`. A drift block is copied to the notes file by the script and never stops the phase; the deciding comparison is the copy set. The package manager's own audit is cross-checked below.
+Evidence: the saved copy list `copies-final.txt` beside the dry-run digest in the plan's Run section.
 
 ### Step 4: Compare with the baseline
 
@@ -87,7 +85,7 @@ Dry run: Not verified: the audit needs the network, which the dry run copy does 
 | Default branch untouched | `git rev-parse --short main` | `4be1f20` |
 | Pull requests | `gh pr list --repo OWNER/REPO --state open --json number,isDraft,baseRefName,headRefName` | Not run: this example has no hosted repository; otherwise one open draft per phase with a pull request, with the base and head the Pull requests table names |
 | Keyed audit | `grep -c '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/audit-final/raw/run.json` | `1` |
-| Same as predicted | `diff .zazzles/ephemeral/2026-12-09-1/predicted.txt .zazzles/ephemeral/2026-12-09-1/final.txt` | no output |
+| Copy set | `sh .zazzles/runs/2026-12-09-1/evidence/harness/compare.sh .zazzles/ephemeral/2026-12-09-1/audit-final .zazzles/runs/2026-12-09-1/evidence/dry-run/copies-final.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest.md .zazzles/runs/2026-12-09-1/evidence/run/phase-06/notes.txt` | `copies 1`, `copy set matches`, `recommendation drift: none` |
 | Left-open line | `"$ZAZZLES_AUDIT" query residual --by owner --bundle .zazzles/ephemeral/2026-12-09-1/audit-final` | one line, `res:.:shared:glob` |
 
 Audit result after this phase: rows cleared none; copies open 1.

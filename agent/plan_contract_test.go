@@ -648,12 +648,11 @@ func TestExpectedResultsAreWhatCommandsPrint(t *testing.T) {
 
 func TestFinalVerificationComparison(t *testing.T) {
 	mustState(t, leadSkill, "process/03-plan.md",
-		"Verdict, action and left-open tables of the two digests", "drops the run-specific lines",
-		"the header line with `generated`", "the `Scope` condition with the target revision", "the `Limits` condition with the skipped-directory count",
-		"`diff` printing nothing", "A digest with zero affected copies prints its advisory-source lines differently; compare the counts")
+		"compares the copy set (expected empty or the left-open lines) and the package manager's own audit",
+		"a digest of zero copies needs no row comparison", "`Copies: partial (<reason>)`")
 	final := examplePhase(t, "06-final-verification.md")
-	if !strings.Contains(final, "diff .zazzles/ephemeral/") || !strings.Contains(final, "grep -v -e ' · generated '") {
-		t.Error("the example final verification must compare the digests with a command that ignores the run-specific lines")
+	if !strings.Contains(final, "compare.sh") || strings.Contains(final, "row by row") {
+		t.Error("the example final verification must compare the copy set with the harness script, not row by row")
 	}
 }
 
@@ -990,7 +989,7 @@ func TestUndoIsNeverTheAnswerToAFailedPrecondition(t *testing.T) {
 func TestCommitVerifyCheckpointOrder(t *testing.T) {
 	mustState(t, leadSkill, "guides/phase-writing.md",
 		"The last step of a change phase commits the phase's files",
-		"`## Verify` runs on that commit and its last row is the audit of that commit compared with the saved per-phase dry-run digest",
+		"`## Verify` runs on that commit and its last row is the audit of that commit compared with the saved per-phase copy list (`copies.txt`)",
 		"`## Checkpoint` is the tag, the saved description and, when granted, the push and draft pull request",
 		"returns the branch to the previous commit of the branch and removes the tag if made",
 		"When Verify fails after the commit: run `## Undo`, then stop and report")
@@ -1257,6 +1256,7 @@ func TestPhaseWithNoTrackedChangeOpensNoPullRequest(t *testing.T) {
 	}
 	// Phase 00 may also be parallel (the plan documents committed on request).
 	dir := copyExample(t)
+	edit(t, dir, "plan/phases/00-baseline.md", replaceOnce("## Verify\n\n", "## Verify\n\nSaved list: `copies-00.txt`.\n\n"))
 	edit(t, dir, "plan.md", regexReplace(`(?m)^(\| 00 \| \[Baseline\].*\| None \| )none( \|)$`, "${1}parallel${2}"))
 	edit(t, dir, "plan/phases/00-baseline.md", replaceOnce("## Checkpoint\n\n", "## Checkpoint\n\nBody `.zazzles/runs/2026-12-09-1/checkpoints/00-baseline.pr.md`, checked by `grep -n -E \"$HOME|/tmp/\"` with no match. "))
 	if out, code := lintRun(t, dir); code != 0 {
@@ -1557,4 +1557,67 @@ func TestRunLocalHarness(t *testing.T) {
 		"A phase may refer to one run-local script per repeated sequence, kept under `evidence/harness/` with its SHA-256 checked in phase 00, taking the phase number and branch names as arguments, with its expected output in the phase",
 		"the failure routing table is stated once in a run-local file under `evidence/harness/` that the phase links, and each phase lists only its own values and deviations")
 	mustState(t, "zazzles-remediation-plan-review", "SKILL.md", "report phase document sizes", "flag a phase above 12,000 bytes whose bulk is a sequence repeated in other phases", "not a lint failure")
+}
+
+// Execution round 2 (08 Section 13).
+func TestCopySetIsTheDecidingComparison(t *testing.T) {
+	mustState(t, leadSkill, "process/03-plan.md",
+		"The deciding comparison after a phase, on any branch, and in the final verification, is the set of affected copies (package, version, scope and worst severity of each) in the audit of that commit against the list the dry run saved for the same state (`copies.txt` beside the saved digest")
+	mustState(t, leadSkill, "guides/phase-writing.md",
+		"the planner writes the list from the bundle with `audit query deps` and `audit query dep <ID>`", "a small run-local script kept in the harness",
+		"the same script produces the executor's list",
+		"The audit's proposals for rows the phase has not applied (targets, set-member versions, commands, alternatives, joint picks) are forward recommendations",
+		"printed as a `recommendation drift` block when they differ from the dry run's digest",
+		"copied to the phase's notes file by a command the phase gives", "never stop a phase or trigger Undo",
+		"A drift that touches a target the plan itself pins for a later phase is reported to the Lead in the final report; the plan's pin stands")
+	mustNotState(t, leadSkill, "process/03-plan.md", "Verdict, action and left-open tables of the two digests")
+	mustNotState(t, "zazzles-remediation-plan-review", "SKILL.md", "compares row by row")
+	if strings.Contains(examplePhase(t, "06-final-verification.md"), "row by row") {
+		t.Error("the example final verification must not compare row by row")
+	}
+	for _, name := range []string{"02-refresh-set.md", "03-bumps.md"} {
+		if v := section(examplePhase(t, name), "## Verify"); !strings.Contains(v, "compare.sh") || !strings.Contains(v, "copies-") || !strings.Contains(v, "recommendation drift: none") {
+			t.Errorf("%s: Verify must compare the copy set with the harness script and show its three expected lines", name)
+		}
+	}
+	for _, f := range []string{"copies-02.txt", "copies-03.txt", "copies-final.txt"} {
+		if _, err := os.Stat("testdata/plan-example/evidence/dry-run/" + f); err != nil {
+			t.Errorf("the example needs %s beside its saved digest: %v", f, err)
+		}
+	}
+	for _, f := range []string{"copies.sh", "compare.sh"} {
+		if _, err := os.Stat("testdata/plan-example/evidence/harness/" + f); err != nil {
+			t.Errorf("the example needs the harness script %s: %v", f, err)
+		}
+	}
+	dir := copyExample(t)
+	edit(t, dir, "plan/phases/02-refresh-set.md", func(text string) string {
+		return strings.ReplaceAll(strings.ReplaceAll(text, "copies-02.txt", "saved-02.md"), "copies.txt", "saved.md")
+	})
+	if out, code := lintRun(t, dir); code == 0 || !strings.Contains(out, "copies-check") {
+		t.Errorf("a change phase whose Verify names no copy list must fail, exit %d:\n%s", code, out)
+	}
+}
+
+func TestEarlyResolutionAndStaleMeaning(t *testing.T) {
+	mustState(t, leadSkill, "guides/phase-writing.md",
+		"immediately after each command that resolves dependencies (refresh, add, install with an edited manifest or override), the phase prints the lockfile hash and compares it with the dry run's, so a different resolution stops the phase before the long checks",
+		"a phase stops when (a) the lockfile after a resolving command differs from the dry run's, (b) the set of affected copies differs, or (c) a project check's result differs; it does not stop for recommendation drift",
+		"When (a) happens the Lead has the planner re-run the dry run from that phase on and revise the expected values; phases already executed and verified stand")
+	mustState(t, leadSkill, "process/05-implement.md", "recommendation drift", "never stops a phase")
+	mustState(t, leadSkill, "templates/plan-phase.md", "lockfile hash")
+	if !strings.Contains(section(examplePhase(t, "02-refresh-set.md"), "## Steps"), "sha256sum package-lock.json") {
+		t.Error("the example must print the lockfile hash right after the resolving command")
+	}
+}
+
+func TestSelfContainedBlocksAndAdvisories(t *testing.T) {
+	mustState(t, leadSkill, "guides/phase-writing.md",
+		"Command blocks are self-contained: each block that needs the operator variables begins with the assignment lines",
+		"a long-running check is started as the document writes it and waited for; the document gives the completion marker to wait on (a file or a final line)",
+		"A new advisory on an already-affected copy does not change the copy set unless it raises the worst severity",
+		"the package manager's own audit totals (where the project snapshots them) are a project check under (c)",
+		"an unchanged copy set with a changed advisory count is reported as drift")
+	mustState(t, "zazzles-remediation-plan-review", "SKILL.md", "no phase's deciding comparison includes forward recommendations",
+		"each resolving command has the early hash line", "drift is written by a command")
 }

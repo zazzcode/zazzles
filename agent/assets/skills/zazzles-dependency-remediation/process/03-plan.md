@@ -157,15 +157,13 @@ of the phase's commit. A teaching or exploit test kept for a code phase is liste
 
 The last phase runs the audit command recorded in `## Run` on the result into a fresh folder under
 `.zazzles/ephemeral/<run-id>/`. The prediction is the saved dry-run digest, so the final verification
-phase compares against this dry-run digest (or the starting digest when no dry-run audit ran): the
-Verdict, action and left-open tables of the two digests, through a command that drops the
-run-specific lines (the header line with `generated`, the `Scope` condition with the target revision
-and the `Limits` condition with the skipped-directory count), with `diff` printing nothing. A
-digest with zero affected copies prints its advisory-source lines differently; compare the counts. A
-clean digest may still print a `Copies: partial (<reason>)` run condition: the phase cross-checks a
-zero result with the package manager's own audit in the scopes audited and records the run condition. The
-phase also reruns the baseline checks and compares them with phase `00`. A difference stops the phase
-and is reported with both numbers; it is never explained away.
+phase compares against this dry-run digest's copy list (`copies.txt`, the starting digest when no
+dry-run audit ran) and compares the copy set (expected empty or the left-open lines) and the package
+manager's own audit; a digest of zero copies needs no row comparison. A clean digest may still print a
+`Copies: partial (<reason>)` run condition: the phase cross-checks a zero result with the package
+manager's own audit in the scopes audited and records the run condition. The phase also reruns the
+baseline checks and compares them with phase `00`. A difference stops the phase and is reported with
+both numbers; it is never explained away.
 
 ## Dry run
 
@@ -182,6 +180,12 @@ a default project name) is not run: its assertions run against the loopback stac
 teardown leaves. Save the output under `evidence/dry-run/`, linked from the step that ran it. A failing
 command is fixed in the plan; every phase's `## Undo` is run once, and at least one phase's `## Undo` is followed by a second apply (the retry proof), and say which phase proved the retry path. Nothing is applied to the target while planning:
 the dry run in a disposable copy is planning, the baseline on the target is execution.
+
+The deciding comparison after a phase, on any branch, and in the final verification, is the set of
+affected copies (package, version, scope and worst severity of each) in the audit of that commit
+against the list the dry run saved for the same state (`copies.txt` beside the saved digest;
+`guides/phase-writing.md` gives the method). `Clears` and `Open` stay the plan's prediction and follow
+from the copy set.
 
 When any phase waits for an answer, the dry run is run in the order the plan will really execute, with
 the recommended answer applied (the waiting phase skipped when the recommended answer is "large,

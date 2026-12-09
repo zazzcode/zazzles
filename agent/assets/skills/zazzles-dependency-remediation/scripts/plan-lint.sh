@@ -13,7 +13,7 @@
 # (with 0 copies).
 #
 # Checks: summary-input, plan-sections, phase-sections, phase-link, phase-unlisted, ledger-sum,
-# ledger-disposition, placeholder, step-command, undo-empty, phase-order, verify-dry-run, run-dry-run-audit, blocks-depends, precondition-step, delivery-column, delivery-value, alone-evidence, stacked-evidence, pr-table, pr-body-check, branch-check.
+# ledger-disposition, placeholder, step-command, undo-empty, phase-order, verify-dry-run, run-dry-run-audit, blocks-depends, precondition-step, delivery-column, delivery-value, alone-evidence, stacked-evidence, pr-table, pr-body-check, branch-check, copies-check.
 
 if [ "$#" -ne 1 ] || [ ! -d "$1" ]; then
     echo 'Usage: plan-lint.sh <run directory>' >&2
@@ -245,6 +245,10 @@ else
     tab=$(printf '\t')
     while IFS="$tab" read -r number value; do
         if [ "$value" != none ]; then
+            copies_doc=$(ls "$dir"/plan/phases/"$number"-*.md 2>/dev/null | sed -n 1p)
+            if [ -n "$copies_doc" ] && ! body "$copies_doc" Verify | grep -q 'copies[^ |`]*\.txt'; then
+                fail copies-check "plan/phases/${copies_doc##*/}" 'the Verify section of a change phase must name its copies.txt expectation'
+            fi
             pr_doc=$(ls "$dir"/plan/phases/"$number"-*.md 2>/dev/null | sed -n 1p)
             if [ -n "$pr_doc" ]; then
                 case "$(body "$pr_doc" Checkpoint | tr '\n' ' ')" in

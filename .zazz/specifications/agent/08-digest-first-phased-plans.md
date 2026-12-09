@@ -574,3 +574,34 @@ the `guides/pr-topology.md` cap 4,300. The rules live in the triggered guides (`
 - G15 Run-local harness scripts and a single failure-routing file keep phases short; the plan-review skill
   reports phase sizes and flags a phase above 12,000 bytes whose bulk is a repeated sequence (not a lint
   failure). Test `TestRunLocalHarness`.
+
+## Execution round 2
+
+Measured event from the second executed plan: an executor applied a phase correctly (lockfile hash, check
+matrix and count of affected copies all as predicted), then stopped and ran Undo because the phase's Verify
+compared the whole audit digest with the dry-run digest and one line differed: the audit's proposed target
+for a set member that a later phase applies had moved to a release that passed the release-age floor after
+the dry run. The executor behaved as instructed; the rule was too wide. Each test below was written first
+and seen to fail. The plan-row load went from 55,246 to 55,444 bytes (cap 56,500; the original cap was 63,000); the every-session set is unchanged at 17,450 of 17,500. The new rules
+live in `guides/phase-writing.md`.
+
+- I1 The deciding comparison is the set of affected copies (package, version, scope, worst severity)
+  against `copies.txt` beside the saved digest, produced by a harness script from `audit query deps` and
+  `audit query dep <ID>` (read from `docs/audit/query.md`; `advisories` caps its copies). Forward
+  recommendations are a `recommendation drift` block written to a notes file by a command, and never stop a
+  phase or trigger Undo; a drift on a target the plan pins is reported to the Lead and the pin stands. The
+  final verification compares the copy set and the package manager's own audit. The Verdict-and-action-table
+  comparison is gone from `process/03-plan.md`, the plan-review skill and the example. Test
+  `TestCopySetIsTheDecidingComparison` (and `TestFinalVerificationComparison`).
+- I2, I3 The early lockfile hash line after each resolving command; stale means (a) lockfile, (b) copy set or
+  (c) a project check, never drift; the Lead has the planner re-run the dry run from the failing phase on and
+  executed phases stand: `guides/phase-writing.md`, `process/05-implement.md`, the skeleton, the example. Test
+  `TestEarlyResolutionAndStaleMeaning`.
+- I4, I5 Self-contained command blocks, completion markers for long checks, and advisory-count drift:
+  `guides/phase-writing.md`. Test `TestSelfContainedBlocksAndAdvisories`.
+- I6 Plan-review "Audit comparison" row.
+- Lint (`scripts/plan-lint.sh`, 22 checks): `copies-check` (each change phase's `## Verify` names a
+  `copies.txt` expectation), with a mutation.
+- Example fixture: `copies-<nn>.txt` beside each saved digest, the harness scripts `copies.sh` and
+  `compare.sh` (their SHA-256 checked in phase 00), the compare command with its three expected lines, and the
+  early hash line in each resolving step.

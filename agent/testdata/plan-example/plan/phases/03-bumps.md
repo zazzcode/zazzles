@@ -39,9 +39,10 @@ Working directory: `.`
 
 ```text
 npm install axios@1.7.9
+sha256sum package-lock.json | cut -c1-12
 ```
 
-Expected result: `package.json` declares `"axios": "^1.7.9"`, and the lockfile holds `axios` 1.7.9.
+Expected result: the lockfile hash line prints `b04d7e1f92c3` (the dry run's; any other hash stops the phase before the checks), then `package.json` declares `"axios": "^1.7.9"`, and the lockfile holds `axios` 1.7.9.
 `git diff --name-only` lists `package-lock.json` and `package.json`.
 Evidence: digest row 4 (code change unlikely: within the installed line); [dry run](../../evidence/dry-run/dry-run-03.txt).
 
@@ -73,7 +74,7 @@ Dry run: passed, see [output](../../evidence/dry-run/dry-run-03.txt).
 | Key present | `test -n "$NVD_API_KEY" && echo set` | `set` |
 | Audit run | `"$ZAZZLES_AUDIT" run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-03-attempt-1` | exit 0 |
 | Keyed audit | `grep -c '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/audit-03-attempt-1/raw/run.json` | `1` |
-| Audit of this commit | `grep -v -e ' · generated ' -e '^- Scope ' -e '^- Limits' .zazzles/ephemeral/2026-12-09-1/audit-03-attempt-1/digest.md > .zazzles/ephemeral/2026-12-09-1/audit-03-attempt-1/compare.txt && diff .zazzles/ephemeral/2026-12-09-1/audit-03-attempt-1/compare.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest-03.md` | no output |
+| Audit of this commit | `ZAZZLES_AUDIT=/opt/zazzles/bin/audit sh .zazzles/runs/2026-12-09-1/evidence/harness/compare.sh .zazzles/ephemeral/2026-12-09-1/audit-03-attempt-1 .zazzles/runs/2026-12-09-1/evidence/dry-run/copies-03.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest-03.md .zazzles/runs/2026-12-09-1/evidence/run/phase-03/notes.txt` | three lines: `copies 5`, `copy set matches`, `recommendation drift: none`; the saved list is `copies-03.txt` |
 
 Audit result after this phase: rows cleared #4; copies open 5.
 

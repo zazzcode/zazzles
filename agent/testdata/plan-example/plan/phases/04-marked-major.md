@@ -39,9 +39,10 @@ Working directory: `.`
 
 ```text
 npm install marked@14.1.0
+sha256sum package-lock.json | cut -c1-12
 ```
 
-Expected result: `package.json` declares `"marked": "^14.1.0"`; the lockfile holds `marked` 14.1.0.
+Expected result: the lockfile hash line prints `5a7c3e90b6d1` (the dry run's; any other hash stops the phase before the checks), then `package.json` declares `"marked": "^14.1.0"`; the lockfile holds `marked` 14.1.0.
 Evidence: digest row 5 (flags `code-change`; crosses lines 5 to 14); [dry run](../../evidence/dry-run/dry-run-04.txt).
 
 ### Step 3: Adapt the import in `lib/render.js`
@@ -103,7 +104,7 @@ Dry run: passed, see [output](../../evidence/dry-run/dry-run-04.txt).
 | Key present | `test -n "$NVD_API_KEY" && echo set` | `set` |
 | Audit run | `"$ZAZZLES_AUDIT" run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1` | exit 0 |
 | Keyed audit | `grep -c '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1/raw/run.json` | `1` |
-| Audit of this commit | `grep -v -e ' · generated ' -e '^- Scope ' -e '^- Limits' .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1/digest.md > .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1/compare.txt && diff .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1/compare.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest-04.md` | no output |
+| Audit of this commit | `ZAZZLES_AUDIT=/opt/zazzles/bin/audit sh .zazzles/runs/2026-12-09-1/evidence/harness/compare.sh .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1 .zazzles/runs/2026-12-09-1/evidence/dry-run/copies-04.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest-04.md .zazzles/runs/2026-12-09-1/evidence/run/phase-04/notes.txt` | three lines: `copies 3`, `copy set matches`, `recommendation drift: none`; the saved list is `copies-04.txt` |
 
 Audit result after this phase: rows cleared #5; copies open 3.
 

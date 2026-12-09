@@ -44,7 +44,7 @@ output. A step's heading says what the step does, not why it is believed safe.
   order; when an earlier independent phase is held, the Lead re-runs the dry run for the held order
   (`process/03-plan.md`).
 - The last step of a change phase commits the phase's files. `## Verify` runs on that commit and its
-  last row is the audit of that commit compared with the saved per-phase dry-run digest, then ends
+  last row is the audit of that commit compared with the saved per-phase copy list (`copies.txt`), then ends
   with the audit result after the phase (rows cleared, copies open). `## Checkpoint` is the tag, the
   saved description and, when granted, the push and draft pull request. `## Undo` returns the branch to
   the previous commit of the branch and removes the tag if made.
@@ -68,6 +68,38 @@ pull-request branch gets no tag, which would change the serial steps' expected t
 itself marks it locally. `## Undo` removes the phase's pull-request branch as well, children first. A
 phase that changes no tracked file says "No commit: this phase changes no tracked file" in place of
 the commit step, and its tag still marks the checkpoint.
+
+## The audit comparison and what stale means
+
+The deciding comparison of a phase is the set of affected copies: the planner writes the list from the
+bundle with `audit query deps` and `audit query dep <ID>` (the copy lines carry `name`, `version`,
+`scope` and `band`; `audit query advisories` caps its copies and is not used), through a small
+run-local script kept in the harness (`evidence/harness/`), one sorted line per distinct copy; the same
+script produces the executor's list, and a second script prints three lines: the copy count, whether
+the copy set matches, and `recommendation drift: none` or the block below.
+
+The audit's proposals for rows the phase has not applied (targets, set-member versions, commands,
+alternatives, joint picks) are forward recommendations. They move with the registry and advisory data,
+so they are printed as a `recommendation drift` block when they differ from the dry run's digest, copied
+to the phase's notes file by a command the phase gives (not by hand), and never stop a phase or trigger
+Undo. A drift that touches a target the plan itself pins for a later phase is reported to the Lead in
+the final report; the plan's pin stands, because it is what the dry run proved. An example of drift: the proposed version of a set member that a later phase applies moves to a release that passed the release-age floor after the dry run. A new advisory on an
+already-affected copy does not change the copy set unless it raises the worst severity; the package
+manager's own audit totals (where the project snapshots them) are a project check under (c), and an
+unchanged copy set with a changed advisory count is reported as drift.
+
+Early check: immediately after each command that resolves dependencies (refresh, add, install with an
+edited manifest or override), the phase prints the lockfile hash and compares it with the dry run's, so a
+different resolution stops the phase before the long checks. Stale means precisely this: a phase stops when (a) the lockfile after
+a resolving command differs from the dry run's, (b) the set of affected copies differs, or (c) a
+project check's result differs; it does not stop for recommendation drift. When (a) happens the Lead
+has the planner re-run the dry run from that phase on and revise the expected values; phases already
+executed and verified stand.
+
+Command blocks are self-contained: each block that needs the operator variables begins with the
+assignment lines; a long-running check is started as the document writes it and waited for; the
+document gives the completion marker to wait on (a file or a final line), since some executors cannot
+block for many minutes.
 
 ## Failure routing of the pull-request sequence
 

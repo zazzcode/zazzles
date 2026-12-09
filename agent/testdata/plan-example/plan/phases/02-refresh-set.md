@@ -40,9 +40,10 @@ Working directory: `.`
 
 ```text
 npm update qs minimist semver
+sha256sum package-lock.json | cut -c1-12
 ```
 
-Expected result: `package-lock.json` is the only changed file, and only `qs` 6.11.0 to 6.13.1,
+Expected result: the lockfile hash line prints `8f2b61c4e0a9` (the dry run's; any other hash stops the phase before the checks), then `package-lock.json` is the only changed file, and only `qs` 6.11.0 to 6.13.1,
 `minimist` 1.2.5 to 1.2.8 and `semver` 7.3.5 to 7.6.3 change.
 Evidence: digest row 2, command from `### Commands and notes`; [dry run](../../evidence/dry-run/dry-run-02.txt).
 
@@ -75,7 +76,7 @@ Dry run: passed, see [output](../../evidence/dry-run/dry-run-02.txt); the dry ru
 | Key present | `test -n "$NVD_API_KEY" && echo set` | `set` |
 | Audit run | `"$ZAZZLES_AUDIT" run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-02-attempt-1` | exit 0 |
 | Keyed audit | `grep -c '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/audit-02-attempt-1/raw/run.json` | `1` |
-| Audit of this commit | `grep -v -e ' · generated ' -e '^- Scope ' -e '^- Limits' .zazzles/ephemeral/2026-12-09-1/audit-02-attempt-1/digest.md > .zazzles/ephemeral/2026-12-09-1/audit-02-attempt-1/compare.txt && diff .zazzles/ephemeral/2026-12-09-1/audit-02-attempt-1/compare.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest-02.md` | no output |
+| Audit of this commit | `ZAZZLES_AUDIT=/opt/zazzles/bin/audit sh .zazzles/runs/2026-12-09-1/evidence/harness/compare.sh .zazzles/ephemeral/2026-12-09-1/audit-02-attempt-1 .zazzles/runs/2026-12-09-1/evidence/dry-run/copies-02.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest-02.md .zazzles/runs/2026-12-09-1/evidence/run/phase-02/notes.txt` | three lines: `copies 7`, `copy set matches`, `recommendation drift: none`; the saved list is `copies-02.txt` |
 
 Audit result after this phase: rows cleared #2, #3; copies open 7.
 

@@ -33,6 +33,10 @@ fails, run `## Undo`, then stop and report both numbers.
 
 ## Commit and checkpoint
 
+A commit message and a pull request body leave the places the phase defines for the executing
+session's attribution (a commit trailer, a closing line) when the executing session's instructions
+require it; expected results never depend on them, and the scrub check runs after they are added.
+
 Stage only the files the steps changed. After a passing Verify, tag the commit and save the checkpoint description beside the plan as
 `.zazzles/runs/<run-id>/checkpoints/<nn>-<slug>.md`: what the phase did, each Verify result against
 its expectation, the audit result after the phase and any report. When publishing is granted

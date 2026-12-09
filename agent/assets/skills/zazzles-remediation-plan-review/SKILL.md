@@ -39,6 +39,7 @@ digests in the plan's `## Run` match the bundle files. Then check:
 | Baseline and final | Phase `00` records the install policy and build and test results, finds checks in the manifest, CI files and README, and provides each external service or marks the check `not run` with the reason. The last phase runs the same audit command and compares row by row |
 | Dry-run audit | The saved dry-run digest exists, the `Dry-run audit` row of `## Run` names it, and it matches Counts and each phase's open after; any difference from the starting digest is under decisions with an Audit gap line. Or the row says why the audit could not run |
 | Audit gaps | Collect every decisions row whose Decision starts with `Audit gap:` into the report as a list for the audit's maintainers |
+| Size | When reviewing, report phase document sizes; flag a phase above 12,000 bytes whose bulk is a sequence repeated in other phases (a run-local script under `evidence/harness/` with its SHA-256 checked in phase 00 keeps the executor's path short). This is a note, not a lint failure |
 | Secrets | No key, `.env` value or raw audit cache appears in the plan or its evidence; the NVD key is read from the environment |
 
 Read each phase as a lower-cost executor would: any analysis, version choice or interpretation left to

@@ -84,7 +84,7 @@ func TestPlanOutputContract(t *testing.T) {
 
 	// A skeleton carries no authoring rules; those live in process/03-plan.md.
 	for name, text := range map[string]string{"plan": plan, "phase": phase} {
-		if len(text) > 3500 {
+		if len(text) > 3900 {
 			t.Errorf("%s skeleton is %d bytes; move authoring rules to process/03-plan.md", name, len(text))
 		}
 	}
@@ -1148,8 +1148,8 @@ func TestPullRequestTopologyRule(t *testing.T) {
 	mustState(t, "zazzles-remediation-plan-review", "SKILL.md", "Delivery", "alone-run evidence", "follows `## Depends on`", "shared files and merge order")
 	mustState(t, stackSkill, "SKILL.md", "plan's `Delivery` column")
 	mustNotState(t, leadSkill, "process/07-pull-request.md", "the repository's integration branch for the bottom item")
-	if size := len(readAsset(t, leadSkill, "guides/pr-topology.md")); size > 3600 {
-		t.Errorf("pr-topology is %d bytes, cap 3600", size)
+	if size := len(readAsset(t, leadSkill, "guides/pr-topology.md")); size > 4300 {
+		t.Errorf("pr-topology is %d bytes, cap 4300", size)
 	}
 }
 
@@ -1433,7 +1433,8 @@ func TestLaterPreconditionsUsePhase00Rule(t *testing.T) {
 
 func TestServicesAndUndoVariants(t *testing.T) {
 	mustState(t, leadSkill, "guides/phase-writing.md",
-		"Every phase that starts a service checks first that its ports are free and no resource of the run's project name is left over, and tears the services down on a Verify failure before `## Undo`",
+		"Every phase that starts a service checks first that its ports are free and no resource of the run's project name is left over",
+		"and tears the services down on a Verify failure before `## Undo`",
 		"Undo expected results cover the variants the executor can see (for example \"no tag to remove\" when Undo runs before the tag exists)",
 		"the check is on the bundle's run record, not on the environment")
 	mustState(t, "zazzles-remediation-plan-review", "SKILL.md", "after every audit command in every phase, including the baseline and the final verification")
@@ -1446,4 +1447,114 @@ func TestExpectedResultsHoldForPlanTime(t *testing.T) {
 	if !strings.Contains(readAsset(t, leadSkill, "templates/plan.md"), "| Expected results hold for |") || !strings.Contains(examplePlan(t), "| Expected results hold for |") {
 		t.Error("the plan skeleton and example need an Expected results hold for row")
 	}
+}
+
+// Execution round 1 (08 Section 13).
+func TestAttributionPlaces(t *testing.T) {
+	mustState(t, leadSkill, "guides/phase-writing.md",
+		"plus the executing session's commit trailer, if its instructions require one, as a final paragraph",
+		"attribution line of the executing session, if required", "expected results never depend on them",
+		"the scrub check runs after they are added")
+	mustState(t, leadSkill, "process/05-implement.md", "the executing session's instructions require", "attribution")
+	mustState(t, leadSkill, "templates/plan-phase.md", "attribution line of the executing session, if required")
+	for _, name := range []string{"01-removals.md", "02-refresh-set.md"} {
+		phase := examplePhase(t, name)
+		if !strings.Contains(phase, "plus the executing session's commit trailer, if its instructions require one, as a final paragraph") ||
+			!strings.Contains(phase, "attribution line of the executing session, if required") {
+			t.Errorf("%s must leave the attribution places", name)
+		}
+	}
+}
+
+func TestTimingAndEndState(t *testing.T) {
+	mustState(t, leadSkill, "guides/phase-writing.md",
+		"the first step writes the time with `date -u +%Y-%m-%dT%H:%M:%SZ` to `evidence/run/phase-<nn>/start.txt` and the last step to `end.txt`",
+		"The Checkpoint's last line states the end state: the branch the checkout must be on and a clean tree, with the command and expected output")
+	mustState(t, leadSkill, "templates/plan-phase.md", "start.txt", "end.txt", "End state")
+	for _, name := range []string{"00-baseline.md", "01-removals.md", "02-refresh-set.md", "03-bumps.md", "06-final-verification.md"} {
+		phase := examplePhase(t, name)
+		if !strings.Contains(phase, "start.txt") || !strings.Contains(phase, "end.txt") {
+			t.Errorf("%s must write its start and end times", name)
+		}
+		if cp := section(phase, "## Checkpoint"); !strings.Contains(cp, "End state:") {
+			t.Errorf("%s: the Checkpoint must end with its end state", name)
+		}
+	}
+}
+
+func TestVerifyRowsAndLooseOutput(t *testing.T) {
+	mustState(t, leadSkill, "guides/phase-writing.md",
+		"A Verify row that repeats an earlier step's check names that step or repeats the command; no row is left without a command",
+		"where a step's output is only displayed, the step says so; where it is evidence, the command writes it to a file under `evidence/run/phase-<nn>/`",
+		"a command whose output varies by host or service (a push prints remote hints) prints an exit status line (`...; echo \"push exit $?\"`) and the phase compares that")
+}
+
+func TestFinalVerificationListsPullRequests(t *testing.T) {
+	mustState(t, leadSkill, "guides/pr-topology.md",
+		"The final verification lists the run's pull requests with numbers, draft state, base and head (`gh pr list --json number,isDraft,baseRefName,headRefName`) and checks that the default branch is untouched")
+	if final := examplePhase(t, "06-final-verification.md"); !strings.Contains(final, "gh pr list") || !strings.Contains(final, "git rev-parse --short main") {
+		t.Error("the example final verification must list the pull requests and check the default branch")
+	}
+}
+
+func TestSerialCommitBranches(t *testing.T) {
+	for _, file := range []string{"guides/pr-topology.md", "guides/phase-writing.md"} {
+		mustState(t, leadSkill, file, "may be created at the serial commit (same tree, no re-apply)", "the pull request then shows the serial commit")
+	}
+	mustState(t, leadSkill, "guides/pr-topology.md", "Branches whose chain differs are cut and re-applied")
+}
+
+func TestMergeOrderAcrossStacks(t *testing.T) {
+	mustState(t, leadSkill, "process/03-plan.md",
+		"order whole stacks and parallel phases by the highest severity each clears, critical first",
+		"a parallel phase that is not part of a stack is placed where the serial order applies it when its severity ties or is lower",
+		"the recommended order equals the serial apply order whenever that satisfies the severity rule (no replay needed then)",
+		"when it differs, the replay rule applies")
+}
+
+func TestPullRequestBodiesAtPlanTime(t *testing.T) {
+	mustState(t, leadSkill, "guides/phase-writing.md",
+		"the planner supplies the body as a template under `evidence/pr-bodies/` and a small renderer or explicit fill-in lines that take the values the run produced (changed files, moved lockfile entries, check and audit results)",
+		"a body pre-written with results is allowed only where the executor's Verify has already compared those results and stops on any difference")
+}
+
+func TestOperatorVariablesAndServices(t *testing.T) {
+	mustState(t, leadSkill, "guides/phase-writing.md",
+		"The values are recorded once in `context.md` and in `## Run`; each phase's precondition step and each later command block that needs them begins with the same assignment lines, copied",
+		"A wrapper is the operator's keyed-audit form copied exactly, with the key file reached through a variable",
+		"(containers: project label; processes: listeners on the run's ports and processes whose working directory is the checkout)",
+		"Undo after a push keeps the local branch once its remote exists, so a retry does not meet a taken remote name with no local counterpart; the phase reports and stops",
+		"A retry uses a new suffix decided by the Lead")
+}
+
+func TestPublicationRehearsal(t *testing.T) {
+	mustState(t, leadSkill, "guides/pr-topology.md",
+		"rehearse the push and remote checks against a local bare repository standing in for the remote (a bare clone in the disposable area and a URL rewrite for the dry run only)",
+		"only the hosting service's own commands (`gh pr create`, `gh pr view`) stay `Not verified`")
+}
+
+func TestRuleSourceStability(t *testing.T) {
+	text, err := os.ReadFile("../docs/agent/installing.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	flat := strings.Join(strings.Fields(string(text)), " ")
+	for _, want := range []string{"do not update the installed skills during a planning run", "the SHA-256 of each rule file used"} {
+		if !strings.Contains(flat, want) {
+			t.Errorf("docs/agent/installing.md must say %q", want)
+		}
+	}
+	plan := strings.Join(strings.Fields(readAsset(t, leadSkill, "templates/plan.md")), " ")
+	for _, want := range []string{"the SHA-256 of each rule file used", "finishes on the revision it started with and says so"} {
+		if !strings.Contains(plan, want) {
+			t.Errorf("the plan skeleton must say %q", want)
+		}
+	}
+}
+
+func TestRunLocalHarness(t *testing.T) {
+	mustState(t, leadSkill, "guides/phase-writing.md",
+		"A phase may refer to one run-local script per repeated sequence, kept under `evidence/harness/` with its SHA-256 checked in phase 00, taking the phase number and branch names as arguments, with its expected output in the phase",
+		"the failure routing table is stated once in a run-local file under `evidence/harness/` that the phase links, and each phase lists only its own values and deviations")
+	mustState(t, "zazzles-remediation-plan-review", "SKILL.md", "report phase document sizes", "flag a phase above 12,000 bytes whose bulk is a sequence repeated in other phases", "not a lint failure")
 }

@@ -540,3 +540,37 @@ plan-row load is unchanged at 54,842 bytes.
   run record, not on the environment. Test `TestServicesAndUndoVariants`.
 - F6 `## Run` row `Expected results hold for` (skeleton and example). Test `TestExpectedResultsHoldForPlanTime`.
 - Lint (`scripts/plan-lint.sh`, 21 checks): `branch-check`.
+
+## Execution round 1
+
+Measured evidence from the first complete execution of a plan: six phases and four draft pull requests,
+executed as written by a lower-cost executor with one executor per phase, in about two minutes a phase.
+Every step matched its expected result, and the rerun audit matched the prediction: predicted and actual
+copies open were equal at every phase on the serial branch and on each pull-request branch. A second
+planner applied the delivery rules to a pnpm workspace. Each test below was written first and seen to
+fail. The plan-row load went from 54,842 to 55,246 bytes (cap 55,000 to 56,500; the original cap was
+63,000); the every-session set is unchanged at 17,450 of 17,500; the plan skeleton cap is 3,900 bytes and
+the `guides/pr-topology.md` cap 4,300. The rules live in the triggered guides (`guides/phase-writing.md`,
+`guides/pr-topology.md`) so no every-session file grew.
+
+- G1 Attribution places in the commit text and the body template: `guides/phase-writing.md`,
+  `process/05-implement.md`, the phase skeleton and example. Test `TestAttributionPlaces`.
+- G2, G3 Timing commands (`start.txt`, `end.txt`) and an end-state line in each Checkpoint: skeleton,
+  guide, example. Test `TestTimingAndEndState`.
+- G4, G5 Verify rows always have a command; displayed versus evidence output; exit-status lines for output
+  that varies by host. Test `TestVerifyRowsAndLooseOutput`.
+- G6 The final verification lists the run's pull requests and checks the default branch:
+  `guides/pr-topology.md`, example phase 06. Test `TestFinalVerificationListsPullRequests`.
+- G7 Branches whose stack parent chain equals the serial order are created at the serial commit:
+  `guides/pr-topology.md`, `guides/phase-writing.md`. Test `TestSerialCommitBranches`.
+- G8 Merge order across stacks: `process/03-plan.md`. Test `TestMergeOrderAcrossStacks`.
+- G9 Pull request bodies at plan time (template plus renderer, or a pre-written body only where Verify has
+  compared the results): `guides/phase-writing.md`. Test `TestPullRequestBodiesAtPlanTime`.
+- G10, G11, G12 Operator variables repeated per command block, what a wrapper is, the service leftover
+  check by kind, and Undo after a push: `guides/phase-writing.md`. Test `TestOperatorVariablesAndServices`.
+- G13 Publication rehearsed against a local bare repository: `guides/pr-topology.md`. Test
+  `TestPublicationRehearsal`.
+- G14 Rule source stability: `docs/agent/installing.md` and the plan skeleton. Test `TestRuleSourceStability`.
+- G15 Run-local harness scripts and a single failure-routing file keep phases short; the plan-review skill
+  reports phase sizes and flags a phase above 12,000 bytes whose bulk is a repeated sequence (not a lint
+  failure). Test `TestRunLocalHarness`.

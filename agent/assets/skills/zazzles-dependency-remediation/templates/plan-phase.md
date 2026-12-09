@@ -21,7 +21,7 @@
 Working directory: `<path>`
 
 ```text
-<read-only commands: branch, clean tree, previous phase's commit, tools>
+<`date -u +%Y-%m-%dT%H:%M:%SZ > <start.txt>` (the last step writes end.txt), then read-only commands: branch, clean tree, previous phase's commit, tools>
 ```
 
 Expected result: <the output of each command, copied>. Expected results assume phases <list> applied.
@@ -60,4 +60,6 @@ Audit result after this phase: rows cleared <row numbers>; copies open <n>.
 
 ## Checkpoint
 
-Tag: `<tag>`. Pull request branch `<branch>`, base `<base>`. After the serial commit, Verify and tag, cut the pull request branch `<branch>` (parallel from the base, stacked from its parent's branch), apply the phase's steps there, verify with that branch's expectations (<alone or stacked folder, or serial>), and return to the serial run branch with the installed dependencies restored. The saved description states: <what>. Pull request body `.zazzles/runs/<run-id>/checkpoints/<nn>-<slug>.pr.md`, scrub check `<grep -n -E command>`, expected no match; when granted, push and draft pull request.
+Tag: `<tag>`. Pull request branch `<branch>`, base `<base>`. After the serial commit, Verify and tag, cut the pull request branch `<branch>` (parallel from the base, stacked from its parent's branch), apply the phase's steps there, verify with that branch's expectations (<alone or stacked folder, or serial>), and return to the serial run branch with the installed dependencies restored. The saved description states: <what>. Pull request body `.zazzles/runs/<run-id>/checkpoints/<nn>-<slug>.pr.md`, ending with `attribution line of the executing session, if required`, scrub check `<grep -n -E command>` run after it, expected no match; when granted, push and draft pull request.
+
+End state: <branch> with a clean tree: `<command>` prints <expected>.

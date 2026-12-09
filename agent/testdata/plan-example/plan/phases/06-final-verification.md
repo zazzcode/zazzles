@@ -21,6 +21,8 @@ Phases 01 to 05.
 Working directory: `.`
 
 ```text
+mkdir -p .zazzles/runs/2026-12-09-1/evidence/run/phase-06
+date -u +%Y-%m-%dT%H:%M:%SZ > .zazzles/runs/2026-12-09-1/evidence/run/phase-06/start.txt
 export ZAZZLES_AUDIT=/opt/zazzles/bin/audit
 test -x "$ZAZZLES_AUDIT"
 git rev-parse --abbrev-ref HEAD
@@ -67,6 +69,7 @@ Working directory: `.`
 npm ci
 npm run build
 npm test
+date -u +%Y-%m-%dT%H:%M:%SZ > .zazzles/runs/2026-12-09-1/evidence/run/phase-06/end.txt
 ```
 
 Expected result: the same results as phase 00: exit 0 and 148 passing.
@@ -81,6 +84,8 @@ Dry run: Not verified: the audit needs the network, which the dry run copy does 
 | Check | Command | Expected result |
 | --- | --- | --- |
 | Open copies | `"$ZAZZLES_AUDIT" query summary --bundle .zazzles/ephemeral/2026-12-09-1/audit-final` | `total` 1 |
+| Default branch untouched | `git rev-parse --short main` | `4be1f20` |
+| Pull requests | `gh pr list --repo OWNER/REPO --state open --json number,isDraft,baseRefName,headRefName` | Not run: this example has no hosted repository; otherwise one open draft per phase with a pull request, with the base and head the Pull requests table names |
 | Keyed audit | `grep -c '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/audit-final/raw/run.json` | `1` |
 | Same as predicted | `diff .zazzles/ephemeral/2026-12-09-1/predicted.txt .zazzles/ephemeral/2026-12-09-1/final.txt` | no output |
 | Left-open line | `"$ZAZZLES_AUDIT" query residual --by owner --bundle .zazzles/ephemeral/2026-12-09-1/audit-final` | one line, `res:.:shared:glob` |
@@ -105,3 +110,12 @@ mv .zazzles/ephemeral/2026-12-09-1/audit-final .zazzles/ephemeral/2026-12-09-1/a
 No pull request (Delivery `none`). Branch: `zazzles/2026-12-09-1`. Commit message: none (no tracked file changes); the checkpoint is a tag.
 The pull request or saved checkpoint description states: the prediction against the audit result for
 every phase, and the baseline comparison.
+
+End state: the checkout is on `zazzles/2026-12-09-1` with a clean tree.
+
+```text
+git rev-parse --abbrev-ref HEAD
+git status --short
+```
+
+Expected result: `zazzles/2026-12-09-1`, then no output.

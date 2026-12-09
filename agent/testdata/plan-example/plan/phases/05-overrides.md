@@ -22,6 +22,8 @@ Phase 00.
 Working directory: `.`
 
 ```text
+mkdir -p .zazzles/runs/2026-12-09-1/evidence/run/phase-05
+date -u +%Y-%m-%dT%H:%M:%SZ > .zazzles/runs/2026-12-09-1/evidence/run/phase-05/start.txt
 export ZAZZLES_AUDIT=/opt/zazzles/bin/audit
 test -x "$ZAZZLES_AUDIT"
 git rev-parse --abbrev-ref HEAD
@@ -54,7 +56,10 @@ Working directory: `.`
 git add package.json package-lock.json
 git commit -m "Pin tough-cookie and word-wrap past their dev-tool parents"
 git log -1 --format=%s
+date -u +%Y-%m-%dT%H:%M:%SZ > .zazzles/runs/2026-12-09-1/evidence/run/phase-05/end.txt
 ```
+
+The commit message is the text above plus the executing session's commit trailer, if its instructions require one, as a final paragraph.
 
 Expected result: the last command prints `Pin tough-cookie and word-wrap past their dev-tool parents`.
 Evidence: planner check, [dry run](../../evidence/dry-run/dry-run-05.txt).
@@ -131,10 +136,19 @@ git status --short
 Expected result: the commit subject `Pin tough-cookie and word-wrap past their dev-tool parents` on the pull request branch, whose Verify results are those saved in the expectations folder; after the return, `git status --short` prints nothing. The pull request branch gets no tag. The saved description states: the two overrides with the parents they
 cover, the Verify results and 1 copy open.
 
-Pull request body: render `.zazzles/runs/2026-12-09-1/checkpoints/05-overrides.pr.md` from the description (relative repository paths only, no link to plan documents), then check it:
+Pull request body: render `.zazzles/runs/2026-12-09-1/checkpoints/05-overrides.pr.md` from the description (relative repository paths only, no link to plan documents), then check it (the body ends with `attribution line of the executing session, if required`, and the check runs after it is added):
 
 ```text
 grep -n -E "$HOME|/tmp/|/opt/zazzles" .zazzles/runs/2026-12-09-1/checkpoints/05-overrides.pr.md
 ```
 
 Expected result: no output; the operator path `/opt/zazzles` is the one recorded in `context.md`.
+
+End state: the checkout is on `zazzles/2026-12-09-1` with a clean tree.
+
+```text
+git rev-parse --abbrev-ref HEAD
+git status --short
+```
+
+Expected result: `zazzles/2026-12-09-1`, then no output.

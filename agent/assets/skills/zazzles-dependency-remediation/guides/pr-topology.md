@@ -31,6 +31,18 @@ untouched; a new run uses new branch names. A submit, sync or restack command th
 publication and needs the same grant as a push; with no grant use only local operations and confirm
 that nothing was written to the remote.
 
+## Dry run, branch shortcut and final listing
+
+- In the dry run, rehearse the push and remote checks against a local bare repository standing in for the remote (a
+  bare clone in the disposable area and a URL rewrite for the dry run only); only the hosting service's
+  own commands (`gh pr create`, `gh pr view`) stay `Not verified`.
+- A pull-request branch whose stack parent chain equals the serial apply order may be created at the
+  serial commit (same tree, no re-apply); the pull request then shows the serial commit. Branches whose
+  chain differs are cut and re-applied.
+- The final verification lists the run's pull requests with numbers, draft state, base and head
+  (`gh pr list --json number,isDraft,baseRefName,headRefName`) and checks that the default branch is
+  untouched.
+
 ## Conflicts and changes
 
 - A shared lockfile can conflict at integration. After one parallel pull request lands, regenerate

@@ -114,7 +114,7 @@ Two parallel pull requests that change the lockfile or the same manifest conflic
 merges: its lockfile is regenerated on the new base by rerunning that phase's own commands, never
 merged by hand, and its Verify rerun. `### Pull requests` says for each pair of parallel phases whether
 they touch a common file and recommends a merge order: severity cleared, critical first, then the
-smaller change first; a parallel phase that clears nothing but is the stack parent of a phase that
+smaller change first. Beyond parallel pairs, order whole stacks and parallel phases by the highest severity each clears, critical first; a parallel phase that is not part of a stack is placed where the serial order applies it when its severity ties or is lower, so the recommended order equals the serial apply order whenever that satisfies the severity rule (no replay needed then); when it differs, the replay rule applies; a parallel phase that clears nothing but is the stack parent of a phase that
 clears copies is ordered by the highest severity its stack clears. `Clears` and `Open after` in the
 Phases table hold for the serial run branch only, and the `### Pull requests` table gives each branch's
 own copies open. When the recommended order differs from the serial apply order, the plan replays the

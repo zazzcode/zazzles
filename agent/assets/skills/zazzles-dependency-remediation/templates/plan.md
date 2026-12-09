@@ -55,7 +55,7 @@ Base branch: <base>. Branch names: <rule>. Shared files: <pairs of parallel phas
 | Audit command | <command, with the NVD key read from the environment> |
 | Tool and runtime versions | <package manager, node, versions used> |
 | Release-age policy | <effective minimum and source> |
-| Installed framework revision | <revision> |
+| Installed framework revision | <revision; the SHA-256 of each rule file used when rules are read from elsewhere; a planner that finds a rule file changed since it started finishes on the revision it started with and says so> |
 | Request mode and publication | <just do it or review the plan first; draft grant given or not, quoting the request> |
 | Writes outside the checkout | <caches, images, temporary files, and what teardown leaves> |
 | Dry-run audit | <path of the saved dry-run digest.md, or why the audit could not be run> |

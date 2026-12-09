@@ -22,6 +22,8 @@ None.
 Working directory: `.`
 
 ```text
+mkdir -p .zazzles/runs/2026-12-09-1/evidence/run/phase-00
+date -u +%Y-%m-%dT%H:%M:%SZ > .zazzles/runs/2026-12-09-1/evidence/run/phase-00/start.txt
 git status --short
 git rev-parse --short HEAD
 git branch --list 'zazzles/2026-12-09-1*'
@@ -72,6 +74,7 @@ Working directory: `.`
 ```text
 npm run build > .zazzles/ephemeral/2026-12-09-1/baseline-build.txt 2>&1
 npm test > .zazzles/ephemeral/2026-12-09-1/baseline-test.txt 2>&1
+date -u +%Y-%m-%dT%H:%M:%SZ > .zazzles/runs/2026-12-09-1/evidence/run/phase-00/end.txt
 ```
 
 Expected result: both exit 0; the test output reports 148 passing. The commands come from the
@@ -115,3 +118,12 @@ git branch -D zazzles/2026-12-09-1
 
 Tag: `zazzles/2026-12-09-1/00` on the starting commit. No pull request (Delivery `none`): this phase changes no tracked file, and the framework install is committed before planning. The saved description states: the starting commit, the install policy, and
 each baseline result.
+
+End state: the checkout is on `zazzles/2026-12-09-1` with a clean tree.
+
+```text
+git rev-parse --abbrev-ref HEAD
+git status --short
+```
+
+Expected result: `zazzles/2026-12-09-1`, then no output.

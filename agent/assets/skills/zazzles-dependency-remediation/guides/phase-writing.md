@@ -89,9 +89,29 @@ the commit step, and its tag still marks the checkpoint.
 - Precondition steps of later phases apply phase 00's tool-acceptance rule (the same command and rule),
   never literal version strings stricter than it.
 - Every phase that starts a service checks first that its ports are free and no resource of the run's
-  project name is left over, and tears the services down on a Verify failure before `## Undo`.
+  project name is left over (containers: project label; processes: listeners on the run's ports and
+  processes whose working directory is the checkout), and tears the services down on a Verify failure before `## Undo`.
 - Undo expected results cover the variants the executor can see (for example "no tag to remove" when
   Undo runs before the tag exists).
+- Undo after a push keeps the local branch once its remote exists, so a retry does not meet a taken
+  remote name with no local counterpart; the phase reports and stops. A retry uses a new suffix decided
+  by the Lead.
+- A pull-request branch whose stack parent chain equals the serial apply order may be created at the
+  serial commit (same tree, no re-apply) instead of re-applying the phase; the pull request then shows
+  the serial commit. Other branches are cut and re-applied.
+- Compare statuses, not prose: a command whose output varies by host or service (a push prints remote
+  hints) prints an exit status line (`...; echo "push exit $?"`) and the phase compares that.
+- Timing is evidence: the first step writes the time with `date -u +%Y-%m-%dT%H:%M:%SZ` to
+  `evidence/run/phase-<nn>/start.txt` and the last step to `end.txt`.
+- The Checkpoint's last line states the end state: the branch the checkout must be on and a clean tree,
+  with the command and expected output, so the next phase's precondition is met by construction.
+- A Verify row that repeats an earlier step's check names that step or repeats the command; no row is
+  left without a command; where a step's output is only displayed, the step says so; where it is
+  evidence, the command writes it to a file under `evidence/run/phase-<nn>/`.
+- A phase may refer to one run-local script per repeated sequence, kept under `evidence/harness/` with
+  its SHA-256 checked in phase 00, taking the phase number and branch names as arguments, with its
+  expected output in the phase; the failure routing table is stated once in a run-local file under
+  `evidence/harness/` that the phase links, and each phase lists only its own values and deviations.
 - The keyed-audit check is the one above; the check is on the bundle's run record, not on the environment.
 
 ## Nothing machine-local is published
@@ -108,10 +128,22 @@ operator paths recorded in `context.md`, expecting no match). Since plan documen
 branch, the body does not link to the plan documents. Commit messages follow the same rule.
 
 Plan documents use repository-relative paths; operator-specific absolute paths (the audit binary, the
-key wrapper, the disposable-copy root) are recorded once in `context.md` and in `## Run`, and phase
-commands refer to them through variables phase 00's tool check exports and verifies (`ZAZZLES_AUDIT`
-for the audit binary, and a wrapper script path); each phase's precondition step repeats the
-assignment lines, so a phase read on another machine needs only phase 00's values changed.
+key wrapper, the disposable-copy root) are reached through variables phase 00's tool check exports and
+verifies (`ZAZZLES_AUDIT` for the audit binary, and a wrapper script path). The values are recorded
+once in `context.md` and in `## Run`; each phase's precondition step and each later command block that
+needs them begins with the same assignment lines, copied, so each step group works in a fresh shell and
+a phase read on another machine needs only phase 00's values changed. A wrapper is the operator's
+keyed-audit form copied exactly, with the key file reached through a variable.
+
+The commit command gives the phase's message text followed by "plus the executing session's commit
+trailer, if its instructions require one, as a final paragraph"; the pull request body template ends
+with the line "attribution line of the executing session, if required"; expected results never depend
+on them (no body line counts or commit hashes compared), and the scrub check runs after they are added.
+
+In a plan, the planner supplies the body as a template under `evidence/pr-bodies/` and a small renderer or
+explicit fill-in lines that take the values the run produced (changed files, moved lockfile entries,
+check and audit results); a body pre-written with results is allowed only where the executor's Verify
+has already compared those results and stops on any difference.
 
 ## Nothing is left to someone
 

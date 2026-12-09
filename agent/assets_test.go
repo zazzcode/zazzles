@@ -89,7 +89,7 @@ var (
 
 // runDataFiles are files of the audit bundle and of a run directory that skill text names bare. They
 // live in the target repository, never in the skill.
-var runDataFiles = []string{"digest.md", "plan.md", "raw/run.json", "carry-forward.md", "evidence/kept-for-code-phase.md", "context.md", ".pr.md"}
+var runDataFiles = []string{"digest.md", "plan.md", "raw/run.json", "carry-forward.md", "evidence/kept-for-code-phase.md", "context.md", ".pr.md", "evidence/run/phase-<nn>/start.txt"}
 
 func TestSkillReferences(t *testing.T) {
 	assets := os.DirFS(assetRoot)
@@ -714,7 +714,7 @@ const (
 	// Every-session set plus the files in the "Prepare for plan approval" row of SKILL.md. Files that process
 	// steps name at their point of use are not counted. Digest-first planning (08) measured 44,479 bytes
 	// here, down from 61,943 at 63,000; the Round 1 fixes (08 Section 13) measured 48,108 at a cap of 48,500, the topology rule 52,9xx at 53,500, round 3 54,6xx at 55,000, and batch 2 measured 50,648 at a cap of 51,000.
-	planUnconditionalBudget = 55000
+	planUnconditionalBudget = 56500
 	// One playbook's Planning card, from its heading to the line saying planning stops reading.
 	planningCardBudget = 2000
 )

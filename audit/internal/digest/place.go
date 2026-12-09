@@ -123,10 +123,21 @@ func (b *projectBuilder) placePlan() string {
 	if plan == nil {
 		return ""
 	}
+	reconciled := map[string]facts.PlanReconciliation{}
+	for _, entry := range plan.Reconciled {
+		if entry.Change == "covered" {
+			reconciled[entry.Location] = entry
+		}
+	}
 	actionRow := map[string]*row{}
 	planTarget := map[pkgLoc]string{}
 	for _, a := range plan.Actions {
 		var r *row
+		// Rule: a refresh of a copy only a recommendation's changed releases select moves with that
+		// recommendation's controller row, so it is not a refresh-set member with its own command.
+		if a.Action == "child-refresh" && reconciled[a.Location].MovedBy != "" {
+			continue
+		}
 		switch a.Action {
 		case "runtime-upgrade":
 			b.runtimeRow(a.RecommendationAction)
@@ -174,12 +185,6 @@ func (b *projectBuilder) placePlan() string {
 			b.movers[key] = r
 		}
 	}
-	reconciled := map[string]facts.PlanReconciliation{}
-	for _, entry := range plan.Reconciled {
-		if entry.Change == "covered" {
-			reconciled[entry.Location] = entry
-		}
-	}
 	covered := map[string]bool{}
 	for _, location := range plan.Covered {
 		covered[location] = true
@@ -187,10 +192,15 @@ func (b *projectBuilder) placePlan() string {
 		if c == nil || c.cleared != nil {
 			continue
 		}
-		// Rule: a location the consolidated graph covers is cleared by its child-refresh row,
+		// Rule: a location the consolidated graph covers is cleared by the controller row of the
+		// recommendation whose changed releases alone select it, else by its child-refresh row,
 		// else by the controller action of the first recommendation the reconciliation names.
 		r := actionRow[location]
-		if entry, ok := reconciled[location]; r == nil && ok && len(entry.Recommendations) > 0 {
+		entry, ok := reconciled[location]
+		if ok && entry.MovedBy != "" {
+			r = b.recommendationRow(entry.MovedBy, plan, actionRow)
+		}
+		if r == nil && ok && len(entry.Recommendations) > 0 {
 			r = b.recommendationRow(entry.Recommendations[0], plan, actionRow)
 		}
 		if r == nil {

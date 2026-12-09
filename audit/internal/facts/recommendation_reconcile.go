@@ -55,8 +55,8 @@ type reconciler struct {
 	held map[string]string
 	// unjudged marks the locations the member rule did not reach because of a hold.
 	unjudged map[string]bool
-	// overrides routes the refresh at a location through a retargeted release; retargets
-	// records the targets this pass moved refreshes to.
+	// overrides routes the refresh at a location through the given installed release, or not at
+	// all when it is ""; retargets records the installed releases this pass moved refreshes to.
 	overrides, retargets map[string]string
 }
 
@@ -69,13 +69,27 @@ func (p *planSearch) reconcile(plan *ConsolidatedPlan, recommendations, picked [
 		return nil
 	}
 	actions := slices.Clone(plan.Actions)
-	r := p.judged(plan, recommendations, picked, nil)
-	// Rule: a retargeted refresh installs its new release, so when that release would route the
-	// consolidated graph differently, the graph is built again through it and every copy judged
-	// anew; a copy's own release does not change its own selectors, so the targets stay.
-	if overrides := r.rerouted(); len(overrides) > 0 {
+	overrides := map[string]string{}
+	var r *reconciler
+	// Rule: the graph routes through what the plan installs. When a pass retargets, removes or
+	// appends a refresh whose release the graph routes differently, the graph is built again and
+	// every copy judged anew. When the passes run out first, the copies a change reaches are held
+	// with consolidated_limit and covered copies stay as the recommendations left them.
+	for pass := 1; ; pass++ {
 		plan.Actions = slices.Clone(actions)
 		r = p.judged(plan, recommendations, picked, overrides)
+		next, again := r.rerouted()
+		if !again {
+			break
+		}
+		if pass == maxGraphPasses {
+			plan.Actions = slices.Clone(actions)
+			r = p.reconciler(plan, recommendations, picked, overrides)
+			r.indexMembersFrom(r.starts)
+			r.holdReached(r.locations(), holdLimit)
+			break
+		}
+		overrides = next
 	}
 	r.planSteps()
 	r.write()
@@ -83,7 +97,7 @@ func (p *planSearch) reconcile(plan *ConsolidatedPlan, recommendations, picked [
 }
 
 // judged builds the consolidated graph, with each refresh at a location of overrides routed
-// through that target, and gives every copy the member rule on it.
+// as overrides says, and gives every copy the member rule on it.
 func (p *planSearch) judged(plan *ConsolidatedPlan, recommendations, picked []Recommendation, overrides map[string]string) *reconciler {
 	r := p.reconciler(plan, recommendations, picked, overrides)
 	if hold := r.consolidatedGraph(); hold == "" {
@@ -92,19 +106,6 @@ func (p *planSearch) judged(plan *ConsolidatedPlan, recommendations, picked []Re
 		r.holdReached(r.locations(), hold)
 	}
 	return r
-}
-
-// rerouted lists the retargeted refreshes whose new release the graph would route through
-// instead of the release it was built with.
-func (r *reconciler) rerouted() map[string]string {
-	out := map[string]string{}
-	for _, location := range slices.Sorted(maps.Keys(r.retargets)) {
-		target := r.retargets[location]
-		if routed, ok := r.routed[location]; ok && routed.version != target || !ok && r.routable(location, target) {
-			out[location] = target
-		}
-	}
-	return out
 }
 
 func (p *planSearch) reconciler(plan *ConsolidatedPlan, recommendations, picked []Recommendation, overrides map[string]string) *reconciler {
@@ -143,41 +144,6 @@ func (p *planSearch) reconciler(plan *ConsolidatedPlan, recommendations, picked 
 	r.routed = r.routedReleases()
 	r.reached = r.reachedByChanges()
 	return r
-}
-
-// routedReleases is the selected changes plus the release of each plan refresh whose dependency
-// metadata is complete, so the steps below a refreshed package start from what it declares.
-func (r *reconciler) routedReleases() map[string]releaseChoice {
-	graph := maps.Clone(r.changed)
-	for _, a := range r.plan.Actions {
-		if _, moved := graph[a.Location]; moved || !r.refreshes(a) {
-			continue
-		}
-		target := a.Target
-		if override, ok := r.overrides[a.Location]; ok {
-			target = override
-		}
-		if release, ok := r.refreshRelease(a.Location, target); ok {
-			graph[a.Location] = releaseChoice{target, release}
-		}
-	}
-	return graph
-}
-
-// refreshRelease is the release a refresh installs, when its dependency metadata is complete.
-func (r *reconciler) refreshRelease(location, target string) (Release, bool) {
-	node, ok := r.graph.nodes[location]
-	if !ok || !node.Public {
-		return Release{}, false
-	}
-	node.Location = location
-	release, ok := r.snapshot(node).Releases[target]
-	return release, ok && completeRelease(release)
-}
-
-func (r *reconciler) routable(location, target string) bool {
-	_, ok := r.refreshRelease(location, target)
-	return ok
 }
 
 // reachedByChanges lists the locked locations that a selected change has a path to.
@@ -325,6 +291,7 @@ func (r *reconciler) apply(copy Copy, entry RecommendationCopy, release Release,
 		delete(r.remaining, location)
 		r.covered[location] = true
 		ids := r.record(copy, "covered", entry.Reason, selected)
+		r.reconciled[len(r.reconciled)-1].MovedBy = r.movedBy(ids, selected)
 		if _, moved := r.changed[location]; entry.Target != "" && !moved {
 			child := r.graph.nodes[location]
 			refresh := RecommendationAction{Action: "child-refresh", Package: child.Name, Location: location, Current: copy.Version,
@@ -339,11 +306,21 @@ func (r *reconciler) apply(copy Copy, entry RecommendationCopy, release Release,
 	}
 }
 
-// refreshes reports whether a plan action only refreshes its location: a child refresh, or a
-// controller refresh at a location no selected change moves.
-func (r *reconciler) refreshes(a PlanAction) bool {
-	_, moved := r.changed[a.Location]
-	return a.Target != "" && (a.Action == "child-refresh" || a.Action == rangeRefresh && !moved)
+// movedBy names the first of the recommendations whose changed releases select a location when
+// every selector comes from a changed release, so the copy cannot move before that
+// recommendation's controller action; "" when a refresh or a root declaration also selects it.
+func (r *reconciler) movedBy(ids []string, selected []Edge) string {
+	if len(selected) == 0 || slices.ContainsFunc(selected, func(edge Edge) bool { _, ok := r.changed[edge.From]; return !ok }) {
+		return ""
+	}
+	for _, id := range ids {
+		for _, rec := range r.picked {
+			if rec.ID == id && slices.ContainsFunc(selected, func(edge Edge) bool { _, ok := rec.changed[edge.From]; return ok }) {
+				return id
+			}
+		}
+	}
+	return ""
 }
 
 // remainingEntry is a remaining copy as the member rule describes it on the consolidated graph.
@@ -355,60 +332,6 @@ func (r *reconciler) remainingEntry(location string, entry RecommendationCopy) R
 	}
 	out.NextSteps, out.Hold = nil, ""
 	return out
-}
-
-// retarget keeps a covered copy covered and, when the consolidated selectors exclude the
-// target of the action that refreshes it, moves that action to the highest admitted clearing
-// release on the target's line, else the lowest admitted clearing release.
-func (r *reconciler) retarget(copy Copy, entry RecommendationCopy, selected []Edge) {
-	node := r.graph.nodes[copy.Location]
-	node.Location = copy.Location
-	for i := range r.plan.Actions {
-		a := &r.plan.Actions[i]
-		if a.Location != copy.Location || !r.refreshes(*a) || len(selected) == 0 || r.admitted(node, a.Target, selected) == "" {
-			continue
-		}
-		target := r.sameLineTarget(copy, node, a.Target, selected)
-		if target == "" {
-			target = entry.Target
-		}
-		if target == "" || target == a.Target {
-			continue
-		}
-		a.Target, a.Selectors = target, selected
-		r.retargets[a.Location] = target
-		a.ResolvesTo, a.ResolvesStatus = "", ""
-		r.noteResolves(&a.RecommendationAction, node)
-		a.ChangeSize = r.changeSize(a.Current, a.Target)
-		a.Recommendations = r.record(copy, "retargeted", entry.Reason, selected)
-	}
-}
-
-// sameLineTarget is the highest release on old's line that every selector admits and that
-// clears the copy as the member rule requires, or "".
-func (r *reconciler) sameLineTarget(copy Copy, node Node, old string, selected []Edge) string {
-	snapshot := r.snapshot(node)
-	versions := r.versions(snapshot)
-	for _, version := range slices.Backward(versions) {
-		if !r.newer(node.Version, version) || !r.policy.Stable(version) || !r.compatible(old, version) {
-			continue
-		}
-		release := snapshot.Releases[version]
-		if r.admitted(node, version, selected) != "" {
-			continue
-		}
-		if status, _ := r.classifyVersion(copy, version); status != clears {
-			continue
-		}
-		if eligibility, _ := r.eligibilityAt(node, version, release); eligibility != "eligible" {
-			continue
-		}
-		if !terminalRelease(release) && !r.resolvedChild(release) || r.overrideChange(node, version) != "" {
-			continue
-		}
-		return version
-	}
-	return ""
 }
 
 // record adds a location to plan.reconciled and returns the recommendations it names.

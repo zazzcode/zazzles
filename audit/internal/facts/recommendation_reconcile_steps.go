@@ -33,8 +33,9 @@ func (r *reconciler) planSteps() {
 		case exhausted:
 			entry = r.heldEntry(location, entry, holdLimit)
 		default:
-			entry = r.recomputed(entry, &local)
-			if local <= 0 {
+			var cut bool
+			entry, cut = r.recomputed(entry, &local)
+			if cut {
 				exhausted = true
 				if r.reached[location] {
 					entry = r.heldEntry(location, entry, holdLimit)
@@ -53,7 +54,7 @@ func (r *reconciler) afterReleases() map[string]releaseChoice {
 	after := maps.Clone(r.routed)
 	for _, a := range append(slices.Clone(r.plan.Actions), r.appended...) {
 		if _, moved := after[a.Location]; !moved && r.refreshes(a) && !r.removed[a.Location] {
-			after[a.Location] = releaseChoice{version: a.Target}
+			after[a.Location] = releaseChoice{version: installed(a.RecommendationAction)}
 		}
 	}
 	return after
@@ -89,8 +90,23 @@ func (r *reconciler) individualEntry(location string, entry RecommendationCopy, 
 	return entry
 }
 
-// recomputed searches a remaining copy's steps on the consolidated graph.
-func (r *reconciler) recomputed(entry RecommendationCopy, local *int) RecommendationCopy {
+// recomputed searches a remaining copy's steps on the consolidated graph and reports whether the
+// allowance cut the search short. A search that spends the allowance is run again with one
+// visit more: it was cut short only if it needs that visit too, so a search that finished on
+// exactly the last visit keeps its steps.
+func (r *reconciler) recomputed(entry RecommendationCopy, local *int) (RecommendationCopy, bool) {
+	before := *local
+	out := r.searched(entry, local)
+	if *local > 0 {
+		return out, false
+	}
+	probe := before + 1
+	r.searched(entry, &probe)
+	return out, probe == 0
+}
+
+// searched searches a remaining copy's steps on the consolidated graph.
+func (r *reconciler) searched(entry RecommendationCopy, local *int) RecommendationCopy {
 	entry.NextSteps, entry.Hold = nil, ""
 	if entry.Record == nil || slices.Contains(nextStepSkipped, entry.Reason) {
 		return entry

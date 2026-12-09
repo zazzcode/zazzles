@@ -887,6 +887,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "moved_by": {
+          "description": "On a covered location every consolidated selector of which is a changed controller or intermediate release: the first recommendation that changes one, whose controller action must be applied before the copy can move.",
+          "type": "string"
         }
       },
       "required": [

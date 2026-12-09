@@ -22,6 +22,8 @@ type residualFixture struct {
 	pin   bool                         // the manifest pins alpha, so its upgrade is a selected change
 	lone  bool                         // lima pins its own affected child, lone, out of every change's reach
 	twin  bool                         // kilo also declares chip a second time, locked at kilo/chip 0.9.0
+	fox   bool                         // echo pins its own affected child, fox, at 1.0.0
+	echoR map[string]map[string]string // echo releases, by version, when they are not all terminal
 }
 
 func (f residualFixture) build() (Graph, model.Project, *candidateEvidence) {
@@ -64,6 +66,19 @@ func (f residualFixture) build() (Graph, model.Project, *candidateEvidence) {
 		project = round3Project(project, flaggedProject("echo", "1.0.0", "<=1.0.0"))
 		evidence.packages["echo"] = available(map[string]Release{"1.1.0": release(nil), "1.2.0": release(nil),
 			"1.3.0": release(nil), "2.0.0": release(nil)})
+		if f.echoR != nil {
+			releases := map[string]Release{}
+			for version, deps := range f.echoR {
+				releases[version] = release(deps)
+			}
+			evidence.packages["echo"] = available(releases)
+		}
+		if f.fox {
+			graph.Nodes["fox"] = node("fox")
+			graph.Edges = append(graph.Edges, dep("echo", "fox", "1.0.0"))
+			project = round3Project(project, flaggedProject("fox", "1.0.0", "<=1.0.0"))
+			evidence.packages["fox"] = available(map[string]Release{"1.1.0": release(nil)})
+		}
 	}
 	if f.lone {
 		graph.Nodes["lima"], graph.Nodes["lone"] = node("lima"), node("lone")
@@ -277,6 +292,7 @@ func TestConsolidatedResidualPreservesCoverage(t *testing.T) {
 		change   string // the plan.reconciled change, "" for none
 		reason   string
 		target   string // the plan action's target at the location, "" for none
+		movedBy  bool   // every selector is a changed release, so moved_by names the first ID
 	}
 	// resolvedAlpha makes alpha's recommendation one chosen with resolution: its selected release
 	// declares zulu, which no locked route admits and no evidence describes.
@@ -307,12 +323,20 @@ func TestConsolidatedResidualPreservesCoverage(t *testing.T) {
 			want: []want{{location: "dent", covered: true}}},
 		{name: "covered uncovered", f: residualFixture{alpha: echoAlpha, kilo: true, echo: "1.0.0", beta: echoBeta("^2.0.0")},
 			want: []want{{location: "echo", change: "uncovered", reason: "range_excludes"}}},
+		// The refresh installs resolves_to 1.3.0, which pins fox; its target 1.1.0 declares nothing.
+		{name: "refresh routed through resolves_to", f: residualFixture{alpha: echoAlpha, kilo: true, echo: "1.0.0", fox: true,
+			beta: echoBeta("^1.0.0"), echoR: map[string]map[string]string{"1.1.0": {}, "1.2.0": {}, "1.3.0": {"fox": "1.0.0"}}},
+			want: []want{{location: "echo", covered: true, target: "1.1.0"}, {location: "fox"}}},
+		// The uncovered refresh is no longer installed, so echo 1.0.0 still pins fox.
+		{name: "uncovered refresh no longer routed", f: residualFixture{alpha: echoAlpha, kilo: true, echo: "1.0.0", fox: true,
+			beta: echoBeta("^2.0.0")},
+			want: []want{{location: "echo", change: "uncovered", reason: "range_excludes"}, {location: "fox"}}},
 		{name: "remaining covered by removal", f: residualFixture{alpha: map[string]string{}, pin: true, beta: map[string]map[string]string{
 			"1.1.0": {"dent": ">=1.1.0"}}},
 			want: []want{{location: "chip", covered: true, change: "covered", reason: "route_removed"}}},
 		{name: "remaining covered with a child refresh", f: residualFixture{alpha: chipFix, beta: map[string]map[string]string{
 			"1.1.0": {"chip": ">=1.1.0", "dent": ">=1.1.0"}}},
-			want: []want{{location: "chip", covered: true, change: "covered", reason: "requires_child_resolution", target: "1.1.0"}}},
+			want: []want{{location: "chip", covered: true, change: "covered", reason: "requires_child_resolution", target: "1.1.0", movedBy: true}}},
 		{name: "remaining stays through another parent", f: below, want: []want{{location: "chip"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -342,6 +366,9 @@ func TestConsolidatedResidualPreservesCoverage(t *testing.T) {
 			if tc.f.echo != "" {
 				locations = append(locations, "echo")
 			}
+			if tc.f.fox {
+				locations = append(locations, "fox")
+			}
 			checkCoverage(t, plan, locations...)
 			if plan.CoveredCopies != nil {
 				t.Errorf("covered_copies is written by the companion, not the evaluator: %v", plan.CoveredCopies)
@@ -358,7 +385,12 @@ func TestConsolidatedResidualPreservesCoverage(t *testing.T) {
 					t.Fatalf("%s not reconciled: %+v", w.location, plan.Reconciled)
 				case i >= 0:
 					got := plan.Reconciled[i]
-					if got.Change != w.change || got.Reason != w.reason || !reflect.DeepEqual(got.Recommendations, ids) || got.Name != w.location {
+					movedBy := ""
+					if w.movedBy {
+						movedBy = ids[0]
+					}
+					if got.Change != w.change || got.Reason != w.reason || !reflect.DeepEqual(got.Recommendations, ids) || got.Name != w.location ||
+						got.MovedBy != movedBy {
 						t.Fatalf("%s reconciled = %+v, want %s %s %v", w.location, got, w.change, w.reason, ids)
 					}
 				}
@@ -415,7 +447,8 @@ func TestConsolidatedResidualHolds(t *testing.T) {
 		f      residualFixture
 		cause  func(t *testing.T, recs []Recommendation)
 		held   map[string]string
-		limit  bool // the step allowance is lowered, so the project reasons name the hold
+		limit  bool // the step allowance is spent at once, so the project reasons name the hold
+		exact  bool // the step allowance is exactly what chip's search uses: no hold
 		budget int  // the visit allowance of the consolidated graph, 0 to keep it
 	}{
 		{name: "graph unknown", f: below, held: map[string]string{"chip": holdGraphUnknown},
@@ -431,6 +464,7 @@ func TestConsolidatedResidualHolds(t *testing.T) {
 			}},
 		{name: "visit limit", f: below, held: map[string]string{"chip": holdLimit}, budget: 3},
 		{name: "step limit", f: below, held: map[string]string{"chip": holdLimit}, limit: true},
+		{name: "step search ending on the last visit", f: below, exact: true},
 		{name: "identity ambiguous", f: twin, held: map[string]string{"chip": holdIdentity, "kilo/chip": holdIdentity},
 			cause: func(t *testing.T, recs []Recommendation) {
 				betaChange(recs, "kilo", releaseChoice{"1.1.0", release(map[string]string{"chip": ">=1.1.0"})})
@@ -448,13 +482,24 @@ func TestConsolidatedResidualHolds(t *testing.T) {
 				t.Cleanup(func() { recommendationBudget = budget })
 				recommendationBudget = tc.budget
 			}
-			if tc.limit {
+			if tc.limit || tc.exact {
 				visits := consolidatedStepVisits
 				t.Cleanup(func() { consolidatedStepVisits = visits })
-				consolidatedStepVisits = 1
+				// Chip's search scans its two releases and no parent release: one visit per pick.
+				consolidatedStepVisits = 0
+				if tc.exact {
+					consolidatedStepVisits = 1
+				}
 			}
 			pure := consolidatePlan(cloneRecs(t, recs), nil)
 			plan := consolidatePlan(recs, run.search)
+			if tc.exact {
+				got, _ := remainingAt(plan, "chip")
+				want, _ := remainingAt(run.plan, "chip")
+				if got.Hold != "" || len(want.NextSteps) == 0 || !reflect.DeepEqual(got, want) {
+					t.Fatalf("chip = %+v, want %+v", got, want)
+				}
+			}
 			if !reflect.DeepEqual(plan.Covered, pure.Covered) || len(plan.Reconciled) != 0 && !tc.limit {
 				t.Fatalf("hold changed coverage: %v vs %v, reconciled %+v", plan.Covered, pure.Covered, plan.Reconciled)
 			}

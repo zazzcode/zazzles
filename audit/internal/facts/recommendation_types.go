@@ -106,6 +106,11 @@ type PlanReconciliation struct {
 	Change          string   `json:"change"`
 	Reason          string   `json:"reason"`
 	Recommendations []string `json:"recommendations"`
+	// MovedBy is set on a covered location every consolidated selector of which comes from a
+	// changed release (a controller or intermediate, not a refresh) of one picked
+	// recommendation: the copy cannot move before that recommendation's controller action is
+	// applied. It names the first such recommendation.
+	MovedBy string `json:"moved_by,omitempty"`
 }
 
 // PlanExclusion is a recommendation left out of the plan: "conflict" (it wants another target

@@ -2,6 +2,7 @@ package digest
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -31,7 +32,7 @@ func consolidatedFixture(t *testing.T) *fixture {
 		f.declare(name, "^1.0.0", "prod", "1.0.0")
 	}
 	all := []string{"zz-alpha", "zz-beta", "zz-kilo"}
-	for _, name := range []string{"zz-chip", "zz-echo", "zz-fox", "zz-golf", "zz-hotel", "zz-india"} {
+	for _, name := range []string{"zz-chip", "zz-echo", "zz-fox", "zz-golf", "zz-hotel", "zz-india", "zz-juliet"} {
 		f.node(loc("zz-alpha"), loc(name), name, "1.0.0", "1.0.0")
 		f.affected(loc(name), name, "1.0.0", "prod", "high", all...)
 	}
@@ -44,10 +45,14 @@ func consolidatedFixture(t *testing.T) *fixture {
 	f.action("parent-upgrade", "zz-beta", loc("zz-beta"), "1.0.0", "1.0.5", "patch", "rec-b")
 	f.action("child-refresh", "zz-dent", loc("zz-dent"), "1.0.0", "1.1.0", "minor", "rec-b")
 	f.action("child-refresh", "zz-echo", loc("zz-echo"), "1.0.0", "1.1.0", "minor", "rec-a", "rec-b")
-	f.cover(loc("zz-alpha"), loc("zz-dent"), loc("zz-echo"), loc("zz-fox"))
+	f.action("child-refresh", "zz-juliet", loc("zz-juliet"), "1.0.0", "1.1.0", "minor", "rec-a")
+	f.cover(loc("zz-alpha"), loc("zz-dent"), loc("zz-echo"), loc("zz-fox"), loc("zz-juliet"))
 	f.plan.Reconciled = []facts.PlanReconciliation{
 		{Location: loc("zz-echo"), Name: "zz-echo", Version: "1.0.0", Change: "covered", Reason: "requires_child_resolution", Recommendations: []string{"rec-a", "rec-b"}},
 		{Location: loc("zz-fox"), Name: "zz-fox", Version: "1.0.0", Change: "covered", Reason: "route_removed", Recommendations: []string{"rec-a", "rec-b"}},
+		// zz-juliet's only selector is zz-alpha's selected release, so it moves with zz-alpha's row.
+		{Location: loc("zz-juliet"), Name: "zz-juliet", Version: "1.0.0", Change: "covered", Reason: "requires_child_resolution",
+			Recommendations: []string{"rec-a"}, MovedBy: "rec-a"},
 	}
 	kilo := facts.Edge{From: loc("zz-kilo"), To: loc("zz-hotel"), Name: "zz-hotel", Range: "1.0.0", Kind: "prod"}
 	partial := func(name string) facts.RecommendationStep {
@@ -86,14 +91,22 @@ func TestDigestConsolidatedPlan(t *testing.T) {
 		states[c.Name] = c
 	}
 	for name, want := range map[string]string{
-		"zz-echo":  "set:.:refresh",
-		"zz-fox":   "dep:package.json:zz-alpha",
-		"zz-chip":  "set:.:override",
-		"zz-hotel": "set:.:override",
+		"zz-echo":   "set:.:refresh",
+		"zz-juliet": "dep:package.json:zz-alpha",
+		"zz-fox":    "dep:package.json:zz-alpha",
+		"zz-chip":   "set:.:override",
+		"zz-hotel":  "set:.:override",
 	} {
 		if got := states[name].ClearedBy; got != want {
 			t.Errorf("%s cleared by %q, want %q", name, got, want)
 		}
+	}
+	records := byID(res.Records)
+	if _, member := records["pkg:.:refresh:zz-juliet"]; member {
+		t.Error("zz-juliet is a refresh-set member although zz-alpha's row moves it")
+	}
+	if set := records["set:.:refresh"]; set.Action != nil && slices.ContainsFunc(set.Action.Commands, func(c string) bool { return strings.Contains(c, "zz-juliet") }) {
+		t.Errorf("the refresh set has a command for zz-juliet: %v", set.Action.Commands)
 	}
 	if golf := states["zz-golf"]; golf.ClearedBy != "" || golf.Reason != "consolidated_graph_unknown" || golf.Route.Class != ClassNone {
 		t.Errorf("held copy: %+v", golf)

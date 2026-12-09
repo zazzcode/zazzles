@@ -576,7 +576,8 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   own graph, so a reader of one recommendation sees a self-consistent answer.
 - **Plan on the combined graph.** Audit judges the plan on the graph that all its picked
   recommendations produce together: the union of their controller and intermediate releases and
-  the releases the plan's refreshes install, routed from every controller the recommendations
+  the releases the plan's refreshes install (`resolves_to`, the release the package manager
+  selects, else `target`), routed from every controller the recommendations
   were computed for. Each affected copy those changes reach gets the same clearing rule a single
   recommendation uses, so the plan and the recommendations agree on what clears; a copy they do
   not reach keeps its disposition. A copy the combined graph no longer selects is judged only
@@ -585,7 +586,9 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   `remaining` and the refresh that served only it is dropped; a refresh whose target the
   combined selectors exclude moves to the highest admitted clearing release on its line, else
   the lowest; a remaining copy the combined graph clears is covered, with a `child-refresh`
-  appended when it needs one. `plan.reconciled` lists each such change. The steps of what
+  appended when it needs one. When that retargets, removes or appends a refresh the graph
+  routes through, Audit builds the graph again through what the plan now installs, at most three
+  times. `plan.reconciled` lists each such change. The steps of what
   remains are searched on the combined graph, so a parent step for a package the plan moves
   starts from the plan's release and offers only higher ones. A parent or manifest step that
   leaves other selectors excluding every clearing release lists them in
@@ -639,8 +642,9 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   this check finds nothing; it stays for companions of earlier evaluators. A step with
   `remaining_selectors` is never a clearing route: the copy takes the next route that has
   none, or is left with that step's route. A location `plan.reconciled` marks `covered` is
-  cleared by its `child-refresh` row, else by the controller action of the first
-  recommendation it names, and a held copy with no step is left with its `hold` as reason. When a
+  cleared by the controller row its `moved_by` names, since only that recommendation's changed
+  releases select it and it cannot move before that row; otherwise by its `child-refresh` row,
+  else by the controller action of the first recommendation it names, and a held copy with no step is left with its `hold` as reason. When a
   refresh or parent set moves a declared dependency's own copy at least as far as the
   dependency's own action, the set's move replaces that action; when the own action goes
   further, the set no longer names it.

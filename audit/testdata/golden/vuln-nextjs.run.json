@@ -73,7 +73,7 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "83f7661c6c41720a64fbb18b89ecd0d49e4fee564b362926a8d02b6c3954abba"
+    "sha256": "1d7b7de99094ff99a43c6e2e6f14ca5b5a96a109e21f3c76e244051a8f15fceb"
   },
   "dependencies": {
     "path": "dependencies.jsonl",
@@ -132,7 +132,7 @@
       },
       "copy_declarations": {
         "path": "raw/projects/1/declarations.json",
-        "sha256": "47e58c5945a517337c59e4356428aa82efdc0c03ab2ccc13108d216629da24f3",
+        "sha256": "24d8f3e2de22d54332f5f1cf3b5348ac39e5bd45798fc2c9d3f677752ee4873f",
         "scope": "declarations"
       },
       "usage_evidence": {

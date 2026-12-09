@@ -48,8 +48,9 @@ type CandidateSourceSummary struct {
 type CandidateProjectSources struct {
 	Project, Ecosystem, Tool, Registry string
 	Advisories                         []CandidateSourceSummary
-	// ReleaseAge is the effective minimum release age, as "1440 minutes (Zazzles floor)".
-	ReleaseAge string
+	// ReleaseAge is the effective minimum release age, as "1440 minutes", and ReleaseAgeSource
+	// the code of what set it, such as "zazzles-floor".
+	ReleaseAge, ReleaseAgeSource string
 }
 
 type CandidateRecommendationSummary struct {

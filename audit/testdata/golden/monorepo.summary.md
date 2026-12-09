@@ -11,6 +11,11 @@ Layout: monorepo · Scope: all · 2026-11-29T12&#58;00&#58;00Z
 | services&#47;ml | services&#47;ml | Python | pip-audit | failed | — | — |
 | tools&#47;gen | tools&#47;gen | Go |  | unsupported | — | — |
 
+## Run conditions
+
+- clients&#47;web (pnpm): Release age: declared 1440 minutes (`pnpm-11-default`); effective: not applied (candidate evaluation off).
+- services&#47;api (npm): Release age: declared none; effective: not applied (candidate evaluation off).
+
 ## Database and image declarations
 
 0 image declarations · 0 database service declarations · 0 locked driver records.

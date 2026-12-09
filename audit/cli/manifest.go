@@ -341,6 +341,7 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 		rc.add("usage_scan", usageTime)
 	}
 	b.Manifest.Remediation = findings.Remediation
+	b.attachReleaseAgePolicies(&findings)
 	computeTotals(&findings)
 	if !b.platformReplay && findings.Platform != nil && findings.CandidateReport != nil && len(findings.CandidateReport.Groups) > 0 {
 		if asOf, err := time.Parse(time.DateOnly, findings.Platform.AsOf); err == nil {

@@ -1961,6 +1961,10 @@
           "description": "Package freshness and runtime support findings, when requested.",
           "$ref": "#/$defs/Maintenance"
         },
+        "release_age_policy": {
+          "description": "The captured release-age policy of an npm or pnpm project: the declared setting, Audit's floor and the effective minimum. Omitted when the declaration was not captured.",
+          "$ref": "#/$defs/ReleaseAgePolicy"
+        },
         "scope_rule": {
           "description": "Rule that decided which dependencies are production dependencies.",
           "type": "string"
@@ -1989,6 +1993,62 @@
         "counts",
         "libraries"
       ],
+      "additionalProperties": false
+    },
+    "ReleaseAgePolicy": {
+      "description": "ReleaseAgePolicy is an npm or pnpm project's normalized minimum release age, without raw configuration text.",
+      "type": "object",
+      "properties": {
+        "declared": {
+          "description": "The project's own setting: minutes and source, or state none, disabled (an explicit zero, with its source) or unknown (a pnpm version that could not be determined and no setting).",
+          "$ref": "#/$defs/ReleaseAgeValue"
+        },
+        "floor_minutes": {
+          "description": "Audit's floor in minutes (options.min_release_age), 0 when turned off; present only with candidate evaluation.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "effective": {
+          "description": "The larger of the floor and the declaration with the source that set it, or state not_applied when candidate evaluation is off.",
+          "$ref": "#/$defs/ReleaseAgeValue"
+        }
+      },
+      "required": [
+        "declared",
+        "effective"
+      ],
+      "additionalProperties": false
+    },
+    "ReleaseAgeValue": {
+      "description": "ReleaseAgeValue is one side of a release-age policy: minutes and source, or a state.",
+      "type": "object",
+      "properties": {
+        "state": {
+          "description": "none, disabled, unknown or not_applied; absent when minutes are given.",
+          "type": "string",
+          "enum": [
+            "none",
+            "disabled",
+            "unknown",
+            "not_applied"
+          ]
+        },
+        "minutes": {
+          "description": "The minimum release age in minutes.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "source": {
+          "description": "The code of what set it: .npmrc, pnpm-workspace.yaml, pnpm-11-default or, for effective, zazzles-floor.",
+          "type": "string",
+          "enum": [
+            ".npmrc",
+            "pnpm-workspace.yaml",
+            "pnpm-11-default",
+            "zazzles-floor"
+          ]
+        }
+      },
       "additionalProperties": false
     },
     "PythonInput": {

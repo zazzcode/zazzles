@@ -301,4 +301,50 @@ behaviour, and keep `candidates[]` byte-identical.
   reproduction added; V64 the digest release-age line moved here from 13.09; V71 branch and base
   stated. All applied.
 
-No implementation changes recorded.
+- 2026-12-09, implementation (where the text was silent or could not be built as written):
+  - **Precedence.** "The nearest `pnpm-workspace.yaml` that sets the key" contradicts "the
+    reader's today": the reader stops at the nearest workspace file that exists, which is the
+    workspace's own. Kept the reader's rule; the gate still validates the key in every file on
+    the list. Read 3.1 as "the nearest `pnpm-workspace.yaml`".
+  - **Grammar details.** One matching pair of quotes is removed (`npmrcValue` trimmed any
+    number); `.npmrc` keys compare in lower case in both readers, as the gate already did;
+    every assignment of the key in an `.npmrc` must be valid, not only the last. In YAML only a
+    plain top-level `minimumReleaseAge: <value>` (optionally with a trailing comment) is read;
+    a quoted, nested, flow-style or repeated form fails the gate, and the reader keeps
+    `unknown` for it only as a guard.
+  - **Scope.** Any of the three keys outside the repository fails with
+    `release_age_scope_unsupported`, the other manager's key included; inside the repository
+    the other manager's key keeps the generic failure. When the same walk also meets an unsafe
+    key, the generic failure wins. `audit tools` (no target) treats every location as outside
+    a repository.
+  - **Record and rendering.** `effective` and `floor_minutes` are written whenever candidate
+    evaluation was requested, whatever a project's candidate status. The digest also writes
+    the condition for an npm or pnpm project whose copies were not computed, after
+    "copies not computed (...)". The HTML section and `## Run conditions` sit right after the
+    repository overview (before maintenance, platform and summary blocks) and are omitted when
+    no npm or pnpm project exists; a line reads `<dir> (<ecosystem>): Release age: ...`.
+    `releaseAgeView` became `CandidateProjectSources.ReleaseAgeSource` (in
+    `audit/internal/model/remediation.go`), rendered as a code span or `<code>`.
+  - **Files beyond section 3.** New `audit/internal/model/release_age.go` (record and its one
+    wording function) and `audit/internal/report/release_age.go`; `audit/cli/manifest.go`
+    (the record is written at publish), `audit/cli/replay.go` (the saved record is left out
+    when comparing enrichment evidence), `audit/internal/report/json.go` (the record is
+    validated on read). Tests are in new files: `audit/cli/release_age_policy_test.go`,
+    `audit/cli/release_age_replay_test.go`, `audit/internal/report/release_age_test.go`,
+    `audit/internal/digest/release_age_test.go`, `audit/internal/run/release_age_test.go`.
+  - **Goldens.** Regenerated: the five digest goldens under `audit/testdata/digest/` and the
+    fixture bundle's `digest.md` gain the release-age condition (`not captured` for synthetic
+    inputs without declarations); `golden/*.findings.json`, the enriched golden and the fixture
+    bundle gain `release_age_policy`; `vuln-nextjs` report and summary, `monorepo.summary.md`
+    and the enriched report and summary gain the run-conditions block; run manifests change
+    only in the digests of `declarations.json` (now with `release_age_checked`), `digest.md`
+    and `findings.json`.
+  - **Measurement** against 13.08 (5 re-evaluated bundles, 3 live raw replays): affected,
+    cleared, left, every digest row, `dependencies.jsonl` and `remediation.json` unchanged;
+    `findings.json` differs only in `release_age_policy` (written for the fresh and live
+    vuln-nextjs: `{1440, pnpm-11-default}`, floor 1440, effective `{1440, pnpm-11-default}`).
+    The bundles saved before this change hold no capture marker, so the npm bundles (NodeGoat,
+    vulnerable-node) and the saved vuln-nextjs now print `Release age: not captured.` where
+    the digest printed `effective 1440 minutes (zazzles-floor)` from the companion; the floor
+    still applies and `candidates[].release_age` is unchanged. This is what 3.3 and AC8
+    require.

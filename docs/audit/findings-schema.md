@@ -218,7 +218,7 @@ adds these fields. [Real-target rules](rules.md#how-targets-are-chosen-on-real-g
 
 | Field | Meaning |
 |---|---|
-| `candidates[].release_age` | The effective minimum release age for an npm or pnpm project, as `minutes` and `source`: `zazzles-floor`, `pnpm-workspace.yaml`, `.npmrc` or `pnpm-11-default`. Absent when no minimum applies |
+| `candidates[].release_age` | The effective minimum release age for an npm or pnpm project, as `minutes` and `source`: `zazzles-floor`, `pnpm-workspace.yaml`, `.npmrc` or `pnpm-11-default`. Absent when no minimum applies. When present it equals the project's [`release_age_policy.effective`](#projects) |
 | `actions[].change_size`, `refactor_required` | `change_size` is the version difference on every action with a current and target release. `refactor_required` is `true` on the controller's own action, unless it is a range refresh, when the change crosses a major or a minor below 1.0 |
 | `actions[].unmet_peers` | Peers that a release the plan installs requires and an installed copy does not satisfy, as `dependent version → peer selector (installed version)`. Reported only; they do not hold the recommendation |
 | `next_steps[].current`, `change_size`, `refactor_required` | The installed release the step changes (for a parent upgrade, the parent's release once the plan is applied) and the difference to `target`, on every step with a target. The refactor flag is set on a `manifest-edit`, `parent-upgrade`, `override` or `upgrade-blocked` step that crosses a major or a minor below 1.0 |
@@ -484,6 +484,18 @@ Trivy inputs and their image configuration are excluded from the run bundle. The
 - `counts` holds distinct advisories by `critical`, `high`, `moderate`, `low`, `info` and
   `unknown` severity. The `libraries` count is the number of package-version records.
 - The `libraries` array holds those records in package name and version order. Python uses PEP 440.
+- `release_age_policy` (`declared`, `floor_minutes`, `effective`) is the captured minimum
+  release age of an npm or pnpm project, written from the saved declaration and the saved
+  floor, so raw replay and `audit report` reproduce it. It is omitted when the declaration was
+  not captured, as in a bundle written before this field whose saved declaration records no
+  release age; replay never infers one. It holds no raw configuration text.
+  [Release age](rules.md#how-targets-are-chosen-on-real-graphs)
+
+| Field | Meaning |
+|---|---|
+| `release_age_policy.declared` | The project's own setting: `minutes` and `source` (`.npmrc`, `pnpm-workspace.yaml` or `pnpm-11-default`); or `state` `none` when no supported file sets it and no pnpm 11 default applies; `state` `disabled` with `source` for an explicit zero; `state` `unknown` when the pnpm version that supplies the default could not be determined and nothing is set |
+| `release_age_policy.floor_minutes` | Audit's floor in minutes (`options.min_release_age`), `0` when turned off. Present only with candidate evaluation |
+| `release_age_policy.effective` | `minutes` and `source` of the minimum candidate evaluation applies, the larger of the floor and the declaration (sources above plus `zazzles-floor`; `0` minutes with `zazzles-floor` when the floor is off and nothing is declared); or `state` `not_applied` when candidate evaluation is off |
 
 ### Python inputs
 

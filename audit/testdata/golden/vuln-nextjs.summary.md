@@ -8,6 +8,10 @@ Layout: workspace · Scope: all · 2026-11-29T12&#58;00&#58;00Z
 | --- | --- | --- | --- | --- | --- | --- |
 | . | zazzles-vuln-lab | JavaScript | pnpm 11.25.0 | audited | 6 critical · 27 high · 31 moderate · 7 low · 0 info · 0 unknown | 7 |
 
+## Run conditions
+
+- . (pnpm): Release age: declared 1440 minutes (`pnpm-11-default`); effective: not applied (candidate evaluation off).
+
 ## Database and image declarations
 
 0 image declarations · 0 database service declarations · 2 locked driver records.

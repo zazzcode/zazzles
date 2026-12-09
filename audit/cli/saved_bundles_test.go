@@ -3,6 +3,7 @@ package cli
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -61,5 +62,37 @@ func TestSavedBundleBudgets(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestSavedBundleReleaseAge is Audit 12 AC8: the saved vuln-nextjs bundle, captured before the
+// policy record, re-evaluates offline to "Release age: not captured." in the digest, the summary
+// and the report, and its candidates' release age stays null: replay infers no policy.
+func TestSavedBundleReleaseAge(t *testing.T) {
+	root := os.Getenv(savedBundlesEnv)
+	if root == "" {
+		t.Skip(savedBundlesEnv + " is not set")
+	}
+	fakeTools(t)
+	env := testEnv()
+	env.packageTransport, env.advisoryTransport = failingTransport(t), failingTransport(t)
+	out := filepath.Join(t.TempDir(), "out")
+	result := invoke(env, "ingest", "--raw", filepath.Join(root, "vuln-nextjs"), "--reevaluate", "--out", out)
+	if result.code != 0 && result.code != 1 {
+		t.Fatalf("replay exited %d: %s", result.code, result.stderr)
+	}
+	for _, p := range findings(t, out).Projects {
+		if p.ReleaseAgePolicy != nil {
+			t.Fatalf("%s: inferred policy %+v", p.Dir, p.ReleaseAgePolicy)
+		}
+	}
+	summary, report := runConditions(t, out)
+	if !strings.Contains(summary, "Release age: not captured.") || !strings.Contains(report, "Release age: not captured.") ||
+		digestReleaseAge(t, out) != "Release age: not captured." {
+		t.Fatalf("overview:\n%s\n%s\ndigest: %s", summary, report, digestReleaseAge(t, out))
+	}
+	candidates := companionCandidates(t, out)
+	if len(candidates) == 0 || candidates[0].ReleaseAge != nil {
+		t.Fatalf("candidates[0].release_age: %+v", candidates)
 	}
 }

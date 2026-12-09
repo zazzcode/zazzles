@@ -20,7 +20,7 @@ Decision set: rows 3, 4. Open their records; every other row is complete here.
 ## Run conditions
 
 - Scope `all`.
-- Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:abababab`. Candidate evaluation: on. Copies: partial (route_limit). Copies of unknown status: 1. Runtime: `node` not bound by the project; targets assume `24.x`.
+- Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:abababab`. Candidate evaluation: on. Copies: partial (route_limit). Copies of unknown status: 1. Release age: not captured. Runtime: `node` not bound by the project; targets assume `24.x`.
 - Advisory sources: none selected.
 - Usage scan: not assessed.
 - Vendored contents: not inspected (`--inspect-artifacts` off).

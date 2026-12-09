@@ -19,7 +19,7 @@ Decision set: rows 5, 6, 7; left-open groups `res:.:shared:zz-shared`. Open thei
 ## Run conditions
 
 - Scope `all`.
-- Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:abababab`. Candidate evaluation: on.
+- Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:abababab`. Candidate evaluation: on. Release age: not captured.
 - Advisory sources: none selected.
 - Usage scan: complete, 12 files, 7 categories.
 - Vendored contents: not inspected (`--inspect-artifacts` off).

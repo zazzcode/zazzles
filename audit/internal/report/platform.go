@@ -1,10 +1,8 @@
 package report
 
 import (
-	"fmt"
 	"net/url"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -86,45 +84,4 @@ func validPlatform(p *model.Platform) bool {
 		}
 	}
 	return validImageOS(p.ImageOS, p.Images)
-}
-
-func summarizePlatform(b *strings.Builder, p *model.Platform) {
-	if p == nil {
-		return
-	}
-	fmt.Fprintf(b, "\n## Database and image declarations\n\n%d image declarations · %d database service declarations · %d locked driver records.\n",
-		len(p.Images), len(p.Services), len(p.Drivers))
-	for _, s := range p.Services {
-		fmt.Fprintf(b, "\n- %s %s · %s · %s", markdown(s.Product), markdown(s.Version), markdown(s.Environment), markdown(s.Status))
-		if s.EndOfLife != "" {
-			fmt.Fprintf(b, " · End of life %s", markdown(s.EndOfLife))
-		}
-	}
-	for _, row := range p.Compatibility {
-		if row.Status == "incompatible" {
-			fmt.Fprintf(b, "\n- %s %s · %s against %s in %s", markdown(row.Package), markdown(row.DriverVersion),
-				markdown(row.Status), markdown(row.Server), markdown(row.Environment))
-		}
-	}
-	for _, driver := range p.Drivers {
-		if driver.OldLockedRelease || driver.PublisherStatus != "" {
-			fmt.Fprintf(b, "\n- %s %s", markdown(driver.Package), markdown(driver.Version))
-			if driver.OldLockedRelease {
-				fmt.Fprintf(b, " · Old locked release, %d days since publication", *driver.ReleaseAgeDays)
-			}
-			if driver.PublisherStatus != "" {
-				fmt.Fprintf(b, " · %s", markdown(statusLabel(driver.PublisherStatus)))
-			}
-		}
-	}
-	for _, image := range p.Images {
-		if image.State == "floating" || image.State == "unresolved" {
-			fmt.Fprintf(b, "\n- Image %s · %s · %s", markdown(image.File), markdown(image.Environment), markdown(image.State))
-		}
-	}
-	for _, limit := range p.Limits {
-		fmt.Fprintf(b, "\n- %s", markdown(limit))
-	}
-	b.WriteString("\n")
-	summarizeImageOS(b, p.ImageOS, p.Images)
 }

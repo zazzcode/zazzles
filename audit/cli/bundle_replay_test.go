@@ -222,6 +222,25 @@ func TestReportCommand(t *testing.T) {
 	if _, err := os.Stat(log); !os.IsNotExist(err) {
 		t.Fatal("report executed a tool")
 	}
+	// 09 AC11 on a bundle with a consolidated plan, cleared-copy lines and confirmation lines.
+	planned := queryTwoControllers(t)
+	rendered := map[string][]byte{}
+	for _, name := range []string{"report.html", "summary.md"} {
+		rendered[name] = get(t, filepath.Join(planned, name))
+		if err := os.Remove(filepath.Join(planned, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	doc := string(rendered["report.html"])
+	if !strings.Contains(doc, "Plan: <code>") || !strings.Contains(doc, "<p>Clears:</p>") || !strings.Contains(doc, "plan installs") {
+		t.Fatal("the two-controller fixture lacks a plan note, cleared copies or confirmation lines")
+	}
+	expect(t, 0, testEnv(), "report", "--out", planned)
+	for name, want := range rendered {
+		if !bytes.Equal(get(t, filepath.Join(planned, name)), want) {
+			t.Errorf("re-rendered %s differs from the run's own", name)
+		}
+	}
 }
 
 func goldenBundle(t *testing.T, fixture string) string {
@@ -304,8 +323,12 @@ func TestRepositoryLayout(t *testing.T) {
 	if strings.Join(labels, ",") != "clients/web:TypeScript:audited,services/api:JavaScript:audited,services/ml:Python:failed,tools/gen:Go:unsupported" {
 		t.Fatalf("labels=%v", labels)
 	}
-	summary := html.UnescapeString(string(get(t, filepath.Join(out, "summary.md"))))
-	if strings.Index(summary, "Repository overview") < 0 || strings.Index(summary, "clients/web") > strings.Index(summary, "services/api") {
+	// 09: the repository overview stays in report.html; summary.md's run conditions name the
+	// projects in directory order.
+	summary := string(get(t, filepath.Join(out, "summary.md")))
+	page := html.UnescapeString(string(get(t, filepath.Join(out, "report.html"))))
+	if strings.Index(page, "Repository overview") < 0 || strings.Index(page, `>clients/web<`) > strings.Index(page, `>services/api<`) ||
+		strings.Index(summary, "`clients/web`") < 0 || strings.Index(summary, "`clients/web`") > strings.Index(summary, "`services/api`") {
 		t.Fatal("overview missing or unsorted")
 	}
 	for fixture, layout := range map[string]string{"pnpm/vuln-nextjs": "workspace", "npm/mixed": "single"} {

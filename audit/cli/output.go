@@ -231,11 +231,13 @@ func writeArtifact(filename string, emit func(io.Writer) error) error {
 	return errors.Join(emit(f), f.Close())
 }
 
-func renderAt(dir string, f model.Findings, sourceURL string) error {
-	if err := writeArtifact(filepath.Join(dir, "report.html"), func(w io.Writer) error { return report.WriteHTMLWithSource(w, f, sourceURL) }); err != nil {
+// renderAt writes report.html and summary.md. d holds the digest records and the copy states of
+// the in-memory placement; nil when the bundle has no digest.
+func renderAt(dir string, f model.Findings, sourceURL string, d *report.Digest) error {
+	if err := writeArtifact(filepath.Join(dir, "report.html"), func(w io.Writer) error { return report.WriteHTMLDigest(w, f, sourceURL, d) }); err != nil {
 		return err
 	}
-	return writeArtifact(filepath.Join(dir, "summary.md"), func(w io.Writer) error { return report.WriteSummary(w, f) })
+	return writeArtifact(filepath.Join(dir, "summary.md"), func(w io.Writer) error { return report.WriteSummaryDigest(w, f, d) })
 }
 
 func rawFile(root, item string) ([]byte, error) {

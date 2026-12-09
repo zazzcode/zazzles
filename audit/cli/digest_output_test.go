@@ -268,6 +268,10 @@ func TestReportRerenderSkipsTrials(t *testing.T) {
 	target, env := recommendationFixture(t, dir)
 	out := filepath.Join(dir, "out")
 	recommendationRun(t, env, target, out)
+	rendered := map[string][]byte{}
+	for _, name := range []string{"report.html", "summary.md"} {
+		rendered[name] = get(t, filepath.Join(out, name))
+	}
 	put(t, filepath.Join(out, digestName), []byte("stale\n"))
 	stale := runManifest(t, out)
 	stale.Digest.SHA256 = strings.Repeat("0", 64)
@@ -278,6 +282,12 @@ func TestReportRerenderSkipsTrials(t *testing.T) {
 	expect(t, 0, env, "report", "--out", out)
 	if trialReplays.Load() != before {
 		t.Fatal("report prepared a trial replay to re-render stored records")
+	}
+	// 09 AC11: the re-render without trials gives the run's own report and summary.
+	for name, want := range rendered {
+		if !bytes.Equal(get(t, filepath.Join(out, name)), want) {
+			t.Errorf("%s differs from the run's own", name)
+		}
 	}
 	m := runManifest(t, out)
 	if m.Digest == nil || m.Digest.SHA256 != digest(get(t, filepath.Join(out, digestName))) {

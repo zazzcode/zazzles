@@ -113,7 +113,9 @@ func TestRecommendationReportParity(t *testing.T) {
 	if npmTarget != "1.1.0" || pyTarget != "1.2.0" {
 		t.Fatalf("mixed registry identity collision: npm %q PyPI %q", npmTarget, pyTarget)
 	}
-	for _, name := range []string{"report.html", "summary.md"} {
+	// 09: per-controller detail, sources and coverage stay in report.html; summary.md carries the
+	// digest's first screen only.
+	for _, name := range []string{"report.html"} {
 		rendered := get(t, filepath.Join(out, name))
 		for _, needle := range []string{"parent-upgrade", "1.0.2", "child-refresh", "1.2.0", "2 covered", "2 require a named child resolution",
 			"separate controller", "unresolved dependency", "npm audit", "pnpm audit", "osv-scanner", "pip-audit", "composer audit",
@@ -123,13 +125,8 @@ func TestRecommendationReportParity(t *testing.T) {
 			}
 		}
 		if name == "report.html" {
-			if findings, guidance := bytes.Index(rendered, []byte("<h2>Scope and limits</h2>")), bytes.Index(rendered, []byte(`id="remediation-candidates"`)); findings < 0 || guidance < findings {
-				t.Error("remediation guidance must follow the findings and scope")
-			}
-			for _, column := range []string{"Declaration and scope", "Action or blocker", "Copies to verify"} {
-				if !bytes.Contains(rendered, []byte(`<th scope="col">`+column+`</th>`)) {
-					t.Errorf("remediation table missing %q column", column)
-				}
+			if screen, detail := bytes.Index(rendered, []byte(`data-section="left-open"`)), bytes.Index(rendered, []byte(`<details class="controller">`)); screen < 0 || detail < screen {
+				t.Error("per-controller detail must follow the first screen, collapsed")
 			}
 			if !bytes.Contains(rendered, []byte(`<details id="candidate-edge-details">`)) || bytes.Contains(rendered, []byte(`href="#candidate-gap-`)) {
 				t.Error("exact edge diagnostics must start collapsed without repeated gap links")
@@ -141,8 +138,6 @@ func TestRecommendationReportParity(t *testing.T) {
 					}
 				}
 			}
-		} else if findings, guidance := bytes.Index(rendered, []byte("## Project status")), bytes.Index(rendered, []byte("## Remediation candidates")); findings < 0 || guidance < findings {
-			t.Error("summary remediation guidance must follow the findings")
 		}
 	}
 	captured := calls
@@ -196,7 +191,9 @@ func TestRecommendationReportPlanningParity(t *testing.T) {
 	if err := report.WriteHTML(&page, f); err != nil {
 		t.Fatal(err)
 	}
-	for name, doc := range map[string]string{"summary.md": md.String(), "report.html": page.String()} {
+	// 09: the runtime baseline sits in the maintenance and runtime lifecycle section, after the
+	// per-dependency detail that holds the consolidated plan and the controllers.
+	for name, doc := range map[string]string{"report.html": page.String()} {
 		prev, prevNeedle := -1, ""
 		for _, needle := range []string{"Runtime baseline", "support ends 2027-04-30", "Recommendations evaluated on node 24.x (its newest release)", "oldlib 1.2.3",
 			"Consolidated plan", "Upgrade node 22.0.0 → 24.x (22.0.0 ending, support ends 2027-04-30; 24.x supported until 2028-04-30)", "serves parent", "Conflict: lodash",
@@ -208,7 +205,7 @@ func TestRecommendationReportPlanningParity(t *testing.T) {
 				t.Errorf("%s missing %q", name, needle)
 				continue
 			}
-			if needle == "Runtime baseline" || needle == "Consolidated plan" || needle == "Clears on 3.0.0 with engines node" {
+			if needle == "Consolidated plan" || needle == "Clears on 3.0.0 with engines node" {
 				if i < prev {
 					t.Errorf("%s: %q appears before %q", name, needle, prevNeedle)
 				}
@@ -256,7 +253,7 @@ func TestRecommendationReportResolutionRendering(t *testing.T) {
 	if err := report.WriteHTML(&page, f); err != nil {
 		t.Fatal(err)
 	}
-	for name, doc := range map[string]string{"summary.md": md.String(), "report.html": page.String()} {
+	for name, doc := range map[string]string{"report.html": page.String()} {
 		text := html.UnescapeString(doc)
 		for _, needle := range []string{
 			"7.0.0 → 7.1.1 (resolves to 7.1.2, clears)", "3.0.0 → 3.4.0 (resolves to 3.5.0, still affected)",
@@ -322,7 +319,7 @@ func TestRecommendationReportReadability(t *testing.T) {
 	if err := report.WriteHTML(&page, f); err != nil {
 		t.Fatal(err)
 	}
-	for name, doc := range map[string]string{"summary.md": md.String(), "report.html": page.String()} {
+	for name, doc := range map[string]string{"report.html": page.String()} {
 		text := html.UnescapeString(doc)
 		for _, needle := range []string{
 			"Direct-upgrade next · 15.0.4 → 16.4.5 · serves next", "Child-refresh sharp · 0.33.5 → 0.35.5",
@@ -345,9 +342,8 @@ func TestRecommendationReportReadability(t *testing.T) {
 			t.Errorf("%s repeats an edge", name)
 		}
 	}
-	text := html.UnescapeString(md.String())
-	if got := strings.Count(text, "→ next 13.4.19 (prod)"); got != 1 {
-		t.Errorf("edge appears %d times in summary.md; want once", got)
+	if strings.Contains(md.String(), "next") {
+		t.Error("summary.md carries per-controller detail")
 	}
 	if !strings.Contains(page.String(), `title="recommendation `+idA) || !strings.Contains(page.String(), "1 copy without an available candidate") ||
 		!strings.Contains(page.String(), "9 copies with unknown candidate coverage") {
@@ -364,11 +360,11 @@ func TestFullCoverageAlternativeRendering(t *testing.T) {
 		Alternatives: []facts.RecommendationAlternative{{Kind: "full_coverage", Target: "16.4.6", ChangeSize: "major", Covered: 3}},
 	}}
 	projectCandidateView(overview, facts.ProjectCandidates{Dir: ".", Ecosystem: "pnpm", Recommendations: &recs})
-	var md bytes.Buffer
-	if err := report.WriteSummary(&md, model.Findings{CandidateReport: overview}); err != nil {
+	var page bytes.Buffer
+	if err := report.WriteHTML(&page, model.Findings{CandidateReport: overview}); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(html.UnescapeString(md.String()), "Full coverage needs 16.4.6 (covers 3, change size major)") {
-		t.Fatalf("full-coverage alternative missing:\n%s", md.String())
+	if !strings.Contains(html.UnescapeString(page.String()), "Full coverage needs 16.4.6 (covers 3, change size major)") {
+		t.Fatalf("full-coverage alternative missing:\n%s", page.String())
 	}
 }

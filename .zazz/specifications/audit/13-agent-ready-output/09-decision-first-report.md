@@ -137,8 +137,10 @@ in this order:
      `Description` and `Details`.
      1. When the text starts with a `#` heading that is not a listed label, or with a bold
         field line (`**Name**:` or `**Name:**`), and a listed-label heading occurs later,
-        reading starts after the first such listed-label heading. Otherwise a leading listed
-        label is dropped, with or without `#` marks, bold marks or a colon.
+        reading starts after the first such listed-label heading; without one, reading starts
+        at the heading's own text. Otherwise a leading listed label is dropped, with or without
+        `#` marks, bold marks or a colon; a bare label without any mark is dropped only when an
+        upper-case letter follows it, so prose such as "Details of …" is kept.
      2. Reading stops at the next heading or code fence.
      3. Markdown emphasis, link marks, inline code marks and HTML tags are removed; link text
         is kept. The template questions "What kind of vulnerability is it?" and "Who is
@@ -180,8 +182,13 @@ in this order:
    that states one (advisory database, NVD fixed release), and a confirmation line for each
    affected copy, from the in-memory placement of section 2: the version the plan installs at
    that copy's location, which is the target of the move that clears that location (the
-   dependency's `action.target` when the copy is the dependency itself). The line states whether
-   that version is at or above every stated fixed version. A copy left open shows
+   dependency's `action.target` when the copy is the dependency itself). The line checks that
+   version against every affected range the sources state for the package: inside one, the
+   line names the range and is a warning; outside all of them, it says so and names the fixed
+   version of the line the version is on (the highest range fix at or below it). With ranges
+   `<1.0.1` and `>=2.0.0 <2.0.5`, a copy of `1.0.0` moved to `2.0.1` is a warning. Only when no
+   source states a range is the version compared with the lowest stated fixed version above the
+   installed one. A copy left open shows
    `left open (<reason>)`; a copy cleared by a row that predicts no version for the package
    shows `cleared by <row ID>; version not predicted`. When the placement disagrees with the
    stored records, the confirmation lines are replaced by the record's capped list and
@@ -264,7 +271,9 @@ Content, in order:
 Removed from the summary: the per-advisory list, the EPSS and known-exploited list, the group
 lines, the 41-step plan listing and every per-controller block. Hard cap 60,000 bytes: when the
 content exceeds it, development rows collapse by the digest's overflow rules 1 and 2, then
-development rows with commands collapse to a count; the closing line states what was omitted.
+development rows with commands collapse to a count, then rows are cut from the end of the
+digest's order, production rows last, then `Left open` lines from the end; the closing line
+states how many rows or lines of which kind were omitted and that they are in `digest.md`.
 
 The summary writer calls the functions of `audit/internal/digest/markdown.go` for the shared
 sections, so the two files cannot drift. `markdown()` and its entity escaping are deleted; no
@@ -304,7 +313,7 @@ sections, so the two files cannot drift. `markdown()` and its entity escaping ar
 | AC5 | Audit 12's `TestReleaseAgeReportOverview` passes with its assertions unchanged (its golden inputs may be regenerated), and the release-age block is inside the run-conditions section in both formats: in HTML inside the element marked `data-section="run-conditions"`, which follows the verdict, and in Markdown under the run-conditions heading. | `TestReleaseAgeReportOverview` (Audit 12's, in `audit/internal/report`), `TestReleaseAgeInsideRunConditions` in `audit/cli/report_decisions_test.go`; CI |
 | AC6 | No list in the rendered HTML has more than 30 visible rows outside a collapsed element; a 45-row fixture list shows 30 and a remainder labelled 15. | `TestReportListCap` in `audit/internal/report/report_test.go`; CI |
 | AC7 | On the two-controller query fixture (`queryTwoControllers` in `audit/cli/query_fixture_test.go`), `summary.md` contains the sections of section 3 in order, no `&#` sequence, every name, version, path and command in a code span, and none of the removed sections; its shared sections are byte-equal to the corresponding sections of `digest.md` when no summary-only collapse applies, and otherwise equal line by line except the collapsed rows and the closing line. | `TestSummaryContentAndSharedSections` in `audit/cli/report_decisions_test.go`; CI |
-| AC8 | `summary.md` is at most 60,000 bytes for the synthetic large graph and for a 120-dependency graph built by `testgraph.Build`, where the closing line states the omitted count; production rows are all present. | `TestSummaryCap` in `audit/cli/report_decisions_test.go`; CI |
+| AC8 | `summary.md` is at most 60,000 bytes for the synthetic large graph and for a 120-dependency graph built by `testgraph.Build`, where the closing line states the omitted count; production rows are all present while they fit, and beyond that the closing line states how many were omitted. | `TestSummaryCap` in `audit/cli/report_decisions_test.go`; CI |
 | AC9 | A package name, advisory title or repository value containing HTML, Markdown, a backtick or a newline is escaped in HTML and confined to a code span in Markdown. | `TestReportAndSummaryUntrustedText` (table) in `audit/internal/report/report_test.go`; CI |
 | AC10 | Size: `report.html` for the extended synthetic large graph (`testgraph.Build` with its new parameters: 30 dependencies, 190 affected copies, 220 advisories with 1.65 occurrences each and 38 references each) is at most 1.2 MB. | `TestReportSizeBudget` in `audit/cli/report_decisions_test.go`; CI |
 | AC11 | `audit report --out <bundle>` regenerates both files offline and byte-identically to the run's own output. | `TestReportCommand` in `audit/cli/bundle_replay_test.go` and `TestReportRerenderSkipsTrials` in `audit/cli/digest_output_test.go`, with updated goldens; CI |
@@ -408,4 +417,111 @@ and delete the entity escaper. Do not change any JSON output.
   and the open question state the stack (this branch is cut from Audit 12's), header revised;
   every acceptance criterion names its test, package and runner.
 
-No implementation changes recorded.
+- 2026-12-09, implementation (branch `audit-13-09-report`). Built as specified, with these
+  decisions where the text was silent or could not be built as written:
+  - **Audit 12 reconciliation (AC5 with AC7).** Audit 12's `TestReleaseAgeReportOverview` renders
+    findings without a digest and asserts one shared release-age line under `## Run conditions`;
+    the digest prints release age inside each project's line, so a digest-backed summary that is
+    byte-equal to the digest (AC7) has one line per project. Both hold because the two tests
+    exercise two forms: with a digest, `summary.md`'s run conditions are the digest's bullets
+    verbatim and the HTML section holds them as a definition list plus Audit 12's grouped block
+    (each project's release-age sentence is not repeated in its definition); without a digest
+    (findings-only bundles, a digest not written), both files state that there is no digest and
+    the run conditions are Audit 12's block, the run-options notice, offline state and limits.
+    Audit 12's test passes with its assertions unchanged. The `data-section` names are
+    `verdict`, `run-conditions` (kept), `actions`, `left-open`, `index`, `dependency-detail`,
+    `advisories`, `maintenance`, `services`, `coverage`, `units` and `provenance`.
+  - **Per-copy targets.** `digest.CopyState` gains `Target`, the version the clearing row's
+    own move installs at the copy's location (the set member's move for that location, or the
+    dependency's own target for its own copy); in memory only, no file changes. The report path
+    compares the in-memory build's `clears` per row with the stored records
+    (`report.Mismatched`); the run path renders from the build it just wrote, so it never
+    disagrees.
+  - **Fallback query.** `audit query dep <id>` refuses a bundle whose records disagree with the
+    placement (`records_mismatch`, 05). Each fallback line therefore adds "after the bundle is
+    replayed with `audit ingest --raw`". Open item for 05's owner: the query the fallback names
+    cannot answer until the bundle is replayed.
+  - **Version to patch.** The fixed-version check uses the copy's line (rule text corrected
+    above); "every stated fixed version" would flag every target on a lower line. The audit
+    tool's own range is a source line only when the advisory database states no range for the
+    package. Disagreement is NVD naming a fixed version the advisory database does not.
+  - **Description.** Two minimal rule corrections (above): an unlisted leading heading without a
+    later label starts reading at its text instead of the stop rule cutting everything, and a
+    bare label is dropped only before an upper-case letter. NVD text comes from the first CVE
+    in alias order (own IDs, aliases, CVEs looked up, NVD records) that has a description. The
+    advisory database record link is the GitHub advisory page for a GHSA ID, else the tool's
+    advisory link, else the OSV page.
+  - **Lists and tables.** Lists longer than 30 collapse into `<details>`. Tables keep one table:
+    rows beyond 30 sit in a `tbody class="more"` shown by a CSS-only toggle (works with scripts
+    off), so `Left open` stays one table; AC6 counts those rows as collapsed. The first screen's
+    action and Left open cells are written as plain text, escaped by `html/template`, in a
+    monospace font instead of code elements, and per-copy lines show npm locations compactly
+    (`a › b` for `node_modules/a/node_modules/b`); both keep the text and cut the first screen
+    from 72 KB to 53 KB on the saved NodeGoat bundle.
+  - **Report sections kept.** The consolidated plan, with its residual list printed once, opens
+    the per-dependency detail, collapsed; per-controller blocks are collapsed under the row whose
+    declaration they name and link to `Left open`; controllers no shown row names are listed
+    after. The native tool count is each project's severity counts as the tool reports them.
+  - **Summary.** The order line follows the threshold. The threshold line reads
+    "reached (exit code n)" with the run's own exit code, since code 3 takes precedence. The
+    closing line always states "Omitted to fit 60,000 bytes: …". AC8's 120-dependency graph has
+    production rows only (19 KB), so the summary-only collapse cannot trigger there; it is
+    exercised by `TestSummaryCollapse` (report package, 400 synthetic rows).
+  - **Plan note on re-render** (corrected by the review, P7): `audit report` lost the "Plan:"
+    note of the Lowest fix column, which this entry first called a `findings.json` change. It
+    was not: the report path skipped `planTargets` over the companion's plans.
+  - **Synthetic graphs.** `testgraph.BuildAdvisories(declared, affected, releases, Advisories)`
+    carries the new parameters and serves OSV records (`Fixture.Advisories`); `Build` keeps its
+    shape and output. AC1, AC8 and AC10 call `skipUnderRace`.
+  - **Measured** (replays of the five bundles and the three live bundles, Audit 12 baselines
+    `m-12F` and `lv12F`): affected, cleared and left unchanged; `remediation.json` and
+    `dependencies.jsonl` byte-identical, `digest.md` identical apart from its generation time,
+    `findings.json` differs only in `generated_at`; every figure of the report's and the summary's
+    first screen equals the digest's. Saved NodeGoat `report.html` 3,155,510 to 948,856 bytes
+    with `Left open` ending at byte 53,319 (fresh NodeGoat 57,513, live 58,440) and `summary.md`
+    352,653 to 9,254; saved vuln-nextjs `report.html` 618,258 to 238,686 and `summary.md`
+    28,197 to 3,664. `TestReportSizeBudget` measures 1,046,841 bytes for the extended synthetic
+    graph (220 advisories, 363 occurrences, 13,794 references); the 1.2 MB estimate holds.
+- 2026-12-09, independent review (PR #102 findings), each resolved with a test seen failing
+  against the reviewed code first:
+  - **R1** skipped or failed advisory sources were never marked. The header now carries the
+    sources as structured values (`digest.SourceState`, in memory only) and every status other
+    than `fetched`, `cached`, `not_applicable` or `unavailable (not_found)` limits trust:
+    `unavailable (skipped)`, `unavailable (failed)`, `not fetched`, `unavailable`, `no captured
+    advisory lookups`, or no source selected. `TestAdvisorySourcesLimitTrust`,
+    `TestReportMarksSourcesNotFetched`. Project conditions are judged from the header fields.
+  - **P1** the per-move target had no failing test. `TestCopyTargetPerMove` (digest) runs the
+    placement with two moves of one package; it fails when `installs` ignores the moves or
+    returns the package's highest target.
+  - **P2** a target on a later affected line was called fixed. Version to patch now checks the
+    target against every stated affected range (rule text corrected again in item 4);
+    `TestTargetInsideAffectedRange` holds the reviewer's case.
+  - **P3** the summary could exceed its cap and claim a collapse that did not happen. After the
+    development collapse, rows are cut from the end of the digest's order, production rows last,
+    then `Left open` lines; the closing line counts each kind and says they are in `digest.md`,
+    and names the digest's own overflow only when it hid a row or line. Section 3 and AC8
+    corrected; `TestSummaryProductionOverCap` (700 production rows). The level of overflow rules
+    1 and 2 cannot change a summary on its own (the digest applies them first whenever the
+    summary could need them), so `TestSummaryCollapseLevels` guards the command collapse, the
+    reachable step, and fails when it is skipped.
+  - **P4** rows were found by re-parsed Markdown cells. `digest.RenderSectionsCut` returns the
+    shown rows and lines with the records' own IDs and the cells the digest's writers produce;
+    displayed IDs pass through `digest.CodeText`. `TestFirstScreenKeepsAwkwardIDs`.
+  - **P5** disagreement compared clears counts only. `Mismatched` now compares each row's
+    clears and leaves with their capped lists and each `Left open` line's ID, copy count and
+    list; a line whose copies the placement does not hold also falls back.
+    `TestReportResidualIDMismatch`.
+  - **P6** several lists were uncapped. Every list, table and the run-conditions definition list
+    caps at 30; `TestReportListCap` walks the whole document on a fixture that overfills each.
+  - **P7** re-render dropped the plan notes: fixed as above. `TestReportCommand` re-renders the
+    two-controller fixture (plan notes, cleared copies, confirmation lines) and
+    `TestReportRerenderSkipsTrials` compares both files.
+  - **S1** tags are stripped until none is left (`TestDescriptionNestedTag`). **S2** run-condition
+    terms come from `digest.Condition` (`TestConditionTermFromFields`). **S3** sorting keeps the
+    collapsed rows the ones past the cap, and an action filter opens the collapsed rows so its
+    matches show (checked in a browser only). **S4** the threshold line says unknown-band copies
+    are included, as the gate counts them. **S5** `TestFirstScreenTextIsStatic`; it and the AC3
+    test fail when a row's ID is written into a script. **S6** see P3. **S7**
+    `cache_offline_test.go` asserts enrichment-only text and that the cached run says `cached`.
+  - **S8, known limit** (no change): the first screen's 60,000-byte budget has a thin margin on
+    NodeGoat; the replayed fresh and live bundles end `Left open` 2 to 3 KB under it.

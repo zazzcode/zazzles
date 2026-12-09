@@ -1,0 +1,411 @@
+package report
+
+import (
+	"fmt"
+	"html/template"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/digest"
+	"github.com/zazzcode/zazzles/audit/internal/model"
+)
+
+// Digest is what the renderers read from the digest: its header, the records (stored, or built
+// for a bundle without them), the copy states of the in-memory placement build without trials,
+// and whether that build's clears differ from the records.
+type Digest struct {
+	Header   digest.Header
+	Records  []digest.Record
+	Copies   []digest.CopyState
+	Mismatch bool
+}
+
+// screen is the first screen of report.html: the verdict, the run conditions, the action tables
+// and Left open, rendered from the digest's own sections.
+type screen struct {
+	Present    bool
+	Verdict    []template.HTML
+	Table      [][]template.HTML
+	TableHead  []string
+	Conditions []condition
+	Order      template.HTML
+	Projects   []actionProject
+	Left       capped[leftRow]
+	LeftNone   bool
+	NotShown   []template.HTML
+	Mismatch   bool
+}
+
+// condition is one run condition: its term, its text and whether it limits trust.
+type condition struct {
+	Term   template.HTML
+	Text   template.HTML
+	Limits bool
+}
+
+type actionProject struct {
+	Heading template.HTML
+	Rows    capped[tableRow]
+	Hidden  int
+}
+
+// tableRow is one row of an action table: the digest's sixteen cells and the row's detail.
+type tableRow struct {
+	ID, Anchor, Scope, Class, Flags string
+	Kind, Name, Dir, Ecosystem      string
+	More                            bool
+	// Cells are the digest's cells as plain text, which the template escapes; the table is set
+	// in a monospace font in place of code spans.
+	Cells        []string
+	Entry        template.HTML
+	Usage        []string
+	Pointers     []adviceLink
+	Alternatives []template.HTML
+	Cleared      capped[copyLine]
+	Leaves       []lineLink
+	Fallback     template.HTML
+}
+
+// copyLine is one copy in a row's or a Left open line's detail.
+type copyLine struct {
+	ID   string
+	Text template.HTML
+}
+
+type lineLink struct{ ID, Anchor string }
+
+// leftRow is one Left open line: the digest's seven cells, its kind and its left copies.
+type leftRow struct {
+	ID, Anchor, Kind string
+	More             bool
+	Cells            []string
+	Copies           capped[copyLine]
+	Count            int
+	Fallback         template.HTML
+}
+
+// Rule: the first screen renders digest.md's own sections, so its rows, order, classes,
+// targets and counts equal the digest's; per-copy lines come from the in-memory placement and
+// give way to the record's capped list when the placement's clears differ from the records.
+func newScreen(f model.Findings, d *Digest) screen {
+	if d == nil {
+		return screen{}
+	}
+	sections := digest.RenderSections(d.Header, d.Records, digest.CollapseDigest)
+	s := screen{Present: true, Order: inline(strings.TrimSpace(sections.Order)), Mismatch: d.Mismatch}
+	verdictLines(&s, sections.Verdict)
+	s.Conditions = conditions(f, d.Header, sections)
+	byID := map[string]digest.Record{}
+	for _, r := range d.Records {
+		byID[r.Project.Dir+"\x00"+r.ID] = r
+	}
+	cleared := map[string][]digest.CopyState{}
+	left := map[string][]digest.CopyState{}
+	for _, c := range d.Copies {
+		if c.ClearedBy != "" {
+			cleared[c.Dir+"\x00"+c.ClearedBy] = append(cleared[c.Dir+"\x00"+c.ClearedBy], c)
+		} else {
+			left[c.Dir+"\x00"+c.Line] = append(left[c.Dir+"\x00"+c.Line], c)
+		}
+	}
+	// Rule: rows and lines carry the records' own IDs from the digest's writers; the rendered
+	// cells are shown, never parsed back to find a record.
+	for _, p := range sections.Projects {
+		heading, _, _ := strings.Cut(p.Table, "\n")
+		project := actionProject{Heading: inline(strings.TrimPrefix(heading, "## "))}
+		var rows []tableRow
+		for _, sr := range p.Rows {
+			key := p.Dir + "\x00" + sr.ID
+			r := byID[key]
+			row := tableRow{ID: digest.CodeText(sr.ID), Anchor: shortAnchor("d-", key), Scope: r.Scope, Class: plain(sr.Cells[8]),
+				Entry: inline(sr.Entry), Kind: r.Kind, Name: r.Name, Dir: r.Project.Dir, Ecosystem: r.Project.Ecosystem, Flags: plain(sr.Cells[15])}
+			for _, c := range sr.Cells {
+				row.Cells = append(row.Cells, plain(c))
+			}
+			rowDetail(&row, r, cleared[key], d.Mismatch)
+			for _, cause := range r.Residual {
+				row.Leaves = append(row.Leaves, lineLink{ID: digest.CodeText(cause.ID), Anchor: shortAnchor("l-", p.Dir+"\x00"+cause.ID)})
+			}
+			if r.Leaves != nil {
+				for _, g := range r.Leaves.Groups {
+					row.Leaves = append(row.Leaves, lineLink{ID: digest.CodeText(g), Anchor: shortAnchor("l-", p.Dir+"\x00"+g)})
+				}
+			}
+			rows = append(rows, row)
+		}
+		project.Rows = capList(rows)
+		for i := range project.Rows.Rest {
+			project.Rows.Rest[i].More = true
+		}
+		s.Projects = append(s.Projects, project)
+	}
+	var rows []leftRow
+	for _, l := range sections.Left {
+		key := l.Dir + "\x00" + l.ID
+		row := leftRow{ID: digest.CodeText(l.ID), Anchor: shortAnchor("l-", key), Kind: lineKind(d.Records, l.Dir, l.ID)}
+		row.Count, _ = strconv.Atoi(l.Cells[3])
+		for _, c := range l.Cells {
+			row.Cells = append(row.Cells, plain(c))
+		}
+		// Rule: a line whose copies the placement does not hold falls back to the record's list,
+		// never a count over an empty list.
+		if d.Mismatch || len(left[key]) != row.Count {
+			row.Fallback = lineFallback(d.Records, l.Dir, l.ID)
+		} else {
+			var lines []copyLine
+			for _, c := range left[key] {
+				var m markup
+				m.text(c.Name + " " + c.Version + " · " + installPath(c.Location))
+				lines = append(lines, copyLine{ID: c.ID, Text: m.html()})
+			}
+			row.Copies = capList(lines)
+		}
+		rows = append(rows, row)
+	}
+	s.Left = capList(rows)
+	for i := range s.Left.Rest {
+		s.Left.Rest[i].More = true
+	}
+	s.LeftNone = sections.LeftTotal == 0
+	for _, line := range sections.NotShown {
+		s.NotShown = append(s.NotShown, inline(line))
+	}
+	return s
+}
+
+// installPath words an install location compactly: an npm location's node_modules/ segments
+// become " › " separators (node_modules/a/node_modules/b is a › b); other locators are kept.
+func installPath(location string) string {
+	if !strings.HasPrefix(location, "node_modules/") {
+		return location
+	}
+	var parts []string
+	for _, part := range strings.Split(location, "node_modules/")[1:] {
+		parts = append(parts, strings.TrimSuffix(part, "/"))
+	}
+	return strings.Join(parts, " › ")
+}
+
+// verdictLines splits the digest's verdict into its sentences and its table.
+func verdictLines(s *screen, verdict string) {
+	for _, line := range strings.Split(verdict, "\n") {
+		switch {
+		case line == "" || strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "| ---"):
+		case strings.HasPrefix(line, "| Scope"):
+			s.TableHead = tableCells(line)
+		case strings.HasPrefix(line, "| "):
+			var row []template.HTML
+			for _, c := range tableCells(line) {
+				row = append(row, inline(c))
+			}
+			s.Table = append(s.Table, row)
+		default:
+			s.Verdict = append(s.Verdict, inline(line))
+		}
+	}
+}
+
+// conditions turns the digest's run-condition bullets into terms and texts, without each
+// project's release-age sentence, which the release-age block of the same section states, and
+// marks those that limit trust.
+func conditions(f model.Findings, h digest.Header, sections digest.Sections) []condition {
+	var out []condition
+	for _, c := range sections.Items {
+		// Rule: the project's release-age sentence is left to the release-age block of the same
+		// section; the term and text come from the digest's structured conditions.
+		limits := c.Term == "Advisory sources" && sourcesLimitTrust(h) || c.Project >= 0 && projectLimitsTrust(h.Projects[c.Project]) ||
+			c.Project < 0 && limitsTrust(c.Term, c.Plain)
+		out = append(out, condition{Term: inline(c.Term), Text: inline(c.Plain), Limits: limits})
+	}
+	if f.AdvisoryDetails == "offline" {
+		out = append(out, condition{Term: "Advisory detail", Text: "not fetched (offline).", Limits: true})
+	}
+	if sections.OverCap {
+		out = append(out, condition{Term: "Digest", Text: inline("over its 32 KB cap after every overflow rule; `raw/run.json` records `over_cap`."), Limits: true})
+	}
+	return out
+}
+
+// Rule: a project's condition limits trust when its copies are not computed, partial or of
+// unknown status, or candidate evaluation is off or limited.
+func projectLimitsTrust(p digest.ProjectHeader) bool {
+	return !p.CopiesComputed && p.Reason != "not_requested" || len(p.Partial) > 0 || p.Unknown > 0 ||
+		p.CopiesComputed && p.Candidates != "on"
+}
+
+// Rule: the usage scan limits trust when incomplete, vendored contents when not inspected and
+// the limits line when a limit was hit.
+func limitsTrust(term, text string) bool {
+	switch term {
+	case "Usage scan":
+		return !strings.HasPrefix(text, "complete")
+	case "Vendored contents":
+		return strings.HasPrefix(text, "not inspected")
+	case "Limits":
+		return text != "none."
+	}
+	return false
+}
+
+// answeredStatus lists the source statuses that are answers: the lookup returned a record, a
+// cached record, a definite "not found", or did not apply.
+var answeredStatus = map[string]bool{"fetched": true, "cached": true, "not_applicable": true, "unavailable (not_found)": true}
+
+// Rule: the advisory sources limit trust when none was selected or any lookup of any source
+// ended in another status: skipped, failed, not fetched, unavailable or no captured lookups.
+func sourcesLimitTrust(h digest.Header) bool {
+	if len(h.SourceStates) == 0 {
+		return true
+	}
+	for _, s := range h.SourceStates {
+		for _, status := range s.Statuses {
+			if !answeredStatus[strings.TrimSpace(status)] {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// entryTexts maps each row ID to its Commands and notes entry.
+func entryTexts(commands string) map[string]string {
+	out := map[string]string{}
+	for _, line := range strings.Split(commands, "\n") {
+		_, rest, ok := strings.Cut(line, ". `")
+		if !ok {
+			continue
+		}
+		id, text, ok := strings.Cut(rest, "`: ")
+		if ok {
+			out[id] = text
+		}
+	}
+	return out
+}
+
+// rowDetail fills a row's expandable detail from its record and the copies it clears.
+func rowDetail(row *tableRow, r digest.Record, cleared []digest.CopyState, mismatch bool) {
+	if u := r.Usage; u != nil {
+		for _, name := range []string{"code", "scripts", "ci", "config", "markup", "other"} {
+			if s, ok := u.Surfaces[name]; ok {
+				for _, where := range s.Where {
+					row.Usage = append(row.Usage, where)
+				}
+			}
+		}
+		row.Usage = append(row.Usage, u.Mentions...)
+	}
+	if cc := r.CodeChange; cc != nil {
+		for _, p := range cc.Pointers {
+			row.Pointers = append(row.Pointers, adviceLink{Label: statusLabel(p.Kind), URL: p.URL})
+		}
+	}
+	for _, a := range r.Alternatives {
+		var m markup
+		m.text(a.Kind + " ").code(a.Target).text(fmt.Sprintf(" (%s): clears %d", a.Change, a.Clears))
+		if a.Leaves != nil {
+			m.text(fmt.Sprintf(", leaves %d", *a.Leaves))
+		}
+		m.text(" · " + statusLabel(a.Status))
+		row.Alternatives = append(row.Alternatives, m.html())
+	}
+	if mismatch {
+		var m markup
+		refList(&m, "Clears", r.Clears)
+		m.text(". Per-copy lines withheld: the stored records differ from this build's placement; ").code("audit query dep " + digest.CodeText(r.ID))
+		replayHint(&m)
+		row.Fallback = m.html()
+		return
+	}
+	var lines []copyLine
+	for _, c := range cleared {
+		var m markup
+		m.text(c.Name + " " + c.Version + " · " + installPath(c.Location))
+		if c.Target != "" {
+			m.text(" → " + c.Target)
+		}
+		lines = append(lines, copyLine{ID: c.ID, Text: m.html()})
+	}
+	row.Cleared = capList(lines)
+}
+
+// replayHint follows the query in a fallback line: audit query refuses a bundle whose records
+// disagree with the placement until it is replayed.
+func replayHint(m *markup) {
+	m.text(" after the bundle is replayed with ").code("audit ingest --raw").text(".")
+}
+
+// lineKind names a Left open line's kind from its record.
+func lineKind(records []digest.Record, dir, id string) string {
+	for _, r := range records {
+		if r.Project.Dir == dir && r.ID == id {
+			return digest.LeftKind(r)
+		}
+	}
+	return digest.LeftKind(digest.Record{})
+}
+
+// lineFallback is a Left open line's record list and query when the placement disagrees.
+func lineFallback(records []digest.Record, dir, id string) template.HTML {
+	var refs []string
+	more := 0
+	query := id
+	for _, r := range records {
+		if r.Project.Dir != dir {
+			continue
+		}
+		if r.ID == id && r.Group != nil {
+			refs, more = r.Group.Refs, r.Group.More
+		}
+		for _, cause := range r.Residual {
+			if cause.ID == id {
+				refs, more, query = cause.Refs, cause.More, r.ID
+			}
+		}
+	}
+	var m markup
+	m.text("Left copies: ")
+	codes(&m, refs)
+	if more > 0 {
+		m.text(" and " + strconv.Itoa(more) + " more")
+	}
+	m.text(". Per-copy lines withheld: the stored records differ from this build's placement; ").code("audit query dep " + digest.CodeText(query))
+	replayHint(&m)
+	return m.html()
+}
+
+// Mismatched reports whether the in-memory build disagrees with the stored records on what the
+// first screen shows from the placement: each row's cleared and left copies, and each Left open
+// line's ID with its copies.
+func Mismatched(stored, built []digest.Record) bool {
+	return !slices.Equal(placementKeys(stored), placementKeys(built))
+}
+
+// placementKeys lists, in a fixed order, each row's clears and leaves and each Left open line
+// with its copy count and capped copy list.
+func placementKeys(records []digest.Record) []string {
+	refs := func(list []string, more int) string { return strings.Join(list, ",") + "+" + strconv.Itoa(more) }
+	var keys []string
+	for _, r := range records {
+		dir := r.Project.Dir + "\x00"
+		if r.Order != nil {
+			k := dir + "row " + r.ID
+			if c := r.Clears; c != nil {
+				k += " clears " + strconv.Itoa(c.Copies) + " " + refs(c.Refs, c.More)
+			}
+			if l := r.Leaves; l != nil {
+				k += " leaves " + strconv.Itoa(l.Copies) + " " + refs(l.Refs, l.More)
+			}
+			keys = append(keys, k)
+		}
+		for _, cause := range r.Residual {
+			keys = append(keys, dir+"line "+cause.ID+" "+strconv.Itoa(cause.Copies)+" "+refs(cause.Refs, cause.More))
+		}
+		if r.Kind == digest.KindResidual && r.Group != nil {
+			keys = append(keys, dir+"line "+r.ID+" "+strconv.Itoa(r.Affected.Copies)+" "+refs(r.Group.Refs, r.Group.More))
+		}
+	}
+	slices.Sort(keys)
+	return keys
+}

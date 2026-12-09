@@ -259,10 +259,13 @@ func TestRunNonInteractive(t *testing.T) {
 	env.Stdin = forbiddenInput{}
 	env.IsTerminal = func() bool { return true }
 	result := expect(t, 3, env, "run", "--target", target, "--out", out, "--fail-on", "high")
-	summary := html.UnescapeString(string(get(t, filepath.Join(out, "summary.md"))))
+	// 09: the counting units and advisory IDs stay in report.html; summary.md keeps the coverage
+	// line of the project without a lockfile.
+	summary := string(get(t, filepath.Join(out, "summary.md")))
+	page := html.UnescapeString(string(get(t, filepath.Join(out, "report.html"))))
 	if strings.ContainsAny(result.stdout+result.stderr, "\x1b") ||
-		!strings.Contains(result.stderr, "tool diagnostic") || !strings.Contains(summary, "Development-only records: 1") || !strings.Contains(summary, "no_lockfile") ||
-		!strings.Contains(summary, "7.8.6") || !strings.Contains(summary, "GHSA-c2qf-rxjj-qqgw") {
+		!strings.Contains(result.stderr, "tool diagnostic") || !strings.Contains(page, "Development-only records: 1") || !strings.Contains(summary, "no_lockfile") ||
+		!strings.Contains(page, "7.8.6") || !strings.Contains(page, "GHSA-c2qf-rxjj-qqgw") {
 		t.Fatal("noninteractive summary lacks results or output emitted color")
 	}
 }

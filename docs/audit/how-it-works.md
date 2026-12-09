@@ -96,7 +96,11 @@ registries. Saved evidence can contain private registry names, paths or other se
 `findings.json` holds project status, normalized advisories, scope, fixes, repository totals and
 the run's effective options and tool provenance. `remediation.json`, when copies were assessed,
 holds the installed copies, each with a version-free `id`, and the remediation candidates.
-`report.html` is a standalone report and `summary.md` is a compact overview for CI. The `raw/`
+`report.html` is a standalone report that opens on the decision and works with scripts off, and
+`summary.md` is its first screen in Markdown for CI and pull-request comments, under 60,000
+bytes. Both render the same records as `digest.md`; the per-copy lines of the report come
+from the copy placement rebuilt in memory, and give way to the records' own lists and
+`audit query dep <id>` if the two disagree. The `raw/`
 directory holds tool stdout, captured input bytes, the gzip-compressed candidate inputs and the
 replay manifest, which records the path and digest of every file, `findings.json` and
 `remediation.json` included. Each file is kept once, and each JSON file has a published

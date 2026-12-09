@@ -3,181 +3,213 @@ package report
 import (
 	"fmt"
 	"io"
-	"maps"
-	"slices"
 	"strings"
-	"unicode"
 
+	"github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
-// WriteSummary renders a CI-friendly overview using the same saved findings as HTML.
-func WriteSummary(w io.Writer, f model.Findings) error {
-	var b strings.Builder
-	totals := repositoryTotals(f)
-	fmt.Fprintf(&b, "# Dependency audit · %s\n\n## Repository overview\n\nLayout: %s · Scope: %s · %s\n\n",
-		markdown(f.Target), markdown(f.Layout), markdown(f.Scope), markdown(f.GeneratedAt))
-	if notice := runOptionsNotice(f); notice != "" {
-		b.WriteString(notice + "\n\n")
+// SummaryLimit is the hard cap of summary.md in bytes, below the 65,536-character limit of a
+// pull-request comment.
+const SummaryLimit = 60_000
+
+// WriteSummary renders summary.md for a bundle without a digest.
+func WriteSummary(w io.Writer, f model.Findings) error { return WriteSummaryDigest(w, f, nil) }
+
+// WriteSummaryDigest renders summary.md, the report's first screen in Markdown: the digest's
+// verdict, run conditions, action tables and Left open, written by the digest's own functions,
+// with the threshold result and the coverage lines the digest does not carry.
+func WriteSummaryDigest(w io.Writer, f model.Findings, d *Digest) error {
+	if d == nil {
+		_, err := io.WriteString(w, summaryWithoutDigest(f))
+		return err
 	}
-	fmt.Fprintln(&b, "| Directory | Project | Language | Tool | Status | Advisories | Fixes |")
-	fmt.Fprintln(&b, "| --- | --- | --- | --- | --- | --- | --- |")
-	for _, p := range f.Projects {
-		counts, fixes := "—", "—"
-		if p.Status == "audited" || len(p.Libraries) > 0 {
-			c := projectCounts(p)
-			counts = countText(c.Critical, c.High, c.Moderate, c.Low, c.Info, c.Unknown)
-			fixes = fmt.Sprint(fixCount(p.Libraries))
-		}
-		fmt.Fprintf(&b, "| %s | %s | %s | %s | %s | %s | %s |\n", markdown(p.Dir),
-			markdown(p.Name), markdown(p.Language), markdown(strings.TrimSpace(p.Tool.Name+" "+p.Tool.Version)), markdown(p.Status), counts, fixes)
-	}
-	summarizeRunConditions(&b, f.Projects, f.CandidateReport)
-	summarizeMaintenance(&b, f)
-	summarizePlatform(&b, f.Platform)
-	a := totals.Advisories
-	fmt.Fprintf(&b, "\n## Findings\n\n%s · %s.\n\n%s · %s.\n",
-		quantity(a.Total(), "distinct advisory ID"), countText(a.Critical, a.High, a.Moderate, a.Low, a.Info, a.Unknown),
-		quantity(totals.Records, "affected package-version record"), quantity(totals.Occurrences.Total(), "advisory occurrence"))
-	if totals.Copies != nil {
-		fmt.Fprintf(&b, "\n%d affected installed copies.\n", *totals.Copies)
-	}
-	if f.CopyDetailsUnavailable {
-		b.WriteString("\nInstalled copy details are unavailable.\n")
-	} else if f.Remediation != nil && f.Remediation.Path == "remediation.json" {
-		b.WriteString("\n[Installed copy evidence](remediation.json)\n")
-	}
-	fmt.Fprintf(&b, "\nProduction records: %d (%s). Development-only records: %d (%s).\n",
-		totals.RecordsProd, quantity(totals.AdvisoriesProd, "distinct advisory ID"), totals.RecordsDev, quantity(totals.AdvisoriesDev, "distinct advisory ID"))
-	fmt.Fprintf(&b, "\nRecords with a fix: %d. Records without a fix: %d.\n", totals.RecordsWithFix, totals.RecordsWithoutFix)
-	if f.AdvisoryDetails == "offline" {
-		b.WriteString("\nAdvisory detail was not fetched (offline).\n")
-	}
-	if model.EnrichedDetails(f.AdvisoryDetails) {
-		summarizeAdvisories(&b, f)
-	} else {
-		summarizeToolLibraries(&b, f)
-	}
-	summarizeAbandoned(&b, f)
-	b.WriteString("\n## Project status\n")
-	for _, p := range f.Projects {
-		if p.Status != "audited" {
-			fmt.Fprintf(&b, "\n- %s · %s · %s · %s\n", markdown(p.Dir), markdown(p.Ecosystem), markdown(p.Status), markdown(p.Reason))
-		}
-	}
-	if len(f.Limits) > 0 {
-		b.WriteString("\n## Limits\n")
-		for _, limit := range f.Limits {
-			fmt.Fprintf(&b, "\n- %s\n", markdown(limit))
-		}
-	}
-	if f.FailOn != "" {
-		fmt.Fprintf(&b, "\n## Failure threshold · %s\n", markdown(f.FailOn))
-		hits := f.GateHits()
-		if len(hits) == 0 {
-			b.WriteString("\nNo advisory met the threshold.\n")
-		}
-		for _, hit := range hits {
-			note := ""
-			if hit.Severity == "unknown" {
-				note = " (unknown severity meets every threshold)"
-			}
-			fmt.Fprintf(&b, "\n- %s · %s · %s %s · %s · %s%s\n", markdown(hit.Dir), markdown(hit.Ecosystem),
-				markdown(hit.Package), markdown(hit.Version), markdown(hit.ID), markdown(hit.Severity), note)
-		}
-	}
-	if candidates := f.CandidateReport; candidates != nil {
-		summarizeCandidates(&b, candidates)
-	}
-	fmt.Fprintf(&b, "\nSee [report.html](report.html) for details and [Dependency Audit rules](%s) for how to read the results.\n", rulesURL)
-	_, err := io.WriteString(w, b.String())
+	_, err := io.WriteString(w, fittedSummary(f, d))
 	return err
 }
 
-func summarizeCandidates(b *strings.Builder, candidates *model.CandidateOverview) {
-	fmt.Fprintf(b, "\n## Remediation candidates\n\nCopies without an available candidate: %d. Copies with unknown candidate coverage: %d.\n",
-		candidates.NoneAvailable, candidates.Unknown)
-	for _, p := range candidates.Projects {
-		if p.Candidates != "computed" {
-			fmt.Fprintf(b, "\n- %s (%s) · Candidate coverage %s", markdown(p.Dir), markdown(p.Ecosystem), markdown(statusLabel(p.Candidates)))
-			if len(p.Reasons) != 0 {
-				fmt.Fprintf(b, " · %s", markdown(strings.Join(candidateReasonLabels(p.Reasons), ", ")))
-			}
-			b.WriteString("\n")
+// Rule: when the summary exceeds its cap, development rows collapse by the digest's overflow
+// rules 1 and 2, then development rows with commands collapse, then rows are cut from the end
+// of the digest's order, production rows last, then Left open lines from the end.
+func fittedSummary(f model.Findings, d *Digest) string {
+	none := digest.Cut{KeepRows: -1, KeepLines: -1}
+	for level := digest.CollapseDigest; level <= digest.CollapseCommands; level++ {
+		cut := none
+		cut.Level = level
+		if text := summaryText(f, d, cut); len(text) <= SummaryLimit {
+			return text
 		}
 	}
-	for _, reasons := range []map[string]int{candidates.UnknownReasons, candidates.NoCandidateReasons} {
-		for _, reason := range slices.Sorted(maps.Keys(reasons)) {
-			fmt.Fprintf(b, "\n- %s · %d", markdown(candidateReasonLabel(reason)), reasons[reason])
-		}
-		if len(reasons) > 0 {
-			b.WriteString("\n")
-		}
+	cut := digest.Cut{Level: digest.CollapseCommands, KeepRows: -1, KeepLines: -1}
+	rows := 0
+	for _, p := range digest.RenderSectionsCut(d.Header, d.Records, cut).Projects {
+		rows += len(p.Rows)
 	}
-	for _, group := range candidates.Groups {
-		declared := ""
-		if group.Action == "published-fix" {
-			declared = " · Parent and directness unknown"
-		} else if group.Declared {
-			declared = " · Application-declared package"
-		}
-		fmt.Fprintf(b, "\n- %s · %s · %s %s → %s · %s · %d covered · %d uncovered%s",
-			markdown(group.Project), markdown(group.Action), markdown(group.Package), markdown(group.Current),
-			markdown(group.Target), markdown(group.ChangeSize), group.Covered, group.Uncovered, declared)
+	fits := func(c digest.Cut) bool { return len(summaryText(f, d, c)) <= SummaryLimit }
+	cut.KeepRows = largest(rows, func(n int) bool { c := cut; c.KeepRows = n; return fits(c) })
+	if !fits(cut) {
+		lines := len(digest.RenderSectionsCut(d.Header, d.Records, cut).Left)
+		cut.KeepLines = largest(lines, func(n int) bool { c := cut; c.KeepLines = n; return fits(c) })
 	}
-	if len(candidates.Groups) > 0 {
-		b.WriteString("\n")
-	}
-	summarizeRecommendations(b, candidates)
+	return summaryText(f, d, cut)
 }
 
-func summarizeAbandoned(b *strings.Builder, f model.Findings) {
-	heading := false
-	for _, p := range f.Projects {
-		for _, l := range abandonedPackages(p.Libraries) {
-			if !heading {
-				b.WriteString("\n## Abandoned packages\n")
-				heading = true
-			}
-			fmt.Fprintf(b, "\n- %s · %s %s · %s · Publisher status: Abandoned",
-				markdown(p.Dir), markdown(l.Name), markdown(l.Version), markdown(l.Scope))
-			if name := l.Abandoned.Replacement; name != "" {
-				fmt.Fprintf(b, " · Replacement: %s", markdown(name))
-			}
-			b.WriteString("\n")
+// largest is the largest n in [0, limit] for which ok holds, ok being monotone; 0 when none.
+func largest(limit int, ok func(int) bool) int {
+	low, high := 0, limit
+	for low < high {
+		mid := (low + high + 1) / 2
+		if ok(mid) {
+			low = mid
+		} else {
+			high = mid - 1
 		}
 	}
+	return low
 }
 
-func summarizeToolLibraries(b *strings.Builder, f model.Findings) {
-	b.WriteString("\n### Critical and high libraries\n")
+func summaryTitle(b *strings.Builder, f model.Findings) {
+	b.WriteString("# Dependency audit summary\n\n")
+	line := digest.CodeSpan(f.Target)
+	if f.TargetRevision != "" {
+		line += " · revision " + digest.CodeSpan(f.TargetRevision)
+	}
+	b.WriteString(line + " · generated " + digest.CodeSpan(f.GeneratedAt) + "\n\n")
+}
+
+func summaryText(f model.Findings, d *Digest, cut digest.Cut) string {
+	s := digest.RenderSectionsCut(d.Header, d.Records, cut)
+	var b strings.Builder
+	summaryTitle(&b, f)
+	b.WriteString(s.Verdict)
+	b.WriteString(s.Conditions)
+	summaryThreshold(&b, f, d)
+	b.WriteString(s.Order + "\n")
+	for _, p := range s.Projects {
+		b.WriteString(p.Table)
+	}
+	b.WriteString(s.LeftOpen)
+	summaryCoverage(&b, f)
+	var omitted []string
+	for _, part := range []struct {
+		n    int
+		noun string
+	}{{s.OmittedDev, "development row"}, {s.OmittedProd, "production row"}, {s.OmittedUnknown, "row of unknown scope"}, {s.OmittedLines, "Left open line"}} {
+		if part.n > 0 {
+			omitted = append(omitted, digest.Quantity(part.n, part.noun))
+		}
+	}
+	b.WriteString("Detail: `digest.md` (commands and notes), `report.html` (evidence) and `audit query <subcommand> --bundle <this folder>`. ")
+	if len(omitted) == 0 {
+		b.WriteString("Omitted to fit 60,000 bytes: none.")
+	} else {
+		b.WriteString("Omitted to fit 60,000 bytes: " + strings.Join(omitted, ", ") + "; they are in `digest.md`.")
+	}
+	if s.DigestHidden > 0 {
+		b.WriteString(" The digest's overflow rules hid " + digest.Quantity(s.DigestHidden, "more row or line") + "; its `## Not shown` names the query that lists them.")
+	}
+	b.WriteString("\n")
+	return b.String()
+}
+
+// summaryWithoutDigest is summary.md for a bundle whose digest was not written: the run
+// conditions held in findings.json, the threshold and the coverage lines.
+func summaryWithoutDigest(f model.Findings) string {
+	var b strings.Builder
+	summaryTitle(&b, f)
+	b.WriteString("## Verdict\n\nNo digest for this bundle, so affected copies and actions are not stated. `report.html` lists the findings.\n\n")
+	b.WriteString("## Run conditions\n\n")
+	if notice := runOptionsNotice(f); notice != "" {
+		b.WriteString("- " + notice + "\n")
+	}
+	for _, line := range releaseAgeLines(f.Projects, f.CandidateReport) {
+		labels := make([]string, 0, len(line.Labels))
+		for _, label := range line.Labels {
+			labels = append(labels, digest.CodeSpan(label.Dir)+" ("+digest.CodeText(label.Ecosystem)+")")
+		}
+		b.WriteString("- " + strings.Join(labels, ", ") + ": " + line.Markdown + "\n")
+	}
+	if f.AdvisoryDetails == "offline" {
+		b.WriteString("- Advisory detail: not fetched (offline).\n")
+	}
+	b.WriteString("- Limits: " + limitsText(f.Limits) + ".\n\n")
+	summaryThreshold(&b, f, nil)
+	summaryCoverage(&b, f)
+	b.WriteString("Detail: `report.html` (evidence), `findings.json` and `audit query <subcommand> --bundle <this folder>`. Omitted to fit 60,000 bytes: none.\n")
+	return b.String()
+}
+
+func limitsText(limits []string) string {
+	if len(limits) == 0 {
+		return "none"
+	}
+	spans := make([]string, len(limits))
+	for i, l := range limits {
+		spans[i] = digest.CodeSpan(l)
+	}
+	return strings.Join(spans, "; ")
+}
+
+// summaryThreshold states the --fail-on result: whether the advisory-severity comparison that
+// sets the exit code was reached, and by scope the affected copies whose band is at or above
+// the threshold.
+func summaryThreshold(b *strings.Builder, f model.Findings, d *Digest) {
+	if f.FailOn == "" {
+		return
+	}
+	b.WriteString("## Failure threshold\n\n")
+	result := "not reached"
+	if len(f.GateHits()) > 0 {
+		result = fmt.Sprintf("reached (exit code %d)", f.ExitCode())
+	}
+	fmt.Fprintf(b, "Threshold %s: %s.\n", digest.CodeSpan(f.FailOn), result)
+	if d == nil || len(d.Copies) == 0 {
+		b.WriteString("Affected copies at or above it: copies not computed.\n\n")
+		return
+	}
+	scopes := map[string]int{}
+	for _, c := range d.Copies {
+		if model.SeverityRank(c.Band) >= model.SeverityRank(f.FailOn) {
+			scopes[c.Scope]++
+		}
+	}
+	line := fmt.Sprintf("Affected copies at or above it: %d production, %d development", scopes["prod"], scopes["dev"])
+	if scopes["unknown"] > 0 {
+		line += fmt.Sprintf(", %d of unknown scope", scopes["unknown"])
+	}
+	// Rule: copies of unknown band meet every threshold, as the gate counts them.
+	b.WriteString(line + ", unknown band included.\n\n")
+}
+
+// summaryCoverage lists the projects that were not audited and those whose candidate coverage
+// is incomplete.
+func summaryCoverage(b *strings.Builder, f model.Findings) {
+	var lines []string
 	for _, p := range f.Projects {
-		for _, l := range p.Libraries {
-			severity := ""
-			for _, advisory := range l.Advisories {
-				if advisory.Severity == "critical" || advisory.Severity == "high" && severity == "" {
-					severity = advisory.Severity
-				}
+		if p.Status != "audited" {
+			line := "- " + digest.CodeSpan(p.Dir) + " (" + digest.CodeText(p.Ecosystem) + "): " + digest.CodeText(p.Status)
+			if p.Reason != "" {
+				line += ", " + digest.CodeSpan(p.Reason)
 			}
-			if severity != "high" && severity != "critical" {
+			lines = append(lines, line+".")
+		}
+	}
+	if c := f.CandidateReport; c != nil {
+		for _, p := range c.Projects {
+			if p.Candidates == "computed" {
 				continue
 			}
-			fix := "no exact target"
-			if l.Fix.Target != "" {
-				fix = markdown(l.Fix.Package + " " + l.Fix.Target + " (" + l.Fix.Change + ")")
+			line := "- " + digest.CodeSpan(p.Dir) + " (" + digest.CodeText(p.Ecosystem) + "): candidate coverage " + digest.CodeText(statusLabel(p.Candidates))
+			if len(p.Reasons) > 0 {
+				line += " (" + digest.CodeText(strings.Join(candidateReasonLabels(p.Reasons), ", ")) + ")"
 			}
-			if l.PlanTarget != "" {
-				fix += " · plan " + markdown(l.PlanTarget)
-			}
-			fmt.Fprintf(b, "\n- %s · %s %s · %s · %s\n", markdown(p.Dir), markdown(model.CleanText(l.Name)),
-				markdown(l.Version), markdown(severity), fix)
+			lines = append(lines, line+".")
 		}
 	}
-}
-
-func countText(critical, high, moderate, low, info, unknown int) string {
-	return fmt.Sprintf("%d critical · %d high · %d moderate · %d low · %d info · %d unknown",
-		critical, high, moderate, low, info, unknown)
+	if len(lines) == 0 {
+		return
+	}
+	b.WriteString("## Coverage\n\n" + strings.Join(lines, "\n") + "\n\n")
 }
 
 func quantity(n int, unit string) string {
@@ -193,68 +225,4 @@ func pluralize(n int, one, many string) string {
 		return fmt.Sprintf("%d %s", n, one)
 	}
 	return fmt.Sprintf("%d %s", n, many)
-}
-
-func markdown(s string) string {
-	var b strings.Builder
-	for _, r := range s {
-		switch {
-		case unicode.IsLetter(r), unicode.IsDigit(r), r == ' ', r == '-', r == '.':
-			b.WriteRune(r)
-		case !unicode.IsPrint(r):
-			continue
-		default:
-			fmt.Fprintf(&b, "&#%d;", r)
-		}
-	}
-	return b.String()
-}
-
-func summarizeAdvisories(b *strings.Builder, f model.Findings) {
-	b.WriteString("\n### Critical and high advisories\n")
-	for _, p := range f.Projects {
-		for _, l := range p.Libraries {
-			for _, a := range l.Advisories {
-				band := model.AdvisoryBand(a)
-				if band != "critical" && band != "high" {
-					continue
-				}
-				fix := "no exact target"
-				if l.Fix.Target != "" {
-					fix = markdown(l.Fix.Package + " " + l.Fix.Target + " (" + l.Fix.Change + ", " + l.Fix.Source + ")")
-				}
-				score := ""
-				if a.Ordering != nil && a.Ordering.Score != nil {
-					score = fmt.Sprintf(" · CVSS %g (%s)", *a.Ordering.Score, markdown(statusLabel(a.Ordering.Source)))
-				}
-				fmt.Fprintf(b, "\n- %s · %s %s · %s · %s%s · %s\n", markdown(p.Dir),
-					markdown(l.Name), markdown(l.Version), markdown(a.IDs[0]), markdown(band), score, fix)
-			}
-		}
-	}
-	b.WriteString("\n### Known exploited and EPSS\n")
-	seen := map[string]bool{}
-	for _, p := range f.Projects {
-		for _, l := range p.Libraries {
-			for _, a := range l.Advisories {
-				if a.Enrichment == nil {
-					continue
-				}
-				for _, e := range a.Enrichment.KEV {
-					if e.Listed && !seen["kev:"+e.CVE] {
-						fmt.Fprintf(b, "\n- %s · Known exploited · Added %s · Due %s · Ransomware use %s\n",
-							markdown(e.CVE), markdown(e.DateAdded), markdown(e.DueDate), markdown(e.RansomwareUse))
-						seen["kev:"+e.CVE] = true
-					}
-				}
-				for _, e := range a.Enrichment.EPSS {
-					if !seen["epss:"+e.CVE] {
-						fmt.Fprintf(b, "\n- %s · EPSS %s probability · %s percentile · %s\n",
-							markdown(e.CVE), percent(e.Score), percent(e.Percentile), markdown(e.Date))
-						seen["epss:"+e.CVE] = true
-					}
-				}
-			}
-		}
-	}
 }

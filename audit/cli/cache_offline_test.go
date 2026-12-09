@@ -136,13 +136,22 @@ func TestOfflineCachedMatchesOnlineBands(t *testing.T) {
 		t.Fatal("bands, ranks or gate hits differ from the online run")
 	}
 	onlineSummary, cachedSummary := string(get(t, filepath.Join(onlineOut, "summary.md"))), string(get(t, filepath.Join(cachedOut, "summary.md")))
-	for _, section := range []string{"### Critical and high advisories", "### Known exploited and EPSS"} {
-		if !strings.Contains(cachedSummary, section) {
-			t.Errorf("cached summary lacks %s", section)
+	// 09: advisory detail stays in report.html, one block per advisory; descriptions and NVD
+	// ordering scores come only from enrichment.
+	for _, out := range []string{onlineOut, cachedOut} {
+		page := string(get(t, filepath.Join(out, "report.html")))
+		if !strings.Contains(page, `class="advisory-description"`) || !strings.Contains(page, "(nvd cvss ") {
+			t.Errorf("%s report lacks enriched advisory detail", out)
 		}
 	}
-	if cachedSummary != onlineSummary {
-		t.Errorf("cached summary differs from the online summary")
+	// 09: summary.md repeats the digest's run conditions, which state each source as fetched or
+	// cached; everything else is equal.
+	if !strings.Contains(cachedSummary, "Advisory sources: `osv` cached") || strings.Contains(cachedSummary, "` fetched") ||
+		!strings.Contains(onlineSummary, "Advisory sources: `osv` fetched") {
+		t.Error("the cached run does not state its sources as cached, or the online run as fetched")
+	}
+	if strings.ReplaceAll(cachedSummary, "` cached", "` fetched") != onlineSummary {
+		t.Errorf("cached summary differs from the online summary:\n%s\n---\n%s", cachedSummary, onlineSummary)
 	}
 
 	// Remove the cached OSV answer of one advisory whose enriched band differs from its tool
@@ -252,8 +261,8 @@ func TestOfflineCachedMatchesOnlineBands(t *testing.T) {
 			t.Fatalf("rank %d shows a higher band than rank %d", order[i].rank, order[i-1].rank)
 		}
 	}
-	if !strings.Contains(string(get(t, filepath.Join(partialOut, "summary.md"))), "### Critical and high advisories") {
-		t.Fatal("partial summary lacks the enriched advisory section")
+	if !strings.Contains(string(get(t, filepath.Join(partialOut, "report.html"))), `class="advisory-description"`) {
+		t.Fatal("partial report lacks the advisory blocks")
 	}
 	expect(t, 1, offlineEnv, "ingest", "--raw", filepath.Join(partialOut, "raw"), "--out", filepath.Join(dir, "partial-replay"))
 	if !bytes.Equal(get(t, filepath.Join(partialOut, "findings.json")), get(t, filepath.Join(dir, "partial-replay", "findings.json"))) {

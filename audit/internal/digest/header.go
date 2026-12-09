@@ -20,8 +20,11 @@ type Header struct {
 	Scope          string
 	TargetRevision string
 	Sources        []string
-	Limits         []string
-	Inspect        bool
+	// SourceStates are the same sources as structured values: each source and the statuses its
+	// lookups ended in, as the companion or the findings record them.
+	SourceStates []SourceState
+	Limits       []string
+	Inspect      bool
 	// Archives is the number of archives inspected for vendored contents.
 	Archives int
 	// Other units, never used for clears or leaves.
@@ -66,7 +69,7 @@ func newHeader(in Input) Header {
 	}
 	_, h.Inspect = f.Run.CandidateOptions()
 	h.Archives = in.Archives
-	h.Sources = sourceStatus(in)
+	h.Sources, h.SourceStates = sourceStatus(in)
 	if t := f.Totals; t != nil {
 		h.Records = t.Records
 		h.AdvisorySets = t.Advisories.Total()
@@ -114,15 +117,24 @@ func manifestName(ecosystem string) string {
 	return "package.json"
 }
 
-// sourceStatus states each advisory source and its fetch status.
-func sourceStatus(in Input) []string {
+// SourceState is one advisory source and the statuses its lookups ended in.
+type SourceState struct {
+	Name     string
+	Statuses []string
+}
+
+// sourceStatus states each advisory source and its fetch status, as digest.md prints it and as
+// structured values.
+func sourceStatus(in Input) ([]string, []SourceState) {
 	for _, c := range in.Candidates {
 		if len(c.AdvisorySources) > 0 {
 			var out []string
+			var states []SourceState
 			for _, s := range c.AdvisorySources {
 				out = append(out, span(s.Name)+" "+span(s.Status))
+				states = append(states, SourceState{Name: s.Name, Statuses: strings.Split(s.Status, ", ")})
 			}
-			return out
+			return out, states
 		}
 	}
 	options := in.Findings.Run.EffectiveAdvisoryOptions()
@@ -134,10 +146,12 @@ func sourceStatus(in Input) []string {
 		status = "fetched"
 	}
 	var out []string
+	var states []SourceState
 	for _, s := range options.Sources {
 		out = append(out, "`"+codeText(s)+"` "+status)
+		states = append(states, SourceState{Name: s, Statuses: []string{status}})
 	}
-	return out
+	return out, states
 }
 
 // codeWord admits a status word from a closed vocabulary, else "unknown".

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -76,8 +77,8 @@ func setLines(p *PackageMove) []string {
 
 // leftLine is one line of Left open.
 type leftLine struct {
-	id, copiesText, controllers, worst, scope, route string
-	copies                                           int
+	dir, id, copiesText, controllers, worst, scope, route string
+	copies                                                int
 }
 
 func leftLines(views []view) []leftLine {
@@ -85,7 +86,7 @@ func leftLines(views []view) []leftLine {
 	for _, v := range views {
 		for _, r := range v.rows {
 			for _, cause := range r.Residual {
-				lines = append(lines, leftLine{id: cause.ID, copiesText: packagesText(cause.Packages, cause.PackagesMore),
+				lines = append(lines, leftLine{dir: v.header.Dir, id: cause.ID, copiesText: packagesText(cause.Packages, cause.PackagesMore),
 					controllers: span(r.Name), copies: cause.Copies, worst: cause.WorstBand, scope: cause.Scope, route: routeText(cause.Route)})
 			}
 		}
@@ -112,7 +113,7 @@ func leftLines(views []view) []leftLine {
 			if controllers == "" {
 				controllers = "none"
 			}
-			lines = append(lines, leftLine{id: g.ID, copiesText: text, controllers: controllers, copies: g.Affected.Copies,
+			lines = append(lines, leftLine{dir: v.header.Dir, id: g.ID, copiesText: text, controllers: controllers, copies: g.Affected.Copies,
 				worst: info.WorstBand, scope: g.Scope, route: routeText(info.Route)})
 		}
 	}
@@ -149,26 +150,45 @@ func routeText(r Route) string {
 }
 
 func writeLeftOpen(b *strings.Builder, views []view, c collapse) {
-	lines := leftLines(views)
-	fmt.Fprintf(b, "## Left open\n\n")
-	if len(lines) == 0 {
+	writeLeftTable(b, shownLeft(views, c), len(leftLines(views)))
+}
+
+// writeLeftTable writes Left open with the lines given; total is the count of all lines, so an
+// empty table is told apart from nothing left open.
+func writeLeftTable(b *strings.Builder, lines []leftLine, total int) {
+	b.WriteString("## Left open\n\n")
+	if total == 0 {
 		b.WriteString("Nothing is left open.\n\n")
 		return
 	}
 	b.WriteString("| ID | Left copies | Controllers | Copies | Worst band | Scope | Route |\n")
 	b.WriteString("| --- | --- | --- | ---: | --- | --- | --- |\n")
-	dev := 0
 	for _, l := range lines {
+		fmt.Fprintf(b, "| %s |\n", strings.Join(leftCells(l), " | "))
+	}
+	b.WriteString("\n")
+}
+
+// leftCells are a Left open line's seven cells as digest.md writes them.
+func leftCells(l leftLine) []string {
+	return []string{cell(l.id), strings.ReplaceAll(l.copiesText, "|", "\\|"), strings.ReplaceAll(l.controllers, "|", "\\|"),
+		strconv.Itoa(l.copies), l.worst, l.scope, strings.ReplaceAll(l.route, "|", "\\|")}
+}
+
+// shownLeft lists the Left open lines digest.md shows under the collapse.
+func shownLeft(views []view, c collapse) []leftLine {
+	var out []leftLine
+	dev := 0
+	for _, l := range leftLines(views) {
 		if l.scope != "prod" {
 			dev++
 			if c.devLeft && dev > 20 {
 				continue
 			}
 		}
-		fmt.Fprintf(b, "| %s | %s | %s | %d | %s | %s | %s |\n", cell(l.id), strings.ReplaceAll(l.copiesText, "|", "\\|"),
-			strings.ReplaceAll(l.controllers, "|", "\\|"), l.copies, l.worst, l.scope, strings.ReplaceAll(l.route, "|", "\\|"))
+		out = append(out, l)
 	}
-	b.WriteString("\n")
+	return out
 }
 
 // notShown states each overflow application with its count and the query that lists what it

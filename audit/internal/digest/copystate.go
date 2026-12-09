@@ -22,6 +22,10 @@ type CopyState struct {
 	// ClearedBy is the table row whose clears count the copy, in the canonical order; empty
 	// when the copy is left.
 	ClearedBy string
+	// Target is the version the plan installs at the copy's location: the target of the move
+	// that clears it, or the declared dependency's own target when the copy is that
+	// dependency. Empty when the copy is left or its clearing row predicts no version.
+	Target string
 	// Reason, Line and Route describe a left copy: its reason code, the residual line that
 	// counts it (a residual[] entry ID or a residual-group ID) and the route of that line's
 	// copy.
@@ -35,10 +39,10 @@ func BandRank(band string) int { return bandRank(band) }
 // copyStates lists the project's affected copies in copy ID order with the row that clears
 // each in the canonical order, or the residual line that leaves it.
 func (b *projectBuilder) copyStates(records []Record) []CopyState {
-	claimed := map[*copyInfo]string{}
+	claimed := map[*copyInfo]*row{}
 	for _, r := range b.rows {
 		for _, c := range r.claimed {
-			claimed[c] = r.id
+			claimed[c] = r
 		}
 	}
 	lines := map[string]bool{}
@@ -50,7 +54,10 @@ func (b *projectBuilder) copyStates(records []Record) []CopyState {
 	out := make([]CopyState, 0, len(b.ordered))
 	for _, c := range b.ordered {
 		s := CopyState{Dir: b.dir(), Ecosystem: b.eco(), ID: c.id, Location: c.c.Location, Name: c.c.Name, Version: c.c.Version,
-			Scope: c.scope, Band: c.band, Advisories: slices.Clone(c.advisories), Subjects: slices.Clone(c.subjects), ClearedBy: claimed[c]}
+			Scope: c.scope, Band: c.band, Advisories: slices.Clone(c.advisories), Subjects: slices.Clone(c.subjects)}
+		if r := claimed[c]; r != nil {
+			s.ClearedBy, s.Target = r.id, r.installs(c)
+		}
 		if s.ClearedBy == "" {
 			s.Reason, s.Line, s.Route = c.reason, c.line, c.route
 			// A dependency's residual entries beyond the cap are summed into its other entry.
@@ -61,6 +68,25 @@ func (b *projectBuilder) copyStates(records []Record) []CopyState {
 		out = append(out, s)
 	}
 	return out
+}
+
+// installs is the version the row's own action installs at the copy's location: the move of
+// the set member or package row that names the location, or the dependency's own target for
+// its own copy; "" when the row predicts no version there.
+func (r *row) installs(c *copyInfo) string {
+	rows := []*row{r}
+	if r.kind == KindSet {
+		rows = r.members
+	}
+	for _, m := range rows {
+		if mv, ok := m.moves[c.c.Location]; ok && mv.to != "" {
+			return mv.to
+		}
+	}
+	if r.subject != nil && r.own != nil && r.subject.location == c.c.Location {
+		return r.own.target
+	}
+	return ""
 }
 
 // Totals are the copy counts the digest's verdict states: affected copies of the computed

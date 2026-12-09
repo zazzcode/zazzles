@@ -22,9 +22,27 @@ Scan report, plus vuln-nextjs, Capital and the Python lockfile fixtures.
 To include OS package evidence for an inventoried container, supply a
 [digest-bound Trivy report](image-os-evidence.md) with `--image-report`.
 
-Open `audit-results/report.html`. Click a finding row or activate its advisory control with the
-keyboard to open advisories and paths across the full table width. OSV and NVD evidence opens
-within the advisory. Any named affected functions appear above the source panels.
+Open `audit-results/report.html`. The first screen is the decision, in the same rows and
+numbers as `digest.md`:
+
+| First-screen section | What it shows |
+|---|---|
+| Verdict | The affected-copy total by scope, what the plan clears and leaves, the rows likely to need code changes, the decision set and a scope-by-band table |
+| Run conditions | The digest's conditions and the release-age policy. A condition that limits trust, such as a skipped source, an unscanned usage or uninspected vendored contents, is marked |
+| Actions | One table per project in canonical order. A row's **Detail** holds its command, usage, release-note links, alternatives and the copies it clears; its subject links to the per-dependency detail below |
+| Left open | Every copy that stays open, once, grouped by residual line with its kind: dependency residual, shared package, vendored owner or unattributed |
+
+Filter the action table by scope, action or text; with scripts off the filter is hidden and the
+whole table shows. A list longer than 30 rows shows 30 and a collapsed remainder.
+
+Below the first screen a section index leads to the per-dependency detail, advisories,
+maintenance and runtime lifecycle, services and images, coverage and limits, the other counting
+units and run provenance. Each advisory appears once, with its title, a short description, its
+weakness, the version that patches it and, for each affected copy, the version the plan installs
+there, which is a warning when it is still inside an affected range. A library row links to its
+advisories.
+The full references and per-source evidence stay in `findings.json`; `audit query advisories
+--id <ID>` prints an advisory's summary fields.
 
 The Lowest fix column shows the lowest release that fixes each installed library version, and
 flags unresolved advisories. When the project's remediation plan moves the library to another
@@ -127,9 +145,11 @@ A fix that is still too new is shown as blocked with its publish time. Use
 `--min-release-age 72h` to wait longer or `--min-release-age 0` to turn the floor off.
 [Release-age rule](rules.md#how-targets-are-chosen-on-real-graphs)
 
-Open **Remediation candidates** at the end of `report.html` or `summary.md`. The per-library
-**Lowest fix** column shows the advisory fix for that record and, when they differ, the plan
-target. The candidate section compares the changes that could clear known affected locations.
+Open an action row's subject in `report.html` to reach its per-dependency detail: the
+controller blocks, collapsed, with the changes that could clear known affected locations. The
+consolidated plan and its residual list are printed once at the top of that section. The
+per-library **Lowest fix** column shows the advisory fix for that record and, when they differ,
+the plan target.
 
 | Report evidence | How to read it |
 |---|---|
@@ -308,8 +328,20 @@ result, including package freshness, with no network access.
 
 Run with `--no-input` and a threshold such as `--fail-on high` if a job should fail on high or
 critical advisories. Add `--scope prod` when the gate applies only to production. Upload the run
-folder and use `summary.md` in the job summary. To reuse responses between jobs, cache the
-directory named by `--cache-dir` or `ZAZZLES_AUDIT_CACHE`, not the output directory.
+folder and use `summary.md` in the job summary or as a pull-request comment. To reuse responses
+between jobs, cache the directory named by `--cache-dir` or `ZAZZLES_AUDIT_CACHE`, not the
+output directory.
+
+`summary.md` is the report's first screen in Markdown: the digest's verdict, run conditions,
+action tables and Left open table, the `--fail-on` result with the affected copies at or above
+the threshold by scope, and the projects that were not audited or are incomplete. Every name,
+version, path and command is in a code span, so it can be copied into a shell unchanged. It
+never exceeds 60,000 bytes, below the 65,536-character limit of a pull-request comment: when it
+would, development rows collapse first, then rows are cut from the end of the action order,
+production rows last, and the closing line states how many rows of which kind were omitted;
+every omitted row is in `digest.md`. It no longer lists advisories, EPSS or known-exploited entries, or per-controller
+detail; a job that searched the summary for those lines should read `findings.json` or use
+`audit query advisories`.
 
 | Code | Meaning |
 |---:|---|

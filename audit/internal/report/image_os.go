@@ -1,7 +1,6 @@
 package report
 
 import (
-	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -147,34 +146,4 @@ func validImageOSEvidence(e model.ImageOSReportEvidence) bool {
 	}
 	updated, err := time.Parse(time.RFC3339Nano, e.DatabaseUpdatedAt)
 	return err == nil && !updated.IsZero() && !updated.After(scan)
-}
-
-func summarizeImageOS(b *strings.Builder, r *model.ImageOSReport, images []model.PlatformImage) {
-	if r == nil {
-		return
-	}
-	fmt.Fprintf(b, "\n## Image OS and packages\n\n%s.\n", quantity(len(r.Subjects), "digest- and platform-bound image assessment"))
-	for _, subject := range r.Subjects {
-		fmt.Fprintf(b, "\n- %s · %s · %s", markdown(subject.ManifestDigest), markdown(subject.Platform), markdown(subject.Status))
-		if os := subject.Observed; os != nil {
-			fmt.Fprintf(b, " · %s %s · %s", markdown(os.Distribution), markdown(os.Release), markdown(os.Lifecycle.Status))
-		}
-		if subject.FindingCount != nil {
-			fmt.Fprintf(b, " · %s", quantity(*subject.FindingCount, "OS package finding"))
-		}
-		for _, reason := range subject.Reasons {
-			fmt.Fprintf(b, " · %s", markdown(statusLabel(reason)))
-		}
-	}
-	for i, row := range r.Declarations {
-		if row.Status != "" {
-			fmt.Fprintf(b, "\n- %s:%d · %s · %s", markdown(images[i].File), images[i].Line, markdown(row.Status), markdown(statusLabel(row.Reason)))
-		}
-	}
-	for _, issue := range r.Issues {
-		if issue.ImageID == "" {
-			fmt.Fprintf(b, "\n- %s · %s", markdown(issue.Status), markdown(statusLabel(issue.Reason)))
-		}
-	}
-	b.WriteString("\n")
 }

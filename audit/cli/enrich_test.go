@@ -114,7 +114,8 @@ func TestOffline(t *testing.T) {
 	out := filepath.Join(dir, "out")
 	expect(t, 0, env, "run", "--target", target, "--out", out, "--offline")
 	expect(t, 0, env, "enrich", "--out", out, "--offline")
-	for _, file := range []string{"report.html", "summary.md"} {
+	// 09: the offline state is a trust-limiting run condition of report.html.
+	for _, file := range []string{"report.html"} {
 		if !bytes.Contains(get(t, filepath.Join(out, file)), []byte("Advisory detail was not fetched")) {
 			t.Fatalf("%s lacks offline state", file)
 		}
@@ -235,10 +236,16 @@ func TestEnrichedGolden(t *testing.T) {
 	if bytes.Contains(html, []byte("severity-group")) {
 		t.Fatal("severity groups should not split the scope tables")
 	}
-	for _, needed := range []string{"Findings are ordered by CVSS, with critical and high findings first", "NVD record CVE-2025-29927",
-		"Attack vector:", "descriptions[lang=en].value", "EPSS CVE-2025-29927"} {
+	// 09: advisory blocks link the NVD record and show the EPSS marker; vector terms and source
+	// fields stay in findings.json.
+	for _, needed := range []string{"Findings are ordered by CVSS, with critical and high findings first", ">NVD CVE-2025-29927</a>", " · EPSS "} {
 		if !bytes.Contains(html, []byte(needed)) {
 			t.Errorf("missing %q", needed)
+		}
+	}
+	for _, removed := range []string{"Attack vector:", "descriptions[lang=en].value", "CVSS:3.1/"} {
+		if bytes.Contains(html, []byte(removed)) {
+			t.Errorf("advisory detail still shows %q", removed)
 		}
 	}
 }

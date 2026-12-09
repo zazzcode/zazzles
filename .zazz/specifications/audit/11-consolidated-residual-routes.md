@@ -384,3 +384,15 @@ coverage differences and the replay result.
   `dependencies.jsonl` after re-evaluation) is pre-existing and left for its own change. The five
   bundles replay with the same totals and the same clearing row for every copy as before the
   review.
+
+- 2026-12-09, the bound of three builds is tested (an open item of the review above: changing
+  it failed no test). `TestConsolidatedGraphBuildBound` in
+  `recommendation_reconcile_passes_test.go` builds a chain of copies that each sit under the one
+  above at 1.0.0, where each appended `child-refresh` installs a `resolves_to` release that
+  declares the next copy at `>=1.1.0`, so every link is a reroute and `n` links need `n + 1`
+  builds. Two builds and exactly three builds (chip and one child) keep every copy covered by an
+  appended refresh with its `reconciled` entry; a fourth build (two children) and a fifth hold
+  every copy of the chain with `consolidated_limit`, no step, no appended action and no
+  reconciliation. The fixtures use the real inputs only; no hook was added and the constant is
+  unchanged. With the bound set to 2 the exactly-three row fails (chip and gem stay remaining
+  with no refresh); with it set to 4 the fourth-build row fails (the chain is covered, not held).

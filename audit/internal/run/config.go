@@ -33,11 +33,15 @@ const (
 	configReleaseAgeScope
 )
 
-func validatedConfig(name, dir, target, searchPath string) ([]string, bool, string) {
-	switch projectConfig(name, dir, target) {
-	case configUnsafe:
+func validatedConfig(name, dir, target, searchPath, toolPath string) ([]string, bool, string) {
+	project := projectConfig(name, dir, target)
+	outside, reason := checkOutsideConfig(name, toolPath, target)
+	switch {
+	case outside == configUnsafe && reason != "":
+		return nil, false, reason
+	case project == configUnsafe || outside == configUnsafe:
 		return nil, false, unsupportedConfig
-	case configReleaseAgeScope:
+	case project == configReleaseAgeScope || outside == configReleaseAgeScope:
 		return nil, false, releaseAgeScopeReason
 	}
 	env := make([]string, 0, len(os.Environ())+15)
@@ -62,19 +66,8 @@ func validatedConfig(name, dir, target, searchPath string) ([]string, bool, stri
 		"COREPACK_ENV_FILE=0", "COREPACK_DEFAULT_TO_LATEST=0", "COREPACK_ENABLE_AUTO_PIN=0",
 		"npm_config_ignore_scripts=true", "npm_config_audit_level=info", "NO_COLOR=1", "npm_config_color=false")
 	if name == "npm" {
-		home, err := os.UserHomeDir()
-		if err != nil || !filepath.IsAbs(home) {
-			return nil, false, "npm user configuration directory could not be verified"
-		}
+		home, _ := os.UserHomeDir()
 		user := filepath.Join(home, ".npmrc")
-		data, ok := optionalConfig(user)
-		verdict := checkRC(data, nil)
-		if ok && verdict == configReleaseAgeScope {
-			return nil, false, releaseAgeScopeReason
-		}
-		if !ok || verdict != configSafe {
-			return nil, false, "unsupported npm user configuration"
-		}
 		env = append(env, "npm_config_userconfig="+user, "npm_config_globalconfig="+os.DevNull,
 			"npm_config_package_lock=true", "npm_config_update_notifier=false")
 	} else {
@@ -96,17 +89,9 @@ func safeProjectConfig(name, dir, target string) bool {
 // projectConfig checks the configuration a package manager reads for a project. A release-age
 // key is admitted with a valid value in the supported locations (release_age.go): the project
 // directory and its ancestors inside the target. In any other file the gate reads it fails
-// with configReleaseAgeScope.
+// with configReleaseAgeScope. Files outside the repository are checked by checkOutsideConfig.
 func projectConfig(name, dir, target string) int {
 	scope := false
-	if name == "pnpm" {
-		switch safePNPMConfig() {
-		case configUnsafe:
-			return configUnsafe
-		case configReleaseAgeScope:
-			scope = true
-		}
-	}
 	for current := dir; ; current = filepath.Dir(current) {
 		inside := target != "" && within(target, current)
 		var setting *ReleaseAgeSetting
@@ -317,40 +302,6 @@ func checkRC(data []byte, setting *ReleaseAgeSetting) int {
 		return configReleaseAgeScope
 	}
 	return configSafe
-}
-
-// safePNPMConfig checks pnpm's user-level configuration, where a release-age key is outside
-// the supported locations.
-func safePNPMConfig() int {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return configUnsafe
-	}
-	config, ok := PNPMConfigDir(home)
-	if !ok {
-		return configUnsafe
-	}
-	verdict := configSafe
-	for _, file := range []string{filepath.Join(home, ".npmrc"), filepath.Join(config, "rc"), filepath.Join(config, ".npmrc")} {
-		data, ok := optionalConfig(file)
-		if !ok {
-			return configUnsafe
-		}
-		if v := checkRC(data, nil); v != configSafe {
-			if v == configUnsafe {
-				return configUnsafe
-			}
-			verdict = v
-		}
-	}
-	data, ok := optionalConfig(filepath.Join(config, "config.yaml"))
-	if !ok {
-		return configUnsafe
-	}
-	if v := workspaceSettings(data, false); v != configSafe {
-		return v
-	}
-	return verdict
 }
 
 // PNPMConfigDir resolves the user-level pnpm configuration directory.

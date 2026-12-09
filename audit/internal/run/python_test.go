@@ -135,3 +135,27 @@ func TestDetectPython(t *testing.T) {
 		t.Fatal(d.Limits)
 	}
 }
+
+// TestPrepareRequirementsLineEnds checks the requirements reader splits lines as pip does, at
+// CR, LF and CRLF, so a bare CR hides no requirement from the pin check and line numbers hold.
+func TestPrepareRequirementsLineEnds(t *testing.T) {
+	dir := t.TempDir()
+	write := func(data string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, "requirements.txt"), []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("Flask==2.2.5\rrequests>=1.0\r")
+	if got := PreparePython(dir, "requirements.txt"); got.Status != "unpinned" || !strings.Contains(got.Reason, "line 2") {
+		t.Fatalf("bare CR hid an unpinned requirement: %+v", got)
+	}
+	write("Flask==2.2.5\r\nrequests>=1.0\r\n")
+	if got := PreparePython(dir, "requirements.txt"); got.Status != "unpinned" || !strings.Contains(got.Reason, "line 2") {
+		t.Fatalf("CRLF: %+v", got)
+	}
+	write("Flask==2.2.5\rrequests==2.19.1\r")
+	if got := PreparePython(dir, "requirements.txt"); got.Status != "" || string(got.Snapshot) != "Flask==2.2.5\nrequests==2.19.1\n" {
+		t.Fatalf("bare CR lines rejected: %+v", got)
+	}
+}

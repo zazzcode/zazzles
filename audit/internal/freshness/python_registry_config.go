@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
 // PublicPyPIDefaults records whether a default-index input has a verified public
@@ -63,7 +65,7 @@ func PublicPyPIIndex(value string) bool {
 // PinSourcesPublic checks source directives removed by the native audit snapshot.
 func PinSourcesPublic(sources [][]byte) bool {
 	for _, data := range sources {
-		for raw := range strings.SplitSeq(string(data), "\n") {
+		for _, raw := range run.ConfigLines(data) {
 			line := strings.TrimSpace(raw)
 			if strings.HasSuffix(line, "\\") {
 				return false

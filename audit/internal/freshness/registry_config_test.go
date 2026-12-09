@@ -49,3 +49,19 @@ func TestRegistrySettingsLineEnds(t *testing.T) {
 		}
 	}
 }
+
+// TestPinSourcesPublicLineEnds checks a bare CR does not hide a source directive from the check.
+func TestPinSourcesPublicLineEnds(t *testing.T) {
+	for source, want := range map[string]bool{
+		"--index-url https://pypi.org/simple\n":                                        true,
+		"--index-url https://pypi.org/simple\n--extra-index-url https://x.example/s\n": false,
+		"--index-url https://pypi.org/simple\r--extra-index-url https://x.example/s\r": false,
+		"flask==1.0\r--find-links ./wheels\r":                                          false,
+		"--index-url=https://pypi.org/simple\r--index-url https://x.example/s\r":       false,
+		"flask==1.0\rrequests==2.0\r":                                                  true,
+	} {
+		if got := PinSourcesPublic([][]byte{[]byte(source)}); got != want {
+			t.Errorf("PinSourcesPublic(%q) = %t, want %t", source, got, want)
+		}
+	}
+}

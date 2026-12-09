@@ -361,9 +361,15 @@ Minutes are rounded to the nearest whole, and a positive value below one minute 
 minute, not as an explicit zero. Anything else, such as `abc`, `1e3`, `NaN`, `-1` or `1.`, fails
 the project with exit 3 and the unsupported-configuration message, as does the other manager's
 key. The key
-in an `.npmrc` above the repository, in the user `~/.npmrc`, or in pnpm's user `rc`, `.npmrc` or
-`config.yaml` fails the project with exit 3 and a reason that starts with
-`release_age_scope_unsupported`. Environment variables such as `npm_config_min_release_age` are
+in an `.npmrc` above the repository, in the user `~/.npmrc`, in pnpm's user `rc`, `.npmrc`,
+`auth.ini` or `config.yaml`, in npm's builtin `npmrc` (the file `npmrc` in npm's own package
+directory) or in pnpm's global `etc/npmrc` under the Node prefix fails the project with exit 3
+and a reason that starts with `release_age_scope_unsupported`; any other setting the audit does
+not accept fails those files as it fails the repository's. Audit finds the two installation
+files from the resolved tool paths without running the tool: npm's package directory is the
+one holding `bin/npm-cli.js` that the resolved `npm` (or its Corepack shim) sits in or beside,
+and the Node prefix is `PREFIX` when set, else two directories above the `node` on `PATH`. If
+npm's directory cannot be found, or `PREFIX` is not absolute, the project fails closed with exit 3. Environment variables such as `npm_config_min_release_age` are
 neither read nor passed to the package manager.
 
 ### What we recommend

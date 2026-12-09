@@ -389,7 +389,45 @@ behaviour, and keep `candidates[]` byte-identical.
     `ReleaseAgePolicy.Valid` checks effective = max(floor, declared) with the declaration
     winning a tie; `safeRC` and `safeWorkspaceSettings` removed; the maximum is defined once,
     `model.MaxReleaseAgeMinutes`, and `run.MaxReleaseAgeMinutes` refers to it.
-  - **Open, not fixed here.** npm's builtin npmrc in its install directory and pnpm's global
-    `$PREFIX/etc/npmrc` are not on the gate's list (both predate Audit 12). pnpm behaviour
-    (pnpm 11 ignoring `.npmrc` `minimum-release-age`, quoted YAML values, which ancestor
-    workspace file applies) was not checked against a real pnpm.
+  - **Open, not fixed here.** pnpm behaviour (pnpm 11 ignoring `.npmrc` `minimum-release-age`,
+    quoted YAML values, which ancestor workspace file applies) was not checked against a real
+    pnpm. (The two install-directory locations that were listed here are closed in the next
+    entry.)
+- 2026-12-09, configuration locations outside the repository, one list (built after PR 101):
+  - **Built.** `audit/internal/run/config_locations.go` holds the one list,
+    `outsideConfigFiles`: for npm `~/.npmrc` and the builtin `npmrc` in npm's package
+    directory; for pnpm `~/.npmrc`, the user `rc`, `.npmrc`, `auth.ini` and `config.yaml`, and
+    the global `etc/npmrc` under the Node prefix. `checkOutsideConfig` reads each with
+    `checkRC` (or the YAML reader), so a release-age key anywhere on it fails with
+    `release_age_scope_unsupported` and any other refused setting fails as unsupported.
+    `validatedConfig` takes the resolved tool path; `projectConfig` is repository-only (the
+    pnpm user-level read moved out of it, and `safePNPMConfig` is gone). npm's global file
+    stays redirected to `os.DevNull`.
+  - **Resolution** (path arithmetic, no tool is run before the gate passes). npm: from the
+    resolved `npm`, the nearest ancestor holding `bin/npm-cli.js`, or a child `npm` of an
+    ancestor that does (a Corepack shim resolves into `corepack/dist` beside the bundled
+    `npm`); within six levels, else the gate fails closed. pnpm: `PREFIX` if set (relative
+    fails closed), else two directories above the resolved `node` (npm-conf's rule; both the
+    invoked and the resolved path are read); no `node` on the trusted `PATH` means no prefix
+    file. Seam: `run.ResolveInstallConfig`, replaced in `TestMain` of `audit/internal/run` and
+    `audit/cli` so no test reads the machine's own files.
+  - **Tests.** `TestInstallConfigGate`, `TestInstallConfigUnresolved`,
+    `TestResolveInstallConfig` (failing first: the gate accepted a release-age or unknown key
+    in either location, and nothing was resolved).
+  - **Departure, from a real pnpm.** pnpm 11.25.0 does not read `<prefix>/etc/npmrc`. Its
+    `loadNpmrcConfig` reads the workspace and user `.npmrc`, `auth.ini` in its config directory
+    and a builtin `pnpmrc` next to its own `dist/pnpm.mjs`; pnpm 12.23.0 is a native binary
+    with no such path. The prefix file is kept for earlier pnpm that read it. `auth.ini` is
+    added to the list. **Open:** the `pnpmrc` in pnpm's own directory is not on the list: the
+    directory depends on the Corepack-selected version, which is unknown before pnpm runs.
+    npm under Volta or asdf shims, whose executable does not resolve to an npm package
+    directory, now fails closed.
+  - **Adjacent fix, Python readers** (outside Audit 12). The requirements reader and
+    `freshness.PinSourcesPublic` split on LF only. The reader now splits at CR, LF and CRLF as
+    pip does (`run.LF`, keeping empty lines for numbering), and `PinSourcesPublic` uses
+    `run.ConfigLines`: a bare CR no longer hides `--extra-index-url` or `--find-links` behind
+    a public `--index-url`. Tests: `TestPrepareRequirementsLineEnds`,
+    `TestPinSourcesPublicLineEnds` (failing first: wrong line number and a refused valid
+    file; `PinSourcesPublic` returned true for both hidden directives). The pip/uv/poetry
+    configuration files themselves are not read, only refused when present
+    (`PublicPyPIDefaults`).

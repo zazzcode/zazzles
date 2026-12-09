@@ -69,7 +69,7 @@ func CheckTool(ctx context.Context, name, target, dir, pin string, timeout time.
 		}
 		expected = match[2]
 	}
-	env, gen, reason := validatedConfig(name, dir, target, searchPath)
+	env, gen, reason := validatedConfig(name, dir, target, searchPath, toolPath)
 	if reason != "" {
 		tool.Reason = reason
 		return tool

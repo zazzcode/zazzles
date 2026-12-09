@@ -479,7 +479,7 @@ func visibleRows(doc string) (largest int, counts []int) {
 			strings.Contains(attrs, " hidden") || name == "tbody" && strings.Contains(attrs, ` more"`) {
 			e.collapsed = true
 		}
-		if name == "ul" || name == "ol" || name == "table" {
+		if name == "ul" || name == "ol" || name == "table" || name == "dl" {
 			e.list = len(counts)
 			counts = append(counts, 0)
 		}
@@ -492,7 +492,8 @@ func visibleRows(doc string) (largest int, counts []int) {
 		}
 		visible := !e.collapsed && parent >= 0
 		if name == "li" && visible && len(stack) > 0 && (stack[len(stack)-1].name == "ul" || stack[len(stack)-1].name == "ol") ||
-			name == "tr" && visible && len(stack) > 0 && stack[len(stack)-1].name == "tbody" && !strings.Contains(attrs, "detail") {
+			name == "tr" && visible && len(stack) > 0 && stack[len(stack)-1].name == "tbody" && !strings.Contains(attrs, "detail") ||
+			name == "dt" && visible && len(stack) > 0 && stack[len(stack)-1].name == "dl" {
 			counts[parent]++
 			largest = max(largest, counts[parent])
 		}
@@ -501,28 +502,53 @@ func visibleRows(doc string) (largest int, counts []int) {
 	return largest, counts
 }
 
-// TestReportListCap is 09 AC6.
+// TestReportListCap is 09 AC6: on a fixture that overfills every list and table, no list,
+// table or definition list shows more than 30 rows outside a collapsed element; a 45-row list
+// shows 30 and a remainder labelled 15.
 func TestReportListCap(t *testing.T) {
 	f := fixture()
 	f.Projects = f.Projects[:1]
 	p := &f.Projects[0]
 	p.Libraries = nil
+	p.Maintenance = &model.Maintenance{AsOf: "2026-11-29"}
+	f.Platform = &model.Platform{AsOf: "2026-11-29", ImageOS: &model.ImageOSReport{}}
+	var extra []model.Project
 	for i := range 45 {
 		p.Libraries = append(p.Libraries, model.Library{Name: fmt.Sprintf("capped-%02d", i), Version: "1.0.0", Scope: "prod",
-			Advisories: []model.Advisory{{IDs: []string{fmt.Sprintf("example-%02d", i)}, Severity: "high", Title: "Capped advisory"}}})
+			Advisories: []model.Advisory{{IDs: []string{fmt.Sprintf("example-%02d", i)}, Severity: "high", Title: "Capped advisory"}}},
+			model.Library{Name: fmt.Sprintf("old/abandoned-%02d", i), Version: "1.0.0", Scope: "prod", Abandoned: &model.Abandoned{}})
+		p.PythonInputs = append(p.PythonInputs, model.PythonInput{Source: fmt.Sprintf("req-%02d.txt", i), Scope: "prod", Status: "parsed"})
+		p.Maintenance.Runtime = append(p.Maintenance.Runtime, model.RuntimeHealth{File: fmt.Sprintf("app-%02d/.nvmrc", i), Source: "https://example.org/schedule"})
 		f.Limits = append(f.Limits, fmt.Sprintf("limit %02d", i))
+		id := fmt.Sprintf("img-%02d", i)
+		f.Platform.Images = append(f.Platform.Images, model.PlatformImage{ID: id, File: "Dockerfile", Line: i + 1})
+		f.Platform.Services = append(f.Platform.Services, model.PlatformService{Product: "mongodb", Environment: fmt.Sprintf("env-%02d", i)})
+		f.Platform.ImageOS.Declarations = append(f.Platform.ImageOS.Declarations, model.ImageOSDeclaration{ImageID: id, Status: "no-report", Reason: "report_not_supplied"})
+		f.Platform.ImageOS.Issues = append(f.Platform.ImageOS.Issues, model.ImageOSIssue{ImageID: id, Status: "no-report", Reason: "report_not_supplied"})
+		policy := &model.ReleaseAgePolicy{Declared: model.ReleaseAgeValue{Minutes: ageMinutes(60 + i), Source: ".npmrc"}, Effective: model.ReleaseAgeValue{State: "not_applied"}}
+		extra = append(extra,
+			model.Project{Dir: fmt.Sprintf("app-%02d", i), Name: "app", Ecosystem: "npm", Status: "audited", Tool: model.Tool{Name: "npm"}, Workspaces: []string{"."}, ReleaseAgePolicy: policy},
+			model.Project{Dir: fmt.Sprintf("tool-%02d", i), Name: "tool", Ecosystem: "go", Status: "unsupported", Reason: "unsupported ecosystem: go"})
 	}
 	p.Counts = model.Count(p.Libraries)
-	doc := htmlOutput(t, f)
+	f.Projects = append(f.Projects, extra...)
+	res := digest.Build(digest.Input{Findings: f, Projects: make([]digest.ProjectInput, len(f.Projects))})
+	var page bytes.Buffer
+	if err := WriteHTMLDigest(&page, f, "", &Digest{Header: res.Header, Records: res.Records}); err != nil {
+		t.Fatal(err)
+	}
+	doc := page.String()
 	if largest, counts := visibleRows(doc); largest > 30 {
 		t.Fatalf("a list shows %d rows outside a collapsed element: %v", largest, counts)
 	}
-	noFix := doc[strings.Index(doc, "<h3>No fix available</h3>"):]
-	for _, want := range []string{"<summary>15 more</summary>", ">15 more libraries</label>", "<summary>15 more limits</summary>"} {
+	for _, want := range []string{"<summary>15 more</summary>", ">15 more libraries</label>", "<summary>15 more limits</summary>",
+		">15 more rows</label>", "<summary>15 more abandoned packages</summary>", "<summary>15 more image declarations</summary>",
+		"<summary>15 more runtime declarations</summary>", "more conditions</summary>", ">61 more projects</label>"} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("missing remainder %q", want)
 		}
 	}
+	noFix := doc[strings.Index(doc, "<h3>No fix available</h3>"):]
 	if shown := strings.Count(noFix[:strings.Index(noFix, "<details>")], "<li>"); shown != 30 {
 		t.Errorf("the no-fix list shows %d rows, want 30", shown)
 	}
@@ -790,9 +816,9 @@ func TestReportAdvisoryContent(t *testing.T) {
 			"Advisory database: affected <code>&lt;0.2.4</code>, <code>&gt;=1.0.0 &lt;1.2.6</code>; first fixed <code>0.2.4</code>, <code>1.2.6</code>",
 			"NVD <code>CVE-2021-44906</code>: fixed release <code>1.2.7</code>",
 			`<p class="warning">Sources disagree: NVD fixes in <code>1.2.7</code>`,
-			`<p class="warning"><code>minimist 1.2.0</code> at <code>node_modules/yargs/node_modules/minimist</code>: plan installs <code>1.2.5</code>, below the fixed version <code>1.2.6</code></p>`,
-			"<code>minimist 0.0.8</code> at <code>node_modules/mkdirp/node_modules/minimist</code>: plan installs <code>0.2.4</code>, at or above the fixed version <code>0.2.4</code>",
-			"<code>minimist 1.2.0</code> at <code>node_modules/minimist</code>: plan installs <code>1.2.8</code>, at or above the fixed version <code>1.2.6</code>",
+			`<p class="warning"><code>minimist 1.2.0</code> at <code>node_modules/yargs/node_modules/minimist</code>: plan installs <code>1.2.5</code>, inside the affected range <code>&gt;=1.0.0 &lt;1.2.6</code></p>`,
+			"<code>minimist 0.0.8</code> at <code>node_modules/mkdirp/node_modules/minimist</code>: plan installs <code>0.2.4</code>, outside every affected range; at or above the fixed version <code>0.2.4</code>",
+			"<code>minimist 1.2.0</code> at <code>node_modules/minimist</code>: plan installs <code>1.2.8</code>, outside every affected range; at or above the fixed version <code>1.2.6</code>",
 			"<code>minimist 1.2.0</code> at <code>node_modules/optimist/node_modules/minimist</code>: left open (<code>range_excludes</code>)",
 			"<code>minimist 1.2.0</code> at <code>node_modules/rc/node_modules/minimist</code>: cleared by <code>dep:package.json:rc</code>; version not predicted",
 			"Affects: <a href=\"#lib-0-minimist_400.0.8_40prod\"><code>minimist 0.0.8</code></a>, <a href=\"#lib-0-minimist_401.2.0_40dev\"><code>minimist 1.2.0</code></a>",

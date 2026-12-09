@@ -37,6 +37,8 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"capStrings":                 capList[string],
 	"overview":                   func(i int, p model.Project) overviewRow { return overviewRow{I: i, P: p} },
 	"maintained":                 maintained,
+	"unaudited":                  unaudited,
+	"counted":                    counted,
 	"cweURL":                     cweURL,
 	"statusLabel":                statusLabel,
 	"candidateReasonLabel":       candidateReasonLabel,
@@ -242,6 +244,28 @@ func fixCount(libraries []model.Library) int {
 type overviewRow struct {
 	I int
 	P model.Project
+}
+
+// unaudited lists the projects that were not audited.
+func unaudited(projects []model.Project) []model.Project {
+	var out []model.Project
+	for _, p := range projects {
+		if p.Status != "audited" {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// counted lists the projects with a tool count: audited, or holding findings.
+func counted(projects []model.Project) []model.Project {
+	var out []model.Project
+	for _, p := range projects {
+		if p.Status == "audited" || len(p.Libraries) > 0 {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // maintained reports whether any maintenance or runtime evidence was collected.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-vKql7lhEyOyDo86nDXfgiMWmQeyhbrCL9G0CujpPKqA='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-LdT5J/KJrRq2VKvCZX6OXIYSyE93SF4XiaHe7&#43;9K/5M='; base-uri 'none'; form-action 'none'">
 <title>audit · Dependency report</title>
 <style>
 :root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
@@ -179,7 +179,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="sub">Advisories by severity · 7 critical · 28 high · 29 moderate · 3 low · 0 info · 0 unknown</p>
 
 
-<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable aria-labelledby="dependencies-0-prod">
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable data-cap="30" aria-labelledby="dependencies-0-prod">
 <thead><tr>
 <th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
 <th class="version-column" scope="col">Version</th>
@@ -330,7 +330,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p class="sub">Advisories by severity · 0 critical · 3 high · 1 moderate · 0 low · 0 info · 0 unknown</p>
 
 
-<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable aria-labelledby="dependencies-0-dev">
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable data-cap="30" aria-labelledby="dependencies-0-dev">
 <thead><tr>
 <th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
 <th class="version-column" scope="col">Version</th>
@@ -1289,6 +1289,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
           return diff * (descending ? -1 : 1) || a.index - b.index;
         });
         for (const row of rows) table.append(row.group);
+        // The collapsed remainder stays the rows beyond the cap in the new order.
+        const cap = Number(table.dataset.cap || rows.length);
+        rows.forEach((row, i) => row.group.classList.toggle('more', i >= cap));
         for (const control of buttons) {
           const active = control === button;
           control.closest('th').setAttribute('aria-sort', active ? (descending ? 'descending' : 'ascending') : 'none');
@@ -1305,6 +1308,10 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
     const words = filters.querySelector('[data-filter="text"]');
     const apply = () => {
       const needle = words.value.trim().toLowerCase();
+      // A filter shows its matches among the collapsed rows too.
+      if (scope.value || action.value || needle) {
+        for (const toggle of document.querySelectorAll('[id^="actions-"].more-toggle')) toggle.checked = true;
+      }
       for (const row of document.querySelectorAll('[data-actions] tbody[data-id]')) {
         const shown = (!scope.value || row.dataset.scope === scope.value) &&
           (!action.value || row.dataset.class === action.value) &&

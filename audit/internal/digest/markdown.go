@@ -269,75 +269,90 @@ func quantity(n int, noun string) string {
 	return strconv.Itoa(n) + " " + noun + "s"
 }
 
-func writeConditions(b *strings.Builder, h Header, views []view) {
-	w := func(format string, args ...any) { fmt.Fprintf(b, format, args...) }
-	w("## Run conditions\n\n")
-	first := "- Scope " + span(h.Scope) + "."
+// Condition is one run condition as digest.md writes it: "- " + Term + Sep + Text. Plain is the
+// text without the project's release-age sentence, for a reader that states release age apart.
+type Condition struct {
+	Term, Sep, Text, Plain string
+	// Project is the index of the project line's header in Header.Projects, else -1.
+	Project int
+}
+
+// conditions lists the run conditions in digest.md's order.
+func conditions(h Header, views []view) []Condition {
+	scope := span(h.Scope) + "."
 	if h.TargetRevision != "" {
-		first += " Target revision " + span(shortRevision(h.TargetRevision)) + "."
+		scope += " Target revision " + span(shortRevision(h.TargetRevision)) + "."
 	}
-	w("%s\n", first)
-	for _, p := range h.Projects {
-		line := "- Project " + span(p.Dir) + " (" + codeText(p.Ecosystem) + "): tool " + span(p.Tool)
+	out := []Condition{{Term: "Scope", Sep: " ", Text: scope, Plain: scope, Project: -1}}
+	for i, p := range h.Projects {
+		head := "tool " + span(p.Tool)
 		if p.Lockfile != "" {
-			line += ", lockfile " + span(p.Lockfile)
+			head += ", lockfile " + span(p.Lockfile)
 			if p.LockDigest != "" {
-				line += " " + span(p.LockDigest)
+				head += " " + span(p.LockDigest)
 			}
 		}
+		var before, after string
 		switch {
 		case p.State == stateNoCopies:
-			line += "; copies not computed (" + codeText(p.Reason) + ")."
-			if p.ReleaseAge != "" {
-				line += " " + p.ReleaseAge
-			}
+			before = head + "; copies not computed (" + codeText(p.Reason) + ")."
 		default:
-			line += "."
-			line += " Candidate evaluation: " + p.Candidates + "."
+			before = head + ". Candidate evaluation: " + p.Candidates + "."
 			if len(p.Partial) > 0 {
-				line += " Copies: partial (" + codeText(strings.Join(p.Partial, ", ")) + ")."
+				before += " Copies: partial (" + codeText(strings.Join(p.Partial, ", ")) + ")."
 			}
 			if p.Unknown > 0 {
-				line += " Copies of unknown status: " + strconv.Itoa(p.Unknown) + "."
-			}
-			if p.ReleaseAge != "" {
-				line += " " + p.ReleaseAge
+				before += " Copies of unknown status: " + strconv.Itoa(p.Unknown) + "."
 			}
 			if p.Runtime != "" {
-				line += " Runtime: " + p.Runtime
+				after += " Runtime: " + p.Runtime
 			}
 			if p.Dropped > 0 {
-				line += " Dropped contradicting steps: " + strconv.Itoa(p.Dropped) + "."
+				after += " Dropped contradicting steps: " + strconv.Itoa(p.Dropped) + "."
 			}
 			if p.Withheld > 0 {
-				line += " Commands withheld because they would change a copy an earlier row moves: " + strconv.Itoa(p.Withheld) + "."
+				after += " Commands withheld because they would change a copy an earlier row moves: " + strconv.Itoa(p.Withheld) + "."
 			}
 		}
-		w("%s\n", line)
-	}
-	if len(h.Sources) > 0 {
-		w("- Advisory sources: %s.\n", strings.Join(h.Sources, ", "))
-	} else {
-		w("- Advisory sources: none selected.\n")
-	}
-	w("- Usage scan: %s.\n", usageConditions(views))
-	if h.Inspect {
-		w("- Vendored contents: inspected, %s (`--inspect-artifacts`).\n", quantity(h.Archives, "archive"))
-	} else {
-		w("- Vendored contents: not inspected (`--inspect-artifacts` off).\n")
-	}
-	if len(h.Limits) == 0 {
-		w("- Limits: none.\n")
-	} else {
-		var limits []string
-		for _, l := range h.Limits {
-			limits = append(limits, span(l))
+		age := ""
+		if p.ReleaseAge != "" {
+			age = " " + p.ReleaseAge
 		}
-		w("- Limits: %s.\n", strings.Join(limits, "; "))
+		out = append(out, Condition{Term: "Project " + span(p.Dir) + " (" + codeText(p.Ecosystem) + ")", Sep: ": ",
+			Text: before + age + after, Plain: before + after, Project: i})
 	}
-	w("- Other units, not used below: %s; %s; %s; %s.\n\n", quantity(h.Records, "affected package version"),
-		quantity(h.Advisories, "advisory"), quantity(h.AdvisorySets, "advisory ID set"), quantity(h.Occurrences, "occurrence"))
-	_ = views
+	sources := "none selected."
+	if len(h.Sources) > 0 {
+		sources = strings.Join(h.Sources, ", ") + "."
+	}
+	vendored := "not inspected (`--inspect-artifacts` off)."
+	if h.Inspect {
+		vendored = "inspected, " + quantity(h.Archives, "archive") + " (`--inspect-artifacts`)."
+	}
+	limits := "none."
+	if len(h.Limits) > 0 {
+		var items []string
+		for _, l := range h.Limits {
+			items = append(items, span(l))
+		}
+		limits = strings.Join(items, "; ") + "."
+	}
+	units := quantity(h.Records, "affected package version") + "; " + quantity(h.Advisories, "advisory") + "; " +
+		quantity(h.AdvisorySets, "advisory ID set") + "; " + quantity(h.Occurrences, "occurrence") + "."
+	for _, c := range []Condition{{Term: "Advisory sources", Text: sources}, {Term: "Usage scan", Text: usageConditions(views) + "."},
+		{Term: "Vendored contents", Text: vendored}, {Term: "Limits", Text: limits}, {Term: "Other units, not used below", Text: units}} {
+		c.Sep, c.Plain, c.Project = ": ", c.Text, -1
+		out = append(out, c)
+	}
+	return out
+}
+
+func writeConditions(b *strings.Builder, h Header, views []view) {
+	b.WriteString("## Run conditions\n\n")
+	for _, c := range conditions(h, views) {
+		b.WriteString("- " + c.Term + c.Sep + c.Text + "\n")
+	}
+	b.WriteString("\n")
 }
 
 func shortRevision(r string) string {
@@ -377,20 +392,32 @@ func orderOf(v view) map[string]int {
 
 // writeActionTable writes a project's heading and action table.
 func writeActionTable(b *strings.Builder, v view, c collapse) {
+	var rows []Record
+	for _, r := range v.rows {
+		if !hiddenRow(r, c) {
+			rows = append(rows, r)
+		}
+	}
+	writeTable(b, v, rows)
+}
+
+// writeTable writes a project's heading and the action table of the rows given.
+func writeTable(b *strings.Builder, v view, rows []Record) {
 	w := func(format string, args ...any) { fmt.Fprintf(b, format, args...) }
 	w("## Actions in order: %s (%s, %s)\n\n", span(v.header.Dir), codeText(v.header.Ecosystem), span(v.header.Manifest))
 	w("| # | ID | Subject | Declared | Installed | Scope | Used | Affected C/H/M/L/U | Action | Target | Alone | Clears | Leaves | Open | Runtime | Flags |\n")
 	w("| ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |\n")
 	order := orderOf(v)
-	for _, r := range v.rows {
-		if hiddenRow(r, c) {
-			continue
-		}
-		w("| %d | %s | %s | %s | %s | %s | %s | %s | %s | %s | %d | %s | %d | %d | %s | %s |\n",
-			deref(r.Order), cell(r.ID), subjectCell(r), dashCell(r.Declared), dashCell(r.Installed), r.Scope, usedCell(r),
-			bandCell(r.Affected.ByBand), actionClass(r), dashCell(actionTarget(r)), deref(r.StandaloneClears),
-			clearsCell(r, order), leavesCount(r), deref(r.OpenAfter), runtimeCell(r, v), flagsCell(r, v))
+	for _, r := range rows {
+		w("| %s |\n", strings.Join(rowCells(r, v, order), " | "))
 	}
+}
+
+// rowCells are a row's sixteen action-table cells as digest.md writes them.
+func rowCells(r Record, v view, order map[string]int) []string {
+	return []string{strconv.Itoa(deref(r.Order)), cell(r.ID), subjectCell(r), dashCell(r.Declared), dashCell(r.Installed), r.Scope, usedCell(r),
+		bandCell(r.Affected.ByBand), actionClass(r), dashCell(actionTarget(r)), strconv.Itoa(deref(r.StandaloneClears)),
+		clearsCell(r, order), strconv.Itoa(leavesCount(r)), strconv.Itoa(deref(r.OpenAfter)), runtimeCell(r, v), flagsCell(r, v)}
 }
 
 // writeCommands writes a project's Commands and notes.

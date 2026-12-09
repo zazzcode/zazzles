@@ -115,7 +115,10 @@ func prepare(s string) string {
 	s = imageLink.ReplaceAllString(s, "$1")
 	s = markdownLink.ReplaceAllString(s, "$1")
 	s = refLink.ReplaceAllString(s, "$1")
-	s = htmlTag.ReplaceAllString(s, "")
+	// Rule: tags are stripped until none is left, so a nested tag cannot reassemble one.
+	for stripped := htmlTag.ReplaceAllString(s, ""); stripped != s; stripped = htmlTag.ReplaceAllString(s, "") {
+		s = stripped
+	}
 	s = strings.ReplaceAll(s, "`", "")
 	s = strongMark.ReplaceAllString(s, "")
 	for range 2 {

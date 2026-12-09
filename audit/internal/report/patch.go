@@ -9,6 +9,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 )
 
 // patchView is an advisory block's "Version to patch": one line per source that states a range
@@ -27,6 +28,73 @@ type fixedVersions struct {
 	database map[string][]string
 	tool     map[string][]string
 	nvd      []string
+	// ranges are the affected ranges each package's sources state.
+	ranges map[string][]affectedRange
+}
+
+// affectedRange is one stated affected range: an advisory database segment, or the audit
+// tool's range expression.
+type affectedRange struct {
+	text                            string
+	introduced, fixed, lastAffected string
+	tool                            string
+}
+
+// contains reports whether a version is inside the range, and whether that could be decided.
+func (r affectedRange) contains(version string) (inside, known bool) {
+	if r.tool != "" {
+		return npm.MatchRange(version, r.tool)
+	}
+	if r.introduced != "" && r.introduced != "0" && model.CompareVersions(version, r.introduced) < 0 {
+		return false, true
+	}
+	switch {
+	case r.fixed != "":
+		return model.CompareVersions(version, r.fixed) < 0, true
+	case r.lastAffected != "":
+		return model.CompareVersions(version, r.lastAffected) <= 0, true
+	}
+	return true, true
+}
+
+// segments splits an OSV range into one affected range per introduced version.
+func segments(r model.OSVRange) []affectedRange {
+	var out []affectedRange
+	var current *affectedRange
+	flush := func() {
+		if current != nil {
+			out = append(out, *current)
+			current = nil
+		}
+	}
+	for _, e := range r.Events {
+		switch {
+		case e.Introduced != "":
+			flush()
+			current = &affectedRange{introduced: e.Introduced}
+		case e.Fixed != "" || e.LastAffected != "":
+			if current == nil {
+				current = &affectedRange{}
+			}
+			current.fixed, current.lastAffected = e.Fixed, e.LastAffected
+			flush()
+		}
+	}
+	flush()
+	for i := range out {
+		text := ""
+		if out[i].introduced != "" && out[i].introduced != "0" {
+			text = ">=" + out[i].introduced
+		}
+		switch {
+		case out[i].fixed != "":
+			text = strings.TrimSpace(text + " <" + out[i].fixed)
+		case out[i].lastAffected != "":
+			text = strings.TrimSpace(text + " <=" + out[i].lastAffected)
+		}
+		out[i].text = text
+	}
+	return out
 }
 
 func (v fixedVersions) forPackage(name string) []string {
@@ -71,7 +139,7 @@ func rangeText(r model.OSVRange) []string {
 // advisory database's ranges per package, the audit tool's range where the advisory database
 // states none, and NVD's fixed release per CVE.
 func patchSources(occurrences []occurrence) ([]template.HTML, fixedVersions) {
-	v := fixedVersions{database: map[string][]string{}, tool: map[string][]string{}}
+	v := fixedVersions{database: map[string][]string{}, tool: map[string][]string{}, ranges: map[string][]affectedRange{}}
 	var lines []template.HTML
 	ranges := map[string][]string{}
 	var packages []string
@@ -85,6 +153,11 @@ func patchSources(occurrences []occurrence) ([]template.HTML, fixedVersions) {
 					packages = append(packages, affected.Package)
 				}
 				for _, r := range affected.Ranges {
+					for _, seg := range segments(r) {
+						if !slices.ContainsFunc(v.ranges[affected.Package], func(x affectedRange) bool { return x.text == seg.text }) {
+							v.ranges[affected.Package] = append(v.ranges[affected.Package], seg)
+						}
+					}
 					for _, text := range rangeText(r) {
 						if !slices.Contains(ranges[affected.Package], text) {
 							ranges[affected.Package] = append(ranges[affected.Package], text)
@@ -133,6 +206,9 @@ func patchSources(occurrences []occurrence) ([]template.HTML, fixedVersions) {
 			fixed = append(fixed, m[1])
 		}
 		v.tool[name] = append([]string{}, fixed...)
+		if a.Affected != "" {
+			v.ranges[name] = append(v.ranges[name], affectedRange{text: model.CleanText(a.Affected), tool: a.Affected})
+		}
 		var m markup
 		m.text("Audit tool (").code(name).text(")")
 		if a.Affected != "" {
@@ -199,8 +275,8 @@ func applicableFixed(fixed []string, installed string) string {
 }
 
 // confirmations words one line per affected copy of the advisory, from the in-memory
-// placement: the version the plan installs at the copy's location and whether it is at or above
-// the stated fixed version of the copy's line. A version below it is a warning.
+// placement: the version the plan installs at the copy's location and whether it is outside
+// every stated affected range. A version inside one is a warning.
 func confirmations(copies []digest.CopyState, v fixedVersions) (lines, warnings []template.HTML) {
 	for _, c := range copies {
 		var m markup
@@ -212,14 +288,7 @@ func confirmations(copies []digest.CopyState, v fixedVersions) (lines, warnings 
 			m.text("cleared by ").code(c.ClearedBy).text("; version not predicted")
 		default:
 			m.text("plan installs ").code(c.Target)
-			fixed := applicableFixed(v.forPackage(c.Name), c.Version)
-			switch {
-			case fixed == "":
-				m.text("; no fixed version stated")
-			case model.CompareVersions(c.Target, fixed) >= 0:
-				m.text(", at or above the fixed version ").code(fixed)
-			default:
-				m.text(", below the fixed version ").code(fixed)
+			if warn := targetStatement(&m, c, v); warn {
 				warnings = append(warnings, m.html())
 				continue
 			}
@@ -227,6 +296,49 @@ func confirmations(copies []digest.CopyState, v fixedVersions) (lines, warnings 
 		lines = append(lines, m.html())
 	}
 	return lines, warnings
+}
+
+// Rule: a target is called fixed only when it is outside every affected range the sources state
+// for its package, naming the fixed version of the line it is on (the highest range fix at or
+// below it). A target inside a range is a warning. Without any stated range the stated fixed
+// version of the copy's line is compared.
+func targetStatement(m *markup, c digest.CopyState, v fixedVersions) (warning bool) {
+	ranges := v.ranges[c.Name]
+	decided := len(ranges) > 0
+	for _, r := range ranges {
+		inside, known := r.contains(c.Target)
+		if known && inside {
+			m.text(", inside the affected range ").code(r.text)
+			return true
+		}
+		decided = decided && known
+	}
+	if decided {
+		m.text(", outside every affected range")
+		line := ""
+		for _, r := range ranges {
+			for _, fixed := range append([]string{r.fixed}, v.tool[c.Name]...) {
+				if fixed != "" && model.CompareVersions(fixed, c.Target) <= 0 && (line == "" || model.CompareVersions(fixed, line) > 0) {
+					line = fixed
+				}
+			}
+		}
+		if line != "" {
+			m.text("; at or above the fixed version ").code(line)
+		}
+		return false
+	}
+	fixed := applicableFixed(v.forPackage(c.Name), c.Version)
+	switch {
+	case fixed == "":
+		m.text("; no affected range or fixed version stated")
+	case model.CompareVersions(c.Target, fixed) >= 0:
+		m.text("; no affected range stated, at or above the fixed version ").code(fixed)
+	default:
+		m.text(", below the fixed version ").code(fixed)
+		return true
+	}
+	return false
 }
 
 // recordFallback lists, for each record that names the advisory, its capped lists of cleared
@@ -238,7 +350,7 @@ func recordFallback(records []digest.Record, id string) []template.HTML {
 			continue
 		}
 		var m markup
-		m.code(r.ID).text(": ")
+		m.code(digest.CodeText(r.ID)).text(": ")
 		refList(&m, "clears", r.Clears)
 		if r.Leaves != nil && r.Leaves.Copies > 0 {
 			m.text("; leaves ")
@@ -247,7 +359,7 @@ func recordFallback(records []digest.Record, id string) []template.HTML {
 				m.text(" and " + strconv.Itoa(r.Leaves.More) + " more")
 			}
 		}
-		m.text("; ").code("audit query dep " + r.ID)
+		m.text("; ").code("audit query dep " + digest.CodeText(r.ID))
 		replayHint(&m)
 		out = append(out, m.html())
 	}

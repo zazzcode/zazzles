@@ -587,6 +587,9 @@ func checkCompanionForReport(out string, f *model.Findings) {
 			return
 		}
 		f.CandidateReport = validated.CandidateReport
+		// Rule: the plan notes of the library table come from the companion's plans, as the run
+		// sets them, so report re-renders the run's own report.html.
+		planTargets(f, companion.Candidates)
 		return
 	}
 	displayCandidates(f, companion.Candidates)

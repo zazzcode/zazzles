@@ -3,6 +3,7 @@ package report
 import (
 	"fmt"
 	"html/template"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -108,32 +109,27 @@ func newScreen(f model.Findings, d *Digest) screen {
 			left[c.Dir+"\x00"+c.Line] = append(left[c.Dir+"\x00"+c.Line], c)
 		}
 	}
-	lineDirs := map[string]string{}
+	// Rule: rows and lines carry the records' own IDs from the digest's writers; the rendered
+	// cells are shown, never parsed back to find a record.
 	for _, p := range sections.Projects {
-		heading, rest, _ := strings.Cut(p.Table, "\n")
-		entries := entryTexts(p.Commands)
+		heading, _, _ := strings.Cut(p.Table, "\n")
 		project := actionProject{Heading: inline(strings.TrimPrefix(heading, "## "))}
 		var rows []tableRow
-		for _, cells := range tableRows(rest) {
-			if len(cells) != 16 {
-				continue
-			}
-			id := plain(cells[1])
-			r := byID[p.Dir+"\x00"+id]
-			row := tableRow{ID: id, Anchor: shortAnchor("d-", p.Dir+"\x00"+id), Scope: plain(cells[5]), Class: plain(cells[8]),
-				Entry: inline(entries[id]), Kind: r.Kind, Name: r.Name, Dir: r.Project.Dir, Ecosystem: r.Project.Ecosystem}
-			for _, c := range cells {
+		for _, sr := range p.Rows {
+			key := p.Dir + "\x00" + sr.ID
+			r := byID[key]
+			row := tableRow{ID: digest.CodeText(sr.ID), Anchor: shortAnchor("d-", key), Scope: r.Scope, Class: plain(sr.Cells[8]),
+				Entry: inline(sr.Entry), Kind: r.Kind, Name: r.Name, Dir: r.Project.Dir, Ecosystem: r.Project.Ecosystem, Flags: plain(sr.Cells[15])}
+			for _, c := range sr.Cells {
 				row.Cells = append(row.Cells, plain(c))
 			}
-			row.Flags = plain(cells[15])
-			rowDetail(&row, r, cleared[p.Dir+"\x00"+id], d.Mismatch)
+			rowDetail(&row, r, cleared[key], d.Mismatch)
 			for _, cause := range r.Residual {
-				row.Leaves = append(row.Leaves, lineLink{ID: cause.ID, Anchor: shortAnchor("l-", p.Dir+"\x00"+cause.ID)})
-				lineDirs[cause.ID] = p.Dir
+				row.Leaves = append(row.Leaves, lineLink{ID: digest.CodeText(cause.ID), Anchor: shortAnchor("l-", p.Dir+"\x00"+cause.ID)})
 			}
 			if r.Leaves != nil {
 				for _, g := range r.Leaves.Groups {
-					row.Leaves = append(row.Leaves, lineLink{ID: g, Anchor: shortAnchor("l-", p.Dir+"\x00"+g)})
+					row.Leaves = append(row.Leaves, lineLink{ID: digest.CodeText(g), Anchor: shortAnchor("l-", p.Dir+"\x00"+g)})
 				}
 			}
 			rows = append(rows, row)
@@ -144,34 +140,21 @@ func newScreen(f model.Findings, d *Digest) screen {
 		}
 		s.Projects = append(s.Projects, project)
 	}
-	dirOf := func(id string) string {
-		if dir, ok := lineDirs[id]; ok {
-			return dir
-		}
-		for _, r := range d.Records {
-			if r.ID == id {
-				return r.Project.Dir
-			}
-		}
-		return ""
-	}
 	var rows []leftRow
-	for _, cells := range tableRows(sections.LeftOpen) {
-		if len(cells) != 7 {
-			continue
-		}
-		id := plain(cells[0])
-		dir := dirOf(id)
-		row := leftRow{ID: id, Anchor: shortAnchor("l-", dir+"\x00"+id), Kind: lineKind(d.Records, dir, id)}
-		row.Count, _ = strconv.Atoi(plain(cells[3]))
-		for _, c := range cells {
+	for _, l := range sections.Left {
+		key := l.Dir + "\x00" + l.ID
+		row := leftRow{ID: digest.CodeText(l.ID), Anchor: shortAnchor("l-", key), Kind: lineKind(d.Records, l.Dir, l.ID)}
+		row.Count, _ = strconv.Atoi(l.Cells[3])
+		for _, c := range l.Cells {
 			row.Cells = append(row.Cells, plain(c))
 		}
-		if d.Mismatch {
-			row.Fallback = lineFallback(d.Records, dir, id)
+		// Rule: a line whose copies the placement does not hold falls back to the record's list,
+		// never a count over an empty list.
+		if d.Mismatch || len(left[key]) != row.Count {
+			row.Fallback = lineFallback(d.Records, l.Dir, l.ID)
 		} else {
 			var lines []copyLine
-			for _, c := range left[dir+"\x00"+id] {
+			for _, c := range left[key] {
 				var m markup
 				m.text(c.Name + " " + c.Version + " · " + installPath(c.Location))
 				lines = append(lines, copyLine{ID: c.ID, Text: m.html()})
@@ -184,7 +167,7 @@ func newScreen(f model.Findings, d *Digest) screen {
 	for i := range s.Left.Rest {
 		s.Left.Rest[i].More = true
 	}
-	s.LeftNone = strings.Contains(sections.LeftOpen, "Nothing is left open.")
+	s.LeftNone = sections.LeftTotal == 0
 	for _, line := range sections.NotShown {
 		s.NotShown = append(s.NotShown, inline(line))
 	}
@@ -228,31 +211,12 @@ func verdictLines(s *screen, verdict string) {
 // marks those that limit trust.
 func conditions(f model.Findings, h digest.Header, sections digest.Sections) []condition {
 	var out []condition
-	for _, line := range strings.Split(sections.Conditions, "\n") {
-		item, ok := strings.CutPrefix(line, "- ")
-		if !ok {
-			continue
-		}
-		var term, text string
-		switch {
-		case strings.HasPrefix(item, "Project "):
-			term, text, _ = strings.Cut(item, "): ")
-			term += ")"
-			for _, p := range h.Projects {
-				if p.ReleaseAge != "" {
-					text = strings.Replace(text, " "+p.ReleaseAge, "", 1)
-				}
-			}
-		case strings.HasPrefix(item, "Scope "):
-			term, text = "Scope", strings.TrimPrefix(item, "Scope ")
-		default:
-			var found bool
-			term, text, found = strings.Cut(item, ": ")
-			if !found {
-				term, text = item, ""
-			}
-		}
-		out = append(out, condition{Term: inline(term), Text: inline(text), Limits: limitsTrust(term, text)})
+	for _, c := range sections.Items {
+		// Rule: the project's release-age sentence is left to the release-age block of the same
+		// section; the term and text come from the digest's structured conditions.
+		limits := c.Term == "Advisory sources" && sourcesLimitTrust(h) || c.Project >= 0 && projectLimitsTrust(h.Projects[c.Project]) ||
+			c.Project < 0 && limitsTrust(c.Term, c.Plain)
+		out = append(out, condition{Term: inline(c.Term), Text: inline(c.Plain), Limits: limits})
 	}
 	if f.AdvisoryDetails == "offline" {
 		out = append(out, condition{Term: "Advisory detail", Text: "not fetched (offline).", Limits: true})
@@ -263,29 +227,43 @@ func conditions(f model.Findings, h digest.Header, sections digest.Sections) []c
 	return out
 }
 
-// Rule: a condition limits trust when coverage is incomplete, a source was skipped or failed,
-// the usage scan is incomplete, vendored contents were not inspected or a limit was hit.
+// Rule: a project's condition limits trust when its copies are not computed, partial or of
+// unknown status, or candidate evaluation is off or limited.
+func projectLimitsTrust(p digest.ProjectHeader) bool {
+	return !p.CopiesComputed && p.Reason != "not_requested" || len(p.Partial) > 0 || p.Unknown > 0 ||
+		p.CopiesComputed && p.Candidates != "on"
+}
+
+// Rule: the usage scan limits trust when incomplete, vendored contents when not inspected and
+// the limits line when a limit was hit.
 func limitsTrust(term, text string) bool {
-	switch {
-	case strings.HasPrefix(term, "Project "):
-		for _, mark := range []string{"copies not computed", "Copies: partial", "Candidate evaluation: off", "Candidate evaluation: limited", "Copies of unknown status"} {
-			if strings.Contains(text, mark) {
-				return true
-			}
-		}
-	case term == "Advisory sources":
-		for _, word := range strings.Fields(plain(text)) {
-			word = strings.Trim(word, ",.;")
-			if word == "skipped" || word == "failed" || word == "none" || word == "offline" {
-				return true
-			}
-		}
-	case term == "Usage scan":
+	switch term {
+	case "Usage scan":
 		return !strings.HasPrefix(text, "complete")
-	case term == "Vendored contents":
+	case "Vendored contents":
 		return strings.HasPrefix(text, "not inspected")
-	case term == "Limits":
+	case "Limits":
 		return text != "none."
+	}
+	return false
+}
+
+// answeredStatus lists the source statuses that are answers: the lookup returned a record, a
+// cached record, a definite "not found", or did not apply.
+var answeredStatus = map[string]bool{"fetched": true, "cached": true, "not_applicable": true, "unavailable (not_found)": true}
+
+// Rule: the advisory sources limit trust when none was selected or any lookup of any source
+// ended in another status: skipped, failed, not fetched, unavailable or no captured lookups.
+func sourcesLimitTrust(h digest.Header) bool {
+	if len(h.SourceStates) == 0 {
+		return true
+	}
+	for _, s := range h.SourceStates {
+		for _, status := range s.Statuses {
+			if !answeredStatus[strings.TrimSpace(status)] {
+				return true
+			}
+		}
 	}
 	return false
 }
@@ -335,7 +313,7 @@ func rowDetail(row *tableRow, r digest.Record, cleared []digest.CopyState, misma
 	if mismatch {
 		var m markup
 		refList(&m, "Clears", r.Clears)
-		m.text(". Per-copy lines withheld: the stored records differ from this build's placement; ").code("audit query dep " + r.ID)
+		m.text(". Per-copy lines withheld: the stored records differ from this build's placement; ").code("audit query dep " + digest.CodeText(r.ID))
 		replayHint(&m)
 		row.Fallback = m.html()
 		return
@@ -392,30 +370,42 @@ func lineFallback(records []digest.Record, dir, id string) template.HTML {
 	if more > 0 {
 		m.text(" and " + strconv.Itoa(more) + " more")
 	}
-	m.text(". Per-copy lines withheld: the stored records differ from this build's placement; ").code("audit query dep " + query)
+	m.text(". Per-copy lines withheld: the stored records differ from this build's placement; ").code("audit query dep " + digest.CodeText(query))
 	replayHint(&m)
 	return m.html()
 }
 
-// Mismatched reports whether the in-memory build's clears differ from the stored records.
+// Mismatched reports whether the in-memory build disagrees with the stored records on what the
+// first screen shows from the placement: each row's cleared and left copies, and each Left open
+// line's ID with its copies.
 func Mismatched(stored, built []digest.Record) bool {
-	counts := func(records []digest.Record) map[string]int {
-		out := map[string]int{}
-		for _, r := range records {
-			if r.Order != nil && r.Clears != nil {
-				out[r.Project.Dir+"\x00"+r.ID] = r.Clears.Copies
+	return !slices.Equal(placementKeys(stored), placementKeys(built))
+}
+
+// placementKeys lists, in a fixed order, each row's clears and leaves and each Left open line
+// with its copy count and capped copy list.
+func placementKeys(records []digest.Record) []string {
+	refs := func(list []string, more int) string { return strings.Join(list, ",") + "+" + strconv.Itoa(more) }
+	var keys []string
+	for _, r := range records {
+		dir := r.Project.Dir + "\x00"
+		if r.Order != nil {
+			k := dir + "row " + r.ID
+			if c := r.Clears; c != nil {
+				k += " clears " + strconv.Itoa(c.Copies) + " " + refs(c.Refs, c.More)
 			}
+			if l := r.Leaves; l != nil {
+				k += " leaves " + strconv.Itoa(l.Copies) + " " + refs(l.Refs, l.More)
+			}
+			keys = append(keys, k)
 		}
-		return out
-	}
-	a, b := counts(stored), counts(built)
-	if len(a) != len(b) {
-		return true
-	}
-	for id, n := range a {
-		if v, ok := b[id]; !ok || v != n {
-			return true
+		for _, cause := range r.Residual {
+			keys = append(keys, dir+"line "+cause.ID+" "+strconv.Itoa(cause.Copies)+" "+refs(cause.Refs, cause.More))
+		}
+		if r.Kind == digest.KindResidual && r.Group != nil {
+			keys = append(keys, dir+"line "+r.ID+" "+strconv.Itoa(r.Affected.Copies)+" "+refs(r.Group.Refs, r.Group.More))
 		}
 	}
-	return false
+	slices.Sort(keys)
+	return keys
 }

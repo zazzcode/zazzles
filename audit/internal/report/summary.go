@@ -24,17 +24,48 @@ func WriteSummaryDigest(w io.Writer, f model.Findings, d *Digest) error {
 		_, err := io.WriteString(w, summaryWithoutDigest(f))
 		return err
 	}
-	var text string
-	// Rule: when the summary exceeds its cap, development rows collapse by the digest's
-	// overflow rules 1 and 2, then development rows with commands collapse to a count.
+	_, err := io.WriteString(w, fittedSummary(f, d))
+	return err
+}
+
+// Rule: when the summary exceeds its cap, development rows collapse by the digest's overflow
+// rules 1 and 2, then development rows with commands collapse, then rows are cut from the end
+// of the digest's order, production rows last, then Left open lines from the end.
+func fittedSummary(f model.Findings, d *Digest) string {
+	none := digest.Cut{KeepRows: -1, KeepLines: -1}
 	for level := digest.CollapseDigest; level <= digest.CollapseCommands; level++ {
-		text = summaryText(f, d, level)
-		if len(text) <= SummaryLimit {
-			break
+		cut := none
+		cut.Level = level
+		if text := summaryText(f, d, cut); len(text) <= SummaryLimit {
+			return text
 		}
 	}
-	_, err := io.WriteString(w, text)
-	return err
+	cut := digest.Cut{Level: digest.CollapseCommands, KeepRows: -1, KeepLines: -1}
+	rows := 0
+	for _, p := range digest.RenderSectionsCut(d.Header, d.Records, cut).Projects {
+		rows += len(p.Rows)
+	}
+	fits := func(c digest.Cut) bool { return len(summaryText(f, d, c)) <= SummaryLimit }
+	cut.KeepRows = largest(rows, func(n int) bool { c := cut; c.KeepRows = n; return fits(c) })
+	if !fits(cut) {
+		lines := len(digest.RenderSectionsCut(d.Header, d.Records, cut).Left)
+		cut.KeepLines = largest(lines, func(n int) bool { c := cut; c.KeepLines = n; return fits(c) })
+	}
+	return summaryText(f, d, cut)
+}
+
+// largest is the largest n in [0, limit] for which ok holds, ok being monotone; 0 when none.
+func largest(limit int, ok func(int) bool) int {
+	low, high := 0, limit
+	for low < high {
+		mid := (low + high + 1) / 2
+		if ok(mid) {
+			low = mid
+		} else {
+			high = mid - 1
+		}
+	}
+	return low
 }
 
 func summaryTitle(b *strings.Builder, f model.Findings) {
@@ -46,8 +77,8 @@ func summaryTitle(b *strings.Builder, f model.Findings) {
 	b.WriteString(line + " · generated " + digest.CodeSpan(f.GeneratedAt) + "\n\n")
 }
 
-func summaryText(f model.Findings, d *Digest, level int) string {
-	s := digest.RenderSections(d.Header, d.Records, level)
+func summaryText(f model.Findings, d *Digest, cut digest.Cut) string {
+	s := digest.RenderSectionsCut(d.Header, d.Records, cut)
 	var b strings.Builder
 	summaryTitle(&b, f)
 	b.WriteString(s.Verdict)
@@ -59,14 +90,23 @@ func summaryText(f model.Findings, d *Digest, level int) string {
 	}
 	b.WriteString(s.LeftOpen)
 	summaryCoverage(&b, f)
-	omitted := "none"
-	if s.Omitted > 0 {
-		omitted = digest.Quantity(s.Omitted, "development row") + " (`audit query deps --scope dev`)"
+	var omitted []string
+	for _, part := range []struct {
+		n    int
+		noun string
+	}{{s.OmittedDev, "development row"}, {s.OmittedProd, "production row"}, {s.OmittedUnknown, "row of unknown scope"}, {s.OmittedLines, "Left open line"}} {
+		if part.n > 0 {
+			omitted = append(omitted, digest.Quantity(part.n, part.noun))
+		}
 	}
 	b.WriteString("Detail: `digest.md` (commands and notes), `report.html` (evidence) and `audit query <subcommand> --bundle <this folder>`. ")
-	b.WriteString("Omitted to fit 60,000 bytes: " + omitted + ".")
-	if len(s.NotShown) > 0 {
-		b.WriteString(" The digest's overflow rules collapsed rows; its `## Not shown` lists them.")
+	if len(omitted) == 0 {
+		b.WriteString("Omitted to fit 60,000 bytes: none.")
+	} else {
+		b.WriteString("Omitted to fit 60,000 bytes: " + strings.Join(omitted, ", ") + "; they are in `digest.md`.")
+	}
+	if s.DigestHidden > 0 {
+		b.WriteString(" The digest's overflow rules hid " + digest.Quantity(s.DigestHidden, "more row or line") + "; its `## Not shown` names the query that lists them.")
 	}
 	b.WriteString("\n")
 	return b.String()
@@ -137,7 +177,8 @@ func summaryThreshold(b *strings.Builder, f model.Findings, d *Digest) {
 	if scopes["unknown"] > 0 {
 		line += fmt.Sprintf(", %d of unknown scope", scopes["unknown"])
 	}
-	b.WriteString(line + ".\n\n")
+	// Rule: copies of unknown band meet every threshold, as the gate counts them.
+	b.WriteString(line + ", unknown band included.\n\n")
 }
 
 // summaryCoverage lists the projects that were not audited and those whose candidate coverage

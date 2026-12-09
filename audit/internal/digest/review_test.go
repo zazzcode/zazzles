@@ -220,3 +220,29 @@ func TestMonorepoLongPathsFit(t *testing.T) {
 		t.Fatal("an uncuttable record fits")
 	}
 }
+
+// Review P1 of 09: through the placement, two copies of one package cleared by the set's two
+// moves each carry the target of their own move, not one target for the package or the
+// declared dependency's.
+func TestCopyTargetPerMove(t *testing.T) {
+	f := newFixture(t)
+	f.confirm = &allConfirmed
+	f.declare("zz-a", "^1.0.0", "prod", "1.0.0")
+	f.declare("zz-b", "^1.0.0", "prod", "1.0.0")
+	one, two := loc("zz-a/node_modules/zz-debug"), loc("zz-b/node_modules/zz-debug")
+	f.affected(one, "zz-debug", "2.2.0", "prod", "high", "zz-a")
+	f.affected(two, "zz-debug", "3.2.6", "prod", "high", "zz-b")
+	f.rec("rec-a", "zz-a", "candidate-found", one)
+	f.rec("rec-b", "zz-b", "candidate-found", two)
+	f.action("child-refresh", "zz-debug", one, "2.2.0", "3.1.0", "major", "rec-a")
+	f.action("child-refresh", "zz-debug", two, "3.2.6", "3.2.7", "patch", "rec-b")
+	f.cover(one, two)
+	res := built(t, f.input())
+	targets := map[string]string{}
+	for _, c := range res.Copies {
+		targets[c.Location] = c.ClearedBy + " " + c.Target
+	}
+	if targets[one] != "set:.:refresh 3.1.0" || targets[two] != "set:.:refresh 3.2.7" {
+		t.Fatalf("copy targets %v", targets)
+	}
+}

@@ -90,8 +90,8 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <div class="scroll"><table><thead><tr>{{range .TableHead}}<th>{{.}}</th>{{end}}</tr></thead><tbody>{{range .Table}}<tr>{{range .}}<td>{{.}}</td>{{end}}</tr>{{end}}</tbody></table></div>
 {{else}}<p>No digest for this bundle, so affected copies and actions are not stated. The sections below list the findings.</p>{{end}}</section>
 <section class="scope" id="run-conditions" data-section="run-conditions"><h2>Run conditions</h2>
-{{if .Conditions}}<dl class="conditions">{{range .Conditions}}<dt>{{.Term}}</dt><dd>{{if .Limits}}<span class="flag">limits trust</span> {{end}}{{.Text}}</dd>{{end}}</dl>{{end}}
-{{with $.ReleaseAge}}<ul class="release-age">{{range .}}<li>{{range $i, $l := .Labels}}{{if $i}}, {{end}}<code>{{$l.Dir}}</code> ({{$l.Ecosystem}}){{end}}: {{.HTML}}</li>{{end}}</ul>{{end}}
+{{with .Conditions}}<dl class="conditions">{{range $i, $c := .}}{{if eq $i listCap}}</dl><details><summary>{{sub (len $.Screen.Conditions) listCap}} more conditions</summary><dl class="conditions">{{end}}<dt>{{$c.Term}}</dt><dd>{{if $c.Limits}}<span class="flag">limits trust</span> {{end}}{{$c.Text}}</dd>{{end}}</dl>{{if gt (len .) listCap}}</details>{{end}}{{end}}
+{{with $.ReleaseAge}}<ul class="release-age">{{range $k, $line := .}}{{if eq $k listCap}}</ul><details><summary>{{sub (len $.ReleaseAge) listCap}} more</summary><ul class="release-age">{{end}}<li>{{range $i, $l := $line.Labels}}{{if $i}}, {{end}}<code>{{$l.Dir}}</code> ({{$l.Ecosystem}}){{end}}: {{$line.HTML}}</li>{{end}}</ul>{{if gt (len .) listCap}}</details>{{end}}{{end}}
 {{if not .Present}}<p>{{with $.RunOptionsNotice}}{{.}} {{end}}Limits: {{if $.Limits}}{{join $.Limits "; "}}{{else}}none{{end}}.</p>{{end}}</section>
 <section class="scope" id="actions" data-section="actions"><h2>Actions</h2>
 {{if .Present}}<p>{{.Order}}</p>
@@ -136,7 +136,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <h3>{{$p.Name}} <small>{{$p.Dir}} · {{$p.Ecosystem}}</small></h3>
 <p>Members: {{join $p.Workspaces ", "}} · Status: {{$p.Status}}{{if $p.Reason}} · {{$p.Reason}}{{end}}</p>{{if $p.ScopeRule}}
 <p>Scope rule: {{$p.ScopeRule}}{{with $p.Markers}} · Python {{.Version}} · {{.Platform}}/{{.Machine}}{{end}}</p>{{end}}{{with $p.PythonInputs}}
-<ul>{{range .}}<li><code>{{.Source}}</code> · {{.Scope}} · {{.Status}}{{if .Reason}} · {{.Reason}}{{end}}</li>{{end}}</ul>{{end}}
+<ul>{{range $k, $in := .}}{{if eq $k listCap}}</ul><details><summary>{{sub (len $p.PythonInputs) listCap}} more</summary><ul>{{end}}<li><code>{{$in.Source}}</code> · {{$in.Scope}} · {{$in.Status}}{{if $in.Reason}} · {{$in.Reason}}{{end}}</li>{{end}}</ul>{{if gt (len .) listCap}}</details>{{end}}{{end}}
 {{if or (eq $p.Status "audited") $p.Libraries}}{{if $p.Tool.Pinned}}<p>Package manager pin: <code>{{$p.Tool.Pinned}}</code></p>{{end}}
 {{$groups := groups $p.Libraries $.Scope}}
 {{if gt (len $groups) 1}}<nav class="dependency-nav" aria-label="Dependency sections">{{range $groups}}<a href="#dependencies-{{$i}}-{{.Scope}}">{{.Title}}</a>{{end}}</nav>{{end}}
@@ -152,7 +152,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{with abandoned $p.Libraries}}
 <section class="dependency-group" aria-labelledby="abandoned-{{$i}}"><h4 class="dependency-heading" id="abandoned-{{$i}}">Abandoned packages</h4>
 <div class="table-wrap"><table><thead><tr><th>Package</th><th>Version</th><th>Scope</th><th>Publisher status</th><th>Replacement</th></tr></thead>
-<tbody>{{range .}}<tr><td><code>{{clean .Name}}</code></td><td>{{.Version}}</td><td>{{.Scope}}</td><td>Abandoned</td><td>{{with .Abandoned.Replacement}}{{.}}{{else}}—{{end}}</td></tr>{{end}}</tbody></table></div></section>
+<tbody>{{range $k, $l := .}}{{if eq $k listCap}}</tbody></table></div><details><summary>{{sub (len (abandoned $p.Libraries)) listCap}} more abandoned packages</summary><div class="table-wrap"><table><tbody>{{end}}<tr><td><code>{{clean $l.Name}}</code></td><td>{{$l.Version}}</td><td>{{$l.Scope}}</td><td>Abandoned</td><td>{{with $l.Abandoned.Replacement}}{{.}}{{else}}—{{end}}</td></tr>{{end}}</tbody></table></div>{{if gt (len .) listCap}}</details>{{end}}</section>
 {{end}}{{end}}</section>{{end}}
 <h3>No fix available</h3>
 {{range .UnfixedGroups}}
@@ -174,7 +174,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{with .Platform}}{{template "platform" .}}{{else}}<p class="sub">No database or image declarations were assessed.</p>{{end}}
 </section>
 <section class="scope" id="coverage" data-section="coverage"><h2>Coverage and limits</h2>
-<h3>Project status</h3><ul>{{range .Projects}}{{if ne .Status "audited"}}<li>{{.Dir}} · {{.Ecosystem}} · {{.Status}} · {{.Reason}}</li>{{end}}{{end}}</ul>
+<h3>Project status</h3>{{$unaudited := unaudited .Projects}}<ul>{{range $i, $p := $unaudited}}{{if eq $i listCap}}</ul><details><summary>{{sub (len $unaudited) listCap}} more</summary><ul>{{end}}<li>{{$p.Dir}} · {{$p.Ecosystem}} · {{$p.Status}} · {{$p.Reason}}</li>{{end}}</ul>{{if gt (len $unaudited) listCap}}</details>{{end}}
 <h3>Scope and limits</h3><p>Scope: {{.Scope}}. Reachability was not assessed. An empty report is not a safety verdict.</p>{{$limits := capStrings .Limits}}<ul>{{range $limits.Shown}}<li>{{.}}</li>{{end}}</ul>{{with $limits.Rest}}<details><summary>{{len .}} more limits</summary><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></details>{{end}}
 {{with .CandidateReport}}<details><summary>Assessment details</summary>
 {{range .Projects}}{{if ne .Candidates "computed"}}<p>{{.Dir}} ({{.Ecosystem}}) · Candidate coverage {{statusLabel .Candidates}}{{if .Reasons}} · {{range $i, $reason := .Reasons}}{{if $i}}, {{end}}{{candidateReasonLabel $reason}}{{end}}{{end}}</p>{{end}}{{end}}
@@ -198,7 +198,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <li>Production records: {{.RecordsProd}} · {{quantity .AdvisoriesProd "distinct advisory ID"}} · Development-only records: {{.RecordsDev}} · {{quantity .AdvisoriesDev "distinct advisory ID"}}</li>
 <li>Records with a fix: {{.RecordsWithFix}} · Records without a fix: {{.RecordsWithoutFix}}</li>
 </ul>{{end}}
-<p>Native tool count, per project as the audit tool reports it:</p><ul>{{range .Projects}}{{if or (eq .Status "audited") .Libraries}}<li>{{.Dir}} ({{.Tool.Name}}) · {{template "counts" (projectCounts .)}}</li>{{end}}{{end}}</ul>
+<p>Native tool count, per project as the audit tool reports it:</p>{{$counted := counted .Projects}}<ul>{{range $i, $p := $counted}}{{if eq $i listCap}}</ul><details><summary>{{sub (len $counted) listCap}} more</summary><ul>{{end}}<li>{{$p.Dir}} ({{$p.Tool.Name}}) · {{template "counts" (projectCounts $p)}}</li>{{end}}</ul>{{if gt (len $counted) listCap}}</details>{{end}}
 </section>
 <section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
 <p><strong>{{.Target}}</strong>{{with .SourceURL}} · <a href="{{.}}">Source repository</a>{{end}}{{if .TargetRevision}} · <code>{{.TargetRevision}}</code>{{end}} · <time>{{.GeneratedAt}}</time> · Scope: {{.Scope}}</p>
@@ -212,7 +212,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 </html>
 {{define "counts"}}{{.Critical}} critical · {{.High}} high · {{.Moderate}} moderate · {{.Low}} low · {{.Info}} info · {{.Unknown}} unknown{{end -}}
 {{define "dependencyTable"}}
-{{if gt (len .Libraries) listCap}}<input type="checkbox" class="more-toggle" id="{{.ID}}-more">{{end}}<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable aria-labelledby="{{.ID}}">
+{{if gt (len .Libraries) listCap}}<input type="checkbox" class="more-toggle" id="{{.ID}}-more">{{end}}<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable data-cap="{{listCap}}" aria-labelledby="{{.ID}}">
 <thead><tr>
 <th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
 <th class="version-column" scope="col">Version</th>
@@ -271,7 +271,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p>{{quantity (len .Subjects) "digest- and platform-bound image assessment"}} · Lifecycle sources checked <time>{{.TableChecked}}</time></p>
 {{if .Declarations}}
 <div class="scroll"><table><thead><tr><th>Image declaration</th><th>Declared OS</th><th>Observed coverage</th></tr></thead>
-<tbody>{{range .Declarations}}<tr><td><a href="#{{.ImageID}}">{{.ImageID}}</a></td><td>{{with .Declared}}{{template "imageOSVersion" .}}{{else}}Unknown{{end}}</td><td>{{if .Status}}<strong>{{.Status}}</strong> · {{statusLabel .Reason}}{{else}}See bound assessment{{end}}</td></tr>{{end}}</tbody></table></div>
+<tbody>{{range $k, $d := .Declarations}}{{if eq $k listCap}}</tbody></table></div><details><summary>{{sub (len $.Declarations) listCap}} more image declarations</summary><div class="scroll"><table><tbody>{{end}}<tr><td><a href="#{{$d.ImageID}}">{{$d.ImageID}}</a></td><td>{{with $d.Declared}}{{template "imageOSVersion" .}}{{else}}Unknown{{end}}</td><td>{{if $d.Status}}<strong>{{$d.Status}}</strong> · {{statusLabel $d.Reason}}{{else}}See bound assessment{{end}}</td></tr>{{end}}</tbody></table></div>{{if gt (len .Declarations) listCap}}</details>{{end}}
 {{end}}
 {{range .Subjects}}
 <details><summary><code>{{.ManifestDigest}}</code> · <code>{{.Platform}}</code> · <strong>{{.Status}}</strong>{{if ne .FindingCount nil}} · {{quantity .FindingCount "OS package finding"}}{{end}}</summary>
@@ -287,7 +287,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{end}}
 </details>
 {{end}}
-{{if .Issues}}<ul>{{range .Issues}}<li>{{if .ImageID}}<a href="#{{.ImageID}}">{{.ImageID}}</a> · {{end}}{{.Status}} · {{statusLabel .Reason}}</li>{{end}}</ul>{{end}}
+{{if .Issues}}<ul>{{range $k, $x := .Issues}}{{if eq $k listCap}}</ul><details><summary>{{sub (len $.Issues) listCap}} more</summary><ul>{{end}}<li>{{if $x.ImageID}}<a href="#{{$x.ImageID}}">{{$x.ImageID}}</a> · {{end}}{{$x.Status}} · {{statusLabel $x.Reason}}</li>{{end}}</ul>{{if gt (len .Issues) listCap}}</details>{{end}}{{end}}
 {{end -}}
 {{define "imageOSVersion"}}
 <code>{{.Distribution}} {{.Release}}</code> · {{.Lifecycle.Status}}{{if .Lifecycle.SupportEnds}} · Support through <time>{{.Lifecycle.SupportEnds}}</time>{{end}}{{if .Lifecycle.Source}} · <a href="{{.Lifecycle.Source}}">Vendor lifecycle</a>{{end}}{{if .Lifecycle.Reason}} · {{statusLabel .Lifecycle.Reason}}{{end}}
@@ -354,10 +354,10 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{if .Runtime}}<div class="scroll maintenance-scroll"><table class="maintenance-table runtime-table">
 <colgroup><col style="width:33%"><col style="width:20%"><col style="width:19%"><col></colgroup>
 <thead><tr><th scope="col">Node.js evidence</th><th scope="col">Declaration</th><th scope="col">Version checked</th><th scope="col">Lifecycle</th></tr></thead>
-<tbody>{{range .Runtime}}<tr><td class="maintenance-evidence"><code>{{.File}}</code></td><td class="maintenance-evidence">{{if .Declaration}}<code>{{.Declaration}}</code>{{else}}—{{end}}</td>
+<tbody>{{range $k, $_ := .Runtime}}{{if eq $k listCap}}</tbody></table></div><details><summary>{{sub (len $.Runtime) listCap}} more runtime declarations</summary><div class="scroll maintenance-scroll"><table class="maintenance-table runtime-table"><tbody>{{end}}<tr><td class="maintenance-evidence"><code>{{.File}}</code></td><td class="maintenance-evidence">{{if .Declaration}}<code>{{.Declaration}}</code>{{else}}—{{end}}</td>
 <td class="compact-data">{{if .Version}}{{.Version}}{{else}}—{{end}}</td>
 <td class="maintenance-evidence">{{maintenanceLabel .Status}}{{if .EOL}}<span class="maintenance-note">EOL {{.EOL}}</span>{{end}} <a class="maintenance-note" href="{{.Source}}">Release schedule</a></td></tr>{{end}}</tbody>
-</table></div>{{end}}
+</table></div>{{if gt (len .Runtime) listCap}}</details>{{end}}{{end}}
 {{if .Packages}}<details class="maintenance-disclosure"><summary>Locked package versions and updates</summary>
 <div class="scroll maintenance-scroll"><table class="maintenance-table" data-maintenance>
 <colgroup><col style="width:23%"><col style="width:8%"><col style="width:16%"><col style="width:13%"><col style="width:16%"><col></colgroup>

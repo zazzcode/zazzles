@@ -39,7 +39,8 @@ Below the first screen a section index leads to the per-dependency detail, advis
 maintenance and runtime lifecycle, services and images, coverage and limits, the other counting
 units and run provenance. Each advisory appears once, with its title, a short description, its
 weakness, the version that patches it and, for each affected copy, the version the plan installs
-there and whether it is at or above the fixed version. A library row links to its advisories.
+there, which is a warning when it is still inside an affected range. A library row links to its
+advisories.
 The full references and per-source evidence stay in `findings.json`; `audit query advisories
 --id <ID>` prints an advisory's summary fields.
 
@@ -335,9 +336,10 @@ output directory.
 action tables and Left open table, the `--fail-on` result with the affected copies at or above
 the threshold by scope, and the projects that were not audited or are incomplete. Every name,
 version, path and command is in a code span, so it can be copied into a shell unchanged. It
-stays under 60,000 bytes, below the 65,536-character limit of a pull-request comment: when it
-would exceed that, development rows collapse first and the closing line states how many were
-omitted. It no longer lists advisories, EPSS or known-exploited entries, or per-controller
+never exceeds 60,000 bytes, below the 65,536-character limit of a pull-request comment: when it
+would, development rows collapse first, then rows are cut from the end of the action order,
+production rows last, and the closing line states how many rows of which kind were omitted;
+every omitted row is in `digest.md`. It no longer lists advisories, EPSS or known-exploited entries, or per-controller
 detail; a job that searched the summary for those lines should read `findings.json` or use
 `audit query advisories`.
 

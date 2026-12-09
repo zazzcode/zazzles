@@ -2,25 +2,51 @@ package digest
 
 import "strings"
 
-// Sections are the parts of digest.md that summary.md and report.html repeat, byte-equal to
-// the file Render writes: the verdict, the run conditions, the order line, each project's
-// heading and action table, and Left open.
+// Sections are the parts of digest.md that summary.md and report.html repeat, written by the
+// functions that write digest.md: the verdict, the run conditions, the order line, each
+// project's heading and action table, and Left open, as Markdown and as structured rows that
+// keep each record's own ID.
 type Sections struct {
 	Verdict, Conditions, Order, LeftOpen string
 	Projects                             []ProjectSection
-	// NotShown are digest.md's Not shown lines: what its overflow rules collapsed.
+	// Items are the run conditions as structured values.
+	Items []Condition
+	// Left are the Left open lines shown, in order.
+	Left []SectionLine
+	// LeftTotal counts every Left open line, shown or not.
+	LeftTotal int
+	// NotShown are digest.md's Not shown lines: the overflow rules it applied.
 	NotShown []string
-	// Omitted counts the development rows summary.md's own collapse hid beyond digest.md's.
-	Omitted int
-	OverCap bool
+	// DigestHidden counts the rows and Left open lines digest.md's own overflow rules hid.
+	DigestHidden int
+	// OmittedDev, OmittedProd, OmittedUnknown and OmittedLines count what the summary's collapse
+	// and cut hid beyond digest.md: development, production and unknown-scope rows and Left open
+	// lines.
+	OmittedDev, OmittedProd, OmittedUnknown, OmittedLines int
+	OverCap                                               bool
 }
 
 // ProjectSection is one project's action table and its Commands and notes, each as digest.md
-// writes it.
+// writes it, and the shown rows.
 type ProjectSection struct {
 	Dir, Ecosystem string
 	Table          string
 	Commands       string
+	Rows           []SectionRow
+}
+
+// SectionRow is one shown action-table row: the record's own ID, the sixteen cells as digest.md
+// writes them and its Commands and notes entry.
+type SectionRow struct {
+	ID    string
+	Cells []string
+	Entry string
+}
+
+// SectionLine is one shown Left open line: its own ID, its project and its seven cells.
+type SectionLine struct {
+	ID, Dir string
+	Cells   []string
 }
 
 // Summary collapse levels: digest.md's own overflow state, then overflow rules 1 and 2 for
@@ -31,15 +57,27 @@ const (
 	CollapseCommands
 )
 
+// Cut is a summary-only cut applied after the collapse level: at most KeepRows table rows and
+// KeepLines Left open lines, in the digest's order; a negative value keeps all.
+type Cut struct {
+	Level               int
+	KeepRows, KeepLines int
+}
+
 // RenderSections renders the shared sections. At CollapseDigest they are digest.md's own; the
 // higher levels add summary.md's collapse.
 func RenderSections(h Header, records []Record, level int) Sections {
+	return RenderSectionsCut(h, records, Cut{Level: level, KeepRows: -1, KeepLines: -1})
+}
+
+// RenderSectionsCut renders the shared sections with a summary-only cut.
+func RenderSectionsCut(h Header, records []Record, cut Cut) Sections {
 	s := settle(h, records)
 	c := s.c
-	if level >= CollapseDevelopment {
+	if cut.Level >= CollapseDevelopment {
 		c.devNone, c.devNoCommand = true, true
 	}
-	if level >= CollapseCommands {
+	if cut.Level >= CollapseCommands {
 		c.devCommands = true
 	}
 	var out Sections
@@ -49,23 +87,57 @@ func RenderSections(h Header, records []Record, level int) Sections {
 	b.Reset()
 	writeConditions(&b, h, s.views)
 	out.Conditions = b.String()
+	out.Items = conditions(h, s.views)
 	out.Order = orderLine() + "\n"
+	kept := 0
 	for _, v := range s.views {
-		b.Reset()
-		writeActionTable(&b, v, c)
-		table := b.String() + "\n"
-		b.Reset()
-		writeCommands(&b, v, c)
-		out.Projects = append(out.Projects, ProjectSection{Dir: v.header.Dir, Ecosystem: v.header.Ecosystem, Table: table,
-			Commands: strings.TrimPrefix(b.String(), "\n")})
+		order := orderOf(v)
+		var rows []Record
+		section := ProjectSection{Dir: v.header.Dir, Ecosystem: v.header.Ecosystem}
 		for _, r := range v.rows {
-			if hiddenRow(r, c) && !hiddenRow(r, s.c) {
-				out.Omitted++
+			switch {
+			case hiddenRow(r, s.c):
+				out.DigestHidden++
+			case hiddenRow(r, c):
+				out.OmittedDev++
+			case cut.KeepRows >= 0 && kept >= cut.KeepRows:
+				// Rule: the summary-only cut takes rows from the end of the digest's order.
+				switch r.Scope {
+				case "dev":
+					out.OmittedDev++
+				case "prod":
+					out.OmittedProd++
+				default:
+					out.OmittedUnknown++
+				}
+			default:
+				kept++
+				rows = append(rows, r)
+				section.Rows = append(section.Rows, SectionRow{ID: r.ID, Cells: rowCells(r, v, order),
+					Entry: entryText(r, v, order, s.c.devNotes && r.Scope != "prod")})
 			}
 		}
+		b.Reset()
+		writeTable(&b, v, rows)
+		section.Table = b.String() + "\n"
+		b.Reset()
+		writeCommands(&b, v, s.c)
+		section.Commands = strings.TrimPrefix(b.String(), "\n")
+		out.Projects = append(out.Projects, section)
 	}
+	all := leftLines(s.views)
+	shown := shownLeft(s.views, s.c)
+	out.DigestHidden += len(all) - len(shown)
+	if cut.KeepLines >= 0 && len(shown) > cut.KeepLines {
+		out.OmittedLines = len(shown) - cut.KeepLines
+		shown = shown[:cut.KeepLines]
+	}
+	for _, l := range shown {
+		out.Left = append(out.Left, SectionLine{ID: l.id, Dir: l.dir, Cells: leftCells(l)})
+	}
+	out.LeftTotal = len(all)
 	b.Reset()
-	writeLeftOpen(&b, s.views, s.c)
+	writeLeftTable(&b, shown, len(all))
 	out.LeftOpen = b.String()
 	out.NotShown = s.applied
 	out.OverCap = len(s.data) > DigestLimit

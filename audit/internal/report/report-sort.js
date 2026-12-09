@@ -36,6 +36,9 @@
           return diff * (descending ? -1 : 1) || a.index - b.index;
         });
         for (const row of rows) table.append(row.group);
+        // The collapsed remainder stays the rows beyond the cap in the new order.
+        const cap = Number(table.dataset.cap || rows.length);
+        rows.forEach((row, i) => row.group.classList.toggle('more', i >= cap));
         for (const control of buttons) {
           const active = control === button;
           control.closest('th').setAttribute('aria-sort', active ? (descending ? 'descending' : 'ascending') : 'none');
@@ -52,6 +55,10 @@
     const words = filters.querySelector('[data-filter="text"]');
     const apply = () => {
       const needle = words.value.trim().toLowerCase();
+      // A filter shows its matches among the collapsed rows too.
+      if (scope.value || action.value || needle) {
+        for (const toggle of document.querySelectorAll('[id^="actions-"].more-toggle')) toggle.checked = true;
+      }
       for (const row of document.querySelectorAll('[data-actions] tbody[data-id]')) {
         const shown = (!scope.value || row.dataset.scope === scope.value) &&
           (!action.value || row.dataset.class === action.value) &&

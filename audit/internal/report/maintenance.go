@@ -1,9 +1,7 @@
 package report
 
 import (
-	"fmt"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -74,29 +72,6 @@ func maintenanceLabel(status string) string {
 		return "Registry metadata unavailable"
 	default:
 		return "Unknown"
-	}
-}
-
-func summarizeMaintenance(b *strings.Builder, f model.Findings) {
-	started := false
-	for _, p := range f.Projects {
-		if p.Maintenance == nil {
-			continue
-		}
-		if !started {
-			b.WriteString("\n## Dependency maintenance\n")
-			started = true
-		}
-		m := p.Maintenance
-		totals := countMaintenance(m)
-		fmt.Fprintf(b, "\n- %s · %d package versions, %d locked releases at least 365 days old, %d with no npm release in 365 days, %d overdue, %d deprecated, %d unknown release ages, %d Node.js lifecycle findings · as of %s\n",
-			markdown(p.Dir), len(m.Packages), totals.Stale, totals.Inactive, totals.Overdue, totals.Deprecated, totals.Unknown,
-			totals.RuntimeIssues, markdown(m.AsOf))
-		for _, item := range m.Runtime {
-			if item.Status == "missing_minimum" || item.Status == "eol" {
-				fmt.Fprintf(b, "  - %s · %s %s\n", markdown(item.File), maintenanceLabel(item.Status), markdown(item.Version))
-			}
-		}
 	}
 }
 

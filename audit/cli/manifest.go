@@ -390,7 +390,7 @@ func (b bundle) publishWith(out string, findings model.Findings, replace bool, r
 		}); err != nil {
 			return err
 		}
-		if err := renderAt(stage, findings, ""); err != nil {
+		if err := renderAt(stage, findings, "", built.view()); err != nil {
 			return err
 		}
 		render = rc.now().Sub(renderStart)

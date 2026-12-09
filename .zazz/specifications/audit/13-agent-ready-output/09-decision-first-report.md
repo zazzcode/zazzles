@@ -137,8 +137,10 @@ in this order:
      `Description` and `Details`.
      1. When the text starts with a `#` heading that is not a listed label, or with a bold
         field line (`**Name**:` or `**Name:**`), and a listed-label heading occurs later,
-        reading starts after the first such listed-label heading. Otherwise a leading listed
-        label is dropped, with or without `#` marks, bold marks or a colon.
+        reading starts after the first such listed-label heading; without one, reading starts
+        at the heading's own text. Otherwise a leading listed label is dropped, with or without
+        `#` marks, bold marks or a colon; a bare label without any mark is dropped only when an
+        upper-case letter follows it, so prose such as "Details of …" is kept.
      2. Reading stops at the next heading or code fence.
      3. Markdown emphasis, link marks, inline code marks and HTML tags are removed; link text
         is kept. The template questions "What kind of vulnerability is it?" and "Who is
@@ -181,7 +183,9 @@ in this order:
    affected copy, from the in-memory placement of section 2: the version the plan installs at
    that copy's location, which is the target of the move that clears that location (the
    dependency's `action.target` when the copy is the dependency itself). The line states whether
-   that version is at or above every stated fixed version. A copy left open shows
+   that version is at or above the stated fixed version of the copy's line: the lowest fixed
+   version any source states above the installed version (with ranges such as `<0.2.4` and
+   `>=1.0.0 <1.2.6`, a copy of `0.0.8` is checked against `0.2.4`). A copy left open shows
    `left open (<reason>)`; a copy cleared by a row that predicts no version for the package
    shows `cleared by <row ID>; version not predicted`. When the placement disagrees with the
    stored records, the confirmation lines are replaced by the record's capped list and
@@ -408,4 +412,69 @@ and delete the entity escaper. Do not change any JSON output.
   and the open question state the stack (this branch is cut from Audit 12's), header revised;
   every acceptance criterion names its test, package and runner.
 
-No implementation changes recorded.
+- 2026-12-09, implementation (branch `audit-13-09-report`). Built as specified, with these
+  decisions where the text was silent or could not be built as written:
+  - **Audit 12 reconciliation (AC5 with AC7).** Audit 12's `TestReleaseAgeReportOverview` renders
+    findings without a digest and asserts one shared release-age line under `## Run conditions`;
+    the digest prints release age inside each project's line, so a digest-backed summary that is
+    byte-equal to the digest (AC7) has one line per project. Both hold because the two tests
+    exercise two forms: with a digest, `summary.md`'s run conditions are the digest's bullets
+    verbatim and the HTML section holds them as a definition list plus Audit 12's grouped block
+    (each project's release-age sentence is not repeated in its definition); without a digest
+    (findings-only bundles, a digest not written), both files state that there is no digest and
+    the run conditions are Audit 12's block, the run-options notice, offline state and limits.
+    Audit 12's test passes with its assertions unchanged. The `data-section` names are
+    `verdict`, `run-conditions` (kept), `actions`, `left-open`, `index`, `dependency-detail`,
+    `advisories`, `maintenance`, `services`, `coverage`, `units` and `provenance`.
+  - **Per-copy targets.** `digest.CopyState` gains `Target`, the version the clearing row's
+    own move installs at the copy's location (the set member's move for that location, or the
+    dependency's own target for its own copy); in memory only, no file changes. The report path
+    compares the in-memory build's `clears` per row with the stored records
+    (`report.Mismatched`); the run path renders from the build it just wrote, so it never
+    disagrees.
+  - **Fallback query.** `audit query dep <id>` refuses a bundle whose records disagree with the
+    placement (`records_mismatch`, 05). Each fallback line therefore adds "after the bundle is
+    replayed with `audit ingest --raw`". Open item for 05's owner: the query the fallback names
+    cannot answer until the bundle is replayed.
+  - **Version to patch.** The fixed-version check uses the copy's line (rule text corrected
+    above); "every stated fixed version" would flag every target on a lower line. The audit
+    tool's own range is a source line only when the advisory database states no range for the
+    package. Disagreement is NVD naming a fixed version the advisory database does not.
+  - **Description.** Two minimal rule corrections (above): an unlisted leading heading without a
+    later label starts reading at its text instead of the stop rule cutting everything, and a
+    bare label is dropped only before an upper-case letter. NVD text comes from the first CVE
+    in alias order (own IDs, aliases, CVEs looked up, NVD records) that has a description. The
+    advisory database record link is the GitHub advisory page for a GHSA ID, else the tool's
+    advisory link, else the OSV page.
+  - **Lists and tables.** Lists longer than 30 collapse into `<details>`. Tables keep one table:
+    rows beyond 30 sit in a `tbody class="more"` shown by a CSS-only toggle (works with scripts
+    off), so `Left open` stays one table; AC6 counts those rows as collapsed. The first screen's
+    action and Left open cells are written as plain text, escaped by `html/template`, in a
+    monospace font instead of code elements, and per-copy lines show npm locations compactly
+    (`a › b` for `node_modules/a/node_modules/b`); both keep the text and cut the first screen
+    from 72 KB to 53 KB on the saved NodeGoat bundle.
+  - **Report sections kept.** The consolidated plan, with its residual list printed once, opens
+    the per-dependency detail, collapsed; per-controller blocks are collapsed under the row whose
+    declaration they name and link to `Left open`; controllers no shown row names are listed
+    after. The native tool count is each project's severity counts as the tool reports them.
+  - **Summary.** The order line follows the threshold. The threshold line reads
+    "reached (exit code n)" with the run's own exit code, since code 3 takes precedence. The
+    closing line always states "Omitted to fit 60,000 bytes: …". AC8's 120-dependency graph has
+    production rows only (19 KB), so the summary-only collapse cannot trigger there; it is
+    exercised by `TestSummaryCollapse` (report package, 400 synthetic rows).
+  - **Pre-existing, not changed.** `audit report` re-renders the saved NodeGoat bundle
+    byte-identically except the "Plan:" note of the Lowest fix column, because
+    `Library.PlanTarget` is display-only and never saved (`json:"-"`); fixing it would change
+    `findings.json`, which this specification may not.
+  - **Synthetic graphs.** `testgraph.BuildAdvisories(declared, affected, releases, Advisories)`
+    carries the new parameters and serves OSV records (`Fixture.Advisories`); `Build` keeps its
+    shape and output. AC1, AC8 and AC10 call `skipUnderRace`.
+  - **Measured** (replays of the five bundles and the three live bundles, Audit 12 baselines
+    `m-12F` and `lv12F`): affected, cleared and left unchanged; `remediation.json` and
+    `dependencies.jsonl` byte-identical, `digest.md` identical apart from its generation time,
+    `findings.json` differs only in `generated_at`; every figure of the report's and the summary's
+    first screen equals the digest's. Saved NodeGoat `report.html` 3,155,510 to 948,856 bytes
+    with `Left open` ending at byte 53,319 (fresh NodeGoat 57,513, live 58,440) and `summary.md`
+    352,653 to 9,254; saved vuln-nextjs `report.html` 618,258 to 238,686 and `summary.md`
+    28,197 to 3,664. `TestReportSizeBudget` measures 1,046,841 bytes for the extended synthetic
+    graph (220 advisories, 363 occurrences, 13,794 references); the 1.2 MB estimate holds.

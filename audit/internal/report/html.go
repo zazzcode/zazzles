@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -23,14 +24,20 @@ const rulesURL = "https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rule
 
 var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"join":                       strings.Join,
-	"namedFunctions":             namedFunctions,
 	"table":                      tableView,
-	"scoreTerms":                 scoreTerms,
+	"classes":                    func() []string { return digest.ClassOrder },
+	"libraryAnchor":              libraryAnchor,
+	"libraryAdvisories":          libraryAdvisories,
+	"paths":                      libraryPaths,
+	"add":                        func(a, b int) int { return a + b },
+	"listCap":                    func() int { return listCap },
+	"sub":                        func(a, b int) int { return a - b },
+	"capProjects":                capList[model.Project],
+	"capUnfixed":                 capList[unfixedLibrary],
+	"capStrings":                 capList[string],
+	"overview":                   func(i int, p model.Project) overviewRow { return overviewRow{I: i, P: p} },
+	"maintained":                 maintained,
 	"cweURL":                     cweURL,
-	"toolURL":                    toolAdvisoryURL,
-	"knownCVE":                   knownCVE,
-	"nvdURL":                     model.NVDURL,
-	"percent":                    percent,
 	"statusLabel":                statusLabel,
 	"candidateReasonLabel":       candidateReasonLabel,
 	"candidateGapCounts":         candidateGapCounts,
@@ -49,14 +56,12 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"planConflictLine":           planConflictLine,
 	"runtimeOptionLine":          runtimeOptionLine,
 	"minimumLine":                minimumLine,
-	"url":                        model.AdvisoryURL,
 	"severity":                   librarySeverity,
 	"rank":                       displaySeverityRank,
 	"fixes":                      fixCount,
 	"clean":                      model.CleanText,
 	"groups":                     scopeGroups,
 	"abandoned":                  abandonedPackages,
-	"referenceView":              referenceView,
 	"maintenanceTotals":          countMaintenance,
 	"maintenanceDate":            maintenanceDate,
 	"maintenanceLabel":           maintenanceLabel,
@@ -234,19 +239,49 @@ func fixCount(libraries []model.Library) int {
 	return count
 }
 
-// WriteHTML renders the standalone report with a hash-pinned local script.
+type overviewRow struct {
+	I int
+	P model.Project
+}
+
+// maintained reports whether any maintenance or runtime evidence was collected.
+func maintained(projects []model.Project, candidates *model.CandidateOverview) bool {
+	for _, p := range projects {
+		if p.Maintenance != nil {
+			return true
+		}
+	}
+	return candidates != nil && len(candidates.Runtimes) > 0
+}
+
+// WriteHTML renders the standalone report of a bundle without a digest, with a hash-pinned
+// local script.
 func WriteHTML(w io.Writer, f model.Findings) error {
-	return WriteHTMLWithSource(w, f, "")
+	return WriteHTMLDigest(w, f, "", nil)
 }
 
 // WriteHTMLWithSource includes the publisher-supplied source repository link.
 func WriteHTMLWithSource(w io.Writer, f model.Findings, sourceURL string) error {
+	return WriteHTMLDigest(w, f, sourceURL, nil)
+}
+
+// WriteHTMLDigest renders the report: the first screen from the digest's sections, then the
+// section index and the detail below it.
+func WriteHTMLDigest(w io.Writer, f model.Findings, sourceURL string, d *Digest) error {
 	hash := sha256.Sum256([]byte(script))
+	s := newScreen(f, d)
+	details, others := dependencyDetails(s, f.CandidateReport)
 	return htmlReport.Execute(w, struct {
 		overview
 		UnfixedGroups     []unfixedGroup
 		Rules, ScriptHash string
 		SourceURL         string
 		Script            template.JS
-	}{summarize(f), unfixedGroups(f), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), sourceURL, template.JS(script)})
+		Screen            screen
+		ReleaseAge        []releaseAgeLine
+		Details           []dependencyDetail
+		Others            []model.CandidateRecommendationSummary
+		Advisories        []advisoryBlock
+	}{summarize(f), unfixedGroups(f), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), sourceURL, template.JS(script),
+		s, releaseAgeLines(f.Projects, f.CandidateReport), details, others, advisoryBlocks(f, d)})
 }

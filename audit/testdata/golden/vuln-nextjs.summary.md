@@ -1,54 +1,44 @@
-# Dependency audit · vuln-nextjs
+# Dependency audit summary
 
-## Repository overview
+`vuln-nextjs` · generated `2026-11-29T12:00:00Z`
 
-Layout: workspace · Scope: all · 2026-11-29T12&#58;00&#58;00Z
+## Verdict
 
-| Directory | Project | Language | Tool | Status | Advisories | Fixes |
-| --- | --- | --- | --- | --- | --- | --- |
-| . | zazzles-vuln-lab | JavaScript | pnpm 11.25.0 | audited | 6 critical · 27 high · 31 moderate · 7 low · 0 info · 0 unknown | 7 |
+7 affected copies in 1 project: 6 production, 1 development.
+Planned: 0 cleared by 0 rows. Left: 7 in 3 lines. Code change likely: 0 rows.
+Decision set: rows 1, 2, 3. Open their records; every other row is complete here.
+
+| Scope | Critical | High | Moderate | Low | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| prod | 2 | 4 | 0 | 0 | 6 |
+| dev | 0 | 1 | 0 | 0 | 1 |
 
 ## Run conditions
 
-- . (pnpm): Release age: declared 1440 minutes (`pnpm-11-default`); effective: not applied (candidate evaluation off).
+- Scope `all`.
+- Project `.` (pnpm): tool `pnpm 11.25.0`, lockfile `pnpm-lock.yaml` `sha256:bbff30fb`. Candidate evaluation: off. Release age: declared 1440 minutes (`pnpm-11-default`); effective: not applied (candidate evaluation off).
+- Advisory sources: `osv` not fetched, `nvd` not fetched, `kev` not fetched, `epss` not fetched.
+- Usage scan: complete, 5 files, 7 categories.
+- Vendored contents: not inspected (`--inspect-artifacts` off).
+- Limits: none.
+- Other units, not used below: 7 affected package versions; 63 advisories; 71 advisory ID sets; 99 occurrences.
 
-## Database and image declarations
+Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row.
 
-0 image declarations · 0 database service declarations · 2 locked driver records.
+## Actions in order: `.` (pnpm, `package.json`)
 
+| # | ID | Subject | Declared | Installed | Scope | Used | Affected C/H/M/L/U | Action | Target | Alone | Clears | Leaves | Open | Runtime | Flags |
+| ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
+| 1 | `dep:package.json:next` | `next` | `13.4.19` | `13.4.19` | prod | script | 1/2/0/0/0 | none | `-` | 0 | 0 | 3 | 7 | `-` |  |
+| 2 | `dep:targets/react2shell/package.json:next` | `next` | `15.0.4` | `15.0.4` | prod | script | 1/2/0/0/0 | none | `-` | 0 | 0 | 3 | 7 | `-` |  |
+| 3 | `dep:package.json:eslint-config-next` | `eslint-config-next` | `13.4.19` | `13.4.19` | dev | ? | 0/1/0/0/0 | none | `-` | 0 | 0 | 1 | 7 | `-` | `usage?` |
 
-## Findings
+## Left open
 
-71 distinct advisory IDs · 6 critical · 27 high · 31 moderate · 7 low · 0 info · 0 unknown.
+| ID | Left copies | Controllers | Copies | Worst band | Scope | Route |
+| --- | --- | --- | ---: | --- | --- | --- |
+| `dep:package.json:next#not_evaluated` | `next` `13.4.19`, `postcss` `8.4.14`, `zod` `3.21.4` | `next` | 3 | critical | prod | none `next` |
+| `dep:targets/react2shell/package.json:next#not_evaluated` | `next` `15.0.4`, `postcss` `8.4.31`, `sharp` `0.33.5` | `next` | 3 | critical | prod | none `next` |
+| `dep:package.json:eslint-config-next#not_evaluated` | `minimatch` `9.0.3` | `eslint-config-next` | 1 | high | dev | none `minimatch` |
 
-7 affected package-version records · 99 advisory occurrences.
-
-7 affected installed copies.
-
-[Installed copy evidence](remediation.json)
-
-Production records: 6 (67 distinct advisory IDs). Development-only records: 1 (4 distinct advisory IDs).
-
-Records with a fix: 7. Records without a fix: 0.
-
-Advisory detail was not fetched (offline).
-
-### Critical and high libraries
-
-- . · minimatch 9.0.3 · high · minimatch 11.0.1 &#40;major&#41;
-
-- . · next 13.4.19 · critical · next 15.5.29 &#40;major&#41;
-
-- . · next 15.0.4 · critical · next 15.5.29 &#40;minor&#41;
-
-- . · postcss 8.4.14 · high · postcss 8.5.23 &#40;minor&#41;
-
-- . · postcss 8.4.31 · high · postcss 8.5.23 &#40;minor&#41;
-
-- . · sharp 0.33.5 · high · sharp 0.35.5 &#40;major&#41;
-
-- . · zod 3.21.4 · high · zod 4.6.6 &#40;major&#41;
-
-## Project status
-
-See [report.html](report.html) for details and [Dependency Audit rules](https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md) for how to read the results.
+Detail: `digest.md` (commands and notes), `report.html` (evidence) and `audit query <subcommand> --bundle <this folder>`. Omitted to fit 60,000 bytes: none.

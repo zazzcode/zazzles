@@ -14,6 +14,7 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
+	"github.com/zazzcode/zazzles/audit/internal/report"
 )
 
 const (
@@ -44,6 +45,18 @@ type digestOutput struct {
 	unbalanced        bool
 	// limit is the run.json limit code recorded when the digest is not written.
 	limit string
+	// result is the build the files were rendered from, which the report renders too.
+	result depdigest.Result
+}
+
+// view is what report.html and summary.md read from a digest built in this run: its records
+// and the placement's copy states, which are the same build's. nil when the digest was not
+// written.
+func (d digestOutput) view() *report.Digest {
+	if d.unbalanced {
+		return nil
+	}
+	return &report.Digest{Header: d.result.Header, Records: d.result.Records, Copies: d.result.Copies}
 }
 
 func withoutDigestLimit(limits []string) []string {
@@ -207,7 +220,7 @@ func renderDigest(result depdigest.Result, out string) digestOutput {
 		return digestOutput{unbalanced: true, limit: digestUnbalanced, summary: digestSummary{notice: "digest: not written: " + err.Error()}}
 	}
 	markdown, overCap := depdigest.Render(result.Header, result.Records)
-	return digestOutput{markdown: markdown, records: records, overCap: overCap,
+	return digestOutput{markdown: markdown, records: records, overCap: overCap, result: result,
 		summary: digestSummary{verdict: verdictFor(result, out)}}
 }
 

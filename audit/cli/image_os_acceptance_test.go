@@ -120,7 +120,8 @@ func TestPlatformCoverage(t *testing.T) {
 			} else if len(r.Subjects) != 1 || r.Subjects[0].Status != tc.status || !reflect.DeepEqual(r.Subjects[0].FindingCount, tc.wantCount) {
 				t.Fatalf("coverage = %+v, want %s count %v", r.Subjects, tc.status, tc.wantCount)
 			}
-			for _, file := range []string{"report.html", "summary.md"} {
+			// 09: services and images stay in report.html; summary.md carries the first screen.
+			for _, file := range []string{"report.html"} {
 				content := string(get(t, filepath.Join(out, file)))
 				if !strings.Contains(content, tc.status) || !strings.Contains(content, tc.reason) {
 					t.Fatalf("%s lacks coverage %s and reason %s", file, tc.status, tc.reason)

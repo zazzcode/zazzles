@@ -304,8 +304,12 @@ func TestRepositoryLayout(t *testing.T) {
 	if strings.Join(labels, ",") != "clients/web:TypeScript:audited,services/api:JavaScript:audited,services/ml:Python:failed,tools/gen:Go:unsupported" {
 		t.Fatalf("labels=%v", labels)
 	}
-	summary := html.UnescapeString(string(get(t, filepath.Join(out, "summary.md"))))
-	if strings.Index(summary, "Repository overview") < 0 || strings.Index(summary, "clients/web") > strings.Index(summary, "services/api") {
+	// 09: the repository overview stays in report.html; summary.md's run conditions name the
+	// projects in directory order.
+	summary := string(get(t, filepath.Join(out, "summary.md")))
+	page := html.UnescapeString(string(get(t, filepath.Join(out, "report.html"))))
+	if strings.Index(page, "Repository overview") < 0 || strings.Index(page, `>clients/web<`) > strings.Index(page, `>services/api<`) ||
+		strings.Index(summary, "`clients/web`") < 0 || strings.Index(summary, "`clients/web`") > strings.Index(summary, "`services/api`") {
 		t.Fatal("overview missing or unsorted")
 	}
 	for fixture, layout := range map[string]string{"pnpm/vuln-nextjs": "workspace", "npm/mixed": "single"} {

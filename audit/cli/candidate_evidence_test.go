@@ -62,8 +62,10 @@ func TestCandidateReplayAndNetwork(t *testing.T) {
 	if calls != captured || !bytes.Equal(data, get(t, filepath.Join(replay, companionName))) {
 		t.Fatal("replay made requests or changed candidate evidence")
 	}
-	for _, name := range []string{"report.html", "summary.md"} {
-		if !bytes.Contains(get(t, filepath.Join(replay, name)), []byte("Remediation candidates")) {
+	// 09: the saved assessment is the per-controller detail of report.html and the candidate
+	// evaluation condition of summary.md.
+	for name, want := range map[string]string{"report.html": `<details class="controller">`, "summary.md": "Candidate evaluation: on."} {
+		if !bytes.Contains(get(t, filepath.Join(replay, name)), []byte(want)) {
 			t.Errorf("%s lost saved candidate assessment", name)
 		}
 	}

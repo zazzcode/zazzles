@@ -10,12 +10,13 @@ import (
 )
 
 type dependencyTable struct {
+	Project   int
 	ID        string
 	Libraries []model.Library
 }
 
-func tableView(id string, libraries []model.Library) dependencyTable {
-	return dependencyTable{id, libraries}
+func tableView(project int, id string, libraries []model.Library) dependencyTable {
+	return dependencyTable{project, id, libraries}
 }
 
 var cweID = regexp.MustCompile(`^CWE-([0-9]+)$`)
@@ -30,40 +31,6 @@ func cweURL(id string) string {
 func percent(p float64) string { return fmt.Sprintf("%.2f%%", 100*p) }
 
 func statusLabel(value string) string { return strings.ReplaceAll(value, "_", " ") }
-
-type metricLabel struct{ Label, Value string }
-
-func scoreTerms(vector string) []metricLabel {
-	fields := map[string]string{}
-	for field := range strings.SplitSeq(vector, "/") {
-		k, v, ok := strings.Cut(field, ":")
-		if ok {
-			fields[k] = v
-		}
-	}
-	impact := map[string]string{"N": "None", "L": "Low", "H": "High", "P": "Partial", "C": "Complete"}
-	var terms []metricLabel
-	for _, m := range []struct {
-		key, name string
-		values    map[string]string
-	}{
-		{"AV", "Attack vector", map[string]string{"N": "Network", "A": "Adjacent", "L": "Local", "P": "Physical"}},
-		{"AC", "Attack complexity", map[string]string{"L": "Low", "M": "Medium", "H": "High"}},
-		{"AT", "Attack requirements", map[string]string{"N": "None", "P": "Present"}},
-		{"PR", "Privileges required", map[string]string{"N": "None", "L": "Low", "H": "High"}},
-		{"Au", "Authentication", map[string]string{"N": "None", "S": "Single", "M": "Multiple"}},
-		{"UI", "User interaction", map[string]string{"N": "None", "R": "Required", "P": "Passive", "A": "Active"}},
-		{"S", "Scope", map[string]string{"U": "Unchanged", "C": "Changed"}},
-		{"C", "Confidentiality impact", impact}, {"I", "Integrity impact", impact}, {"A", "Availability impact", impact},
-		{"VC", "Vulnerable-system confidentiality impact", impact}, {"VI", "Vulnerable-system integrity impact", impact}, {"VA", "Vulnerable-system availability impact", impact},
-		{"SC", "Subsequent-system confidentiality impact", impact}, {"SI", "Subsequent-system integrity impact", impact}, {"SA", "Subsequent-system availability impact", impact},
-	} {
-		if label := m.values[fields[m.key]]; label != "" {
-			terms = append(terms, metricLabel{m.name, label})
-		}
-	}
-	return terms
-}
 
 // NamedFunctions is the sorted, deduplicated union of the OSV and NVD affected-symbol names.
 func NamedFunctions(e *model.Enrichment) []string { return namedFunctions(e) }
@@ -82,58 +49,4 @@ func namedFunctions(e *model.Enrichment) []string {
 	}
 	slices.Sort(names)
 	return slices.Compact(names)
-}
-
-type referenceLink struct {
-	model.Reference
-	InCVELinks bool
-}
-
-func referenceView(references []model.Reference, cves []model.CVESources) []referenceLink {
-	var view []referenceLink
-	for _, ref := range references {
-		if model.AdvisoryURL(ref.URL) == "" {
-			continue
-		}
-		link := referenceLink{Reference: ref}
-		for _, cve := range cves {
-			if model.NVDURL(cve.CVE) == ref.URL {
-				link.InCVELinks = true
-				break
-			}
-		}
-		view = append(view, link)
-	}
-	return view
-}
-
-func knownCVE(ids []string) []string {
-	var cves []string
-	for _, id := range ids {
-		if model.NVDURL(id) != "" && !slices.Contains(cves, id) {
-			cves = append(cves, id)
-		}
-	}
-	return cves
-}
-
-func toolAdvisoryURL(a model.Advisory) string {
-	url := model.AdvisoryURL(a.URL)
-	if url == "" {
-		return ""
-	}
-	if a.Enrichment != nil {
-		for _, cve := range a.Enrichment.CVEStatus {
-			if url == model.NVDURL(cve.CVE) {
-				return ""
-			}
-		}
-		return url
-	}
-	for _, id := range a.IDs {
-		if url == model.NVDURL(id) {
-			return ""
-		}
-	}
-	return url
 }

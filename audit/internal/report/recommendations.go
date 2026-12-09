@@ -3,78 +3,12 @@ package report
 import (
 	"cmp"
 	"fmt"
-	"maps"
+	"html/template"
 	"slices"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
-
-func summarizeRecommendations(b *strings.Builder, candidates *model.CandidateOverview) {
-	summarizePlanning(b, candidates)
-	for _, source := range candidates.Sources {
-		fmt.Fprintf(b, "\n- %s (%s) · %s · release source %s", markdown(source.Project), markdown(source.Ecosystem),
-			markdown(source.Tool), markdown(source.Registry))
-		if source.ReleaseAgeMinutes > 0 {
-			fmt.Fprintf(b, " · minimum release age %d minutes (`%s`)", source.ReleaseAgeMinutes, markdown(source.ReleaseAgeSource))
-		}
-		for _, advisory := range source.Advisories {
-			fmt.Fprintf(b, " · %s %s", markdown(advisory.Name), markdown(advisory.Status))
-		}
-		b.WriteString("\n")
-	}
-	for _, item := range orderedRecommendations(candidates.Recommendations) {
-		fmt.Fprintf(b, "\n- %s (%s) · %s at %s · %s · %s coverage · %d covered · %d require a named child resolution · %d remaining",
-			markdown(item.Project), markdown(item.Ecosystem), markdown(item.Controller), markdown(shortLocation(item.Location)), markdown(item.Status),
-			markdown(item.Coverage), len(item.Covered), item.ConditionalCopies, len(item.Remaining))
-		if item.InstalledDeprecated {
-			fmt.Fprintf(b, " · %s", markdown(deprecatedLine(item)))
-		}
-		if item.Reason != "" {
-			fmt.Fprintf(b, " · %s", markdown(candidateReasonLabel(item.Reason)))
-		}
-		if !item.MinimumKnown && item.Status == "candidate-found" {
-			b.WriteString(" · minimum unknown")
-		}
-		fmt.Fprintf(b, "\n  - %s %s · %s scope · eligibility %s · advisory evidence %s\n",
-			markdown(item.Manifest), markdown(item.Declaration), markdown(item.Scope), markdown(item.Eligibility), markdown(item.AdvisoryScope))
-		for _, row := range recommendationActions(item.Actions) {
-			fmt.Fprintf(b, "  - %s\n", markdown(row.Text()))
-		}
-		if line := runtimeOptionLine(item); line != "" {
-			fmt.Fprintf(b, "  - %s\n", markdown(line))
-		}
-		if line := minimumLine(item); line != "" {
-			fmt.Fprintf(b, "  - %s\n", markdown(line))
-		}
-		if line := heldByLine(item); line != "" {
-			fmt.Fprintf(b, "  - %s\n", markdown(line))
-		}
-		for _, copy := range item.Covered {
-			fmt.Fprintf(b, "  - Covered %s · %s\n", markdown(shortLocation(copy.Location)), markdown(candidateReasonLabel(copy.Reason)))
-		}
-		for _, copy := range item.Remaining {
-			fmt.Fprintf(b, "  - Remaining %s · %s%s\n", markdown(shortLocation(copy.Location)), markdown(candidateReasonLabel(copy.Reason)), markdown(becomesNote(copy.Becomes)))
-			for _, step := range copy.NextSteps {
-				fmt.Fprintf(b, "    - Next step: %s\n", markdown(step))
-			}
-		}
-		if len(item.GapIDs) > 0 {
-			fmt.Fprintf(b, "  - %d linked unresolved edges. See [remediation evidence](remediation.json) for the gap IDs.\n", len(item.GapIDs))
-		}
-		if item.RequiresResolution {
-			b.WriteString("  - Verify the required resolutions in a package-manager preview and audit the resulting lockfile.\n")
-		}
-	}
-	if len(candidates.EdgeGaps) != 0 {
-		counts := candidateGapCounts(candidates.EdgeGaps)
-		fmt.Fprintf(b, "\n%s. See [remediation evidence](remediation.json) for the exact edges.\n", quantity(len(candidates.EdgeGaps), "lock edge detail"))
-		for _, reason := range slices.Sorted(maps.Keys(counts)) {
-			fmt.Fprintf(b, "\n- %s · %d", markdown(candidateReasonLabel(reason)), counts[reason])
-		}
-		b.WriteString("\n")
-	}
-}
 
 func orderedRecommendations(items []model.CandidateRecommendationSummary) []model.CandidateRecommendationSummary {
 	rank := map[string]int{"candidate-found": 0, "unknown": 1, "none-available": 2}
@@ -175,38 +109,6 @@ func planningBlocks(candidates *model.CandidateOverview) []planningBlock {
 		find(plan.Project, plan.Ecosystem).Plan = plan
 	}
 	return blocks
-}
-
-// summarizePlanning writes each project's runtime baseline, then its consolidated plan.
-func summarizePlanning(b *strings.Builder, candidates *model.CandidateOverview) {
-	labels := recommendationLabels(candidates)
-	for _, block := range planningBlocks(candidates) {
-		if rt := block.Runtime; rt != nil {
-			fmt.Fprintf(b, "\n#### Runtime baseline · %s (%s)\n\n", markdown(block.Project), markdown(block.Ecosystem))
-			for _, line := range runtimeLines(rt) {
-				fmt.Fprintf(b, "- %s\n", markdown(line))
-			}
-		}
-		if plan := block.Plan; plan != nil {
-			fmt.Fprintf(b, "\n#### Consolidated plan · %s (%s)\n\n", markdown(block.Project), markdown(block.Ecosystem))
-			fmt.Fprintf(b, "%s\n\n", markdown(planSummaryLine(plan)))
-			for i, action := range plan.Actions {
-				fmt.Fprintf(b, "%d. %s\n", i+1, markdown(planActionLine(block.Runtime, labels, action)))
-			}
-			for _, conflict := range plan.Conflicts {
-				fmt.Fprintf(b, "- %s\n", markdown(planConflictLine(labels, conflict)))
-			}
-			for _, excluded := range plan.Excluded {
-				fmt.Fprintf(b, "- %s\n", markdown(planExclusionLine(labels, excluded)))
-			}
-			for _, copy := range plan.Remaining {
-				fmt.Fprintf(b, "- Remaining %s · %s\n", markdown(shortLocation(copy.Location)), markdown(candidateReasonLabel(copy.Reason)))
-				for _, step := range copy.NextSteps {
-					fmt.Fprintf(b, "  - Next step: %s\n", markdown(step))
-				}
-			}
-		}
-	}
 }
 
 func runtimeLines(rt *model.CandidateRuntimeSummary) []string {
@@ -401,27 +303,6 @@ type actionRow struct {
 	Title                                                string
 }
 
-// Text words the row for Markdown.
-func (r actionRow) Text() string {
-	if r.Resolved != nil {
-		return "Resolved afresh by the package manager: " + strings.Join(r.Resolved, ", ")
-	}
-	line := r.Label + " " + r.Package + " at " + r.Location
-	if r.Change != "" {
-		line += " · " + r.Change
-	}
-	if r.Note != "" {
-		line += " (" + r.Note + ")"
-	}
-	if r.ManifestEdit {
-		line += " · manifest edit"
-	}
-	if len(r.Edits) > 0 {
-		line += " · " + strings.Join(r.Edits, ", ")
-	}
-	return line
-}
-
 func recommendationActions(actions []model.CandidateActionSummary) []actionRow {
 	var rows []actionRow
 	collapsed := -1
@@ -545,4 +426,46 @@ func becomesNote(location string) string {
 		return ""
 	}
 	return " → " + shortLocation(location)
+}
+
+// dependencyDetail is one action row's section below the first screen: the row's entry and the
+// collapsed blocks of the controllers it names, which link to the row's Left open lines instead
+// of repeating the residual list.
+type dependencyDetail struct {
+	Anchor, ID  string
+	Subject     string
+	Entry       template.HTML
+	Leaves      []lineLink
+	Controllers []model.CandidateRecommendationSummary
+}
+
+// dependencyDetails gives each shown action row its detail section with the controllers whose
+// declaration it is, and returns the controllers no shown row names.
+func dependencyDetails(s screen, candidates *model.CandidateOverview) ([]dependencyDetail, []model.CandidateRecommendationSummary) {
+	var recs []model.CandidateRecommendationSummary
+	if candidates != nil {
+		recs = orderedRecommendations(candidates.Recommendations)
+	}
+	used := make([]bool, len(recs))
+	var details []dependencyDetail
+	for _, p := range s.Projects {
+		for _, row := range append(slices.Clone(p.Rows.Shown), p.Rows.Rest...) {
+			d := dependencyDetail{Anchor: row.Anchor, ID: row.ID, Subject: row.Cells[2], Entry: row.Entry, Leaves: row.Leaves}
+			for i, rec := range recs {
+				if !used[i] && row.Kind == "dependency" && rec.Controller == row.Name && rec.Project == row.Dir && rec.Ecosystem == row.Ecosystem &&
+					(rec.Manifest == "" || strings.HasSuffix(row.ID, ":"+rec.Controller) && strings.Contains(row.ID, rec.Manifest)) {
+					used[i] = true
+					d.Controllers = append(d.Controllers, rec)
+				}
+			}
+			details = append(details, d)
+		}
+	}
+	var others []model.CandidateRecommendationSummary
+	for i, rec := range recs {
+		if !used[i] {
+			others = append(others, rec)
+		}
+	}
+	return details, others
 }

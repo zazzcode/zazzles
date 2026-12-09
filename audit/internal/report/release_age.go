@@ -2,8 +2,8 @@ package report
 
 import (
 	"html/template"
-	"strings"
 
+	"github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -32,7 +32,7 @@ func releaseAgeLines(projects []model.Project, candidates *model.CandidateOvervi
 			HTML: template.HTML(model.ReleaseAgeCondition(p.ReleaseAgePolicy, applied, func(code string) string {
 				return "<code>" + template.HTMLEscapeString(code) + "</code>"
 			})),
-			Markdown: model.ReleaseAgeCondition(p.ReleaseAgePolicy, applied, func(code string) string { return "`" + markdown(code) + "`" }),
+			Markdown: model.ReleaseAgeCondition(p.ReleaseAgePolicy, applied, digest.CodeSpan),
 		})
 	}
 	if len(lines) < 2 {
@@ -62,20 +62,4 @@ func appliedReleaseAge(p model.Project, candidates *model.CandidateOverview) *mo
 		}
 	}
 	return nil
-}
-
-// summarizeRunConditions writes summary.md's run conditions: the release-age lines.
-func summarizeRunConditions(b *strings.Builder, projects []model.Project, candidates *model.CandidateOverview) {
-	lines := releaseAgeLines(projects, candidates)
-	if len(lines) == 0 {
-		return
-	}
-	b.WriteString("\n## Run conditions\n\n")
-	for _, line := range lines {
-		labels := make([]string, 0, len(line.Labels))
-		for _, label := range line.Labels {
-			labels = append(labels, markdown(label.Dir)+" ("+markdown(label.Ecosystem)+")")
-		}
-		b.WriteString("- " + strings.Join(labels, ", ") + ": " + line.Markdown + "\n")
-	}
 }

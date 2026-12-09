@@ -80,6 +80,13 @@ func queryNative(prod bool) string {
 // scan and the evaluation trace, and returns the bundle directory.
 func queryTwoControllers(t *testing.T) string {
 	t.Helper()
+	return queryTwoControllersWith(t, 0)
+}
+
+// queryTwoControllersWith audits the two-controller fixture with extra run arguments and
+// expects the given exit code.
+func queryTwoControllersWith(t *testing.T, code int, extra ...string) string {
+	t.Helper()
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := filepath.Join(dir, "target")
@@ -108,8 +115,9 @@ func queryTwoControllers(t *testing.T) string {
 	env.advisoryTransport = adviceTransport(noAdvisoryLookup)
 	env.packageTransport = adviceTransport(queryRegistry)
 	out := filepath.Join(dir, "out")
-	expect(t, 0, env, "run", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0",
-		"--no-cache", "--evaluation-trace")
+	args := append([]string{"run", "--target", target, "--out", out, "--sources", "osv", "--remediation-facts", "--min-release-age=0",
+		"--no-cache", "--evaluation-trace"}, extra...)
+	expect(t, code, env, args...)
 	return out
 }
 

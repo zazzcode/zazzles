@@ -1,63 +1,59 @@
-# Dependency audit · monorepo
+# Dependency audit summary
 
-## Repository overview
+`monorepo` · generated `2026-11-29T12:00:00Z`
 
-Layout: monorepo · Scope: all · 2026-11-29T12&#58;00&#58;00Z
+## Verdict
 
-| Directory | Project | Language | Tool | Status | Advisories | Fixes |
-| --- | --- | --- | --- | --- | --- | --- |
-| clients&#47;web | web | TypeScript | pnpm 11.25.0 | audited | 0 critical · 1 high · 0 moderate · 0 low · 0 info · 0 unknown | 1 |
-| services&#47;api | mixed | JavaScript | npm 12.2.0 | audited | 1 critical · 1 high · 2 moderate · 0 low · 0 info · 0 unknown | 3 |
-| services&#47;ml | services&#47;ml | Python | pip-audit | failed | — | — |
-| tools&#47;gen | tools&#47;gen | Go |  | unsupported | — | — |
+4 affected copies in computed projects (3 production, 1 development); `services/ml` not computed (unsupported: ecosystem); `tools/gen` not computed (unsupported: ecosystem).
+Planned: 0 cleared by 0 rows. Left: 4 in 4 lines. Code change likely: 0 rows.
+Decision set: rows `clients/web` 1; `services/api` 1, 2, 3. Open their records; every other row is complete here.
+
+| Scope | Critical | High | Moderate | Low | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| prod | 1 | 1 | 1 | 0 | 3 |
+| dev | 0 | 1 | 0 | 0 | 1 |
 
 ## Run conditions
 
-- clients&#47;web (pnpm): Release age: declared 1440 minutes (`pnpm-11-default`); effective: not applied (candidate evaluation off).
-- services&#47;api (npm): Release age: declared none; effective: not applied (candidate evaluation off).
+- Scope `all`.
+- Project `clients/web` (pnpm): tool `pnpm 11.25.0`, lockfile `clients/web/pnpm-lock.yaml` `sha256:55d6a65b`. Candidate evaluation: off. Release age: declared 1440 minutes (`pnpm-11-default`); effective: not applied (candidate evaluation off).
+- Project `services/api` (npm): tool `npm 12.2.0`, lockfile `services/api/package-lock.json` `sha256:3c370179`. Candidate evaluation: off. Release age: declared none; effective: not applied (candidate evaluation off).
+- Project `services/ml` (python): tool `pip-audit`; copies not computed (unsupported: ecosystem).
+- Project `tools/gen` (go): tool ``; copies not computed (unsupported: ecosystem).
+- Advisory sources: `osv` not fetched, `nvd` not fetched, `kev` not fetched, `epss` not fetched.
+- Usage scan: `clients/web` complete, 4 files, 7 categories; `services/api` complete, 3 files, 7 categories.
+- Vendored contents: not inspected (`--inspect-artifacts` off).
+- Limits: `repository discovery skipped 2 build, cache, metadata or output directories`; `services/ml (python): only listed packages were audited; transitive dependencies not listed are outside coverage`; `services/ml (python): directness is unknown from flattened requirements pins`.
+- Other units, not used below: 4 affected package versions; 4 advisories; 4 advisory ID sets; 5 occurrences.
 
-## Database and image declarations
+Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row.
 
-0 image declarations · 0 database service declarations · 0 locked driver records.
+## Actions in order: `clients/web` (pnpm, `clients/web/package.json`)
 
-- driver&#95;inventory&#95;incomplete&#58; services&#47;ml &#40;python&#41;
+| # | ID | Subject | Declared | Installed | Scope | Used | Affected C/H/M/L/U | Action | Target | Alone | Clears | Leaves | Open | Runtime | Flags |
+| ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
+| 1 | `dep:clients/web/package.json:semver` | `semver` | `7.3.7` | `7.3.7` | prod | ? | 0/1/0/0/0 | none | `-` | 0 | 0 | 1 | 1 | `-` | `usage?` |
 
-## Findings
+## Actions in order: `services/api` (npm, `services/api/package.json`)
 
-4 distinct advisory IDs · 1 critical · 1 high · 2 moderate · 0 low · 0 info · 0 unknown.
+| # | ID | Subject | Declared | Installed | Scope | Used | Affected C/H/M/L/U | Action | Target | Alone | Clears | Leaves | Open | Runtime | Flags |
+| ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
+| 1 | `dep:services/api/package.json:mkdirp` | `mkdirp` | `0.5.1` | `0.5.1` | prod | config | 1/0/0/0/0 | none | `-` | 0 | 0 | 1 | 3 | `-` |  |
+| 2 | `dep:services/api/package.json:semver` | `semver` | `7.3.7` | `7.3.7` | dev | config | 0/1/0/0/0 | none | `-` | 0 | 0 | 1 | 3 | `-` |  |
+| 3 | `dep:services/api/package.json:yargs` | `yargs` | `4.8.1` | `4.8.1` | prod | config | 0/0/1/0/0 | none | `-` | 0 | 0 | 1 | 3 | `-` |  |
 
-4 affected package-version records · 5 advisory occurrences.
+## Left open
 
-4 affected installed copies.
+| ID | Left copies | Controllers | Copies | Worst band | Scope | Route |
+| --- | --- | --- | ---: | --- | --- | --- |
+| `dep:services/api/package.json:mkdirp#not_evaluated` | `minimist` `0.0.8` | `mkdirp` | 1 | critical | prod | none `minimist` |
+| `dep:clients/web/package.json:semver#not_evaluated` | `semver` `7.3.7` | `semver` | 1 | high | prod | none `semver` |
+| `dep:services/api/package.json:yargs#not_evaluated` | `yargs-parser` `2.4.1` | `yargs` | 1 | moderate | prod | none `yargs-parser` |
+| `dep:services/api/package.json:semver#not_evaluated` | `semver` `7.3.7` | `semver` | 1 | high | dev | none `semver` |
 
-[Installed copy evidence](remediation.json)
+## Coverage
 
-Production records: 3 (4 distinct advisory IDs). Development-only records: 1 (1 distinct advisory ID).
+- `services/ml` (python): failed, `requirements.txt: requirements not pinned; use pip-compile or uv pip compile (requirements.txt line 1)`.
+- `tools/gen` (go): unsupported, `unsupported ecosystem: go`.
 
-Records with a fix: 4. Records without a fix: 0.
-
-Advisory detail was not fetched (offline).
-
-### Critical and high libraries
-
-- clients&#47;web · semver 7.3.7 · high · semver 7.5.2 &#40;minor&#41;
-
-- services&#47;api · minimist 0.0.8 · critical · mkdirp 0.5.6 &#40;patch&#41;
-
-- services&#47;api · semver 7.3.7 · high · semver 7.8.6 &#40;minor&#41;
-
-## Project status
-
-- services&#47;ml · python · failed · requirements.txt&#58; requirements not pinned&#59; use pip-compile or uv pip compile &#40;requirements.txt line 1&#41;
-
-- tools&#47;gen · go · unsupported · unsupported ecosystem&#58; go
-
-## Limits
-
-- repository discovery skipped 2 build&#44; cache&#44; metadata or output directories
-
-- services&#47;ml &#40;python&#41;&#58; only listed packages were audited&#59; transitive dependencies not listed are outside coverage
-
-- services&#47;ml &#40;python&#41;&#58; directness is unknown from flattened requirements pins
-
-See [report.html](report.html) for details and [Dependency Audit rules](https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md) for how to read the results.
+Detail: `digest.md` (commands and notes), `report.html` (evidence) and `audit query <subcommand> --bundle <this folder>`. Omitted to fit 60,000 bytes: none.

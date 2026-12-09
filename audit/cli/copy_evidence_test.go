@@ -82,7 +82,8 @@ func TestCopyCompanionReplay(t *testing.T) {
 		t.Fatal(err)
 	}
 	expect(t, 0, env, "report", "--out", out)
-	for _, name := range []string{"report.html", "summary.md"} {
+	// 09: summary.md carries the digest's first screen; the notice stays in report.html.
+	for _, name := range []string{"report.html"} {
 		body := get(t, filepath.Join(out, name))
 		if !bytes.Contains(body, []byte("Installed copy details are unavailable.")) {
 			t.Errorf("%s lacks missing-companion notice", name)

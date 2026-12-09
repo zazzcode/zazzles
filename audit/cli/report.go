@@ -10,6 +10,7 @@ import (
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
@@ -46,7 +47,7 @@ func reportCommand(args []string, stdout, stderr io.Writer) int {
 		if err := plan.write(stage); err != nil {
 			return err
 		}
-		return renderAt(stage, f, *sourceURL)
+		return renderAt(stage, f, *sourceURL, plan.view)
 	}); err != nil {
 		return operational(stderr, err)
 	}
@@ -66,6 +67,8 @@ type reportDigest struct {
 	built    *digestOutput
 	manifest *manifest
 	summary  digestSummary
+	// view is what the report renders: the records and the in-memory placement's copy states.
+	view *report.Digest
 }
 
 func (d reportDigest) write(stage string) error {
@@ -103,7 +106,11 @@ func planReportDigest(out string, f model.Findings) reportDigest {
 		result := depdigest.Build(in)
 		markdown, overCap := depdigest.Render(result.Header, records)
 		m.Digest = &digestFile{Path: digestName, SHA256: digest(markdown), OverCap: overCap}
-		return reportDigest{names: []string{digestName}, markdown: markdown, manifest: &m,
+		// Rule: per-copy lines come from this in-memory placement without trials; when its clears
+		// differ from the stored records, the report falls back to the records' capped lists.
+		view := &report.Digest{Header: result.Header, Records: records, Copies: result.Copies,
+			Mismatch: result.Unbalanced != "" || report.Mismatched(records, result.Records)}
+		return reportDigest{names: []string{digestName}, markdown: markdown, manifest: &m, view: view,
 			summary: digestSummary{verdict: result.Header.ConsoleLine(records, filepath.Join(out, digestName))}}
 	}
 	if rawErr != nil {
@@ -114,7 +121,7 @@ func planReportDigest(out string, f model.Findings) reportDigest {
 		return reportDigest{summary: built.summary}
 	}
 	built.record(&b.Manifest)
-	return reportDigest{names: []string{digestName, dependenciesName}, built: &built, manifest: &b.Manifest, summary: built.summary}
+	return reportDigest{names: []string{digestName, dependenciesName}, built: &built, manifest: &b.Manifest, summary: built.summary, view: built.view()}
 }
 
 // reportCompanion reads remediation.json when findings.json records it and its digest matches.

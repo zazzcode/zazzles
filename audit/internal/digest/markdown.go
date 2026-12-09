@@ -35,9 +35,11 @@ func span(s string) string { return "`" + codeText(s) + "`" }
 // cell writes a code span for a table cell, where a pipe would end the cell.
 func cell(s string) string { return strings.ReplaceAll(span(s), "|", "\\|") }
 
-// collapse records which overflow rules apply.
+// collapse records which overflow rules apply. devCommands is summary.md's own rule and never
+// applies to digest.md.
 type collapse struct {
 	devNone, devNoCommand, setLines, devLeft, devNotes bool
+	devCommands                                        bool
 }
 
 // view is the records of one project, indexed for rendering.
@@ -53,24 +55,38 @@ type view struct {
 // Render writes digest.md from the header and the records, applying the overflow rules in
 // their order until the file fits. overCap is set when it still exceeds the cap.
 func Render(h Header, records []Record) (data []byte, overCap bool) {
+	s := settle(h, records)
+	return s.data, len(s.data) > DigestLimit
+}
+
+// settled is digest.md as Render writes it: the views, the overflow rules applied and the file.
+type settled struct {
+	views   []view
+	c       collapse
+	applied []string
+	data    []byte
+}
+
+// settle applies the overflow rules in their order until the file fits or every rule applies.
+func settle(h Header, records []Record) settled {
 	views := buildViews(h, records)
-	var applied []string
 	var c collapse
-	data = render(h, views, c, applied)
+	data := render(h, views, c, nil)
 	steps := []func(*collapse){
 		func(c *collapse) { c.devNone = true }, func(c *collapse) { c.devNoCommand = true },
 		func(c *collapse) { c.setLines = true }, func(c *collapse) { c.devLeft = true },
 		func(c *collapse) { c.devNotes = true },
 	}
+	var applied []string
 	for _, step := range steps {
 		if len(data) <= DigestLimit {
-			return data, false
+			break
 		}
 		step(&c)
 		applied = notShown(views, c)
 		data = render(h, views, c, applied)
 	}
-	return data, len(data) > DigestLimit
+	return settled{views: views, c: c, applied: applied, data: data}
 }
 
 func buildViews(h Header, records []Record) []view {
@@ -116,13 +132,13 @@ func render(h Header, views []view, c collapse, applied []string) []byte {
 	w("# Dependency audit digest\n\n")
 	w("%s · generated %s · audit %s · evaluator %s\n", span(FormatID), span(h.GeneratedAt), audit, span(h.Evaluator))
 	w("Unit: **affected copy**, one installed instance of a package version that an advisory affects. Every count uses it.\n")
-	w("Order: canonical (%s). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row.\n",
-		strings.Join(ClassOrder, ", "))
+	w("%s\n", orderLine())
 	w("Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.\n\n")
 	writeVerdict(&b, h, views)
 	writeConditions(&b, h, views)
 	for _, v := range views {
-		writeActions(&b, v, c)
+		writeActionTable(&b, v, c)
+		writeCommands(&b, v, c)
 	}
 	writeSets(&b, views, c)
 	writeLeftOpen(&b, views, c)
@@ -134,6 +150,12 @@ func render(h Header, views []view, c collapse, applied []string) []byte {
 		w("- %s\n", line)
 	}
 	return []byte(b.String())
+}
+
+// orderLine names the canonical order and what holds only in it.
+func orderLine() string {
+	return "Order: canonical (" + strings.Join(ClassOrder, ", ") +
+		"). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row."
 }
 
 func writeVerdict(b *strings.Builder, h Header, views []view) {
@@ -327,8 +349,11 @@ func shortRevision(r string) string {
 
 // hiddenRow reports whether the overflow rules collapse a row.
 func hiddenRow(r Record, c collapse) bool {
-	if r.Scope == "prod" || r.Action == nil || len(r.Action.Commands) > 0 || r.Kind != KindDependency {
+	if r.Scope == "prod" || r.Action == nil || r.Kind != KindDependency {
 		return false
+	}
+	if len(r.Action.Commands) > 0 {
+		return c.devCommands
 	}
 	switch r.Action.Class {
 	case ClassNone:
@@ -339,17 +364,24 @@ func hiddenRow(r Record, c collapse) bool {
 	return false
 }
 
-func writeActions(b *strings.Builder, v view, c collapse) {
+// orderOf maps each table row's ID to its position.
+func orderOf(v view) map[string]int {
+	out := map[string]int{}
+	for _, r := range v.rows {
+		if r.Order != nil {
+			out[r.ID] = *r.Order
+		}
+	}
+	return out
+}
+
+// writeActionTable writes a project's heading and action table.
+func writeActionTable(b *strings.Builder, v view, c collapse) {
 	w := func(format string, args ...any) { fmt.Fprintf(b, format, args...) }
 	w("## Actions in order: %s (%s, %s)\n\n", span(v.header.Dir), codeText(v.header.Ecosystem), span(v.header.Manifest))
 	w("| # | ID | Subject | Declared | Installed | Scope | Used | Affected C/H/M/L/U | Action | Target | Alone | Clears | Leaves | Open | Runtime | Flags |\n")
 	w("| ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |\n")
-	orderOf := map[string]int{}
-	for _, r := range v.rows {
-		if r.Order != nil {
-			orderOf[r.ID] = *r.Order
-		}
-	}
+	order := orderOf(v)
 	for _, r := range v.rows {
 		if hiddenRow(r, c) {
 			continue
@@ -357,14 +389,20 @@ func writeActions(b *strings.Builder, v view, c collapse) {
 		w("| %d | %s | %s | %s | %s | %s | %s | %s | %s | %s | %d | %s | %d | %d | %s | %s |\n",
 			deref(r.Order), cell(r.ID), subjectCell(r), dashCell(r.Declared), dashCell(r.Installed), r.Scope, usedCell(r),
 			bandCell(r.Affected.ByBand), actionClass(r), dashCell(actionTarget(r)), deref(r.StandaloneClears),
-			clearsCell(r, orderOf), leavesCount(r), deref(r.OpenAfter), runtimeCell(r, v), flagsCell(r, v))
+			clearsCell(r, order), leavesCount(r), deref(r.OpenAfter), runtimeCell(r, v), flagsCell(r, v))
 	}
+}
+
+// writeCommands writes a project's Commands and notes.
+func writeCommands(b *strings.Builder, v view, c collapse) {
+	w := func(format string, args ...any) { fmt.Fprintf(b, format, args...) }
+	order := orderOf(v)
 	w("\n### Commands and notes\n\n")
 	for _, r := range v.rows {
 		if hiddenRow(r, c) {
 			continue
 		}
-		w("%d. %s: %s\n", deref(r.Order), span(r.ID), entryText(r, v, orderOf, c.devNotes && r.Scope != "prod"))
+		w("%d. %s: %s\n", deref(r.Order), span(r.ID), entryText(r, v, order, c.devNotes && r.Scope != "prod"))
 	}
 	w("\n")
 }

@@ -19,6 +19,18 @@ type Fixture struct {
 	Manifest, Lockfile, Audit []byte
 	// Packuments holds each registry document by package name.
 	Packuments map[string][]byte
+	// OSV holds each generated advisory's OSV record by ID; empty unless BuildAdvisories was
+	// asked for advisories.
+	OSV map[string][]byte
+}
+
+// Advisories shapes the advisories BuildAdvisories generates: how many distinct advisories,
+// how many vulnerable packages each affects on average, and how many references each OSV
+// record carries.
+type Advisories struct {
+	Count       int
+	Occurrences float64
+	References  int
 }
 
 // vulnerablePackages is how many distinct vulnerable packages a group of groupSize declared
@@ -38,6 +50,14 @@ const (
 // 1.5.0. Controller releases 1.0.0 to 1.0.<n> of each d<i> raise the intermediates' ranges,
 // and every vulnerable package publishes 1.0.0 to 1.6.0, so evaluation finds candidates.
 func Build(declared, affected, releases int) Fixture {
+	return BuildAdvisories(declared, affected, releases, Advisories{})
+}
+
+// BuildAdvisories is Build with generated advisories: with a.Count 0 it is exactly Build, one
+// advisory per vulnerable package. Otherwise a.Count advisories are spread over the vulnerable
+// packages, the first share of them affecting a second package so that each affects
+// a.Occurrences packages on average, and each has an OSV record with a.References references.
+func BuildAdvisories(declared, affected, releases int, a Advisories) Fixture {
 	declared, affected = max(declared, 1), max(affected, 1)
 	perDeclared := (affected + declared - 1) / declared
 	vulnerable := min(vulnerablePackages, affected)
@@ -87,12 +107,17 @@ func Build(declared, affected, releases int) Fixture {
 		versions = append(versions, fmt.Sprintf("1.%d.0", minor))
 	}
 	vulnerabilities := map[string]any{}
+	via := generatedAdvisories(&f, names, a)
 	for k, vuln := range names {
 		f.Packuments[vuln] = packument(vuln, versions, func(string) map[string]string { return map[string]string{} })
+		entries := via[vuln]
+		if a.Count == 0 {
+			entries = []any{map[string]any{"source": 1000 + k, "name": vuln, "title": "Generated advisory " + vuln,
+				"url": fmt.Sprintf("https://github.com/advisories/GHSA-zzzz-zzzz-%04d", k), "severity": "high", "range": "<1.5.0"}}
+		}
 		vulnerabilities[vuln] = map[string]any{
 			"name": vuln, "isDirect": false, "severity": "high", "range": "<1.5.0", "nodes": nodes[vuln], "fixAvailable": true,
-			"via": []any{map[string]any{"source": 1000 + k, "name": vuln, "title": "Generated advisory " + vuln,
-				"url": fmt.Sprintf("https://github.com/advisories/GHSA-zzzz-zzzz-%04d", k), "severity": "high", "range": "<1.5.0"}},
+			"via": entries,
 		}
 	}
 	packages[""] = map[string]any{"name": "zz-large", "version": "1.0.0", "dependencies": rootDeps}

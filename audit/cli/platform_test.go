@@ -21,8 +21,8 @@ func TestPlatformDeclarationReplay(t *testing.T) {
 		f.Platform.Services[0].Version != "4.4" || f.Platform.Services[0].Status != "end-of-life" {
 		t.Fatalf("missing known database lifecycle: %+v", f.Platform)
 	}
-	if !bytes.Contains(get(t, filepath.Join(out, "report.html")), []byte("Database server lifecycle")) ||
-		!bytes.Contains(get(t, filepath.Join(out, "summary.md")), []byte("Database and image declarations")) {
+	// 09: services and images stay in report.html; summary.md carries the first screen.
+	if !bytes.Contains(get(t, filepath.Join(out, "report.html")), []byte("Database server lifecycle")) {
 		t.Fatal("platform declarations missing from one of the reports")
 	}
 	if err := os.RemoveAll(target); err != nil {

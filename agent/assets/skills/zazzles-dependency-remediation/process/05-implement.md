@@ -1,61 +1,54 @@
-# Start implementation
+# Execute a phase
 
-Use `guides/roles.md` and `templates/handoff-prompt.md` to start one implementer per track after
-the first item receives implementation approval. Send the track document, the context file, the greenlit
-specifications and the files they name, including the playbook, ecosystem file and shared
-verification. Pin the approved starting base, check the intended checkout and item branch, and
-mark each plan item `implementing` as the track reaches it. The implementer loads the
-`zazzles-spec-driven` skill's `SKILL.md`, runs the named checks and change steps, and saves results
-per item using `templates/run-log.md`. The Lead never runs the implementation commands.
+One executor applies one phase document exactly, then writes the checkpoint. The phase document is
+the work order: the executor needs it, `plan.md` for the run facts and the files the steps name. A
+lower-cost model is enough (`guides/roles.md`; start it with `templates/handoff-prompt.md`). Each
+phase has its own executor, one writer per checkout, and a separate reviewer for the draft pull
+request.
 
-## One agent per track, end to end
+## Before the first step
 
-The track agent works through its eligible items in order from their reviewed starts. Record a held
-item's blocker and resume condition, then dispatch the next authorized item with satisfied
-prerequisites. It owns each item through implementation, body fixes from review,
-hosted CI repair and reporting to the Lead. Advance integration only with a candidate verified
-and reviewed on that integration start. Each item has its own branch, specification, run log, evidence and draft.
-Reviews always go to separate reviewers. When the Lead's
-tool cannot be woken by hosted CI on a draft, the track agent waits on and triages its own checks.
+Check the working directory, the branch named in `## Checkpoint`, a clean tree and that every phase
+under `## Depends on` is committed on the branch. Phase `00` creates the branch from the starting
+commit and commits the plan documents and the framework install on it, with
+`git add -f` for `.zazzles/runs/<run-id>/plan.md` and `.zazzles/runs/<run-id>/plan/` because the runs
+folder is ignored. No secret, `.env` file or raw audit cache is committed. The executor does not
+carry out a refactor sized large; it stops that phase until the person's answer and a greenlit
+specification exist (`process/04-specify.md`).
 
-## Several agents and resource lanes
+## Apply the steps
 
-Keep the **Agents** table in the plan current. Concurrency, checkout and resource-lane rules are in
-`guides/parallel-work.md`. Read every result file and check its claims against the saved evidence
-before updating the plan. A report is not proof.
+Run the steps in order, each in its working directory, with the exact command or edit. After each
+step compare the result with its expected result. When a step fails, or its result differs, follow
+`## If a step fails`. When that section is silent, or the failure is in `## Verify`, the executor
+stops that phase and reports the step, the command, the output and the expected result. It never
+improvises another command, a different version or a skipped check, and it never edits the phase
+document to fit what happened. Then run `## Verify`: every check must give its expected result,
+including the audit result after the phase. A difference is reported with both numbers.
+
+## Commit and checkpoint
+
+Commit the phase with the message in `## Checkpoint`, staging only the files its steps changed. Save
+the checkpoint description beside the plan as
+`.zazzles/runs/<run-id>/checkpoints/<nn>-<slug>.md`: what the phase did, each Verify result against
+its expectation, the audit result after the phase and any report. When publishing is granted
+(`guides/run-authority.md`), push the branch and open the draft with that description as its body:
+
+```text
+gh pr create --draft --repo <owner>/<repository> --base <base-branch> --head <branch> --body-file <checkpoint file>
+```
+
+The repository and the base are always written out: the repository the request names and the base
+branch recorded with the starting commit in `## Run`. The command never defaults to a fork's parent. The executor never
+merges, marks a pull request ready or pushes to the integration or default branch. When there is no
+hosted repository or no grant, the checkpoint is a local commit and tag
+(`zazzles/<run-id>/<nn>`) plus the saved description.
 
 ## Keep the Lead thin and resumable
 
-- After every event, rewrite `.zazzles/runs/<run-id>/run-state.md` in full, not by appending: for
-  each item its phase, branch, head SHA, PR, base, open findings and next action, and every
-  running agent with its ID. A fresh session must be able to resume from it alone.
-- The Lead never reads raw logs, diffs or CI output. Agent reports are capped at about 15 lines:
-  verdict, SHA, deltas, blockers. Detail goes to the item directory.
-- Record each committer directive in the context file the moment it arrives.
-- Hand off at each wave boundary, or at about 60% of the context budget or about 15 agent reports,
-  whichever comes first. Finish the current event, write
-  `.zazzles/runs/<run-id>/handoff-<n>.md` from the run state, open decisions and directives, and
-  continue in a new session before automatic compaction.
-- Prefer scripts that emit one status line for publish and verify, ledger compare, rebase with a
-  digest re-check, and CI triage.
-
-## Reopen blocked work
-
-When the environment changes, for example a container runtime, a fixture or a narrower
-package-manager strategy becomes available, recheck every `blocked` item and every baseline gap
-that named the missing piece. Return the affected items to investigation or verification and add
-a **Revisions** row.
-
-## Plan changes
-
-When the implementer returns a question, show evidence, what changed, the affected scope or
-acceptance criterion, options and a recommendation. Follow the plan change procedure in `guides/checkpoints.md`.
-The Lead decides within its authority (`guides/run-authority.md`). Keep the affected item blocked when a required
-committer decision is pending. Record the decision in the plan and specification. If a split or deferral was approved, update the units,
-work items and dependencies while keeping every original finding accounted for.
-
-Update the affected specification sections in place. Append a dated change-log entry with source,
-rationale, changed sections and verification impact. Give the updated specification and approved
-scope to the implementer to continue and redo affected checks. Keep a blocked item waiting if
-no decision arrives. Check the returned evidence and mark an item `verified` only when its required
-checks have evidence. Carry any still-unverified condition forward explicitly.
+After each phase the Lead rewrites `.zazzles/runs/<run-id>/run-state.md` in full (`templates/run-state.md`):
+each phase's state, branch, head commit, pull request, open report and next action, and every running
+agent. Agent reports are capped at about 15 lines: verdict, commit, deltas and blockers; detail goes
+to the checkpoint file. Hand off at about 60% of the context budget or about 15 agent reports, and
+write `.zazzles/runs/<run-id>/handoff-<n>.md` from the run state. Record each committer directive in
+`.zazzles/runs/<run-id>/context.md` when it arrives.

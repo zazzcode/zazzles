@@ -635,7 +635,7 @@ func TestAgentRules(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	contains(t, string(intake), ".zazzles/agent-rules.md", "unapplied `required` item", "once when setting scope")
+	contains(t, string(intake), ".zazzles/agent-rules.md", "unapplied `required` item", "once when recording the defaults")
 }
 
 func TestUpdate(t *testing.T) {
@@ -960,5 +960,38 @@ func TestRuleSectionNamingOneOfTwoFoldersNeedsUpdate(t *testing.T) {
 	contains(t, out, "AGENTS.md — update")
 	if strings.Contains(out, "AGENTS.md — done") {
 		t.Errorf("a section missing .claude/skills was reported up to date:\n%s", out)
+	}
+}
+
+// A skill script keeps its executable bit through the install, and verify still reports a match.
+func TestInstallKeepsExecutableBit(t *testing.T) {
+	target, assets := t.TempDir(), fixtureAssets(t)
+	put(t, assets, "skills/"+skill+"/scripts/check.sh", "#!/bin/sh\nexit 0\n")
+	if err := os.Chmod(filepath.Join(assets, "skills", skill, "scripts/check.sh"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	install(t, target, assets, "--harness", "agents,claude")
+	mode := func(name string) os.FileMode {
+		info, err := os.Stat(filepath.Join(target, ".agents/skills", skill, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return info.Mode().Perm()
+	}
+	if mode("scripts/check.sh")&0o111 != 0o111 {
+		t.Errorf("installed script mode = %v, want executable", mode("scripts/check.sh"))
+	}
+	if mode("more.md")&0o111 != 0 {
+		t.Errorf("installed document mode = %v, want not executable", mode("more.md"))
+	}
+	contains(t, invoke(t, target, "", 0, "--verify"), "match .agents/skills/"+skill+"/scripts/check.sh")
+	// An update over an installed script keeps the bit too.
+	put(t, assets, "skills/"+skill+"/scripts/check.sh", "#!/bin/sh\nexit 0 # changed\n")
+	if err := os.Chmod(filepath.Join(assets, "skills", skill, "scripts/check.sh"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	install(t, target, assets, "--harness", "agents,claude")
+	if mode("scripts/check.sh")&0o111 != 0o111 {
+		t.Errorf("updated script mode = %v, want executable", mode("scripts/check.sh"))
 	}
 }

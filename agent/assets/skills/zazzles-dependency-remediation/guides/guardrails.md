@@ -79,8 +79,8 @@ Never use judgment to weaken a check, widen scope or skip evidence.
 
 Remediation should produce its first reviewable fix early, then work through harder groups.
 
-1. **Two speeds.** Plan and start the items needing no investigation while investigators work
-   (`process/03-plan.md`, Plan in two speeds), with the baseline item first.
+1. **Two speeds.** Plan and start the items needing no investigation while investigators work,
+   with the baseline phase first.
 2. **Proportion.** Spend investigation effort by severity and scope: production critical and
    high first. A plain range question needs a lookup, not an investigator. Stop examining
    candidates once the first clearing release is shown.

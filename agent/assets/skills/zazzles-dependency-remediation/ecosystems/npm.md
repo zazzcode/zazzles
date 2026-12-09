@@ -40,7 +40,7 @@ Record the versions, source, and any unresolved compatibility question.
 
 ## Change
 
-These commands were checked with npm 12.2.0. Use the project's pinned version. Run from the lockfile
+These commands were checked with npm 12.2.0. Take the command for a digest row marked `template_unverified` from this table. Use the project's pinned version. Run from the lockfile
 root and select the intended member with `--workspace <member>` for a workspace-scoped change.
 Confirm the command keeps the existing dependency class. When replacing a declared pin, use
 `--save-prod`, `--save-dev`, `--save-optional` or `--save-peer` as appropriate.
@@ -51,10 +51,12 @@ Confirm the command keeps the existing dependency class. When replacing a declar
 | Direct dependency, target outside its range | `npm install <package>@<target> --save-exact --package-lock-only` |
 | Transitive refresh within its parents' ranges | `npm update <package> --package-lock-only --no-save` |
 | Parent bump | `npm install <parent>@<target> --save-exact --package-lock-only` |
+| Override past parent selectors | `npm pkg set 'overrides[<name>@<from>]=<to>'` for each installed version, then `npm install --package-lock-only` |
+| Removal of an unused dependency | `npm uninstall <package>` (`--workspace <member>` for a member), then the project's locked install |
 
 Preview every parent-led change, and any refresh that earlier moved unrelated packages, on a copy
 of the manifest and lockfile in the run directory with `--package-lock-only --ignore-scripts`.
-Apply the effective release-age policy from Exact preview evidence in `templates/plan-phase.md`
+Apply the effective release-age policy from Exact preview evidence in `guides/gate-evidence.md`
 to the preview and the lockfile write. Diff the whole lockfile before running the command in the target.
 
 When a plain update moves or removes unrelated paths, restore and try narrower strategies in a

@@ -6,18 +6,18 @@ closeout report. Write `.zazzles/runs/<run-id>/closeout.md` from `templates/clos
 
 ## Capture the final evidence
 
-Verify the integration branch head, the combined candidate described in
-`.zazzles/runs/<run-id>/plan/integration.md`, and complete the full gates, including the
+Verify the integration branch head, the combined candidate described by the last
+phase document under `.zazzles/runs/<run-id>/plan/phases/`, and complete the full gates, including the
 browser or integration suite. Ask a fresh implementer to produce evidence on the final head
 and lockfile. For native audit and functional checks, the last item's verified evidence may
 serve when it is for the same head and meets the applicable gates. Collect:
 
 - The native audit in both scopes, all dependencies and production only, with raw output saved.
 - The enriched audit with the starting audit's scope, project selection and options. Apply
-  Candidate re-audit in `templates/plan-phase.md` if the plan allows exact-match reuse.
+  Candidate re-audit in `guides/gate-evidence.md` if the plan allows exact-match reuse.
 - The functional checks from `playbooks/regression-baseline.md` on the frozen harness.
 
-Use Gate evidence identity in `templates/plan-phase.md` for final receipts. Record tool
+Use Gate evidence identity in `guides/gate-evidence.md` for final receipts. Record tool
 versions, commands, exit results and the lockfile SHA-256 for the starting and final
 trees. A native audit that exits non-zero with a valid report is a report with findings. A failed
 or partial audit leaves the run not verified.
@@ -27,7 +27,7 @@ or partial audit leaves the run not verified.
 Start from the first input, not from the work items. Every original record and workspace member
 of an audited npm or pnpm project, in production and development scope, gets exactly one final
 disposition. So does every finding present now and absent at the start. List projects of other
-ecosystems as outside the planner's scope, as plan Coverage records them.
+ecosystems as outside the planner's scope, as the plan records them.
 
 | Disposition | Use when |
 | --- | --- |

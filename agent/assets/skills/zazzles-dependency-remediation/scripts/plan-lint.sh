@@ -1,0 +1,193 @@
+#!/bin/sh
+# Structural check of a written remediation plan.
+#
+# Usage: plan-lint.sh <run directory>
+#
+# The run directory holds plan.md and plan/phases/<nn>-<slug>.md. The lint reads only those files.
+# It checks structure, never content: the plan review owns content. Exit 0 when every check passes.
+# Otherwise it exits 1 and prints one line per failed check:
+#
+#   plan-lint: <check-id> <file>: <what is wrong>
+#
+# A ledger disposition is a two-digit phase number, "left open", or "not applied: cleared by row <n>"
+# (with 0 copies).
+#
+# Checks: summary-input, plan-sections, phase-sections, phase-link, phase-unlisted, ledger-sum,
+# ledger-disposition, placeholder, step-command, undo-empty.
+
+if [ "$#" -ne 1 ] || [ ! -d "$1" ]; then
+    echo 'Usage: plan-lint.sh <run directory>' >&2
+    exit 2
+fi
+dir=${1%/}
+status=0
+
+fail() {
+    printf 'plan-lint: %s %s: %s\n' "$1" "$2" "$3"
+    status=1
+}
+
+# Level-2 headings outside code fences, one per line.
+h2() {
+    awk '/^[ \t]*```/ { f = !f; next } !f && /^## / { sub(/^## +/, ""); sub(/[ \t]+$/, ""); print }' "$1"
+}
+
+# The body of a level-2 section, fences included.
+body() {
+    awk -v h="$2" '
+        /^[ \t]*```/ { f = !f; if (sec) print; next }
+        !f && /^## / { t = $0; sub(/[ \t]+$/, "", t); sec = (t == "## " h); next }
+        sec { print }' "$1"
+}
+
+# Level-3 headings of a section body read from standard input.
+h3() {
+    awk '/^[ \t]*```/ { f = !f; next } !f && /^### / { sub(/^### +/, ""); sub(/[ \t]+$/, ""); print }'
+}
+
+PLAN_SECTIONS='Summary
+Run
+Decisions taken on a default
+Copy ledger
+Revisions'
+SUMMARY_PARTS='Owner or committer input needed
+Counts
+Left open
+Phases'
+PHASE_SECTIONS='Goal
+Depends on
+Audit rows and copies
+Steps
+Verify
+If a step fails
+Undo
+Checkpoint'
+
+plan="$dir/plan.md"
+if [ ! -f "$plan" ]; then
+    fail plan-sections plan.md 'file is missing'
+    exit 1
+fi
+
+# The phase documents that exist, as plan/phases/<file>.
+phase_files=
+if [ -d "$dir/plan/phases" ]; then
+    for file in "$dir"/plan/phases/*.md; do
+        [ -f "$file" ] && phase_files="$phase_files plan/phases/${file##*/}"
+    done
+fi
+
+# plan-sections and summary-input
+if [ "$(h2 "$plan")" != "$PLAN_SECTIONS" ]; then
+    fail plan-sections plan.md 'want the sections Summary, Run, Decisions taken on a default, Copy ledger, Revisions, in that order'
+fi
+parts=$(body "$plan" Summary | h3)
+if [ "$(printf '%s\n' "$parts" | sed -n 1p)" != 'Owner or committer input needed' ]; then
+    fail summary-input plan.md 'the Summary must open with the subsection "Owner or committer input needed"'
+elif [ "$parts" != "$SUMMARY_PARTS" ]; then
+    fail plan-sections plan.md 'want the Summary subsections Owner or committer input needed, Counts, Left open, Phases, in that order'
+fi
+
+# phase-link: every link in the Phases table resolves.
+linked=$(body "$plan" Summary | awk '
+    /^[ \t]*```/ { f = !f; next }
+    f { next }
+    /^### / { sec = ($0 ~ /^### Phases[ \t]*$/); next }
+    sec && /^\|/ {
+        line = $0
+        while (match(line, /\]\([^)]*\)/)) {
+            print substr(line, RSTART + 2, RLENGTH - 3)
+            line = substr(line, RSTART + RLENGTH)
+        }
+    }')
+if [ -z "$linked" ]; then
+    fail phase-link plan.md 'the Phases table links no phase document'
+fi
+for target in $linked; do
+    target=${target#./}
+    case "$target" in
+        /*|../*|*/../*) fail phase-link plan.md "link $target leaves the run directory"; continue ;;
+    esac
+    [ -f "$dir/$target" ] || fail phase-link plan.md "link $target does not resolve to a file"
+done
+
+# phase-unlisted: every phase document is linked from the plan.
+for file in $phase_files; do
+    found=
+    for target in $linked; do
+        [ "${target#./}" = "$file" ] && found=1
+    done
+    [ -n "$found" ] || fail phase-unlisted "$file" 'the phase document is not linked in the plan Phases table'
+done
+
+# ledger-sum and ledger-disposition
+phase_numbers=
+for file in $phase_files; do
+    base=${file##*/}
+    phase_numbers="$phase_numbers ${base%%-*}"
+done
+affected=$(body "$plan" Summary | sed -n 's/.*Affected copies: *\([0-9][0-9]*\).*/\1/p' | sed -n 1p)
+ledger=$(body "$plan" 'Copy ledger' | awk -F'|' -v phases="$phase_numbers" '
+    function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+    BEGIN { n = split(phases, p, " "); for (i = 1; i <= n; i++) known[p[i]] = 1 }
+    /^[ \t]*```/ { f = !f; next }
+    f || !/^\|/ { next }
+    { rows++ }
+    rows <= 2 { next }
+    {
+        line = trim($2); copies = trim($4); disp = trim($5)
+        if (copies !~ /^[0-9]+$/) { print "copies\t" line "\tcopies is not a number: " copies; next }
+        total += copies
+        if (disp == "left open") next
+        if (disp ~ /^not applied: cleared by row [0-9]+$/) {
+            if (copies != 0) print "disposition\t" line "\ta line that is not applied has 0 copies, got " copies
+            next
+        }
+        if (disp !~ /^[0-9][0-9]$/) { print "disposition\t" line "\twant one phase number, left open or not applied: cleared by row <n>, got: " disp; next }
+        if (!(disp in known)) print "disposition\t" line "\tphase " disp " has no document"
+    }
+    END { print "total\t" total + 0; print "rows\t" (rows > 2 ? rows - 2 : 0) }')
+total=$(printf '%s\n' "$ledger" | awk -F'\t' '$1 == "total" { print $2 }')
+rows=$(printf '%s\n' "$ledger" | awk -F'\t' '$1 == "rows" { print $2 }')
+problems=$(printf '%s\n' "$ledger" | awk -F'\t' '
+    $1 == "copies" { print "plan-lint: ledger-sum plan.md: ledger line \"" $2 "\": " $3 }
+    $1 == "disposition" { print "plan-lint: ledger-disposition plan.md: ledger line \"" $2 "\": " $3 }')
+if [ -n "$problems" ]; then
+    printf '%s\n' "$problems"
+    status=1
+fi
+if [ "${rows:-0}" -eq 0 ]; then
+    fail ledger-sum plan.md 'the Copy ledger has no lines'
+elif [ -z "$affected" ]; then
+    fail ledger-sum plan.md 'the Summary has no "Affected copies: <number>." line'
+elif [ "$total" != "$affected" ]; then
+    fail ledger-sum plan.md "ledger copies sum to $total, the Summary says $affected"
+fi
+
+# placeholder: no angle-bracket hint is left in the plan or a phase document.
+for file in plan.md $phase_files; do
+    hit=$(grep -nE '(^|[^A-Za-z0-9_])<[A-Za-z][A-Za-z0-9 _./:-]*>' "$dir/$file" | grep -v '<https\{0,1\}:' | sed -n 1p)
+    if [ -n "$hit" ]; then
+        fail placeholder "$file" "unfilled placeholder at line ${hit%%:*}: ${hit#*:}"
+    fi
+done
+
+# phase-sections, step-command and undo-empty
+for file in $phase_files; do
+    path="$dir/$file"
+    if [ "$(h2 "$path")" != "$PHASE_SECTIONS" ]; then
+        fail phase-sections "$file" 'want the sections Goal, Depends on, Audit rows and copies, Steps, Verify, If a step fails, Undo, Checkpoint, in that order'
+    fi
+    commands=$(body "$path" Steps | awk '
+        /^[ \t]*```/ { f = !f; next }
+        f && NF { n++ }
+        END { print n + 0 }')
+    if [ "$commands" -eq 0 ]; then
+        fail step-command "$file" 'the Steps section has no fenced command or edit'
+    fi
+    if [ -z "$(body "$path" Undo | awk 'NF { print "x"; exit }')" ]; then
+        fail undo-empty "$file" 'the Undo section is empty'
+    fi
+done
+
+exit "$status"

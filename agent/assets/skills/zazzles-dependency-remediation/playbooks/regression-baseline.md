@@ -25,8 +25,8 @@ on the original lockfile. Run it only under the run's execution authority. It ch
 Run ordinary repository checks against disposable services. Classify exploit-positive assertions by
 reading and plan a benign ordinary or defensive check for the affected behavior.
 
-Use the `templates/plan.md` (W00 runbook) and apply the phase brief's
-`templates/plan-phase.md` (test disposition review).
+Use the W00 runbook and the test disposition review in `guides/gate-evidence.md`; the baseline
+phase document of `process/03-plan.md` carries the commands.
 Show the baseline and verification schedule at plan approval. Map checks to item classes or
 batches and name the broader suite triggers, such as a runtime or rendering change or a wave
 integration gate. Preserve repository-required checks. Use the focused schedule from
@@ -52,7 +52,7 @@ the seed worked through a known fixture before running any suite.
 
 ## Change
 
-The implementer follows the approved W00 setup and exit runbook in `templates/plan.md` and
+The implementer follows the approved W00 setup and exit runbook in `guides/gate-evidence.md` and
 writes retained evidence only under `.zazzles/runs/<run-id>/baseline/`. It saves:
 
 - Target revision, manifest and lockfile SHA-256, runtime and package-manager versions.
@@ -114,7 +114,7 @@ checks. Preserve each item's required behavior and any repository-required check
   requested platform or host metadata alone leaves actual service parity unverified. Run resource-heavy suites one at a
   time. A timeout under parallel load is a harness finding to retry serially with the original
   limits.
-- Follow Packaging inputs and artifact identity in the W00 runbook in `templates/plan.md`.
+- Follow Packaging inputs and artifact identity in the W00 runbook in `guides/gate-evidence.md`.
   When the application ships as an image, confirm its installed package inventory matches the lockfile.
 
 The Lead reads the baseline record, marks each unit's readiness from what actually ran, and
@@ -148,7 +148,7 @@ retaining the evidence.
   package is checked against the lockfile by path, version, source URL and integrity, and the
   record states how many lockfile entries were matched and which were left out. Fetch a missing
   cached artifact as the exact locked artifact, verify its integrity value and repeat the
-  offline step. Apply Required future evidence in `templates/plan-phase.md` for offline cache
+  offline step. Apply Required future evidence in `guides/gate-evidence.md` for offline cache
   compatibility and replay. Confirm the working directory holds the installed tool before
   judging a tool failure.
 - **Failing or empty baseline.** Return a question about changing the plan with the individual failures. A failure is

@@ -37,13 +37,13 @@
   greenlit design, named behavior proof on the original dependency, expected removal or graph
   changes, and after checks. Treat gaps in these prerequisites as `blocking`.
 
-- Check **Track and layer**: the start matches the track document, the expected delta comes from the chained
-  preview at that start, and
+- Check **Phase and base**: the start matches the phase document, the expected delta comes from the dry run
+  at that start, and
   commits are cited through placeholders. Check that **Incidental security effects** is filled or
   says `none`, and that no invariant or assertion exists only to keep an intentional vulnerability
   working unless the committer asked for preservation.
-- For a track document, check the deliverable, base, item order and reasons, lock rule, gates,
-  resource lanes, entry and exit, and that each item starts from the integration head after its predecessor.
+- For a phase document, check the goal, steps, expected results, verify checks, undo and checkpoint,
+  and that the phase starts from the head the previous phase committed.
 
 A missing installed path, an unproven parent target, a drop-in change across an unsupported
 runtime or service version and a missing baseline are `blocking`.

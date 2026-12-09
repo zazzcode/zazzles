@@ -51,8 +51,9 @@ The Lead stops for the committer only for an exception outside ordinary authorit
 answer in the same request settles an exception within its stated limits. Otherwise hold the
 affected item with its question and keep independent items moving.
 
-- Prereleases, package-manager overrides or resolutions, patched vendored code, and changes to
-  registry, release-age or lifecycle-script policy.
+- Prereleases, a package-manager override or resolution the plan did not review (a reviewed
+  override applies under the decision policy of `process/03-plan.md`), patched vendored code, and
+  changes to registry, release-age or lifecycle-script policy.
 - Runtime or service changes outside the stated objective, unrelated application edits, risk
   acceptance, scope deferrals, and accepting a newly introduced check failure.
 - Removing, skipping or weakening an unrelated check. A reviewed retirement spec can replace

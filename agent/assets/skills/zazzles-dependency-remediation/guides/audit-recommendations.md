@@ -46,7 +46,7 @@ neither an action nor a next step, or the recommendation is `unknown`.
 | `runtime` | The runtime baseline. When `evaluated` differs from `current`, every recommendation assumes the new line. Plan the runtime upgrade first with `playbooks/runtime-upgrade.md` and treat `impact` as its blast radius. |
 | `plan` | The starting route set. Its `actions` are deduplicated across recommendations, in apply order, with the runtime upgrade first when there is one. Each action lists the recommendations it serves. Hold the routes affected by `conflicts` for resolution and form independent items from the other ready routes. |
 | `plan.remaining[].next_steps` | The proposed residual route for an uncovered copy, with an exact target when available. |
-| `alternatives[]` with `kind: minimum` | The lowest candidate release. Offer it at plan approval when the chosen target is a larger change. |
+| `alternatives[]` with `kind: minimum` | The lowest candidate release. Record it under the plan's decisions when the chosen target is a larger change. |
 | `alternatives[]` with `kind: full_coverage` | A later major that would clear more copies than the chosen compatible target (evaluator 4). It is never the default route: the chosen target is a compatible bump, and the copies it leaves carry next steps. Offer the major only as a refactor route (below). |
 | `runtime_option` | A release that clears the controller only on a newer runtime than the one evaluated. Record it as a migration route, not a ready item. |
 
@@ -57,7 +57,7 @@ Route each next step:
 | `refresh` | The selectors already admit the target. Use the forecast and verify that the actual resolution clears the copy with `playbooks/tier-1-minor-bump.md`. |
 | `manifest-edit` | Widen the named root declaration to admit the target. Use the tier its change size sets. |
 | `parent-upgrade` | Upgrade the named parent to the named release, which admits the reason's clearing version. Use `playbooks/parent-upgrade.md`. |
-| `override` | Force the target past the approved parent selectors. Prefer a `parent-upgrade` that covers those selectors. Account for other selectors and any required root manifest edits separately. Review the override as `process/03-plan.md` requires. |
+| `override` | Force the target past the approved parent selectors. Prefer a `parent-upgrade` that covers those selectors. Account for other selectors and any required root manifest edits separately. Record the override under the plan's decisions (`process/03-plan.md`). |
 | `upgrade-blocked` | A clearing release exists but cannot be installed as the project stands. The reason names the blocker, such as an unbound runtime or extension (`runtime_unbound:ext-xml`) or a locked package the release conflicts with. Plan the blocker's change as a prerequisite, then the upgrade. |
 | `replace` | No published release clears the copy. Plan the items in `playbooks/no-upgrade-replacement.md`: a refactor or replacement design, behavior proof, then the change. |
 

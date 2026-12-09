@@ -12,7 +12,7 @@ Use this guide when starting or resuming a dependency remediation run. Start wit
 | --- | --- |
 | First run or operator prompts | [Worked local run](#worked-local-run-for-a-known-vulnerable-lab) |
 | Audit inputs and scope | [Audit the checkout](#1-audit-the-checkout), [state the objective](#2-state-the-objective-and-confirm-the-scope) |
-| Planning and execution | [Review the plan](#3-review-the-plan), [baseline](#4-capture-the-regression-baseline), [fix the items](#5-fix-the-items-one-agent-per-track) |
+| Planning and execution | [Review the plan](#3-review-the-plan), [baseline](#4-capture-the-regression-baseline), [fix the items](#5-fix-the-items-one-agent-per-phase) |
 | Delivery and evidence | [Drafts and stacks](#6-draft-pull-requests-and-stacks), [closeout](#7-read-the-closeout), [file locations](#where-your-files-go) |
 
 ## Worked local run for a known-vulnerable lab
@@ -129,7 +129,7 @@ over production and development dependencies. Before the first audit it adds
 `.zazzles/ephemeral/` to the repository's root `.gitignore`, commits that on a local working
 branch and audits that clean commit. The output goes to a fresh folder such as
 `.zazzles/ephemeral/<run-id>/audit-start/`, which Git ignores, with the exact
-command saved beside it. Item and combined re-audits use the phase brief's verified candidate
+command saved beside it. Item and combined re-audits use the phase document's verified candidate
 checkout and the same audit scope and project selection. When running a new audit, use a
 fresh output directory. For example, a starting command with `--target .` must run from the
 candidate checkout root for its after-audit, with the output path resolved there. The plan
@@ -182,17 +182,16 @@ copy it shows the package you control that decides its version. It also shows:
   Preserve ordinary and unaffected assertions, including those in mixed tests. A retired SCA-001
   fixture can keep a benign App Router smoke check that expects HTTP 200 and the ordinary form
   from a loopback request. Review the affected wrappers, linked gaps and observable pass
-  criteria in the phase brief. See
-  [Test disposition review at plan approval](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan-phase.md#test-disposition-review-at-plan-approval).
+  criteria in the phase document. See
+  [Test disposition review at plan approval](../../agent/assets/skills/zazzles-dependency-remediation/guides/gate-evidence.md#test-disposition-review-at-plan-approval).
 
 The agent plans to zero first: it decides for each controlling package whether to remove,
 replace, upgrade, override or except it, and checks with a lockfile-only preview that the whole
 set reaches zero findings before writing any specification. It then writes the
-[plan set](remediation-program.md#the-plan-set): an overview with the track map and merge order,
-one brief per phase with work remaining, and one document per ordered track.
-Each phase brief records entry prerequisites, owner, ordered work, checkpoints, and acceptance
-criteria with exact commands, expected results and evidence. It also records its exit and
-handoff. Plan approval records your decision or the Lead’s delegated one.
+[plan set](remediation-program.md#the-plan-set): `plan.md` with what needs your decision, the counts
+and the left-open lines, and one document per phase.
+Each phase document records its dependencies, steps with exact commands, expected results and evidence,
+the checks with the audit result it predicts, what to do on a failure, its undo and its checkpoint. Plan approval records your decision or the Lead’s delegated one.
 
 The plan carries forward applicable maintenance findings from Dependency Audit and records
 unknown coverage where the report lacks that evidence. Review the publisher's lifecycle policy
@@ -200,8 +199,8 @@ or a dated maintainer statement for support on the candidate release line. See
 [Dependency Audit maintenance rules](../audit/rules.md#dependency-maintenance) and
 [package freshness reporting](../audit/README.md#runtime-and-dependency-maintenance).
 
-The first plan shown to you is saved unchanged as `plan-first.md` with a copy of the plan set and
-their digests, so you can later compare what was planned with what was done.
+The plan's commit on the run's branch keeps the plan as it was approved, so you can later compare what
+was planned with what was done.
 
 ## 4. Capture the regression baseline
 
@@ -249,10 +248,10 @@ can do: reading how your application uses each package, checking your tests, agr
 with you, and making and verifying each change. It researches only what the audit could not
 establish.
 
-## 5. Fix the items, one agent per track
+## 5. Fix the items, one agent per phase
 
 For each item the Lead writes a specification, has it reviewed, and records the implementation approval decision
-under the run’s authority. One implementer per track then works through the track's items: it makes each change with the
+under the run’s authority. One executor per phase then applies its phase document: it makes each change with the
 package manager, repeats the approved checks, re-audits, and later applies review fixes and repairs CI for its own drafts. Items run one at a time: each
 branches from the local integration branch's head and, once reviewed, the Lead fast-forwards that
 branch to it. Browser and integration suites take turns. A separate reviewer checks each result.
@@ -260,10 +259,10 @@ See [tiers](remediation-tiers.md) for Tier 1 batches and parent-led upgrades.
 
 If an independent item advances integration while another is held, the Lead resolves the hold
 and resumes from the current reviewed head. The Lead recomputes the preview and gates there
-and obtains approval for any changed contract. See
-[Alternate sequences](../../agent/assets/skills/zazzles-dependency-remediation/templates/plan-overview.md#alternate-sequences).
+and obtains approval for any changed contract. The decision policy and phase order are in
+[the planning process](../../agent/assets/skills/zazzles-dependency-remediation/process/03-plan.md).
 
-The Lead keeps only the plan overview, the context file and `run-state.md` in view, rewrites the
+The Lead keeps only the plan, the context file and `run-state.md` in view, rewrites the
 run state after every event, and hands off to a fresh session at a wave boundary or before its
 context fills. A new session can resume from those files alone.
 

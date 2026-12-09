@@ -1,68 +1,53 @@
 ---
 name: zazzles-remediation-plan-review
-description: "Independently review a frozen dependency, Code Scan, or phased remediation plan before plan approval. Verify evidence, feasible gates, and scope, then give a ready or revise verdict."
+description: "Independently review a written dependency remediation plan and its phase documents against the Dependency Audit bundle before plan approval. Run the structural lint, check the content rules, and give a ready or revise verdict with findings tied to plan lines."
 ---
 
 # Independent review before plan approval
 
-Review in a fresh context, separate from the planner and investigators. The Lead supplies the
-objective and authority, reviewed bundle and freeze manifest, pinned target and framework
-revisions, original reports and any companion, and linked preview evidence. Verify the freeze
-digests and identify the exact inputs in the report. Read only the evidence needed for the
-plan's routes. Keep the target, plan and evidence read-only. Use static inspection and
-retained evidence. The review does not require running the application.
+Review in a fresh context, separate from the planner. The Lead supplies the run directory
+(`.zazzles/runs/<run-id>/` with `plan.md`, `plan/phases/` and `evidence/`), the audit bundle, the
+pinned target and framework revisions and the request's authority. Keep the target, plan and bundle
+read-only. Use static inspection, the retained evidence and `audit query` on the bundle; the review
+does not run the application or the plan's commands.
 
-## Review the plan
+## 1. Run the lint
 
-- Reconcile the in-scope records and paths with their routes and owners. Check the baseline
-  and candidate bindings, audit scope, input digests and coverage. Keep lockfile findings and
-  unresolved artifact coverage distinct. Start at the root plan. Check each item’s installed and proposed versions or disposition,
-  holds and expected result against the ledger and previews. Follow its assignment links as each role
-  to the applicable runbook, phase, track or integration instructions. Distinguish future item
-  specifications from available documents and verify links to the owning facts. Treat duplication as material if it changes or obscures a gate.
-- Derive the critical path, permitted parallel work and resource limits from the plan.
-  Trace each applicable item from its actual start through its prerequisites, gate and
-  expected result. Check expected held residuals separately from final clearance. Trace
-  alternate sequences and overrides when the plan proposes or relies on them.
-- Check that a blocked gate holds its dependent items and that any independent item retains
-  its required checks. Verify each stacked layer uses an actual unmerged prerequisite and each
-  independent draft has evidence on its intended base.
-- Check that retained previews identify their commands, inputs and bases, including any cache
-  or tool needed for replay. A planned future measurement can satisfy plan approval when its producer
-  is feasible, comes before the consuming gate and has a recorded source, expected result,
-  evidence destination and hold route. Check release-line support on this basis as needed.
-- Check invocation chains, including optional setup, for excluded actions. Check that tests
-  reach the affected behavior and fail on a plausible fallback. For fixture
-  or environment changes, trace the bindings and checks that establish the claimed setup.
-  Check the effective nested executable and platform when the wrapper can change either.
-  Review the scope, decisions and publication authority against the recorded grant.
-- For a seed or reset gate, trace the effective hook to the actual producer, including wrappers.
-  Require fresh expected fixture state and a control that propagates real producer failure through
-  that hook even with valid-looking state. Check sanitized receipts and hold conditions. Treat
-  masked producer failure on a runnable path as a material defect. Verify required tracked target
-  changes have a refactor item with explicit test dispositions and prerequisites for its specification.
-- Read each item a lower-cost implementer will carry out (see the lead skill's roles guide)
-  as that implementer would. Its runbook or specification names the exact versions or
-  disposition, files, commands, expected results and stop conditions. Treat any analysis,
-  version choice, research or interpretation left to the implementer as material.
-- For routine Tier 1 in-range work, focus on the frozen base, scoped lockfile delta, targeted
-  behavior and final gates. Follow deeper fixture, alternate-sequence or override evidence
-  only when the plan depends on it.
+Run the `zazzles-dependency-remediation` skill's `scripts/plan-lint.sh` with `sh` on the run
+directory. Each failing line is a material finding that names a check ID and a file. Fix nothing yourself.
 
-If code remediation is in scope, verify the Code Scan report, pinned scan revision, provenance,
-scan configuration, scope and coverage. Map findings and affected paths to their dispositions
-and reconcile known scenarios with the carry-forward list. Check that each repair has a
-test disposition and distinct evidence for repaired protection and preserved ordinary behavior.
-For phased plans, verify phase-specific inputs, handoffs, exit criteria and independent review
-gates, including the re-scan and any required re-audit on the final candidate.
+## 2. Check the content
 
-## Give the verdict
+Read the bundle first: `audit query validate --bundle <folder>`, then `digest.md` whole, and open
+`dependencies.jsonl` records only for the decision set and the rows a finding needs. Confirm the
+digests in the plan's `## Run` match the bundle files. Then check:
 
-Return `ready` only when every applicable criterion has evidence and no material defect
-remains. An execution measurement can stay pending with a feasible, bound producer and an
-explicit pass or hold result. Return `revise` for material gaps. Cite the verified plan digest
-and the affected file, item or criterion and exact evidence for each finding. Mark findings material when they can change
-scope, safety, sequencing or a gate result, and minor when they leave those intact. Identify
-a missing input, a drafting error, or an owning framework gap with its source. For `revise`,
-name the necessary correction or decision. Record relevant limits and any checks legitimately
-scheduled after plan approval.
+| Check | What to verify |
+| --- | --- |
+| One disposition | Every digest row, set member and left-open group has one ledger line and one disposition, a phase or `left open`. Copies sum to the affected total, and each phase's `## Audit rows and copies` agrees with the ledger |
+| Critical and high | Every critical and high copy, and every known-exploited copy, is cleared by a phase or left open with a route that a phase applies. A moderate or low copy left open states why it is not reached, from the record's `usage` |
+| Order | Phases follow the digest's printed order; a `needs:#n` row follows that row's phase; joint members share one phase; each phase's predicted copies cleared and open equal the digest's `Clears` and `Open` in that order |
+| Contradictions | There is no contradiction: no two steps move a package to different targets; no step undoes another; `## Undo` reverses exactly the steps; a later phase does not invalidate an earlier `## Verify`; Summary, Counts, ledger and phase tables agree |
+| Unused removed | Every `remove-unused` row has a removal step backed by the planner's own search, and nothing is removed that the usage evidence does not support |
+| Owner input | Only a refactor size is asked. Each entry has sizes, a recommended answer and the phase it blocks. Any other owner input is a material defect. A refactor sized large is not scheduled for execution; a small one lists every edit with before and after text |
+| New audit outputs | Each output present in the bundle is used as the `zazzles-dependency-remediation` skill's `guides/audit-digest.md` says, or its absence is explained: `Alone`, `Clears`, `Leaves`, `Open`; the flags; `template_unverified` replaced by an ecosystem-file command; `step`, `owner-upgrade` and `owner-override`; `joint_clears` and `action.with`; each hold code; `remaining_selectors`; a vendored group and its route; a projected alternative; `release_age_policy` and `release_too_new`; the usage `fallback`. A plan that re-walks paths or re-researches targets the digest states is a defect |
+| Commands | Each phase has dry-run evidence that matches its command text, or says `Not verified` with a reason. Every step has a working directory, an exact command or edit, an expected result and evidence |
+| Baseline and final | Phase `00` records the install policy and build and test results, finds checks in the manifest, CI files and README, and provides each external service or marks the check `not run` with the reason. The last phase runs the same audit command and compares row by row |
+| Dry-run audit | The saved dry-run digest exists, the `Dry-run audit` row of `## Run` names it, and it matches Counts and each phase's open after; any difference from the starting digest is under decisions with an Audit gap line. Or the row says why the audit could not run |
+| Secrets | No key, `.env` value or raw audit cache appears in the plan or its evidence; the NVD key is read from the environment |
+
+Read each phase as a lower-cost executor would: any analysis, version choice or interpretation left to
+the executor is material. For a seed or reset check, trace the effective hook to the actual producer
+and require fresh expected state and a control that propagates real producer failure; masked
+producer failure on a runnable path is a material defect. For a test change, check that the checks
+reach the behavior and fail on a plausible fallback. If code remediation is in scope, also verify the
+Code Scan report, its pinned revision and the carry-forward list.
+
+## 3. Give the verdict
+
+Return `ready` only when the lint passes, every check above has evidence and no material defect
+remains. Return `revise` otherwise; each finding names a plan line: the file, the heading and the
+line, quoted, with what is wrong, the evidence (a digest row, a record field or an evidence file) and
+the correction or decision needed. Mark a finding material when it can change scope, safety, order
+or a gate result, and minor when it leaves those intact. Name the verified plan digest, the checks
+legitimately left to the dry run or to execution, and any limit of the review.

@@ -10,7 +10,7 @@
 | Baseline implementer | Runs your install, build and tests on the unchanged lockfile before any change and saves the results and the frozen test harness |
 | approved plan reviewer | Uses `zazzles-remediation-plan-review` to check the frozen plan and return a ready or revise verdict |
 | Spec reviewer | Uses `zazzles-spec-builder` review mode to check advisory IDs, the target, acceptance checks, scope and halt conditions |
-| Implementer | Owns one track end to end. Uses `zazzles-spec-driven`, each item's playbook and ecosystem file, and `zazzles-pr-builder` to implement, verify, prepare local commits and draft bodies, apply review fixes, rebase and repair CI |
+| Implementer | Owns one phase end to end. Applies its phase document exactly, or a greenlit specification with `zazzles-spec-driven`, using the item's playbook and ecosystem file, and `zazzles-pr-builder` to implement, verify, prepare local commits and draft bodies, apply review fixes, rebase and repair CI |
 | PR reviewer | Uses `zazzles-pr-review` to check the draft or local branch against the target's standards, the greenlit specification and remediation evidence |
 | Closeout reviewer | Uses `zazzles-pr-review` to check the closeout report against the original findings, the first plan and your objective |
 

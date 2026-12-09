@@ -49,7 +49,7 @@ Use this when no verified starting audit exists, before the scope questions are 
    configuration. Add `--ecosystems` or `--sources` when the committer or target rules say so.
 4. Save the exact command line, tool location and exit result as
    `.zazzles/ephemeral/<run-id>/command.txt`, and copy the command into the
-   plan's **Run** section when the run starts. Use Candidate re-audit in `templates/plan-phase.md` to bind an after-audit to the checkout being verified.
+   plan's **Run** section when the run starts. Use Candidate re-audit in `guides/gate-evidence.md` to bind an after-audit to the checkout being verified.
 5. Verify project selection, preserve evidence according to the playbook and confirm the audit
    left the working tree unchanged. Use its findings file as the input. For an audit-only request, give the committer the validated
    report and stop before planning.
@@ -67,7 +67,7 @@ Use this when no verified starting audit exists, before the scope questions are 
    `.zazzles/ephemeral/<run-id>/audit-start/` with its command in `command.txt` beside it, a
    same-scope rerun `audit-start-rerun/` beside that, evidence supplied at another path or file name
    is accepted as is (record the actual path; never move or rename it), and an item's after audit
-   uses the attempt-specific path from Gate evidence identity in `templates/plan-phase.md`.
+   uses the attempt-specific path from Gate evidence identity in `guides/gate-evidence.md`.
    Never reuse a directory. Before
    auditing the root, locate any saved manifest or lockfile copies outside `.zazzles/ephemeral/`
    and move only the run's own evidence or archive it. Keep the intended app manifests and

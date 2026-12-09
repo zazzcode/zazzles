@@ -1,0 +1,90 @@
+# Phase 00: Baseline
+
+## Goal
+
+The run's branch exists with the plan and the framework install committed, the project installs with
+its own policy, and the build and test results before any change are recorded.
+
+## Depends on
+
+None.
+
+## Audit rows and copies
+
+| Row or group | Copies | Class | Cleared here or open |
+| --- | ---: | --- | --- |
+| All rows | 12 | none | open |
+
+## Steps
+
+### Step 1: Create the branch and commit the plan
+
+Working directory: `.`
+
+```text
+git switch -c zazzles/2026-12-09-1 4be1f20
+git add .agents .claude .zazzles
+git add -f .zazzles/runs/2026-12-09-1/plan.md .zazzles/runs/2026-12-09-1/plan
+git commit -m "Add the framework install and the remediation plan"
+```
+
+Expected result: the branch has one commit; `git status --short` prints nothing.
+Evidence: starting commit and base branch in the plan's Run section.
+
+### Step 2: Install with the project's own policy
+
+Working directory: `.`
+
+```text
+npm ci
+```
+
+Expected result: exit 0 with the lockfile unchanged (`git status --short` prints nothing).
+Evidence: planner check, [dry run](../../evidence/dry-run-00.txt).
+
+### Step 3: Record the build and test results
+
+Working directory: `.`
+
+```text
+npm run build > .zazzles/ephemeral/2026-12-09-1/baseline-build.txt 2>&1
+npm test > .zazzles/ephemeral/2026-12-09-1/baseline-test.txt 2>&1
+```
+
+Expected result: both exit 0; the test output reports 148 passing. The commands come from the
+`build` and `test` scripts in `package.json` and from `.github/workflows/ci.yml`. The
+`test:integration` script needs a MongoDB service that the project's `compose.yaml` provides; it is
+not run in the dry run because no container runtime exists there, and the executor runs
+`docker compose up -d --wait mongo` before `npm run test:integration` when one does.
+Evidence: planner check, [dry run](../../evidence/dry-run-00.txt).
+
+## Verify
+
+Dry run: passed, see [output](../../evidence/dry-run-00.txt); `test:integration` is not run there (no container runtime).
+
+| Check | Command | Expected result |
+| --- | --- | --- |
+| Clean tree | `git status --short` | no output |
+| Install | `npm ci` | exit 0 |
+| Build | `npm run build` | exit 0 |
+| Unit tests | `npm test` | 148 passing, 0 failing |
+
+Audit result after this phase: rows cleared none; copies open 12.
+
+## If a step fails
+
+Stop and report. A failing baseline check is recorded as failing and every later phase expects the
+same failure; never repair it in this run.
+
+## Undo
+
+```text
+git switch main
+git branch -D zazzles/2026-12-09-1
+```
+
+## Checkpoint
+
+Branch: `zazzles/2026-12-09-1`. Commit message: Add the framework install and the remediation plan.
+The pull request or saved checkpoint description states: the starting commit, the install policy, and
+each baseline result.

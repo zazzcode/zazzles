@@ -7,7 +7,7 @@
 | Investigator | Establishes which release of a controlling package clears a parent group, on disposable copies | Never changes the target tree or decides the plan. Writes only its investigation report and previews |
 | Baseline implementer | Captures the regression baseline `W00` on the unchanged lockfile | Never changes a tracked file. Writes only under the baseline directory |
 | Spec reviewer | Checks the specification using the `zazzles-spec-builder` skill's `review-checklist.md` | Edits only its assigned review report |
-| Implementer | Owns one track end to end: runs each specification in order, records results, makes local commits, applies body fixes, rebases and repairs CI | Never changes the contract without an approved plan change, pushes or reviews its own work |
+| Implementer | Owns one phase end to end: applies its phase document (or greenlit specification) exactly, records results, makes local commits, applies body fixes, rebases and repairs CI | Never changes the contract without an approved plan change, pushes or reviews its own work |
 | PR reviewer | Reviews the pinned draft PR or local branch through the `zazzles-pr-review` skill's `SKILL.md` | Edits only its assigned review report and is separate from the implementer |
 | Closeout reviewer | Checks the closeout report against the first input, the first plan and the objective through the `zazzles-pr-review` skill's `closeout-review.md` | Edits only its report and is separate from the Lead's reconciliation and every implementer |
 
@@ -15,7 +15,7 @@
 
 A run usually needs several agents. Concurrency and checkout rules are in `guides/parallel-work.md`.
 
-- **A thin Lead.** The Lead keeps only the plan overview, the context file and the run state in
+- **A thin Lead.** The Lead keeps only the plan, the context file and the run state in
   context, rewrites the run state after every event, accepts reports of about 15 lines and hands
   off at wave boundaries or at about 60% of its context.
 - **Fresh context per role.** No agent holds two roles for the same item. A reviewer never

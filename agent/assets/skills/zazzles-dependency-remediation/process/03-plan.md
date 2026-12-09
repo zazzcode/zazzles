@@ -1,230 +1,131 @@
 # Plan the work
 
-Use `templates/plan.md` for `.zazzles/runs/<run-id>/plan.md` and `guides/checkpoints.md` for scope,
-plan approval, presets and unanswered questions. Preserve every supported record/member pair in the plan
-and retain the unsupported project evidence in Coverage and the input copy. The plan file is the
-full ledger. Start with [Scope](#scope), then [write the plan set](#write-the-plan-set)
-and [check plan approval readiness](#plan-approval-checklist) before dispatch. Use [test dispositions](#plan-test-dispositions)
-while defining phase acceptance.
+A planning run writes exactly this under `.zazzles/runs/<run-id>/`, from the skeletons
+`templates/plan.md` and `templates/plan-phase.md`:
 
-## Scope
+```text
+plan.md                      the top-level plan
+plan/phases/<nn>-<slug>.md   one document per phase, numbered in apply order
+```
 
-Confirm the objective and its measurable success condition from `guides/checkpoints.md`, and
-record them with any delegation grant and advance publication answers (`guides/run-authority.md`
-for a remediation request or delegated authority). Honor local trial limits. Compare counts with matching units.
+Evidence the planner keeps (dry-run output, command results, searches) goes under
+`.zazzles/runs/<run-id>/evidence/` and is linked from the plan, never pasted. Fill every cell; an
+angle-bracket hint left in either document fails the lint. Write the Summary last: its first
+subsection is `### Owner or committer input needed`, a table of questions, or the single line
+`None. Every decision in this plan has a recorded default.` `### Left open` lists each group with
+copies, worst severity, reason code and route or re-check condition, or says `Nothing is left open.`
 
-Present the audited npm and pnpm projects, counts by effective severity, scope and provisional
-tier, coverage limits, runtime, service and image coverage, parent groups (how many uninvestigated),
-uncertain and stale inputs, target questions, replacements and readiness; other ecosystems apart,
-with audit status and library counts. Scope choices and presets apply only to supported audited
-projects. Recommend all findings in those projects, offering `production` or a severity floor, with
-the impact on out-of-scope units and a deferral reason for each. Leave unresolved units pending a
-decision. Apply freshness answers per `process/01-intake.md` and preserve prior decisions if intake
-repeats. A planning-only run may reach plan approval with scope questions open when none changes the
-objective or scope. Carry each in the plan approval decision list as a scope carry-over with the default the plan
-assumed. A question that changes objective or scope stops the plan when setting scope.
+## Form phases
 
-## Plan in two speeds
+Phases follow the digest's printed order, since `Clears` and `Open` hold only in it. Number them in
+apply order from `00`; skip a stage that has no rows.
 
-Save the first plan when ready items are known. List unfinished groups as `open` with named investigators. Add each group as its
-report arrives, with a **Revisions** row, and show the additions at the next checkpoint. Do not
-hold ready work for an unfinished investigation.
-
-## Plan to zero before forming items
-
-Find the smallest change set that clears the in-scope findings. Use the evaluator 3–5 Audit companion
-for the runtime move, starting routes and residual steps (`guides/audit-recommendations.md`). Keep its
-applicable release selections from triage and verify the combined route on the actual base.
-
-1. **Reachability.** For every direct dependency record whether it is used, by what, and at
-   runtime, in development or only by hand.
-2. **Route per controller.** Decide, in this order of preference: remove, replace with the
-   platform or a built-in, re-baseline the manifest, upgrade, override, or a reachability-justified
-   exception with evidence, owner and expiry. Decide before any specification, so an upgrade is
-   never built and then superseded by a removal. Ask removal questions when setting scope or approving the plan.
-3. **Chained preview to zero.** Run the whole route set as one lockfile-only preview. If it does
-   not reach zero, find the residual controller now.
-4. **Cumulative previews.** Each item's expected delta comes from the chained preview at its start,
-   the integration head after its predecessors in apply order. Record "clears on its start: yes or
-   no".
-5. **Gates and consumers.** Read `engines` for every target version and stack runtime-gated items
-   on the runtime migration. List the wrappers and plugins that drive each upgraded library, with
-   their peer ranges and call patterns. Review an override against every cumulative start and the
-   final head. List every parent of a co-pinned copy before choosing a scoped override.
-6. **Several prerequisites.** An item that needs other items is sequenced after them.
-
-## Write the plan set
-
-Load each template only when you write its document. For a track document load the `zazzles-spec-builder` skill's `SKILL.md`
-(Track documents section) and the `zazzles-spec-builder` skill's `templates/track.md`.
-
-| Document | Template | Content |
+| Stage | Digest rows | Rule |
 | --- | --- | --- |
-| `.zazzles/runs/<run-id>/plan.md` | `templates/plan.md` | Run entry, summary, assignment table of contents, full ledger and baseline |
-| `.zazzles/runs/<run-id>/plan/00-overview.md` | `templates/plan-overview.md` | Goal, status, read-when contents, authority, evidence pins and phase directory |
-| `.zazzles/runs/<run-id>/plan/phases/<number>-<phase>.md` | `templates/plan-phase.md` | One brief per phase with work remaining in this plan, with prerequisites, owner, ordered work, authority, test dispositions, acceptance evidence and exit handoff |
-| `.zazzles/runs/<run-id>/plan/tracks/<track-id>.md` | The `zazzles-spec-builder` skill's `templates/track.md` | One ordered slice: deliverable, start, items, lock rule, gates, agent, handoff prompt |
-| `.zazzles/runs/<run-id>/plan/integration.md` | Overview's integration section | Integration branch, apply order, held items and the combined checks |
-| Item specifications | The `zazzles-spec-builder` skill's `templates/remediation-spec.md` | One per work item, written at `process/04-specify.md` |
+| Baseline (`00`) | none | See Baseline phase |
+| Runtime prerequisite | `runtime-prerequisite` | Before everything that carries `needs:#n` |
+| Removals | `remove-unused` | Each removal is built and tested after the search that justifies it |
+| Refresh set | `refresh-in-range` set | One command, one phase |
+| Bumps | `bump` | Rows with the same checks may share a phase when each can be undone alone |
+| Majors | `major` | A row flagged `code-change` gets its own phase |
+| Parent-led and overrides | `parent-led`, `override` | Overrides after the parent moves they back up |
+| Replacements | `replace` | Planning card of `playbooks/no-upgrade-replacement.md` |
+| Final verification (last) | none | See Final verification phase |
 
-Phase briefs own acceptance. **Requires** lists prerequisites. Integration owns apply order and
-starts. Link each track to its integration rows and lock rules. Group work by risk and dependency
-chain. W00 and investigations are gates. Use `guides/parallel-work.md` for lanes. Dispatch with the
-overview, phase, track and greenlit spec. The Lead keeps the overview, context and
-`templates/run-state.md` as its index. Record planning times in **Overall objective** in `.zazzles/runs/<run-id>/phase-timing.md`.
+A row with `needs:#n` depends on that row's phase. Members of a picked joint recommendation share one
+phase. A tracked target change required to enable or verify a move (source, fixture, runner or test
+adaptation) belongs in a standalone `refactor` phase, even for a patch or minor; scope its test
+dispositions with `guides/gate-evidence.md` (Test dispositions). For a teaching scenario follow the
+Planning card of `playbooks/teaching-scenario-retirement.md`. Read a playbook's Planning card only,
+from its heading to the stop line.
 
-Before freezing, complete the root summary and assignment links. Review the whole in-scope plan
-at approval. Map each record and path to its phase, track, item and owner or unresolved action.
-Each phase owns its evidence and gate. Mark exclusions. A completed phase needs only an overview
-row with evidence and exit state. Record changed decisions in the owning document's change log.
+The ledger has one line per digest row, set member and left-open group. A line's copies are the
+row's `Clears` in the printed order (0 for a row cleared by a set), and its one disposition is a phase
+number, `left open`, or `not applied: cleared by row n`. A row whose `Clears` is `0` (a number, not
+`in #n`) because an earlier row already clears its copies is not applied, whatever its class, and
+gets no phase.
 
-## Plan test dispositions
+Every phase document names what it clears. Take `Clears` and `Open` from the digest, and confirm the
+installed versions in the dry run. A phase may state "clears 0" when it only prepares.
 
-At plan approval inspect the verification commands and affected assertions. Use the owning phase's
-test table from `templates/plan-phase.md`, which owns the disposition rules. Link each row to its
-item and criterion. For a teaching-scenario retirement follow the Planning card of
-`playbooks/teaching-scenario-retirement.md`, in dependency and code phases alike.
+## Decision policy
 
-## Form work items
+The only question a plan puts to a person is the size of a refactor. Everything else is decided with
+the defaults of `process/01-intake.md` and recorded under `## Decisions taken on a default`.
 
-For each playbook below, first locate the line numbers of the Planning card heading and its
-first following “stops reading here” marker. Read only that inclusive line range.
+- Removal of an unreferenced dependency and a reviewed override apply without asking. A removal is
+  checked by the planner's own search and by the project's build and tests after the uninstall.
+- Critical, high and known-exploited copies are cleared or have a named route. A moderate or low copy
+  that only a refactor would clear may stay open with the evidence that it is not reached (the
+  record's `usage` and the planner's search).
+- When a `code-change` row has a small refactor, the phase proceeds on that default. A refactor is
+  small when the planner can write every edit with before and after text, in at most ten files,
+  with no new module, no change to a public interface and no test rewrite. List the edits as steps.
+- A larger refactor is listed under owner input with its size (files, edits, tests touched), the
+  recommended answer and the phase it blocks. The executor does not carry out a refactor sized
+  large; the phase waits for the answer, and a person who sizes it large gets a specification
+  (`process/04-specify.md`) first.
+- Anything else listed under owner input is a defect the plan review reports.
 
-Give each remediation unit a stable `U` ID and each work item a stable `W` ID. Use separate
-replacement IDs. List the package, installed and target versions, size, provisional tier, every
-member and version, worst severity, scope, usage, readiness and work item IDs. Keep stale warnings
-with each affected row. Include the one-line tier reason, fix mechanism, release sources and the
-readiness rationale beside the units table. Record deferred members and the committer's reasons.
+## Baseline phase
 
-- **Tier 1** defaults to a batch of up to 10 eligible units in one project and ecosystem when they
-  share a compatible baseline and verification path, the combined preview has reviewable lockfile
-  changes, and each unit can be isolated if it fails. Split off work with a distinct blocker or
-  verification scope, conflicting resolutions, or collateral that obscures which change cleared a
-  path. Split when waiting would delay a ready urgent fix. `per-library` splits the units.
-  `per-severity` groups compatible units of the same severity within the batch limits. Keep
-  uncovered sites visible. Add a prerequisite `test` item if the committer asks for tests.
-- **Baseline.** Plan `W00`, kind `baseline`, using `playbooks/regression-baseline.md`.
-  Bind each item to its applicable baseline checks on the starting tree.
-  Record blocked checks and the items they gate, then continue other ready, authorized items.
-  Link a failing fixture to its prerequisite refactor and repeat check on unchanged dependencies.
-- **Parent groups.** Route each group by the route table in the Planning card of
-  `playbooks/parent-upgrade.md`. Every group has an accountable item or a named next action. None
-  is left as a note.
-- **Tier 2** defaults to a standalone `upgrade` item per unit. Route evidenced compatible
-  majors through `playbooks/compatible-major-upgrade.md`. If the committer chooses
-  `per-severity`, compatible Tier 2 units of the same severity, project and ecosystem may share an
-  item. **Tier 3** upgrades, replacement refactors and any item for an end-of-life line always stand
-  alone, each with its own pull request. Publisher-paired or otherwise inseparable packages may form
-  one bounded item listing each unit. Keep each upgrade group
-  within one tier. Place a `test` item with its own planned PR ahead of each Tier 2 or Tier 3 item
-  containing a `partial` or `none` unit. Share a test item only for units in the same project with
-  shared call sites.
-- A tracked target change required to enable or verify the upgrade belongs in a standalone `refactor`,
-  even for a patch or minor. Scope source, fixture, runner and test adaptations in its test dispositions.
-- **Readiness and test items.** A frozen baseline check counts when it reaches the affected
-  boundary and asserts observable behavior. If existing tests and baseline lack ordinary proof,
-  plan a separate `test` item before the change. Keep any replacement check in its retirement item.
-  Follow `playbooks/test-work-item.md` for selection, proof and PR prerequisites. Adding test files
-  needs its own specification and review. Editing an existing test or assertion requires the
-  committer's own answer.
-- For `no test setup`, offer the manual checklist by default with verification limited to build
-  and audit, or a prerequisite test item for a minimal setup using the ecosystem's standard
-  runner. Record the chosen option and build/test boundaries. Include the configured test bound
-  in test item notes.
-- For each dependency with no suitable upgrade, plan the items listed in the Planning card of
-  `playbooks/no-upgrade-replacement.md`. The planner owns the refactor or replacement design.
-- Plan a moved Audit runtime baseline as the first remediation item after W00. The
-  `playbooks/runtime-upgrade.md` card owns the exception for a proved migration prerequisite.
+Phase `00` runs before any change, on a branch from the starting commit (default name
+`zazzles/<run-id>`). Its steps are: create the branch; install with the project's own install
+policy (its lockfile-frozen install, its script policy and release-age setting, unchanged); run the
+build and test commands and record each result. Find the commands in the manifest scripts, CI files
+and README and write each with its working directory. When a check needs an external service, say how
+it is provided (the project's container file, a test double, a hosted service the owner supplies) or
+mark the check `not run` with the reason. Save outputs under `evidence/` as the baseline every later
+`## Verify` compares against. A failing baseline check is recorded as failing; later phases expect
+the same failure, never a pass. Services, fixtures and packaging beyond this use the W00 runbook in
+`guides/gate-evidence.md`.
 
-Use ledger item kinds and prerequisite IDs. Record each PR base and reason under
-[Choose each base](#choose-each-pull-requests-base). Use `pending implementation approval` until a specification,
-branch or PR is known. Mark ready work `planned`, unmet prerequisites `blocked`, and a committer
-hold agreed during scoping, plan approval or a plan change `deferred`. Record reason, evidence and resume condition.
-The plan's lifecycle states also include `specifying`, `spec-review`, `greenlit`, `implementing`,
-`verified`, `pr-open`, `in-review` and `review-closed`.
+## Final verification phase
 
-## Choose each pull request's base
+The last phase runs the audit command recorded in `## Run` on the result, with the NVD key read from
+the environment, into a fresh folder under `.zazzles/ephemeral/<run-id>/`, then compares row by row
+with the prediction: every phase's `Clears` and `Open`, and the left-open lines. The prediction is the saved dry-run digest, so the final verification phase compares against this dry-run digest (or the starting digest when no dry-run audit ran). It also reruns the
+baseline checks and compares them with phase `00`. A difference stops the phase and is reported with
+both numbers; it is never explained away.
 
-The default is one local integration branch from the starting commit. The audited revision is
-evidence; the starting commit is the checkout's current head when that head differs from it only
-in files that are not dependency inputs (manifests, lockfiles, workspace config). Record that the
-diff is empty for dependency inputs. An older commit that would swap the installed skills or other
-tooling under the run is wrong. The branch name is a numbered plan approval question with a default
-such as `zazzles/<run-id>-integration`. Use one writer per checkout. Each item branches from its
-recorded start, is implemented, verified and independently reviewed.
-For the combined candidate, the Lead fast-forwards only from the reviewed integration start.
-Regenerate and reverify a resolution when integration changes its start. A held item blocks its
-dependents. Use Alternate sequences in `templates/plan-overview.md` for independent starts.
-For publication, stack items with a real unmerged prerequisite. An independent item may target
-the integration base after verification there, including when another item touches the lockfile.
+## Dry run
 
-## Recommend an order
+Before the plan is frozen, run every command of every phase once, in order, in a disposable copy of
+the checkout at the starting commit outside the target (a `git clone` into a temporary directory),
+with the project's own install policy and the release-age policy of `## Run`. Run each phase's
+`## Verify` there where it needs no external service. Save the output under `evidence/` and link it
+from the step that ran it. A command that fails is fixed in the plan, or its phase says at the top
+of `## Verify`: `Not verified: <reason>`. Nothing is applied to the target while planning.
 
-Apply the scheduling rules in the overview template when ordering items.
+After the last change phase in the disposable copy, run the audit command of `## Run` on the
+disposable copy (the NVD key from the environment only, output to a folder under `evidence/` or
+`.zazzles/ephemeral/<run-id>/`, raw output never committed) and save its `digest.md` as the
+prediction. Counts and each phase's open after must agree with it. Where it differs from what the
+starting digest predicted (a copy the digest left open is cleared, or one it cleared stays), the plan
+follows the dry-run audit, says so under decisions and records an Audit gap line with both numbers.
+Record the saved digest in the `Dry-run audit` row of `## Run`. If the audit cannot be run (no
+network, no key), say so in that row; predictions stay those of the starting digest.
 
-## Plan approval checklist
+## Write the phase documents
 
-- [ ] Verify overview input pins and phase links. Each phase with work, including final
-  verification, links a brief. Mark completed or excluded phases. Link canonical authority,
-  evidence and acceptance rows from every consumer.
-- [ ] Every affected record and path has an owner and route. Each phase links prerequisites,
-  checkpoints and exit handoff. Check the canonical apply order in `.zazzles/runs/<run-id>/plan/integration.md` and
-  each start linked from its track against the ledger prerequisites. Other plan documents link those
-  owners. Each track selects its lock rule per item.
-- [ ] Check phase commands, directories, expected results and evidence paths. Trace the
-  W00 command order using `templates/plan.md`. Check [evidence before a gate](#evidence-before-a-gate).
-  For every gate including W00, resolve its receipt root, gate/check/SHA/attempt and result
-  link. A cross-reference must include the calling gate.
-- [ ] The phase meets the test disposition review in `templates/plan-phase.md`,
-  and each affected item preserves unrelated assertions and names its approved changes.
-- [ ] Scan active plan prose and commands read-only. Unbound tokens and unset fields fail.
-  Keep documented tool-format literals and shell/runtime variables with explicit bindings and
-  resolution steps. Run the placeholder check in `guides/checkpoints.md` on the ledger, plan set,
-  investigations and run state. Use `pending implementation approval` for future values.
-- [ ] Every item has an "ordinary checks unchanged" acceptance row, every question an item's
-  outline cites is in its Requires cell, and every TD and AC ID is covered by the approval
-  question that references its range. Keep TD and AC rows in the reviewed phase brief and
-  ask a concrete decision for each question.
-- [ ] If an investigator disagrees with a planner-written report, reopen the group, hold the
-  item and record a Revisions row.
+Each step gives the working directory, the exact command or the exact edit with before and after
+text, the expected result, and its evidence: the digest row or record field, or the planner's own
+check with a link to its saved output. `## Verify` names each check by command and expected result and
+ends with the audit result after the phase (rows cleared, copies open). `## If a step fails` says
+what to do per step, and otherwise stop; `## Undo` gives the commands that return the checkout to the
+previous commit. `## Checkpoint` gives the branch, the commit message and what the pull request or
+saved description states. A phase that needs a specification says so under `## Depends on`.
 
-## Review before plan approval
+## Sign-off checklist
 
-The planner links `.zazzles/runs/<run-id>/plan-first.sha256` from the **Run** table before
-saving the first-drafted ledger as `.zazzles/runs/<run-id>/plan-first.md` and plan set as
-`.zazzles/runs/<run-id>/plan-first/`. Write the SHA-256 of the saved ledger and each saved plan-set file to that manifest.
-Before presenting plan approval, confirm that both copies exist, the ledger link resolves and the manifest
-covers and verifies every frozen file. Never edit the copies or embed their digests in the
-ledger. Record later changes in **Revisions** and in the affected plan document's change log.
-Before plan approval, dispatch an independent reviewer to read and apply the
-`zazzles-remediation-plan-review` skill's `SKILL.md`.
-
-Show units, tier reasons and merges, parent groups with their state and candidate ledgers, work
-items and order, the **Baseline** section, and the discovered build and test commands with
-working directories and sources. State what the plan is expected to leave unresolved against the objective. For each planned PR show
-its units, the highest severity it would clear, and why it is a batch or standalone, with
-prerequisites and blockers alongside.
-
-The integration branch name and the publication form are decisions with stated defaults, never leftovers.
-Apply [evidence before a gate](#evidence-before-a-gate) when rendering the plan approval questions.
-
-Group only decisions left by the repository and presets. Show the recommended waves and batch
-boundaries with the reason for every split, explain the effect on higher-severity work and offer a
-different order when the evidence warrants it. Present the Tier 1 choices (tests, review, specifications together, minimal
-test setup or manual checks, stacking on or waiting for test PRs). Apply the choices, reconcile the record/member count, and record plan approval
-or pending decisions under `guides/checkpoints.md`. A planning-only request stops after plan approval and
-returns the plan location and review outcome. For authorized remediation, continue with the
-baseline and `process/04-specify.md`.
-
-## Evidence before a gate
-
-Reconcile every conditional item and decision against Required future evidence in
-`templates/plan-phase.md`. Include support status, peers or engines, artifact or cache inputs
-and supplemental audits when required. When evidence cannot precede the gate, reschedule
-the decision and record the hold or default route.
-
-During plan review, authorize the evidence-producing step when it still needs approval. Ask for the substantive
-decision at the later checkpoint with the evidence in hand. A lockfile after-audit can validate
-the lockfile scope. Declare artifact coverage separately. For an uninspected artifact, record
-coverage as unknown without inferring a count, shipped version or owner. Keep that gap visible
-without holding independent work whose gates do not require it.
+- [ ] Every digest row, set member and left-open group has one ledger line with one disposition, and
+  the ledger copies sum to the affected total.
+- [ ] The phase order follows the digest; `needs:#n` and joint members are respected.
+- [ ] Every critical, high and known-exploited copy is cleared or has a named route.
+- [ ] Owner input lists only refactor sizes; each default taken is under decisions.
+- [ ] Every command was run in the dry run, or its phase says `Not verified` with the reason.
+- [ ] Each phase states copies cleared and open after, and the final phase compares them.
+- [ ] The dry-run digest is saved and agrees with Counts, or `## Run` says why it could not run.
+- [ ] No secret, `.env` value, raw audit cache or unfilled hint is in any plan document.
+- [ ] Run `scripts/plan-lint.sh .zazzles/runs/<run-id>` and dispatch the plan review
+  (`zazzles-remediation-plan-review`).

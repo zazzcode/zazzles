@@ -135,6 +135,14 @@ saved checkpoint description states.
   and writes the checkpoint. When a step fails or the document is silent it follows
   `## If a step fails`, and otherwise stops that phase and reports. A draft pull request names the
   repository and the base explicitly and never defaults to a fork's parent.
+- **Cheapest route first.** When a `major` or `replace` row has `own_copy_affected: false`, the planner
+  checks whether an in-range refresh of the transitive package clears each copy before planning the
+  breaking move, proves it in the dry run, and keeps the breaking move as the fallback.
+- **Dry-run audit.** The audit command runs on the disposable copy after the last change phase; its
+  `digest.md` is the prediction, the plan follows it where it differs from the starting digest, and the
+  final verification compares against it.
+- **Rows that clear nothing.** A row whose `Clears` is the number `0` because an earlier row clears
+  its copies is not applied; its ledger line reads `not applied: cleared by row n`.
 - **Secrets.** An audit command in a plan passes the NVD key from the environment only; no plan,
   evidence file, commit or pull request holds a key or a `.env` value.
 
@@ -166,4 +174,88 @@ saved checkpoint description states.
 
 ## Section 13 — Record
 
-Filled as the work lands: what was built, departures, open points.
+**Built (2026-12-09, branch `remediation-plan-verification`, not committed).**
+
+- New in the lead skill: `guides/audit-digest.md` (6,800 bytes) and its triggered
+  `guides/audit-digest-detail.md` (5,510 bytes: joint moves, holds, `remaining_selectors`, vendored
+  groups, projected alternatives and notes, release age, the usage `fallback`), `scripts/plan-lint.sh`
+  (POSIX `sh` and `awk`, executable, ten checks), and `guides/gate-evidence.md` (see departures).
+- Rewritten: `templates/plan.md` and `templates/plan-phase.md` (pure skeletons, 1,916 and 1,073
+  bytes), `process/01-intake.md`, `02-triage.md`, `03-plan.md`, `04-specify.md`, `05-implement.md`,
+  the planning row and routing of `SKILL.md`, and the `zazzles-remediation-plan-review` skill (lint,
+  content table, verdict with findings tied to plan lines).
+- Removed: `templates/plan-overview.md` and the spec-builder `templates/track.md`. Every reference to
+  them, to `plan/00-overview.md`, `plan/tracks/` and `plan/integration.md` now points at the plan, the
+  phase document or `process/03-plan.md` (spec-builder, stacked-prs, roles, handoff prompt,
+  checkpoints, closeout, playbooks, ecosystem files, `remediation-spec.md`, `review-checklist.md`).
+- `ecosystems/npm.md` and `pnpm.md` give the command for a refresh of named packages, a direct bump,
+  a workspace-member bump, an override and a removal; the digest guide says to take a
+  `template_unverified` command from them.
+- Installer: `agent/install/install.sh` now sets the executable bit on an installed skill file whose
+  asset is executable; the manifest hashes content only, so `--verify` is unchanged.
+- Example plan `agent/testdata/plan-example/` (synthetic `shelf-api`, 12 affected copies, seven
+  phases, one left-open line); docs: `docs/agent/` plan-set section, glossary, tracks, specs,
+  checkpoints and run pages, `agent/README.md`, `agent/install/SETUP.md.in`, `contract.md` run tree.
+
+**Acceptance.** AC1 `TestPlanOutputContract`, `TestNoRemovedTemplateReferences`, `TestSkillReferences`;
+AC2 `TestPlanLint` (14 mutations over the ten checks, plus the executable bit); AC3
+`TestAuditDigestGuide` (classes, `command_reason` values and notes read from the dependency record
+schema); AC4 `TestPlanningSessionRoute`, `TestDecisionPolicy`; AC5 `TestPhaseExecutionContract`;
+AC6 `TestPlanReviewChecks`; AC7 the agent suites, `TestInstallKeepsExecutableBit` and `mdlint` on
+`agent/assets`, `docs/agent` and `.zazz/specifications/agent`: all pass.
+
+**Budgets.** Every-session set 17,052 to 17,120 of 17,500 (cap unchanged; `SKILL.md` grew 110 bytes
+for the route to the digest guide, the lint and gate evidence). Plan-row load (`TestPlanRowBudget`)
+61,943 to 40,829 bytes; cap 63,000 to 42,000. Everything a planner may read (row, both skeletons, the
+detail file) 119,221 (row plus the old plan, phase, overview and track templates) to 49,328 bytes.
+
+**Tests moved or removed.** `TestTemplateSections/plan`, `TestPhasePlanContract` (headings and columns)
+and `TestSerialIntegrationTemplates` pinned the ledger, overview, track and integration shape that the
+contract above replaces; their rules moved to `TestPlanOutputContract` (new shape) or are gone with the
+documents (`pending implementation approval`, overview and track wording, the Agents table of
+`TestModelGuidance`). The planning-guide avoidance and run-state naming rules survive as
+`TestPlanningFilesAvoidExecutionGuides`. The `templates/plan-phase.md` pins of
+`TestFixtureProducerPlanningContract` and `TestStartingAudit` (fixture status receipt, candidate
+re-audit) moved to `guides/gate-evidence.md`. `TestScopedRemediationExecutionContract` lost the
+`process/03-plan.md` row ("continue other ready, authorized items"): serial phases and the stop rule
+replace it. `TestPhaseTimingRoutes` no longer requires `templates/plan.md`. `TestAuditStepZero`
+requires `## Record the defaults` in place of the scope-question heading and drops the scope-message
+phrase. The installer's `TestAgentRules` pins "once when recording the defaults".
+`TestSkillReferences` gained an allowlist of run and bundle data files (`digest.md`, `plan.md`,
+`raw/run.json`) and a case that rejects `docs/audit/` paths in installed text.
+
+**Departures.**
+
+1. `guides/gate-evidence.md` (not in the Scope table). The old plan and phase templates held the W00
+   runbook, test-disposition review, candidate re-audit, gate evidence identity and exact preview
+   rules that playbooks, `06-verify.md`, `09-closeout.md` and the ecosystem files cite by section
+   name. Making the templates skeletons would have deleted them, so they moved verbatim to this guide,
+   which no planning session loads; the references now point at it.
+2. Refactor size threshold. The specification says "small" and "large" without a bound; `03-plan.md`
+   defines small as every edit written with before and after text, at most ten files, no new module,
+   no public interface change and no test rewrite. This is the planner's choice; the owner may change
+   the bound.
+3. The ledger line's `Copies` is the row's `Clears` (0 for a row cleared by a set), so the lines sum to
+   the affected total; the specification does not say how set members are counted.
+4. The lint reads `Affected copies: <n>.` from `### Counts`; the plan skeleton fixes that line.
+5. `TestPlanLint` and the lint treat any angle-bracket word such as `<name>` as an unfilled
+   placeholder. A phase that must show markup in an edit needs another notation.
+6. Phase 00 commits the plan and the framework install with `git add -f` because
+   `.zazzles/runs/.gitignore` ignores the run folder; evidence and checkpoints stay unforced.
+
+**Open points.** The pnpm `remove` command and the `pnpm update` form with several names are taken from
+the pnpm documentation and the digest's note that `pnpm remove` is confirmed; they have not been run
+in this session (the dry run in a real planning session proves them). The lint does not check that
+phase `00` is the baseline or that the last phase is the final verification, since AC2 does not list
+those checks. No trial planning run was made; the first one should measure the planner's reading of
+`audit-digest.md` against the 07 series' rubric.
+
+**Lead review, 2026-12-09.** Four additions: (1) a row with `Clears` 0 gets no phase and the ledger
+disposition `not applied: cleared by row n` with 0 copies (lint accepts it; mutations in `TestPlanLint`;
+`TestRowsThatClearNothing`); (2) cheapest route first for a breaking row with `own_copy_affected: false`
+(`TestCheapestRouteFirst`); (3) the dry run ends with an audit on the disposable copy whose digest is the
+prediction, a `Dry-run audit` row in `## Run`, a sign-off item and a plan-review check
+(`TestDryRunAudit`); (4) left-open critical or high copies with route `none` go through the destination
+copy, `alternatives`, an override of the copy itself and only then stay open, stated with what was tried
+(`TestLeftOpenRoutesBeyondNone`). `guides/audit-digest.md` is 9,169 bytes; the plan-row budget measured
+44,479 bytes and its cap is 45,500 (was 42,000).

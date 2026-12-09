@@ -8,20 +8,17 @@ conditions. For a Tier 1 batch, review whether the lowest published stable targe
 advisories and whether the build, tests and re-audit cover the relevant project. The specification
 also identifies call sites the existing tests do not cover.
 
-Each specification also names its **track and layer**, the track document it belongs to and its
+Each specification also names its **phase and base**, the phase document it belongs to and its
 exact base, and lists **incidental security effects**: any code-level weakness the route changes,
 or `none`. Those feed the run's carry-forward list for the code scan.
 
-## Track documents
+## Phase documents
 
-Items are grouped into tracks, described in the [plan set](remediation-program.md#the-plan-set). A
-track is an ordered slice of the run's sequence: each item starts from the integration head after
-the previous one, and the document becomes the stack map if you authorize a stack. Each track
-document names its deliverable, start, lockfile rule, gates, resource
-lanes and agent. You review track documents with the overview at Plan approval. For in-range and
-lockfile-only tracks the track document gets the deep review and its item specifications are
-spot-checked. Runtime migrations, overrides, removals, replacements and test changes get a full
-review of each specification.
+A phase document, described in the [plan set](remediation-program.md#the-plan-set), is the work order
+for a mechanical change: each phase starts from the commit the previous one made, and the document
+becomes the stack map entry if you authorize a stack. A specification is written only for a refactor
+you sized large. You review phase documents with the plan at Plan approval; a specification generated
+from one is spot-checked, and a replacement or test change gets a full review of its specification.
 
 ## Where to find it
 

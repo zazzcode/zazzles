@@ -11,9 +11,8 @@ The plan's items are an ordered local sequence on one integration branch, each i
 the previous reviewed head. Load this skill when draft publication authorizes publishing that sequence as a stack,
 using the `zazzles-dependency-remediation` skill's `guides/pr-topology.md`, or for an item stacked
 on a named unmerged parent. Record every stack
-from `templates/stack-map.md`. When the run has a plan set, the track document written from
-the `zazzles-spec-builder` skill's `templates/track.md` carries these tables once draft publication authorizes a stack.
-Otherwise use `.zazzles/runs/<run-id>/stack.md`. One agent owns a track end to end.
+from `templates/stack-map.md`. When the run has a plan, put these tables in the stacked phase's document once draft publication
+authorizes a stack. Otherwise use `.zazzles/runs/<run-id>/stack.md`. One agent owns a phase end to end.
 
 | Role | Uses this skill to |
 | --- | --- |

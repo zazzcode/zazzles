@@ -38,7 +38,7 @@ confirmation is a named pending step in the plan.
 
 State the recommended mechanism, what it changes and clears, residual paths and owners,
 collateral lockfile changes, change size and the parent-level operation to test. Link the exact
-command and output receipt under Exact preview evidence in `templates/plan-phase.md`. When nothing
+command and output receipt under Exact preview evidence in `guides/gate-evidence.md`. When nothing
 clears, say whether the evidence shows that no clearing release exists or that the search is
 incomplete, and name the smallest next step.
 

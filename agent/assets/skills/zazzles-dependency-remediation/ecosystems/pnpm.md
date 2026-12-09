@@ -25,7 +25,8 @@ Inspect individual entries as data. Follow `guides/untrusted-input.md` and recor
 
 ## Change
 
-These commands were checked with pnpm 12.23.0. The two lockfile-only update forms require a pnpm
+These commands were checked with pnpm 12.23.0. Take the command for a digest row marked `template_unverified`
+from this table. The two lockfile-only update forms require a pnpm
 version that supports `update --no-save` for lockfile refreshes. Verify this in the installed
 version's help and a scratch change before use. From the lockfile root, use `--filter <member>` for
 the intended workspace member or `--workspace-root` for a workspace-root add where required.
@@ -36,20 +37,21 @@ for an exact declaration as appropriate.
 | --- | --- |
 | Direct dependency, target within its range | `pnpm update <package>@<target> --no-save --lockfile-only` |
 | Direct dependency, target outside its range | `pnpm add <package>@<target> --save-exact --lockfile-only` |
-| Transitive refresh within its parents' ranges | `pnpm update <package> --depth Infinity --no-save --lockfile-only` |
+| Transitive refresh within its parents' ranges (one or several named packages) | `pnpm update <package> [<package> ...] --depth Infinity --no-save --lockfile-only` |
 | Parent bump | `pnpm add <parent>@<target> --save-exact --lockfile-only` |
 | Workspace member dependency | `pnpm --filter <member> add <package>@<target> --save-exact --lockfile-only` |
 | Root dependency in a workspace | `pnpm add -w <package>@<target> --save-exact --lockfile-only` (`--workspace-root`; pnpm refuses a root add in a workspace without it) |
 | Override past parent selectors | Add a root `overrides` entry, then `pnpm install --lockfile-only`. For the checked version, use `pnpm-workspace.yaml`. |
+| Removal of an unused dependency | `pnpm remove <package>`; for a member `pnpm --filter <member> remove <package>`; for the workspace root `pnpm remove -w <package>`. Then `pnpm install --frozen-lockfile` |
 
 Match the approved parent edges with keys such as `"build-plugin@2.4.0>parser": "1.8.4"`.
 Verify every matching instance across workspaces in the preview. A package-wide key also affects
-other parents and needs approval for that broader scope. [pnpm override settings](https://pnpm.io/settings/dependency-resolution#overrides)
+other parents; prefer the parent-edge key, and record a package-wide key and its wider scope under the plan's decisions. [pnpm override settings](https://pnpm.io/settings/dependency-resolution#overrides)
 
 Pass only a package name for a transitive refresh. Check every affected path since the solver
 chooses the compatible version itself. Check the intended direct target and require unchanged
 manifests for refreshes. Apply the effective release-age policy from Exact preview evidence in
-`templates/plan-phase.md` to the preview and the lockfile write. Return a question about changing the plan when the result cannot meet the approved target and
+`guides/gate-evidence.md` to the preview and the lockfile write. Return a question about changing the plan when the result cannot meet the approved target and
 scope. Use the repository's existing locked install command, typically `pnpm install --frozen-lockfile`,
 and keep its lifecycle, build allowlist and release-age settings as configured.
 

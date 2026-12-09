@@ -61,7 +61,7 @@ whose consumer cannot be exercised is not verified by a passing audit alone.
 1. **Preview on a disposable copy.** Copy the current manifest and lockfile outside the audited
    target, then run the approved command there with install scripts disabled and lockfile-only
    resolution. Bind the base, solver and effective release-age setting in Exact preview evidence
-   in `templates/plan-phase.md`. Save the diff and archive any full copy in the run directory.
+   in `guides/gate-evidence.md`. Save the diff and archive any full copy in the run directory.
 2. **Inspect the preview.** Compare every path of the targeted packages, every added, removed or
    re-versioned entry, and both lockfile representations when the format keeps two. Save the diff.
    Compare the predicted advisory change with the specification.

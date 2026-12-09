@@ -60,29 +60,26 @@ candidate. Record remaining findings, uncovered surfaces and the status of each 
 
 ## The plan set
 
-Start at `.zazzles/runs/<run-id>/plan.md`. Its summary shows the proposed changes and holds.
-Its table of contents links each assignment to the documents the agent receives. The supporting
-overview, phase briefs, tracks and integration document live in the adjacent `plan/` directory.
+Start at `.zazzles/runs/<run-id>/plan.md`. Its summary opens with what needs your decision, which is
+only the size of a refactor, and then shows the counts, what stays open and a table of phases. Each
+phase is one document in the adjacent `plan/phases/` directory.
 
 | Document | What it holds |
 | --- | --- |
-| `00-overview.md` | Goal, verified inputs, status, read-when contents, authority and phase index |
-| `phases/<number>-<phase>.md` | One brief per phase with work remaining (a phase already complete gets one overview row) with prerequisites, owner, ordered work, checkpoints, verification, test dispositions and handoff |
-| `plan.md` | The ledger owns provenance, phase, track, item and disposition for every original record and path |
-| `tracks/<track>.md` | One ordered slice of the run's sequence on the local integration branch |
-| `integration.md` | The integration branch, apply order, held items and the combined checks |
-| Item specifications | One per work item, tracked on its branch |
+| `plan.md` | Summary (owner input, counts, left open, phases), the run facts, the decisions taken on a default, the copy ledger that gives every affected copy one disposition, and revisions |
+| `plan/phases/<nn>-<slug>.md` | One work order per phase: goal, dependencies, audit rows and copies, steps with exact commands or edits, checks with the expected audit result, what to do when a step fails, undo and checkpoint |
+| Item specifications | One only for a refactor you sized large, tracked on its branch |
 
-Tracks follow risk class and dependency chain, not one per package. For example: a test-first track
-with CI repair and fast checks, one batched in-range refresh, direct majors with no application
-change, the runtime migration with the harness migration it forces, replacements, removals, and
-overrides last. Each track document, with the context file and its specifications, is the whole
-brief for the one agent that owns the track. Every plan document is written from a template,
-reviewed independently, approved (the overview and tracks at Plan approval, specifications at Implementation approval), and changed
-only with a change-log entry. Pin the findings schemas, paths, audit scope, target revision,
-lockfile digests and remediation companion hash or gap. A code brief identifies its own
-Code Scan evidence. Follow the assignment from the root plan to the overview, assigned phase and track. At dispatch
-the agent also receives the greenlit item specification.
+Phase `00` is the baseline and the last phase is the final verification, which audits the result and
+compares it with the plan's predictions. The planner runs every command once in a disposable copy
+before the plan is frozen and saves the output under `.zazzles/runs/<run-id>/evidence/`. Phases
+follow the digest's order: runtime prerequisite, removals, the refresh set, bumps, majors,
+parent-led moves and overrides, then replacements. One executor applies one phase document exactly,
+commits it and writes a checkpoint description that becomes the draft pull request body when you
+grant publishing. A structural lint (`scripts/plan-lint.sh`) and an independent plan review check
+every plan before approval. Pin the findings schemas, paths, audit scope, target revision, lockfile
+digests and remediation companion hash or gap in the plan's `## Run` section. A code brief identifies
+its own Code Scan evidence.
 
 ## Pull request bodies
 

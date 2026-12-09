@@ -67,8 +67,8 @@ point in the run that the agent settles itself and records in the plan with its 
   go-ahead, publication and merge.
 - **Lead.** The agent that plans, writes specifications, starts the other agents and publishes only
   as you approve. It never implements.
-- **Implementer.** A separate agent that carries out one track of approved specifications and
-  prepares local commits.
+- **Implementer.** A separate agent that applies one phase document of the plan, or an approved
+  specification, and prepares local commits.
 - **Reviewer.** A separate agent that checks a specification, a draft or local branch, or the closeout
   report. It never reviews its own work.
 
@@ -81,12 +81,11 @@ point in the run that the agent settles itself and records in the plan with its 
   clear, because the parent pins, bundles or excludes them.
 - **Work item.** One planned piece of work with its own specification: an upgrade batch, prerequisite
   tests or a replacement.
-- **Track.** An ordered slice of the run's work items, grouped by risk class and dependency chain and
-  carried out by one agent.
-- **Ledger.** The list in `plan.md` that maps every original record and path to its track, item and
-  outcome. The plan aims to take it to zero open findings.
-- **Plan set.** The ledger plus an overview, a brief per phase, one document per track and the
-  integration document. See [the plan set](remediation-program.md#the-plan-set).
+- **Phase.** One step of the plan, in the audit digest's order, written as one document that one agent
+  applies exactly and commits.
+- **Ledger.** The list in `plan.md` that maps every affected copy to its phase or its
+  left-open line. The plan aims to take it to zero open findings.
+- **Plan set.** `plan.md` plus one document per phase. See [the plan set](remediation-program.md#the-plan-set).
 - **Baseline.** Build and test results captured on your unchanged lockfile before any change, and
   repeated after each one.
 - **Greenlight.** Explicit permission to implement one item or an allowed group.
@@ -171,8 +170,8 @@ findings stay visible outside this plan.
   replacement plan.
 - **Work items** show upgrade batches, prerequisites for safety tests and the replacement sequence.
   The companion spec-builder skill provides the remediation specification template.
-- **Tracks** group work items by risk class and dependency chain into ordered slices of one sequence. The [plan set](remediation-program.md#the-plan-set) is an overview plus one document per
-  track, and each track is carried out by one agent.
+- **Phases** group the digest's rows into ordered steps of one sequence. The [plan set](remediation-program.md#the-plan-set) is `plan.md` plus one document per
+  phase, and each phase is carried out by one agent.
 
 At **Scope**, the agent records audit counts, scope, authority and any explicit
 preservation exceptions. At **Plan approval**,

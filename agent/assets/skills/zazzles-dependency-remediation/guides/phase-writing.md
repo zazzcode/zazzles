@@ -69,6 +69,31 @@ itself marks it locally. `## Undo` removes the phase's pull-request branch as we
 phase that changes no tracked file says "No commit: this phase changes no tracked file" in place of
 the commit step, and its tag still marks the checkpoint.
 
+## Failure routing of the pull-request sequence
+
+- Before anything is created, phase 00's precondition step checks that no local or remote branch and
+  no tag matching the run's names already exists (`git branch --list`, `git tag --list` and
+  `git ls-remote --heads` when a remote is used, each with the run pattern), expecting nothing, and
+  stops otherwise. The plan creates only names it has checked are free.
+- `## If a step fails` has an entry for each block of the pull-request sequence (cut, apply, verify,
+  return, push, create). A failure in cut, apply or verify ends with the checkout back on the serial
+  run branch at its tagged commit with the serial lockfile installed, by commands the phase gives,
+  limited to the phase's own files and its own branch. The cut step records the start commit in a
+  file; before deleting a branch the phase checks it is the phase's own (its name and the start commit
+  the cut step recorded).
+- After the push, once a branch is pushed or a draft is open, the executor never deletes the remote branch or closes
+  the pull request: it stops and reports the branch and pull request.
+- By default a failed pull-request branch does not undo the serial commit when the serial Verify
+  passed: the phase is reported "serial verified, pull request not opened", and the run may continue with phases that do
+  not stack on it.
+- Precondition steps of later phases apply phase 00's tool-acceptance rule (the same command and rule),
+  never literal version strings stricter than it.
+- Every phase that starts a service checks first that its ports are free and no resource of the run's
+  project name is left over, and tears the services down on a Verify failure before `## Undo`.
+- Undo expected results cover the variants the executor can see (for example "no tag to remove" when
+  Undo runs before the tag exists).
+- The keyed-audit check is the one above; the check is on the bundle's run record, not on the environment.
+
 ## Nothing machine-local is published
 
 The pull request body is the checkpoint description rendered for publication: the phase's goal, the

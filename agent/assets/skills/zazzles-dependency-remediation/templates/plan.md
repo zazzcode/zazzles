@@ -46,6 +46,7 @@ Base branch: <base>. Branch names: <rule>. Shared files: <pairs of parallel phas
 | Item | Value |
 | --- | --- |
 | Bundle | <path and sha256 of digest.md, findings.json, dependencies.jsonl> |
+| Expected results hold for | <registry and advisory data as of the plan time> |
 | Plan time | <date and time with offset> |
 | Audited revision | <commit> |
 | Starting commit and base branch | <commit and the branch it came from> |

@@ -28,7 +28,7 @@ git status --short
 git log -1 --format=%h
 ```
 
-Expected result: `zazzles/2026-12-09-1`, no output, and `e0a1b49`. The export and `test -x` print nothing. Expected results assume phases 00 to 05 applied. This step changes nothing.
+Expected result: `zazzles/2026-12-09-1`, no output, and `e0a1b49`. The export and `test -x` print nothing, and the tools pass phase 00's tool check (the same commands and rule). Expected results assume phases 00 to 05 applied. This step changes nothing.
 Evidence: planner check, [dry run](../../evidence/dry-run/dry-run-00.txt).
 
 ### Step 2: Audit the result

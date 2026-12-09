@@ -58,6 +58,7 @@ Shared files: 01, 02, 04 and 05 all change `package-lock.json`, and 01, 04 and 0
 | Item | Value |
 | --- | --- |
 | Bundle | `.zazzles/ephemeral/2026-12-09-1/audit-start/`; `digest.md` sha256 `a41c9e07d3b2`, `findings.json` `7be02c58f1d4`, `dependencies.jsonl` `0c93d6a5be71` (first 12 hex digits) |
+| Expected results hold for | Registry and advisory data as of the plan time (2026-12-09T10:00:00+00:00) |
 | Plan time | 2026-12-09T10:00:00+00:00 |
 | Audited revision | `4be1f20` |
 | Starting commit and base branch | `4be1f20` on `main` |

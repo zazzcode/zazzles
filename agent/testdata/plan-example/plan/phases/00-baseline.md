@@ -24,6 +24,8 @@ Working directory: `.`
 ```text
 git status --short
 git rev-parse --short HEAD
+git branch --list 'zazzles/2026-12-09-1*'
+git tag --list 'zazzles/2026-12-09-1/*'
 export ZAZZLES_AUDIT=/opt/zazzles/bin/audit
 test -x "$ZAZZLES_AUDIT"
 sha256sum "$ZAZZLES_AUDIT" | cut -c1-12
@@ -33,7 +35,7 @@ node --version
 test -n "$NVD_API_KEY" && echo set
 ```
 
-Expected result, one per line: no output, `4be1f20`, nothing from the export and `test -x`, `d41f0c9a77e2`,
+Expected result, one per line: no output, `4be1f20`, no output from the branch and tag lists (the run's names are free; no remote is used), nothing from the export and `test -x`, `d41f0c9a77e2`,
 `2`, `12.2.0`, `v22.11.0` and `set`. Accepted: npm with the same major and minor (`12.2.*`), node exactly
 `v22.11.0`, the audit binary exactly the recorded SHA-256; otherwise stop and report, never Undo. The
 executor exports the `ZAZZLES_AUDIT` line above in every later session; its value is recorded in `context.md` and `## Run`. This step changes nothing.

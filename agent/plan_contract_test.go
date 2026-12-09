@@ -1385,3 +1385,65 @@ func TestNothingMachineLocalIsPublished(t *testing.T) {
 		t.Errorf("a change phase with no .pr.md scrub check must fail, exit %d:\n%s", code, out)
 	}
 }
+
+// Round 3 fixes, batch 2 (08 Section 13).
+func TestPullRequestSequenceFailureRouting(t *testing.T) {
+	mustState(t, leadSkill, "guides/phase-writing.md",
+		"phase 00's precondition step checks that no local or remote branch and no tag matching the run's names already exists",
+		"`git branch --list`", "`git ls-remote --heads`", "and stops otherwise",
+		"`## If a step fails` has an entry for each block of the pull-request sequence (cut, apply, verify, return, push, create)",
+		"ends with the checkout back on the serial run branch at its tagged commit with the serial lockfile installed",
+		"limited to the phase's own files and its own branch",
+		"before deleting a branch the phase checks it is the phase's own (its name and the start commit the cut step recorded)",
+		"once a branch is pushed or a draft is open, the executor never deletes the remote branch or closes the pull request: it stops and reports the branch and pull request",
+		"a failed pull-request branch does not undo the serial commit", "serial verified, pull request not opened", "phases that do not stack on it")
+	mustState(t, "zazzles-remediation-plan-review", "SKILL.md", "pull-request sequence", "never deletes a pushed branch", "serial verified, pull request not opened")
+	for _, name := range []string{"02-refresh-set.md", "03-bumps.md"} {
+		fail := section(examplePhase(t, name), "## If a step fails")
+		for _, want := range []string{"cut, apply or verify", "git branch -D", "cut-0", "never deletes", "serial verified, pull request not opened"} {
+			if !strings.Contains(fail, want) {
+				t.Errorf("%s: If a step fails must carry %q", name, want)
+			}
+		}
+	}
+	if cp := section(examplePhase(t, "02-refresh-set.md"), "## Checkpoint"); !strings.Contains(cp, "> .zazzles/ephemeral/") {
+		t.Error("the cut step must record the start commit")
+	}
+	// Phase 00 checks that the run's names are free.
+	if !strings.Contains(examplePhase(t, "00-baseline.md"), "git branch --list 'zazzles/2026-12-09-1*'") {
+		t.Error("example phase 00 must check that the run's branch names are free")
+	}
+	dir := copyExample(t)
+	edit(t, dir, "plan/phases/00-baseline.md", regexReplace(`git branch --list [^\n]*\n`, ""))
+	if out, code := lintRun(t, dir); code == 0 || !strings.Contains(out, "branch-check") {
+		t.Errorf("lint must fail a phase 00 with no branch check, exit %d:\n%s", code, out)
+	}
+}
+
+func TestLaterPreconditionsUsePhase00Rule(t *testing.T) {
+	mustState(t, leadSkill, "guides/phase-writing.md",
+		"Precondition steps of later phases apply phase 00's tool-acceptance rule (the same command and rule), never literal version strings stricter than it")
+	mustState(t, "zazzles-remediation-plan-review", "SKILL.md", "phase 00's tool-acceptance rule")
+	for _, name := range []string{"01-removals.md", "03-bumps.md", "06-final-verification.md"} {
+		if !strings.Contains(examplePhase(t, name), "phase 00's tool check") {
+			t.Errorf("%s: the precondition step must apply phase 00's tool check", name)
+		}
+	}
+}
+
+func TestServicesAndUndoVariants(t *testing.T) {
+	mustState(t, leadSkill, "guides/phase-writing.md",
+		"Every phase that starts a service checks first that its ports are free and no resource of the run's project name is left over, and tears the services down on a Verify failure before `## Undo`",
+		"Undo expected results cover the variants the executor can see (for example \"no tag to remove\" when Undo runs before the tag exists)",
+		"the check is on the bundle's run record, not on the environment")
+	mustState(t, "zazzles-remediation-plan-review", "SKILL.md", "after every audit command in every phase, including the baseline and the final verification")
+	if !strings.Contains(section(examplePhase(t, "02-refresh-set.md"), "## Undo"), "no tag to remove") {
+		t.Error("the example Undo must say what the executor sees when no tag exists")
+	}
+}
+
+func TestExpectedResultsHoldForPlanTime(t *testing.T) {
+	if !strings.Contains(readAsset(t, leadSkill, "templates/plan.md"), "| Expected results hold for |") || !strings.Contains(examplePlan(t), "| Expected results hold for |") {
+		t.Error("the plan skeleton and example need an Expected results hold for row")
+	}
+}

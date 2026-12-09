@@ -516,3 +516,27 @@ teaching card cap 3,200 bytes.
 - Example fixture: stacked-03-on-02 and merge-order evidence, the Pull requests table, the cut-and-return
   Checkpoints, the keyed-audit rows, a no-commit baseline (`none`) and final verification, `ZAZZLES_AUDIT`
   in every audit command, and the `.pr.md` scrub check in each change phase.
+
+## Round 3 fixes, batch 2
+
+From the independent assessment of the plan that first used the cut-and-return sequence. Each test was
+written first and seen to fail. The rules are in `guides/phase-writing.md` (new "Failure routing of the
+pull-request sequence" section) and the plan-review skill, so the every-session set is unchanged; the
+plan-row load is unchanged at 54,842 bytes.
+
+- F1 (material) Failure routing of the pull-request sequence: phase 00 checks that the run's branch and tag
+  names are free (`git branch --list`, `git tag --list`, `git ls-remote --heads`); `## If a step fails`
+  covers cut, apply, verify, return, push and create; cleanup returns to the serial run branch at its
+  tagged commit, deletes only a branch that is the phase's own (name and the start commit the cut step
+  recorded), never deletes a pushed branch or closes a pull request, and leaves the serial commit
+  ("serial verified, pull request not opened"; phases that do not stack on it continue). Plan-review
+  "Pull-request sequence" row; lint check `branch-check` (phase 00's first step) with a mutation. Test
+  `TestPullRequestSequenceFailureRouting`.
+- F2 Later preconditions apply phase 00's tool-acceptance rule, never stricter literals. Test
+  `TestLaterPreconditionsUsePhase00Rule`.
+- F3, F4 Services check ports and leftovers first and tear down before Undo; Undo covers "no tag to
+  remove". Test `TestServicesAndUndoVariants`.
+- F5 The keyed-run check follows every audit command in every phase (plan review) and is on the bundle's
+  run record, not on the environment. Test `TestServicesAndUndoVariants`.
+- F6 `## Run` row `Expected results hold for` (skeleton and example). Test `TestExpectedResultsHoldForPlanTime`.
+- Lint (`scripts/plan-lint.sh`, 21 checks): `branch-check`.

@@ -13,7 +13,7 @@
 # (with 0 copies).
 #
 # Checks: summary-input, plan-sections, phase-sections, phase-link, phase-unlisted, ledger-sum,
-# ledger-disposition, placeholder, step-command, undo-empty, phase-order, verify-dry-run, run-dry-run-audit, blocks-depends, precondition-step, delivery-column, delivery-value, alone-evidence, stacked-evidence, pr-table, pr-body-check.
+# ledger-disposition, placeholder, step-command, undo-empty, phase-order, verify-dry-run, run-dry-run-audit, blocks-depends, precondition-step, delivery-column, delivery-value, alone-evidence, stacked-evidence, pr-table, pr-body-check, branch-check.
 
 if [ "$#" -ne 1 ] || [ ! -d "$1" ]; then
     echo 'Usage: plan-lint.sh <run directory>' >&2
@@ -193,6 +193,12 @@ fi
 # run-dry-run-audit: the Run table has the Dry-run audit row.
 if ! body "$plan" Run | grep -q '^| Dry-run audit |'; then
     fail run-dry-run-audit plan.md 'the Run table has no "Dry-run audit" row'
+fi
+
+# branch-check: phase 00's first step checks that the run's branch names are free.
+base_doc=$(ls "$dir"/plan/phases/00-*.md 2>/dev/null | sed -n 1p)
+if [ -n "$base_doc" ] && ! body "$base_doc" Steps | awk "$FENCE_AWK"'/^### / { n++ } n == 1 { print }' | grep -q 'git branch --list'; then
+    fail branch-check "plan/phases/${base_doc##*/}" 'the first step of phase 00 must check with git branch --list that the run branch names are free'
 fi
 
 # phase-order: phase 00 exists and the highest-numbered phase is the final verification.

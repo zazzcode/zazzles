@@ -1,7 +1,7 @@
 # Audit 13 — Agent-ready audit output
 
-**Drafted:** 2026-12-07; revised 2026-12-08 after independent review, a second review of that day's additions, and a third review with bundle sampling. **State:** draft for owner review, revised after a third review and bundle sampling; implementation by a separate session.
-**Integration branch:** `stage`. **Review shape:** one stacked lane: the specification pull request at the bottom, then nine implementation pull requests.
+**Drafted:** 2026-12-07; revised 2026-12-08 after independent review, a second review of that day's additions, a third review with bundle sampling, and a fourth review of Audit 11, Audit 12 and specifications 06 to 09 against 01 to 05 as built.
+**Integration branch:** `stage`. **Review shape:** stacked lanes: 01 to 05 are merged; the second lane is one specification pull request at the bottom, then six implementation pull requests (Audit 11, 06, 07, 08, Audit 12, 09).
 
 This directory is the plan and the contract for making Dependency Audit output cheap for an agent
 to plan from and decision-first for a person. The nine numbered specifications beside this file
@@ -80,7 +80,7 @@ earlier ones produce and because Audit 12 owns part of its first screen.
 | 03 | [Per-dependency digest and detail records](03-per-dependency-digest.md) | `digest.md`, `dependencies.jsonl`, the counting unit, action classes, the canonical order, commands, merged refreshes, the contradiction guard, a configuration gate that accepts the plan's own overrides | 02 | no | Large |
 | 04 | [Usage evidence and the remove class](04-usage-evidence-and-remove.md) | Usage scan per declared dependency at three levels; `remove-unused` at `not-found` only | 03 | no | Medium |
 | 05 | [`audit query`](05-audit-query.md) | Read-only subcommands over a saved bundle | 02, 03 | no | Medium |
-| 06 | [Changed dependency tree projection](06-changed-tree-projection.md) | Controller releases whose dependency set changed are resolved, not `unknown` | 02, 03; after Audit 11 | yes | Large |
+| 06 | [Changed dependency tree projection](06-changed-tree-projection.md) | Controller releases whose dependency set changed are resolved, not `unknown` | 02, 03, Audit 11 | yes | Large |
 | 07 | [Combined controller evaluation](07-combined-controllers.md) | Joint trials of two or three controllers | 06, Audit 11 | yes | Medium |
 | 08 | [Vendored copy routes](08-vendored-copy-routes.md) | Controller-level routes for bundled copies, grouped by owner | 03, 04, 06, 07 | yes | Medium |
 | 09 | [Decision-first report and summary](09-decision-first-report.md) | First screen of `report.html`; reduced `summary.md` | 03, 05, 08, Audit 12 | no | Medium |
@@ -111,9 +111,16 @@ graph TD
 numeric order. `audit-13-00-specs` holds these documents only; it is the bottom of the stack and
 its pull request targets `stage`. `audit-13-01-cache` targets `audit-13-00-specs`, and each later
 branch targets the branch below it until that branch merges. Each specification's header names
-the branch its pull request targets. Audit 11 merges to `stage` before branch 06 starts and Audit 12 before branch 09 starts;
-the lane rebases onto `stage` at those two points. 05 needs only 02 and 03 and may be reviewed in
-parallel with 04, but keeps its place in the stack.
+the branch its pull request targets. 05 needs only 02 and 03 and may be reviewed in
+parallel with 04, but keeps its place in the stack. 01 to 05 are merged to `stage`.
+
+**Second lane (2026-12-08).** Audit 11, Audit 12 and 06 to 09 are one stack in one worktree, in
+implementation order: `audit-11-13-specs` (the revised documents only; targets `stage`),
+`audit-11-residual-routes`, `audit-13-06-projection`, `audit-13-07-joint`,
+`audit-13-08-vendored`, `audit-12-release-age`, `audit-13-09-report`. Each branch is cut from
+the one before it and its pull request targets that branch until it has merged; a pull request
+merges only after the one below it and only once its base reads `stage`. Audit 12 sits after 08
+because it changes no evaluator output and 09 is its only dependant.
 
 **Earliest planner benefit.** After 03 a planner has the ordered table with classes, targets,
 commands where confirmed, and counts. After 04 it also has the largest single lever measured:
@@ -128,8 +135,13 @@ those criteria would be written against per-location plan actions that 03 then r
 16 MB companion.
 
 **Evaluator numbering.** `recommendationEvaluator` in `audit/cli/recommendation_inputs.go` is 5
-today. Audit 11, Audit 12 (if its implementation takes one) and specifications 06, 07 and 08
-each take the next free integer when their implementation starts. Specifications 01 to 05 and 09 MUST NOT change it.
+today. Audit 11 and specifications 06, 07 and 08 each take the next free integer when their
+implementation starts: in the second lane's order, 6, 7, 8 and 9. Specifications 01 to 05,
+Audit 12 and 09 MUST NOT change it: Audit 12's policy record is an additive field outside
+`candidates[]` and changes no selection. Every evaluator change makes a saved bundle of the
+previous number readable only with `ingest --raw --reevaluate`, so each of those four
+specifications also moves the saved-bundle tests' NodeGoat and vuln-nextjs cases to
+re-evaluation and records the changed figures.
 
 ## 3. Output contract: files per run
 
@@ -289,12 +301,16 @@ The table is in the **canonical order** used for digest rows (section 6).
    ([04](04-usage-evidence-and-remove.md)). `inconclusive` never selects this class.
 2. `replace`, in companion terms, when either holds: the dependency's recommendation has status
    `none-available` and every trial in its `evaluated[]` is `none-available` or `ineligible`; or
-   every left copy it solely controls has a `replace` step for the dependency's own package. Its
+   every left copy it solely controls has a `replace` step for the dependency's own package; or
+   ([08](08-vendored-copy-routes.md)) every left copy it solely controls is in a vendored group
+   whose outcome is `no_later_release` or `owner_kept`. Its
    usage is not `not-found` (rule 1 comes first). A recommendation of status `unknown` gives
    `none`, not `replace`, with the hold reason in `leaves.by_reason`. Either form needs at
    least one left copy reachable from the dependency. When a release clears some
    copies, the release's class (rules 3 to 5) applies and the uncleared copies go to `residual[]`
-   with route `replace` and note code `partial_replace`.
+   with route `replace` and note code `partial_replace`. The same holds when set rows clear some
+   of its copies: rules 6 and 7 give the class, the uncleared copies or their vendored group keep
+   their route, and the record carries `partial_replace`.
 3. `major` when the selected route moves the dependency itself across a breaking boundary.
 4. `bump` when the selected route moves the dependency itself and its own copy is affected.
 5. `parent-led` when the selected route moves the dependency itself and its own copy is clear.
@@ -374,7 +390,7 @@ Flags: `code-change` (set exactly when `code_change.hint` is `likely`), `depreca
 `deprecated-installed` (from the record's `installed_deprecated`), `step` (the row's own action
 rests on an unverified next step or an incompletely evidenced projection, `basis: step`; set for
 the row's own action only and never inherited from a set row that clears its copies),
-`joint:#n` (moves together with row `n`), `needs:#n` (row
+`joint:#n` (moves together with row `n`; the rows keep their canonical positions), `needs:#n` (row
 `n` must be applied first), `peers` (the target leaves an unmet compatibility constraint),
 `opaque` (git, URL or path declaration), `usage?` (usage is `inconclusive`; the record names the
 guards), `exploited` (an advisory affecting a copy reachable from the subject is in the
@@ -500,7 +516,7 @@ Decision set: rows 3, 4, 5, 6, 7, 8; left-open groups `res:.:shared:qs`, `res:.:
 - Scope `all`. Tool `npm 12.2.0`. Target revision `28ae922b`. Lockfile `package-lock.json` `sha256:b9ed4989`.
 - Advisory sources: `osv` fetched, `nvd` fetched, `kev` fetched, `epss` fetched.
 - Candidate evaluation: on.
-- Release age: declared none; effective 1440 minutes (audit default).
+- Release age: declared none; effective 1440 minutes (`zazzles-floor`).
 - Runtime: `node` not bound by the project; targets assume `24.x`.
 - Usage scan: complete, 212 files, 7 categories.
 - Vendored contents: not inspected (`--inspect-artifacts` off).
@@ -643,7 +659,7 @@ Which kinds carry which common fields (`schema`, `kind` and `id` are on every re
 | `notes`, after 01 to 05 | `partial_replace`, `usage_inconclusive`, `referenced_by_tooling_only`, `no_within_line_candidate`, `no_within_line_evaluated`, `alternative_leaves_unknown`, `residual_steps_dropped`. A later specification that adds a code extends the schema enum in the same pull request: 06 adds `projected_tree` and `introduces_affected`; 07 adds `joint_clears_counted_here` and `joint_clears_counted_at_last`; 08 adds `vendored_owner_no_later_release` and `vendored_owner_kept`. `composer_root_require` belongs to the portability design of section 12 and is not delivered |
 | `alternatives[].status` | The code's `coverage` of that release: `complete`, `partial`, `unknown` |
 | `alternatives[].reason` | The recommendation alternative's `reason`, cut at the first `:`; schema pattern `^[a-z0-9_]+$`. 06 adds `introduces_affected` and `advisory_scope_partial` |
-| Reason codes: `leaves.by_reason` keys, `residual[].reason`, `group.by_reason` keys, the `<reason>` of `<dependency ID>#<reason>` | The copy's `reason` from `plan.remaining[]`, except when the chosen route is `replace` or `upgrade-blocked`, when it is the step's `reason` cut at the first `:`; a step reason starting `admits_` becomes `admits_lower_release`. Builder codes: `higher_step_available`, `route_contradicts_plan`, `unattributed`, `other`. Schema: pattern `^[a-z0-9_]+$`, not an enum, because the evaluator owns its codes. Codes seen in the saved bundles today: `range_excludes`, `bundle_unverified`, `no_clearing_release`, `no_clearing_release_deprecated`, `override_unverified`, `child_routes_unverified`, `recommendation_limit`, `route_limit`, `release_limit`, `runtime_unbound`, `parent_selector_excludes`, `separate_controller`, `intermediate_route_missing`, `minimum_unknown` |
+| Reason codes: `leaves.by_reason` keys, `residual[].reason`, `group.by_reason` keys, the `<reason>` of `<dependency ID>#<reason>` | The copy's `reason` from `plan.remaining[]`, except when the chosen route is `replace` or `upgrade-blocked`, when it is the step's `reason` cut at the first `:`; a step reason starting `admits_` becomes `admits_lower_release`. Builder codes: `higher_step_available`, `route_contradicts_plan`, `unattributed`, `not_evaluated`, `own_action_removed`, `other`. Audit 11 adds the hold codes `consolidated_graph_unknown`, `consolidated_conflict`, `consolidated_limit` and `consolidated_identity_ambiguous`, used as the reason of a held copy. Schema: pattern `^[a-z0-9_]+$`, not an enum, because the evaluator owns its codes. Codes seen in the saved bundles today: `range_excludes`, `bundle_unverified`, `no_clearing_release`, `no_clearing_release_deprecated`, `override_unverified`, `child_routes_unverified`, `recommendation_limit`, `route_limit`, `release_limit`, `runtime_unbound`, `parent_selector_excludes`, `separate_controller`, `intermediate_route_missing`, `minimum_unknown` |
 | `action.command_reason` | `no_command_for_class`, `template_not_implemented`, `template_unverified`, `opaque_declaration` (a row whose declaration is opaque has no command) |
 | `runtime.current_status` | The runtime baseline's `current_status` in the code: `supported`, `ending` (support ends within a year), `eol`, `unknown` (also when the runtime is unbound) |
 
@@ -709,6 +725,7 @@ check. 03's pull request states which templates were confirmed.
 | `code_change` | object | `hint` (`likely`, `unlikely`, `unknown`), `reasons` (the evidence codes below), `crosses` (version lines crossed), `pointers` (objects with `kind` of `repository` or `releases`, and `url`) |
 | `alternatives` | array of object | At most 3, only on rows of the decision set: `kind` (`within-line`, `minimum`, `full-coverage`), `target`, `change`, `clears` and `leaves` (affected copies, as if applied alone), `leaves_worst` (worst band among the copies it leaves; omitted when it leaves none), `status`, `reason`. `within-line` is the best release that crosses no breaking boundary and is the option a planner offers when a refactor is declined. `leaves` and `leaves_worst` come from re-running the evaluator's coordinated trial for that controller and target over the saved candidate inputs (`ExplainControllerTrial`, [03](03-per-dependency-digest.md)); without candidate inputs both are omitted and the record carries the note `alternative_leaves_unknown`. `clears` is the trial's `covered` count and needs no replay; `leaves` is the affected copies reachable from the dependency by `paths[]` minus the trial's covered copies, never taken from `recommendations[].remaining[]`, so `clears + leaves = affected.copies`. `status` and `reason` take the closed lists above |
 | `residual` | array of object | Left copies only this dependency reaches, grouped by reason: `id` (`<dependency ID>#<reason>`), `reason`, `copies`, `worst_band`, `packages` (name, version, copies), `packages_more`, `route` (a route object), `refs`, `more` |
+| `joint_clears` | object | Only on the member of a picked joint recommendation that comes last in canonical order ([07](07-combined-controllers.md)): `copies`, `by_band`, `refs` (copy IDs, at most 20), `more`. The copies only the combination clears; they are part of that row's `clears` |
 | `fallback` | object | Only on a `remove-unused` record: the `action` object (`class`, `target`, `change`, `commands`, `command_reason`) the ladder of section 5 gives without rule 1, so a planner whose own usage pass finds a reference has the route |
 | `ecosystem_detail` | object | Free-form per ecosystem; never required by a consumer. npm and pnpm: `locations`, `peers`, `vendored_owners`, `workspace`, `resolved_afresh` |
 
@@ -842,8 +859,8 @@ inputs 1.1 MB, compressed inputs about 0.9 MB). After 09: about 6 MB.
 | [08C candidate evidence](../08c-candidate-evidence.md) | **Amended** by 02: `ledger` is no longer written by default; `groups` is unchanged; `plan.covered` keeps its type and gains the sibling `plan.covered_copies`. The `raw/` layout it introduced loses the two duplicate files. |
 | [09 candidate recommendations](../09-candidate-recommendations.md) | **Depended on.** Recommendations, edge gaps and selectors are read as they are. 06 changes when a trial is `unknown`. |
 | [10 real-target recommendations](../10-real-target-recommendations.md) | **Amended.** Its decision "Steps per recommendation" is superseded by Audit 11 for the plan and by the guard in 03 for the digest. Its decision "One plan per project" is extended by 07 (joint picks). Its decision "Search insurance" is extended by 06 (the newest release of each line is projected, not only reached). Bounds are unchanged unless 06 states a new one. |
-| [11 consolidated residual routes](../11-consolidated-residual-routes.md) | **Depended on, not absorbed.** 11 owns recomputing `plan.remaining` on the graph the selected actions produce. 03 adds a guard at the digest boundary so that a digest never shows a residual route that contradicts a selected action, whether or not 11 has merged: a route whose target is at or below the selected target of the same package, or whose copy a selected action removes, is dropped and counted. When 11 has merged, the guard drops nothing on its fixtures; 03's test asserts that. 06 and 07 require 11. |
-| [12 npm release-age settings](../12-npm-release-age-settings.md) | **Depended on.** 12 owns reading and normalizing the policy and its acceptance criterion for report placement. 03 prints the policy 12 captured in the digest's run conditions, falling back to `candidates[].release_age`. 09 keeps 12's overview block and places it inside the run-conditions section. |
+| [11 consolidated residual routes](../11-consolidated-residual-routes.md) | **Depended on, not absorbed.** 11 owns reconciling `plan.covered`, `plan.remaining` and its next steps on the one graph the selected actions produce together. 03 built a guard at the digest boundary with two halves. Step against plan: a step at or below the selected target of the same package and location makes the copy join that action's row and count as cleared, and a step whose `current` differs from what the plan leaves is dropped and counted. Step against step: a step at or below a route the digest already chose joins it. The first half guessed what 11 now computes, and on NodeGoat it counted two copies as cleared that another selector keeps. From Audit 11 on, the first half is a check that must neither drop nor join on that evaluator's output (11's digest test asserts it on 11's own fixtures and the saved bundles; 03's earlier assertion read a companion written before 11); it stays in the code for stored companions of earlier evaluators that `report` reads. The second half stays the digest's own rule. A parent step that replaces only some of a copy's selectors (`remaining_selectors`) is never a clearing route (decision 43). 06 and 07 require 11: 06 extends its consolidated graph to a selected projection's tree, and 07 runs its reconciliation again after joint picks. |
+| [12 npm release-age settings](../12-npm-release-age-settings.md) | **Depended on.** 12 owns reading and normalizing the policy for npm and pnpm, its record `projects[].release_age_policy` in `findings.json` (declared, floor, effective; present with and without the companion), the digest's release-age run condition, and its acceptance criterion for report placement, which is asserted by a run-conditions section marker. It changes no evaluator output. A bundle without captured policy prints `not captured`. 09 keeps 12's block and places it inside the run-conditions section of the first screen. |
 
 ## 11. Framework consumers
 
@@ -984,8 +1001,14 @@ and Python exists, their rows would carry every neutral field and
    projection error exceeds about 10% of copies, or projection adds more than a minute, replace
    06 to 08 with a read-only `audit preview` that runs a lockfile-only install in a temporary
    copy.
-   *Who runs it:* **owner-run**, live, after 06 and before 07 starts. 07 and 08 should not be
-   dispatched until it has been run.
+   *Who runs it:* live, after 06 and before 07 starts; 07 and 08 are not dispatched until it has
+   been run. In the second lane the lead runs it as the first act of 07 (owner's handoff of
+   2026-12-08): a fresh keyed NodeGoat audit with 06, and lock-only previews of the same
+   controllers' newest releases in a disposable copy. The result is recorded in 07's section 13.
+   If either threshold is exceeded, implementation stops there and the owner decides.
+   In digest terms the stake is smaller than first written: the ten controllers whose newest
+   release is `unknown` reach 16 of NodeGoat's 74 left copies (78 of 148 in the companion's
+   plan terms).
 
 **Other objections.**
 
@@ -1041,7 +1064,8 @@ initiative:
 | Should `groups`, `support` and per-occurrence advisory detail be removed in a v2 schema? | Project owner | Not in this initiative |
 | Default time limit for cached NVD records | Project owner | 7 days |
 | May the framework auto-apply `remove-unused` before the removal experiment has passed? | Project owner | No. Decided by the owner on 2026-12-08: the gate stays |
-| Dispatch 07 and 08 before objection 3 has been measured? | Project owner | No |
+| Dispatch 07 and 08 before objection 3 has been measured? | Project owner | No. The lead measures it before 07 starts (objection 3) |
+| Read `min-release-age` from user-level or above-repository configuration, instead of failing with `release_age_scope_unsupported`? | Project owner | No; fail with the specific reason (Audit 12, decision 45) |
 | Keep the decision set, or drop it and have planners read all 29 dependency records (55 KB on NodeGoat) and skip package records? | Project owner | Keep it, with the `override` clause (decision 34) |
 | Fix the `[local path]` scrub marks in stored advisory text, found in 50 of 283 texts, which cut sentences in the report's description? | Project owner | Open item upstream of this initiative; 09 renders the stored text and cannot repair it |
 
@@ -1163,6 +1187,40 @@ Added on 2026-12-08, after the third review and bundle sampling:
     planner whose own usage pass finds a reference does not need a second audit to get a route.
 42. **`report` renders from stored records; `run`, `ingest` and `enrich` build them**, so the
     digest a person reads is the one the planner read, and a report run does not re-derive it.
+
+Added on 2026-12-08, after the fourth review (Audit 11, Audit 12 and 06 to 09 against 01 to 05 as
+built):
+
+43. **The digest guard stays, and its first half becomes a check.** Audit 11 reconciles the plan
+    on one consolidated graph, so a step that contradicts a selected action is no longer
+    written, and the digest must neither drop one nor let a copy join a plan action through one.
+    The half that compares a step with a route the digest chose for another copy stays, because
+    the digest, not the evaluator, promotes steps to rows. A parent step that replaces only some
+    of a copy's incoming selectors carries `remaining_selectors` and is never counted as
+    clearing: on NodeGoat the old rule cleared `cookie` 0.3.1 although `csurf` pins it, and
+    `fsevents` 1.2.9 although `forever` keeps it. Cleared counts fall where such copies were
+    counted; each is listed in Audit 11's pull request.
+44. **Joint members keep their canonical rows.** 07's first draft made member rows adjacent,
+    which changes the canonical order and needs owner sign-off (section 6). Members now keep
+    their positions and carry `action.with` and `joint:#n`; the copies only the combination
+    clears are counted on the member last in canonical order (`joint_clears`).
+45. **Audit 12 takes no evaluator number and fails closed outside the repository.** Its policy
+    record is `projects[].release_age_policy` in `findings.json`, so it exists without the
+    companion. A release-age key in user-level or above-repository configuration fails the gate
+    with `release_age_scope_unsupported`: accepting it without reading it could recommend a
+    release the package manager refuses, and reading it would take evidence from outside the
+    audited tree. A malformed value fails the gate; nothing falls back silently to the floor.
+46. **A vendored group's route follows the route preference order.** An override-set member that
+    moves a vendoring owner (NodeGoat: `npm` 3.10.10) is a route for the group, unverified until
+    the archive is inspected, and outranks `replace`. Ladder rule 2 gains the vendored form, and
+    a dependency whose other copies the sets clear keeps the set's class with `partial_replace`.
+47. **The report's per-copy lines come from the in-memory placement**, as `audit query` computes
+    copy dispositions, because records cap their copy lists at 20 and a package record with
+    several moves has no single target. The first screen still renders the stored records.
+48. **Projection has its own lookup allowance and a deterministic work order.** Raising the
+    run-wide limit would change non-projected capture; concurrent fetching only warms the cache,
+    and every projection stop is saved with the candidate inputs so replay is byte-exact.
+49. **The second lane is one stack in implementation order**, Audit 12 after 08 (section 2).
 
 ## 16. Review record
 
@@ -1312,3 +1370,47 @@ not changed here.
 | Q5 | Report links dropped fix commits in 134 of 286 advisories | Applied: URL shape before reference type (decision 36) | 09 item 6, AC13 |
 | Q6 | Named affected functions and the section 4 band figures | Applied: no advisory carries a named function; NodeGoat figures confirmed exactly; 09 evidence counts 283, 260 and 3 | 09 evidence table; section 4 unchanged |
 | L1 | The specification branch was not part of the stack | Applied: `audit-13-00-specs` is the bottom (decision 40) | Header; section 2; every specification header |
+
+### Fourth review, 2026-12-08: Audit 11, Audit 12 and 06 to 09 against the code as built
+
+Before implementation of the second lane, the lead read the six specifications against
+`stage` with 01 to 05 merged, replayed the saved start audits and ran fresh keyed audits of the
+three trial applications. An independent clean-context reviewer was given the specifications,
+the code and the bundles, not the lead's conclusions; its findings are numbered V1 to V77
+(8 blocking, 48 major, 21 minor). All were applied; none was declined. "Applied with change"
+marks where the lead's decision went further than, or differently from, the proposed text. Each
+specification's section 13 lists its findings.
+
+| Finding | Subject | Disposition | Where |
+| --- | --- | --- | --- |
+| V1, V4, V6, V7, V9, V11, V12 | Audit 11: no entry point, hold reasons, bounds, criteria, header, evidence | Applied by the lead's rewrite before the review returned | Audit 11 sections 1 to 6 |
+| V2, V71 | The digest guard joins as well as drops; it cleared `cookie` 0.3.1 falsely | Applied with change: the first half must neither drop nor join (decision 43) | Audit 11 section 3.5, AC7; section 10 |
+| V3, V74 | A parent step that replaces one of two selectors was counted as clearing (`fsevents` 1.2.9) | Applied: `remaining_selectors`; never a clearing route | Audit 11 section 3.3, 3.5, AC1, AC7 |
+| V5, V10 | Identity of a moved copy; two meanings of "projection" | Applied | Audit 11 section 3.2 |
+| V8, V76 | Saved-bundle tests break at the first evaluator change | Applied to Audit 11, 06, 07 and 08 | Section 2; each scope table |
+| V73 | Audit 11 AC9 forbade the correct result | Applied | Audit 11 AC9 |
+| V75 | Retarget rule against Audit 10's highest compatible target | Applied | Audit 11 section 3.2 |
+| V77 | Decision 43 cited before it existed | Applied | Section 15 |
+| V13 | 06 forbade the change the consolidated graph needs | Applied: the graph takes a selected projection's package set | 06 sections 3, 9, AC13 |
+| V14 | Vendored copies read as removed by a projection | Applied: today's bundled rule keeps precedence until 08 | 06 outcome table |
+| V15, V22 | Projection triggers and the line projected | Applied | 06 "What is projected" |
+| V16, V17 | Evidence figures; AC12 could pass on renamed holds | Applied: 78 of 148, 16 of 74 in digest terms; baseline is the Audit 11 evaluator | 06 sections 1, 6; section 14 |
+| V18, V19 | Concurrency, saved stops, run-wide lookup limit | Applied (decision 48) | 06 Bounds, AC10 |
+| V20 | `basis` rule clause that cannot occur | Applied with change: clause deleted | 06 Digest effects, AC11 |
+| V21, V23, V24, V26, V27, V28 | Alternatives through `explain.go`; file names; fields; provenance; wording; per-kind enums | Applied | 06 |
+| V25, V39, V72 | Header bases; the objection 3 gate | Applied with change: the lead measures it before 07 | 06, 07 headers; section 14 |
+| V29 | `planFor` cannot evaluate two declared controllers | Applied with change: a joint trial is Audit 11's consolidated evaluation of a hypothetical selection | 07 "A joint trial" |
+| V30, V31, V34 | Invariant against selection; reconciliation after picks; replace against conflict | Applied | 07 sections 2, 3 |
+| V32 | Adjacent rows change the canonical order | Applied: positions kept (decision 44) | 07 Digest effects, AC8; section 6 flags |
+| V33 | `joint_clears` not in the contract | Applied | Section 7; 07 |
+| V35, V36, V37, V38 | Usage classes, figures, vendored members, Composer scope | Applied | 07 |
+| V40 | An override already moves a vendoring owner | Applied (decision 46) | 08 outcomes, decision 1 |
+| V41 | Class rule was not ladder rule 2 | Applied (decision 46) | Section 5; 08 |
+| V42 | Groups with several controllers; false `fsevents` evidence | Applied | 08 sections 1, 3 |
+| V43 to V50 | Byte fit, reason codes, `basis`, names, flag location, wording | Applied | 08 |
+| V51 to V56 | Audit 12: pnpm, scopes, capture without the companion, record, grammar, old bundles | Applied with change: the record is in `findings.json` (decision 45) | Audit 12 |
+| V57 | Audit 12 evaluator number | Applied: none | Section 2; Audit 12 |
+| V58, V64 | Placement contract with 09; owner of the digest line | Applied with change: one vocabulary, the source codes as written | Audit 12; 09; section 6 example |
+| V59, V60 | Audit 12 criteria and evidence | Applied | Audit 12 |
+| V61 | Records cannot give per-copy lines | Applied (decision 47) | 09 |
+| V62 to V70 | Summary cap against byte equality, test graph shape, digest scope, `Left open` order, verdict line, threshold count, budgets, wording | Applied | 09 |

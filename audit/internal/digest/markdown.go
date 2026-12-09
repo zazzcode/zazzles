@@ -266,6 +266,9 @@ func writeConditions(b *strings.Builder, h Header, views []view) {
 		switch {
 		case p.State == stateNoCopies:
 			line += "; copies not computed (" + codeText(p.Reason) + ")."
+			if p.ReleaseAge != "" {
+				line += " " + p.ReleaseAge
+			}
 		default:
 			line += "."
 			line += " Candidate evaluation: " + p.Candidates + "."
@@ -276,7 +279,7 @@ func writeConditions(b *strings.Builder, h Header, views []view) {
 				line += " Copies of unknown status: " + strconv.Itoa(p.Unknown) + "."
 			}
 			if p.ReleaseAge != "" {
-				line += " Release age: " + p.ReleaseAge
+				line += " " + p.ReleaseAge
 			}
 			if p.Runtime != "" {
 				line += " Runtime: " + p.Runtime

@@ -68,6 +68,7 @@ var htmlReport = template.Must(template.New("report").Funcs(template.FuncMap{
 	"recommendationActions":      recommendationActions,
 	"planActionTitle":            planActionTitle,
 	"shortLocation":              shortLocation,
+	"releaseAgeLines":            releaseAgeLines,
 	"shortList":                  func(edges []string) []string { return shortEdges(edges, nil) },
 }).Parse(htmlSource))
 

@@ -3,7 +3,6 @@ package cli
 import (
 	"maps"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -76,8 +75,11 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 	if entry.Tool != "" {
 		overview.Sources = append(overview.Sources, model.CandidateProjectSources{
 			Project: entry.Dir, Ecosystem: entry.Ecosystem, Tool: entry.Tool, Registry: entry.Registry, Advisories: entry.AdvisorySources,
-			ReleaseAge: releaseAgeView(entry.ReleaseAge),
 		})
+		if age := entry.ReleaseAge; age != nil && age.Minutes > 0 {
+			source := &overview.Sources[len(overview.Sources)-1]
+			source.ReleaseAgeMinutes, source.ReleaseAgeSource = age.Minutes, age.Source
+		}
 	}
 	if entry.EdgeGaps != nil {
 		for _, gap := range *entry.EdgeGaps {
@@ -164,18 +166,6 @@ func actionView(action facts.RecommendationAction) model.CandidateActionSummary 
 		Target: action.Target, Declaration: action.Declaration, ManifestEdit: action.ManifestEdit, ResolvesTo: action.ResolvesTo, ResolvesStatus: action.ResolvesStatus, ManifestEdits: selectorView(action.ManifestEdits), Selectors: selectorView(action.Selectors),
 		ChangeSize: action.ChangeSize, RefactorRequired: action.RefactorRequired, UnmetPeers: action.UnmetPeers,
 	}
-}
-
-// releaseAgeView words the effective minimum release age and what set it.
-func releaseAgeView(record *facts.ReleaseAgeRecord) string {
-	if record == nil || record.Minutes <= 0 {
-		return ""
-	}
-	source := map[string]string{"zazzles-floor": "Zazzles floor", "pnpm-11-default": "pnpm 11 default"}[record.Source]
-	if source == "" {
-		source = record.Source
-	}
-	return strconv.Itoa(record.Minutes) + " minutes (" + source + ")"
 }
 
 // stepView words a next step so a planner needs no registry lookup, and says when the change

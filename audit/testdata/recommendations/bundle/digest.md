@@ -19,7 +19,7 @@ Decision set: none.
 ## Run conditions
 
 - Scope `all`.
-- Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:6dc58e8e`. Candidate evaluation: on. Copies: partial (unresolved_dependency). Runtime: `node` not bound by the project; targets assume `24.x`.
+- Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:6dc58e8e`. Candidate evaluation: on. Copies: partial (unresolved_dependency). Release age: declared none; effective 0 minutes (`zazzles-floor`). Runtime: `node` not bound by the project; targets assume `24.x`.
 - Advisory sources: `OSV` `not_applicable`.
 - Usage scan: not assessed.
 - Vendored contents: not inspected (`--inspect-artifacts` off).

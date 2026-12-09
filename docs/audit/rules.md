@@ -346,14 +346,40 @@ or `parent>name`, and values a version or range; `link:`, `file:`, `workspace:`,
 aliases, URLs and `-` are rejected. A tree that carries the override set the digest recommends
 can therefore be audited again.
 
+The check admits a minimum release age from one list of locations, which the declaration
+reader uses too: the project directory and each ancestor inside the audited repository
+(`--target`), where npm reads `min-release-age` (days) from `.npmrc`, pnpm reads
+`minimumReleaseAge` (minutes) from `pnpm-workspace.yaml`, and pnpm before 11 reads
+`minimum-release-age` (minutes) from `.npmrc`. Lines end at every run of CR and LF, as npm's
+`.npmrc` parser and YAML split them, so a bare CR hides no setting. An `.npmrc` key is compared
+exactly, as npm does: `MIN-RELEASE-AGE` is not the setting, and as an unknown key it fails the
+check. In `pnpm-workspace.yaml` only a plain top-level `minimumReleaseAge:` line is read, and the
+check and the reader both require the YAML decoder to read the same key and value; a quoted,
+repeated or flow-style key fails. A value is trimmed and loses one pair of surrounding quotes;
+it must then be digits with an optional fraction and at most 3,650 days (5,256,000 minutes).
+Minutes are rounded to the nearest whole, and a positive value below one minute counts as one
+minute, not as an explicit zero. Anything else, such as `abc`, `1e3`, `NaN`, `-1` or `1.`, fails
+the project with exit 3 and the unsupported-configuration message, as does the other manager's
+key. The key
+in an `.npmrc` above the repository, in the user `~/.npmrc`, or in pnpm's user `rc`, `.npmrc` or
+`config.yaml` fails the project with exit 3 and a reason that starts with
+`release_age_scope_unsupported`. Environment variables such as `npm_config_min_release_age` are
+neither read nor passed to the package manager.
+
 ### What we recommend
 
 Keep `packageManager` aligned with the lockfile. Provision the requested pnpm using
 `corepack install` in a trusted project. [Pin setup](install-tools.md#package-manager-pins)
+Set a minimum release age in the repository's own `.npmrc` or `pnpm-workspace.yaml`, not in
+user configuration.
 
 ### Why
 
-The pin can affect how the lockfile is read and which report fields the tool emits.
+The pin can affect how the lockfile is read and which report fields the tool emits. Audit reads
+a release-age setting only from the repository, so the bundle holds the evidence for every
+target. Accepting a setting it does not read could recommend a release the package manager
+refuses, and reading user configuration would take evidence from outside the audited tree. A
+malformed value fails instead of letting the floor stand in silently.
 
 ## Container OS coverage
 
@@ -562,7 +588,8 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   keeps a planned upgrade from installing one, and pnpm 11 refuses younger releases by default
   anyway. The project's own minimum applies when it is longer: pnpm `minimumReleaseAge` in
   `pnpm-workspace.yaml` (minutes), `minimum-release-age` in `.npmrc` before pnpm 11, the pnpm 11
-  default of 1,440 minutes, or npm `min-release-age` in `.npmrc` (days). The project's
+  default of 1,440 minutes, or npm `min-release-age` in `.npmrc` (days), from the
+  [supported locations](#pinned-package-manager). The project's
   `minimumReleaseAgeExclude` entries, including those beside the pnpm 11 default, relax only the
   project's minimum, never the floor; as in pnpm, `*` in an entry matches any characters. A
   release that is too new is not a target; when it is the lowest clearing release, the step is
@@ -570,7 +597,17 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   names it. A release without a publish time stays unknown, and an installed release is never
   held. `--min-release-age` takes whole minutes; `0` turns the
   floor off, and a longer value such as `72h` raises it. Composer and Python releases have no
-  floor yet. A release-age wait, also called a dependency cooldown, is a common defense: pnpm
+  floor yet. Every run saves the declaration and, with candidate evaluation, the floor and the
+  effective minimum as [`projects[].release_age_policy`](findings-schema.md#projects), with or
+  without `--remediation-facts`. The run conditions of the report, `summary.md` and `digest.md`
+  state it for each npm and pnpm project before any finding, in the same words: `Release age:
+  declared 60 minutes (pnpm-workspace.yaml); effective 1440 minutes (zazzles-floor).`, with
+  `declared none`, `declared disabled (.npmrc)` for an explicit zero, `declared unknown` when the
+  pnpm version is unknown, or `effective: not applied (candidate evaluation off)`. A bundle saved
+  before the record has no captured policy; when its companion records the minimum the
+  candidates applied (`candidates[].release_age`), the line reads `Release age: declared not
+  captured; effective 1440 minutes (zazzles-floor).` from that record, and otherwise `Release age:
+  not captured.` Replay never infers a policy that was not captured. A release-age wait, also called a dependency cooldown, is a common defense: pnpm
   11 turns it on for every install, and Renovate and Dependabot offer it for update pull
   requests. Dependabot skips its cooldown for security updates; Audit applies the floor to fixes
   too, because a compromised fix release is the same risk, and shows the waiting fix so you can

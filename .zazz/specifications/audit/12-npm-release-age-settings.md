@@ -150,7 +150,10 @@ project with a lockfile), in every run, with or without `--remediation-facts`.
 current condition.
 
 A `declarations.json` without `release_age_checked` is from an earlier bundle. Its policy is
-captured only when it holds a `release_age` record; otherwise the policy is not captured.
+captured only when it holds a `release_age` record; otherwise the policy is not captured. Such a
+project's run-conditions line names the minimum its companion records as applied
+(`candidates[].release_age`), when there is one (3.5); nothing is inferred and
+`release_age_policy` stays omitted.
 
 ### 3.4 The policy record
 
@@ -180,7 +183,9 @@ every project has the same policy, one line names them all. Each line reads:
 - `declared none` or `declared disabled (<source>)` in place of the declared value, and
   `declared unknown` for the pnpm case of 3.4.
 - Without candidate evaluation, `effective: not applied (candidate evaluation off)`.
-- A project without a captured policy: `Release age: not captured.`
+- A project without a captured policy: `Release age: declared not captured; effective <m>
+  minutes (<source>).` when its companion records `candidates[].release_age`, taken from that
+  record; otherwise `Release age: not captured.`
 
 Placement:
 
@@ -238,11 +243,11 @@ stricter and lower declarations, floor 0) is already covered by `TestEffectiveRe
 | AC1 | Through the runner stub, offline, with `--remediation-facts`: npm `.npmrc` `min-release-age=1`, pnpm `pnpm-workspace.yaml` `minimumReleaseAge: 60` and pnpm 10 `.npmrc` `minimum-release-age=60` each run both requested native scopes instead of exiting 3. `release_age_policy.declared` is `{1440, .npmrc}`, `{60, pnpm-workspace.yaml}` and `{60, .npmrc}`, and `effective` and `candidates[].release_age` equal `effectiveReleaseAge` for the run's floor. | `TestNPMReleaseAgeConfigAndPolicy` in `audit/cli`, CI |
 | AC2 | The key in an ancestor inside the target is accepted and read, and the source the reader reports is the file the gate validated. The key in an `.npmrc` above the target, in the user `~/.npmrc` and in each pnpm user file fails with `release_age_scope_unsupported`, exit 3. `abc`, `1e3`, `NaN`, `Inf`, `-1`, `1.`, 3,651 days and 5,256,001 minutes fail with exit 3. Explicit zero gives `declared: {state: "disabled", source}`; `--min-release-age=0` gives `floor_minutes: 0`. `npm_config_min_release_age` in the parent environment is neither read nor passed to the child. The other manager's key and unrelated unsafe keys still fail. | `TestNPMReleaseAgeConfigAndPolicy` (table) in `audit/cli`, CI |
 | AC3 | Two projects with different policies, and cases for `declared none`, a declaration below the floor, `disabled`, no candidate evaluation and no captured policy. In HTML each project's release-age text is inside the element with `data-section="run-conditions"`; in `summary.md` it is between `## Run conditions` and the next `## ` heading. In both it precedes every occurrence of the fixture's library names and advisory IDs outside that section. Its text equals the digest's release-age condition for the project, with sources as code. No raw config text, registry URL or credential from the fixtures appears in any output. | `TestReleaseAgeReportOverview` in `audit/internal/report`, CI |
-| AC4 | Recommended and forecast releases use the same minimum and captured assessment time; a too-new clearing release keeps `upgrade-blocked` with `release_too_new`. `--raw` replay and `audit report` reproduce `release_age_policy`, `candidates[].release_age` and the overview byte for byte. A bundle whose `declarations.json` has neither `release_age_checked` nor `release_age` omits the policy and renders `not captured`, with `candidates[].release_age` unchanged. | `TestNPMReleaseAgeRawReplay` in `audit/cli`, CI |
+| AC4 | Recommended and forecast releases use the same minimum and captured assessment time; a too-new clearing release keeps `upgrade-blocked` with `release_too_new`. `--raw` replay and `audit report` reproduce `release_age_policy`, `candidates[].release_age` and the overview byte for byte. A bundle whose `declarations.json` has neither `release_age_checked` nor `release_age` omits the policy, with `candidates[].release_age` unchanged; it renders `declared not captured; effective <m> minutes (<source>)` from that record, or `not captured` when the record is absent. | `TestNPMReleaseAgeRawReplay` and `TestReleaseAgeForecastMinimum` in `audit/cli`, CI |
 | AC5 | The digest's release-age condition has each form of 3.5 and is written for a project without candidate evaluation and for one without a captured policy; the rest of the run-conditions line is unchanged. | `TestReleaseAgeDigestCondition` in `audit/internal/digest`, CI |
 | AC6 | The findings schema accepts `projects[].release_age_policy` in both copies, and the field is documented. | `TestSchemaDocumented` and the schema tests in `audit/internal/schema`, CI |
 | AC7 | The pnpm reproduction of section 1 passes the gate, and its pnpm 11 default case gives `declared: {1440, pnpm-11-default}`. | `TestNPMReleaseAgeConfigAndPolicy` in `audit/cli`, CI |
-| AC8 | The saved vuln-nextjs bundle, re-evaluated offline, prints `Release age: not captured.` in the digest, the summary and the report, and `candidates[0].release_age` stays `null`. | Lead: `TestSavedBundleReleaseAge` in `audit/cli` |
+| AC8 | The saved vuln-nextjs bundle, re-evaluated offline, prints `Release age: not captured.` in the digest, the summary and the report, and `candidates[0].release_age` stays `null`. The saved NodeGoat bundle prints `Release age: declared not captured; effective 1440 minutes (`zazzles-floor`).` from its companion, and no `release_age_policy`. | Lead: `TestSavedBundleReleaseAge` in `audit/cli` |
 
 ## 7. Test strategy
 
@@ -301,4 +306,90 @@ behaviour, and keep `candidates[]` byte-identical.
   reproduction added; V64 the digest release-age line moved here from 13.09; V71 branch and base
   stated. All applied.
 
-No implementation changes recorded.
+- 2026-12-09, implementation (where the text was silent or could not be built as written):
+  - **Precedence.** "The nearest `pnpm-workspace.yaml` that sets the key" contradicts "the
+    reader's today": the reader stops at the nearest workspace file that exists, which is the
+    workspace's own. Kept the reader's rule; the gate still validates the key in every file on
+    the list. Read 3.1 as "the nearest `pnpm-workspace.yaml`".
+  - **Grammar details** (corrected by the review below). One matching pair of quotes is
+    removed from a value (`npmrcValue` trimmed any number), so a quoted value is accepted;
+    `.npmrc` release-age keys compare exactly, as npm does; every assignment of the key in an
+    `.npmrc` must be valid, not only the last. In YAML only a plain top-level
+    `minimumReleaseAge: <value>` (optionally with a trailing comment) is read; a quoted key, a
+    flow-style or repeated key fails the gate, a nested key is not the setting, and the reader
+    keeps `unknown` only as a guard.
+  - **Scope.** Any of the three keys outside the repository fails with
+    `release_age_scope_unsupported`, the other manager's key included; inside the repository
+    the other manager's key keeps the generic failure. When the same walk also meets an unsafe
+    key, the generic failure wins. `audit tools` (no target) treats every location as outside
+    a repository.
+  - **Record and rendering.** `effective` and `floor_minutes` are written whenever candidate
+    evaluation was requested, whatever a project's candidate status. The digest also writes
+    the condition for an npm or pnpm project whose copies were not computed, after
+    "copies not computed (...)". The HTML section and `## Run conditions` sit right after the
+    repository overview (before maintenance, platform and summary blocks) and are omitted when
+    no npm or pnpm project exists; a line reads `<dir> (<ecosystem>): Release age: ...`.
+    `releaseAgeView` became `CandidateProjectSources.ReleaseAgeSource` (in
+    `audit/internal/model/remediation.go`), rendered as a code span or `<code>`.
+  - **Files beyond section 3.** New `audit/internal/model/release_age.go` (record and its one
+    wording function) and `audit/internal/report/release_age.go`; `audit/cli/manifest.go`
+    (the record is written at publish), `audit/cli/replay.go` (the saved record is left out
+    when comparing enrichment evidence), `audit/internal/report/json.go` (the record is
+    validated on read). Tests are in new files: `audit/cli/release_age_policy_test.go`,
+    `audit/cli/release_age_replay_test.go`, `audit/internal/report/release_age_test.go`,
+    `audit/internal/digest/release_age_test.go`, `audit/internal/run/release_age_test.go`.
+  - **Goldens.** Regenerated: the five digest goldens under `audit/testdata/digest/` and the
+    fixture bundle's `digest.md` gain the release-age condition (`not captured` for synthetic
+    inputs without declarations); `golden/*.findings.json`, the enriched golden and the fixture
+    bundle gain `release_age_policy`; `vuln-nextjs` report and summary, `monorepo.summary.md`
+    and the enriched report and summary gain the run-conditions block; run manifests change
+    only in the digests of `declarations.json` (now with `release_age_checked`), `digest.md`
+    and `findings.json`.
+  - **Measurement** against 13.08 (5 re-evaluated bundles, 3 live raw replays): affected,
+    cleared, left, every digest row, `dependencies.jsonl` and `remediation.json` unchanged;
+    `findings.json` differs only in `release_age_policy` (written for the fresh and live
+    vuln-nextjs: `{1440, pnpm-11-default}`, floor 1440, effective `{1440, pnpm-11-default}`).
+    The bundles saved before this change hold no capture marker, so the npm bundles (NodeGoat,
+    vulnerable-node) and the saved vuln-nextjs now print `Release age: not captured.` where
+    the digest printed `effective 1440 minutes (zazzles-floor)` from the companion; the floor
+    still applies and `candidates[].release_age` is unchanged. This is what 3.3 and AC8
+    require.
+- 2026-12-09, independent review (PR 101, `.zazz/ephemeral/audit-evaluator-review/pr101-findings.md`),
+  each resolved with a failing test first:
+  - **Rock 1, bare CR in `.npmrc`.** Fixed: `run.ConfigLines` splits on runs of CR and LF as
+    npm's ini parser does; `checkRC`, `ReleaseAgeValue`, pnpm workspace discovery
+    (`pnpmManifestMembers`) and the public-registry check (`registrySettingsArePublic`) use it.
+    Tests: `TestReleaseAgeGateLineEnds`, `TestReleaseAgeValue`, `TestRegistrySettingsLineEnds`,
+    `TestPNPMWorkspaceMembersLineEnds`, CR rows of `TestNPMReleaseAgeConfigAndPolicy`.
+  - **Rock 2, bare CR in `pnpm-workspace.yaml`.** Fixed by normalising line ends as YAML does
+    (CR, LF and CRLF all end a line) in the same splitter, and by requiring the YAML decoder to
+    agree with the line grammar (`WorkspaceReleaseAge`), so the gate cannot pass a key the
+    decoder reads; the 3.2 `unknown` branch is unreachable again. Failing closed on every bare
+    CR was rejected: it would refuse files the package managers read normally.
+  - **Rock 3, gate and reader disagree.** Fixed: `run.WorkspaceReleaseAge` is the one reading
+    of a workspace file, used by the gate (project and ancestor files) and the reader; a line
+    that only mentions the key is not the setting. Test: `TestReleaseAgeGateReaderAgree`
+    (property table: gate accepts ⇒ the reader's answer is the validated one, never
+    `unknown`), and the comment row of the cli table (`{1440, pnpm-11-default}`).
+  - **Pebble, key case.** Fixed: release-age keys compare exactly; `MIN-RELEASE-AGE=3` is an
+    unknown key and fails the gate. The grammar departure above is corrected.
+  - **Pebble, AC4.** `TestReleaseAgeForecastMinimum`: with a declared one-day minimum, a
+    two-hour-old 1.2.0 leaves both the target and the refresh forecast (`resolves_to`) at
+    1.1.0; without a minimum the forecast moves to 1.2.0. It passed on the code as built.
+  - **Pebble, AC2.** Added pnpm ancestor `pnpm-workspace.yaml` rows (ancestor alone, and
+    nearest-first with both set). The root workspace file is also discovered as a root project
+    without a lockfile, so those runs exit 3 for that project; the test accepts only that.
+  - **Pebble, bundles saved before this change** (lead decision, contract revised in 3.3, 3.5,
+    AC4, AC8): a project without a captured policy whose companion records
+    `candidates[].release_age` reads `Release age: declared not captured; effective <m> minutes
+    (<source>).` in the digest, summary and report; otherwise `Release age: not captured.`
+    `TestSavedBundleReleaseAge` covers the saved NodeGoat bundle.
+  - **Sand.** A positive value below one minute counts as one minute (the manager does hold
+    releases for it), not `disabled`; the quoted-form wording is corrected above;
+    `ReleaseAgePolicy.Valid` checks effective = max(floor, declared) with the declaration
+    winning a tie; `safeRC` and `safeWorkspaceSettings` removed; the maximum is defined once,
+    `model.MaxReleaseAgeMinutes`, and `run.MaxReleaseAgeMinutes` refers to it.
+  - **Open, not fixed here.** npm's builtin npmrc in its install directory and pnpm's global
+    `$PREFIX/etc/npmrc` are not on the gate's list (both predate Audit 12). pnpm behaviour
+    (pnpm 11 ignoring `.npmrc` `minimum-release-age`, quoted YAML values, which ancestor
+    workspace file applies) was not checked against a real pnpm.

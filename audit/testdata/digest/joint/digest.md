@@ -19,7 +19,7 @@ Decision set: rows 1, 2, 3, 4. Open their records; every other row is complete h
 ## Run conditions
 
 - Scope `all`.
-- Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:abababab`. Candidate evaluation: on.
+- Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:abababab`. Candidate evaluation: on. Release age: not captured.
 - Advisory sources: none selected.
 - Usage scan: not assessed.
 - Vendored contents: not inspected (`--inspect-artifacts` off).

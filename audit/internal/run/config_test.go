@@ -59,7 +59,7 @@ func TestConfigGateAcceptsPlanOverrides(t *testing.T) {
 	}
 	// The user-level pnpm configuration still rejects overrides: only a project's own
 	// workspace file carries the plan.
-	if safeWorkspaceSettings([]byte("overrides:\n  zz-a: 1.0.0\n")) {
+	if workspaceSettings([]byte("overrides:\n  zz-a: 1.0.0\n"), false) == configSafe {
 		t.Fatal("user-level pnpm configuration accepted overrides")
 	}
 }

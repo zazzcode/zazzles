@@ -19,7 +19,7 @@ Decision set: rows 5, 6, 7, 8, 9, 10; left-open groups `res:.:vendored:zz-arc`, 
 ## Run conditions
 
 - Scope `all`.
-- Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:abababab`. Candidate evaluation: on.
+- Project `.` (npm): tool `npm 12.2.0`, lockfile `package-lock.json` `sha256:abababab`. Candidate evaluation: on. Release age: not captured.
 - Advisory sources: none selected.
 - Usage scan: complete, 9 files, 7 categories.
 - Vendored contents: not inspected (`--inspect-artifacts` off).

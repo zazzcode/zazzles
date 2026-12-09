@@ -56,6 +56,9 @@ type copyDeclarations struct {
 	// ReleaseAge is the package manager's minimum release age, which holds a release published
 	// too recently from every target.
 	ReleaseAge *releaseAgeDeclaration `json:"release_age,omitempty"`
+	// ReleaseAgeChecked marks a declaration file whose release age was read; without it an
+	// absent ReleaseAge (from an earlier build) means the policy was not captured.
+	ReleaseAgeChecked bool `json:"release_age_checked,omitempty"`
 	// UncapturedOverrides names packages that a scoped or nested npm override may pin to a
 	// version Audit does not model. Their copies are held as unverified overrides; the rest
 	// of the project is still assessed.
@@ -78,8 +81,9 @@ func (b *bundle) captureCopyDeclarations(target string, candidates bool) {
 		declarations := copyDeclarations{PublicRegistry: freshness.PublicRegistryDefaults(filepath.Join(target, p.Dir))}
 		if candidates {
 			declarations.readNodeTarget(root, p.Dir, len(p.Workspaces) <= 1)
-			declarations.readReleaseAge(root, p)
 		}
+		// Rule: the release-age policy is captured in every run, with or without remediation facts.
+		declarations.readReleaseAge(root, p)
 		if p.Ecosystem == "npm" {
 			declarations.readOverrides(root, path.Join(p.Dir, "package.json"))
 		} else if candidates {

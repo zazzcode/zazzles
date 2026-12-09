@@ -7,7 +7,7 @@
   "advisory_details": "enabled",
   "advisory_evidence": {
     "path": "findings.json",
-    "sha256": "d5ec2aaad8c1ebb865cb49934210099fcb21d50742e05d09417a01e52bb80a27"
+    "sha256": "e7f8eca5bc0e055d95efb5369e7014496457db5fd152a6211f8a5aeea614b1bd"
   },
   "scope": "all",
   "layout": "single",
@@ -82,7 +82,7 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "46d72a59e27e059ba63a71d0faf8bb32ae7e10430dd3c82a86d78f4a23ee7f12"
+    "sha256": "3291e2846dff4656bf894f4c17c9d724b1dd09ab816af47c3510641727b56c2f"
   },
   "dependencies": {
     "path": "dependencies.jsonl",
@@ -139,7 +139,7 @@
       },
       "copy_declarations": {
         "path": "raw/projects/1/declarations.json",
-        "sha256": "47e58c5945a517337c59e4356428aa82efdc0c03ab2ccc13108d216629da24f3",
+        "sha256": "a75ab5f6a07f4be6cf082d92db870b13663434366b6c009edb0fa7c0519ca0ac",
         "scope": "declarations"
       },
       "passes": [

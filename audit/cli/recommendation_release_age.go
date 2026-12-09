@@ -2,7 +2,6 @@ package cli
 
 import (
 	"encoding/json"
-	"math"
 	"os"
 	"path"
 	"regexp"
@@ -12,7 +11,7 @@ import (
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
-	"gopkg.in/yaml.v3"
+	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
 // releaseAgeDeclaration is the package manager's minimum release age for a project, saved so a
@@ -24,8 +23,6 @@ type releaseAgeDeclaration struct {
 	Source  string   `json:"source"`
 	Exclude []string `json:"exclude,omitempty"`
 }
-
-const maxReleaseAgeMinutes = 10 * 365 * 24 * 60
 
 var (
 	releaseAgeExclude = regexp.MustCompile(`^(@[A-Za-z0-9*._~-]+/)?[A-Za-z0-9*._~-]+(@[0-9A-Za-z.+-]+(\|\|[0-9A-Za-z.+-]+)*)?$`)
@@ -45,7 +42,7 @@ func validReleaseAge(d *releaseAgeDeclaration) bool {
 	default:
 		return false
 	}
-	if d.Minutes < 0 || d.Minutes > maxReleaseAgeMinutes || len(d.Exclude) > 10_000 {
+	if d.Minutes < 0 || d.Minutes > model.MaxReleaseAgeMinutes || len(d.Exclude) > 10_000 {
 		return false
 	}
 	for _, entry := range d.Exclude {
@@ -56,79 +53,70 @@ func validReleaseAge(d *releaseAgeDeclaration) bool {
 	return true
 }
 
-// readReleaseAge records the project's minimum release age. pnpm reads minimumReleaseAge
-// from pnpm-workspace.yaml (and, before pnpm 11, minimum-release-age from .npmrc); pnpm 11
-// defaults to one day. npm reads min-release-age (days) from .npmrc and defaults to none.
+// readReleaseAge records the project's minimum release age from the settings and directories
+// the read-only gate validated (run.ReleaseAgeSettings, run.ReleaseAgeDirs). pnpm reads
+// minimumReleaseAge from the nearest pnpm-workspace.yaml (and, before pnpm 11,
+// minimum-release-age from .npmrc); pnpm 11 defaults to one day. npm reads min-release-age
+// (days) from .npmrc and defaults to none. It marks the declaration as checked.
 func (d *copyDeclarations) readReleaseAge(root *os.Root, project model.Project) {
-	dirs := []string{project.Dir}
-	for current := project.Dir; current != "." && current != "" && safeRelative(current); {
-		current = path.Dir(current)
-		dirs = append(dirs, current)
-	}
+	d.ReleaseAgeChecked = true
 	pnpm := project.Ecosystem == "pnpm"
 	major := -1
-	var exclude []string
 	if pnpm {
 		major = pnpmMajor(root, project)
-		for _, dir := range dirs {
-			data, err := readBoundDeclaration(root, path.Join(dir, "pnpm-workspace.yaml"))
-			if err != nil {
-				continue
-			}
-			var config struct {
-				Age     *float64 `yaml:"minimumReleaseAge"`
-				Exclude []string `yaml:"minimumReleaseAgeExclude"`
-			}
-			if yaml.Unmarshal(data, &config) != nil {
-				d.ReleaseAge = &releaseAgeDeclaration{Source: "unknown"}
-				return
-			}
-			if config.Age != nil {
-				d.setReleaseAge(*config.Age, 1, "pnpm-workspace.yaml", config.Exclude)
-				return
-			}
-			exclude = config.Exclude
-			break
-		}
 	}
-	if !pnpm || major < 11 {
-		key, unit := "min-release-age", 1440.0
-		if pnpm {
-			key, unit = "minimum-release-age", 1
+	// Rule: an unreadable value is recorded as unknown, never as absent; the gate refuses
+	// such a file first, so this branch is only a guard.
+	unknown := func() { d.ReleaseAge = &releaseAgeDeclaration{Source: "unknown"} }
+	var exclude []string
+	for _, setting := range run.ReleaseAgeSettings(project.Ecosystem) {
+		if setting.BeforePNPM11 && major >= 11 {
+			continue
 		}
-		for _, dir := range dirs {
-			data, err := readBoundDeclaration(root, path.Join(dir, ".npmrc"))
+		for _, dir := range run.ReleaseAgeDirs(project.Dir) {
+			data, err := readBoundDeclaration(root, path.Join(dir, setting.File))
 			if err != nil {
 				continue
 			}
-			if value, found := npmrcValue(data, key); found {
-				number, err := strconv.ParseFloat(value, 64)
-				if err != nil {
-					d.ReleaseAge = &releaseAgeDeclaration{Source: "unknown"}
+			if setting.File == "pnpm-workspace.yaml" {
+				age, ok := run.WorkspaceReleaseAge(data)
+				switch {
+				case !ok:
+					unknown()
+					return
+				case age.Found:
+					d.setReleaseAge(age.Minutes, setting.File, age.Exclude)
 					return
 				}
-				d.setReleaseAge(number, unit, ".npmrc", nil)
+				// The nearest workspace file is the workspace's own.
+				exclude = age.Exclude
+				break
+			}
+			value, found, _ := run.ReleaseAgeValue(setting.File, data, setting.Key)
+			if !found {
+				continue
+			}
+			minutes, valid := run.ParseReleaseAge(value, setting.Unit)
+			if !valid {
+				unknown()
 				return
 			}
+			d.setReleaseAge(minutes, setting.File, nil)
+			return
 		}
 	}
 	switch {
 	case !pnpm || major >= 0 && major < 11:
 	case major >= 11:
 		// pnpm 11 applies the workspace's exclusions to its default minimum too.
-		d.setReleaseAge(1440, 1, "pnpm-11-default", exclude)
+		d.setReleaseAge(1440, "pnpm-11-default", exclude)
 	default:
-		d.ReleaseAge = &releaseAgeDeclaration{Source: "unknown"}
+		unknown()
 	}
 }
 
-func (d *copyDeclarations) setReleaseAge(value, unit float64, source string, exclude []string) {
-	minutes := value * unit
-	if math.IsNaN(minutes) || minutes < 0 || minutes > maxReleaseAgeMinutes {
-		d.ReleaseAge = &releaseAgeDeclaration{Source: "unknown"}
-		return
-	}
-	declaration := &releaseAgeDeclaration{Minutes: int(math.Round(minutes)), Source: source}
+func (d *copyDeclarations) setReleaseAge(minutes int, source string, exclude []string) {
+	declaration := &releaseAgeDeclaration{Minutes: minutes, Source: source}
 	for _, entry := range exclude {
 		entry = strings.Join(strings.Fields(strings.ReplaceAll(entry, "||", " || ")), "")
 		if releaseAgeExclude.MatchString(entry) && len(entry) <= 256 {
@@ -136,22 +124,6 @@ func (d *copyDeclarations) setReleaseAge(value, unit float64, source string, exc
 		}
 	}
 	d.ReleaseAge = declaration
-}
-
-// npmrcValue returns the last value an .npmrc assigns to key.
-func npmrcValue(data []byte, key string) (string, bool) {
-	value, found := "", false
-	for _, line := range strings.Split(string(data), "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" || line[0] == '#' || line[0] == ';' {
-			continue
-		}
-		name, text, ok := strings.Cut(line, "=")
-		if ok && strings.TrimSpace(name) == key {
-			value, found = strings.Trim(strings.TrimSpace(text), `"'`), true
-		}
-	}
-	return value, found
 }
 
 // pnpmMajor returns the major version of the pnpm that will run: the project's pinned
@@ -214,5 +186,49 @@ func (b bundle) attachReleaseAge(index int, project model.Project, candidates *f
 	}
 	if age := effectiveReleaseAge(declarations.ReleaseAge, b.releaseAgeFloor()); age.Minutes > 0 {
 		candidates.ReleaseAge = &facts.ReleaseAgeRecord{Minutes: age.Minutes, Source: age.Source}
+	}
+}
+
+// releaseAgePolicy is the normalized policy record of an npm or pnpm project, written from the
+// saved declaration and the saved floor so a replay reproduces it. It is nil when the
+// declaration was not captured: replay never infers a policy.
+func (b bundle) releaseAgePolicy(index int, project model.Project) *model.ReleaseAgePolicy {
+	if !nodeCopies(project.Ecosystem) || index >= len(b.Manifest.Projects) {
+		return nil
+	}
+	ref := b.Manifest.Projects[index].CopyDeclarations
+	if ref == nil {
+		return nil
+	}
+	declarations, ok := loadCopyDeclarations(b.Raw[ref.Path])
+	// Rule: a declaration file of an earlier build without release_age_checked holds a
+	// captured policy only when it records release_age.
+	if !ok || !declarations.ReleaseAgeChecked && declarations.ReleaseAge == nil {
+		return nil
+	}
+	policy := &model.ReleaseAgePolicy{Declared: model.ReleaseAgeValue{State: "none"}}
+	switch d := declarations.ReleaseAge; {
+	case d == nil:
+	case d.Source == "unknown":
+		policy.Declared = model.ReleaseAgeValue{State: "unknown"}
+	case d.Minutes == 0:
+		policy.Declared = model.ReleaseAgeValue{State: "disabled", Source: d.Source}
+	default:
+		policy.Declared = model.ReleaseAgeValue{Minutes: new(d.Minutes), Source: d.Source}
+	}
+	if b.candidates == nil {
+		policy.Effective = model.ReleaseAgeValue{State: "not_applied"}
+		return policy
+	}
+	age := effectiveReleaseAge(declarations.ReleaseAge, b.releaseAgeFloor())
+	policy.FloorMinutes = new(age.Floor)
+	policy.Effective = model.ReleaseAgeValue{Minutes: new(age.Minutes), Source: age.Source}
+	return policy
+}
+
+// attachReleaseAgePolicies writes projects[].release_age_policy for every npm or pnpm project.
+func (b bundle) attachReleaseAgePolicies(f *model.Findings) {
+	for i := range f.Projects {
+		f.Projects[i].ReleaseAgePolicy = b.releaseAgePolicy(i, f.Projects[i])
 	}
 }

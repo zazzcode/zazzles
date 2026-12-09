@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -45,8 +46,10 @@ type ProjectHeader struct {
 	Unknown              int
 	Dropped              int
 	Withheld             int
-	Runtime, ReleaseAge  string
-	CopiesComputed       bool
+	Runtime              string
+	// ReleaseAge is the release-age condition of an npm or pnpm project, "" for others.
+	ReleaseAge     string
+	CopiesComputed bool
 	// Usage is the usage scan's run condition, "" when the project was not scanned.
 	Usage string
 }
@@ -84,6 +87,11 @@ func newHeader(in Input) Header {
 			Manifest: path.Join(p.Dir, manifestName(p.Ecosystem)), ByScope: map[string]int{}, Table: map[string]map[string]int{}}
 		if v := p.Tool.Version; v != "" && v != "unknown" {
 			ph.Tool += " " + v
+		}
+		if p.Ecosystem == "npm" || p.Ecosystem == "pnpm" {
+			// Rule: the release-age condition comes from projects[].release_age_policy, in the
+			// words the report and the summary use.
+			ph.ReleaseAge = model.ReleaseAgeCondition(p.ReleaseAgePolicy, appliedReleaseAge(in.Candidates, p), digestCode)
 		}
 		if p.Lockfile != nil {
 			ph.Lockfile = p.Lockfile.Path
@@ -180,10 +188,22 @@ func (b *projectBuilder) fillHeader(ph *ProjectHeader) {
 		}
 		ph.Runtime = line + "."
 	}
-	if b.cand != nil && b.cand.ReleaseAge != nil {
-		ph.ReleaseAge = "effective " + strconv.Itoa(b.cand.ReleaseAge.Minutes) + " minutes (`" + codeText(b.cand.ReleaseAge.Source) + "`)."
-	}
 }
+
+// appliedReleaseAge is the minimum the companion records as applied to the project's candidates
+// (candidates[].release_age), named when the policy itself was not captured.
+func appliedReleaseAge(candidates []facts.ProjectCandidates, p model.Project) *model.ReleaseAgeValue {
+	for _, c := range candidates {
+		if c.Dir == p.Dir && c.Ecosystem == p.Ecosystem && c.ReleaseAge != nil {
+			minutes := c.ReleaseAge.Minutes
+			return &model.ReleaseAgeValue{Minutes: &minutes, Source: c.ReleaseAge.Source}
+		}
+	}
+	return nil
+}
+
+// digestCode writes a release-age source code as a code span.
+func digestCode(code string) string { return "`" + codeText(code) + "`" }
 
 func (h *Header) finish([]Record) {}
 

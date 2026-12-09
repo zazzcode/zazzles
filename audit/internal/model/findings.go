@@ -52,6 +52,9 @@ type Project struct {
 	Counts      Counts       `json:"counts"`
 	Libraries   []Library    `json:"libraries"`
 	Maintenance *Maintenance `json:"maintenance,omitempty"`
+	// ReleaseAgePolicy is an npm or pnpm project's captured release-age policy; nil when the
+	// declaration was not captured.
+	ReleaseAgePolicy *ReleaseAgePolicy `json:"release_age_policy,omitempty"`
 
 	ScopeRule    string         `json:"scope_rule,omitempty"`
 	Markers      *PythonMarkers `json:"python_markers,omitempty"`

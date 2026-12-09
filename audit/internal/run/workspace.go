@@ -109,7 +109,7 @@ func pnpmManifestMembers(filename, root string, order []string) ([]string, bool)
 	}
 	var patterns []string
 	inPackages := false
-	for line := range strings.SplitSeq(string(data), "\n") {
+	for _, line := range ConfigLines(data) {
 		value := strings.TrimSpace(line)
 		switch {
 		case value == "" || strings.HasPrefix(value, "#"):

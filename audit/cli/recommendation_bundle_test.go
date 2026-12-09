@@ -125,7 +125,7 @@ importers:
 
 func TestNodeRecommendationAdapters(t *testing.T) {
 	fakeTools(t)
-	for _, mode := range []string{"npm", "npm-platform", "npm-nested-override", "pnpm", "pnpm-peer", "pnpm-override"} {
+	for _, mode := range []string{"npm", "npm-platform", "npm-nested-override", "pnpm", "pnpm-peer", "pnpm-override", "pnpm-plain-override"} {
 		t.Run(mode, func(t *testing.T) {
 			dir := t.TempDir()
 			target, out := filepath.Join(dir, "target"), filepath.Join(dir, "out")
@@ -141,6 +141,9 @@ func TestNodeRecommendationAdapters(t *testing.T) {
 			}
 			if mode == "npm-nested-override" {
 				manifest = strings.Replace(manifest, `"name":"fixture-node"`, `"name":"fixture-node","overrides":{"zazzles-fixture-parent":{"zazzles-fixture-child":"1.0.0"}}`, 1)
+			}
+			if mode == "pnpm-plain-override" {
+				put(t, filepath.Join(target, "pnpm-workspace.yaml"), []byte("overrides:\n  zazzles-fixture-child: 1.0.0\n"))
 			}
 			if mode == "pnpm-override" {
 				put(t, filepath.Join(target, "pnpm-workspace.yaml"), []byte("overrides:\n  zazzles-fixture-parent>zazzles-fixture-child: 1.0.0\n"))
@@ -160,6 +163,16 @@ func TestNodeRecommendationAdapters(t *testing.T) {
 				t.Fatalf("missing controller: %+v", data)
 			}
 			rec := (*data.Recommendations)[i]
+			if mode == "pnpm-plain-override" {
+				// A plain override is the selector of its package: verified, so the parent's move
+				// is judged against it (the child leaves its override range), not held unverified.
+				child := slices.IndexFunc(rec.Remaining, func(copy facts.RecommendationCopy) bool { return copy.Name == "zazzles-fixture-child" })
+				if child < 0 || rec.Remaining[child].Reason != "override_removal_requires_resolution" ||
+					!slices.ContainsFunc(rec.Actions, func(a facts.RecommendationAction) bool { return a.Action == "remove-override" }) {
+					t.Fatalf("a plain pnpm override was not modelled: %+v", rec)
+				}
+				return
+			}
 			if mode == "npm-nested-override" || mode == "pnpm-override" {
 				// An override Audit does not model holds only the package it pins; its sibling is still assessed.
 				child := slices.IndexFunc(rec.Remaining, func(copy facts.RecommendationCopy) bool { return copy.Name == "zazzles-fixture-child" })

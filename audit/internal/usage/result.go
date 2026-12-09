@@ -3,6 +3,7 @@ package usage
 import (
 	"cmp"
 	"maps"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -165,6 +166,7 @@ func (s *scanner) result() Result {
 			r.Surfaces[surface] = summarize(found)
 		}
 		if len(r.Surfaces) > 0 {
+			r.Members = s.memberSamples(d, i)
 			r.Status = StatusReferenced
 			out.Dependencies[d.Name] = r
 			continue
@@ -179,6 +181,56 @@ func (s *scanner) result() Result {
 			r.Mentions = firstLocations(slices.Collect(maps.Keys(s.mentions[i])))
 		}
 		out.Dependencies[d.Name] = r
+	}
+	return out
+}
+
+// memberSamples lists, for each manifest that declares the dependency, the samples of each
+// surface in that member's order when it differs from the project's: a nested manifest's own
+// directory first, and for the root manifest, when a nested one declares the dependency too,
+// the locations outside every nested declaring directory first. Each group keeps path order.
+func (s *scanner) memberSamples(d Dependency, index int) map[string]map[string][]string {
+	dirOf := func(member string) string { return path.Join(s.req.Root, member) }
+	rootDir := path.Clean(s.req.Root)
+	var nested []string
+	for _, member := range d.Members {
+		if dir := dirOf(member); dir != rootDir {
+			nested = append(nested, dir)
+		}
+	}
+	if len(nested) == 0 {
+		return nil
+	}
+	under := func(dir, file string) bool { return dir == "." || strings.HasPrefix(file, dir+"/") }
+	out := map[string]map[string][]string{}
+	for _, member := range d.Members {
+		dir := dirOf(member)
+		first := func(file string) bool { return under(dir, file) }
+		if dir == rootDir {
+			first = func(file string) bool {
+				return !slices.ContainsFunc(nested, func(n string) bool { return under(n, file) })
+			}
+		}
+		for _, surface := range SurfaceOrder {
+			found := s.matches[index][surface]
+			if len(found) == 0 {
+				continue
+			}
+			at := slices.Collect(maps.Keys(found))
+			slices.SortFunc(at, compareLocation)
+			sample := head(append(slices.DeleteFunc(slices.Clone(at), func(l location) bool { return !first(l.path) }),
+				slices.DeleteFunc(slices.Clone(at), func(l location) bool { return first(l.path) })...))
+			if slices.Equal(sample, head(at)) {
+				continue
+			}
+			if out[dir] == nil {
+				out[dir] = map[string][]string{}
+			}
+			out[dir][surface] = sample
+		}
+	}
+	if len(out) == 0 {
+		return nil
 	}
 	return out
 }
@@ -205,6 +257,11 @@ func summarize(found map[location]map[string]bool) Surface {
 // firstLocations is the first three locations in path order, as path:line strings.
 func firstLocations(at []location) []string {
 	slices.SortFunc(at, compareLocation)
+	return head(at)
+}
+
+// head is the first three locations of a list already in the order to show.
+func head(at []location) []string {
 	var out []string
 	for i, l := range at {
 		if i == MaxLocations {

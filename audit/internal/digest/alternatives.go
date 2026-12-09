@@ -111,7 +111,12 @@ func (b *projectBuilder) withinLine(s *subject, rec *facts.Recommendation) (*tri
 	evaluated := false
 	for i := range rec.Evaluated {
 		t := &rec.Evaluated[i]
-		if t.Target == "" || !sameLine(s.installed, t.Target) {
+		if t.Target == "" {
+			// The in-place trial, with the controller where it is, is a trial of the installed line.
+			evaluated = true
+			continue
+		}
+		if !sameLine(s.installed, t.Target) {
 			continue
 		}
 		evaluated = true

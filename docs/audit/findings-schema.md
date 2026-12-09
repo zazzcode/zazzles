@@ -281,9 +281,11 @@ that bring their owner. [Vendored copies](rules.md#how-targets-are-chosen-on-rea
 | `next_steps[].action: owner-upgrade` | Move the controller (`package`) to `target`, which installs the owner at `owner` (`name`, `version`); `verify: "inspect-artifacts"` |
 | `next_steps[].action: owner-override` | Force the owner (`package`) to `target`; `verify: "inspect-artifacts"` while its archive is unverified |
 
-Evaluator version 10 treats a verified root npm override as the selector of the package it
-names, skips a parent release that keeps the locked child, and forecasts a refresh by the
-override's range; it adds no field. [Overrides](rules.md#how-targets-are-chosen-on-real-graphs)
+Evaluator version 10 treats a verified root npm or plain pnpm override as the selector of the
+package it names, skips a parent release that keeps the locked child, forecasts a refresh by the
+override's range, and prefers an in-range refresh verified by resolving the refreshed child's
+own dependencies to a breaking release that covers no more copies, which stays as the
+`full_coverage` alternative; it adds no field. [Overrides](rules.md#how-targets-are-chosen-on-real-graphs)
 
 A deprecated npm release is never a new target or step. The run's `options.min_release_age`
 records the floor (`--min-release-age`, default `24h`), and replay uses it with the saved
@@ -402,7 +404,11 @@ dependency that starts an affected copy's path. Each entry has a `status` (`refe
 `ci`, `config`, `markup`, `other`, each with `count` matched lines, `files` distinct files, up
 to three `where` locations as `path:line` in path order, and the matched `categories`),
 `guards` for an inconclusive one, and `mentions` (up to three `path:line` locations) with the
-guard `mention_only`. Guard codes: `scan_incomplete`, `mention_only`, `bin_unknown`,
+guard `mention_only`, and, for a dependency declared in a manifest below the project root,
+`members`: for each declaring manifest directory (repository-relative, `.` for the repository
+root) the `where` samples of each surface in that manifest's order, written only where that
+order differs from `where`. A dependency record shows the samples of its own manifest's
+directory; `count` and `files` stay project-wide. Guard codes: `scan_incomplete`, `mention_only`, `bin_unknown`,
 `dynamic_load`, `peer_provider`, `convention_loaded`, `types_package`, `has_install_script`,
 `workspace_sibling`, `opaque_declaration`, `category_unscanned`. No file content is stored.
 `ingest --raw` restores the file, so the digest replays without the target; a stored

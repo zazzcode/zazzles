@@ -245,7 +245,8 @@ control, `--out`, virtual environments and tool caches, but walks directories su
 `dist` and `vendor`. It follows no symlink, runs nothing and contacts nothing. It stops at
 20,000 files, 2 MiB a file and 256 MiB in all; an incomplete scan, including one that meets a
 symlink it cannot account for, reports no `not-found` row.
-Pass `--usage-scan=off` to skip it. `ingest` of supplied tool files has no scan, and
+Counts are project-wide; the sample locations of a dependency declared in a nested manifest
+list that manifest's directory first. Pass `--usage-scan=off` to skip it. `ingest` of supplied tool files has no scan, and
 `ingest --raw` replays the saved one. [Usage evidence](rules.md#usage-evidence) ·
 [Fields](findings-schema.md#usage-evidence)
 

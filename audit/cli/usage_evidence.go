@@ -159,6 +159,16 @@ func loadUsage(data []byte) (*usagescan.Result, bool) {
 			len(d.Mentions) > usagescan.MaxLocations || (d.Status == usagescan.StatusReferenced) != (len(d.Surfaces) > 0) {
 			return nil, false
 		}
+		for dir, surfaces := range d.Members {
+			if dir != "." && !safeRelative(dir) || len(surfaces) == 0 {
+				return nil, false
+			}
+			for surface, where := range surfaces {
+				if !slices.Contains(usagescan.SurfaceOrder, surface) || len(where) == 0 || len(where) > usagescan.MaxLocations {
+					return nil, false
+				}
+			}
+		}
 		for _, g := range d.Guards {
 			if !slices.Contains(usagescan.Guards, g) {
 				return nil, false

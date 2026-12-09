@@ -537,6 +537,18 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   `requires_resolution`, unless no changed release declares its package and every
   dependency resolved afresh is a terminal release. Then the copy leaves the install and is
   covered as `removed_by_target`.
+  **In-range refresh before a breaking route.** When the evidenced plan crosses a breaking
+  boundary (a major, or a 0.x minor) and the in-place trial, with the controller where it is, was
+  held only by `child_routes_unverified`, Audit runs the resolution pass on that trial too. For
+  each dependency of a refreshed child that no locked copy serves, the pass needs the
+  package's registry document and published advisories, resolves it to the release the package
+  manager would install and requires that release to be clear; a live run fetches and saves them
+  with the candidate inputs, and a bundle without them keeps the hold. A refresh that then
+  clears every copy the breaking plan covers is the recommendation: its `child-refresh`
+  actions carry `resolves_to` and join the refresh set, and the breaking release stays listed as
+  the `full_coverage` alternative. A refresh that clears only some of those copies loses to the
+  plan that covers more. The digest no longer notes `no_within_line_evaluated` when the in-place
+  trial ran; it notes `no_within_line_candidate` when that trial found nothing.
 - **Projected trees.** When a newer controller release declares dependencies the lockfile
   cannot route, the search above stops one level deep. After the search, Audit therefore
   projects the tree such a release would install from captured registry metadata: the newest
@@ -593,11 +605,14 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   `override_unverified`, for every copy that carries an override. Why: a copy kept outside its
   parents' ranges by an override was credited to a parent upgrade that npm does not act on.
 - **pnpm overrides.** pnpm overrides are read from the lockfile, `pnpm-workspace.yaml` and the
-  member manifests (`name`, `name@range`, `parent>name`) and none is modelled: the package each
-  key pins, the last name of a `parent>name` chain, is held as an unverified override, and the
-  rest of the project is assessed. A key of another shape, or an unreadable declaration, holds
-  the project (`overrides_incompletely_captured`, `declarations_unavailable`). The npm rule
-  above for a plain `name: range` override is not applied to pnpm.
+  member manifests. A plain `name: range` override is the selector for its package exactly as
+  an npm one is (above): a copy the range admits is cleared by a refresh, the forecast is the
+  range's highest release, and `audit query release` answers by the range. The same name with
+  two different ranges, or also pinned by a scoped key, is held. Any other key (`name@range`,
+  `parent>name`) is not modelled: the package it pins, the last name of a `parent>name` chain,
+  is held as an unverified override (`override_unverified`; Audit names no route for its copies)
+  and the rest of the project is assessed. A key of another shape, or an unreadable declaration,
+  holds the project (`overrides_incompletely_captured`, `declarations_unavailable`).
 - **Every published advisory.** When OSV is a selected source, Audit also asks OSV for every
   advisory published for each package whose releases it looks up, and saves the answer with
   the release evidence for replay. Every target, next step and resolved release is checked
@@ -883,8 +898,13 @@ Those sources do not supply package selectors or published dependency releases.
 `run` scans the files of each npm and pnpm project with affected copies for references to the
 declared direct dependencies those copies are reached from, and captures the result in
 `raw/projects/<n>/usage.json`. The scan root is the project directory, which for a workspace
-is the workspace root, so a dependency one member declares is matched in every member's files, so two declarations of one package in different members print the same usage;
-the repository-root CI files are read too. The walk has its own skip rule, not the discovery
+is the workspace root, so a dependency one member declares is matched in every member's files
+and each count and status is for the whole project; the repository-root CI files are read too.
+A dependency declared in a manifest below the project root lists its sample locations (the
+`Used at` locations of its row) under that manifest's directory first, then the rest; a
+root-manifest declaration that a nested manifest also declares lists the locations outside every
+nested declaring directory first. Each group keeps path order, and counts and status do not
+change. The walk has its own skip rule, not the discovery
 list: it never enters `node_modules`, `.git`, `.hg`, `.svn`, `.zazzles`, `--out`, `.venv`,
 `venv`, `site-packages`, `__pycache__`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `.cache`,
 `.parcel-cache`, `coverage`, `.nyc_output`, `.pnpm-store` or `.yarn`, and it walks directories

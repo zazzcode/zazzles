@@ -275,6 +275,11 @@ needed more and names the count in `limits`.
 4. **Unknown stays unknown, with a specific reason.** The six reasons tell the planner which one
    what-if preview would settle the question.
 5. **Evidenced targets keep priority.** Audit 10's "evidenced routes first" is unchanged.
+   Amended by the owner on 2026-12-09: "when the chosen evidenced route crosses a breaking
+   boundary and the in-place refresh was only held as unverified, run the resolution pass too and
+   prefer the refresh if it clears. The major stays as an alternative." An evidenced plan that
+   needs no resolution still wins over a resolved plan of the same kind; the exception is a
+   breaking evidenced plan against a verified in-range refresh that covers every copy it covers.
 
 ## 6. Acceptance criteria
 
@@ -651,3 +656,32 @@ the reason counts from AC12 if the saved bundles are available.
     call). `TestPNPMOverridesHoldOnlyThePackagesTheyPin`; the pnpm-override adapter case now
     expects a per-package hold. The historical-enrich path without the declaration check still
     holds the whole project.
+
+- 2026-12-09, owner decisions on the open points of the entries above (evaluator stays 10, not
+  merged yet).
+  - In-range refresh over a breaking route (owner's wording quoted in decision 5, amended above).
+    `coordinatedSearch.choose` now calls `verifiedInPlace` for an evidenced plan whose controller
+    action crosses a breaking boundary (`refactorChange`, the test `refactor_required` uses) when
+    `evaluated[0]` (the in-place trial) is held only by `child_routes_unverified`. It runs
+    `tryController("")` with the resolution pass and `verifyFresh`, which makes a dependency of the
+    refreshed child that no locked copy serves count as resolved only when its registry document
+    and advisories were read (`expectedVersion`, `proposedAdvisories`) and the release the package
+    manager would install is clear (`freshDependencyClear`). If that plan clears every copy the
+    breaking plan covered, it is the recommendation (`child-refresh` actions with `resolves_to`;
+    `evaluated[0]` replaced by its trial), and the breaking release is its `full_coverage`
+    alternative (no new enum value). If it clears only some, the existing rule that the plan
+    covering more wins keeps the breaking plan. The digest counts the in-place trial as an
+    evaluated installed line, so `no_within_line_evaluated` is replaced by
+    `no_within_line_candidate` when it found nothing. Capture: the document is read through
+    `candidateEvidence.Releases`, so a live run fetches and saves it in the candidate inputs and
+    `ingest --raw` replays byte for byte; a bundle without it answers `metadata_missing`, the
+    verification fails and the trial keeps its hold. The earlier resolution pass (no evidenced
+    plan found) keeps its looser check. Tests: `TestVerifiedInRangeRefreshBeatsABreakingRoute`,
+    `TestUnverifiableInRangeRefreshKeepsTheBreakingRoute`, `TestVerifiedInRangeRefreshIsSavedAndReplays`,
+    and `TestDigestAlternatives` (the in-place trial counts as evaluated). Moved: the two-controllers
+    query goldens (`no_within_line_candidate` for the evaluated in-place trial). Not shown
+    offline: the saved bundles hold no document for the dependencies a refreshed child brings.
+  - Plain pnpm overrides are modelled as npm's are (`readPNPMOverrides`: lockfile, workspace file
+    and member manifests; a name with two values, or also pinned by a scoped key, is held; parent
+    edge and `name@range` keys keep the per-package hold). Tests: `TestPNPMOverridesHoldOnlyThePackagesTheyPin`
+    and the `pnpm-plain-override` adapter case.

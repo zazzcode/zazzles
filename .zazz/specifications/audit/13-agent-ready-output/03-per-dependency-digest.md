@@ -970,3 +970,19 @@ integration results.
     of skip-list directories found (`.zazzles`, `node_modules`, `.git` and others); one more in the
     planner's copy matches an installed `node_modules` there (not verified against that tree).
     Neither is a defect.
+
+- 2026-12-09, owner decision on usage samples (the second planning run's gap on two declarations
+  of one package). One scan per project stays, with project-wide counts. `usage.Dependency`
+  now records the members that declare a name (`Members`, from the npm and pnpm lock facts), and
+  the scan writes `members` on a dependency result: for each declaring manifest directory, the
+  `where` samples of each surface with that member's locations first (for a nested manifest, its
+  own directory; for a root declaration that a nested one shares, the locations outside every
+  nested declaring directory), each group in path order, only where the order differs from
+  `where`. The digest reads the samples of the row's manifest directory (`usageRecord`), so two
+  declarations of one package no longer print the same `Used at`. The usage schema gained the
+  optional `members` property (copy in `docs/audit/schema` byte-equal); `loadUsage` validates it.
+  Tests: `TestUsageSamplesListTheDeclaringMemberFirst`, `TestUsageRootSamplesSkipTheNestedDeclaringDirectory`,
+  `TestUsageRootOnlyDeclarationKeepsTheProjectOrder`, `TestDigestUsageSamplesFollowTheDeclaringManifest`,
+  `TestUsageFactsNameTheDeclaringMembers`. Moved: the pnpm-workspace query goldens and the
+  vuln-nextjs report, run and enriched goldens (the nested `next` row shows its own manifest's
+  samples). Bundles saved before this change have no `members` and replay with the old samples.

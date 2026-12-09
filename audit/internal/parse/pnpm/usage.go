@@ -35,7 +35,7 @@ func UsageFacts(data []byte, members []string, bins func(member, name string) ([
 		}
 		for _, deps := range []map[string]inventoryDependency{importer.Dependencies, importer.Optional, importer.Development} {
 			for _, name := range slices.Sorted(maps.Keys(deps)) {
-				d := usage.Dependency{Name: name, HasBin: true, Peer: peers[name]}
+				d := usage.Dependency{Name: name, HasBin: true, Peer: peers[name], Members: []string{member}}
 				if _, _, key, _ := registryReference(name, deps[name].Version); key != "" {
 					pkg := lock.Packages[key]
 					d.HasBin, d.InstallScript, d.BinsKnown = pkg.HasBin, pkg.RequiresBuild, !pkg.HasBin

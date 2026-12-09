@@ -494,11 +494,33 @@ func (s *coordinatedSearch) resolvedChild(release Release) bool {
 		if dep.kind == "peer" {
 			continue
 		}
-		if status, _ := s.resolvedAdvisories(Edge{Name: dep.name, Kind: dep.kind, Range: dep.selector}); status != clears {
+		edge := Edge{Name: dep.name, Kind: dep.kind, Range: dep.selector}
+		if status, _ := s.resolvedAdvisories(edge); status != clears {
+			return false
+		}
+		if s.verifyFresh && !s.freshDependencyClear(edge) {
 			return false
 		}
 	}
 	return true
+}
+
+// freshDependencyClear reports whether a dependency of a refreshed child is kept at a locked
+// copy or, when no locked copy serves it, resolves to a release whose document and advisories
+// were read and which no known advisory covers. A missing document is not clear.
+func (s *coordinatedSearch) freshDependencyClear(edge Edge) bool {
+	name, selector := s.constraint(edge.Name, edge.Range)
+	if _, found, known := s.lockedResolution(name, []string{selector}); !known {
+		return false
+	} else if found {
+		return true
+	}
+	version, _, ok := s.expectedVersion(name, selector)
+	if !ok {
+		return false
+	}
+	status, _ := s.proposedAdvisories(Node{Name: name}, version)
+	return status == clears
 }
 
 // composerRelations holds a Packagist release that conflicts with a locked package version,

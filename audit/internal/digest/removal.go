@@ -2,6 +2,7 @@ package digest
 
 import (
 	"maps"
+	"path"
 	"slices"
 	"strconv"
 
@@ -139,7 +140,12 @@ func (b *projectBuilder) usageRecord(s *subject) *Usage {
 		if first {
 			limit, first = usage.MaxLocations, false
 		}
-		where, _ := capList(slices.Clone(surface.Where), limit)
+		samples := surface.Where
+		// Rule: a declaration in a manifest of its own lists the samples in that manifest's order.
+		if own, ok := r.Members[path.Dir(s.manifest)][name]; ok {
+			samples = own
+		}
+		where, _ := capList(slices.Clone(samples), limit)
 		u.Surfaces[name] = Surface{Count: surface.Count, Files: surface.Files, Where: where, Categories: slices.Clone(surface.Categories)}
 	}
 	return u

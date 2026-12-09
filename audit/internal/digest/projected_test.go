@@ -139,3 +139,86 @@ func TestDigestProjectedRecordCap(t *testing.T) {
 		t.Fatalf("projected record: %d bytes, notes %v, err %v", len(line), r.Notes, err)
 	}
 }
+
+func altSummary(alts []Alternative) []string {
+	var out []string
+	for _, a := range alts {
+		out = append(out, a.Kind+" "+a.Target+" "+a.Reason)
+	}
+	return out
+}
+
+// Alternatives a planner cannot act on (introduces_affected, advisory_scope_partial) rank after
+// every clean one, and of two full-coverage alternatives that clear as much the nearer stays.
+func TestDigestProjectedAlternativeOrder(t *testing.T) {
+	f := projectedFixture(t, false)
+	f.recs[0].Alternatives = []facts.RecommendationAlternative{
+		{Kind: "minimum", Target: "2.0.0", ChangeSize: "major", Coverage: "partial", Covered: 1},
+		{Kind: "within_line", Target: "1.5.0", ChangeSize: "minor", Coverage: "partial", Covered: 1, Projected: true},
+		{Kind: "full_coverage", Target: "4.0.0", ChangeSize: "major", Coverage: "partial", Covered: 2, Reason: "introduces_affected", Projected: true},
+		{Kind: "full_coverage", Target: "5.0.0", ChangeSize: "major", Coverage: "partial", Covered: 2, Reason: "introduces_affected", Projected: true},
+	}
+	trial := f.trial
+	f.trial = func(i int, controller, target string) ([]string, bool) {
+		if target == "5.0.0" {
+			return trial(i, controller, "4.0.0")
+		}
+		return trial(i, controller, target)
+	}
+	runner := byID(built(t, f.input()).Records)["dep:package.json:zz-runner"]
+	want := []string{"within-line 1.5.0 ", "minimum 2.0.0 ", "full-coverage 4.0.0 introduces_affected"}
+	if got := altSummary(runner.Alternatives); !slices.Equal(got, want) {
+		t.Fatalf("alternatives %v, want %v", got, want)
+	}
+
+	// A row without its own action keeps its recommendation's clean minimum beside the
+	// projected alternatives.
+	f = projectedFixture(t, false)
+	f.recs[1].Alternatives = append([]facts.RecommendationAlternative{
+		{Kind: "minimum", Target: "1.5.0", ChangeSize: "minor", Coverage: "partial", Covered: 1}}, f.recs[1].Alternatives...)
+	toolTrial := f.trial
+	f.trial = func(i int, controller, target string) ([]string, bool) {
+		if target == "1.5.0" && controller == loc("zz-tool") {
+			return []string{loc("zz-legacy")}, true
+		}
+		return toolTrial(i, controller, target)
+	}
+	tool := byID(built(t, f.input()).Records)["dep:package.json:zz-tool"]
+	if got := altSummary(tool.Alternatives); !slices.Equal(got, []string{"minimum 1.5.0 ", "full-coverage 2.0.0 introduces_affected"}) {
+		t.Fatalf("row without its own action lost its clean minimum: %v", got)
+	}
+
+	f = projectedFixture(t, false)
+	f.recs[0].Alternatives = []facts.RecommendationAlternative{
+		{Kind: "full_coverage", Target: "5.0.0", ChangeSize: "major", Coverage: "partial", Covered: 2},
+		{Kind: "full_coverage", Target: "4.0.0", ChangeSize: "major", Coverage: "complete", Covered: 2, Projected: true},
+	}
+	f.trial = func(i int, controller, target string) ([]string, bool) {
+		if target == "5.0.0" {
+			return trial(i, controller, "4.0.0")
+		}
+		return trial(i, controller, target)
+	}
+	runner = byID(built(t, f.input()).Records)["dep:package.json:zz-runner"]
+	if got := altSummary(runner.Alternatives); !slices.Equal(got, []string{"full-coverage 4.0.0 "}) {
+		t.Fatalf("equal full-coverage alternatives were not reduced to the nearest: %v", got)
+	}
+}
+
+// The introduces_affected note appears only on a record that lists such an alternative.
+func TestDigestIntroducesNoteNeedsAlternative(t *testing.T) {
+	f := newFixture(t)
+	f.confirm = &allConfirmed
+	f.declare("zz-lib", "^1.0.0", "prod", "1.0.0")
+	f.affected(loc("zz-lib"), "zz-lib", "1.0.0", "prod", "moderate", "zz-lib")
+	rec := f.rec("rec-lib", "zz-lib", "candidate-found", loc("zz-lib"))
+	rec.Alternatives = []facts.RecommendationAlternative{
+		{Kind: "full_coverage", Target: "2.0.0", ChangeSize: "major", Coverage: "partial", Covered: 1, Reason: "introduces_affected", Projected: true},
+	}
+	f.action("direct-upgrade", "zz-lib", loc("zz-lib"), "1.0.0", "1.0.1", "patch", "rec-lib")
+	f.cover(loc("zz-lib"))
+	lib := byID(built(t, f.input()).Records)["dep:package.json:zz-lib"]
+	if len(lib.Alternatives) == 0 && slices.Contains(lib.Notes, NoteIntroducesAffected) {
+		t.Fatalf("note without the alternative it refers to: notes %v alternatives %v", lib.Notes, lib.Alternatives)
+	}
+}

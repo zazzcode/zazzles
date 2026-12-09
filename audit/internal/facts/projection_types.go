@@ -113,6 +113,14 @@ func (a *ProjectionAllowance) Take() string {
 	return ""
 }
 
+// Spent reports, without charging, whether a lookup would stop now: the lookups are used up or
+// the wall time since the first lookup has passed the limit.
+func (a *ProjectionAllowance) Spent() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.used >= a.lookups || a.hasStart && a.now().Sub(a.started) >= a.limit
+}
+
 // Used is the number of lookups charged so far.
 func (a *ProjectionAllowance) Used() int {
 	a.mu.Lock()
@@ -133,7 +141,7 @@ type Projection struct {
 	// Edges are the controller release's dependencies that reuse a locked copy, as edges from
 	// the controller to that copy.
 	Edges []Edge
-	// Introduces lists the projected versions outside the lock that captured advisories affect.
+	// Introduces lists the projected versions installed afresh that captured advisories affect.
 	Introduces []Introduced
 	// UnmetPeers lists required peers no projected or locked copy satisfies.
 	UnmetPeers []string
@@ -156,7 +164,7 @@ type ProjectedPackage struct {
 	Reused                  bool
 }
 
-// Introduced is a projected package version outside the lock that captured advisories affect.
+// Introduced is a projected package version installed afresh that captured advisories affect.
 type Introduced struct {
 	Name        string   `json:"name"`
 	Version     string   `json:"version"`
@@ -166,8 +174,9 @@ type Introduced struct {
 // RecommendationProjection describes the projection a selected target rests on.
 type RecommendationProjection struct {
 	Target string `json:"target"`
-	// Packages counts the projected package versions, Reused the locked copies reused and
-	// Fetched the packages looked up outside the lock.
+	// Packages counts the projected package versions, Reused the locked copies reused where a
+	// dependency would be resolved (their locked subtrees count in Packages) and Fetched the
+	// packages looked up outside the lock.
 	Packages   int          `json:"packages"`
 	Reused     int          `json:"reused"`
 	Fetched    int          `json:"fetched"`

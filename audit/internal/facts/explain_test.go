@@ -20,7 +20,7 @@ func TestExplainMatchesEvaluatedTrials(t *testing.T) {
 		if trial.Target == "" {
 			continue
 		}
-		explained, ok := ExplainControllerTrial(graph, project, copies, "all", evidence, fixturePolicy(), rec.Controller.To, trial.Target)
+		explained, ok := ExplainControllerTrial(graph, project, copies, "all", evidence, fixturePolicy(), rec.Controller.To, trial.Target, trial.Projected)
 		if !ok {
 			t.Fatalf("trial %s not replayed", trial.Target)
 		}
@@ -32,7 +32,7 @@ func TestExplainMatchesEvaluatedTrials(t *testing.T) {
 	if checked == 0 {
 		t.Fatal("no evaluated release to replay")
 	}
-	if _, ok := ExplainControllerTrial(graph, project, copies, "all", evidence, fixturePolicy(), "not-a-root", "1.0.2"); ok {
+	if _, ok := ExplainControllerTrial(graph, project, copies, "all", evidence, fixturePolicy(), "not-a-root", "1.0.2", false); ok {
 		t.Fatal("a location that is not a root was replayed")
 	}
 	checks := ExplainRelease(graph, project, copies, "all", evidence, fixturePolicy(), "owner", "1.0.2")

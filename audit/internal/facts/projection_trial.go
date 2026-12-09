@@ -358,6 +358,21 @@ func (s *coordinatedSearch) selectProjection(item Recommendation, results []proj
 		selectedDistance, selectedCovered = best.distance, len(best.result.Covered)
 	}
 	selected.Alternatives = s.projectedAlternatives(selected, results, best, selectedDistance, selectedCovered)
+	// Rule: an alternative for a release whose trial is projected states that trial's figures,
+	// so the companion, the digest and evaluated[] never give two figures for one release. A
+	// projected alternative keeps the reason that it could not be selected for.
+	for i, alternative := range selected.Alternatives {
+		j := slices.IndexFunc(results, func(r projectedResult) bool { return r.version == alternative.Target })
+		if j < 0 {
+			continue
+		}
+		result := &selected.Alternatives[i]
+		result.Covered = len(results[j].result.Covered)
+		result.Coverage = results[j].result.Coverage
+		if !alternative.Projected {
+			result.Reason = results[j].result.Reason
+		}
+	}
 	return selected
 }
 
@@ -375,7 +390,10 @@ func (s *coordinatedSearch) projectedAlternatives(selected Recommendation, resul
 	alternatives := slices.Clone(selected.Alternatives)
 	add := func(r projectedResult, reason string, covered int) {
 		kind := "full_coverage"
-		if r.distance == 0 {
+		switch {
+		case r.minimum:
+			kind = "minimum"
+		case r.distance == 0:
 			kind = "within_line"
 		}
 		coverage := r.result.Coverage

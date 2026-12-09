@@ -38,6 +38,20 @@ func (s *coordinatedSearch) project(version string, release Release) *Projection
 	return p
 }
 
+// projector is the state of one projection while its work list is resolved.
+type projector struct {
+	s        *coordinatedSearch
+	p        *Projection
+	queue    []projectionItem
+	peers    []projectionPeer
+	expanded map[string]bool
+	fetched  map[string]bool
+	// Single-version ecosystems keep one version per name and every selector on it.
+	single    bool
+	chosen    map[string]string
+	selectors map[string][]string
+}
+
 // Rule: the projection is the set of package versions the package manager would install for
 // the controller at the release: a locked copy is reused where the package manager would reuse
 // it, taken with its locked subtree as it is; any other dependency is resolved to the highest
@@ -45,127 +59,139 @@ func (s *coordinatedSearch) project(version string, release Release) *Projection
 // resolved in turn. The work list is processed in one deterministic order.
 func (s *coordinatedSearch) resolveProjection(version string, release Release) *Projection {
 	controller := s.graph.nodes[s.root.To]
-	p := &Projection{Controller: s.root.To, Target: version, Packages: map[string][]ProjectedPackage{}}
-	stop := func(reason, trigger string) *Projection {
-		p.Stop, p.Trigger = reason, trigger
-		return p
-	}
+	p := &Projection{Controller: s.root.To, Target: version, Packages: map[string][]ProjectedPackage{}, reusedAt: map[string]bool{}}
 	deps, known := releaseDependencies(release)
 	if !known {
-		return stop(projectionIncomplete, controller.Name)
+		p.Stop, p.Trigger = projectionIncomplete, controller.Name
+		return p
 	}
 	p.Vendored = slices.Clone(release.Bundled)
-	var queue []projectionItem
-	var peers []projectionPeer
-	enqueue := func(dependent string, rel Release, deps []releaseDependency, direct bool) {
-		var names []Node
-		for _, dep := range deps {
-			if slices.Contains(rel.Bundled, dep.name) {
-				continue
-			}
-			if dep.kind == "peer" {
-				peers = append(peers, projectionPeer{dependent, dep.name, dep.selector, slices.Contains(rel.OptionalPeers, dep.name)})
-				continue
-			}
-			queue = append(queue, projectionItem{dependent, dep, direct})
-			if name, _ := s.constraint(dep.name, dep.selector); name != "" && !s.publicLocked(name) {
-				if node, reason := s.projectionNode(name); reason == "" {
-					names = append(names, node)
-				}
-			}
+	r := &projector{s: s, p: p, expanded: map[string]bool{}, fetched: map[string]bool{},
+		single: s.policy != nil && !s.policy.NPM, chosen: map[string]string{}, selectors: map[string][]string{}}
+	r.enqueue(controller.Name+" "+version, release, deps, true)
+	for i := 0; i < len(r.queue); i++ {
+		if reason, trigger := r.resolve(r.queue[i]); reason != "" {
+			p.Stop, p.Trigger = reason, trigger
+			return p
 		}
-		s.prefetchProjection(names)
 	}
-	enqueue(controller.Name+" "+version, release, deps, true)
-	expanded := map[string]bool{}
-	fetched := map[string]bool{}
-	reusedAt := map[string]bool{}
-	p.reusedAt = reusedAt
-	// Single-version ecosystems keep one version per name and every selector on it.
-	single := s.policy != nil && !s.policy.NPM
-	chosen := map[string]string{}
-	selectors := map[string][]string{}
-	for i := 0; i < len(queue); i++ {
-		item := queue[i]
-		if !spendVisit(&s.budget) {
-			return stop(projectionLimit, item.dep.name)
-		}
-		name, selector := s.constraint(item.dep.name, item.dep.selector)
-		if name == "" || opaqueSelector(selector) {
-			return stop(projectionOpaque, item.dep.name)
-		}
-		if single {
-			selectors[name] = append(selectors[name], selector)
-			if version, ok := chosen[name]; ok {
-				if admitted, known := s.match(version, selector); !known {
-					return stop(projectionSelector, name)
-				} else if !admitted {
-					return stop(projectionConflict, name)
-				}
-				continue
-			}
-		}
-		location, reused, reason := s.projectionReuse(item, name, selector, selectors[name])
-		if reason != "" {
-			return stop(reason, name)
-		}
-		if reused {
-			if single {
-				chosen[name] = s.graph.nodes[location].Version
-			}
-			if !s.addReused(p, location, item, reusedAt) {
-				return stop(projectionLimit, name)
-			}
-			continue
-		}
-		node, reason := s.projectionNode(name)
-		if reason != "" {
-			return stop(reason, name)
-		}
-		if !s.publicLocked(name) && !fetched[name] {
-			fetched[name] = true
-			p.Fetched++
-		}
-		snapshot := s.projectionSnapshot(node)
-		switch {
-		case snapshot.Reason == ProjectionTime:
-			return stop(projectionLimit, name)
-		case snapshot.Reason == "registry_ineligible":
-			return stop(projectionOpaque, name)
-		case !snapshot.Complete || snapshot.Reason == ProjectionLookups:
-			return stop(projectionIncomplete, name)
-		}
-		wanted := []string{selector}
-		if single {
-			wanted = append(s.otherSelectors(name), selectors[name]...)
-		}
-		picked, rel, reason := s.projectionVersion(node, snapshot, wanted)
-		if reason != "" {
-			return stop(reason, name)
-		}
-		if single {
-			chosen[name] = picked
-		}
-		if expanded[name+"@"+picked] {
-			continue
-		}
-		expanded[name+"@"+picked] = true
-		p.Expanded++
-		if p.Expanded > projectionVersions {
-			return stop(projectionLimit, name)
-		}
-		p.Packages[name] = append(p.Packages[name], ProjectedPackage{Name: name, Version: picked})
-		deps, known := releaseDependencies(rel)
-		if !known {
-			return stop(projectionIncomplete, name)
-		}
-		enqueue(name+" "+picked, rel, deps, false)
-	}
-	if name, reason := s.projectionPeers(p, peers); reason != "" {
-		return stop(reason, name)
+	if name, reason := s.projectionPeers(p, r.peers); reason != "" {
+		p.Stop, p.Trigger = reason, name
+		return p
 	}
 	s.projectionAdvisories(p)
 	return p
+}
+
+// enqueue adds a release's dependencies to the work list, skipping the ones it bundles (they
+// are vendored content) and keeping its peers for the check once the tree is known, and warms
+// the source with the packages outside the lock.
+func (r *projector) enqueue(dependent string, rel Release, deps []releaseDependency, direct bool) {
+	s := r.s
+	var names []Node
+	for _, dep := range deps {
+		if slices.Contains(rel.Bundled, dep.name) {
+			continue
+		}
+		if dep.kind == "peer" {
+			r.peers = append(r.peers, projectionPeer{dependent, dep.name, dep.selector, slices.Contains(rel.OptionalPeers, dep.name)})
+			continue
+		}
+		r.queue = append(r.queue, projectionItem{dependent, dep, direct})
+		if name, _ := s.constraint(dep.name, dep.selector); name != "" && !s.publicLocked(name) {
+			if node, reason := s.projectionNode(name); reason == "" {
+				names = append(names, node)
+			}
+		}
+	}
+	s.prefetchProjection(names)
+}
+
+// resolve settles one dependency of the work list: reused, already chosen, or resolved afresh
+// and expanded. It returns the stop reason and the package that caused it.
+func (r *projector) resolve(item projectionItem) (string, string) {
+	s := r.s
+	if !spendVisit(&s.budget) {
+		return projectionLimit, item.dep.name
+	}
+	name, selector := s.constraint(item.dep.name, item.dep.selector)
+	if name == "" || opaqueSelector(selector) {
+		return projectionOpaque, item.dep.name
+	}
+	if r.single {
+		r.selectors[name] = append(r.selectors[name], selector)
+		if version, ok := r.chosen[name]; ok {
+			if admitted, known := s.match(version, selector); !known {
+				return projectionSelector, name
+			} else if !admitted {
+				return projectionConflict, name
+			}
+			return "", ""
+		}
+	}
+	location, reused, reason := s.projectionReuse(item, name, selector, r.selectors[name], r.p.reusedAt)
+	if reason != "" {
+		return reason, name
+	}
+	if reused {
+		if r.single {
+			r.chosen[name] = s.graph.nodes[location].Version
+		}
+		if !s.addReused(r.p, location, item, r.p.reusedAt) {
+			return projectionLimit, name
+		}
+		return "", ""
+	}
+	return r.resolveFresh(name, selector)
+}
+
+// resolveFresh resolves a dependency no locked copy serves to the release the package manager
+// would install, and adds that release's dependencies to the work list.
+func (r *projector) resolveFresh(name, selector string) (string, string) {
+	s, p := r.s, r.p
+	node, reason := s.projectionNode(name)
+	if reason != "" {
+		return reason, name
+	}
+	if !s.publicLocked(name) && !r.fetched[name] {
+		r.fetched[name] = true
+		p.Fetched++
+	}
+	snapshot := s.projectionSnapshot(node)
+	switch {
+	case snapshot.Reason == ProjectionTime:
+		return projectionLimit, name
+	case snapshot.Reason == "registry_ineligible":
+		return projectionOpaque, name
+	case !snapshot.Complete || snapshot.Reason == ProjectionLookups:
+		return projectionIncomplete, name
+	}
+	wanted := []string{selector}
+	if r.single {
+		wanted = append(s.otherSelectors(name, p.reusedAt), r.selectors[name]...)
+	}
+	picked, rel, reason := s.projectionVersion(node, snapshot, wanted)
+	if reason != "" {
+		return reason, name
+	}
+	if r.single {
+		r.chosen[name] = picked
+	}
+	if r.expanded[name+"@"+picked] {
+		return "", ""
+	}
+	r.expanded[name+"@"+picked] = true
+	p.Expanded++
+	if p.Expanded > projectionVersions {
+		return projectionLimit, name
+	}
+	p.Packages[name] = append(p.Packages[name], ProjectedPackage{Name: name, Version: picked})
+	deps, known := releaseDependencies(rel)
+	if !known {
+		return projectionIncomplete, name
+	}
+	r.enqueue(name+" "+picked, rel, deps, false)
+	return "", ""
 }
 
 // opaqueSelector reports a selector that names a git, URL or path source rather than a
@@ -186,7 +212,7 @@ func opaqueSelector(selector string) bool {
 // enclosing node_modules scope; pnpm reuses an admitted copy already
 // reachable from the controller; a single-version ecosystem reuses the locked version when
 // every selector on the package, old and new, admits it.
-func (s *coordinatedSearch) projectionReuse(item projectionItem, name, selector string, newSelectors []string) (string, bool, string) {
+func (s *coordinatedSearch) projectionReuse(item projectionItem, name, selector string, newSelectors []string, kept map[string]bool) (string, bool, string) {
 	admits := func(location string, wanted []string) (bool, string) {
 		version := s.graph.nodes[location].Version
 		for _, selector := range wanted {
@@ -217,7 +243,7 @@ func (s *coordinatedSearch) projectionReuse(item projectionItem, name, selector 
 			if !s.validVersion(s.graph.nodes[location].Version) {
 				continue
 			}
-			wanted := append(s.otherSelectors(name), newSelectors...)
+			wanted := append(s.otherSelectors(name, kept), newSelectors...)
 			if !slices.Contains(newSelectors, selector) {
 				wanted = append(wanted, selector)
 			}
@@ -280,13 +306,14 @@ func npmScopes(dependent, name string) []string {
 	}
 }
 
-// otherSelectors lists the selectors on a locked package that do not come from the controller,
-// which a single-version ecosystem must still satisfy.
-func (s *coordinatedSearch) otherSelectors(name string) []string {
+// otherSelectors lists the selectors on a locked package that a single-version ecosystem must
+// still satisfy: those of dependents outside the controller's locked subtree, and of copies in
+// it that the projection keeps. A package the new release drops constrains nothing.
+func (s *coordinatedSearch) otherSelectors(name string, kept map[string]bool) []string {
 	var out []string
 	for _, location := range s.graph.byName[name] {
 		for _, edge := range s.selecting(location) {
-			if edge.From == s.root.To || edge.Range == "" {
+			if edge.From == s.root.To || edge.Range == "" || edge.From != "" && s.subtree[edge.From] && !kept[edge.From] {
 				continue
 			}
 			_, selector := s.constraint(edge.Name, edge.Range)
@@ -296,19 +323,20 @@ func (s *coordinatedSearch) otherSelectors(name string) []string {
 	return out
 }
 
-// addReused records a reused locked copy with its locked subtree, and the edge to it when the
-// controller release declares it. It reports false when the visit allowance runs out.
+// addReused records a reused locked copy with its locked subtree, and the edge that selects it.
+// A copy a freshly resolved package reuses gets an edge from the controller with that package's
+// selector, since the fresh package has no locked location: the projected tree reaches the copy
+// through the controller, and the member rule judges it on that selector. It reports false when
+// the visit allowance runs out.
 func (s *coordinatedSearch) addReused(p *Projection, location string, item projectionItem, seen map[string]bool) bool {
-	if item.direct {
-		edge := Edge{From: s.root.To, To: location, Name: item.dep.name, Kind: item.dep.kind, Range: item.dep.selector}
-		for _, previous := range s.graph.outgoing[s.root.To] {
-			if previous.To == location && previous.Name == item.dep.name && previous.Kind == item.dep.kind {
-				edge.Group, edge.Workspace = previous.Group, previous.Workspace
-				break
-			}
+	edge := Edge{From: s.root.To, To: location, Name: item.dep.name, Kind: item.dep.kind, Range: item.dep.selector}
+	for _, previous := range s.graph.outgoing[s.root.To] {
+		if previous.To == location && previous.Name == item.dep.name && previous.Kind == item.dep.kind {
+			edge.Group, edge.Workspace = previous.Group, previous.Workspace
+			break
 		}
-		p.Edges = append(p.Edges, edge)
 	}
+	p.Edges = append(p.Edges, edge)
 	if seen[location] {
 		return true
 	}
@@ -521,14 +549,16 @@ func (s *coordinatedSearch) scopeCopy(name string) string {
 	return best
 }
 
-// projectionAdvisories lists the projected versions outside the lock that captured advisories
+// projectionAdvisories lists the projected versions resolved afresh that captured advisories
 // affect, and marks the projection partial when a projected version's advisory status is
 // unknown or a package fetched only for projection has no complete advisory capture.
 func (s *coordinatedSearch) projectionAdvisories(p *Projection) {
 	for _, name := range slices.Sorted(maps.Keys(p.Packages)) {
 		inLock := s.publicLocked(name)
 		for _, projected := range p.Packages[name] {
-			if projected.Reused || s.lockedVersion(name, projected.Version) {
+			// Every version resolved afresh is a new install, whether or not the same version is
+			// locked elsewhere; only a reused locked copy installs nothing new.
+			if projected.Reused {
 				continue
 			}
 			if !inLock && !s.snapshots["resolved:"+name].AdvisoriesComplete {
@@ -542,14 +572,6 @@ func (s *coordinatedSearch) projectionAdvisories(p *Projection) {
 			}
 		}
 	}
-}
-
-// lockedVersion reports whether a locked copy of the package is at the version.
-func (s *candidateSearch) lockedVersion(name, version string) bool {
-	return slices.ContainsFunc(s.graph.byName[name], func(location string) bool {
-		locked := s.graph.nodes[location].Version
-		return locked == version || s.validVersion(locked) && s.validVersion(version) && s.policy.Compare(locked, version) == 0
-	})
 }
 
 // affectingIDs lists the advisory IDs whose captured ranges include a version: those of the

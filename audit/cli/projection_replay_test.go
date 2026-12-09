@@ -214,3 +214,30 @@ func TestProjectionRawReplay(t *testing.T) {
 		replayExact(t, env, out, filepath.Join(t.TempDir(), "replay"))
 	})
 }
+
+// A prefetch never fetches a package whose projection lookup the allowance has stopped.
+func TestProjectionPrefetchRespectsAllowance(t *testing.T) {
+	target, env := projectionTarget(t, t.TempDir())
+	saved := projectionLookupAllowance
+	projectionLookupAllowance = 0
+	defer func() { projectionLookupAllowance = saved }()
+	var mu sync.Mutex
+	var asked []string
+	env.packageTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
+		mu.Lock()
+		asked = append(asked, strings.TrimPrefix(req.URL.Path, "/"))
+		mu.Unlock()
+		return projectionRegistry(req)
+	})
+	out := filepath.Join(t.TempDir(), "out")
+	recommendationRun(t, env, target, out, "--no-cache", "--usage-scan=off")
+	stops := savedStops(t, out)
+	if len(stops) == 0 {
+		t.Fatal("no projection lookup was stopped")
+	}
+	for _, name := range asked {
+		if stops[name] != "" {
+			t.Errorf("%s was fetched although its projection lookup was stopped (requests %v)", name, asked)
+		}
+	}
+}

@@ -242,7 +242,7 @@ release was projected. [Projection rule](rules.md#how-targets-are-chosen-on-real
 
 | Field | Meaning |
 |---|---|
-| `recommendations[].projection` | Present when the selected target rests on a projected tree: `target`, `packages` (projected package versions, reused locked copies and their subtrees included), `reused` (locked copies reused), `fetched` (packages looked up outside the lock), `introduces` (`name`, `version`, `advisory_ids` of projected versions outside the lock that captured advisories affect; empty on a selected target) and `unmet_peers` |
+| `recommendations[].projection` | Present when the selected target rests on a projected tree: `target`, `packages` (projected package versions, reused locked copies and their subtrees included), `reused` (locked copies reused where a dependency would be resolved, each with its locked subtree, whose packages count in `packages`), `fetched` (packages looked up outside the lock), `introduces` (`name`, `version`, `advisory_ids` of projected versions installed afresh, not reused locked copies, that captured advisories affect, even when the same version is locked elsewhere; empty on a selected target) and `unmet_peers` |
 | `evaluated[].projected`, `evaluated[].remaining` | The trial was judged on its projected tree, which replaces the release's entry; `remaining` counts the copies it leaves and `covered` those it clears. Its `held` codes may include `projection_limit`, `projection_metadata_incomplete`, `projection_opaque_dependency`, `projection_selector_unknown`, `projection_conflict`, `projection_peer_unresolved` or `advisory_scope_partial` |
 | `covered[].reason: replaced_by_target`, `target`, `becomes` | The projected tree holds the copy's package only at versions captured advisories do not affect: `target` is the projected version, and `becomes` names the reused locked copy when the clean version is one. `becomes` keeps its meaning, a locked location, on this covered entry whose replacement is clean |
 | `remaining[].reason: projected_affected`, `target` | The projected tree holds an affected version of the copy's package; `target` is that version |
@@ -255,7 +255,7 @@ because the projection allowance was spent (`projection_lookups`) or its wall ti
 the same package, so it reproduces the live run exactly. The record notes `projected_tree`
 (the row's target rests on a projection; `basis` is `plan` unless the projection has unmet
 peers) and `introduces_affected` (the row was chosen over, or offers, a projection that
-introduces affected versions), and the alternative reasons `introduces_affected` and
+introduces affected versions, set only when such an alternative is listed), and the alternative reasons `introduces_affected` and
 `advisory_scope_partial`, come from these fields.
 
 A deprecated npm release is never a new target or step. The run's `options.min_release_age`

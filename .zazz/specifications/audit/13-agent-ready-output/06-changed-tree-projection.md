@@ -138,7 +138,11 @@ A copy with `bundled: true` is evaluated as today: `verified_archive` when its o
 and the archive is verified, else `bundle_unverified`. The table below applies to other copies.
 Specification 08 replaces this rule.
 
-For each affected copy the controller reaches in the locked graph:
+For each affected copy the controller reaches in the locked graph: a copy the projected tree
+keeps at its location, because the release or a package it resolves afresh reuses it, is judged
+by the member rule on the selector that reuses it; on a plan's combined graph a copy other
+declared dependencies still select is judged on their selectors. The table applies to the
+other copies:
 
 | Outcome | Condition | Reason on the covered or remaining entry |
 | --- | --- | --- |
@@ -147,8 +151,9 @@ For each affected copy the controller reaches in the locked graph:
 | Still reached elsewhere | Another declared dependency reaches the copy | Remaining, `separate_controller` |
 | Still affected | The projected tree holds an affected version of that name | Remaining, `projected_affected`, with `target` set to that version |
 
-`introduces[]` lists every (name, version) in the projected tree that is not in the locked
-graph and that captured advisories affect, with the advisory IDs. Advisory coverage for a
+`introduces[]` lists every (name, version) the projected tree installs afresh (not a reused
+locked copy) that captured advisories affect, with the advisory IDs, whether or not the same
+version is locked elsewhere: a fresh resolution is a new install. Advisory coverage for a
 package fetched only for projection uses the same OSV package capture as other candidates; when
 that capture is incomplete the projection's `advisory_scope` is `partial`, and the rule under
 Selection applies. Otherwise it is `complete-for-snapshot`, the value the evaluator already
@@ -231,14 +236,19 @@ needed more and names the count in `limits`.
 - `alternatives[]` gains the projected entries with their `clears`: the newest release of the
   installed line as `within-line` and the newest release of a later line as `full-coverage`.
   A projected release recorded with reason `introduces_affected` or `advisory_scope_partial`
-  keeps that code as the alternative's `reason`. A projected alternative's `leaves` comes from
-  `ExplainControllerTrial`, which uses the same resolver, bounds and memo. When more than 3
-  alternatives exist they are kept in this order: within-line, then the projected
-  full-coverage, then minimum; a step full-coverage (03 `higher_step_available`) that
-  duplicates a projected target is dropped.
-- A controller whose selected target was chosen over a projection that introduces affected
-  versions, or whose projected alternative introduces them, carries the note code
-  `introduces_affected`.
+  keeps that code as the alternative's `reason`; a projected minimum keeps the kind `minimum`.
+  A projected alternative's `clears` and `leaves` come from `ExplainControllerTrial`, which
+  replays the projected trial exactly when `evaluated[].projected` records it, with the same
+  resolver. When more than 3 alternatives exist, an alternative that introduces an affected
+  version or has partial advisory scope ranks after every clean alternative, because a planner
+  can act only on a clean one; inside each group they are kept in this order: within-line,
+  then the projected full-coverage, then minimum. A step full-coverage (03
+  `higher_step_available`) that duplicates a projected target is dropped, and of two
+  full-coverage alternatives that clear as many copies, one of them projected, the nearer line
+  stays. A row without its own action that lists projected alternatives also lists its
+  recommendation's own minimum and full-coverage alternatives.
+- A record carries the note code `introduces_affected` when one of its listed alternatives has
+  that reason.
 - A projection with unmet peers sets the flag `peers`.
 - This specification adds the note codes `projected_tree` and `introduces_affected` and the
   alternative reasons `introduces_affected` and `advisory_scope_partial`; it extends every
@@ -405,10 +415,10 @@ the reason counts from AC12 if the saved bundles are available.
     `separate_controller` (NodeGoat `nodemon` 1.19.4: 4 instead of 13).
   - Reuse: npm reuses the nearest admitted copy along the enclosing `node_modules` scopes; a
     graph whose locations are not install paths reuses an admitted copy reachable from the
-    controller, as pnpm (`projectionReuse`, `projection.go:189`). Single-version ecosystems do
+    controller, as pnpm (`projectionReuse`, `projection.go:215`). Single-version ecosystems do
     not backtrack: a later selector the chosen version does not admit stops with
     `projection_conflict`. An npm selector no captured release admits stops with
-    `projection_metadata_incomplete` (`projection.go:454`).
+    `projection_metadata_incomplete` (`projection.go:482`).
   - Bounds: one projection lookup is a packument with its OSV advisory query. The wall time is
     measured from the first projection lookup on the run's clock and stops only lookups that
     need a fetch; a projection answerable from captured packages continues. Packages outside
@@ -448,3 +458,53 @@ the reason counts from AC12 if the saved bundles are available.
     every covered set equals the baseline's.
   - AC14: no saved-bundle figure changes. vuln-nextjs keeps 10 cleared and 1 left: both `next`
     rows keep 15.5.29 with the projected 16.5.1 (3 cleared) as `full_coverage` alternative.
+- 2026-12-09, independent review of the pull request (3 rocks, 4 pebbles, 6 sand). Each
+  finding has a regression test that failed on the reviewed head (e63f2611) before its fix.
+  - R1: `ExplainControllerTrial` decided whether to project from the held codes of its own
+    resolved retry, so a release the evaluator projected was explained by an unprojected trial
+    and the digest overstated projected alternatives (saved and live NodeGoat `nodemon` 1.19.4
+    clears 18 against 13 recorded; live `cypress` 3.8.3, 6 against 2). It now takes the
+    release's `evaluated[].projected` flag, which the digest reads from the companion
+    (`recordedProjection`), and replays the projected trial exactly then. Tests:
+    `TestExplainControllerTrialFollowsRecord`, and `TestSavedBundleProjection` now checks every
+    projected alternative's `clears` against the recorded trial.
+  - R2: a projected minimum alternative that could not be selected became `within_line`. It
+    keeps `minimum` (`TestProjectionMinimumAlternativeKeepsKind`; live `express` 4.20.0).
+  - R3 (lead decision: fix): `introduces` skipped a version whenever any locked copy anywhere
+    had it. It now lists every version the projected tree installs afresh, so such a projection
+    is never selected (`TestProjectionIntroducesFreshCopyOfLockedVersion`); the rule text above,
+    `docs/audit` and the schema say "installed afresh (not a reused locked copy)".
+  - P1: `PrefetchProjection` fetched packages whose lookups the allowance or the wall time had
+    already stopped. It returns once `ProjectionAllowance.Spent()` (a non-charging check) is
+    true or the package's lookup is stopped (`TestProjectionPrefetchRespectsAllowance`,
+    `TestProjectionAllowanceSpent`).
+  - P2: a Composer selector of a package the new release drops counted towards the single
+    version, giving a false `projection_conflict`. Only selectors of dependents outside the
+    controller's locked subtree, or of copies the projection keeps, count
+    (`TestProjectionComposerDroppedSelector`).
+  - P3: the skip of a release's `Bundled` names is tested (`TestProjectionSkipsBundledDependencies`);
+    the explain path is covered by R1's tests.
+  - P4: `resolveProjection` is split into a `projector` with `enqueue`, `resolve` and
+    `resolveFresh`, each below 60 lines.
+  - Sand: specification citations removed from production comments. Of two full-coverage
+    alternatives that clear as many copies, one of them projected, the nearer line stays (live
+    vuln-nextjs `next` keeps 16.4.6, drops 16.5.1). The `introduces_affected` note appears only
+    on a record listing such an alternative (live NodeGoat `express` loses the note). Lead
+    decision on the cap: unusable alternatives (`introduces_affected`,
+    `advisory_scope_partial`) rank after every clean one, and a row without its own action that
+    lists projected alternatives also lists its recommendation's own (live `nodemon` keeps the
+    clean minimum 1.19.2; `cypress` lists the clean minimum 4.12.0 first)
+    (`TestDigestProjectedAlternativeOrder`, `TestDigestIntroducesNoteNeedsAlternative`). The
+    schema text of `projection.reused` says what is counted: reused copies where a dependency
+    would be resolved, their subtrees counted in `packages`. The suspicion that a copy kept
+    only because a freshly resolved package reuses it gets no next steps was real: such a copy
+    had no selector on the projected graph and was `projected_affected`. The reuse now records
+    an edge from the controller with that package's selector, so the member rule judges the copy
+    and next steps are searched (`TestProjectionCopyKeptByFreshPackage`); the AC2 case "affected
+    copy reused beneath a new package" now reads `no_clearing_child_release`.
+  - Follow-up on the same review (lead decision): when a release's trial is projected, every
+    companion alternative for that release, `minimum` included, carries the projected trial's
+    `covered`, `coverage` and reason (a projected alternative keeps its `introduces_affected` or
+    `advisory_scope_partial` reason), so the companion, the digest and `evaluated[]` never give
+    two figures for one release (`TestProjectionAlternativeFollowsProjectedTrial`; vuln-nextjs
+    `eslint-config-next` minimum 13.5.0 now states covered 0).

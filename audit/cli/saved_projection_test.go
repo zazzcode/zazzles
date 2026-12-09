@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -80,6 +81,33 @@ func TestSavedBundleProjection(t *testing.T) {
 		outcomes["candidate-found"] != 3 || outcomes["unknown"] != 21 {
 		t.Errorf("projection counts changed: trials %d, changed_dependency_route %d, projected %d, outcomes %v, reasons %v",
 			trials, changedRoute, projected, outcomes, reasons)
+	}
+	// A projected alternative's clears and leaves come from the projected trial the evaluator
+	// recorded for that release.
+	recorded := map[[2]string]facts.RecommendationTrial{}
+	for _, rec := range recs {
+		for _, trial := range rec.Evaluated {
+			recorded[[2]string{rec.Controller.Name, trial.Target}] = trial
+		}
+	}
+	for _, line := range bytes.Split(bytes.TrimSpace(get(t, filepath.Join(out, dependenciesName))), []byte("\n")) {
+		var record struct {
+			Name         string `json:"name"`
+			Alternatives []struct {
+				Kind, Target string
+				Clears       int  `json:"clears"`
+				Leaves       *int `json:"leaves"`
+			} `json:"alternatives"`
+		}
+		if err := json.Unmarshal(line, &record); err != nil {
+			t.Fatal(err)
+		}
+		for _, alt := range record.Alternatives {
+			trial, ok := recorded[[2]string{record.Name, alt.Target}]
+			if ok && trial.Projected && alt.Clears != trial.Covered {
+				t.Errorf("%s %s %s: digest clears %d, projected trial covers %d", record.Name, alt.Kind, alt.Target, alt.Clears, trial.Covered)
+			}
+		}
 	}
 	if len(recs) != len(nodegoatBaseline) {
 		t.Fatalf("%d recommendations, want %d", len(recs), len(nodegoatBaseline))

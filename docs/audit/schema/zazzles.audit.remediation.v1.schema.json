@@ -656,7 +656,7 @@
       "additionalProperties": false
     },
     "Introduced": {
-      "description": "A projected package version outside the lock that captured advisories affect.",
+      "description": "A projected package version installed afresh (not a reused locked copy) that captured advisories affect, whether or not the same version is locked elsewhere.",
       "type": "object",
       "properties": {
         "name": {
@@ -1487,7 +1487,7 @@
           "type": "integer"
         },
         "reused": {
-          "description": "Count of locked copies the projection reuses as the package manager would.",
+          "description": "Count of locked copies the projected tree reuses where a dependency would be resolved, each taken with its locked subtree; the packages of those subtrees are counted in packages, not here.",
           "type": "integer"
         },
         "fetched": {
@@ -1495,7 +1495,7 @@
           "type": "integer"
         },
         "introduces": {
-          "description": "Projected package versions outside the lock that captured advisories affect; always empty on a selected target.",
+          "description": "Projected package versions installed afresh, not reused locked copies, that captured advisories affect; always empty on a selected target.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/Introduced"

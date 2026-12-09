@@ -514,14 +514,15 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   Any other dependency is resolved to the highest stable release its selector admits, as the
   package manager would pick it, and expanded in turn. The projected trial replaces the
   release's entry in `evaluated[]` (`projected`, `remaining`). An affected copy the projected
-  tree keeps at its location is judged by the member rule; a copy another declared dependency
+  tree keeps at its location, because the release or a package it resolves afresh reuses it,
+  is judged by the member rule on the selector that reuses it; a copy another declared dependency
   reaches stays `separate_controller`; otherwise the copy is `removed_by_target` when the tree
   holds no package of its name, `replaced_by_target` (with `target`, and `becomes` when the
   clean version is a reused locked copy) when it holds the name only at unaffected versions, and
   `projected_affected` when it holds an affected version. A vendored copy keeps the archive
   rule. A projected target replaces the target the search found only when it clears strictly
   more copies and crosses no more breaking boundaries; among projected targets the lowest breaking distance wins, then the most copies
-  cleared, then the highest version. A projection that introduces a version captured
+  cleared, then the highest version. A projection that installs afresh a version captured
   advisories affect (`introduces`), or whose advisory capture is incomplete, is never selected
   and clears nothing in the second case; it is listed as an alternative with reason
   `introduces_affected` or `advisory_scope_partial`. A breaking projection that clears more

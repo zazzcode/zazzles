@@ -59,11 +59,13 @@ func explainSearch(graph Graph, project model.Project, copies ProjectCopies, sco
 }
 
 // ExplainControllerTrial runs the coordinated trial behind evaluated[] (tryController) for one
-// controller location and one target release over the given candidate source. It reports
-// false when the controller is not a root of the graph, its search is held, or the release is
-// not in the source. It changes no check.
+// controller location and one target release over the given candidate source. projected is
+// the release's evaluated[].projected flag, the single record of whether the evaluator judged
+// the release on its projected tree: then the projected trial is run with the same resolver,
+// so the two never disagree. It reports false when the controller is not a root of the graph,
+// its search is held, or the release is not in the source. It changes no check.
 func ExplainControllerTrial(graph Graph, project model.Project, copies ProjectCopies, scope string,
-	source CandidateSource, policy VersionPolicy, controller, target string) (ControllerTrial, bool) {
+	source CandidateSource, policy VersionPolicy, controller, target string, projected bool) (ControllerTrial, bool) {
 	if source == nil || policy.Match == nil {
 		return ControllerTrial{}, false
 	}
@@ -92,6 +94,11 @@ func ExplainControllerTrial(graph Graph, project model.Project, copies ProjectCo
 	if !ok {
 		return ControllerTrial{}, false
 	}
+	if projected {
+		result := search.projectedTrial(target, release)
+		return ControllerTrial{Status: result.Status, Coverage: result.Coverage, Eligibility: result.Eligibility,
+			Covered: result.Covered, Remaining: result.Remaining}, true
+	}
 	result := search.tryController(target, release)
 	held := recommendationTrial(target, result).Held
 	if result.Status != candidateFound && (slices.Contains(held, "changed_dependency_route") || slices.Contains(held, "child_routes_unverified")) {
@@ -99,16 +106,6 @@ func ExplainControllerTrial(graph Graph, project model.Project, copies ProjectCo
 		if again := search.tryController(target, release); again.Status == candidateFound {
 			result = again
 		}
-		search.resolve = false
-	}
-	// The trial of a release the evaluator projects is its projected trial, with the same
-	// resolver and bounds.
-	node := s.graph.nodes[root.To]
-	snapshot := s.snapshot(node)
-	if projectionEnabled && slices.ContainsFunc(search.newestOfLines(node, snapshot), func(line lineRelease) bool { return line.version == target }) &&
-		search.projectionTriggered(target, release, recommendationTrial(target, result).Held) {
-		search.budget = recommendationBudget
-		result = search.projectedTrial(target, release)
 	}
 	return ControllerTrial{Status: result.Status, Coverage: result.Coverage, Eligibility: result.Eligibility,
 		Covered: result.Covered, Remaining: result.Remaining}, true

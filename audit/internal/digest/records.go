@@ -62,6 +62,10 @@ func (b *projectBuilder) records() ([]Record, string) {
 			alternatives, notes := b.alternatives(r)
 			rec.Alternatives = alternatives
 			rec.Notes = appendUnique(rec.Notes, notes...)
+			// The note names a listed alternative that introduces affected versions.
+			if slices.ContainsFunc(alternatives, func(a Alternative) bool { return a.Reason == reasonIntroducesAffected }) {
+				rec.Notes = appendUnique(rec.Notes, NoteIntroducesAffected)
+			}
 		}
 		rec.Notes = sortedNotes(rec.Notes)
 	}
@@ -179,11 +183,6 @@ func (b *projectBuilder) dependencyRecord(r *row) Record {
 	}
 	rec.Action = action
 	rec.Notes = append(rec.Notes, usageNotes(rec.Usage)...)
-	if s.rec != nil && slices.ContainsFunc(s.rec.Alternatives, func(a facts.RecommendationAlternative) bool {
-		return a.Projected && a.Reason == reasonIntroducesAffected
-	}) {
-		rec.Notes = append(rec.Notes, NoteIntroducesAffected)
-	}
 	if r.own != nil && slices.ContainsFunc(rec.Residual, func(c ResidualCause) bool { return c.Route.Class == ClassReplace }) {
 		rec.Notes = append(rec.Notes, NotePartialReplace)
 	}

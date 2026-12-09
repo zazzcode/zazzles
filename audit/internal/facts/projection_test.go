@@ -61,7 +61,9 @@ func TestProjectionReplacesChild(t *testing.T) {
 				setRelease(e, "oldhttp", "2.1.0", deps())
 				setRelease(e, "runner", "2.0.0", deps("oldhttp", "^2.0.0", "helper", "^1.1.0"))
 			}},
-		{name: "affected version reused beneath a new package", at: nested, reason: projectedAffected, target: "1.0.0",
+		// A copy a fresh package reuses stays at its location; the member rule judges it on that
+		// package's selector, which admits no clearing release.
+		{name: "affected copy reused beneath a new package", at: nested, reason: "no_clearing_child_release",
 			setup: func(g *Graph, _ *model.Project, e *projectionEvidence) {
 				nestUnderRunner(g, nested)
 				setRelease(e, "newhttp", "1.2.0", deps("oldhttp", "1.0.0"))

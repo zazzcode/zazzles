@@ -200,9 +200,17 @@ func (s *candidateEvidence) ProjectionReleases(node facts.Node) facts.ReleaseSna
 
 // PrefetchProjection warms the shared cache with a projected package's npm packument and the
 // first page of its OSV advisories. The evaluator reads both again in its deterministic order,
-// which does all the accounting.
+// which does all the accounting. Nothing is fetched once the projection allowance or its wall
+// time is spent, or for a package whose lookup already stopped.
 func (s *candidateEvidence) PrefetchProjection(node facts.Node) {
-	if s.live == nil || !node.Public {
+	if s.live == nil || !node.Public || s.projection.Spent() {
+		return
+	}
+	stop := freshness.RegistryCandidateKey(node.Ecosystem, node.Name)
+	if stop == "" {
+		stop = node.Name
+	}
+	if _, stopped := s.live.ProjectionStop(stop); stopped {
 		return
 	}
 	start := s.now()

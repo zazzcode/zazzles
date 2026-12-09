@@ -97,6 +97,7 @@ func TestMatrix(t *testing.T) {
 	m := fixtureModule()
 	m.Pkgs = append(m.Pkgs,
 		&pkg{Path: "example.com/m/cmd/scan", Dir: "cmd/scan", HasTests: true, Deps: map[string]bool{"example.com/m/cmd/scan": true}},
+		&pkg{Path: "example.com/m/scan/internal/judge", Dir: "scan/internal/judge", HasTests: true, Deps: map[string]bool{"example.com/m/scan/internal/judge": true}},
 		&pkg{Path: "example.com/m/tools/lint", Dir: "tools/lint", HasTests: true, Deps: map[string]bool{"example.com/m/tools/lint": true},
 			RaceSkipped: []string{"TestB"}},
 		&pkg{Path: "example.com/m/tools/fmt", Dir: "tools/fmt", HasTests: true, Deps: map[string]bool{"example.com/m/tools/fmt": true},
@@ -106,6 +107,7 @@ func TestMatrix(t *testing.T) {
 	want := []matrixEntry{
 		{Area: "audit", Packages: "example.com/m/audit/cli"},
 		{Area: "scan", Packages: "example.com/m/scan/cli example.com/m/scan/internal/lex example.com/m/scan/internal/parse example.com/m/cmd/scan"},
+		{Area: "scan-judge", Packages: "example.com/m/scan/internal/judge"},
 		{Area: "agent", Packages: "example.com/m/agent", NoRacePackages: "example.com/m/agent", NoRaceRun: "^(TestBig)$"},
 		{Area: "tools", Packages: "example.com/m/tools/lint example.com/m/tools/fmt",
 			NoRacePackages: "example.com/m/tools/lint example.com/m/tools/fmt", NoRaceRun: "^(TestA|TestB)$"},
@@ -115,7 +117,7 @@ func TestMatrix(t *testing.T) {
 	}
 
 	m.Pkgs[0].RaceSkipAll = true
-	if e := selectAll(m, "all").matrix()[2]; e.NoRaceRun != "." {
+	if e := selectAll(m, "all").matrix()[3]; e.NoRaceRun != "." {
 		t.Errorf("an unknown race-skipped set must run the whole package without -race, got %q", e.NoRaceRun)
 	}
 	if got := choose(fixtureModule(), []string{"docs/x.md"}).matrix(); len(got) != 0 {

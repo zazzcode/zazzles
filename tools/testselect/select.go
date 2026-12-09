@@ -188,6 +188,20 @@ func areaOf(dir string) string {
 
 var areaOrder = map[string]int{"audit": 0, "scan": 1, "agent": 2}
 
+// ownJob lists packages that get a test job of their own, named after their area and
+// base name, because sharing a runner with their area's other heavy packages pushed
+// them toward Go's per-package time limit. scan/internal/judge took 202-258 s beside
+// scan/cli, pipeline and langjs on a four-core runner.
+var ownJob = map[string]bool{"scan/internal/judge": true}
+
+// jobOf names the test job for a package directory.
+func jobOf(dir string) string {
+	if ownJob[dir] {
+		return areaOf(dir) + "-" + path.Base(dir)
+	}
+	return areaOf(dir)
+}
+
 func (s selection) selected() []*pkg {
 	var out []*pkg
 	if s.m == nil {
@@ -207,7 +221,7 @@ func (s selection) matrix() []matrixEntry {
 	}
 	byArea := map[string][]*pkg{}
 	for _, p := range s.selected() {
-		a := areaOf(p.Dir)
+		a := jobOf(p.Dir)
 		byArea[a] = append(byArea[a], p)
 	}
 	areas := make([]string, 0, len(byArea))
@@ -215,10 +229,12 @@ func (s selection) matrix() []matrixEntry {
 		areas = append(areas, a)
 	}
 	sort.Slice(areas, func(i, j int) bool {
-		oi, iok := areaOrder[areas[i]]
-		oj, jok := areaOrder[areas[j]]
+		ai, _, _ := strings.Cut(areas[i], "-")
+		aj, _, _ := strings.Cut(areas[j], "-")
+		oi, iok := areaOrder[ai]
+		oj, jok := areaOrder[aj]
 		switch {
-		case iok && jok:
+		case iok && jok && oi != oj:
 			return oi < oj
 		case iok != jok:
 			return iok
@@ -277,7 +293,7 @@ func (s selection) print(w io.Writer) {
 		return
 	}
 	for _, p := range sel {
-		fmt.Fprintf(w, "%s [%s]\n", p.Path, areaOf(p.Dir))
+		fmt.Fprintf(w, "%s [%s]\n", p.Path, jobOf(p.Dir))
 		for _, r := range s.reasons[p.Path] {
 			fmt.Fprintf(w, "    %s\n", r)
 		}

@@ -90,8 +90,9 @@ CI runs in three stages:
    affected packages, lints the shipped `agent/assets` Markdown and checks the installer's shell
    syntax when those files changed, and builds the whole module, also without CGo for Dependency
    Audit. A push to `stage` or `main` runs every check on the whole tree.
-2. `test (audit)`, `test (scan)`, `test (agent)` and, when selected, `test (tools)` run side by
-   side, one job per area, each with `go test -race` on its selected packages.
+2. `test (audit)`, `test (scan)`, `test (scan-judge)`, `test (agent)` and, when selected,
+   `test (tools)` run side by side, one job per area, each with `go test -race` on its selected
+   packages. `scan/internal/judge` has a job of its own because it is the slowest package.
 3. `result` passes only when `check` passed and every test job passed, or was skipped because
    nothing needed testing.
 

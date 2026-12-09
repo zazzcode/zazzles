@@ -18,9 +18,12 @@ type pkg struct {
 	Path     string          // import path
 	Dir      string          // directory relative to the module root, slash-separated; "." for the root
 	HasTests bool            // has _test.go files
-	Deps     map[string]bool // import paths linked into its test binary, itself included
+	Deps     map[string]bool // import paths it and its test binary link, itself included
 	Embeds   []string        // embedded files, module-relative
-	Reads    []string        // paths its tests read outside Dir, module-relative; "." is the whole module
+	// EmbedPatterns are the package's //go:embed patterns, relative to Dir. A file that
+	// matches one, even one deleted by the change, can alter what the package embeds.
+	EmbedPatterns []string
+	Reads         []string // paths its tests read outside Dir, module-relative; "." is the whole module
 	// RaceSkipped lists the top-level tests that call skipUnderRace. RaceSkipAll is set
 	// when skipUnderRace is called from somewhere else, so the tests it skips are unknown.
 	RaceSkipped []string
@@ -33,16 +36,20 @@ type module struct {
 }
 
 type listedPackage struct {
-	ImportPath      string
-	Dir             string
-	GoFiles         []string
-	TestGoFiles     []string
-	XTestGoFiles    []string
-	EmbedFiles      []string
-	TestEmbedFiles  []string
-	XTestEmbedFiles []string
-	Error           *struct{ Err string }
-	DepsErrors      []*struct{ Err string }
+	ImportPath         string
+	Dir                string
+	GoFiles            []string
+	TestGoFiles        []string
+	XTestGoFiles       []string
+	EmbedFiles         []string
+	TestEmbedFiles     []string
+	XTestEmbedFiles    []string
+	EmbedPatterns      []string
+	TestEmbedPatterns  []string
+	XTestEmbedPatterns []string
+	Deps               []string
+	Error              *struct{ Err string }
+	DepsErrors         []*struct{ Err string }
 }
 
 func goCommand(dir string, args ...string) ([]byte, error) {
@@ -69,7 +76,7 @@ func loadModule(dir string) (*module, error) {
 		return nil, fmt.Errorf("expected one main module, got %q", root)
 	}
 
-	listed, err := goCommand(dir, "list", "-e", "-json=ImportPath,Dir,GoFiles,TestGoFiles,XTestGoFiles,EmbedFiles,TestEmbedFiles,XTestEmbedFiles,Error,DepsErrors", "./...")
+	listed, err := goCommand(dir, "list", "-e", "-json=ImportPath,Dir,GoFiles,TestGoFiles,XTestGoFiles,EmbedFiles,TestEmbedFiles,XTestEmbedFiles,EmbedPatterns,TestEmbedPatterns,XTestEmbedPatterns,Deps,Error,DepsErrors", "./...")
 	if err != nil {
 		return nil, err
 	}
@@ -103,6 +110,13 @@ func loadModule(dir string) (*module, error) {
 			for _, f := range files {
 				p.Embeds = append(p.Embeds, path.Join(p.Dir, f))
 			}
+		}
+		for _, patterns := range [][]string{lp.EmbedPatterns, lp.TestEmbedPatterns, lp.XTestEmbedPatterns} {
+			p.EmbedPatterns = append(p.EmbedPatterns, patterns...)
+		}
+		// A package without tests still needs vetting when what it imports changes.
+		for _, d := range lp.Deps {
+			p.Deps[d] = true
 		}
 		tests := append(append([]string{}, lp.TestGoFiles...), lp.XTestGoFiles...)
 		if err := scanTests(root, p, tests); err != nil {

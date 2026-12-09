@@ -139,8 +139,17 @@ func resolveRead(root, dir string, pl pathLiteral) (string, bool) {
 	if lit != ".." && !strings.HasPrefix(lit, "../") {
 		return "", false
 	}
-	if strings.ContainsAny(lit, "\n\r\t*?[") {
+	if strings.ContainsAny(lit, "\n\r\t") {
 		return "", false
+	}
+	// A glob reads whatever it matches: keep the part before its first pattern
+	// character and widen it like any other partial path.
+	if i := strings.IndexAny(lit, "*?["); i >= 0 {
+		lit, partial = lit[:i], true
+		pl.joined = false
+		if lit == "" || (lit != ".." && !strings.HasPrefix(lit, "../")) {
+			return "", false
+		}
 	}
 	rel := path.Join(dir, lit)
 	if rel == ".." || strings.HasPrefix(rel, "../") {

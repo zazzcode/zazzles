@@ -87,9 +87,10 @@ CI runs in three stages:
 1. `check` first chooses the test packages and checks with
    [`tools/testselect`](../tools/testselect/main.go), whose log explains every choice. It then
    lints new and edited Markdown lines, runs `gofmt` on the changed Go files and `go vet` on the
-   affected packages, lints the shipped `agent/assets` Markdown and checks the installer's shell
-   syntax when those files changed, and builds the whole module, also without CGo for Dependency
-   Audit. A push to `stage` or `main` runs every check on the whole tree.
+   affected packages, including those without tests, lints the shipped `agent/assets` Markdown
+   and checks the installer's shell syntax when those files changed, and builds the whole module,
+   also without CGo for Dependency Audit. A push to `stage` or `main` runs every check on the
+   whole tree.
 2. `test (audit)`, `test (scan)`, `test (scan-judge)`, `test (agent)` and, when selected,
    `test (tools)` run side by side, one job per area, each with `go test -race` on its selected
    packages. `scan/internal/judge` has a job of its own because it is the slowest package.

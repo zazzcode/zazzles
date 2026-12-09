@@ -76,7 +76,10 @@ jobs:
         if: steps.select.outputs.go_files != ''
         env:
           GO_FILES: ${{ steps.select.outputs.go_files }}
-        run: test -z "$(gofmt -l $GO_FILES)"
+        # The assignment fails the step if gofmt itself fails (a syntax error).
+        run: |
+          unformatted=$(gofmt -l $GO_FILES)
+          test -z "$unformatted" || { echo "$unformatted"; exit 1; }
 
       - name: Vet
         if: steps.select.outputs.vet != ''

@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -92,6 +93,40 @@ func selectAll(m *module, reason string) selection {
 	return s
 }
 
+// compiled reports whether a file can be part of a package's build: a non-test Go
+// file, or an assembly, C, C++, Objective-C, Fortran or object file.
+func compiled(file string) bool {
+	if strings.HasSuffix(file, "_test.go") {
+		return false
+	}
+	switch path.Ext(file) {
+	case ".go", ".s", ".S", ".sx", ".c", ".h", ".cc", ".cpp", ".cxx", ".hh", ".hpp", ".hxx", ".m", ".f", ".F", ".for", ".f90", ".syso":
+		return true
+	}
+	return false
+}
+
+// matchesEmbed reports whether file could be embedded by p: it matches one of the
+// package's //go:embed patterns or lies under a directory one names.
+func matchesEmbed(p *pkg, file string) bool {
+	if !strings.HasPrefix(file, p.Dir+"/") && p.Dir != "." {
+		return false
+	}
+	rel := strings.TrimPrefix(file, p.Dir+"/")
+	for _, pattern := range p.EmbedPatterns {
+		pattern = strings.TrimPrefix(pattern, "all:")
+		for prefix := rel; ; prefix = path.Dir(prefix) {
+			if ok, _ := path.Match(pattern, prefix); ok {
+				return true
+			}
+			if !strings.Contains(prefix, "/") {
+				break
+			}
+		}
+	}
+	return false
+}
+
 // within reports whether file is target itself or lies under directory target.
 func within(file, target string) bool {
 	return target == "." || file == target || strings.HasPrefix(file, target+"/")
@@ -129,11 +164,9 @@ func choose(m *module, changed []string) selection {
 			}
 		}
 		for _, p := range m.Pkgs {
-			for _, e := range p.Embeds {
-				if e == file {
-					claimed = true
-					dependents(p)
-				}
+			if slices.Contains(p.Embeds, file) || matchesEmbed(p, file) {
+				claimed = true
+				dependents(p)
 			}
 		}
 		// The nearest enclosing package directory owns the file.
@@ -142,7 +175,7 @@ func choose(m *module, changed []string) selection {
 				claimed = true
 				// A Go file below the package directory may be a package deleted by this
 				// change; its dependents are the ones its removal can break.
-				if strings.HasSuffix(file, ".go") && !strings.HasSuffix(file, "_test.go") {
+				if compiled(file) {
 					dependents(p)
 				} else {
 					s.add(p, file+" is in the package directory")
@@ -320,6 +353,7 @@ func (s selection) checks(dir string) checks {
 	}
 	var c checks
 	var goFiles, vet []string
+	awkward := false
 	for _, f := range s.changed {
 		switch {
 		case strings.HasPrefix(f, "agent/assets/"):
@@ -330,17 +364,17 @@ func (s selection) checks(dir string) checks {
 		if !strings.HasSuffix(f, ".go") {
 			continue
 		}
-		if strings.ContainsAny(f, " \t\n\"'$`\\*?[") {
-			c.GoFiles = "." // a name the workflow cannot pass word by word: check the tree
-			goFiles = nil
-			break
+		if strings.ContainsAny(f, " \t\n\"'$`\\*?[") || strings.HasPrefix(path.Base(f), "-") {
+			awkward = true // a name the workflow cannot pass word by word: check the tree
+			continue
 		}
 		if _, err := os.Stat(filepath.Join(dir, filepath.FromSlash(f))); err == nil {
 			goFiles = append(goFiles, f) // a deleted file has nothing to format
 		}
 	}
-	if c.GoFiles == "" {
-		c.GoFiles = strings.Join(goFiles, " ")
+	c.GoFiles = strings.Join(goFiles, " ")
+	if awkward {
+		c.GoFiles = "."
 	}
 	for _, p := range s.m.Pkgs {
 		if s.affected[p.Path] {

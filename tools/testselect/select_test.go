@@ -30,7 +30,7 @@ func fixtureModule() *module {
 		{Path: "example.com/m/scan/cli", Dir: "scan/cli", HasTests: true, Deps: dep("scan/cli", "scan/internal/parse", "scan/internal/lex"),
 			Reads: []string{"scan/internal/lex/testdata"}},
 		{Path: "example.com/m/scan/internal/lex", Dir: "scan/internal/lex", HasTests: true, Deps: dep("scan/internal/lex"),
-			Embeds: []string{"scan/internal/lex/rules/default.json"}},
+			Embeds: []string{"scan/internal/lex/rules/default.json"}, EmbedPatterns: []string{"rules/*.json", "all:tables"}},
 		{Path: "example.com/m/scan/internal/parse", Dir: "scan/internal/parse", HasTests: true, Deps: dep("scan/internal/parse", "scan/internal/lex")},
 	}}
 }
@@ -55,6 +55,10 @@ func TestChoose(t *testing.T) {
 		{"test file selects its package only", []string{"scan/internal/lex/lex_test.go"}, []string{"scan/internal/lex"}},
 		{"testdata selects its package and readers", []string{"scan/internal/lex/testdata/case/in.js"}, []string{"scan/cli", "scan/internal/lex"}},
 		{"embedded file selects dependents", []string{"scan/internal/lex/rules/default.json"}, []string{"scan/cli", "scan/internal/lex", "scan/internal/parse"}},
+		{"deleted file matching an embed pattern selects dependents", []string{"scan/internal/lex/rules/old.json"}, []string{"scan/cli", "scan/internal/lex", "scan/internal/parse"}},
+		{"file under an embedded directory selects dependents", []string{"scan/internal/lex/tables/a/b.txt"}, []string{"scan/cli", "scan/internal/lex", "scan/internal/parse"}},
+		{"file beside the embed pattern selects its package", []string{"scan/internal/lex/rules/notes.txt"}, []string{"scan/internal/lex"}},
+		{"assembly file selects dependents", []string{"scan/internal/lex/fast_amd64.s"}, []string{"scan/cli", "scan/internal/lex", "scan/internal/parse"}},
 		{"package without tests selects test dependents", []string{"audit/internal/model/model.go"}, []string{"audit/cli"}},
 		{"file in a deleted package directory falls to its parent area", []string{"audit/internal/model/gone/gone.go"}, []string{"audit/cli"}},
 		{"shared testdata outside any package", []string{"audit/testdata/npm/lock.json"}, []string{"audit/cli"}},
@@ -146,7 +150,8 @@ func TestChecks(t *testing.T) {
 		{"test data", []string{"scan/internal/lex/testdata/in.js"}, checks{Vet: "example.com/m/scan/cli example.com/m/scan/internal/lex"}},
 		{"shipped assets", []string{"agent/assets/skills/a/SKILL.md"}, checks{LintAssets: true, Vet: "example.com/m/agent"}},
 		{"installer", []string{"agent/install/install.sh"}, checks{Installer: true, Vet: "example.com/m/agent"}},
-		{"awkward Go file name checks the tree", []string{"agent/agent.go", "agent/a b.go"}, checks{GoFiles: ".", Vet: "example.com/m/agent"}},
+		{"awkward Go file name checks the tree", []string{"agent/a b.go", "agent/agent.go", "agent/assets/x.md"}, checks{GoFiles: ".", Vet: "example.com/m/agent", LintAssets: true}},
+		{"Go file name starting with a dash checks the tree", []string{"agent/-x.go"}, checks{GoFiles: ".", Vet: "example.com/m/agent"}},
 		{"everything", []string{"go.mod"}, checks{GoFiles: ".", Vet: "./...", LintAssets: true, Installer: true}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

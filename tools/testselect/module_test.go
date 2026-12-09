@@ -56,6 +56,7 @@ func TestReads(t *testing.T) {
 	_, _ = os.ReadFile("../shared/data-" + name)
 	_ = strings.Contains(name, "../outside")
 	_ = strings.HasPrefix(name, "..")
+	_, _ = filepath.Glob("../parse/*.go")
 	_ = filepath.Join("..", "..", "escape")
 }
 
@@ -160,13 +161,19 @@ func TestLoadModule(t *testing.T) {
 			t.Errorf("cli test binary should link %s: %v", d, cli.Deps)
 		}
 	}
+	if !parse.Deps["example.com/m/lex"] {
+		t.Errorf("a package without tests keeps its imports for vetting: %v", parse.Deps)
+	}
+	if !slices.Equal(lex.EmbedPatterns, []string{"rules/default.json"}) {
+		t.Errorf("lex embed patterns %q", lex.EmbedPatterns)
+	}
 	if lex.Deps["example.com/m/parse"] {
 		t.Error("lex does not link parse")
 	}
 	if !slices.Equal(lex.Embeds, []string{"lex/rules/default.json"}) {
 		t.Errorf("lex embeds %q", lex.Embeds)
 	}
-	if want := []string{"docs/guide.md", "lex/testdata", "shared"}; !slices.Equal(cli.Reads, want) {
+	if want := []string{"docs/guide.md", "lex/testdata", "parse", "shared"}; !slices.Equal(cli.Reads, want) {
 		t.Errorf("cli reads %q, want %q", cli.Reads, want)
 	}
 	if len(lex.Reads) != 0 {
@@ -188,6 +195,7 @@ func TestLoadModule(t *testing.T) {
 		{[]string{"shared/data-2.json"}, []string{"cli"}},
 		{[]string{"docs/guide.md"}, []string{"cli"}},
 		{[]string{"docs/other.md"}, nil},
+		{[]string{"parse/parse.go"}, []string{"cli"}},
 	} {
 		var got []string
 		for _, p := range choose(m, tc.changed).selected() {

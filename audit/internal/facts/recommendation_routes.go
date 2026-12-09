@@ -202,16 +202,6 @@ func (s *coordinatedSearch) evaluateMember(copy Copy, selectors []Edge, changed 
 	makeResult := func(target, reason, outcome string, release Release) (RecommendationCopy, Release, string) {
 		return s.copyEvidence(copy, selectors, target, reason), release, outcome
 	}
-	if copy.Bundled != nil && *copy.Bundled {
-		if owner, ok := changed[copy.BundleOwner]; ok {
-			result, reason, _ := s.checkArchive(copy, s.graph.nodes[copy.BundleOwner], owner.version, bundleUpgrade, make(map[string]string))
-			if result == clears {
-				reason = "verified_archive"
-			}
-			return makeResult("", reason, result, Release{})
-		}
-		return makeResult("", "bundle_unverified", unknown, Release{})
-	}
 	if choice, ok := changed[copy.Location]; ok {
 		status, reason := s.classifyVersion(copy, choice.version)
 		if status == clears {

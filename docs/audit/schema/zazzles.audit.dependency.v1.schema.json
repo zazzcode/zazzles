@@ -1140,6 +1140,42 @@
     "EcosystemDetail": {
       "description": "Free-form detail per ecosystem, never required by a consumer; each list at most 20 entries with a <list>_more count.",
       "type": "object",
+      "properties": {
+        "vendored_owners": {
+          "description": "npm and pnpm: the owners that vendor left copies reachable from the dependency, each with its version and those copies, at most 20, owner order.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "properties": {
+              "owner": {
+                "description": "Owner package name.",
+                "type": "string"
+              },
+              "version": {
+                "description": "Owner's locked version.",
+                "type": "string"
+              },
+              "copies": {
+                "description": "Left copies the owner vendors.",
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "owner",
+              "version",
+              "copies"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "vendored_owners_more": {
+          "description": "Owners beyond vendored_owners.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
       "additionalProperties": {
         "description": "A list of at most 20 strings, or the count beyond one.",
         "type": [
@@ -1243,7 +1279,9 @@
               "projected_tree",
               "introduces_affected",
               "joint_clears_counted_here",
-              "joint_clears_counted_at_last"
+              "joint_clears_counted_at_last",
+              "vendored_owner_no_later_release",
+              "vendored_owner_kept"
             ]
           }
         },
@@ -1425,7 +1463,9 @@
               "projected_tree",
               "introduces_affected",
               "joint_clears_counted_here",
-              "joint_clears_counted_at_last"
+              "joint_clears_counted_at_last",
+              "vendored_owner_no_later_release",
+              "vendored_owner_kept"
             ]
           }
         },
@@ -1547,7 +1587,9 @@
               "projected_tree",
               "introduces_affected",
               "joint_clears_counted_here",
-              "joint_clears_counted_at_last"
+              "joint_clears_counted_at_last",
+              "vendored_owner_no_later_release",
+              "vendored_owner_kept"
             ]
           }
         },
@@ -1650,7 +1692,9 @@
               "projected_tree",
               "introduces_affected",
               "joint_clears_counted_here",
-              "joint_clears_counted_at_last"
+              "joint_clears_counted_at_last",
+              "vendored_owner_no_later_release",
+              "vendored_owner_kept"
             ]
           }
         },
@@ -1732,7 +1776,9 @@
               "projected_tree",
               "introduces_affected",
               "joint_clears_counted_here",
-              "joint_clears_counted_at_last"
+              "joint_clears_counted_at_last",
+              "vendored_owner_no_later_release",
+              "vendored_owner_kept"
             ]
           }
         },

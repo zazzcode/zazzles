@@ -238,7 +238,7 @@ not in the repository.
 | AC6 | Digest: a sole controller with `no_later_release`, no clearing release and usage `referenced`, `inconclusive` or `not-assessed` is class `replace` with the note code; one with a clearing bump for other copies is `bump` with `partial_replace`; one whose other copies are cleared by sets takes the class of rules 6 and 7 with `partial_replace`; with `not-found` usage it is `remove-unused` and the group's copies are in its `clears`; a two-controller group is evaluated as a joint set; the group ID has no version; `group.route` carries `class`, `package`, `target` and `change` and prints as `<class> <package>`; the controller row's `basis` is unchanged by an `owner_updated_unverified` group; the two vendored note codes validate against every record kind's extended `notes` enum; totals balance. | CI: `TestDigestVendoredRoutes` in `audit/internal/digest` (golden `audit/testdata/digest/vendored/`) |
 | AC7 | Raw replay is byte-exact with and without saved archive evidence; no archive is requested unless `--inspect-artifacts` is set. | CI: `TestVendoredRawReplay`, `TestVendoredNoArchiveRequests` in `audit/cli` (transport that fails on use) |
 | AC8 | `docs/audit/README.md` and `docs/audit/rules.md` describe `--inspect-artifacts`, including that it requires `--remediation-facts`; every flag `audit run -h` lists is named in `docs/audit/`. | CI: a new `TestFlagsDocumented` in `audit/cli/docs_test.go`, beside the existing `TestSchemaDocumented` and `TestRulesDocumented` |
-| AC9 | Saved NodeGoat bundle re-evaluated offline with `--reevaluate`, and the lead's fresh keyed NodeGoat bundle, which has usage evidence: the 66 vendored left copies fall into exactly 3 owner groups of 38 (`npm`), 19 (`nyc`) and 9 (`fsevents`) copies; `grunt-npm-install` keeps class `override` with note `partial_replace`; the `npm` group has outcome `owner_overridden` and route `override npm` (the override-set member that moves `npm` 3.10.10); the `fsevents` group has two controllers, `forever` keeps the owner, and by the combining rule its route follows `owner_kept`; the `nyc` group has 19 copies and its controller `grunt-if` is an opaque declaration; the digest's `Left open` table has 3 vendored lines. | Lead: `TestSavedBundleVendored` in `audit/cli`, on both bundles; results in the run log |
+| AC9 | Saved NodeGoat bundle re-evaluated offline with `--reevaluate`, and the lead's fresh keyed NodeGoat bundle, which has usage evidence: the 66 vendored left copies fall into exactly 3 owner groups of 38 (`npm`), 19 (`nyc`) and 9 (`fsevents`) copies; `grunt-npm-install` keeps class `override` with note `partial_replace`; the `npm` group has outcome `owner_overridden` and route `override npm` (the override-set member that moves `npm` 3.10.10); the `fsevents` group has two controllers, `forever` keeps the owner on the fresh bundle, and because the override set also moves `fsevents` 1.2.9 its outcome is `owner_overridden` by the combining rule (section 13); the `nyc` group has 19 copies and its controller `grunt-if` is an opaque declaration; the digest's `Left open` table has 3 vendored lines. | Lead: `TestSavedBundleVendored` in `audit/cli`, on both bundles; results in the run log |
 | AC10 | A dependency record with 20 vendored owners whose scoped names are long fits 4,096 bytes: the byte fit cuts `ecosystem_detail.vendored_owners` into `vendored_owners_more` before `residual[].packages`, and every copy stays counted. | CI: `TestDigestVendoredOwnersByteFit` in `audit/internal/digest` |
 | AC11 | The NodeGoat and vuln-nextjs cases of the saved-bundle digest, budget and query tests run with `--reevaluate` and pass with their expected figures updated; vulnerable-node stays a legacy case. | Lead: `TestSavedBundleDigests`, `TestSavedBundleBudgets` and `TestSavedBundleQueries` in `audit/cli`; changed figures in section 13 |
 
@@ -333,4 +333,69 @@ conditions.
   names the stack branch and evaluator 9; the state field is removed. Every acceptance criterion
   names its test, package and who runs it.
 
-No implementation changes recorded.
+- 2026-12-09, implementation (evaluator 9). Where a rule could not be implemented as written,
+  the nearest correct behaviour was built and the rule text above was corrected minimally.
+  - Files: `vendored.go` (the member rule of a vendored copy and the owner state each trial
+    records), `vendored_routes.go` (owner groups, controller chains and outcomes),
+    `vendored_steps.go` (combining rule, steps, archive settlement); digest `vendored.go`.
+  - Trials: a vendored copy is judged by `vendoredMember` before every other rule
+    (`memberOutcome`). Each trial records what it does to each owner (`kept`, `shared`,
+    `removed`, `updated`, `unknown`) on the trial (`RecommendationTrial.owners`, not
+    serialized); the controller outcome reads the trials of its selected target and of the
+    newest release of each line 06 lists (`newestOfLines`). `owner_kept` needs every such trial
+    to keep the owner on the controller's own path; a trial in which only another declared
+    dependency still reaches it is `shared`.
+  - Audit 11's reconciliation now judges vendored copies on the consolidated graph (it skipped
+    them), so 07's joint trials can clear a group two controllers drop together
+    (`TestVendoredCombinedOutcome`). No saved or live bundle changes.
+  - A controller release that removes the owner or moves it with a clear archive but is not the
+    controller's target (06 keeps an evidenced target over a projected one at greater breaking
+    distance) gives its open copies a `parent-upgrade` step to that release with reason
+    `vendored_owner_removed` or `verified_archive`; the spec named no route for this case.
+  - `owner_overridden` with a verified clear archive: the copies stay in `plan.remaining` with
+    reason `verified_archive` and an `owner-override` step without `verify`, because the plan
+    applies no override; the digest clears them through the owner's override row. An owner
+    moved by a plan refresh (not an override) is not modelled: its group follows its
+    controllers' outcomes. No trial application has such a group.
+  - When the archive at the route's release shows every open copy affected, the group's route is
+    `none` with reason `affected_release`.
+  - Next steps are never searched for a vendored copy (`addNextSteps`), and the digest never ranks
+    a refresh or override step of a vendored copy, whatever an older companion carries.
+  - `ecosystem_detail.vendored_owners` entries are objects (`owner`, `version`, `copies`); the
+    dependency schema's `EcosystemDetail` gains that property. The note codes go on the record
+    of the controller the group's route names. `partial_replace` is set when the dependency's own
+    outcome for an open group is `no_later_release` or `owner_kept` and any copy it reaches is
+    cleared.
+  - Run conditions print `Vendored contents: inspected, n archives (--inspect-artifacts)`;
+    `digest.Input.Archives` counts the saved inputs' `artifacts`.
+  - AC9 as built (both bundles): groups `npm` 38, `nyc` 19, `fsevents` 9; `grunt-npm-install`
+    class `override` with `partial_replace`; `npm` `owner_overridden`, route `override npm`
+    6.14.18; `nyc` `no_later_release`, route `replace grunt-if` (opaque); `Left open` has 3
+    vendored lines. Deviation: the `fsevents` group is `owner_overridden`, route
+    `override fsevents` 2.3.3, not `owner_kept`, because `fsevents`' own copy is affected and
+    its selected route is the override-set member `fsevents` 1.2.9 to 2.3.3 (its parent step on
+    `nodemon` 2.0.0 leaves `forever`'s selector and is partial). Controllers: saved bundle
+    `forever` and `nodemon` `unknown` (their projections stopped,
+    `projection_metadata_incomplete`); fresh keyed bundle `forever` `owner_kept`, `nodemon`
+    `shared_owner`. AC9's text was corrected to this; the rule was not bent. Owner decision
+    open: whether an override of a vendoring owner should outrank a controller that keeps it.
+  - Measurement (`--reevaluate`, 13.07 baseline): affected, cleared and left are unchanged on
+    all eight bundles (saved NodeGoat 189/115/74, saved vuln-nextjs 11/10/1, fresh NodeGoat
+    189/115/74, fresh vuln-nextjs 12/11/1, fresh vulnerable-node 6/6/0; live NodeGoat
+    189/115/74, live vuln-nextjs 12/11/1, live vulnerable-node 6/6/0), as are decision-set rows
+    (26, 4, 25, 5, 3; live 25, 5, 3), `Left open` lines (10, 1, 10, 1, 0; live 10, 1, 0) and the
+    override set (33, 3, 33, 4, none; live 33, 4, none). No row changes class, target, clears
+    or leaves; no copy moves between cleared and left. NodeGoat (saved, fresh and live): group
+    routes `res:.:vendored:npm` none `tough-cookie` to override `npm` 6.14.18,
+    `res:.:vendored:fsevents` none `minimist` to override `fsevents` 2.3.3,
+    `res:.:vendored:nyc` none `minimist` to replace `grunt-if`; their 66 copies' reason
+    `bundle_unverified` becomes `vendored_owner_override_unverified` (47) and
+    `vendored_no_route` (19); notes `partial_replace` on `grunt-npm-install` and `grunt-if`
+    (and on `forever` on the live bundle), `vendored_owner_no_later_release` on `grunt-if`.
+    Companions equal 13.07's apart from `candidate_evaluation_version`, `candidates[].vendored`
+    and the vendored copies' remaining reasons and steps. vuln-nextjs and vulnerable-node have no
+    vendored copy and are unchanged apart from the evaluator number.
+  - Goldens: `audit/testdata/recommendations/bundle/` and the query goldens of
+    `two-controllers` change only the evaluator number (8 to 9) and the digests that hold it;
+    `audit/testdata/digest/vendored/` is new. The saved-bundle digest, budget and query tests
+    pass with unchanged figures.

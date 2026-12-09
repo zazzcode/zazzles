@@ -270,6 +270,17 @@ replaces a member's action. [Joint rule](rules.md#how-targets-are-chosen-on-real
 | `plan.excluded[].reason: superseded_by_joint` | A picked single recommendation whose lower target a joint pick replaced |
 | `candidates[].reasons: joint_limit` | More than 32 sets existed; the first 32 in set order were tried |
 
+Evaluator version 9 routes copies vendored inside another package at the declared dependencies
+that bring their owner. [Vendored copies](rules.md#how-targets-are-chosen-on-real-graphs)
+
+| Field | Meaning |
+|---|---|
+| `candidates[].vendored` | One entry per owner of affected vendored copies: `owner` (`name`, `version`, `location`, and `copy`, the owner's own copy ID when it is affected), `copies`, `copy_ids` (at most 50) and `more`, `worst_band`, `controllers` (`manifest`, `name`, `chain` of package names from the declaration to the owner, `outcome` and `target`), `outcome` (`owner_removed`, `owner_updated_verified`, `owner_updated_unverified`, `owner_overridden`, `owner_kept`, `no_later_release`, `shared_owner` or `unknown`) and `route` (`kind` `controller-upgrade`, `owner-override`, `replace-controller` or `none`, with `controller`, `package`, `target`, `outcome` and `reason`). Omitted when the project has none |
+| `covered[].reason: vendored_owner_removed` | The release no longer reaches the copy's owner on any path and installs no other release of it |
+| `plan.remaining[].reason` of a vendored copy | `vendored_owner_update_unverified`, `vendored_owner_override_unverified`, `vendored_owner_kept`, `vendored_no_route`, `vendored_owner_shared`, `verified_archive`, `affected_release`, a projection stop reason, or `bundle_unverified` when no controller of the group was projected |
+| `next_steps[].action: owner-upgrade` | Move the controller (`package`) to `target`, which installs the owner at `owner` (`name`, `version`); `verify: "inspect-artifacts"` |
+| `next_steps[].action: owner-override` | Force the owner (`package`) to `target`; `verify: "inspect-artifacts"` while its archive is unverified |
+
 A deprecated npm release is never a new target or step. The run's `options.min_release_age`
 records the floor (`--min-release-age`, default `24h`), and replay uses it with the saved
 assessment time, so the answer does not change as releases age.
@@ -347,7 +358,7 @@ commands are dropped from the end, an override set keeping its closing lockfile 
 and `action.commands_more` counts what was dropped. Every member `package` record carries its
 own commands, and `digest.md` always prints the set's whole command. As the last step, a record still over 4,096
 bytes is cut one item at a time from the end of a list into its sibling count: a dependency
-record cuts `residual[].packages` (the entry listing the most first), then `residual[].refs`
+record cuts `ecosystem_detail.vendored_owners`, then `residual[].packages` (the entry listing the most first), then `residual[].refs`
 (the same way), `leaves.refs`, `joint_clears.refs` and `clears.refs`, then folds its last `residual[]` entry into
 `other` as the eight-entry cap does; a package record cuts `clears.refs`,
 `ecosystem_detail.locations`, `package.controllers`, then `package.moves`; a set record cuts
@@ -362,7 +373,14 @@ text. The members of a picked joint recommendation keep their rows; `action.with
 other members, and `joint_clears` (`copies`, `by_band`, `refs` at most 20 in copy ID order,
 `more`) appears only on the member last in canonical order, counting the copies only the
 combination clears, which are part of its `clears`. That record carries the note
-`joint_clears_counted_here` and the earlier members `joint_clears_counted_at_last`. The full
+`joint_clears_counted_here` and the earlier members `joint_clears_counted_at_last`. A vendored
+group left open is a `residual-group` with `group.by: vendored-owner`, ID
+`res:<dir>:vendored:<owner name>` and `group.owner`; its `route` is `override` of the owner, a
+`major` or `parent-led` move of the controller, `replace` of the controller or `none`. The
+record of the controller a group's route names carries `vendored_owner_no_later_release` or
+`vendored_owner_kept`, and every dependency reaching an open group lists
+`ecosystem_detail.vendored_owners` (`owner`, `version`, `copies`, at most 20, with
+`vendored_owners_more`), which the byte fit cuts first. The full
 contract is section 7 of the Audit 13 initiative.
 
 ### Usage evidence

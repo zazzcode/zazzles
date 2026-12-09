@@ -1153,6 +1153,13 @@
             "$ref": "#/$defs/JointRecommendation"
           }
         },
+        "vendored": {
+          "description": "Affected copies vendored inside another package, grouped by that owner, with each group's outcome and route. Omitted when the project has none.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/VendoredGroup"
+          }
+        },
         "runtime": {
           "description": "The runtime of this project candidates.",
           "$ref": "#/$defs/RuntimeBaseline"
@@ -1758,7 +1765,9 @@
             "parent-upgrade",
             "override",
             "upgrade-blocked",
-            "replace"
+            "replace",
+            "owner-upgrade",
+            "owner-override"
           ]
         },
         "package": {
@@ -1829,6 +1838,32 @@
           "items": {
             "$ref": "#/$defs/Edge"
           }
+        },
+        "owner": {
+          "description": "On an owner-upgrade step: the package that vendors the copy and the release the controller's target installs.",
+          "type": "object",
+          "properties": {
+            "name": {
+              "description": "Owner package name.",
+              "type": "string"
+            },
+            "version": {
+              "description": "The owner's release after the step.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "version"
+          ],
+          "additionalProperties": false
+        },
+        "verify": {
+          "description": "What would settle an unverified owner move: inspect-artifacts.",
+          "type": "string",
+          "enum": [
+            "inspect-artifacts"
+          ]
         }
       },
       "required": [
@@ -2096,6 +2131,205 @@
         "version",
         "location",
         "requires"
+      ],
+      "additionalProperties": false
+    },
+    "VendoredController": {
+      "description": "VendoredController is a declared dependency whose paths reach a vendoring owner.",
+      "type": "object",
+      "properties": {
+        "manifest": {
+          "description": "Manifest that declares the controller.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Declared name of the controller.",
+          "type": "string"
+        },
+        "chain": {
+          "description": "Package names on a shortest path from the declaration to the owner.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outcome": {
+          "description": "The controller's own outcome for the group, judged on its selected target and the newest release of each line its search tried.",
+          "type": "string",
+          "enum": [
+            "owner_removed",
+            "owner_updated_verified",
+            "owner_updated_unverified",
+            "owner_overridden",
+            "owner_kept",
+            "no_later_release",
+            "shared_owner",
+            "unknown"
+          ]
+        },
+        "target": {
+          "description": "The controller release the outcome rests on, when it is a move.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "manifest",
+        "name",
+        "chain",
+        "outcome"
+      ],
+      "additionalProperties": false
+    },
+    "VendoredGroup": {
+      "description": "VendoredGroup is one owner's affected vendored copies and the route at the declared dependencies that bring the owner.",
+      "type": "object",
+      "properties": {
+        "owner": {
+          "description": "The vendoring owner.",
+          "$ref": "#/$defs/VendoredOwner"
+        },
+        "copies": {
+          "description": "Affected copies the owner vendors.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "copy_ids": {
+          "description": "Their copy IDs, at most 50.",
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "description": "Copy IDs beyond copy_ids.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "worst_band": {
+          "description": "Worst band among the copies.",
+          "type": "string",
+          "enum": [
+            "critical",
+            "high",
+            "moderate",
+            "low",
+            "unknown"
+          ]
+        },
+        "controllers": {
+          "description": "Declared dependencies in scope whose paths reach the owner, in manifest and name order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/VendoredController"
+          }
+        },
+        "outcome": {
+          "description": "The group outcome of the combining rule.",
+          "type": "string",
+          "enum": [
+            "owner_removed",
+            "owner_updated_verified",
+            "owner_updated_unverified",
+            "owner_overridden",
+            "owner_kept",
+            "no_later_release",
+            "shared_owner",
+            "unknown"
+          ]
+        },
+        "route": {
+          "description": "The group's route.",
+          "$ref": "#/$defs/VendoredRoute"
+        }
+      },
+      "required": [
+        "owner",
+        "copies",
+        "copy_ids",
+        "worst_band",
+        "controllers",
+        "outcome",
+        "route"
+      ],
+      "additionalProperties": false
+    },
+    "VendoredOwner": {
+      "description": "VendoredOwner is the package that vendors a group's copies.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "Owner package name.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Owner's locked version.",
+          "type": "string"
+        },
+        "location": {
+          "description": "Owner's locked location.",
+          "type": "string"
+        },
+        "copy": {
+          "description": "The owner's own copy ID, when the owner is itself affected.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "location"
+      ],
+      "additionalProperties": false
+    },
+    "VendoredRoute": {
+      "description": "VendoredRoute is a vendored group's route.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "description": "controller-upgrade (with controller, target and outcome), owner-override (with package, the owner, and target, the forced release), replace-controller or none.",
+          "type": "string",
+          "enum": [
+            "controller-upgrade",
+            "owner-override",
+            "replace-controller",
+            "none"
+          ]
+        },
+        "controller": {
+          "description": "Declared name of the controller the route acts on.",
+          "type": "string"
+        },
+        "package": {
+          "description": "For owner-override, the owner.",
+          "type": "string"
+        },
+        "target": {
+          "description": "The release the route moves the controller or the owner to.",
+          "type": "string"
+        },
+        "outcome": {
+          "description": "For controller-upgrade, the controller's outcome at the target.",
+          "type": "string",
+          "enum": [
+            "owner_removed",
+            "owner_updated_verified",
+            "owner_updated_unverified",
+            "owner_overridden",
+            "owner_kept",
+            "no_later_release",
+            "shared_owner",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "description": "The reason code the group's remaining copies carry, or that covered them.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "reason"
       ],
       "additionalProperties": false
     }

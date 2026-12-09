@@ -131,7 +131,8 @@ func recordFits(r Record) bool {
 
 // fitRecord is the last encode step. Only for a record still over RecordLimit after the list
 // caps and the set command cut, one item at a time while the record is over:
-//   - a dependency record drops the last package of the residual[] entry listing the most (the
+//   - a dependency record drops the last entry of ecosystem_detail.vendored_owners into
+//     vendored_owners_more; then the last package of the residual[] entry listing the most (the
 //     later entry on a tie) into its packages_more; then the last ref of the entry listing the
 //     most refs into its more, then of leaves.refs, joint_clears.refs and clears.refs; then folds the last entry
 //     other than other into the other entry, as the eight-entry cap does; then the last of
@@ -153,6 +154,9 @@ func fitRecord(r *Record) bool {
 func fitStep(r *Record) bool {
 	switch {
 	case r.Kind == KindDependency:
+		if fitVendoredOwners(r) {
+			return true
+		}
 		if i := most(r.Residual, func(c ResidualCause) int { return len(c.Packages) }); i >= 0 {
 			c := &r.Residual[i]
 			c.Packages, c.PackagesMore = slices.Clone(c.Packages[:len(c.Packages)-1]), c.PackagesMore+1

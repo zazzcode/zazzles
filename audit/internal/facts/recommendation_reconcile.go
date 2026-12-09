@@ -302,8 +302,8 @@ func (r *reconciler) judgeCopies() {
 		copy, ok := r.copies[location]
 		// Rule: a copy no selected change reaches keeps its disposition: the consolidated graph
 		// is the locked graph there, so a different answer could only come from the search mode,
-		// not from the plan.
-		if !ok || !r.subtree[location] || !r.reached[location] || copy.Bundled != nil && *copy.Bundled {
+		// not from the plan. A vendored copy is judged by its owner on the consolidated graph.
+		if !ok || !r.subtree[location] || !r.reached[location] {
 			continue
 		}
 		if before, ok := r.original[location]; ok && before.Reason == "becomes_locked_copy" {

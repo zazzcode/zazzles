@@ -70,6 +70,7 @@ func (s *coordinatedSearch) planFor(changed map[string]releaseChoice) Recommenda
 	proposed, resolutions, reason := s.proposedEdges(changed)
 	if reason != "" {
 		result.Reason = reason
+		result.owners = s.ownerFailure(reason)
 		for _, copy := range s.members {
 			result.Remaining = append(result.Remaining, s.copyEvidence(copy, s.selecting(copy.Location), "", reason))
 		}
@@ -158,6 +159,7 @@ func (s *coordinatedSearch) planFor(changed map[string]releaseChoice) Recommenda
 		}
 		result.GapIDs = append(result.GapIDs, s.relevantGaps(relevant, copy.Location, &s.budget)...)
 	}
+	result.owners = s.ownerStates(proposed, resolutions, changed)
 	for _, copy := range s.affected {
 		if s.subtree[copy.Location] || !slices.ContainsFunc(s.members, func(member Copy) bool { return member.Name == copy.Name }) {
 			continue
@@ -209,6 +211,9 @@ func (s *coordinatedSearch) planFor(changed map[string]releaseChoice) Recommenda
 // selectors on the graph the changed releases produce decide, unless no evidenced route reaches
 // it while some dependencies are resolved afresh. planFor and the consolidated plan both use it.
 func (s *coordinatedSearch) memberOutcome(copy Copy, selected, resolutions []Edge, changed map[string]releaseChoice) (RecommendationCopy, Release, string) {
+	if copy.Bundled != nil && *copy.Bundled {
+		return s.vendoredMember(copy, selected, resolutions, changed)
+	}
 	if entry, release, outcome, ok := s.projectedMember(copy, selected, resolutions, changed); ok {
 		return entry, release, outcome
 	}

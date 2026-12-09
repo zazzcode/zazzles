@@ -159,6 +159,7 @@ func evaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 			reasons[holdLimit] = true
 		}
 		result.Joint = plans.joints
+		result.Vendored = plans.vendored(result.Plan, *result.Recommendations)
 		if plans.jointLimit {
 			reasons[reasonJointLimit] = true
 		}

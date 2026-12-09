@@ -527,7 +527,7 @@ func recommendationTrial(target string, result Recommendation) RecommendationTri
 	slices.Sort(held)
 	return RecommendationTrial{
 		Target: target, Status: result.Status, Coverage: result.Coverage, Eligibility: result.Eligibility,
-		Covered: len(result.Covered), Held: slices.Compact(held),
+		Covered: len(result.Covered), Held: slices.Compact(held), owners: result.owners,
 	}
 }
 

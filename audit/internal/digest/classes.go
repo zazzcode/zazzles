@@ -63,7 +63,12 @@ func (b *projectBuilder) classifyDependency(r *row) {
 		}
 		return
 	}
-	if b.isReplace(r) {
+	if applies, replace := b.vendoredReplace(r); applies {
+		if replace {
+			r.class = ClassReplace
+			return
+		}
+	} else if b.isReplace(r) {
 		r.class = ClassReplace
 		return
 	}

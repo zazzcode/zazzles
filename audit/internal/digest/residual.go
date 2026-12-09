@@ -26,6 +26,7 @@ func (b *projectBuilder) placeResiduals() {
 		case c.c.Bundled != nil && *c.c.Bundled && c.c.BundleOwner != "":
 			owner := b.nameAt(c.c.BundleOwner)
 			b.addToGroup(c, vendoredGroupID(b.dir(), owner), groupVendored, owner, b.versionAt(c.c.BundleOwner))
+			c.route = b.vendoredRoute(c)
 		case len(c.subjects) == 1:
 			c.line = c.subjects[0] + "#" + c.reason
 		default:

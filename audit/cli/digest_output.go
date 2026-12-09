@@ -73,6 +73,7 @@ func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input 
 	if b.candidates != nil {
 		in.Packages = candidateFacts(b.candidates.snapshot)
 		in.Trial = b.trialReplay(f, in.Candidates)
+		in.Archives = len(b.candidates.snapshot.Artifacts)
 	}
 	return in
 }
@@ -85,6 +86,7 @@ func (b bundle) digestInputWithoutTrials(f model.Findings, companion []byte) dep
 	in := b.digestInput(f, companion)
 	if saved != nil {
 		in.Packages = candidateFacts(saved.snapshot)
+		in.Archives = len(saved.snapshot.Artifacts)
 	}
 	return in
 }

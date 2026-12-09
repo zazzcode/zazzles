@@ -23,6 +23,19 @@ func (b *projectBuilder) placeRemaining(entry facts.RecommendationCopy, covered 
 		b.leave(c, code(entry.Hold), Route{Class: ClassNone, Package: c.c.Name, Change: changeNone})
 		return
 	}
+	// Rule: a vendored copy whose owner's override release was verified from its archive is
+	// cleared by the owner's override row; it never gets a set member of its own.
+	if i := slices.IndexFunc(entry.NextSteps, func(s facts.RecommendationStep) bool { return s.Action == stepOwnerOverride }); i >= 0 &&
+		entry.Reason == reasonVerifiedArchive && vendoredCopy(c) {
+		s := entry.NextSteps[i]
+		move := stepAction(s)
+		r := b.packageRow(setOverride, s.Package)
+		r.addMove(move, b)
+		r.step, r.predicted = true, predictedUnknown
+		b.choose(chosen, s, r)
+		b.clear(c, r)
+		return
+	}
 	var kept []facts.RecommendationStep
 	var joiner *row
 	var joined facts.RecommendationStep
@@ -212,7 +225,7 @@ func (b *projectBuilder) pick(steps []facts.RecommendationStep, c *copyInfo) (fa
 		}
 		switch s.Action {
 		case "refresh":
-			if s.ResolvesStatus == predictedClears && s.Target != "" {
+			if s.ResolvesStatus == predictedClears && s.Target != "" && !vendoredCopy(c) {
 				rank = rankRefresh
 			}
 		case "parent-upgrade", "manifest-edit":
@@ -248,7 +261,7 @@ func (b *projectBuilder) stepRoute(s facts.RecommendationStep, c *copyInfo) Rout
 	switch s.Action {
 	case "refresh":
 		route.Class = ClassRefresh
-	case "override":
+	case "override", stepOwnerOverride:
 		route.Class = ClassOverride
 	case "replace":
 		route.Class, route.Target = ClassReplace, ""

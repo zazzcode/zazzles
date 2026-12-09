@@ -86,6 +86,8 @@ type projectBuilder struct {
 	joints    map[string]*jointGroup
 	jointCopy map[string]*jointGroup
 	kevKnown  bool
+	// vendored holds the companion's vendored groups by owner location.
+	vendored map[string]*facts.VendoredGroup
 }
 
 func newProjectBuilder(in Input, index int, p model.Project, copies *facts.ProjectCopies, cand *facts.ProjectCandidates, evaluated bool) *projectBuilder {
@@ -95,7 +97,7 @@ func newProjectBuilder(in Input, index int, p model.Project, copies *facts.Proje
 		recs: map[string]*facts.Recommendation{}, deps: map[string]*row{}, packages: map[string]*row{},
 		sets: map[string]*row{}, groups: map[string]*group{}, higher: map[string][]facts.RecommendationStep{},
 		resolved: map[string][]string{}, movers: map[pkgLoc]*row{}, joints: map[string]*jointGroup{},
-		jointCopy: map[string]*jointGroup{},
+		jointCopy: map[string]*jointGroup{}, vendored: map[string]*facts.VendoredGroup{},
 	}
 	if index < len(in.Projects) {
 		b.policy, b.graph = in.Projects[index].Policy, in.Projects[index].Graph
@@ -122,6 +124,7 @@ func (b *projectBuilder) eco() string { return b.project.Ecosystem }
 // placed.
 func (b *projectBuilder) build() string {
 	b.indexRecommendations()
+	b.indexVendored()
 	b.indexRoots()
 	b.indexCopies()
 	if b.evaluated {

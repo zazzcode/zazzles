@@ -145,6 +145,21 @@ constraints. The expandable lock-edge details help trace a gap that affects your
 change. The lock formats and source requirements are
 listed in the [candidate rules](rules.md#candidate-recommendations).
 
+Copies vendored inside another package (npm bundled dependencies) are routed at the declared
+dependency that brings their owner. Without archive inspection an owner upgrade or an owner
+override stays a step marked `verify: "inspect-artifacts"`. Add `--inspect-artifacts`, which
+requires `--remediation-facts`, to settle such steps: Audit downloads the published archives of
+the owners at the considered releases (at most 50, 16 MiB each and 128 MiB in total,
+compressed), verifies each against the registry's integrity digest before reading it, reads
+only the packaged manifests and executes nothing. It is off by default.
+
+```bash
+./bin/audit run --target "$TARGET" --scope all --no-input \
+  --remediation-facts --inspect-artifacts --out ./audit-candidates
+```
+
+[Vendored copy routes](rules.md#how-targets-are-chosen-on-real-graphs)
+
 Keep `findings.json`, the digest-linked `remediation.json` and the `raw/` folder
 together. They support evidence validation, network-free replay, and report
 regeneration. To see why a release was not chosen, add `--evaluation-trace`: it writes each

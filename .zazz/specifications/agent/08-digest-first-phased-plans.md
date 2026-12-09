@@ -79,8 +79,10 @@ planning).
    by scope and severity, cleared by this plan, left open; the unit is the audit's affected copy),
    `### Left open` (each group with copies, worst severity, reason code and route or re-check
    condition, or `Nothing is left open.`) and `### Phases` (a table
-   `# | Phase | What it does | Audit rows | Clears | Open after | Depends on`, each phase linked
-   to its document).
+   `# | Phase | What it does | Audit rows | Clears | Open after | Depends on | Delivery`, each phase
+   linked to its document, `Delivery` being `parallel`, `stacked on <nn>` or `none`) and
+   `### Pull requests` (the base branch, the parallel pull requests, each stack bottom to top, the
+   files parallel phases share, the recommended merge order and the branch naming rule).
 2. `## Run`: bundle path and digests, audited revision, starting commit, audit command, tool and
    runtime versions, release-age policy, installed framework revision.
 3. `## Decisions taken on a default`: every choice the planner made that a person could have made
@@ -95,8 +97,9 @@ Each phase document has these sections, in this order: `## Goal`, `## Depends on
 before and after text, the expected result and its evidence: the digest row or record field, or
 the planner's own check with a link to its saved output. `## Verify` names each check by command
 and expected result, including the expected audit result after the phase (rows cleared, copies
-open). `## Checkpoint` gives the branch, the commit message, and what the pull request or the
-saved checkpoint description states.
+open). `## Checkpoint` gives the tag, the pull request branch, its base and which expectations apply
+(serial or the alone-run folder), and what the pull request or the saved checkpoint description
+states.
 
 ## Rules the skills must carry
 
@@ -146,6 +149,13 @@ saved checkpoint description states.
   final verification compares against it.
 - **Rows that clear nothing.** A row whose `Clears` is the number `0` because an earlier row clears
   its copies is not applied; its ledger line reads `not applied: cleared by row n`.
+- **Pull request delivery (owner directive of 2026-12-09).** The planning analysis decides and documents
+  which pull requests can be parallel (off the base branch) and which are stacked. `parallel` needs no
+  functional prerequisite beyond the baseline and an alone dry run saved under
+  `evidence/dry-run/alone-<nn>/`; `stacked on <nn>` is required by a functional dependency or an
+  unproven alone-run and names the nearest phase needed. The plan says which parallel phases share files
+  (a second merge regenerates by rerunning the phase's own commands) and recommends a merge order. The
+  serial run branch stays the verified combined result. `process/03-plan.md` owns the rule.
 - **Secrets.** An audit command in a plan passes the NVD key from the environment only; no plan,
   evidence file, commit or pull request holds a key or a `.env` value.
 
@@ -426,3 +436,31 @@ the plan skeleton cap 2,700.
   review, (e) no gate-evidence pointer on the planning path (`process/03-plan.md`, teaching card, `SKILL.md`),
   (f) `ecosystems/npm.md` partial-copy audit note, (g) the Planning card reading instruction in `SKILL.md`:
   `TestSmallRulesBatch3`.
+
+## Owner directive: pull request topology
+
+"The planning analysis should determine and document what PRs can be parallel (off main) versus
+sequential stacked." Each test was written first and seen to fail. The plan-row load went from 50,526 to
+52,916 bytes (cap 51,000 to 53,500; the original cap was 63,000); the every-session set is 17,272 of
+17,500 (cap unchanged); `guides/pr-topology.md` was rewritten from 3,741 to 2,543 bytes (cap 3,600); the
+plan skeleton cap is 3,200 bytes.
+
+- Rule: `process/03-plan.md` Pull request delivery (per-phase `parallel`, `stacked on <nn>` or `none`, the
+  alone-run evidence, shared files, merge order, the serial run branch as combined result, the
+  not-proven-alone default). Test `TestPullRequestTopologyRule`.
+- Branch cutting, verification and publication: `guides/pr-topology.md` (shortened); the executor in
+  `process/05-implement.md` (explicit `--repo`, `--base`, `--head` from the Checkpoint, never retargets,
+  earlier runs untouched, new branch names); `process/07-pull-request.md`, `zazzles-stacked-prs`
+  `SKILL.md`, `SKILL.md`, `docs/agent/running-a-remediation.md` and `agent/install/SETUP.md.in` point to
+  the one rule. Test `TestPullRequestTopologyRule`.
+- Where it is written: `templates/plan.md` (`Delivery` column, `### Pull requests`) and
+  `templates/plan-phase.md` (`## Checkpoint` names the branch, base and expectations). Tests
+  `TestPlanOutputContract`, `TestPlanTopologySkeleton`.
+- Plan review: the Delivery check of the `zazzles-remediation-plan-review` skill. Test
+  `TestPullRequestTopologyRule`.
+- Lint (`scripts/plan-lint.sh`, 17 checks): `plan-sections` (the `Pull requests` subsection),
+  `delivery-column`, `delivery-value` (a valid value; a stack names an existing earlier phase) and
+  `alone-evidence` (a `parallel` phase after `00` has `evidence/dry-run/alone-<nn>/`). Test
+  `TestPlanLintTopology` (six mutations).
+- Example fixture: phases 00, 01, 02, 04 and 05 parallel with alone-run folders, phase 03 stacked on 02,
+  phase 06 `none`, and a `### Pull requests` section. Test `TestExampleTopology`.

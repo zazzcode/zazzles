@@ -6,7 +6,7 @@
 
 ## Depends on
 
-Phase 03.
+Phase 00.
 
 ## Audit rows and copies
 
@@ -125,5 +125,5 @@ Expected result: the last command prints `5f2a9b0`, the previous phase's commit.
 
 ## Checkpoint
 
-Tag: `zazzles/2026-12-09-1/04`. The saved description states: the four edits, the Verify results and 3
+Tag: `zazzles/2026-12-09-1/04`. Pull request branch `zazzles/2026-12-09-1-04-marked-major`, base `main`; expectations: the alone-run, `evidence/dry-run/alone-04/`. The saved description states: the four edits, the Verify results and 3
 copies open.

@@ -80,7 +80,7 @@ closeout, run-log or handoff templates, or the delivery and review skills.
 | The closeout's timing record | `templates/phase-timing.md` |
 | An executing run's state, or a code phase's carry-forward seed | `templates/run-state.md`, `templates/carry-forward.md` |
 | Planning resource lanes and what may run concurrently | `guides/parallel-work.md` |
-| Choosing the publication form at draft publication, or a tested base with a different framework setup | `guides/pr-topology.md`; to publish a stack also the `zazzles-stacked-prs` skill |
+| Cutting, verifying and publishing a phase's pull request branch (its Delivery value) | `guides/pr-topology.md`; to publish a stack also the `zazzles-stacked-prs` skill |
 | Starting a separate agent | `guides/roles.md` and `templates/handoff-prompt.md` |
 | Writing or reviewing a specification | The `zazzles-spec-builder` skill, in the mode needed |
 | Execution by the separate implementer | `zazzles-spec-driven`, then `zazzles-pr-builder` for draft packaging |

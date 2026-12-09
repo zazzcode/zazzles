@@ -6,7 +6,7 @@ The audit of the result matches the plan's predictions, row by row.
 
 ## Depends on
 
-Phase 05.
+Phases 01 to 05.
 
 ## Audit rows and copies
 
@@ -97,6 +97,6 @@ mv .zazzles/ephemeral/2026-12-09-1/audit-final .zazzles/ephemeral/2026-12-09-1/a
 
 ## Checkpoint
 
-Branch: `zazzles/2026-12-09-1`. Commit message: none (no tracked file changes); the checkpoint is a tag.
+No pull request (Delivery `none`). Branch: `zazzles/2026-12-09-1`. Commit message: none (no tracked file changes); the checkpoint is a tag.
 The pull request or saved checkpoint description states: the prediction against the audit result for
 every phase, and the baseline comparison.

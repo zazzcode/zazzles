@@ -25,15 +25,22 @@ Affected copies: 12. Cleared by this plan: 11. Left open: 1.
 
 ### Phases
 
-| # | Phase | What it does | Audit rows | Clears | Open after | Depends on |
-| --- | --- | --- | ---: | ---: | ---: | --- |
-| 00 | [Baseline](plan/phases/00-baseline.md) | Branch, install, record build and test results | none | 0 | 12 | None |
-| 01 | [Removals](plan/phases/01-removals.md) | Remove the unreferenced `left-pad` | #1 | 2 | 10 | 00 |
-| 02 | [Refresh set](plan/phases/02-refresh-set.md) | Refresh `qs`, `minimist` and `semver` in the lockfile | #2, #3 | 3 | 7 | 01 |
-| 03 | [Bumps](plan/phases/03-bumps.md) | Move `axios` inside its line | #4 | 2 | 5 | 02 |
-| 04 | [Major: marked](plan/phases/04-marked-major.md) | Move `marked` across a breaking line with a small refactor | #5 | 2 | 3 | 03 |
-| 05 | [Overrides](plan/phases/05-overrides.md) | Pin two dev-only children past their parents | #6, #7 | 2 | 1 | 04 |
-| 06 | [Final verification](plan/phases/06-final-verification.md) | Audit the result and compare with the predictions | none | 0 | 1 | 05 |
+| # | Phase | What it does | Audit rows | Clears | Open after | Depends on | Delivery |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- |
+| 00 | [Baseline](plan/phases/00-baseline.md) | Branch, install, record build and test results | none | 0 | 12 | None | parallel |
+| 01 | [Removals](plan/phases/01-removals.md) | Remove the unreferenced `left-pad` | #1 | 2 | 10 | 00 | parallel |
+| 02 | [Refresh set](plan/phases/02-refresh-set.md) | Refresh `qs`, `minimist` and `semver` in the lockfile | #2, #3 | 3 | 7 | 00 | parallel |
+| 03 | [Bumps](plan/phases/03-bumps.md) | Move `axios` inside its line | #4 | 2 | 5 | 02 | stacked on 02 |
+| 04 | [Major: marked](plan/phases/04-marked-major.md) | Move `marked` across a breaking line with a small refactor | #5 | 2 | 3 | 00 | parallel |
+| 05 | [Overrides](plan/phases/05-overrides.md) | Pin two dev-only children past their parents | #6, #7 | 2 | 1 | 00 | parallel |
+| 06 | [Final verification](plan/phases/06-final-verification.md) | Audit the result and compare with the predictions | none | 0 | 1 | 01 to 05 | none |
+
+### Pull requests
+
+Base branch: `main`. Branch names: `zazzles/2026-12-09-1-<nn>-<slug>`; the baseline is `zazzles/2026-12-09-1`.
+Parallel, off `main`: 00, 01, 02, 04, 05, each dry-run alone (`evidence/dry-run/alone-<nn>/`). Stacks, bottom to top: 02 then 03.
+Shared files: 01, 02, 03, 04 and 05 all change `package-lock.json`, and 01, 03, 04 and 05 also change `package.json`, so every merge after the first parallel one needs that phase rerun on the new base (its own commands, never a hand merge). Merge order: 04 (critical), 02, 01, 05, then 03, which retargets only by the committer after 02 merges.
+Combined result: the serial run branch `zazzles/2026-12-09-1`, with every phase applied in order, is what phase 06 verifies.
 
 ## Run
 

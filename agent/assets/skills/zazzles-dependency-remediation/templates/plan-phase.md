@@ -60,4 +60,4 @@ Audit result after this phase: rows cleared <row numbers>; copies open <n>.
 
 ## Checkpoint
 
-Tag: `<tag>`. The saved description states: <what>; when granted, push and draft pull request.
+Tag: `<tag>`. Pull request branch `<branch>`, base `<base>`; expectations: <serial, or the alone-run folder>. The saved description states: <what>; when granted, push and draft pull request.

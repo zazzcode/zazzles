@@ -215,9 +215,9 @@ whenever present, including an explicit `null`. Leave existing settings unchange
 
 ### Stacked pull requests (optional)
 
-The agent builds the fixes in order on one local branch. When you authorize publication, it
-delivers them as a stack by default: each pull request builds on the one before it, and it tells
-you why at plan approval. The `zazzles-stacked-prs` skill manages the layers and needs no setup.
+The plan decides for each phase whether its pull request is `parallel` (off your base branch) or
+stacked on the phase it depends on, and says why in its `### Pull requests` section. The
+`zazzles-stacked-prs` skill manages the stacked layers and needs no setup.
 To let it use the GitHub CLI stack extension, install it yourself and check it:
 
 ```sh

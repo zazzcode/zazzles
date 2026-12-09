@@ -61,12 +61,12 @@ func TestPlanOutputContract(t *testing.T) {
 	plan := readAsset(t, leadSkill, "templates/plan.md")
 	checkHeadings(t, plan, []string{"Summary", "Run", "Decisions taken on a default", "Copy ledger", "Revisions"})
 	summary := section(plan, "## Summary")
-	if got, want := subheadings(summary), []string{"Owner or committer input needed", "Counts", "Left open", "Phases"}; !slices.Equal(got, want) {
+	if got, want := subheadings(summary), []string{"Owner or committer input needed", "Counts", "Left open", "Phases", "Pull requests"}; !slices.Equal(got, want) {
 		t.Errorf("summary subsections = %q, want %q", got, want)
 	}
 	for heading, columns := range map[string]string{
 		"### Owner or committer input needed": "# | Question | Options | Recommended | Blocks",
-		"### Phases":                          "# | Phase | What it does | Audit rows | Clears | Open after | Depends on",
+		"### Phases":                          "# | Phase | What it does | Audit rows | Clears | Open after | Depends on | Delivery",
 	} {
 		if got, want := tableHeader(section(plan, heading)), "| "+columns+" |"; got != want {
 			t.Errorf("%s columns = %q, want %q", heading, got, want)
@@ -84,7 +84,7 @@ func TestPlanOutputContract(t *testing.T) {
 
 	// A skeleton carries no authoring rules; those live in process/03-plan.md.
 	for name, text := range map[string]string{"plan": plan, "phase": phase} {
-		if len(text) > 2700 {
+		if len(text) > 3200 {
 			t.Errorf("%s skeleton is %d bytes; move authoring rules to process/03-plan.md", name, len(text))
 		}
 	}
@@ -1124,4 +1124,90 @@ func TestSmallRulesBatch3(t *testing.T) {
 	mustNotState(t, leadSkill, "process/03-plan.md", "`guides/gate-evidence.md`")
 	mustNotState(t, leadSkill, "playbooks/teaching-scenario-retirement.md", "`guides/gate-evidence.md`")
 	mustState(t, leadSkill, "ecosystems/npm.md", "a copy that has only the manifest and lockfile", "removal rows", "read for affected copies only")
+}
+
+// Owner directive: pull request topology (08 Section 13).
+func TestPullRequestTopologyRule(t *testing.T) {
+	mustState(t, leadSkill, "process/03-plan.md",
+		"Decide per change phase how its pull request is delivered",
+		"`parallel`: the pull request targets the run's base branch",
+		"its `## Depends on` lists nothing but the baseline", "dry-ran it alone on the base",
+		"saved under `evidence/dry-run/alone-<nn>/`", "`stacked on <nn>`",
+		"A phase stacks on the nearest phase it needs, not on the previous phase by position",
+		"never merged by hand", "recommends a merge order", "severity cleared, critical first",
+		"stays the verified combined result and the reference for the final audit",
+		"Never claim `parallel` without the alone-run", "not proven alone", "the checkpoints are local branches and tags")
+	mustState(t, leadSkill, "guides/pr-topology.md",
+		"`<run branch>-<nn>-<slug>`", "applying the phase alone", "alone-run expectations", "cut on its predecessor's branch",
+		"unmerged prerequisite", "A shared lockfile can conflict at integration", "never retargets", "earlier runs", "new branch names")
+	mustNotState(t, leadSkill, "guides/pr-topology.md", "Use an independent draft when an item can pass its specification")
+	mustState(t, leadSkill, "process/05-implement.md",
+		"`--repo`, `--base` and `--head` written out from the phase's `## Checkpoint`",
+		"the base of a stacked draft is its predecessor's branch while that is unmerged", "never retargets",
+		"left untouched", "new branch names", "expectations that match how it was cut")
+	mustState(t, "zazzles-remediation-plan-review", "SKILL.md", "Delivery", "alone-run evidence", "follows `## Depends on`", "shared files and merge order")
+	mustState(t, stackSkill, "SKILL.md", "plan's `Delivery` column")
+	mustNotState(t, leadSkill, "process/07-pull-request.md", "the repository's integration branch for the bottom item")
+	if size := len(readAsset(t, leadSkill, "guides/pr-topology.md")); size > 3600 {
+		t.Errorf("pr-topology is %d bytes, cap 3600", size)
+	}
+}
+
+func TestPlanTopologySkeleton(t *testing.T) {
+	plan := readAsset(t, leadSkill, "templates/plan.md")
+	if got := subheadings(section(plan, "## Summary")); !slices.Contains(got, "Pull requests") {
+		t.Errorf("plan skeleton summary subsections = %q", got)
+	}
+	mustState(t, leadSkill, "templates/plan-phase.md", "Pull request branch", "base", "expectations")
+}
+
+func TestExampleTopology(t *testing.T) {
+	plan := examplePlan(t)
+	for _, want := range []string{"### Pull requests", "| parallel |", "| stacked on 02 |", "| none |"} {
+		if !strings.Contains(plan, want) {
+			t.Errorf("the example plan must carry %q", want)
+		}
+	}
+	for _, nn := range []string{"01", "02", "04", "05"} {
+		if _, err := os.Stat("testdata/plan-example/evidence/dry-run/alone-" + nn); err != nil {
+			t.Errorf("parallel phase %s needs its alone-run folder: %v", nn, err)
+		}
+	}
+}
+
+func TestPlanLintTopology(t *testing.T) {
+	for _, test := range []struct {
+		name, check string
+		mutate      func(t *testing.T, dir string)
+	}{
+		{"no Pull requests subsection", "plan-sections", func(t *testing.T, dir string) {
+			edit(t, dir, "plan.md", replaceOnce("### Pull requests", "### Publication"))
+		}},
+		{"no Delivery column", "delivery-column", func(t *testing.T, dir string) {
+			edit(t, dir, "plan.md", regexReplace(`\| Depends on \| Delivery \|`, "| Depends on |"))
+		}},
+		{"invalid delivery value", "delivery-value", func(t *testing.T, dir string) {
+			edit(t, dir, "plan.md", replaceOnce("| stacked on 02 |", "| sideways |"))
+		}},
+		{"stack on a later phase", "delivery-value", func(t *testing.T, dir string) {
+			edit(t, dir, "plan.md", replaceOnce("| stacked on 02 |", "| stacked on 05 |"))
+		}},
+		{"stack on a phase that does not exist", "delivery-value", func(t *testing.T, dir string) {
+			edit(t, dir, "plan.md", replaceOnce("| stacked on 02 |", "| stacked on 09 |"))
+		}},
+		{"parallel without an alone-run folder", "alone-evidence", func(t *testing.T, dir string) {
+			if err := os.RemoveAll(filepath.Join(dir, "evidence/dry-run/alone-02")); err != nil {
+				t.Fatal(err)
+			}
+		}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			dir := copyExample(t)
+			test.mutate(t, dir)
+			out, code := lintRun(t, dir)
+			if code == 0 || !strings.Contains(out, test.check) {
+				t.Errorf("want a %s failure, exit %d:\n%s", test.check, code, out)
+			}
+		})
+	}
 }

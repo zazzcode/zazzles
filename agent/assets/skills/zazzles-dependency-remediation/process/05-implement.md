@@ -35,14 +35,19 @@ fails, run `## Undo`, then stop and report both numbers.
 Stage only the files the steps changed. After a passing Verify, tag the commit and save the checkpoint description beside the plan as
 `.zazzles/runs/<run-id>/checkpoints/<nn>-<slug>.md`: what the phase did, each Verify result against
 its expectation, the audit result after the phase and any report. When publishing is granted
-(`guides/run-authority.md`), push the branch and open the draft with that description as its body:
+(`guides/run-authority.md`), push the phase's pull request branch and open the draft with that
+description as its body. Verify each pull request branch with the expectations that match how it was
+cut (the alone-run folder or the serial run), as its `## Checkpoint` says:
 
 ```text
 gh pr create --draft --repo <owner>/<repository> --base <base-branch> --head <branch> --body-file <checkpoint file>
 ```
 
-The repository and the base are always written out: the repository the request names and the base
-branch recorded with the starting commit in `## Run`. The command never defaults to a fork's parent. The executor never
+The command has `--repo`, `--base` and `--head` written out from the phase's `## Checkpoint`: the
+repository the request names, the base the phase names (the run's base branch, or for a stacked phase
+the branch of the phase it stacks on), and never defaults to a fork's parent; the base of a stacked
+draft is its predecessor's branch while that is unmerged. The executor never retargets. Pull requests from earlier
+runs are left untouched, and a new run uses new branch names. The executor never
 merges, marks a pull request ready or pushes to the integration or default branch. When there is no
 hosted repository or no grant, the checkpoint is a local commit and tag
 (`zazzles/<run-id>/<nn>`) plus the saved description.

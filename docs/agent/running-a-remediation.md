@@ -268,24 +268,23 @@ context fills. A new session can resume from those files alone.
 
 ## 6. Draft pull requests and stacks
 
-Each approved work item can become a draft pull request. Compatible changes can share an item
-when the combined preview and verification support the batch. Work on an item starts from its
-reviewed base. If that base changes at integration, regenerate its lockfile and rerun its checks.
-Each draft body opens with a title line, **Summary**, **What was done**,
-**Why (justification)** and **Incidental security effects**, before the evidence tables, so you
-can understand the change and its reasons from those sections alone. See
+The plan decides, for each change phase, whether its pull request is `parallel` (targets the base
+branch, reviewable and mergeable in any order, allowed only when the planner dry-ran the phase alone on
+the base) or `stacked on <nn>` (targets the branch of the phase it depends on, or a phase not proven
+alone). Its `### Pull requests` section lists the parallel pull requests, each stack, the files parallel
+phases share (a second merge that touches the lockfile means rerunning that phase's own commands on the
+new base, never a hand merge) and a recommended merge order. The serial run branch stays the verified
+combined result. Each draft body opens with a title line, **Summary**, **What was done**,
+**Why (justification)** and **Incidental security effects**, before the evidence tables. See
 [pull request bodies](remediation-program.md#pull-request-bodies).
 
-When your start request grants draft publication, independent items can target the integration
-branch after verification there. A draft that needs an unmerged prerequisite can target its
-parent branch as part of a stack or wait for the prerequisite to merge. Each layer names its
-tested parent branch and commit. If
-the GitHub CLI stack extension (`gh stack`) is installed, the `zazzles-stacked-prs` skill uses it
-to manage the layers. Otherwise it sets each pull request's base to its parent branch. Install
-the extension yourself with `gh extension install github/gh-stack`. The agent never installs it.
-The `pull_requests.stacking` setting in `.zazzles/config.json` selects `gh-stack`,
-`explicit-bases` or `off`, and the run keeps a stack map in `.zazzles/runs/<run-id>/stack.md`. When a lower layer
-changes, the layers above are rebuilt and re-verified. The grant applies to each layer.
+When your start request grants draft publication, the agent opens each draft with the repository, base
+and head named in the phase's checkpoint; a stacked draft targets its predecessor's branch while that is
+unmerged, and you or the host retarget it after a merge. The `zazzles-stacked-prs` skill manages stacked
+layers: it uses the GitHub CLI stack extension (`gh stack`) when installed (install it yourself with
+`gh extension install github/gh-stack`; the agent never installs it) and explicit bases otherwise,
+as the `pull_requests.stacking` setting selects. Without a grant or a hosted repository the topology is
+still planned and the checkpoints are local branches and tags.
 
 The agent opens drafts only. It never marks a pull request ready and never merges.
 

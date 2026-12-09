@@ -713,8 +713,8 @@ const (
 	everySessionBudget = 17500
 	// Every-session set plus the files in the "Prepare for plan approval" row of SKILL.md. Files that process
 	// steps name at their point of use are not counted. Digest-first planning (08) measured 44,479 bytes
-	// here, down from 61,943 at 63,000; the Round 1 fixes (08 Section 13) measured 48,108 at a cap of 48,500, and batch 2 measured 50,648 at a cap of 51,000.
-	planUnconditionalBudget = 51000
+	// here, down from 61,943 at 63,000; the Round 1 fixes (08 Section 13) measured 48,108 at a cap of 48,500, the topology rule 52,9xx at 53,500, and batch 2 measured 50,648 at a cap of 51,000.
+	planUnconditionalBudget = 53500
 	// One playbook's Planning card, from its heading to the line saying planning stops reading.
 	planningCardBudget = 2000
 )

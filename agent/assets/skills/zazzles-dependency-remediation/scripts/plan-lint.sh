@@ -13,7 +13,7 @@
 # (with 0 copies).
 #
 # Checks: summary-input, plan-sections, phase-sections, phase-link, phase-unlisted, ledger-sum,
-# ledger-disposition, placeholder, step-command, undo-empty, phase-order, verify-dry-run, run-dry-run-audit, blocks-depends, precondition-step.
+# ledger-disposition, placeholder, step-command, undo-empty, phase-order, verify-dry-run, run-dry-run-audit, blocks-depends, precondition-step, delivery-column, delivery-value, alone-evidence.
 
 if [ "$#" -ne 1 ] || [ ! -d "$1" ]; then
     echo 'Usage: plan-lint.sh <run directory>' >&2
@@ -66,7 +66,8 @@ Revisions'
 SUMMARY_PARTS='Owner or committer input needed
 Counts
 Left open
-Phases'
+Phases
+Pull requests'
 PHASE_SECTIONS='Goal
 Depends on
 Audit rows and copies
@@ -98,7 +99,7 @@ parts=$(body "$plan" Summary | h3)
 if [ "$(printf '%s\n' "$parts" | sed -n 1p)" != 'Owner or committer input needed' ]; then
     fail summary-input plan.md 'the Summary must open with the subsection "Owner or committer input needed"'
 elif [ "$parts" != "$SUMMARY_PARTS" ]; then
-    fail plan-sections plan.md 'want the Summary subsections Owner or committer input needed, Counts, Left open, Phases, in that order'
+    fail plan-sections plan.md 'want the Summary subsections Owner or committer input needed, Counts, Left open, Phases, Pull requests, in that order'
 fi
 
 # phase-link: every link in the Phases table resolves.
@@ -211,6 +212,49 @@ if [ -n "$last_file" ]; then
         *'final verification'*|*final-verification*) ;;
         *) fail phase-order "$last_file" 'the highest-numbered phase must be the final verification (title or slug)' ;;
     esac
+fi
+
+# delivery: the Phases table has a Delivery column; each row is parallel, none or stacked on an earlier
+# existing phase; each parallel phase after 00 has its alone-run folder.
+delivery=$(body "$plan" Summary | awk "$FENCE_AWK"'
+    BEGIN { FS = "|" }
+    isfence($0) { f = infence; next }
+    f { next }
+    /^### / { sec = ($0 ~ /^### Phases[ \t]*$/); col = 0; rows = 0; next }
+    sec && /^\|/ {
+        rows++
+        if (rows == 1) {
+            for (i = 2; i < NF; i++) { c = $i; gsub(/^[ \t]+|[ \t]+$/, "", c); if (c == "Delivery") col = i }
+            if (!col) print "nocolumn"
+            next
+        }
+        if (rows == 2 || !col) next
+        n = $2; d = $col
+        gsub(/^[ \t]+|[ \t]+$/, "", n); gsub(/^[ \t]+|[ \t]+$/, "", d)
+        print n "\t" d
+    }')
+if [ "$delivery" = nocolumn ] || [ -z "$delivery" ]; then
+    fail delivery-column plan.md 'the Phases table has no Delivery column'
+else
+    tab=$(printf '\t')
+    while IFS="$tab" read -r number value; do
+        case "$value" in
+            none) ;;
+            parallel)
+                if [ "$number" != 00 ] && [ ! -d "$dir/evidence/dry-run/alone-$number" ]; then
+                    fail alone-evidence plan.md "phase $number is parallel but evidence/dry-run/alone-$number/ does not exist"
+                fi ;;
+            'stacked on '[0-9][0-9])
+                base=${value#stacked on }
+                case " $phase_numbers " in
+                    *" $base "*) [ "$(expr "$base" + 0)" -lt "$(expr "$number" + 0)" ] || fail delivery-value plan.md "phase $number is stacked on $base, which is not an earlier phase" ;;
+                    *) fail delivery-value plan.md "phase $number is stacked on $base, which has no document" ;;
+                esac ;;
+            *) fail delivery-value plan.md "phase $number has Delivery \"$value\"; want parallel, stacked on <nn> or none" ;;
+        esac
+    done <<ENDROWS
+$delivery
+ENDROWS
 fi
 
 # blocks-depends: every phase in the owner-input Blocks cell exists, and each blocked phase after the

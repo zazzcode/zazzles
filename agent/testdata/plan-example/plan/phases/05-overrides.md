@@ -6,7 +6,7 @@
 
 ## Depends on
 
-Phase 04.
+Phase 00.
 
 ## Audit rows and copies
 
@@ -97,5 +97,5 @@ Expected result: the last command prints `7d3e6c8`, the previous phase's commit.
 
 ## Checkpoint
 
-Tag: `zazzles/2026-12-09-1/05`. The saved description states: the two overrides with the parents they
+Tag: `zazzles/2026-12-09-1/05`. Pull request branch `zazzles/2026-12-09-1-05-overrides`, base `main`; expectations: the alone-run, `evidence/dry-run/alone-05/`. The saved description states: the two overrides with the parents they
 cover, the Verify results and 1 copy open.

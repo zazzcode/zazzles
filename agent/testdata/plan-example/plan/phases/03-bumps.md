@@ -95,5 +95,5 @@ Expected result: the last command prints `c4d8e16`, the previous phase's commit.
 
 ## Checkpoint
 
-Tag: `zazzles/2026-12-09-1/03`. The saved description states: the version move, the Verify results and 5
+Tag: `zazzles/2026-12-09-1/03`. Pull request branch `zazzles/2026-12-09-1-03-bumps`, base `zazzles/2026-12-09-1-02-refresh-set`; expectations: serial (cut on the branch of phase 02). The saved description states: the version move, the Verify results and 5
 copies open.

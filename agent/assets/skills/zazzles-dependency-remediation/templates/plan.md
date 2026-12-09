@@ -27,9 +27,13 @@ Affected copies: <n>. Cleared by this plan: <n>. Left open: <n>.
 
 ### Phases
 
-| # | Phase | What it does | Audit rows | Clears | Open after | Depends on |
-| --- | --- | --- | --- | ---: | ---: | --- |
-| 00 | [<name>](plan/phases/00-<slug>.md) | <one line> | <row numbers> | <n> | <n> | <phase numbers> |
+| # | Phase | What it does | Audit rows | Clears | Open after | Depends on | Delivery |
+| --- | --- | --- | --- | ---: | ---: | --- | --- |
+| 00 | [<name>](plan/phases/00-<slug>.md) | <one line> | <row numbers> | <n> | <n> | <phase numbers> | <parallel, stacked on nn, or none> |
+
+### Pull requests
+
+Base branch: <base>. Branch names: <rule>. Parallel: <phases, and the files they share>. Stacks, bottom to top: <phases or none>. Merge order: <phases and why>.
 
 ## Run
 

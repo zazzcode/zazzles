@@ -107,5 +107,5 @@ Expected result: the last command prints `9e1f4a2`, the previous phase's commit.
 
 ## Checkpoint
 
-Tag: `zazzles/2026-12-09-1/01`. The saved description states: the search result, the lockfile diff
+Tag: `zazzles/2026-12-09-1/01`. Pull request branch `zazzles/2026-12-09-1-01-removals`, base `main`; expectations: the alone-run, `evidence/dry-run/alone-01/`. The saved description states: the search result, the lockfile diff
 stat, the Verify results and 10 copies open.

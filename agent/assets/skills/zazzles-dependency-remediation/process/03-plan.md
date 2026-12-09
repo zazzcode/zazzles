@@ -86,6 +86,36 @@ the defaults of `process/01-intake.md` and recorded under `## Decisions taken on
   reaches the blocked phase.
 - Anything else listed under owner input is a defect the plan review reports.
 
+## Pull request delivery
+
+Decide per change phase how its pull request is delivered, and document the reason and the evidence
+in the `Delivery` column and `### Pull requests` of the plan.
+
+- `parallel`: the pull request targets the run's base branch and can be reviewed and merged in any
+  order relative to other parallel phases. Allowed only when its `## Depends on` lists nothing but
+  the baseline and the planner dry-ran it alone on the base (its steps, Verify and per-phase audit
+  succeed with nothing else applied; the digest's `Alone` column forecasts this, the dry run proves
+  it). The alone-run's expected results are saved under `evidence/dry-run/alone-<nn>/`, because
+  lockfile hashes, diff lines and the audit count differ from the serial run's.
+- `stacked on <nn>`: the pull request targets the branch of phase `<nn>`. Required when the phase
+  functionally depends on `<nn>` (a `needs:#n`, a parent that must move first, a joint member, an
+  override that backs up a parent move, an edit to a file the earlier phase rewrites) or when it was
+  not proven alone. A phase stacks on the nearest phase it needs, not on the previous phase by position.
+- `none`: no pull request (the final verification). The baseline carries the plan documents and the
+  framework install and is the first pull request, on the base, needing no alone-run.
+
+Two parallel pull requests that change the lockfile or the same manifest conflict when the second
+merges: its lockfile is regenerated on the new base by rerunning that phase's own commands, never
+merged by hand, and its Verify rerun. `### Pull requests` says for each pair of parallel phases whether
+they touch a common file and recommends a merge order: severity cleared, critical first, then the
+smaller change first. The serial run branch, with every phase applied in order and the final
+verification run, stays the verified combined result and the reference for the final audit. When
+alone-runs for every phase are unaffordable, classify by functional dependency first, alone-run the
+phases that would be parallel in order of severity cleared, and stack any phase not proven alone on its
+predecessor in apply order, with the reason "not proven alone". Never claim `parallel` without the
+alone-run. With nothing published (no hosted repository or no grant) the topology is still decided and
+documented, and the checkpoints are local branches and tags.
+
 ## Baseline phase
 
 Phase `00` runs before any change, on a branch from the starting commit (default name

@@ -110,6 +110,6 @@ git branch -D zazzles/2026-12-09-1
 
 ## Checkpoint
 
-Branch: `zazzles/2026-12-09-1`. Commit message: Add the framework install and the remediation plan.
+Pull request branch `zazzles/2026-12-09-1`, base `main`; expectations: serial. Commit message: Add the framework install and the remediation plan.
 The pull request or saved checkpoint description states: the starting commit, the install policy, and
 each baseline result.

@@ -6,33 +6,74 @@ import "slices"
 // the owner is the group's route, ahead of replace, by the route preference; otherwise the first
 // controller in the combining order decides, and a group whose every controller only shares the
 // owner has no route.
-func (p *planSearch) combine(owner string, controllers []vendoredController, plan *ConsolidatedPlan) (string, VendoredRoute) {
+func (p *planSearch) combine(owner string, controllers []vendoredController, plan *ConsolidatedPlan) (string, VendoredRoute, *vendoredController) {
 	node := p.search.graph.nodes[owner]
 	if step := p.ownerOverride(owner, plan); step != nil {
-		return outcomeOverridden, VendoredRoute{Kind: "owner-override", Package: node.Name, Target: step.Target, Reason: reasonOwnerOverride}
+		return outcomeOverridden, VendoredRoute{Kind: "owner-override", Package: node.Name, Target: step.Target, Reason: reasonOwnerOverride}, nil
 	}
 	for _, outcome := range combiningOrder {
 		i := slices.IndexFunc(controllers, func(c vendoredController) bool { return c.Outcome == outcome })
 		if i < 0 {
 			continue
 		}
-		c := controllers[i]
+		c := &controllers[i]
 		switch outcome {
 		case outcomeKept:
-			return outcome, VendoredRoute{Kind: "replace-controller", Controller: c.Name, Reason: reasonOwnerKept}
+			return outcome, VendoredRoute{Kind: "replace-controller", Controller: c.Name, Reason: reasonOwnerKept}, c
 		case outcomeNoLater:
-			return outcome, VendoredRoute{Kind: "replace-controller", Controller: c.Name, Reason: reasonNoRoute}
+			return outcome, VendoredRoute{Kind: "replace-controller", Controller: c.Name, Reason: reasonNoRoute}, c
 		case outcomeUnverified:
-			return outcome, VendoredRoute{Kind: "controller-upgrade", Controller: c.Name, Target: c.Target, Outcome: outcome, Reason: reasonOwnerUpdateUnverified}
+			return outcome, VendoredRoute{Kind: "controller-upgrade", Controller: c.Name, Target: c.Target, Outcome: outcome, Reason: reasonOwnerUpdateUnverified}, c
 		case outcomeRemoved:
-			return outcome, VendoredRoute{Kind: "controller-upgrade", Controller: c.Name, Target: c.Target, Outcome: outcome, Reason: reasonOwnerRemoved}
+			return outcome, VendoredRoute{Kind: "controller-upgrade", Controller: c.Name, Target: c.Target, Outcome: outcome, Reason: reasonOwnerRemoved}, c
 		case outcomeVerified:
-			return outcome, VendoredRoute{Kind: "controller-upgrade", Controller: c.Name, Target: c.Target, Outcome: outcome, Reason: reasonVerifiedArchive}
+			return outcome, VendoredRoute{Kind: "controller-upgrade", Controller: c.Name, Target: c.Target, Outcome: outcome, Reason: reasonVerifiedArchive}, c
 		default:
-			return unknown, VendoredRoute{Kind: "none", Reason: fallbackReason(c.reason, p.unknownReason(controllers))}
+			return unknown, VendoredRoute{Kind: "none", Reason: fallbackReason(c.reason, p.unknownReason(controllers))}, c
 		}
 	}
-	return outcomeShared, VendoredRoute{Kind: "none", Reason: reasonOwnerShared}
+	return outcomeShared, VendoredRoute{Kind: "none", Reason: reasonOwnerShared}, nil
+}
+
+// Route preference ranks of a left copy's next steps, first available wins; RankNone is not a
+// route. The digest picks a left copy's route by the same ranks.
+const (
+	RankNone = iota
+	RankRefresh
+	RankParent
+	RankOverride
+	RankParentBreaking
+	RankOverrideBreaking
+	RankReplace
+	RankBlocked
+)
+
+// StepRank is the route preference rank of a step: a refresh that clears, a parent move inside
+// the breaking line, an override inside it, a parent move across it, an override across it,
+// replace, then upgrade-blocked. A step with remaining selectors is never a route, a parent step
+// must name a declared dependency, and a vendored copy is never refreshed or overridden.
+func StepRank(s RecommendationStep, declared, vendored bool) int {
+	breaking := s.ChangeSize == "major" || s.RefactorRequired
+	switch {
+	case len(s.RemainingSelectors) > 0:
+	case s.Action == "refresh" && s.ResolvesStatus == clears && s.Target != "" && !vendored:
+		return RankRefresh
+	case (s.Action == "parent-upgrade" || s.Action == "manifest-edit") && s.Target != "" && declared:
+		if breaking {
+			return RankParentBreaking
+		}
+		return RankParent
+	case s.Action == "override" && s.Target != "" && !vendored:
+		if breaking {
+			return RankOverrideBreaking
+		}
+		return RankOverride
+	case s.Action == "replace":
+		return RankReplace
+	case s.Action == "upgrade-blocked":
+		return RankBlocked
+	}
+	return RankNone
 }
 
 // unknownReason is the stop reason of the first controller whose projection stopped, else
@@ -54,30 +95,10 @@ func (p *planSearch) ownerOverride(owner string, plan *ConsolidatedPlan) *Recomm
 		return nil
 	}
 	var best *RecommendationStep
-	bestRank := 0
+	bestRank := RankNone
 	for j, step := range plan.Remaining[i].NextSteps {
-		rank := 0
-		breaking := step.ChangeSize == "major" || step.RefactorRequired
-		switch {
-		case len(step.RemainingSelectors) > 0:
-		case step.Action == "refresh" && step.ResolvesStatus == clears && step.Target != "":
-			rank = 1
-		case (step.Action == "parent-upgrade" || step.Action == "manifest-edit") && step.Target != "" && p.search.declared(step.Location):
-			rank = 2
-			if breaking {
-				rank = 4
-			}
-		case step.Action == "override" && step.Target != "":
-			rank = 3
-			if breaking {
-				rank = 5
-			}
-		case step.Action == "replace":
-			rank = 6
-		case step.Action == "upgrade-blocked":
-			rank = 7
-		}
-		if rank > 0 && (best == nil || rank < bestRank) {
+		rank := StepRank(step, p.search.declared(step.Location), false)
+		if rank != RankNone && (best == nil || rank < bestRank) {
 			best, bestRank = &plan.Remaining[i].NextSteps[j], rank
 		}
 	}
@@ -125,19 +146,10 @@ func (p *planSearch) coveredRoute(location string, plan *ConsolidatedPlan, recs 
 // the reason, and the one next step a planner takes for them. Rule: a vendored copy never gets
 // an override or refresh step of its own. When the archive shows every open copy affected at
 // the route's release, the group has no route, with that reason.
-func (p *planSearch) routeCopies(g VendoredGroup, open []Copy, controllers []vendoredController, plan *ConsolidatedPlan) VendoredRoute {
+func (p *planSearch) routeCopies(g VendoredGroup, open []Copy, by *vendoredController, plan *ConsolidatedPlan) VendoredRoute {
 	s := p.search
 	owner := s.graph.nodes[g.Owner.Location]
-	var by *vendoredController
-	if i := slices.IndexFunc(controllers, func(c vendoredController) bool { return c.Name == g.Route.Controller }); i >= 0 {
-		by = &controllers[i]
-	}
 	routed, affected := false, ""
-	defer func() {
-		if affected != "" && !routed {
-			g.Route = VendoredRoute{Kind: "none", Reason: affected}
-		}
-	}()
 	for _, copy := range open {
 		i := slices.IndexFunc(plan.Remaining, func(c RecommendationCopy) bool { return c.Location == copy.Location })
 		if i < 0 || plan.Remaining[i].Hold != "" {
@@ -176,11 +188,15 @@ func (p *planSearch) routeCopies(g VendoredGroup, open []Copy, controllers []ven
 			affected = entry.Reason
 		}
 	}
+	if affected != "" && !routed {
+		return VendoredRoute{Kind: "none", Reason: affected}
+	}
 	return g.Route
 }
 
 // controllerStep is the parent upgrade of a group's controller to the release its outcome rests
-// on, from the release the plan leaves it at; nil when the plan already installs that release.
+// on, from the release the plan leaves it at. Rule: it is nil when that release is at or below
+// the plan's target for the controller, or when the release's projected tree keeps the owner.
 func (p *planSearch) controllerStep(c *vendoredController, plan *ConsolidatedPlan) *RecommendationStep {
 	s := p.search
 	current := s.graph.nodes[c.root.To].Version
@@ -195,8 +211,16 @@ func (p *planSearch) controllerStep(c *vendoredController, plan *ConsolidatedPla
 		step.Reason = reasonVerifiedArchive
 	}
 	step.RefactorRequired = refactorChange(step.ChangeSize, current)
-	if current == c.Target {
+	if c.Target == "" || !s.newer(current, c.Target) {
 		return nil
+	}
+	if projected := s.projectionMemo[c.root.To+"\x00"+c.Target]; projected != nil && projected.Stop == "" {
+		owner := s.graph.nodes[c.owner]
+		if projected.reusedAt[c.owner] || slices.ContainsFunc(projected.Packages[owner.Name], func(pkg ProjectedPackage) bool {
+			return pkg.Version == owner.Version || pkg.Reused && pkg.Location == c.owner
+		}) {
+			return nil
+		}
 	}
 	return &step
 }

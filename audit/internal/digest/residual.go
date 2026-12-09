@@ -33,6 +33,11 @@ func (b *projectBuilder) placeResiduals() {
 			b.addToGroup(c, sharedGroupID(b.dir(), c.c.Name), groupShared, "", "")
 		}
 	}
+	for _, id := range slices.Sorted(maps.Keys(b.groups)) {
+		if g := b.groups[id]; g.by == groupVendored {
+			b.mergeOwners(g)
+		}
+	}
 }
 
 func (b *projectBuilder) addToGroup(c *copyInfo, id, by, owner, version string) {

@@ -41,7 +41,7 @@ func vendoredFixture(t *testing.T) *fixture {
 	for _, d := range []struct{ name, declared, kind, version string }{
 		{"zz-plugin", "^0.3.0", "dev", "0.3.1"}, {"zz-runner", "^1.0.0", "prod", "1.0.0"}, {"zz-keep", "^2.0.0", "prod", "2.0.0"},
 		{"zz-watch", "^1.19.1", "dev", "1.19.1"}, {"zz-tool", "^2.0.0", "prod", "2.0.0"}, {"zz-lib", "^1.0.0", "prod", "1.0.0"},
-		{"zz-old", "^1.0.0", "dev", "1.0.0"},
+		{"zz-old", "^1.0.0", "dev", "1.0.0"}, {"zz-p", "^1.0.0", "prod", "1.0.0"}, {"zz-q", "^1.0.0", "prod", "1.0.0"},
 	} {
 		f.declare(d.name, d.declared, d.kind, d.version)
 	}
@@ -52,6 +52,8 @@ func vendoredFixture(t *testing.T) *fixture {
 	f.node(loc("zz-tool"), loc("zz-up"), "zz-up", "2.0.0", "^2.0.0")
 	f.node(loc("zz-lib"), loc("zz-arc"), "zz-arc", "1.0.0", "^1.0.0")
 	f.node(loc("zz-old"), loc("zz-dead"), "zz-dead", "1.0.0", "^1.0.0")
+	f.node(loc("zz-p"), loc("zz-own"), "zz-own", "2.0.0", "^2.0.0")
+	f.graph.Edges = append(f.graph.Edges, facts.Edge{From: loc("zz-p"), To: loc("zz-q"), Name: "zz-q", Range: "^1.0.0", Kind: "prod"})
 	pm := f.affected(loc("zz-pm"), "zz-pm", "3.10.10", "dev", "high", "zz-plugin")
 	v1 := f.vendor(loc("zz-pm"), "zz-v1", "1.0.0", "dev", "critical", "zz-plugin")
 	v2 := f.vendor(loc("zz-pm"), "zz-v2", "1.0.0", "dev", "high", "zz-plugin")
@@ -62,9 +64,14 @@ func vendoredFixture(t *testing.T) *fixture {
 	f.affected(loc("zz-lib"), "zz-lib", "1.0.0", "prod", "high", "zz-lib")
 	v6 := f.vendor(loc("zz-arc"), "zz-v6", "1.0.0", "prod", "moderate", "zz-lib")
 	v7 := f.vendor(loc("zz-dead"), "zz-v7", "1.0.0", "dev", "high", "zz-old")
+	f.affected(loc("zz-q"), "zz-q", "1.0.0", "prod", "high", "zz-q", "zz-p")
+	v8 := f.vendor(loc("zz-own"), "zz-v8", "1.0.0", "prod", "high", "zz-p")
 	_ = pm
 	f.rec("rec-tool", "zz-tool", "candidate-found", loc("zz-tool"))
 	f.rec("rec-lib", "zz-lib", "candidate-found", loc("zz-lib"))
+	f.rec("rec-q", "zz-q", "candidate-found", loc("zz-q"))
+	f.action("direct-upgrade", "zz-q", loc("zz-q"), "1.0.0", "1.0.1", "patch", "rec-q")
+	f.cover(loc("zz-q"))
 	f.action("direct-upgrade", "zz-tool", loc("zz-tool"), "2.0.0", "2.1.0", "minor", "rec-tool")
 	f.action("direct-upgrade", "zz-lib", loc("zz-lib"), "1.0.0", "1.0.1", "patch", "rec-lib")
 	f.cover(loc("zz-tool"), loc("zz-lib"))
@@ -80,6 +87,7 @@ func vendoredFixture(t *testing.T) *fixture {
 	f.remain(v5, "vendored_owner_update_unverified", upgrade)
 	f.remain(v6, "vendored_owner_kept")
 	f.remain(v7, "vendored_no_route")
+	f.remain(v8, "vendored_no_route")
 	id := func(location string) string { return f.copyID(location) }
 	f.cand.Vendored = []facts.VendoredGroup{
 		vendoredGroup(loc("zz-arc"), "zz-arc", "1.0.0", []string{id(v6)}, "owner_kept",
@@ -91,6 +99,8 @@ func vendoredFixture(t *testing.T) *fixture {
 			facts.VendoredRoute{Kind: "replace-controller", Controller: "zz-runner", Reason: "vendored_no_route"}, controller("zz-runner", "no_later_release", "zz-cov")),
 		vendoredGroup(loc("zz-dead"), "zz-dead", "1.0.0", []string{id(v7)}, "no_later_release",
 			facts.VendoredRoute{Kind: "replace-controller", Controller: "zz-old", Reason: "vendored_no_route"}, controller("zz-old", "no_later_release", "zz-dead")),
+		vendoredGroup(loc("zz-own"), "zz-own", "2.0.0", []string{id(v8)}, "no_later_release",
+			facts.VendoredRoute{Kind: "replace-controller", Controller: "zz-p", Reason: "vendored_no_route"}, controller("zz-p", "no_later_release", "zz-own")),
 		vendoredGroup(loc("zz-pm"), "zz-pm", "3.10.10", []string{id(v1), id(v2)}, "owner_overridden",
 			facts.VendoredRoute{Kind: "owner-override", Package: "zz-pm", Target: "6.14.18", Reason: "vendored_owner_override_unverified"},
 			controller("zz-plugin", "no_later_release", "zz-pm")),
@@ -102,7 +112,7 @@ func vendoredFixture(t *testing.T) *fixture {
 		"config": {Count: 1, Files: 1, Where: []string{"Gruntfile.js:111"}, Categories: []string{"loader"}}}}
 	f.usage = &usage.Result{Schema: usage.Schema, Confidence: usage.Confidence, Complete: true, Files: 9, Categories: usage.Categories,
 		Dependencies: map[string]usage.DependencyResult{
-			"zz-plugin": referenced, "zz-runner": referenced, "zz-keep": referenced, "zz-tool": referenced, "zz-lib": referenced,
+			"zz-p": referenced, "zz-q": referenced, "zz-plugin": referenced, "zz-runner": referenced, "zz-keep": referenced, "zz-tool": referenced, "zz-lib": referenced,
 			"zz-watch": {Status: usage.StatusInconclusive, Guards: []string{usage.GuardMentionOnly}, Mentions: []string{"README.md:1"}},
 			"zz-old":   {Status: usage.StatusNotFound},
 		}}
@@ -150,7 +160,7 @@ func TestDigestVendoredRoutes(t *testing.T) {
 		}
 	}
 	want := map[string]string{"zz-plugin": ClassOverride, "zz-runner": ClassReplace, "zz-keep": ClassNone, "zz-watch": ClassNone,
-		"zz-tool": ClassBump, "zz-lib": ClassBump, "zz-old": ClassRemove}
+		"zz-tool": ClassBump, "zz-lib": ClassBump, "zz-old": ClassRemove, "zz-p": ClassReplace, "zz-q": ClassBump}
 	for name, class := range want {
 		if classes[name] != class {
 			t.Errorf("%s class %s, want %s", name, classes[name], class)
@@ -158,12 +168,13 @@ func TestDigestVendoredRoutes(t *testing.T) {
 	}
 	notes := func(name string) []string { return records["dep:package.json:"+name].Notes }
 	for name, note := range map[string]string{"zz-plugin": NotePartialReplace, "zz-lib": NotePartialReplace,
-		"zz-runner": NoteVendoredNoLater, "zz-keep": NoteVendoredKept} {
+		"zz-runner": NoteVendoredNoLater, "zz-keep": NoteVendoredKept, "zz-p": NoteVendoredNoLater} {
 		if !slices.Contains(notes(name), note) {
 			t.Errorf("%s notes %v lack %s", name, notes(name), note)
 		}
 	}
-	if slices.Contains(notes("zz-runner"), NotePartialReplace) || slices.Contains(notes("zz-tool"), NotePartialReplace) {
+	if slices.Contains(notes("zz-runner"), NotePartialReplace) || slices.Contains(notes("zz-tool"), NotePartialReplace) ||
+		slices.Contains(notes("zz-p"), NotePartialReplace) {
 		t.Errorf("partial_replace on a row with no cleared copy or no replace route: %v %v", notes("zz-runner"), notes("zz-tool"))
 	}
 	tool := records["dep:package.json:zz-tool"]
@@ -311,5 +322,41 @@ func TestVendoredNeverOverridden(t *testing.T) {
 	}
 	if !ownerOverridden {
 		t.Fatal("the owner's own override is missing")
+	}
+}
+
+// Review P4: two locked copies of one owner name at different locations make one residual record
+// whose copies are counted once, whose worst band and versions cover both, whose route follows
+// the combining order over both groups, and which vendored_owners does not count twice.
+func TestDigestVendoredOwnerTwoLocations(t *testing.T) {
+	f := newFixture(t)
+	f.confirm = &allConfirmed
+	f.declare("zz-a", "^1.0.0", "prod", "1.0.0")
+	f.declare("zz-b", "^1.0.0", "prod", "1.0.0")
+	first, second := loc("zz-dup"), loc("zz-b/node_modules/zz-dup")
+	f.node(loc("zz-a"), first, "zz-dup", "1.0.0", "^1.0.0")
+	f.node(loc("zz-b"), second, "zz-dup", "2.0.0", "^2.0.0")
+	v1 := f.vendor(first, "zz-w1", "1.0.0", "prod", "moderate", "zz-a")
+	v2 := f.vendor(second, "zz-w2", "1.0.0", "prod", "critical", "zz-b")
+	f.remain(v1, "vendored_no_route")
+	f.remain(v2, "vendored_owner_kept")
+	f.cand.Vendored = []facts.VendoredGroup{
+		vendoredGroup(first, "zz-dup", "1.0.0", []string{f.copyID(v1)}, "no_later_release",
+			facts.VendoredRoute{Kind: "replace-controller", Controller: "zz-a", Reason: "vendored_no_route"}, controller("zz-a", "no_later_release", "zz-dup")),
+		vendoredGroup(second, "zz-dup", "2.0.0", []string{f.copyID(v2)}, "owner_kept",
+			facts.VendoredRoute{Kind: "replace-controller", Controller: "zz-b", Reason: "vendored_owner_kept"}, controller("zz-b", "owner_kept", "zz-b", "zz-dup")),
+	}
+	records := byID(built(t, f.input()).Records)
+	g := records["res:.:vendored:zz-dup"]
+	if g.Group == nil || g.Affected.Copies != 2 || g.Group.WorstBand != "critical" || g.Group.Owner == nil || g.Group.Owner.Version != "1.0.0, 2.0.0" {
+		t.Fatalf("merged group: %+v %+v", g.Affected, g.Group)
+	}
+	if g.Group.Route != (Route{Class: ClassReplace, Package: "zz-b", Change: changeNone}) {
+		t.Fatalf("merged route %+v, want replace zz-b by the combining order", g.Group.Route)
+	}
+	for name, want := range map[string]string{"zz-a": "zz-dup 1.0.0 *", "zz-b": "zz-dup 2.0.0 *"} {
+		if got := detailOwners(t, records["dep:package.json:"+name]); !slices.Equal(got, []string{want}) {
+			t.Errorf("%s vendored_owners %v, want %s", name, got, want)
+		}
 	}
 }

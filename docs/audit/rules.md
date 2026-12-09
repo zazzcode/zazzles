@@ -691,7 +691,9 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   `owner_kept`, `no_later_release`, `owner_updated_unverified`, then the others: reasons
   `vendored_owner_kept` and `vendored_no_route` (route: replace the controller),
   `vendored_owner_update_unverified` with an `owner-upgrade` step naming the controller, its
-  target, the owner's new release and `verify`, or the projection's stop reason (`bundle_unverified`
+  target, the owner's new release and `verify`, `vendored_owner_removed` (or `verified_archive`)
+  with a `parent-upgrade` step when a controller release above the plan's target that is not the
+  controller's target removes the owner (or moves it with a clear archive), or the projection's stop reason (`bundle_unverified`
   when no controller was projected). An override or refresh is never proposed for a vendored
   copy. Why: registry metadata names vendored packages but not their versions, so only a removed
   owner or an inspected archive is evidence; an owner upgrade without inspection is a step.
@@ -702,7 +704,8 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   `package.json` files and executes nothing. It turns `owner_updated_unverified` and
   `owner_overridden` into a verified result. The archive evidence is saved with the candidate
   inputs, so raw replay reads it back without a request; the digest's run conditions name the
-  number of archives inspected. Why: a gate audit should not download archives by default, and
+  number of archive entries in the saved candidate inputs, which includes entries not downloaded
+  (archive limit, offline) and archives that failed the integrity check. Why: a gate audit should not download archives by default, and
   the digest says when inspection would settle a group.
 - **Unmet peers.** A refresh or resolution names the peers a release it installs requires and
   an installed copy does not satisfy, as `unmet_peers` on the plan action. Every installed copy

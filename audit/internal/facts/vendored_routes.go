@@ -26,6 +26,7 @@ var combiningOrder = []string{outcomeKept, outcomeNoLater, outcomeUnverified, ou
 type vendoredController struct {
 	VendoredController
 	root            Edge
+	owner           string
 	version, reason string
 }
 
@@ -88,8 +89,9 @@ func (p *planSearch) vendoredGroup(owner string, copies []Copy, plan *Consolidat
 		g.Outcome, g.Route = p.coveredRoute(copies[0].Location, plan, recs)
 		return g
 	}
-	g.Outcome, g.Route = p.combine(owner, controllers, plan)
-	g.Route = p.routeCopies(g, open, controllers, plan)
+	var by *vendoredController
+	g.Outcome, g.Route, by = p.combine(owner, controllers, plan)
+	g.Route = p.routeCopies(g, open, by, plan)
 	return g
 }
 
@@ -125,7 +127,7 @@ func (p *planSearch) vendoredControllers(owner string, copies []Copy, plan *Cons
 		if chain == nil {
 			continue
 		}
-		out = append(out, vendoredController{VendoredController: VendoredController{Manifest: root.Manifest, Name: root.Name, Chain: chain}, root: root})
+		out = append(out, vendoredController{VendoredController: VendoredController{Manifest: root.Manifest, Name: root.Name, Chain: chain}, root: root, owner: owner})
 	}
 	slices.SortFunc(out, func(a, b vendoredController) int {
 		return cmp.Or(cmp.Compare(a.Manifest, b.Manifest), cmp.Compare(a.Name, b.Name))

@@ -3,6 +3,7 @@ package digest
 import (
 	"cmp"
 	"slices"
+	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 )
@@ -62,6 +63,48 @@ func (b *projectBuilder) vendoredRoute(c *copyInfo) Route {
 	return c.route
 }
 
+// vendoredRank orders group outcomes by the combining rule: an owner override first, then the
+// controller order owner_kept, no_later_release, owner_updated_unverified, the others, unknown
+// and shared_owner.
+var vendoredRank = []string{"owner_overridden", vendoredKept, vendoredNoLater, "owner_updated_unverified", "owner_removed",
+	"owner_updated_verified", "unknown", "shared_owner"}
+
+// mergeOwners settles a vendored record whose copies sit under more than one locked location of
+// the owner's name (its ID holds no version): the owner's versions are listed in version order,
+// and every copy takes the route of the location whose group comes first in the combining order.
+func (b *projectBuilder) mergeOwners(g *group) {
+	var locations []string
+	for _, c := range g.copies {
+		if !slices.Contains(locations, c.c.BundleOwner) {
+			locations = append(locations, c.c.BundleOwner)
+		}
+	}
+	if len(locations) < 2 {
+		return
+	}
+	var versions []string
+	for _, location := range locations {
+		if v := b.versionAt(location); v != "" && !slices.Contains(versions, v) {
+			versions = append(versions, v)
+		}
+	}
+	slices.SortFunc(versions, b.compare)
+	g.ownerVersion = strings.Join(versions, ", ")
+	rank := func(location string) int {
+		if v := b.vendored[location]; v != nil {
+			if i := slices.Index(vendoredRank, v.Outcome); i >= 0 {
+				return i
+			}
+		}
+		return len(vendoredRank)
+	}
+	slices.SortFunc(locations, func(x, y string) int { return cmp.Or(cmp.Compare(rank(x), rank(y)), cmp.Compare(x, y)) })
+	route := g.copies[slices.IndexFunc(g.copies, func(c *copyInfo) bool { return c.c.BundleOwner == locations[0] })].route
+	for _, c := range g.copies {
+		c.route = route
+	}
+}
+
 // ownOutcome is a dependency's own outcome for the vendored group of an owner, "" when it is
 // not one of the group's controllers.
 func (b *projectBuilder) ownOutcome(r *row, owner string) string {
@@ -80,8 +123,9 @@ func (b *projectBuilder) ownOutcome(r *row, owner string) string {
 // vendoredReplace is ladder rule 2 form (c): applies when a left copy the dependency alone
 // reaches is vendored in a known group; replace when every such copy is in a group whose outcome
 // is no_later_release or owner_kept (or has a replace step for the dependency's own package),
-// and nothing reachable from the dependency is cleared. When something is cleared, the class
-// comes from what clears it and the record carries partial_replace.
+// and neither a release of the dependency nor a set row clears a copy it reaches. When one does,
+// the class comes from what clears it and the record carries partial_replace; a copy another
+// dependency's own row clears does not block replace.
 func (b *projectBuilder) vendoredReplace(r *row) (applies, replace bool) {
 	var sole []*copyInfo
 	for _, c := range b.leftCopies(r) {
@@ -93,7 +137,7 @@ func (b *projectBuilder) vendoredReplace(r *row) (applies, replace bool) {
 	if !applies || r.subject.rec != nil && r.subject.rec.Status == "unknown" {
 		return applies, false
 	}
-	if slices.ContainsFunc(b.reachable(r.id), func(c *copyInfo) bool { return c.cleared != nil }) {
+	if b.clearedByOwnOrSet(r) {
 		return true, false
 	}
 	for _, c := range sole {
@@ -106,6 +150,14 @@ func (b *projectBuilder) vendoredReplace(r *row) (applies, replace bool) {
 		}
 	}
 	return true, true
+}
+
+// clearedByOwnOrSet reports whether a copy the dependency reaches is cleared by its own row or by
+// a set row (rules 3 to 7).
+func (b *projectBuilder) clearedByOwnOrSet(r *row) bool {
+	return slices.ContainsFunc(b.reachable(r.id), func(c *copyInfo) bool {
+		return c.cleared != nil && (c.cleared == r || c.cleared.kind == KindPackage || c.cleared.kind == KindSet)
+	})
 }
 
 // openGroups lists the vendored groups left open with a copy reachable from the dependency, in
@@ -131,10 +183,16 @@ func (b *projectBuilder) vendoredFields(r *row, rec *Record) {
 	if len(groups) == 0 {
 		return
 	}
-	cleared := slices.ContainsFunc(b.reachable(r.id), func(c *copyInfo) bool { return c.cleared != nil })
+	cleared := b.clearedByOwnOrSet(r)
 	var owners []VendoredOwnerCount
 	for _, g := range groups {
-		owners = append(owners, VendoredOwnerCount{Owner: g.Owner.Name, Version: g.Owner.Version, Copies: len(b.groups[vendoredGroupID(b.dir(), g.Owner.Name)].copies)})
+		copies := 0
+		for _, c := range b.groups[vendoredGroupID(b.dir(), g.Owner.Name)].copies {
+			if c.c.BundleOwner == g.Owner.Location {
+				copies++
+			}
+		}
+		owners = append(owners, VendoredOwnerCount{Owner: g.Owner.Name, Version: g.Owner.Version, Copies: copies})
 		if g.Route.Controller == r.subject.name && slices.ContainsFunc(g.Controllers, func(c facts.VendoredController) bool {
 			return c.Name == r.subject.name && c.Manifest == r.subject.manifest
 		}) {

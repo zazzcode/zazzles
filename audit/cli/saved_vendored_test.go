@@ -24,12 +24,15 @@ func TestSavedBundleVendored(t *testing.T) {
 	fakeTools(t)
 	env := testEnv()
 	env.packageTransport, env.advisoryTransport = failingTransport(t), failingTransport(t)
-	bundles := map[string]string{"saved": filepath.Join(root, "nodegoat")}
-	if fresh := filepath.Join(root, "..", "audit-evaluator-fresh-06", "nodegoat"); fileExists(filepath.Join(fresh, "raw", "run.json")) {
-		bundles["fresh"] = fresh
-	}
-	for name, bundle := range bundles {
+	bundles := map[string]string{"saved": filepath.Join(root, "nodegoat"), "fresh": filepath.Join(root, "..", "audit-evaluator-fresh-06", "nodegoat")}
+	// The controllers' own outcomes for the fsevents group: the saved bundle's projections stopped.
+	keepers := map[string][]string{"saved": {"unknown", "unknown"}, "fresh": {"owner_kept", "shared_owner"}}
+	for _, name := range []string{"saved", "fresh"} {
+		bundle := bundles[name]
 		t.Run(name, func(t *testing.T) {
+			if !fileExists(filepath.Join(bundle, "raw", "run.json")) {
+				t.Skip("bundle not present: " + bundle)
+			}
 			out := filepath.Join(t.TempDir(), "out")
 			if r := invoke(env, "ingest", "--raw", bundle, "--reevaluate", "--out", out); r.code != 0 && r.code != 1 {
 				t.Fatalf("replay exited %d: %s", r.code, r.stderr)
@@ -48,12 +51,17 @@ func TestSavedBundleVendored(t *testing.T) {
 			if npm.Outcome != "owner_overridden" || npm.Route.Kind != "owner-override" || npm.Route.Package != "npm" || npm.Owner.Version != "3.10.10" {
 				t.Fatalf("npm group: %+v", npm)
 			}
-			var names []string
+			var names, outcomes []string
 			for _, c := range groups["fsevents"].Controllers {
-				names = append(names, c.Name)
+				names, outcomes = append(names, c.Name), append(outcomes, c.Outcome)
 			}
-			if !slices.Equal(names, []string{"forever", "nodemon"}) {
+			if !slices.Equal(names, []string{"forever", "nodemon"}) || !slices.Equal(outcomes, keepers[name]) {
 				t.Fatalf("fsevents controllers: %+v", groups["fsevents"].Controllers)
+			}
+			fsevents := groups["fsevents"]
+			if fsevents.Outcome != "owner_overridden" || fsevents.Route != (facts.VendoredRoute{Kind: "owner-override", Package: "fsevents",
+				Target: "2.3.3", Reason: "vendored_owner_override_unverified"}) {
+				t.Fatalf("fsevents group: %s %+v", fsevents.Outcome, fsevents.Route)
 			}
 			nyc := groups["nyc"]
 			if len(nyc.Controllers) != 1 || nyc.Controllers[0].Name != "grunt-if" || nyc.Outcome != "no_later_release" {
@@ -74,6 +82,9 @@ func TestSavedBundleVendored(t *testing.T) {
 			if g := byID["res:.:vendored:npm"]; g.Group == nil || g.Group.Route.Class != depdigest.ClassOverride || g.Group.Route.Package != "npm" {
 				t.Fatalf("npm group record: %+v", g.Group)
 			}
+			if g := byID["res:.:vendored:nyc"]; g.Group == nil || g.Group.Route.Class != depdigest.ClassReplace || g.Group.Route.Package != "grunt-if" {
+				t.Fatalf("nyc group record: %+v", g.Group)
+			}
 			if gruntIf := byID["dep:package.json:grunt-if"]; gruntIf.Opaque == nil {
 				t.Fatal("grunt-if is not an opaque declaration")
 			}
@@ -83,10 +94,6 @@ func TestSavedBundleVendored(t *testing.T) {
 			if n := strings.Count(left, "| `res:.:vendored:"); n != 3 {
 				t.Fatalf("Left open has %d vendored lines:\n%s", n, left)
 			}
-			for _, c := range groups["fsevents"].Controllers {
-				t.Logf("%s: fsevents controller %s outcome %s", name, c.Name, c.Outcome)
-			}
-			t.Logf("%s: fsevents group outcome %s, route %+v", name, groups["fsevents"].Outcome, groups["fsevents"].Route)
 		})
 	}
 }

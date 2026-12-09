@@ -51,6 +51,9 @@ func (s *coordinatedSearch) vendoredMember(copy Copy, selected, resolutions []Ed
 	}
 	owner := s.graph.nodes[copy.BundleOwner]
 	if choice, moved := changed[copy.BundleOwner]; moved {
+		if kept := s.lockedOwnerKept(copy.BundleOwner, resolutions); kept.state != "" {
+			return s.copyEvidence(copy, selected, "", fallbackReason(kept.reason, reasonBundleUnverified)), Release{}, unknown
+		}
 		return s.vendoredArchive(copy, selected, owner, choice.version)
 	}
 	if len(selected) > 0 {
@@ -93,15 +96,16 @@ func (s *coordinatedSearch) ownerGone(owner string, resolutions []Edge, changed 
 		delete(others, location)
 		version := ""
 		for _, pkg := range p.Packages[node.Name] {
+			// Rule: a projected tree that still installs the owner's locked release, reused or
+			// afresh, on any path keeps the owner, whatever other release it installs beside it.
+			if pkg.Version == node.Version || pkg.Reused && pkg.Location == owner {
+				return ownerState{state: ownerKept, projected: true}
+			}
 			if version == "" || s.policy.Compare(version, pkg.Version) < 0 {
 				version = pkg.Version
 			}
 		}
-		switch {
-		case version == "":
-		case version == node.Version:
-			return ownerState{state: ownerKept, projected: true}
-		default:
+		if version != "" {
 			return ownerState{state: ownerUpdated, version: version, projected: true}
 		}
 	}
@@ -113,6 +117,29 @@ func (s *coordinatedSearch) ownerGone(owner string, resolutions []Edge, changed 
 		return ownerState{state: unknown, reason: "requires_resolution", projected: projected}
 	}
 	return ownerState{state: ownerRemoved, projected: projected}
+}
+
+// lockedOwnerKept reports, for an owner a trial moves, whether the owner's locked release stays
+// installed on another incoming path: an active projected tree reuses the owner's location or
+// installs its locked release, or a dependency resolved afresh may declare the owner's package.
+// The state is kept or unknown (requires_resolution); "" when nothing keeps it.
+func (s *coordinatedSearch) lockedOwnerKept(owner string, resolutions []Edge) ownerState {
+	node := s.graph.nodes[owner]
+	for _, location := range slices.Sorted(maps.Keys(s.projections)) {
+		p := s.projections[location]
+		if p.Stop != "" {
+			continue
+		}
+		if p.reusedAt[owner] || slices.ContainsFunc(p.Packages[node.Name], func(pkg ProjectedPackage) bool {
+			return pkg.Version == node.Version || pkg.Reused && pkg.Location == owner
+		}) {
+			return ownerState{state: ownerKept, projected: true}
+		}
+	}
+	if declares, known := s.resolvedTreeDeclares(node.Name, resolutions); declares || !known {
+		return ownerState{state: unknown, reason: "requires_resolution"}
+	}
+	return ownerState{}
 }
 
 // ownerStates records, for each owner of a vendored member, what the trial on the proposed graph
@@ -151,6 +178,9 @@ func (s *coordinatedSearch) ownerStates(proposed map[string][]Edge, resolutions 
 		switch choice, moved := changed[owner]; {
 		case moved:
 			out[owner] = ownerState{state: ownerUpdated, version: choice.version, projected: projected}
+			if kept := s.lockedOwnerKept(owner, resolutions); kept.state != "" {
+				out[owner] = kept
+			}
 		case reached[owner]:
 			out[owner] = ownerState{state: ownerKept, projected: projected}
 		case len(proposed[owner]) > 0:

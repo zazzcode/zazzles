@@ -399,3 +399,48 @@ conditions.
     `two-controllers` change only the evaluator number (8 to 9) and the digests that hold it;
     `audit/testdata/digest/vendored/` is new. The saved-bundle digest, budget and query tests
     pass with unchanged figures.
+- 2026-12-09, independent review of the pull request (2 rocks, 4 pebbles, 3 sand, 1 question,
+  standards notes). Each fix has a test that failed on the reviewed head (b419efc4) unless noted.
+  - R1 (fixed): an owner a trial moves no longer clears its vendored copies by archive while the
+    owner's locked release stays installed on another path: an active projected tree reuses the
+    owner's location or installs its locked release, or something resolved afresh may declare the
+    owner (`lockedOwnerKept`, `vendored.go`); the trial's owner record says the same. A projected
+    tree that installs the owner afresh beside its locked release keeps it (`ownerGone` no longer
+    takes the highest version). Tests: `TestVendoredOwnerKeptOnAnotherPath` (the reviewer's
+    `vd-tool`/`vd-mid` case: copies remaining, group and controller `owner_kept`),
+    `TestVendoredOwnerGoneKeepsLockedRelease`.
+  - R2 (fixed): rule 2 form (c) is blocked only when the dependency's own row or a set row clears a
+    copy it reaches (`clearedByOwnOrSet`); `partial_replace` uses the same test. Form (a), a
+    recommendation that found no release, still gives `replace` when form (c) applies but fails.
+    `TestDigestVendoredRoutes` gains `zz-p`/`zz-q` (`zz-p` is `replace`, no `partial_replace`);
+    the golden `audit/testdata/digest/vendored/` gains those two rows only.
+  - P1 (fixed): a group whose open copies are all affected in the route release's archive has
+    route `none`, reason `affected_release`, in the companion (`TestVendoredAllAffectedRoute`).
+  - P2 (fixed): `TestSavedBundleVendored` asserts the `fsevents` outcome `owner_overridden` and
+    route `override fsevents` 2.3.3, the controllers (`unknown`, `unknown` saved; `owner_kept`,
+    `shared_owner` fresh) and the `nyc` route; a missing fresh bundle skips with its path.
+  - P3 (reviewed, kept): `partial_replace` follows the dependency's own outcome, as section 3
+    says, so live `forever` carries it while its group is routed `override fsevents`. Open for the
+    owner: should `partial_replace` require the group's route to be `replace`?
+  - P4 (fixed): several locked locations of one owner name make one record, as the version-free
+    ID requires: copies counted once, worst band over all, `group.owner.version` lists the
+    versions in version order, every copy takes the route of the location whose group comes
+    first in the combining order, and `vendored_owners` counts each location's own copies
+    (`mergeOwners`; `TestDigestVendoredOwnerTwoLocations`).
+  - S1 (docs): the run-conditions count stays the number of archive entries in the saved
+    candidate inputs; `rules.md` now says it includes entries not downloaded and archives that
+    failed the integrity check (no code change, so replay is untouched).
+  - S2 (docs): `rules.md` and `findings-schema.md` name `vendored_owner_removed` as a remaining
+    reason with the `parent-upgrade` step to a controller release above the plan's target.
+  - S3: `TestVendoredUnknownWithoutProjection` covers the `bundle_unverified` branch (it passed on
+    the reviewed head: the branch was right, only untested). AC7's transport counts every
+    archive request. AC6's item "a two-controller group is evaluated as a joint set" is proven
+    in facts by `TestVendoredCombinedOutcome`, not by the digest fixture.
+  - Q1 (fixed, guard): `controllerStep` never names a release at or below the plan's target for
+    the controller, nor one whose memoized projection keeps the owner
+    (`TestVendoredControllerStepGuard`). No bundle reaches the guard.
+  - Standards: the route preference ranks are one function, `facts.StepRank`, used by the owner
+    override and by the digest's `pick` (`TestStepRank`); the group's controller is carried from
+    the combining rule by identity (manifest and name), not looked up by name.
+  - Measured again (`audit-08b`): the eight bundles' `remediation.json`, `dependencies.jsonl` and
+    digest rows are byte-equal to the reviewed build's (`m-08L`, `lv08L`).

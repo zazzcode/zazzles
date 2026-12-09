@@ -81,8 +81,12 @@ func vendoredTarget(t *testing.T, dir string, archives *atomic.Int32) (string, E
 	env := testEnv()
 	env.advisoryTransport = adviceTransport(noAdvisoryLookup)
 	env.packageTransport = adviceTransport(func(req *http.Request) (*http.Response, error) {
-		if req.URL.String() == vendoredTarball {
+		// Every archive request is counted, whatever the package.
+		if strings.Contains(req.URL.Path, "/-/") || strings.HasSuffix(req.URL.Path, ".tgz") {
 			archives.Add(1)
+			if req.URL.String() != vendoredTarball {
+				return &http.Response{StatusCode: 404, Body: http.NoBody}, nil
+			}
 			return &http.Response{StatusCode: 200, Body: io.NopCloser(bytes.NewReader(archive))}, nil
 		}
 		name := strings.TrimPrefix(req.URL.Path, "/")

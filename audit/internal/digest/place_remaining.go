@@ -199,16 +199,17 @@ func (b *projectBuilder) contradicts(s facts.RecommendationStep, planTarget, cho
 	return left != "" && left != s.Current, nil, false
 }
 
-// Route preference ranks, first available wins.
+// Route preference ranks, first available wins; the one ranking lives in facts.StepRank so the
+// evaluator's vendored routes and the digest agree.
 const (
-	rankNone = iota
-	rankRefresh
-	rankParent
-	rankOverride
-	rankParentBreaking
-	rankOverrideBreaking
-	rankReplace
-	rankBlocked
+	rankNone             = facts.RankNone
+	rankRefresh          = facts.RankRefresh
+	rankParent           = facts.RankParent
+	rankOverride         = facts.RankOverride
+	rankParentBreaking   = facts.RankParentBreaking
+	rankOverrideBreaking = facts.RankOverrideBreaking
+	rankReplace          = facts.RankReplace
+	rankBlocked          = facts.RankBlocked
 )
 
 // pick chooses a left copy's route: refresh, a parent move without a breaking boundary, an
@@ -218,35 +219,7 @@ const (
 func (b *projectBuilder) pick(steps []facts.RecommendationStep, c *copyInfo) (facts.RecommendationStep, int) {
 	best, bestRank := facts.RecommendationStep{}, rankNone
 	for _, s := range steps {
-		rank := rankNone
-		if partialStep(s) {
-			// Rule: a step with remaining selectors is never a clearing route.
-			continue
-		}
-		switch s.Action {
-		case "refresh":
-			if s.ResolvesStatus == predictedClears && s.Target != "" && !vendoredCopy(c) {
-				rank = rankRefresh
-			}
-		case "parent-upgrade", "manifest-edit":
-			if s.Target != "" && b.declared(s.Location) {
-				rank = rankParent
-				if stepBreaking(s) {
-					rank = rankParentBreaking
-				}
-			}
-		case "override":
-			if s.Target != "" && (c.c.Bundled == nil || !*c.c.Bundled) {
-				rank = rankOverride
-				if stepBreaking(s) {
-					rank = rankOverrideBreaking
-				}
-			}
-		case "replace":
-			rank = rankReplace
-		case "upgrade-blocked":
-			rank = rankBlocked
-		}
+		rank := facts.StepRank(s, b.declared(s.Location), vendoredCopy(c) || c.c.Bundled != nil && *c.c.Bundled)
 		if rank != rankNone && (bestRank == rankNone || rank < bestRank) {
 			best, bestRank = s, rank
 		}

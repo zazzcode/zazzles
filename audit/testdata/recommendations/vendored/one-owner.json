@@ -1,0 +1,34 @@
+{
+  "comment": "A task plugin with no later release brings a package that vendors three affected copies (vd-a, vd-b, vd-c). The owner itself is not affected; nothing else reaches it.",
+  "graph": {
+    "Nodes": {
+      "node_modules/vd-plugin": {"Location": "node_modules/vd-plugin", "Name": "vd-plugin", "Version": "1.0.0", "Public": true},
+      "node_modules/vd-owner": {"Location": "node_modules/vd-owner", "Name": "vd-owner", "Version": "3.0.0", "Public": true},
+      "node_modules/vd-owner/node_modules/vd-a": {"Location": "node_modules/vd-owner/node_modules/vd-a", "Name": "vd-a", "Version": "1.0.0", "Bundled": true, "BundleOwner": "node_modules/vd-owner"},
+      "node_modules/vd-owner/node_modules/vd-b": {"Location": "node_modules/vd-owner/node_modules/vd-b", "Name": "vd-b", "Version": "1.0.0", "Bundled": true, "BundleOwner": "node_modules/vd-owner"},
+      "node_modules/vd-owner/node_modules/vd-c": {"Location": "node_modules/vd-owner/node_modules/vd-c", "Name": "vd-c", "Version": "1.0.0", "Bundled": true, "BundleOwner": "node_modules/vd-owner"}
+    },
+    "Edges": [
+      {"manifest": "package.json", "to": "node_modules/vd-plugin", "name": "vd-plugin", "range": "^1.0.0", "kind": "dev"},
+      {"from": "node_modules/vd-plugin", "to": "node_modules/vd-owner", "name": "vd-owner", "range": "^3.0.0", "kind": "prod"},
+      {"from": "node_modules/vd-owner", "to": "node_modules/vd-owner/node_modules/vd-a", "name": "vd-a", "range": "1.0.0", "kind": "prod"},
+      {"from": "node_modules/vd-owner", "to": "node_modules/vd-owner/node_modules/vd-b", "name": "vd-b", "range": "1.0.0", "kind": "prod"},
+      {"from": "node_modules/vd-owner", "to": "node_modules/vd-owner/node_modules/vd-c", "name": "vd-c", "range": "1.0.0", "kind": "prod"}
+    ]
+  },
+  "project": {
+    "dir": ".", "ecosystem": "npm", "status": "audited",
+    "libraries": [
+      {"name": "vd-a", "version": "1.0.0", "scope": "dev", "advisories": [{"ids": ["GHSA-test-vda"], "affected": "1.0.0", "severity": "critical"}]},
+      {"name": "vd-b", "version": "1.0.0", "scope": "dev", "advisories": [{"ids": ["GHSA-test-vdb"], "affected": "1.0.0", "severity": "high"}]},
+      {"name": "vd-c", "version": "1.0.0", "scope": "dev", "advisories": [{"ids": ["GHSA-test-vdc"], "affected": "1.0.0", "severity": "moderate"}]}
+    ]
+  },
+  "packages": {
+    "vd-plugin": {"Complete": true, "AdvisoriesComplete": true, "Releases": {"1.0.0": {"Dependencies": {"vd-owner": "^3.0.0"}}}},
+    "vd-owner": {"Complete": true, "AdvisoriesComplete": true, "Releases": {"3.0.0": {"Dependencies": {"vd-a": "1.0.0", "vd-b": "1.0.0", "vd-c": "1.0.0"}, "Bundled": ["vd-a", "vd-b", "vd-c"]}}},
+    "vd-a": {"Complete": true, "AdvisoriesComplete": true, "Releases": {"1.0.0": {}, "1.1.0": {}}},
+    "vd-b": {"Complete": true, "AdvisoriesComplete": true, "Releases": {"1.0.0": {}, "1.1.0": {}}},
+    "vd-c": {"Complete": true, "AdvisoriesComplete": true, "Releases": {"1.0.0": {}, "1.1.0": {}}}
+  }
+}

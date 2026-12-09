@@ -43,6 +43,8 @@ type Recommendation struct {
 	// joint is set on a member of a joint recommendation standing in for its controller in a
 	// consolidated plan: the joint recommendation's ID.
 	joint string
+	// owners records what this result's trial does to each vendoring owner of its members.
+	owners map[string]ownerState
 }
 
 // RecommendationRuntimeOption is a controller release held only because it requires a runtime
@@ -85,6 +87,61 @@ type RecommendationStep struct {
 	// remaining entries: the copy's other incoming selectors on the consolidated graph that
 	// exclude every clearing release, so the step alone does not clear the copy.
 	RemainingSelectors []Edge `json:"remaining_selectors,omitempty"`
+	// Owner is set on an owner-upgrade step: the package that vendors the copy and the release
+	// the controller's target installs. Verify names what would settle an unverified owner move:
+	// "inspect-artifacts".
+	Owner  *StepOwner `json:"owner,omitempty"`
+	Verify string     `json:"verify,omitempty"`
+}
+
+// StepOwner names the vendoring owner an owner-upgrade step moves, and its new release.
+type StepOwner struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
+}
+
+// VendoredGroup is one owner's affected vendored copies and the route at the declared
+// dependencies that bring the owner. Outcome is the group outcome of the combining rule.
+type VendoredGroup struct {
+	Owner       VendoredOwner        `json:"owner"`
+	Copies      int                  `json:"copies"`
+	CopyIDs     []string             `json:"copy_ids"`
+	More        int                  `json:"more,omitempty"`
+	WorstBand   string               `json:"worst_band"`
+	Controllers []VendoredController `json:"controllers"`
+	Outcome     string               `json:"outcome"`
+	Route       VendoredRoute        `json:"route"`
+}
+
+// VendoredOwner is the package that vendors a group's copies; Copy is its own copy ID when it is
+// itself affected.
+type VendoredOwner struct {
+	Name     string `json:"name"`
+	Version  string `json:"version"`
+	Location string `json:"location"`
+	Copy     string `json:"copy,omitempty"`
+}
+
+// VendoredController is a declared dependency whose paths reach a vendoring owner, with the
+// package names from the declaration to the owner and its own outcome for the group.
+type VendoredController struct {
+	Manifest string   `json:"manifest"`
+	Name     string   `json:"name"`
+	Chain    []string `json:"chain"`
+	Outcome  string   `json:"outcome"`
+	Target   string   `json:"target,omitempty"`
+}
+
+// VendoredRoute is a group's route: Kind is controller-upgrade (Controller, Target and Outcome),
+// owner-override (Package, the owner, and Target, the forced release), replace-controller or
+// none. Reason is the reason code its remaining copies carry, or that covered them.
+type VendoredRoute struct {
+	Kind       string `json:"kind"`
+	Controller string `json:"controller,omitempty"`
+	Package    string `json:"package,omitempty"`
+	Target     string `json:"target,omitempty"`
+	Outcome    string `json:"outcome,omitempty"`
+	Reason     string `json:"reason"`
 }
 
 // ConsolidatedPlan combines a project's candidate recommendations into one ordered set of
@@ -238,6 +295,8 @@ type RecommendationTrial struct {
 	// number of copies it leaves, and Covered the number it clears.
 	Projected bool `json:"projected,omitempty"`
 	Remaining *int `json:"remaining,omitempty"`
+	// owners is the trial's state of each vendoring owner of the controller's copies.
+	owners map[string]ownerState
 }
 
 // JointRecommendation is two or three controllers moved together: Audit 11's consolidated

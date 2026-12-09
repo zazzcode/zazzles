@@ -21,6 +21,8 @@ type Header struct {
 	Sources        []string
 	Limits         []string
 	Inspect        bool
+	// Archives is the number of archives inspected for vendored contents.
+	Archives int
 	// Other units, never used for clears or leaves.
 	Records, Advisories, AdvisorySets, Occurrences int
 	Projects                                       []ProjectHeader
@@ -60,6 +62,7 @@ func newHeader(in Input) Header {
 		h.Revision = f.Run.Build.VCSRevision[:7]
 	}
 	_, h.Inspect = f.Run.CandidateOptions()
+	h.Archives = in.Archives
 	h.Sources = sourceStatus(in)
 	if t := f.Totals; t != nil {
 		h.Records = t.Records

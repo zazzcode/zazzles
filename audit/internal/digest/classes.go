@@ -63,7 +63,12 @@ func (b *projectBuilder) classifyDependency(r *row) {
 		}
 		return
 	}
-	if b.isReplace(r) {
+	if applies, replace := b.vendoredReplace(r); applies {
+		if replace || b.noReleaseFound(r) && len(b.leftCopies(r)) > 0 {
+			r.class = ClassReplace
+			return
+		}
+	} else if b.isReplace(r) {
 		r.class = ClassReplace
 		return
 	}
@@ -100,9 +105,7 @@ func (b *projectBuilder) isReplace(r *row) bool {
 	if rec != nil && rec.Status == "unknown" || len(b.leftCopies(r)) == 0 {
 		return false
 	}
-	if rec != nil && rec.Status == "none-available" && !slices.ContainsFunc(rec.Evaluated, func(t trial) bool {
-		return t.Status != "none-available" && t.Eligibility != "ineligible"
-	}) {
+	if b.noReleaseFound(r) {
 		return true
 	}
 	sole := 0
@@ -116,6 +119,15 @@ func (b *projectBuilder) isReplace(r *row) bool {
 		sole++
 	}
 	return sole > 0
+}
+
+// noReleaseFound is rule 2's first form: the recommendation found no release and every trial
+// found none or was ineligible.
+func (b *projectBuilder) noReleaseFound(r *row) bool {
+	rec := r.subject.rec
+	return rec != nil && rec.Status == "none-available" && !slices.ContainsFunc(rec.Evaluated, func(t trial) bool {
+		return t.Status != "none-available" && t.Eligibility != "ineligible"
+	})
 }
 
 // codeChange is the hint with the evidence it cites; u is the record's usage.

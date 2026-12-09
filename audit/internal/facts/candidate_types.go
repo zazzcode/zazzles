@@ -78,8 +78,10 @@ type ProjectCandidates struct {
 	Recommendations *[]Recommendation              `json:"recommendations,omitempty"`
 	Plan            *ConsolidatedPlan              `json:"plan,omitempty"`
 	// Joint lists the joint recommendations tried for the project, successful or not.
-	Joint   []JointRecommendation `json:"joint,omitempty"`
-	Runtime *RuntimeBaseline      `json:"runtime,omitempty"`
+	Joint []JointRecommendation `json:"joint,omitempty"`
+	// Vendored groups the affected vendored copies by their owner, with each group's route.
+	Vendored []VendoredGroup  `json:"vendored,omitempty"`
+	Runtime  *RuntimeBaseline `json:"runtime,omitempty"`
 	// ReleaseAge records the effective minimum release age that held too-new releases from
 	// every target, and which source set it.
 	ReleaseAge *ReleaseAgeRecord `json:"release_age,omitempty"`

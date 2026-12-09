@@ -25,13 +25,21 @@ func (s *coordinatedSearch) addNextSteps(r *Recommendation) {
 	local := nextStepVisits
 	for i := range r.Remaining {
 		copy := &r.Remaining[i]
-		if copy.Record == nil || slices.Contains(nextStepSkipped, copy.Reason) {
+		// Rule: a vendored copy is never refreshed or overridden on its own; its route is its
+		// owner's, set by the vendored routes.
+		if copy.Record == nil || slices.Contains(nextStepSkipped, copy.Reason) || s.vendoredAt(copy.Location) {
 			continue
 		}
 		if steps := s.copySteps(*copy, &local); len(steps) != 0 {
 			copy.NextSteps = steps
 		}
 	}
+}
+
+// vendoredAt reports whether the locked copy at location is vendored inside another package.
+func (s *candidateSearch) vendoredAt(location string) bool {
+	bundled := s.graph.nodes[location].Bundled
+	return bundled != nil && *bundled
 }
 
 func (s *coordinatedSearch) copySteps(copy RecommendationCopy, local *int) []RecommendationStep {

@@ -297,7 +297,7 @@ func writeConditions(b *strings.Builder, h Header, views []view) {
 	}
 	w("- Usage scan: %s.\n", usageConditions(views))
 	if h.Inspect {
-		w("- Vendored contents: inspected (`--inspect-artifacts`).\n")
+		w("- Vendored contents: inspected, %s (`--inspect-artifacts`).\n", quantity(h.Archives, "archive"))
 	} else {
 		w("- Vendored contents: not inspected (`--inspect-artifacts` off).\n")
 	}

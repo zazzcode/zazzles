@@ -86,7 +86,7 @@ func (b *projectBuilder) records() ([]Record, string) {
 
 var noteOrder = []string{NotePartialReplace, NoteUsageInconclusive, NoteToolingOnly, NoteNoWithinLineCandidate,
 	NoteNoWithinLineEvaluated, NoteAlternativeLeaves, NoteStepsDropped, NoteProjectedTree, NoteIntroducesAffected,
-	NoteJointClearsHere, NoteJointClearsAtLast}
+	NoteJointClearsHere, NoteJointClearsAtLast, NoteVendoredNoLater, NoteVendoredKept}
 
 func sortedNotes(notes []string) []string {
 	slices.SortFunc(notes, func(x, y string) int { return slices.Index(noteOrder, x) - slices.Index(noteOrder, y) })
@@ -193,6 +193,9 @@ func (b *projectBuilder) dependencyRecord(r *row) Record {
 		if more > 0 {
 			rec.EcosystemDetail["resolved_afresh_more"] = more
 		}
+	}
+	if !r.removed {
+		b.vendoredFields(r, &rec)
 	}
 	return rec
 }

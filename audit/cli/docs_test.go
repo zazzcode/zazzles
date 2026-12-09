@@ -126,3 +126,38 @@ func TestRulesDocumented(t *testing.T) {
 		}
 	}
 }
+
+// TestFlagsDocumented is Audit 13.08 AC8: every flag `audit run -h` lists is named in the user
+// documentation under docs/audit, and --inspect-artifacts is described with what it requires.
+func TestFlagsDocumented(t *testing.T) {
+	result := invoke(testEnv(), "run", "-h")
+	var docs strings.Builder
+	files, err := filepath.Glob("../../docs/audit/*.md")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no user documentation: %v", err)
+	}
+	for _, file := range files {
+		docs.Write(get(t, file))
+	}
+	flags := 0
+	for _, line := range strings.Split(result.stderr+result.stdout, "\n") {
+		trimmed := strings.TrimLeft(line, " ")
+		if !strings.HasPrefix(trimmed, "-") || len(line) == len(trimmed) {
+			continue
+		}
+		name, _, _ := strings.Cut(strings.TrimPrefix(trimmed, "-"), " ")
+		flags++
+		if !strings.Contains(docs.String(), "--"+name) {
+			t.Errorf("flag --%s is not named in docs/audit", name)
+		}
+	}
+	if flags < 10 {
+		t.Fatalf("run -h listed %d flags:\n%s", flags, result.stderr)
+	}
+	for _, file := range []string{"README.md", "rules.md"} {
+		doc := string(get(t, filepath.Join("../../docs/audit", file)))
+		if !strings.Contains(doc, "--inspect-artifacts") || !strings.Contains(doc, "requires `--remediation-facts`") {
+			t.Errorf("%s does not describe --inspect-artifacts and its requirement", file)
+		}
+	}
+}

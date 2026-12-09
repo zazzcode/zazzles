@@ -42,7 +42,7 @@ func (o *enrichmentFlags) bind(fs *flag.FlagSet) {
 	fs.BoolVar(&o.noCache, "no-cache", false, "neither read nor write the shared cache")
 	fs.BoolVar(&o.remediationFacts, "remediation-facts", false, "check eligible npm, PyPI and Packagist releases for remediation candidates")
 	fs.DurationVar(&o.minReleaseAge, "min-release-age", 24*time.Hour, "never recommend an npm or pnpm release younger than this (0 disables the floor)")
-	fs.BoolVar(&o.inspectArtifacts, "inspect-artifacts", false, "inspect verified archives for bundled dependency evidence")
+	fs.BoolVar(&o.inspectArtifacts, "inspect-artifacts", false, "download and inspect published archives to verify vendored dependency versions")
 	fs.BoolVar(&o.pretty, "pretty", false, "indent findings.json and remediation.json")
 	fs.BoolVar(&o.evaluationTrace, "evaluation-trace", false, "write each candidate release outcome to raw/evaluation-trace.jsonl.gz (requires --remediation-facts)")
 }

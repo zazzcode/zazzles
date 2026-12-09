@@ -519,8 +519,8 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   reaches stays `separate_controller`; otherwise the copy is `removed_by_target` when the tree
   holds no package of its name, `replaced_by_target` (with `target`, and `becomes` when the
   clean version is a reused locked copy) when it holds the name only at unaffected versions, and
-  `projected_affected` when it holds an affected version. A vendored copy keeps the archive
-  rule. A projected target replaces the target the search found only when it clears strictly
+  `projected_affected` when it holds an affected version. A vendored copy follows the vendored
+  routes below. A projected target replaces the target the search found only when it clears strictly
   more copies and crosses no more breaking boundaries; among projected targets the lowest breaking distance wins, then the most copies
   cleared, then the highest version. A projection that installs afresh a version captured
   advisories affect (`introduces`), or whose advisory capture is incomplete, is never selected
@@ -668,6 +668,45 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   combination its evaluation and one per member alone. Why: a copy two controllers pin
   together is cleared by neither alone, and without trying them together the only route left is
   an override.
+- **Vendored copies.** A copy installed inside another package's published archive (npm and
+  pnpm bundled dependencies) cannot move on its own. Audit groups such affected copies by the
+  package that vendors them, the owner, and routes each group at the declared dependencies whose
+  paths reach the owner (`candidates[].vendored`). A trial covers a vendored copy only when its
+  projected or evidenced tree no longer reaches the owner on any path and installs no other
+  release of it (`vendored_owner_removed`), or when it moves the owner to a release whose
+  published archive was inspected, matches its registry release and vendors the package at an
+  unaffected version (`verified_archive`; an affected archived version leaves the copy with
+  `affected_release`). Such a release counts the copies as cleared when the controller's target
+  is chosen. For a group the plan leaves open, each controller's own outcome is read from its
+  selected target and the newest release of each line its search tried: `owner_removed`,
+  `owner_updated_verified` or `owner_updated_unverified` when a release drops or moves the
+  owner, `owner_kept` when every such release keeps it, `no_later_release` when the controller
+  has no eligible later release (an opaque declaration has none), `shared_owner` when another
+  declared dependency still reaches the owner (such groups are also tried as joint sets), and
+  `unknown` when the trials could not tell. When the owner's own copy is affected and its route
+  is an override to another release, the group's outcome is `owner_overridden`: its copies keep
+  reason `vendored_owner_override_unverified` and an `owner-override` step naming the owner, the
+  forced release and `verify: "inspect-artifacts"`; with a verified clear archive the override
+  row clears them. Otherwise the group takes the outcome of its first controller in the order
+  `owner_kept`, `no_later_release`, `owner_updated_unverified`, then the others: reasons
+  `vendored_owner_kept` and `vendored_no_route` (route: replace the controller),
+  `vendored_owner_update_unverified` with an `owner-upgrade` step naming the controller, its
+  target, the owner's new release and `verify`, `vendored_owner_removed` (or `verified_archive`)
+  with a `parent-upgrade` step when a controller release above the plan's target that is not the
+  controller's target removes the owner (or moves it with a clear archive), or the projection's stop reason (`bundle_unverified`
+  when no controller was projected). An override or refresh is never proposed for a vendored
+  copy. Why: registry metadata names vendored packages but not their versions, so only a removed
+  owner or an inspected archive is evidence; an owner upgrade without inspection is a step.
+- **Archive inspection.** `--inspect-artifacts` requires `--remediation-facts` and stays off by
+  default. It downloads the published archives of vendoring owners at the releases a trial
+  considers, at most 50 archives, 16 MiB each and 128 MiB in total, compressed, checks each
+  against the registry's integrity digest before reading it, reads only the packaged
+  `package.json` files and executes nothing. It turns `owner_updated_unverified` and
+  `owner_overridden` into a verified result. The archive evidence is saved with the candidate
+  inputs, so raw replay reads it back without a request; the digest's run conditions name the
+  number of archive entries in the saved candidate inputs, which includes entries not downloaded
+  (archive limit, offline) and archives that failed the integrity check. Why: a gate audit should not download archives by default, and
+  the digest says when inspection would settle a group.
 - **Unmet peers.** A refresh or resolution names the peers a release it installs requires and
   an installed copy does not satisfy, as `unmet_peers` on the plan action. Every installed copy
   of the peer is checked, so an entry can name a copy the dependent would not use. They are
@@ -739,7 +778,10 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   not chosen, and an override is never written into a vendored copy.
 - **Action classes.** Each row has one class, chosen in this order: `remove-unused` (the usage
   scan found no reference in any category; see [Usage evidence](#usage-evidence)), `replace` (no release of the
-  dependency clears a copy, or every left copy it alone controls has a `replace` step for it),
+  dependency clears a copy, every left copy it alone controls has a `replace` step for it, or
+  every such copy is in a vendored group whose outcome is `no_later_release` or `owner_kept`,
+  and nothing it reaches is cleared; when a release or set clears some of its copies the class
+  comes from what clears them and the record carries `partial_replace`),
   `major`, `bump` or `parent-led` for a row with its own action (across the breaking line, own
   copy affected, own copy clear), then `override` or `refresh-in-range` when a set clears its
   copies, else `none`. Rows sort by class, then the copies each row clears alone, worst band,

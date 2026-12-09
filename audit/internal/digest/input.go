@@ -28,6 +28,9 @@ type Input struct {
 	RuntimeLines map[string][]string
 	// Commands overrides the confirmed-template table; tests set it.
 	Commands *Confirmations
+	// Archives counts the archive entries of the saved candidate inputs: the published archives
+	// inspected for vendored contents.
+	Archives int
 }
 
 // ProjectInput is a project's saved lockfile graph and version rules.

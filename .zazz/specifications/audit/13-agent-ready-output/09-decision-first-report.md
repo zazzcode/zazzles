@@ -1,13 +1,13 @@
 # Audit 13.09 — Decision-first HTML report and reduced summary
 
-**Drafted:** 2026-12-07. **State:** draft for owner review. **Branch:** `audit-13-09-report`,
-on `audit-13-08-vendored`, after Audit 12 has merged to `stage`. **Depends on:** 03, 05, 08,
-Audit 12. **Size:** medium. **Evaluator change:** none.
+**Drafted:** 2026-12-07; revised 2026-12-08 after the fourth review. **Branch:**
+audit-13-09-report, on audit-12-release-age. **Depends on:** 03, 05, 08, Audit 12. **Size:**
+medium. **Evaluator change:** none.
 
 ## 0. Capability
 
 The existing `report.html` opens on the decision: verdict, run conditions, the same
-per-dependency action table as the digest, and what stays open grouped by controller.
+per-dependency action table as the digest, and what stays open in one table.
 `summary.md` becomes that first screen in Markdown, small enough for a pull-request comment and
 free of HTML entities.
 
@@ -18,7 +18,10 @@ free of HTML entities.
   [05](05-audit-query.md) (`audit query advisories --id`, which each advisory block names) and
   [08](08-vendored-copy-routes.md) (owner groups).
 - [Audit 12](../12-npm-release-age-settings.md), its decision 2 and acceptance criterion AC3:
-  release-age settings in the run overview before findings, in HTML and Markdown.
+  the normalized policy `findings.json` `projects[].release_age_policy` (`declared`,
+  `floor_minutes`, `effective`), rendered in HTML inside `data-section="run-conditions"` and in
+  Markdown under the run-conditions heading, `not captured` when a bundle has no policy. Audit 12
+  also owns the digest's release-age line.
 - [Audit 01 D-16](../01-node.md#d-16--any-repository-shape-reported-in-an-organized-way) for
   the report's overview and per-project sections.
 - Code to trace: `audit/internal/report/report.html` (the embedded template),
@@ -26,10 +29,14 @@ free of HTML entities.
   view), `summary.go` (`WriteSummary`, `summarizeCandidates`, `summarizeAdvisories`, `markdown`),
   `advisories.go`, `report-sort.js`, `report_test.go`; `renderAt` in `audit/cli/output.go`;
   `projectCandidateView` in `audit/cli/recommendation_report.go`;
-  `audit/internal/digest/markdown.go`.
+  `audit/internal/digest/markdown.go` and `markdown_sections.go` (`leftLines`, `writeLeftOpen`);
+  the in-memory build without trials in `audit/cli/report.go` (`digestInputWithoutTrials`) and
+  `dispositions` in `audit/cli/query_bundle.go`, with `CopyState` in
+  `audit/internal/digest/copystate.go`; `Build` in `audit/internal/testgraph/testgraph.go` and
+  `largeGraphBundle` in `audit/cli/large_graph_test.go`.
 
 **Evidence.** On NodeGoat, `report.html` is 3.15 MB and 13,487 lines; the remediation plan
-starts at byte 2.72 MB, after 2.66 MB of advisory detail rendered once per library occurrence
+starts at byte 2.73 MB, after 2.66 MB of advisory detail rendered once per library occurrence
 (1.65 times repetition); the consolidated-plan section is 401 KB because each controller block
 repeats the residual list; the first screen shows four counting units and no action.
 `summary.md` is 347 KB, of which 297 KB is per-controller detail, 15.8 KB a list of bare CVE
@@ -40,8 +47,13 @@ list and exceeds the 65,536-character limit of a pull-request comment.
 
 - One self-contained HTML file: no external request, font, script or style.
 - The first screen is complete with scripts disabled.
-- The report and the summary show the same rows, order, classes, targets and counts as
-  `digest.md` for the same bundle, because all three render the records of 03.
+- The report's first screen and the summary show the same rows, order, classes, targets and
+  counts as `digest.md` for the same bundle, because all three render the stored records of 03.
+  Per-copy lines (the confirmation lines of "Report: advisory content" item 4 and the left copies
+  listed inside a `Left open` line's collapsed detail) come from the in-memory placement build
+  without trials, as [05](05-audit-query.md) computes copy dispositions. When that build's
+  `clears` differ from the stored records, the per-copy lines are replaced by the record's capped
+  list and the text `audit query dep <id>`.
 - Every fact visible today remains reachable in the report, below the first screen, except
   advisory detail, which is reduced as "Report: advisory content" sets out and stays complete in
   `findings.json`.
@@ -55,13 +67,16 @@ list and exceeds the 65,536-character limit of a pull-request comment.
 | --- | --- | --- |
 | `audit/internal/report/report.html` | Modified | New first screen; section index; advisory section rendered once per advisory; consolidated-plan section replaced |
 | `audit/internal/report/html.go` | Modified | View model for the first screen from digest records |
-| `audit/internal/report/decisions.go` | New | Builds the verdict, run-condition, action-table and residual views |
+| `audit/internal/report/decisions.go` | New | Builds the verdict, run-condition, action-table and `Left open` views; attaches per-copy lines from the in-memory placement, or the capped list when it disagrees with the stored records |
 | `audit/internal/report/recommendations.go` | Modified | Per-controller detail kept as collapsed sections opened from an action row; residual list printed once |
 | `audit/internal/report/advisories.go` | Modified | One block per advisory ID with the libraries it affects; library rows link by anchor |
 | `audit/internal/report/summary.go` | Modified | Reduced content; `markdown()` removed in favour of the digest's code-span writer |
 | `audit/internal/report/report-sort.js` | Modified | Filter inputs for the action table, beside the existing sort |
-| `audit/cli/output.go`, `report.go` | Modified | Pass digest records to the renderers |
-| `audit/internal/digest/markdown.go` | Modified | The release-age run condition reads the policy Audit 12 captured; layout unchanged |
+| `audit/cli/output.go`, `report.go` | Modified | Pass the stored digest records and the copy states of the in-memory build without trials to the renderers |
+| `audit/internal/testgraph/testgraph.go` | Modified | `Build` extended with new parameters for advisory count (220), occurrence factor (1.65) and references per advisory (38); the existing callers keep the current shape |
+| `audit/cli/large_graph_test.go` | Modified | A second shared bundle from the extended shape for AC10; the existing size-budget tests keep `testgraph.Build(30, 190, 700)` |
+| `audit/cli/report_decisions_test.go` | New | First-screen, release-age placement, summary and saved-bundle report tests on the two-controller query fixture and the large graphs |
+| `audit/internal/report/report_test.go` | Modified | List cap, untrusted text and advisory content tests |
 | `audit/testdata/golden/*.report.html`, `*.summary.md`, `audit/testdata/enrich/*` | Modified | Regenerated goldens |
 | `docs/audit/README.md`, `docs/audit/how-it-works.md` | Modified | How to read the report and the summary; the comment-size limit |
 
@@ -69,19 +84,21 @@ list and exceeds the 65,536-character limit of a pull-request comment.
 
 1. **Header.** Target, revision, generation time, audit version.
 2. **Verdict.** The affected-copy total with its scope split; planned, left and code-change-likely counts;
-   the scope-by-band table. No other unit appears here.
-3. **Run conditions.** The digest's conditions as a definition list. Audit 12's release-age
-   block (declared, source, effective, per project when they differ) is rendered here, unchanged
-   in content. A condition that limits trust (incomplete coverage, offline, sources skipped,
+   the scope-by-band table; the digest's decision-set line. No other unit appears here.
+3. **Run conditions.** The digest's conditions as a definition list, in the element marked
+   `data-section="run-conditions"`. Audit 12's release-age block (declared, source, effective,
+   per project when they differ) is rendered here, unchanged in content. A condition that limits trust (incomplete coverage, offline, sources skipped,
    usage scan incomplete, vendored contents not inspected, digest over cap) is marked.
 4. **Actions.** One table per project with the digest's columns, in the digest's order. Each
    row's subject links to its detail section. The command is shown in the row's expandable
    detail together with usage locations, code-change pointers as links, alternatives, and the
    copies it clears and leaves.
-5. **Left open.** The digest's `Left open` lines, in three blocks: lines of one dependency's
-   `residual[]` (controller, reason, copies, worst band, route), shared-package groups (package,
-   controllers, copies, route), then vendored owner groups (owner, controller, copies, route) and
-   the unattributed group. Each left copy is listed once, inside its line's collapsed detail.
+5. **Left open.** The digest's `Left open` lines as one table, in the digest's order (scope,
+   worst band, copies descending, ID), with the digest's columns and a kind column: dependency
+   residual (a line of one dependency's `residual[]`), shared package, vendored owner or
+   unattributed. Each left copy is listed once, inside its line's collapsed detail, from the
+   in-memory placement of section 2; when the placement disagrees with the stored records, the
+   detail holds the record's capped list and `audit query dep <id>`.
 6. **Section index** to everything below: per-dependency detail, advisories, maintenance and
    runtime lifecycle, services and images, coverage and limits, other counting units, run
    provenance.
@@ -99,7 +116,7 @@ stylesheet stays inline in `<head>` and counts toward that budget.
   section allows. A library row shows ID, band and title and links to it.
 - Dependency paths are shown as the shortest path with a path count; the full list is in the
   collapsed detail, cut at 20 with a count.
-- Per-controller blocks no longer repeat the residual list; they link to the group.
+- Per-controller blocks no longer repeat the residual list; they link to their `Left open` lines.
 - The "other counting units" section holds records, advisories by band and tool severity,
   occurrences and the native tool count, each labelled with its definition.
 
@@ -161,12 +178,14 @@ in this order:
    `affected_symbols`), so this line is tested on a fixture only.
 4. **Version to patch.** The affected range and the first fixed version, one line per source
    that states one (advisory database, NVD fixed release), and a confirmation line for each
-   affected copy: the version the plan installs for the advisory's package, which is the
-   dependency's `action.target` when the package is the dependency itself and otherwise the `to`
-   of its package record in a set. The line states whether that version is at or above every
-   stated fixed version. A copy left open shows `left open (<reason>)`; a copy cleared by a row
-   that predicts no version for the package shows `cleared by <row ID>; version not predicted`.
-   A disagreement between sources, or a version below a stated fixed version, is shown as a
+   affected copy, from the in-memory placement of section 2: the version the plan installs at
+   that copy's location, which is the target of the move that clears that location (the
+   dependency's `action.target` when the copy is the dependency itself). The line states whether
+   that version is at or above every stated fixed version. A copy left open shows
+   `left open (<reason>)`; a copy cleared by a row that predicts no version for the package
+   shows `cleared by <row ID>; version not predicted`. When the placement disagrees with the
+   stored records, the confirmation lines are replaced by the record's capped list and
+   `audit query dep <id>`. A disagreement between sources, or a version below a stated fixed version, is shown as a
    warning and is never collapsed.
 5. The libraries the advisory affects, as links to their rows.
 6. At most five links: the advisory database record; the NVD record for each CVE (at most
@@ -233,8 +252,10 @@ Content, in order:
 
 1. Title and one line naming the target, revision and generation time.
 2. The digest's `## Verdict` and `## Run conditions`, including Audit 12's release-age lines.
-3. The threshold result when `--fail-on` was given: the threshold, whether it was reached, and
-   the count of affected copies at or above it by scope.
+3. The threshold result when `--fail-on` was given: the threshold; whether it was reached,
+   which is the exit-code result of the advisory-severity comparison `--fail-on` makes; and, by
+   scope, the count of affected copies whose band (`ordering.band`, else the tool severity) is
+   at or above the threshold.
 4. The digest's order line and action table per project, without `### Commands and notes`.
 5. The digest's `## Left open` table.
 6. Coverage lines that exist today for projects that were not audited or are incomplete.
@@ -254,7 +275,8 @@ sections, so the two files cannot drift. `markdown()` and its entity escaping ar
 - A second report, a multi-file report, embedded JSON data rendered by script, charts.
 - Changing `findings.json`, `remediation.json`, the digest or the records.
 - A print stylesheet beyond keeping collapsed sections collapsed.
-- Reading or changing release-age policy (Audit 12 owns it).
+- Reading or changing release-age policy, and the digest's release-age line (Audit 12 owns
+  both).
 
 ## 5. Decisions
 
@@ -262,31 +284,32 @@ sections, so the two files cannot drift. `markdown()` and its entity escaping ar
    and golden tests compare HTML. Rejected: an embedded JSON block rendered by script, which
    would shrink the file further but fail both requirements.
 2. **`summary.md` is reduced, not removed.** CI guides, the run-folder list and the audit
-   specifications' "Running locally and in CI" section name it. Its new content is a strict
-   subset of the digest plus the threshold result, which the digest does not carry.
+   specifications' "Running locally and in CI" section name it. Its new content is sections of
+   the digest plus two items the digest does not carry: the threshold result and the coverage
+   lines for projects that were not audited or are incomplete.
 3. **One rendering source.** Report, summary and digest all render 03's records.
 4. **Audit 12 keeps its acceptance criterion.** This specification moves the block into the
-   run-conditions section and must keep 12's test passing. Audit 12 also edits `summary.go`; the
-   rebase onto `stage` before this branch starts will conflict with this rewrite of that file,
-   which is expected: 12's captured policy is kept and its rendering is re-expressed here.
+   run-conditions section and must keep 12's test passing. This branch is cut from Audit 12's
+   branch, so 12's captured policy and its test are already present; this specification moves
+   the block's place in the document and keeps the section marker 12's test asserts.
 
 ## 6. Acceptance criteria
 
 | ID | Criterion | Verification |
 | --- | --- | --- |
-| AC1 | In the HTML for the two-controller fixture and the synthetic large graph, the verdict, run conditions, action table and left-open groups appear in that order and before the first advisory or library section; the byte offset of the end of the left-open section is at most 60,000 for the 30-dependency graph. | `TestReportFirstScreenOrderAndBudget` in `audit/internal/report/report_test.go` |
-| AC2 | The action table's rows, order, classes, targets, `Clears`, `Leaves` and `Open` equal the records' values for the same bundle; the verdict shows only the affected-copy unit. | `TestReportTableMatchesRecords` |
-| AC3 | With the script element removed from the output, the first screen's text content is unchanged and the filter controls are hidden. | `TestReportFirstScreenWithoutScript` |
-| AC4 | Each advisory's detail block appears exactly once in the document regardless of how many libraries it affects; each library row links to an existing anchor; each left copy appears in exactly one group's detail. | `TestReportRendersOnce` |
-| AC5 | Audit 12's `TestReleaseAgeReportOverview` passes with its assertions unchanged (its golden inputs may be regenerated), and the release-age block is inside the run-conditions section in both formats. | `TestReleaseAgeReportOverview`, `TestReleaseAgeInsideRunConditions` |
-| AC6 | No list in the rendered HTML has more than 30 visible rows outside a collapsed element; a 45-row fixture list shows 30 and a remainder labelled 15. | `TestReportListCap` |
-| AC7 | `summary.md` contains the sections of section 3 in order, no `&#` sequence, every name, version, path and command in a code span, and none of the removed sections; its shared sections are byte-equal to the corresponding sections of `digest.md`. | `TestSummaryContentAndSharedSections` |
-| AC8 | `summary.md` is at most 60,000 bytes for the synthetic large graph and for a 120-dependency graph, where the closing line states the omitted count; production rows are all present. | `TestSummaryCap` |
-| AC9 | A package name, advisory title or repository value containing HTML, Markdown, a backtick or a newline is escaped in HTML and confined to a code span in Markdown. | `TestReportAndSummaryUntrustedText` (table) |
-| AC10 | Size: `report.html` for the synthetic large graph (30 dependencies, 190 affected copies, 220 advisories with 1.65 occurrences each and 38 references each) is at most 1.2 MB. | `TestReportSizeBudget` |
-| AC11 | `audit report --out <bundle>` regenerates both files offline and byte-identically to the run's own output. | Existing report replay tests, with updated goldens |
-| AC12 | Saved bundles after replay (environment variable of 02): NodeGoat `report.html` at most 1.2 MB and `summary.md` at most 60,000 bytes; vuln-nextjs `summary.md` at most 12,000 bytes. Skipped by default because the bundles are not in the repository. | `TestSavedBundleReports`; measured values in the run log |
-| AC13 | Advisory content: an advisory block holds the items of "Report: advisory content" in order and nothing else; the title is whole and the added description is at most 400 characters and ends at a sentence boundary as defined there (no split after `e.g.` or a list number; a version number at the end of a sentence does end it), except a single longer sentence, which is cut at a word boundary with an ellipsis; a final sentence ending in a colon is dropped when another precedes it; each CWE ID links to its definition page; a description that repeats the title is not shown; a leading heading or label is dropped and reading stops at the next heading or code fence; a text that starts with a title heading or a bold field line starts at its first listed-label heading; Markdown marks, inline code marks, code fences and HTML tags do not appear, and the two template questions are dropped; NVD text is used only when the advisory database has none and is taken from the first CVE in alias order; the product-introduction sentence is skipped for both sources, and a first sentence that contains a word of the closed flaw list is kept; at most five links appear: the advisory database record, then the NVD records, then fix-shaped URLs by kind (commit, pull or merge request, release tag, compare view, patch file), then typed or tagged fix references; a fixture whose only fix evidence is an untyped commit URL among 38 references renders that commit, and a vendor bulletin tagged `Patch` is listed after every commit, pull request and release link; a fixture advisory with 38 references and two NVD records renders no source-evidence block and no vector string; the version-to-patch lines name each source's fixed version and one confirmation line per affected copy; for an advisory on a transitive package, the confirmation uses the `to` of that package's set record, not the declared dependency's target, a copy left open shows `left open (<reason>)`, and a copy cleared by a row that predicts no version for the package shows `cleared by <row ID>; version not predicted`; a version below a stated fixed version, and two sources that disagree, each render the warning outside any collapsed element; each block ends with `audit query advisories --id <ID>`. | `TestReportAdvisoryContent` (table) |
+| AC1 | In the HTML for the two-controller query fixture (`queryTwoControllers` in `audit/cli/query_fixture_test.go`) and the synthetic large graph (`largeGraphBundle`, `testgraph.Build(30, 190, 700)`), the verdict, run conditions, action table and `Left open` table appear in that order and before the first advisory or library section; the byte offset of the end of the `Left open` section is at most 60,000 for the 30-dependency graph. | `TestReportFirstScreenOrderAndBudget` in `audit/cli/report_decisions_test.go`; CI |
+| AC2 | On the two-controller query fixture (`queryTwoControllers` in `audit/cli/query_fixture_test.go`), the action table's rows, order, classes, targets, `Clears`, `Leaves` and `Open` equal the stored records' values for the same bundle; the verdict shows only the affected-copy unit and the digest's decision-set line. | `TestReportTableMatchesRecords` in `audit/cli/report_decisions_test.go`; CI |
+| AC3 | On the two-controller query fixture (`queryTwoControllers` in `audit/cli/query_fixture_test.go`), a `noscript` style rule hides the filter controls, and no first-screen text is inside the script element: the first screen's text content is unchanged when the script element is removed from the output. | `TestReportFirstScreenWithoutScript` in `audit/cli/report_decisions_test.go`; CI |
+| AC4 | On the two-controller query fixture (`queryTwoControllers` in `audit/cli/query_fixture_test.go`): each advisory's detail block appears exactly once in the document regardless of how many libraries it affects; each library row links to an existing anchor; the `Left open` table is one table with one row per digest `Left open` line, in the digest's order, each with its kind; each left copy of the in-memory placement appears in exactly one line's detail. With the stored records altered so that one row's `clears` differs from the in-memory build, the per-copy lines of that bundle are replaced by the record's capped list and `audit query dep <id>`. | `TestReportRendersOnce` in `audit/cli/report_decisions_test.go`; CI |
+| AC5 | Audit 12's `TestReleaseAgeReportOverview` passes with its assertions unchanged (its golden inputs may be regenerated), and the release-age block is inside the run-conditions section in both formats: in HTML inside the element marked `data-section="run-conditions"`, which follows the verdict, and in Markdown under the run-conditions heading. | `TestReleaseAgeReportOverview` (Audit 12's, in `audit/internal/report`), `TestReleaseAgeInsideRunConditions` in `audit/cli/report_decisions_test.go`; CI |
+| AC6 | No list in the rendered HTML has more than 30 visible rows outside a collapsed element; a 45-row fixture list shows 30 and a remainder labelled 15. | `TestReportListCap` in `audit/internal/report/report_test.go`; CI |
+| AC7 | On the two-controller query fixture (`queryTwoControllers` in `audit/cli/query_fixture_test.go`), `summary.md` contains the sections of section 3 in order, no `&#` sequence, every name, version, path and command in a code span, and none of the removed sections; its shared sections are byte-equal to the corresponding sections of `digest.md` when no summary-only collapse applies, and otherwise equal line by line except the collapsed rows and the closing line. | `TestSummaryContentAndSharedSections` in `audit/cli/report_decisions_test.go`; CI |
+| AC8 | `summary.md` is at most 60,000 bytes for the synthetic large graph and for a 120-dependency graph built by `testgraph.Build`, where the closing line states the omitted count; production rows are all present. | `TestSummaryCap` in `audit/cli/report_decisions_test.go`; CI |
+| AC9 | A package name, advisory title or repository value containing HTML, Markdown, a backtick or a newline is escaped in HTML and confined to a code span in Markdown. | `TestReportAndSummaryUntrustedText` (table) in `audit/internal/report/report_test.go`; CI |
+| AC10 | Size: `report.html` for the extended synthetic large graph (`testgraph.Build` with its new parameters: 30 dependencies, 190 affected copies, 220 advisories with 1.65 occurrences each and 38 references each) is at most 1.2 MB. | `TestReportSizeBudget` in `audit/cli/report_decisions_test.go`; CI |
+| AC11 | `audit report --out <bundle>` regenerates both files offline and byte-identically to the run's own output. | `TestReportCommand` in `audit/cli/bundle_replay_test.go` and `TestReportRerenderSkipsTrials` in `audit/cli/digest_output_test.go`, with updated goldens; CI |
+| AC12 | Saved bundles after replay (`ZAZZLES_AUDIT_SAVED_BUNDLES`): NodeGoat `report.html` at most 1.2 MB, the end of its `Left open` section at most 60,000 bytes into the file, and `summary.md` at most 60,000 bytes; vuln-nextjs `summary.md` at most 12,000 bytes. Skipped by default because the bundles are not in the repository. | `TestSavedBundleReports` in `audit/cli/report_decisions_test.go`; run by the lead with `ZAZZLES_AUDIT_SAVED_BUNDLES` set; measured values in the run log |
+| AC13 | Advisory content: an advisory block holds the items of "Report: advisory content" in order and nothing else; the title is whole and the added description is at most 400 characters and ends at a sentence boundary as defined there (no split after `e.g.` or a list number; a version number at the end of a sentence does end it), except a single longer sentence, which is cut at a word boundary with an ellipsis; a final sentence ending in a colon is dropped when another precedes it; each CWE ID links to its definition page; a description that repeats the title is not shown; a leading heading or label is dropped and reading stops at the next heading or code fence; a text that starts with a title heading or a bold field line starts at its first listed-label heading; Markdown marks, inline code marks, code fences and HTML tags do not appear, and the two template questions are dropped; NVD text is used only when the advisory database has none and is taken from the first CVE in alias order; the product-introduction sentence is skipped for both sources, and a first sentence that contains a word of the closed flaw list is kept; at most five links appear: the advisory database record, then the NVD records, then fix-shaped URLs by kind (commit, pull or merge request, release tag, compare view, patch file), then typed or tagged fix references; a fixture whose only fix evidence is an untyped commit URL among 38 references renders that commit, and a vendor bulletin tagged `Patch` is listed after every commit, pull request and release link; a fixture advisory with 38 references and two NVD records renders no source-evidence block and no vector string; the version-to-patch lines name each source's fixed version and one confirmation line per affected copy; for an advisory on a transitive package whose set record holds several moves with different targets (as `minimist` `0.0.8` to `0.2.4` and `1.2.0` to `1.2.8`), each copy's confirmation names the target of the move that clears that copy's location in the in-memory placement, not the declared dependency's target; when the placement disagrees with the stored records the confirmation lines are replaced by the record's capped list and `audit query dep <id>`; a copy left open shows `left open (<reason>)`, and a copy cleared by a row that predicts no version for the package shows `cleared by <row ID>; version not predicted`; a version below a stated fixed version, and two sources that disagree, each render the warning outside any collapsed element; each block ends with `audit query advisories --id <ID>`. | `TestReportAdvisoryContent` (table) in `audit/internal/report/report_test.go`; CI |
 
 ## 7. Verification scenarios
 
@@ -320,7 +343,7 @@ its test; the facts shown in sections below the first screen other than the advi
 
 ## 10. Implementation rules, sequence and definition of done
 
-Start with AC1 and AC2 on the two-controller fixture, then the residual groups, advisory
+Start with AC1 and AC2 on the two-controller fixture, then the `Left open` table, advisory
 de-duplication, the list cap, the filter, and the summary last. Regenerate goldens in one
 commit and explain the diff. Run `go test -count=1 ./audit/...`, `go vet ./audit/...`,
 `CGO_ENABLED=0 go build ./audit/...` and the Markdown lint.
@@ -335,14 +358,14 @@ commit and explain the diff. Run `go test -count=1 ./audit/...`, `go vet ./audit
 
 | Question | Decision owner | Default |
 | --- | --- | --- |
-| If Audit 12 has not merged when this starts | Project owner | Wait; this branch does not implement 12's capture. Run conditions print `candidates[].release_age` as 03 does |
+| Audit 12's capture is present when this starts | None (stack fact) | This branch is cut from Audit 12's branch `audit-12-release-age`, so 12's captured policy, its rendering and its test are already present |
 | Stored advisory text carries `[local path]` scrub marks (50 of 283 sampled texts, 15 descriptions), which cut sentences; the description rule cannot repair them | Project owner, outside this specification | Raise separately against the advisory capture; 09 renders the stored text as it is |
 
 ## 12. Implementation prompt
 
 Rework the existing report template and the summary writer so both open with the verdict, run
-conditions, the per-dependency action table and the residual groups rendered from the digest
-records. Keep one self-contained file that works without scripts, render each advisory once,
+conditions, the per-dependency action table and the `Left open` table rendered from the digest
+records, with per-copy lines from the in-memory placement build without trials. Keep one self-contained file that works without scripts, render each advisory once,
 and delete the entity escaper. Do not change any JSON output.
 
 ## 13. Implementation and review change log
@@ -368,5 +391,21 @@ and delete the entity escaper. Do not change any JSON output.
   Q5 — item 6 chooses links by URL shape before reference type, with the T5 figures; evidence
   table corrected to 283, 260 and 3 with no text; T6 — no sampled advisory names an affected
   function; AC13 rewritten; the `[local path]` scrub marks recorded as an open item.
+- 2026-12-08, fourth review (independent read against the code as built and the replayed
+  bundles): V61 — per-copy lines (confirmation lines, left copies) come from the in-memory
+  placement build without trials as 05 computes dispositions, the copy's version is the target
+  of the move that clears its location, and a disagreement with the stored records falls back to
+  the capped list and `audit query dep <id>` (section 2, document order item 5, advisory content
+  item 4, AC4, AC13); V62 — AC7 byte-equality holds only when no summary-only collapse applies;
+  V63 — AC10 uses `testgraph.Build` extended with advisories, occurrence factor and references,
+  named in section 3; V64 — the digest's release-age line moves to Audit 12 and the `markdown.go`
+  scope row is dropped; V65 — `Left open` is one table in the digest's order with a kind column;
+  V66 — the verdict carries the decision-set line; V67 — summary item 3 separates the exit-code
+  result from the band-based copy count; V68 — AC12 checks the end of NodeGoat's `Left open`
+  section at 60,000 bytes; V69 — plan start corrected to 2.73 MB and decision 2 reworded; V70 —
+  AC3 asserts the `noscript` rule and no first-screen text in the script, and the two-controller
+  query fixture is named; V58 — run conditions carry `data-section="run-conditions"`, decision 4
+  and the open question state the stack (this branch is cut from Audit 12's), header revised;
+  every acceptance criterion names its test, package and runner.
 
 No implementation changes recorded.

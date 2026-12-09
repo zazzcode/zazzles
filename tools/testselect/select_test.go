@@ -125,3 +125,35 @@ func TestMatrix(t *testing.T) {
 		t.Errorf("fallback matrix = %+v", got)
 	}
 }
+
+func TestChecks(t *testing.T) {
+	dir := t.TempDir()
+	for _, f := range []string{"scan/internal/lex/lex.go", "agent/agent.go"} {
+		writeFile(t, dir, f, "package x\n")
+	}
+	for _, tc := range []struct {
+		name    string
+		changed []string
+		want    checks
+	}{
+		{"documentation only", []string{"docs/a.md"}, checks{}},
+		{"Go source", []string{"scan/internal/lex/lex.go"},
+			checks{GoFiles: "scan/internal/lex/lex.go", Vet: "example.com/m/scan/cli example.com/m/scan/internal/lex example.com/m/scan/internal/parse"}},
+		{"deleted Go file is vetted, not formatted", []string{"audit/internal/model/old.go"},
+			checks{Vet: "example.com/m/audit/cli example.com/m/audit/internal/model"}},
+		{"test data", []string{"scan/internal/lex/testdata/in.js"}, checks{Vet: "example.com/m/scan/cli example.com/m/scan/internal/lex"}},
+		{"shipped assets", []string{"agent/assets/skills/a/SKILL.md"}, checks{LintAssets: true, Vet: "example.com/m/agent"}},
+		{"installer", []string{"agent/install/install.sh"}, checks{Installer: true, Vet: "example.com/m/agent"}},
+		{"awkward Go file name checks the tree", []string{"agent/agent.go", "agent/a b.go"}, checks{GoFiles: ".", Vet: "example.com/m/agent"}},
+		{"everything", []string{"go.mod"}, checks{GoFiles: ".", Vet: "./...", LintAssets: true, Installer: true}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := choose(fixtureModule(), tc.changed).checks(dir); got != tc.want {
+				t.Errorf("checks(%q) = %+v, want %+v", tc.changed, got, tc.want)
+			}
+		})
+	}
+	if got := (selection{fallback: "x"}).checks(dir); got != (checks{GoFiles: ".", Vet: "./...", LintAssets: true, Installer: true}) {
+		t.Errorf("fallback checks = %+v", got)
+	}
+}

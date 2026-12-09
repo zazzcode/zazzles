@@ -16,10 +16,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Lints, format, vet and build for the whole module, then the choice of test
-  # packages. A pull request tests only the packages its changed files can affect
-  # (tools/testselect explains each choice in this job's log); a push to stage or
-  # main tests every package.
+  # The choice of test packages and checks, then lints, format, vet and build. A pull
+  # request tests only the packages its changed files can affect (tools/testselect
+  # explains each choice in this job's log); a push to stage or main tests and checks
+  # everything.
   check:
     runs-on: ubuntu-latest
     outputs:
@@ -36,6 +36,18 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      # The selection also scopes the checks below: a pull request formats only its
+      # changed Go files, vets only the affected packages, and lints the shipped assets
+      # and the installer only when they changed. A push checks everything.
+      - name: Select test packages and checks
+        id: select
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            go run ./tools/testselect -base "${GITHUB_SHA}^1" -head "$GITHUB_SHA" -github-output "$GITHUB_OUTPUT"
+          else
+            go run ./tools/testselect -all -github-output "$GITHUB_OUTPUT"
+          fi
+
       - name: Lint Markdown diff
         env:
           PUSH_BEFORE: ${{ github.event.before }}
@@ -48,32 +60,31 @@ jobs:
           go run ./tools/mdlint -base "$base" -head "$GITHUB_SHA"
 
       - name: Lint shipped remediation skill Markdown
+        if: steps.select.outputs.lint_assets == 'true'
         run: go run ./tools/mdlint -all agent/assets
 
       - name: Check installer shell syntax
+        if: steps.select.outputs.installer == 'true'
         run: sh -n agent/install/install.sh
 
       # A format gate, not a formatter: CI never rewrites the tree.
       - name: Format
-        run: test -z "$(gofmt -l .)"
+        if: steps.select.outputs.go_files != ''
+        env:
+          GO_FILES: ${{ steps.select.outputs.go_files }}
+        run: test -z "$(gofmt -l $GO_FILES)"
 
       - name: Vet
-        run: go vet ./...
+        if: steps.select.outputs.vet != ''
+        env:
+          PACKAGES: ${{ steps.select.outputs.vet }}
+        run: go vet $PACKAGES
 
       - name: Build
         run: go build ./...
 
       - name: Build Dependency Audit without CGo
         run: CGO_ENABLED=0 go build ./audit/...
-
-      - name: Select test packages
-        id: select
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            go run ./tools/testselect -base "${GITHUB_SHA}^1" -head "$GITHUB_SHA" -github-output "$GITHUB_OUTPUT"
-          else
-            go run ./tools/testselect -all -github-output "$GITHUB_OUTPUT"
-          fi
 
   # One job per area with selected packages, side by side. Every package runs under
   # the race detector; tests that skip under it (skipUnderRace) run again without it.

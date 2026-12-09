@@ -55,6 +55,7 @@ func TestReads(t *testing.T) {
 	_, _ = os.ReadFile("../docs/guide.md")
 	_, _ = os.ReadFile("../shared/data-" + name)
 	_ = strings.Contains(name, "../outside")
+	_ = strings.HasPrefix(name, "..")
 	_ = filepath.Join("..", "..", "escape")
 }
 
@@ -124,7 +125,22 @@ func isolateGo(t *testing.T) {
 func TestLoadModule(t *testing.T) {
 	isolateGo(t)
 	dir := writeFixture(t)
+
+	// Without an override, the bare ".." literal reads the whole module.
 	m, err := loadModule(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range m.Pkgs {
+		if p.Dir == "cli" && !slices.Contains(p.Reads, ".") {
+			t.Errorf("bare \"..\" from cli must read the module root, got %q", p.Reads)
+		}
+	}
+
+	saved := readOverrides
+	readOverrides = append(slices.Clone(saved), readOverride{"cli", "..", nil, "test"})
+	t.Cleanup(func() { readOverrides = saved })
+	m, err = loadModule(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -194,6 +210,9 @@ func TestLoadModuleRefusesABrokenPackage(t *testing.T) {
 
 func TestRunWritesMatrix(t *testing.T) {
 	isolateGo(t)
+	saved := readOverrides
+	readOverrides = append(slices.Clone(saved), readOverride{"cli", "..", nil, "test"})
+	t.Cleanup(func() { readOverrides = saved })
 	dir := writeFixture(t)
 	gitIn(t, dir, "init", "-q")
 	gitIn(t, dir, "add", ".")
@@ -223,7 +242,7 @@ func TestRunWritesMatrix(t *testing.T) {
 		t.Fatal(err)
 	}
 	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
-	if len(lines) != 2 || lines[1] != "areas=cli lex" {
+	if want := []string{"areas=cli lex", "go_files=", "vet=example.com/m/cli example.com/m/lex", "lint_assets=false", "installer=false"}; len(lines) != 6 || !slices.Equal(lines[1:], want) {
 		t.Fatalf("output:\n%s", data)
 	}
 	var matrix struct{ Include []matrixEntry }

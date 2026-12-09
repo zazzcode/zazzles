@@ -84,10 +84,12 @@ See the [Markdown lint guide](markdown-linting.md) for the local command and the
 
 CI runs in three stages:
 
-1. `check` runs the Markdown lints, the installer syntax check, `gofmt`, `go vet`, `go build`
-   and the Dependency Audit build without CGo for the whole module. It then chooses the test
-   packages with [`tools/testselect`](../tools/testselect/main.go), whose log explains every
-   choice.
+1. `check` first chooses the test packages and checks with
+   [`tools/testselect`](../tools/testselect/main.go), whose log explains every choice. It then
+   lints new and edited Markdown lines, runs `gofmt` on the changed Go files and `go vet` on the
+   affected packages, lints the shipped `agent/assets` Markdown and checks the installer's shell
+   syntax when those files changed, and builds the whole module, also without CGo for Dependency
+   Audit. A push to `stage` or `main` runs every check on the whole tree.
 2. `test (audit)`, `test (scan)`, `test (agent)` and, when selected, `test (tools)` run side by
    side, one job per area, each with `go test -race` on its selected packages.
 3. `result` passes only when `check` passed and every test job passed, or was skipped because

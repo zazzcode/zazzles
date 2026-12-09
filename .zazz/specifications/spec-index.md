@@ -133,6 +133,7 @@ Layout, tooling and release work that spans modules. These specifications stay i
 | 52 | [Scan, Fix and Probe repository layout](scan-fix-probe-repository-layout.md) | Top-level module directories and per-module user docs | 2026-11-21 | Merged (PR #37) |
 | 58 | [Markdown diff linting](markdown-diff-linting.md) | CI lint of added Markdown for prompt injection and hidden text | 2026-11-25 | Merged (PR #53) |
 | 61 | First release of `scan` and `audit` (`first-release.md`) | Release workflow, macOS and Linux binaries, a GitHub Action, promotion to `main` | Not written | After Dependency Audit 05. Own worktree; the owner merges to `main` and tags |
+| 67 | [CI selective tests](ci-selective-tests.md) | Pull-request CI tests only affected packages, split by area | 2026-12-08 | Draft PR #95 |
 
 ## Maintaining this index
 

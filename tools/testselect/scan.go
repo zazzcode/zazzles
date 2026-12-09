@@ -17,22 +17,24 @@ import (
 // detector. CI runs the tests that call it again without -race.
 const raceSkipHelper = "skipUnderRace"
 
-// readOverride replaces what a test path literal appears to read with what the test
-// really depends on. It exists for literals that name the module root, which would
-// otherwise make the package read every file of the module. Each entry says why.
+// readOverride replaces what one complete string literal in a package's tests appears
+// to read with what the tests really depend on. It exists for bare ".." and "../.."
+// literals, which would otherwise make the package read its whole parent directory or
+// module. It matches only that exact literal used whole: the same text inside a Join
+// call or as a concatenated prefix is still resolved. Each entry says why.
 type readOverride struct {
-	pkgDir, resolved string
-	reads            []string
-	why              string
+	pkgDir, literal string
+	reads           []string
+	why             string
 }
 
 var readOverrides = []readOverride{
-	{"audit/cli", ".", []string{"audit"}, "TestNoForbiddenImports runs go list -deps ./audit/... from the module root; go.mod and go.sum already select everything"},
-	{"agent/install", ".", []string{"tools/mdlint"}, "a test runs go run ./tools/mdlint from the module root on a temporary directory"},
-	{"scan/cli", ".", nil, "predecessorRepositoryRoot only labels report roots; nothing is read from it"},
-	{"agent", ".", nil, `assets_test uses ".." only to reject parent segments in asset paths`},
-	{"scan/internal/langphp", "scan/internal", nil, `configuration_test uses ".." only in strings.Contains checks`},
-	{"tools/testselect", ".", nil, "TestRepositoryReads loads this module's package graph; a new root literal there only over-selects, and the full run after merge checks it"},
+	{"audit/cli", "../..", []string{"audit"}, "TestNoForbiddenImports runs go list -deps ./audit/... from the module root; go.mod and go.sum already select everything"},
+	{"agent/install", "../..", []string{"tools/mdlint"}, "a test runs go run ./tools/mdlint from the module root on a temporary directory"},
+	{"scan/cli", "../..", nil, "predecessorRepositoryRoot only labels report roots; nothing is read from it"},
+	{"agent", "..", nil, `assets_test uses ".." only to reject parent segments in asset paths`},
+	{"scan/internal/langphp", "..", nil, `configuration_test uses ".." only in strings.Contains checks`},
+	{"tools/testselect", "../..", nil, "TestRepositoryReads loads this module's package graph; a new root literal there only over-selects, and the full run after merge checks it"},
 }
 
 // scanTests parses a package's test files. It records the module paths the tests name
@@ -48,7 +50,18 @@ func scanTests(root string, p *pkg, files []string) error {
 		if err != nil {
 			return fmt.Errorf("parse %s: %w", path.Join(p.Dir, name), err)
 		}
+	literals:
 		for _, lit := range pathLiterals(file) {
+			if !lit.partial && !lit.joined {
+				for _, o := range readOverrides {
+					if o.pkgDir == p.Dir && o.literal == lit.value {
+						for _, r := range o.reads {
+							reads[r] = true
+						}
+						continue literals
+					}
+				}
+			}
 			if r, ok := resolveRead(root, p.Dir, lit); ok {
 				reads[r] = true
 			}
@@ -56,19 +69,9 @@ func scanTests(root string, p *pkg, files []string) error {
 		raceSkips(file, p)
 	}
 	for r := range reads {
-		replaced := false
-		for _, o := range readOverrides {
-			if o.pkgDir == p.Dir && o.resolved == r {
-				p.Reads = append(p.Reads, o.reads...)
-				replaced = true
-			}
-		}
-		if !replaced {
-			p.Reads = append(p.Reads, r)
-		}
+		p.Reads = append(p.Reads, r)
 	}
 	sort.Strings(p.Reads)
-	p.Reads = compactStrings(p.Reads)
 	sort.Strings(p.RaceSkipped)
 	return nil
 }

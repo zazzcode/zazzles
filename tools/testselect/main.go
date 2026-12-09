@@ -83,8 +83,13 @@ func run(dir string, args []string, stdout, stderr io.Writer) int {
 	}
 
 	sel.print(stdout)
+	{
+		c := sel.checks(dir)
+		fmt.Fprintf(stdout, "checks: gofmt %q; go vet %q; shipped assets lint %t; installer syntax %t\n",
+			c.GoFiles, c.Vet, c.LintAssets, c.Installer)
+	}
 	if *output != "" {
-		if err := writeOutput(*output, sel); err != nil {
+		if err := writeOutput(dir, *output, sel); err != nil {
 			fmt.Fprintf(stderr, "testselect: %v\n", err)
 			return 1
 		}
@@ -101,7 +106,7 @@ type matrixEntry struct {
 	NoRaceRun      string `json:"norace_run"`
 }
 
-func writeOutput(name string, sel selection) error {
+func writeOutput(dir, name string, sel selection) error {
 	entries := sel.matrix()
 	data, err := json.Marshal(map[string][]matrixEntry{"include": entries})
 	if err != nil {
@@ -115,7 +120,9 @@ func writeOutput(name string, sel selection) error {
 	for _, e := range entries {
 		areas = append(areas, e.Area)
 	}
-	_, err = fmt.Fprintf(f, "matrix=%s\nareas=%s\n", data, strings.Join(areas, " "))
+	c := sel.checks(dir)
+	_, err = fmt.Fprintf(f, "matrix=%s\nareas=%s\ngo_files=%s\nvet=%s\nlint_assets=%t\ninstaller=%t\n",
+		data, strings.Join(areas, " "), c.GoFiles, c.Vet, c.LintAssets, c.Installer)
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}

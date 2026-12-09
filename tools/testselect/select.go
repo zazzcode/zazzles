@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"path"
+	"path/filepath"
 	"sort"
 	"strings"
 )
@@ -64,9 +66,13 @@ type selection struct {
 	reasons  map[string][]string // import path -> reasons
 	notes    []string            // changed files that select nothing, and why
 	fallback string              // set when every package is tested without a package graph
+	all      bool                // every package and every check: no diff narrows anything
+	affected map[string]bool     // packages to vet, with or without tests
+	changed  []string            // the changed files, when the selection came from a diff
 }
 
 func (s *selection) add(p *pkg, reason string) {
+	s.affected[p.Path] = true
 	if !p.HasTests {
 		return
 	}
@@ -79,7 +85,7 @@ func (s *selection) add(p *pkg, reason string) {
 }
 
 func selectAll(m *module, reason string) selection {
-	s := selection{m: m, reasons: map[string][]string{}}
+	s := selection{m: m, reasons: map[string][]string{}, affected: map[string]bool{}, all: true}
 	for _, p := range m.Pkgs {
 		s.add(p, reason)
 	}
@@ -101,7 +107,7 @@ func within(file, target string) bool {
 //   - a file under a path some package's tests read selects that package;
 //   - documentation selects nothing, and any other unclaimed file selects everything.
 func choose(m *module, changed []string) selection {
-	s := selection{m: m, reasons: map[string][]string{}}
+	s := selection{m: m, reasons: map[string][]string{}, affected: map[string]bool{}, changed: changed}
 	dirs := map[string]*pkg{}
 	for _, p := range m.Pkgs {
 		dirs[p.Dir] = p
@@ -281,4 +287,50 @@ func (s selection) print(w io.Writer) {
 			fmt.Fprintf(w, "without -race [%s]: %s -run %s\n", e.Area, e.NoRacePackages, e.NoRaceRun)
 		}
 	}
+}
+
+// checks says which whole-module checks a change needs. Every value covers everything
+// when the selection is not narrowed by a diff.
+type checks struct {
+	GoFiles    string // files for gofmt -l: "." for the whole tree, empty for none
+	Vet        string // packages for go vet: "./..." for all, empty for none
+	LintAssets bool   // lint every Markdown file of the shipped agent/assets tree
+	Installer  bool   // check the installer's shell syntax
+}
+
+func (s selection) checks(dir string) checks {
+	if s.all || s.fallback != "" {
+		return checks{GoFiles: ".", Vet: "./...", LintAssets: true, Installer: true}
+	}
+	var c checks
+	var goFiles, vet []string
+	for _, f := range s.changed {
+		switch {
+		case strings.HasPrefix(f, "agent/assets/"):
+			c.LintAssets = true
+		case f == "agent/install/install.sh":
+			c.Installer = true
+		}
+		if !strings.HasSuffix(f, ".go") {
+			continue
+		}
+		if strings.ContainsAny(f, " \t\n\"'$`\\*?[") {
+			c.GoFiles = "." // a name the workflow cannot pass word by word: check the tree
+			goFiles = nil
+			break
+		}
+		if _, err := os.Stat(filepath.Join(dir, filepath.FromSlash(f))); err == nil {
+			goFiles = append(goFiles, f) // a deleted file has nothing to format
+		}
+	}
+	if c.GoFiles == "" {
+		c.GoFiles = strings.Join(goFiles, " ")
+	}
+	for _, p := range s.m.Pkgs {
+		if s.affected[p.Path] {
+			vet = append(vet, p.Path)
+		}
+	}
+	c.Vet = strings.Join(vet, " ")
+	return c
 }

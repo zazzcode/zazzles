@@ -21,12 +21,14 @@ Phase 00.
 Working directory: `.`
 
 ```text
+export ZAZZLES_AUDIT=/opt/zazzles/bin/audit
+test -x "$ZAZZLES_AUDIT"
 git rev-parse --abbrev-ref HEAD
 git status --short
 git log -1 --format=%h
 ```
 
-Expected result: `zazzles/2026-12-09-1`, no output, and `5f2a9b0`. Expected results assume phases 00 to 03 applied. This step changes nothing.
+Expected result: `zazzles/2026-12-09-1`, no output, and `5f2a9b0`. The export and `test -x` print nothing. Expected results assume phases 00 to 03 applied. This step changes nothing.
 Evidence: planner check, [dry run](../../evidence/dry-run/dry-run-04.txt).
 
 ### Step 2: Move marked
@@ -94,7 +96,8 @@ Dry run: passed, see [output](../../evidence/dry-run/dry-run-04.txt).
 | Unit tests | `npm test` | same as baseline: 148 passing |
 | Render test | `npm test -- --grep "render markdown"` | 6 passing |
 | Key present | `test -n "$NVD_API_KEY" && echo set` | `set` |
-| Audit run | `audit run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1` | exit 0 |
+| Audit run | `"$ZAZZLES_AUDIT" run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1` | exit 0 |
+| Keyed audit | `grep -c '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1/raw/run.json` | `1` |
 | Audit of this commit | `grep -v -e ' · generated ' -e '^- Scope ' -e '^- Limits' .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1/digest.md > .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1/compare.txt && diff .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1/compare.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest-04.md` | no output |
 
 Audit result after this phase: rows cleared #5; copies open 3.
@@ -116,6 +119,7 @@ git diff --name-only HEAD~1 HEAD
 Expected result: no output, then exactly `package.json`, `package-lock.json`, `lib/render.js`, `routes/preview.js`, one per line; otherwise stop and report. Then:
 
 ```text
+if git rev-parse -q --verify refs/heads/zazzles/2026-12-09-1-04-marked-major >/dev/null; then git branch -D zazzles/2026-12-09-1-04-marked-major; fi
 git reset --hard HEAD~1
 if git rev-parse -q --verify refs/tags/zazzles/2026-12-09-1/04 >/dev/null; then git tag -d zazzles/2026-12-09-1/04; fi
 git log -1 --format=%h
@@ -125,5 +129,27 @@ Expected result: the last command prints `5f2a9b0`, the previous phase's commit.
 
 ## Checkpoint
 
-Tag: `zazzles/2026-12-09-1/04`. Pull request branch `zazzles/2026-12-09-1-04-marked-major`, base `main`; expectations: the alone-run, `evidence/dry-run/alone-04/`. The saved description states: the four edits, the Verify results and 3
+Tag: `zazzles/2026-12-09-1/04`. Pull request branch `zazzles/2026-12-09-1-04-marked-major`, base `main`; expectations: the alone-run, `evidence/dry-run/alone-04/`. After the serial commit, Verify and tag, cut the branch, apply the phase there, verify with those expectations, and return to the serial run branch:
+
+```text
+git switch -c zazzles/2026-12-09-1-04-marked-major main
+npm install marked@14.1.0
+true # repeat Steps 3 and 4 of this phase (the two call-site edits)
+git add package.json package-lock.json lib/render.js routes/preview.js
+git commit -m "Move marked to 14.1.0 and adapt its two call sites"
+git log -1 --format=%s
+git switch zazzles/2026-12-09-1
+npm ci
+git status --short
+```
+
+Expected result: the commit subject `Move marked to 14.1.0 and adapt its two call sites` on the pull request branch, whose Verify results are those saved in the expectations folder; after the return, `git status --short` prints nothing. The pull request branch gets no tag. The saved description states: the four edits, the Verify results and 3
 copies open.
+
+Pull request body: render `.zazzles/runs/2026-12-09-1/checkpoints/04-marked-major.pr.md` from the description (relative repository paths only, no link to plan documents), then check it:
+
+```text
+grep -n -E "$HOME|/tmp/|/opt/zazzles" .zazzles/runs/2026-12-09-1/checkpoints/04-marked-major.pr.md
+```
+
+Expected result: no output; the operator path `/opt/zazzles` is the one recorded in `context.md`.

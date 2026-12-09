@@ -21,12 +21,14 @@ Phase 00.
 Working directory: `.`
 
 ```text
+export ZAZZLES_AUDIT=/opt/zazzles/bin/audit
+test -x "$ZAZZLES_AUDIT"
 git rev-parse --abbrev-ref HEAD
 git status --short
 git log -1 --format=%h
 ```
 
-Expected result: `zazzles/2026-12-09-1`, no output, and `9e1f4a2`. Expected results assume phases 00 applied. This step changes nothing.
+Expected result: `zazzles/2026-12-09-1`, no output, and `4be1f20`. The export and `test -x` print nothing. Expected results assume phases 00 applied. This step changes nothing.
 Evidence: planner check, [dry run](../../evidence/dry-run/dry-run-01.txt).
 
 ### Step 2: Confirm nothing references the package
@@ -76,7 +78,8 @@ Dry run: passed, see [output](../../evidence/dry-run/dry-run-01.txt).
 | Unit tests | `npm test` | same as baseline: 148 passing |
 | Not installed | `npm ls left-pad` | `(empty)`, exit 1 |
 | Key present | `test -n "$NVD_API_KEY" && echo set` | `set` |
-| Audit run | `audit run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-01-attempt-1` | exit 0 |
+| Audit run | `"$ZAZZLES_AUDIT" run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-01-attempt-1` | exit 0 |
+| Keyed audit | `grep -c '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/audit-01-attempt-1/raw/run.json` | `1` |
 | Audit of this commit | `grep -v -e ' · generated ' -e '^- Scope ' -e '^- Limits' .zazzles/ephemeral/2026-12-09-1/audit-01-attempt-1/digest.md > .zazzles/ephemeral/2026-12-09-1/audit-01-attempt-1/compare.txt && diff .zazzles/ephemeral/2026-12-09-1/audit-01-attempt-1/compare.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest-01.md` | no output |
 
 Audit result after this phase: rows cleared #1; copies open 10.
@@ -98,14 +101,36 @@ git diff --name-only HEAD~1 HEAD
 Expected result: no output, then exactly `package.json`, `package-lock.json`, one per line; otherwise stop and report. Then:
 
 ```text
+if git rev-parse -q --verify refs/heads/zazzles/2026-12-09-1-01-removals >/dev/null; then git branch -D zazzles/2026-12-09-1-01-removals; fi
 git reset --hard HEAD~1
 if git rev-parse -q --verify refs/tags/zazzles/2026-12-09-1/01 >/dev/null; then git tag -d zazzles/2026-12-09-1/01; fi
 git log -1 --format=%h
 ```
 
-Expected result: the last command prints `9e1f4a2`, the previous phase's commit.
+Expected result: the last command prints `4be1f20`, the previous phase's commit.
 
 ## Checkpoint
 
-Tag: `zazzles/2026-12-09-1/01`. Pull request branch `zazzles/2026-12-09-1-01-removals`, base `main`; expectations: the alone-run, `evidence/dry-run/alone-01/`. The saved description states: the search result, the lockfile diff
+Tag: `zazzles/2026-12-09-1/01`. Pull request branch `zazzles/2026-12-09-1-01-removals`, base `main`; expectations: the alone-run, `evidence/dry-run/alone-01/`. After the serial commit, Verify and tag, cut the branch, apply the phase there, verify with those expectations, and return to the serial run branch:
+
+```text
+git switch -c zazzles/2026-12-09-1-01-removals main
+npm uninstall left-pad
+git add package.json package-lock.json
+git commit -m "Remove the unused left-pad dependency"
+git log -1 --format=%s
+git switch zazzles/2026-12-09-1
+npm ci
+git status --short
+```
+
+Expected result: the commit subject `Remove the unused left-pad dependency` on the pull request branch, whose Verify results are those saved in the expectations folder; after the return, `git status --short` prints nothing. The pull request branch gets no tag. The saved description states: the search result, the lockfile diff
 stat, the Verify results and 10 copies open.
+
+Pull request body: render `.zazzles/runs/2026-12-09-1/checkpoints/01-removals.pr.md` from the description (relative repository paths only, no link to plan documents), then check it:
+
+```text
+grep -n -E "$HOME|/tmp/|/opt/zazzles" .zazzles/runs/2026-12-09-1/checkpoints/01-removals.pr.md
+```
+
+Expected result: no output; the operator path `/opt/zazzles` is the one recorded in `context.md`.

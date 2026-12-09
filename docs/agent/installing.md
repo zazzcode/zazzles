@@ -128,6 +128,8 @@ The update reuses the installed folders unless you choose new ones. It refreshes
 unmodified files, removes unmodified files retired from the asset tree, and lists
 local edits that it keeps. Your existing settings stay in `.zazzles/config.json`.
 
+After updating the framework in a repository, a plan written with the earlier revision may fail the newer lint; rerun planning or revise the plan to the new rules.
+
 ## Verify, including in CI
 
 ```sh

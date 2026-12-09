@@ -6,7 +6,7 @@ Use for transitive parent groups, including pins, excluding ranges, bundles, sha
 and refreshes that leave vulnerable copies, overshoot the target or move unrelated paths.
 
 Keep the applicable Audit route and check each caller. When the route is missing, prefer a scoped
-refresh, then look for the smallest supported parent upgrade that admits a clearing child. Record
+refresh, then look for the smallest parent upgrade that admits a clearing child (a deprecated release inside the declared range wins over a supported line outside it; the other is the route not taken). Record
 the parent candidates tried, each rejected with its reason, or why none is available, in one evidence
 file (`templates/investigation-report.md` is its shape) before choosing an override, including keeping
 an inherited one. An override entry follows the decision policy of `process/03-plan.md`; audit

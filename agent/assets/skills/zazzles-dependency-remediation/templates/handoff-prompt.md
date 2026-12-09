@@ -18,7 +18,7 @@ for the item at `.zazzles/runs/<run-id>/items/<item-id>/`.
   the named `<playbook, ecosystem and guides>`, including `playbooks/parent-upgrade.md` and
   `guides/untrusted-input.md`.
 - **Return.** Follow `templates/investigation-report.md` and write
-  `.zazzles/runs/<run-id>/investigations/<group-id>/report.md` with preview commands and diffs
+  `.zazzles/runs/<run-id>/evidence/investigations/<group-id>/report.md` with preview commands and diffs
   beside it. Run previews on disposable project copies outside the audited tree and keep any full copy archived.
 - **Stop.** When evidence cannot be read or a preview cannot run, record the limit and the
   smallest next step, and return to the Lead.

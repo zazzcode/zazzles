@@ -13,7 +13,7 @@
 # (with 0 copies).
 #
 # Checks: summary-input, plan-sections, phase-sections, phase-link, phase-unlisted, ledger-sum,
-# ledger-disposition, placeholder, step-command, undo-empty, phase-order, verify-dry-run, run-dry-run-audit, blocks-depends, precondition-step, delivery-column, delivery-value, alone-evidence.
+# ledger-disposition, placeholder, step-command, undo-empty, phase-order, verify-dry-run, run-dry-run-audit, blocks-depends, precondition-step, delivery-column, delivery-value, alone-evidence, stacked-evidence, pr-table, pr-body-check.
 
 if [ "$#" -ne 1 ] || [ ! -d "$1" ]; then
     echo 'Usage: plan-lint.sh <run directory>' >&2
@@ -238,6 +238,15 @@ if [ "$delivery" = nocolumn ] || [ -z "$delivery" ]; then
 else
     tab=$(printf '\t')
     while IFS="$tab" read -r number value; do
+        if [ "$value" != none ]; then
+            pr_doc=$(ls "$dir"/plan/phases/"$number"-*.md 2>/dev/null | sed -n 1p)
+            if [ -n "$pr_doc" ]; then
+                case "$(body "$pr_doc" Checkpoint | tr '\n' ' ')" in
+                    *.pr.md*grep*) ;;
+                    *) fail pr-body-check "plan/phases/${pr_doc##*/}" 'the Checkpoint of a phase with a pull request must name its .pr.md body and give the grep scrub check' ;;
+                esac
+            fi
+        fi
         case "$value" in
             none) ;;
             parallel)
@@ -247,7 +256,16 @@ else
             'stacked on '[0-9][0-9])
                 base=${value#stacked on }
                 case " $phase_numbers " in
-                    *" $base "*) [ "$(expr "$base" + 0)" -lt "$(expr "$number" + 0)" ] || fail delivery-value plan.md "phase $number is stacked on $base, which is not an earlier phase" ;;
+                    *" $base "*)
+                        if [ "$(expr "$base" + 0)" -lt "$(expr "$number" + 0)" ]; then
+                            phase_doc=$(ls "$dir"/plan/phases/"$number"-*.md 2>/dev/null | sed -n 1p)
+                            if [ ! -d "$dir/evidence/dry-run/stacked-$number-on-$base" ] &&
+                                ! { [ -n "$phase_doc" ] && body "$phase_doc" Checkpoint | tr '\n' ' ' | grep -q 'stack parent chain equals the serial apply order'; }; then
+                                fail stacked-evidence plan.md "phase $number is stacked on $base but evidence/dry-run/stacked-$number-on-$base/ does not exist and its Checkpoint does not state that its stack parent chain equals the serial apply order"
+                            fi
+                        else
+                            fail delivery-value plan.md "phase $number is stacked on $base, which is not an earlier phase"
+                        fi ;;
                     *) fail delivery-value plan.md "phase $number is stacked on $base, which has no document" ;;
                 esac ;;
             *) fail delivery-value plan.md "phase $number has Delivery \"$value\"; want parallel, stacked on <nn> or none" ;;
@@ -255,6 +273,12 @@ else
     done <<ENDROWS
 $delivery
 ENDROWS
+fi
+
+# pr-table: the Pull requests subsection holds the per-pull-request table.
+pr_header=$(body "$plan" Summary | awk "$FENCE_AWK"'isfence($0) { f = infence; next } f { next } /^### / { sec = ($0 ~ /^### Pull requests[ \t]*$/); next } sec && /^\|/ { print; exit }')
+if [ "$pr_header" != '| Phase | Delivery | Branch | Cut on | Reason | Expectations | Copies open | Files changed |' ]; then
+    fail pr-table plan.md 'the Pull requests subsection needs a table headed: Phase, Delivery, Branch, Cut on, Reason, Expectations, Copies open, Files changed'
 fi
 
 # blocks-depends: every phase in the owner-input Blocks cell exists, and each blocked phase after the

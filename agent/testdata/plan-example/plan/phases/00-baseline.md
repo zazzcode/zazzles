@@ -2,8 +2,8 @@
 
 ## Goal
 
-The run's branch exists with the plan and the framework install committed, the project installs with
-its own policy, and the build and test results before any change are recorded.
+The run's branch exists at the starting commit, the project installs with its own policy, and the
+build and test results before any change are recorded. No tracked file changes.
 
 ## Depends on
 
@@ -24,33 +24,32 @@ Working directory: `.`
 ```text
 git status --short
 git rev-parse --short HEAD
-export PATH="/opt/zazzles/bin:$PATH"
-command -v audit
-sha256sum /opt/zazzles/bin/audit | cut -c1-12
-audit run -h 2>&1 | grep -c -e '-target' -e '-scope'
+export ZAZZLES_AUDIT=/opt/zazzles/bin/audit
+test -x "$ZAZZLES_AUDIT"
+sha256sum "$ZAZZLES_AUDIT" | cut -c1-12
+"$ZAZZLES_AUDIT" run -h 2>&1 | grep -c -e '-target' -e '-scope'
 npm --version
 node --version
 test -n "$NVD_API_KEY" && echo set
 ```
 
-Expected result, one per line: no output, `4be1f20`, `/opt/zazzles/bin/audit`, `d41f0c9a77e2`, `2`,
-`12.2.0`, `v22.11.0` and `set`. Accepted: npm with the same major and minor (`12.2.*`), node exactly
+Expected result, one per line: no output, `4be1f20`, nothing from the export and `test -x`, `d41f0c9a77e2`,
+`2`, `12.2.0`, `v22.11.0` and `set`. Accepted: npm with the same major and minor (`12.2.*`), node exactly
 `v22.11.0`, the audit binary exactly the recorded SHA-256; otherwise stop and report, never Undo. The
-executor exports the `PATH` line above in every later session. This step changes nothing.
+executor exports the `ZAZZLES_AUDIT` line above in every later session; its value is recorded in `context.md` and `## Run`. This step changes nothing.
 Evidence: planner check, [dry run](../../evidence/dry-run/dry-run-00.txt).
 
-### Step 2: Create the branch and commit the plan
+### Step 2: Create the branch
 
 Working directory: `.`
 
 ```text
 git switch -c zazzles/2026-12-09-1 4be1f20
-git add .agents .claude .zazzles
-git add -f .zazzles/runs/2026-12-09-1/plan.md .zazzles/runs/2026-12-09-1/plan
-git commit -m "Add the framework install and the remediation plan"
+git rev-parse --short HEAD
+git status --short
 ```
 
-Expected result: the branch has one commit; `git status --short` prints nothing.
+Expected result: `4be1f20`, then no output.
 Evidence: starting commit and base branch in the plan's Run section.
 
 ### Step 3: Install with the project's own policy
@@ -80,13 +79,15 @@ not run in the dry run because no container runtime exists there, and the execut
 `docker compose up -d --wait mongo` before `npm run test:integration` when one does.
 Evidence: planner check, [dry run](../../evidence/dry-run/dry-run-00.txt).
 
+No commit: this phase changes no tracked file.
+
 ## Verify
 
 Dry run: passed, see [output](../../evidence/dry-run/dry-run-00.txt); `test:integration` is not run there (no container runtime).
 
 | Check | Command | Expected result |
 | --- | --- | --- |
-| Tools | `command -v audit` | `/opt/zazzles/bin/audit` |
+| Tools | `test -x "$ZAZZLES_AUDIT" && echo ok` | `ok` |
 | Clean tree | `git status --short` | no output |
 | Install | `npm ci` | exit 0 |
 | Build | `npm run build` | exit 0 |
@@ -101,7 +102,7 @@ same failure; never repair it in this run.
 
 ## Undo
 
-Check first that nothing but the plan's own changes is present: `git status --short` prints nothing, otherwise stop and report. Then:
+Check first that `git status --short` prints nothing, otherwise stop and report. Then:
 
 ```text
 git switch main
@@ -110,6 +111,5 @@ git branch -D zazzles/2026-12-09-1
 
 ## Checkpoint
 
-Pull request branch `zazzles/2026-12-09-1`, base `main`; expectations: serial. Commit message: Add the framework install and the remediation plan.
-The pull request or saved checkpoint description states: the starting commit, the install policy, and
+Tag: `zazzles/2026-12-09-1/00` on the starting commit. No pull request (Delivery `none`): this phase changes no tracked file, and the framework install is committed before planning. The saved description states: the starting commit, the install policy, and
 each baseline result.

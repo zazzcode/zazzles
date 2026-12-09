@@ -32,7 +32,7 @@ Use this when no verified starting audit exists, before the scope questions are 
    so never confirm by name. Record the executable's absolute path, SHA-256, reported version and
    the tool versions it used. A later agent locates the tool by that digest; when it is unavailable,
    re-audit steps become a named prerequisite, never a silent substitution. The plan's phase `00`
-   exports that path on `PATH` (`process/03-plan.md`), so a later phase types `audit` as written.
+   exports that path as `ZAZZLES_AUDIT` (`process/03-plan.md`), so a later phase types `"$ZAZZLES_AUDIT"` as written.
    When none is found, ask the committer for a findings file or the command's location.
 2. Read `playbooks/audit-evidence.md`. Before the first audit, make sure the repository root
    `.gitignore` ignores `.zazzles/ephemeral/`. Add the line when it is missing and commit only

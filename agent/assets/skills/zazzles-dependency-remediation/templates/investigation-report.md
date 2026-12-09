@@ -1,6 +1,6 @@
 # Parent group investigation
 
-Write `.zazzles/runs/<run-id>/investigations/<group-id>/report.md`. Work only on copies inside that
+Write `.zazzles/runs/<run-id>/evidence/investigations/<group-id>/report.md`. Work only on copies inside that
 directory, with install scripts disabled. Leave the target tree unchanged.
 
 ## Group

@@ -41,7 +41,7 @@ refresh, keep the override as the fallback and record an Audit gap line.
 
 When the peer's admissible target is itself deprecated or on an unsupported line, apply the smallest
 peer move that satisfies the range, and record the deprecation and the supported route not taken under
-decisions, never silently. It is a refactor-size candidate only when it needs code or config edits.
+decisions, never silently. The rule that wins is the smallest move that satisfies the declared peer range, even onto a deprecated release; a supported line outside that range is the route not taken, and the record says so when it would also remove an override. It is a refactor-size candidate only when it needs code or config edits.
 
 ## A left-open copy that changes identity
 
@@ -92,8 +92,9 @@ re-check condition. Never write an override or refresh into a vendored copy.
 ## Projected alternatives and notes
 
 `alternatives` list other targets: `within-line`, `minimum` and `full-coverage`, each with copies it
-clears, copies it leaves and its worst band. The row's target is the default. Use an alternative only
-when the row's own target is blocked or sized large, and record the choice under decisions. A
+clears, copies it leaves and its worst band. The row's target is the default. Use another alternative
+only when the row's own target is blocked, and record the choice under decisions; a lower `minimum`
+is never taken for being lower. A
 `projected_tree` note means the target's clearance rests on a projected dependency tree: the dry run
 must confirm the installed versions. `introduces_affected` means the target brings an affected
 version in: do not apply it without the alternative.

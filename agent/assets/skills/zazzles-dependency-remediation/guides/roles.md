@@ -46,7 +46,7 @@ takes precedence.
 
 Render the role's section of `templates/handoff-prompt.md`. Save each numbered prompt in
 `.zazzles/runs/<run-id>/items/<item-id>/prompts/` with the role and round. Roles without an item
-keep their prompts beside their results: `.zazzles/runs/<run-id>/investigations/prompts/` for
+keep their prompts beside their results: `.zazzles/runs/<run-id>/evidence/investigations/prompts/` for
 investigators and `.zazzles/runs/<run-id>/closeout-prompts/` for the closeout reviewer.
 
 Each agent keeps every helper script, copy and scratch file inside its own assigned directory.

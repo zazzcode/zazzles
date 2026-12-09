@@ -37,7 +37,7 @@ Working directory: `<path>`
 Expected result: <what the command prints, or its exit status>
 Evidence: <digest row or record field, or planner check with link to saved output>
 
-The last step commits the phase's files.
+The last step commits the phase's files, or says "No commit: this phase changes no tracked file".
 
 ## Verify
 
@@ -56,8 +56,8 @@ Audit result after this phase: rows cleared <row numbers>; copies open <n>.
 
 ## Undo
 
-<Check the tree's changes are the phase's own, then the commands that return the branch to its previous commit and remove the tag; expected result: the previous commit.>
+<Check the tree's changes are the phase's own, then the commands that return the branch to its previous commit and remove the tag and the pull request branch (children first); expected result: the previous commit.>
 
 ## Checkpoint
 
-Tag: `<tag>`. Pull request branch `<branch>`, base `<base>`; expectations: <serial, or the alone-run folder>. The saved description states: <what>; when granted, push and draft pull request.
+Tag: `<tag>`. Pull request branch `<branch>`, base `<base>`. After the serial commit, Verify and tag, cut the pull request branch `<branch>` (parallel from the base, stacked from its parent's branch), apply the phase's steps there, verify with that branch's expectations (<alone or stacked folder, or serial>), and return to the serial run branch with the installed dependencies restored. The saved description states: <what>. Pull request body `.zazzles/runs/<run-id>/checkpoints/<nn>-<slug>.pr.md`, scrub check `<grep -n -E command>`, expected no match; when granted, push and draft pull request.

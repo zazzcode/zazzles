@@ -21,12 +21,14 @@ Phases 01 to 05.
 Working directory: `.`
 
 ```text
+export ZAZZLES_AUDIT=/opt/zazzles/bin/audit
+test -x "$ZAZZLES_AUDIT"
 git rev-parse --abbrev-ref HEAD
 git status --short
 git log -1 --format=%h
 ```
 
-Expected result: `zazzles/2026-12-09-1`, no output, and `e0a1b49`. Expected results assume phases 00 to 05 applied. This step changes nothing.
+Expected result: `zazzles/2026-12-09-1`, no output, and `e0a1b49`. The export and `test -x` print nothing. Expected results assume phases 00 to 05 applied. This step changes nothing.
 Evidence: planner check, [dry run](../../evidence/dry-run/dry-run-00.txt).
 
 ### Step 2: Audit the result
@@ -35,8 +37,8 @@ Working directory: `.`
 
 ```text
 test -n "$NVD_API_KEY" && echo set
-audit run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-final
-audit query summary --bundle .zazzles/ephemeral/2026-12-09-1/audit-final
+"$ZAZZLES_AUDIT" run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-final
+"$ZAZZLES_AUDIT" query summary --bundle .zazzles/ephemeral/2026-12-09-1/audit-final
 ```
 
 Expected result: `set`; the audit exits 0 with `NVD_API_KEY` read from the environment; the summary shows
@@ -70,15 +72,18 @@ npm test
 Expected result: the same results as phase 00: exit 0 and 148 passing.
 Evidence: [dry run](../../evidence/dry-run/dry-run-00.txt).
 
+No commit: this phase changes no tracked file.
+
 ## Verify
 
 Dry run: Not verified: the audit needs the network, which the dry run copy does not have.
 
 | Check | Command | Expected result |
 | --- | --- | --- |
-| Open copies | `audit query summary --bundle .zazzles/ephemeral/2026-12-09-1/audit-final` | `total` 1 |
+| Open copies | `"$ZAZZLES_AUDIT" query summary --bundle .zazzles/ephemeral/2026-12-09-1/audit-final` | `total` 1 |
+| Keyed audit | `grep -c '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/audit-final/raw/run.json` | `1` |
 | Same as predicted | `diff .zazzles/ephemeral/2026-12-09-1/predicted.txt .zazzles/ephemeral/2026-12-09-1/final.txt` | no output |
-| Left-open line | `audit query residual --by owner --bundle .zazzles/ephemeral/2026-12-09-1/audit-final` | one line, `res:.:shared:glob` |
+| Left-open line | `"$ZAZZLES_AUDIT" query residual --by owner --bundle .zazzles/ephemeral/2026-12-09-1/audit-final` | one line, `res:.:shared:glob` |
 
 Audit result after this phase: rows cleared none; copies open 1.
 

@@ -31,9 +31,15 @@ Affected copies: <n>. Cleared by this plan: <n>. Left open: <n>.
 | --- | --- | --- | --- | ---: | ---: | --- | --- |
 | 00 | [<name>](plan/phases/00-<slug>.md) | <one line> | <row numbers> | <n> | <n> | <phase numbers> | <parallel, stacked on nn, or none> |
 
+Review status: <plan review verdict and date>. Audit gaps: the `Audit gap:` rows under decisions.
+
 ### Pull requests
 
-Base branch: <base>. Branch names: <rule>. Parallel: <phases, and the files they share>. Stacks, bottom to top: <phases or none>. Merge order: <phases and why>.
+Base branch: <base>. Branch names: <rule>. Shared files: <pairs of parallel phases and the files they share>. Merge order: <phases and why>. `Clears` and `Open after` above hold for the serial run branch only.
+
+| Phase | Delivery | Branch | Cut on | Reason | Expectations | Copies open | Files changed |
+| --- | --- | --- | --- | --- | --- | ---: | --- |
+| <nn> | <parallel, stacked on nn, or none> | <branch> | <base or parent branch> | <why> | <alone, stacked or serial folder> | <n> | <files> |
 
 ## Run
 
@@ -55,7 +61,7 @@ Base branch: <base>. Branch names: <rule>. Parallel: <phases, and the files they
 
 ## Decisions taken on a default
 
-Decided by the Lead on <date> unless a row names the committer.
+Decided by the Lead on <date> unless a row names the committer. An audit gap is a row whose Decision starts with `Audit gap:`.
 
 | Decision | Default taken | Reason |
 | --- | --- | --- |

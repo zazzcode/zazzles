@@ -24,9 +24,14 @@ in scope.
    repository rule that forbids the change (such as a never-upgrade rule) is edited by the first
    phase it would block. A line naming two pins is rewritten by the first phase truthfully for the
    interim state and finished by the second.
-5. The closing grep is a floor. Its expected result is "every hit the phase owns in the path list is
+5. A pin that exists only as statements (no catalog entry, no test) is retired in the phase that
+   moves the dependency, by editing the statements. A statement about an expected failing check ("the
+   audit exits non-zero by design") is edited in the phase that removes the last intentional pin, with
+   wording true before and after. A retired scenario's own exploit check is listed as retired in that
+   phase, not under kept-for-code-phase.
+6. The closing grep is a floor. Its expected result is "every hit the phase owns in the path list is
    changed or marked verify-no-change with the reason". Record base hit counts at the phase's start; a non-zero expected count is valid when a named later phase owns the remainder.
-6. Write the fix and the ordinary security and behavior checks (a payload test is commented out, not
+7. Write the fix and the ordinary security and behavior checks (a payload test is commented out, not
    deleted), listed in phase `00`'s Verify table and `evidence/kept-for-code-phase.md`. Preserve historical IDs;
    regenerate affected snapshots from the repaired result. In dependency-only work leave unrelated code scenarios for a later phase.
 

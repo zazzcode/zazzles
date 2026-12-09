@@ -52,6 +52,8 @@ Load for every session: this file, `guides/guardrails.md` and `guides/untrusted-
 | Closeout | `process/09-closeout.md` | Reconciled records, verdict, independent closeout review |
 | Resume a run | `.zazzles/runs/<run-id>/run-state.md`, `.zazzles/runs/<run-id>/context.md` and the plan's Phases table, then the row for the step the state names | The state's next step |
 
+A planner may read the `zazzles-remediation-plan-review` skill's check list before sign-off to pre-check its own plan.
+
 A planning session never loads `process/04-specify.md` through `process/09-closeout.md`, the
 closeout, run-log or handoff templates, or the delivery and review skills.
 

@@ -274,7 +274,9 @@ the base) or `stacked on <nn>` (targets the branch of the phase it depends on, o
 alone). Its `### Pull requests` section lists the parallel pull requests, each stack, the files parallel
 phases share (a second merge that touches the lockfile means rerunning that phase's own commands on the
 new base, never a hand merge) and a recommended merge order. The serial run branch stays the verified
-combined result. Each draft body opens with a title line, **Summary**, **What was done**,
+combined result. Plan documents and evidence stay local under `.zazzles/runs/` and are not committed
+unless you ask; each pull request body is self-contained and carries no machine-local path, user name
+or credential-file location (the phase checks it before it is posted). Each draft body opens with a title line, **Summary**, **What was done**,
 **Why (justification)** and **Incidental security effects**, before the evidence tables. See
 [pull request bodies](remediation-program.md#pull-request-bodies).
 

@@ -22,12 +22,14 @@ Phase 00.
 Working directory: `.`
 
 ```text
+export ZAZZLES_AUDIT=/opt/zazzles/bin/audit
+test -x "$ZAZZLES_AUDIT"
 git rev-parse --abbrev-ref HEAD
 git status --short
 git log -1 --format=%h
 ```
 
-Expected result: `zazzles/2026-12-09-1`, no output, and `3b7c0d5`. Expected results assume phases 00 and 01 applied. This step changes nothing.
+Expected result: `zazzles/2026-12-09-1`, no output, and `3b7c0d5`. The export and `test -x` print nothing. Expected results assume phases 00 and 01 applied. This step changes nothing.
 Evidence: planner check, [dry run](../../evidence/dry-run/dry-run-02.txt).
 
 ### Step 2: Refresh the named packages
@@ -66,7 +68,8 @@ Dry run: passed, see [output](../../evidence/dry-run/dry-run-02.txt); the dry ru
 | Build | `npm run build` | exit 0 |
 | Unit tests | `npm test` | same as baseline: 148 passing |
 | Key present | `test -n "$NVD_API_KEY" && echo set` | `set` |
-| Audit run | `audit run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-02-attempt-1` | exit 0 |
+| Audit run | `"$ZAZZLES_AUDIT" run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-02-attempt-1` | exit 0 |
+| Keyed audit | `grep -c '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/audit-02-attempt-1/raw/run.json` | `1` |
 | Audit of this commit | `grep -v -e ' · generated ' -e '^- Scope ' -e '^- Limits' .zazzles/ephemeral/2026-12-09-1/audit-02-attempt-1/digest.md > .zazzles/ephemeral/2026-12-09-1/audit-02-attempt-1/compare.txt && diff .zazzles/ephemeral/2026-12-09-1/audit-02-attempt-1/compare.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest-02.md` | no output |
 
 Audit result after this phase: rows cleared #2, #3; copies open 7.
@@ -88,6 +91,8 @@ git diff --name-only HEAD~1 HEAD
 Expected result: no output, then exactly `package-lock.json`, one per line; otherwise stop and report. Then:
 
 ```text
+if git rev-parse -q --verify refs/heads/zazzles/2026-12-09-1-03-bumps >/dev/null; then git branch -D zazzles/2026-12-09-1-03-bumps; fi
+if git rev-parse -q --verify refs/heads/zazzles/2026-12-09-1-02-refresh-set >/dev/null; then git branch -D zazzles/2026-12-09-1-02-refresh-set; fi
 git reset --hard HEAD~1
 if git rev-parse -q --verify refs/tags/zazzles/2026-12-09-1/02 >/dev/null; then git tag -d zazzles/2026-12-09-1/02; fi
 git log -1 --format=%h
@@ -97,5 +102,26 @@ Expected result: the last command prints `3b7c0d5`, the previous phase's commit.
 
 ## Checkpoint
 
-Tag: `zazzles/2026-12-09-1/02`. Pull request branch `zazzles/2026-12-09-1-02-refresh-set`, base `main`; expectations: the alone-run, `evidence/dry-run/alone-02/`. The saved description states: the three version moves, the Verify
+Tag: `zazzles/2026-12-09-1/02`. Pull request branch `zazzles/2026-12-09-1-02-refresh-set`, base `main`; expectations: the alone-run, `evidence/dry-run/alone-02/`. After the serial commit, Verify and tag, cut the branch, apply the phase there, verify with those expectations, and return to the serial run branch:
+
+```text
+git switch -c zazzles/2026-12-09-1-02-refresh-set main
+npm update qs minimist semver
+git add package-lock.json
+git commit -m "Refresh qs, minimist and semver inside their ranges"
+git log -1 --format=%s
+git switch zazzles/2026-12-09-1
+npm ci
+git status --short
+```
+
+Expected result: the commit subject `Refresh qs, minimist and semver inside their ranges` on the pull request branch, whose Verify results are those saved in the expectations folder; after the return, `git status --short` prints nothing. The pull request branch gets no tag. The saved description states: the three version moves, the Verify
 results and 7 copies open.
+
+Pull request body: render `.zazzles/runs/2026-12-09-1/checkpoints/02-refresh-set.pr.md` from the description (relative repository paths only, no link to plan documents), then check it:
+
+```text
+grep -n -E "$HOME|/tmp/|/opt/zazzles" .zazzles/runs/2026-12-09-1/checkpoints/02-refresh-set.pr.md
+```
+
+Expected result: no output; the operator path `/opt/zazzles` is the one recorded in `context.md`.

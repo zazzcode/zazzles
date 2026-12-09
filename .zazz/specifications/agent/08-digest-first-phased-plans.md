@@ -464,3 +464,55 @@ plan skeleton cap is 3,200 bytes.
   `TestPlanLintTopology` (six mutations).
 - Example fixture: phases 00, 01, 02, 04 and 05 parallel with alone-run folders, phase 03 stacked on 02,
   phase 06 `none`, and a `### Pull requests` section. Test `TestExampleTopology`.
+
+## Round 3 fixes
+
+From the first real use of the pull request delivery rule (an npm project with no hosted repository) and a
+second planner's report (a pnpm workspace). Each test was written first and seen to fail. The plan-row
+load went from 52,916 to 54,842 bytes (cap 53,500 to 55,000; the original cap was 63,000); the
+every-session set is 17,450 of 17,500 (cap unchanged); the plan skeleton cap is 3,500 bytes and the
+teaching card cap 3,200 bytes.
+
+- E1 Every pull-request branch is verified with expectations from a dry run of exactly how it is cut:
+  `guides/pr-topology.md` and `process/03-plan.md` (`evidence/dry-run/stacked-<nn>-on-<mm>/`, or a stated
+  serial chain); lint check `stacked-evidence`. Test `TestEveryBranchHasExpectationsFromItsOwnCut`.
+- E2 (revised by the owner decision of 2026-12-09 about a public delivery repository) A phase with no
+  tracked change is `Delivery: none` and opens no pull request: the final verification and the baseline
+  (the framework install is committed before planning). Plan documents, evidence and checkpoint
+  descriptions stay under the ignored `.zazzles/runs/<run-id>/` and are not committed by default; a request
+  may ask for them to be committed, and then phase 00 commits them scrubbed and is the first pull request.
+  The `git add -f` of plan documents is gone from `process/05-implement.md`; `process/03-plan.md`,
+  `guides/pr-topology.md`, the example and the lint (phase 00 may be `none` or `parallel`) agree. Test
+  `TestPhaseWithNoTrackedChangeOpensNoPullRequest`.
+- E9 Nothing machine-local is published: the pull request body is the checkpoint description rendered for
+  publication, written to `.zazzles/runs/<run-id>/checkpoints/<nn>-<slug>.pr.md`, self-contained, with no
+  absolute path, user or host name, temp directory, tool location, wrapper text or credential-file
+  reference, and checked by a phase-given grep before `gh pr create --body-file`; commit messages follow
+  the same rule; operator paths are recorded once in `context.md` and `## Run` and reached through
+  variables (`ZAZZLES_AUDIT`, a wrapper path) that phase 00 exports and verifies and each precondition step
+  repeats; `guides/guardrails.md` forbids publishing them and assumes a public repository. Rule owner
+  `guides/phase-writing.md`; executor `process/05-implement.md`; lint check `pr-body-check` (a phase with a
+  pull request names a `.pr.md` body and the grep check in its Checkpoint, with a mutation). Test
+  `TestNothingMachineLocalIsPublished`.
+- E3 Counts per branch: the `### Pull requests` table (skeleton and example) and lint check `pr-table`.
+  Test `TestPullRequestsTable`.
+- E4, E5 Merge order for an enabling phase; replay of the recommended order under
+  `evidence/dry-run/merge-order/`: `process/03-plan.md`. Test `TestMergeOrderRules`.
+- E6 The cut-and-return sequence and the removal of pull-request branches in Undo:
+  `guides/phase-writing.md`, `templates/plan-phase.md`, the example Checkpoints. Test `TestCutAndReturnSequence`.
+- E7 `docs/agent/installing.md` Update. Test `TestInstallingNotesNewerLint`.
+- E8 (a) server teardown and the host-wide lock: `guides/parallel-work.md`, the baseline card; (b) a tool that
+  changes during planning: `process/03-plan.md`; (c) `Audit gap:` decisions rows: the plan skeleton and the
+  plan-review skill; (d) investigation reports under `evidence/investigations/`; (e) statement-only pins:
+  the teaching card; (f) the deprecated peer rule and the parent-upgrade card; (g) one rule for alternatives:
+  `guides/run-authority.md` and the detail guide; (h) every Undo run once, one followed by a second apply:
+  `process/03-plan.md`; (i) dry-run audit location: `process/03-plan.md`; (j) phases with no commit: the
+  phase skeleton and the example; (k) the keyed-run check against `raw/run.json` (`cache.sources[]` `keyed`):
+  `guides/phase-writing.md`; (l) executor-specific values: `guides/phase-writing.md`; (m) N is 10: the baseline
+  card; (n) the Review status line: the plan skeleton; (o) override removal and final newline:
+  `ecosystems/npm.md`; (p) the planner may read the plan-review check list: `SKILL.md`. Test
+  `TestRound3SmallRules`.
+- Lint (`scripts/plan-lint.sh`, 20 checks): `stacked-evidence`, `pr-table` and `pr-body-check`, each with a mutation.
+- Example fixture: stacked-03-on-02 and merge-order evidence, the Pull requests table, the cut-and-return
+  Checkpoints, the keyed-audit rows, a no-commit baseline (`none`) and final verification, `ZAZZLES_AUDIT`
+  in every audit command, and the `.pr.md` scrub check in each change phase.

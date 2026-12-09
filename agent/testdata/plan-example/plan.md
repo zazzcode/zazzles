@@ -27,7 +27,7 @@ Affected copies: 12. Cleared by this plan: 11. Left open: 1.
 
 | # | Phase | What it does | Audit rows | Clears | Open after | Depends on | Delivery |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- |
-| 00 | [Baseline](plan/phases/00-baseline.md) | Branch, install, record build and test results | none | 0 | 12 | None | parallel |
+| 00 | [Baseline](plan/phases/00-baseline.md) | Branch, install, record build and test results | none | 0 | 12 | None | none |
 | 01 | [Removals](plan/phases/01-removals.md) | Remove the unreferenced `left-pad` | #1 | 2 | 10 | 00 | parallel |
 | 02 | [Refresh set](plan/phases/02-refresh-set.md) | Refresh `qs`, `minimist` and `semver` in the lockfile | #2, #3 | 3 | 7 | 00 | parallel |
 | 03 | [Bumps](plan/phases/03-bumps.md) | Move `axios` inside its line | #4 | 2 | 5 | 02 | stacked on 02 |
@@ -35,12 +35,23 @@ Affected copies: 12. Cleared by this plan: 11. Left open: 1.
 | 05 | [Overrides](plan/phases/05-overrides.md) | Pin two dev-only children past their parents | #6, #7 | 2 | 1 | 00 | parallel |
 | 06 | [Final verification](plan/phases/06-final-verification.md) | Audit the result and compare with the predictions | none | 0 | 1 | 01 to 05 | none |
 
+Review status: ready after the plan review of 2026-12-09. Audit gaps: the `Audit gap:` rows under decisions.
+
 ### Pull requests
 
-Base branch: `main`. Branch names: `zazzles/2026-12-09-1-<nn>-<slug>`; the baseline is `zazzles/2026-12-09-1`.
-Parallel, off `main`: 00, 01, 02, 04, 05, each dry-run alone (`evidence/dry-run/alone-<nn>/`). Stacks, bottom to top: 02 then 03.
-Shared files: 01, 02, 03, 04 and 05 all change `package-lock.json`, and 01, 03, 04 and 05 also change `package.json`, so every merge after the first parallel one needs that phase rerun on the new base (its own commands, never a hand merge). Merge order: 04 (critical), 02, 01, 05, then 03, which retargets only by the committer after 02 merges.
-Combined result: the serial run branch `zazzles/2026-12-09-1`, with every phase applied in order, is what phase 06 verifies.
+Base branch: `main`. Branch names: `zazzles/2026-12-09-1-<nn>-<slug>`; the baseline is `zazzles/2026-12-09-1`. `Clears` and `Open after` above hold for the serial run branch only; the table gives each branch's own copies open.
+
+| Phase | Delivery | Branch | Cut on | Reason | Expectations | Copies open | Files changed |
+| --- | --- | --- | --- | --- | --- | ---: | --- |
+| 00 | none | zazzles/2026-12-09-1 | main | Changes no tracked file: the plan documents stay local and the framework install is committed before planning | none | 12 | none |
+| 01 | parallel | zazzles/2026-12-09-1-01-removals | main | No functional prerequisite beyond 00; dry-run alone | `alone-01` | 10 | `package.json`, `package-lock.json` |
+| 02 | parallel | zazzles/2026-12-09-1-02-refresh-set | main | No functional prerequisite beyond 00; dry-run alone | `alone-02` | 9 | `package-lock.json` |
+| 03 | stacked on 02 | zazzles/2026-12-09-1-03-bumps | zazzles/2026-12-09-1-02-refresh-set | Needs the refreshed lockfile of 02; the chain is not the serial order (01 intervenes) | `stacked-03-on-02` | 7 | `package.json`, `package-lock.json` |
+| 04 | parallel | zazzles/2026-12-09-1-04-marked-major | main | No functional prerequisite beyond 00; dry-run alone | `alone-04` | 10 | `package.json`, `package-lock.json`, `lib/render.js`, `routes/preview.js` |
+| 05 | parallel | zazzles/2026-12-09-1-05-overrides | main | No functional prerequisite beyond 00; dry-run alone | `alone-05` | 10 | `package.json`, `package-lock.json` |
+| 06 | none | none | none | Changes no tracked file; verifies the serial run branch | none | 1 | none |
+
+Shared files: 01, 02, 04 and 05 all change `package-lock.json`, and 01, 04 and 05 also change `package.json`, so every parallel merge after the first needs that phase rerun on the new base (its own commands, never a hand merge). Merge order: 04 (critical), 02 (it also unlocks 03), 01, 05, then 03, retargeted by the committer after 02 merges. The recommended order was replayed once (`evidence/dry-run/merge-order/`) and its end state equals the serial end state byte for byte; other orders have no saved expectations, and after any regenerate the phase's Verify decides. The serial run branch `zazzles/2026-12-09-1`, with every phase applied in order, is what phase 06 verifies.
 
 ## Run
 
@@ -52,7 +63,7 @@ Combined result: the serial run branch `zazzles/2026-12-09-1`, with every phase 
 | Starting commit and base branch | `4be1f20` on `main` |
 | Audit binary | `/opt/zazzles/bin/audit`, audit `0.1.0-dev`, sha256 `d41f0c9a77e2` (first 12 hex digits) |
 | Coverage and run conditions | Advisory sources: all selected; usage scan complete; vendored contents not inspected; no project is left out |
-| Audit command | `audit run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-start`, with `NVD_API_KEY` read from the environment and checked by `test -n "$NVD_API_KEY"` |
+| Audit command | `"$ZAZZLES_AUDIT" run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-start`, with `NVD_API_KEY` read from the environment and checked by `test -n "$NVD_API_KEY"` |
 | Tool and runtime versions | npm 12.2.0, node 22.11.0 (the project's `.nvmrc`) |
 | Release-age policy | Effective 1440 minutes (`zazzles-floor`); declared none |
 | Installed framework revision | `0.1.0-dev` at `8fe211a` |

@@ -30,8 +30,10 @@ own judgment.
   retirement spec can replace its own insecurity-only check under `guides/run-authority.md`.
 - Execute a major, a `0.x` minor, a runtime or service change, or an application code change when
   the objective holds breaking changes.
+- Publish a machine-local path, user name or credential-file location in a pull request body, commit
+  message or committed file; assume the repository is public (`guides/phase-writing.md`).
 - Edit files a finding does not require. A phase edits documentation only where a statement would become false by its change, and lists those edits. Files an approved item lists by path are in
-  scope; approving the item at plan approval and implementation approval is the committer's answer. The root `.gitignore` line for `.zazzles/ephemeral/` added at intake is the one exception.
+  scope. The root `.gitignore` line for `.zazzles/ephemeral/` added at intake is the one exception.
 
 ## Use the audit's facts, spend effort on the application
 
@@ -67,9 +69,8 @@ for yourself, and record the decision, when:
 - A step names a tool or helper that the environment lacks. Write a small read-only helper in
   your own run directory, or use another means that produces the same evidence.
 - Several groups share a dependency subtree. Investigate them together.
-- The package manager selects a slightly different version than the row's target. A version inside
-  the reviewed ranges that clears the copy stands: the phase states the installed version, with an
-  Audit gap line.
+- The package manager selects a slightly different version than the row's target. A version inside the
+  reviewed ranges that clears the copy stands, with an Audit gap line.
 - A written step cannot be followed as worded on this ecosystem. Meet its goal another way and
   say how.
 

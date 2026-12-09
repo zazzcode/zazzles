@@ -27,7 +27,7 @@ planner proves its commands in the dry run on a disposable copy; the run on the 
 
 Run an intermittent check on the unchanged tree N times in the dry run, record the failure envelope, and
 choose a deterministic form of the same checks (same files and assertions, no changed timeout or retry)
-as the deciding check, recorded as a default. Run ordinary repository checks against disposable services. Classify exploit-positive assertions by
+as the deciding check, recorded as a default. N is 10, and more when the first ten are mixed. A check that starts a server stops the whole process tree it started and verifies the port is free afterwards (`guides/parallel-work.md`). Run ordinary repository checks against disposable services. Classify exploit-positive assertions by
 reading and plan a benign ordinary or defensive check for the affected behavior; list the exploit
 tests kept for a code phase in `evidence/kept-for-code-phase.md`. Record a predicted failure in phase
 `00`'s Verify table and say which later phase is expected to fix it. Without a narrower schedule,

@@ -22,12 +22,14 @@ Phase 00.
 Working directory: `.`
 
 ```text
+export ZAZZLES_AUDIT=/opt/zazzles/bin/audit
+test -x "$ZAZZLES_AUDIT"
 git rev-parse --abbrev-ref HEAD
 git status --short
 git log -1 --format=%h
 ```
 
-Expected result: `zazzles/2026-12-09-1`, no output, and `7d3e6c8`. Expected results assume phases 00 to 04 applied. This step changes nothing.
+Expected result: `zazzles/2026-12-09-1`, no output, and `7d3e6c8`. The export and `test -x` print nothing. Expected results assume phases 00 to 04 applied. This step changes nothing.
 Evidence: planner check, [dry run](../../evidence/dry-run/dry-run-05.txt).
 
 ### Step 2: Write the overrides and refresh the lockfile
@@ -67,7 +69,8 @@ Dry run: passed, see [output](../../evidence/dry-run/dry-run-05.txt).
 | Install | `npm ci` | exit 0 |
 | Unit tests | `npm test` | same as baseline: 148 passing |
 | Key present | `test -n "$NVD_API_KEY" && echo set` | `set` |
-| Audit run | `audit run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-05-attempt-1` | exit 0 |
+| Audit run | `"$ZAZZLES_AUDIT" run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-05-attempt-1` | exit 0 |
+| Keyed audit | `grep -c '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/audit-05-attempt-1/raw/run.json` | `1` |
 | Audit of this commit | `grep -v -e ' · generated ' -e '^- Scope ' -e '^- Limits' .zazzles/ephemeral/2026-12-09-1/audit-05-attempt-1/digest.md > .zazzles/ephemeral/2026-12-09-1/audit-05-attempt-1/compare.txt && diff .zazzles/ephemeral/2026-12-09-1/audit-05-attempt-1/compare.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest-05.md` | no output |
 
 Audit result after this phase: rows cleared #6, #7; copies open 1.
@@ -88,6 +91,7 @@ git diff --name-only HEAD~1 HEAD
 Expected result: no output, then exactly `package.json`, `package-lock.json`, one per line; otherwise stop and report. Then:
 
 ```text
+if git rev-parse -q --verify refs/heads/zazzles/2026-12-09-1-05-overrides >/dev/null; then git branch -D zazzles/2026-12-09-1-05-overrides; fi
 git reset --hard HEAD~1
 if git rev-parse -q --verify refs/tags/zazzles/2026-12-09-1/05 >/dev/null; then git tag -d zazzles/2026-12-09-1/05; fi
 git log -1 --format=%h
@@ -97,5 +101,28 @@ Expected result: the last command prints `7d3e6c8`, the previous phase's commit.
 
 ## Checkpoint
 
-Tag: `zazzles/2026-12-09-1/05`. Pull request branch `zazzles/2026-12-09-1-05-overrides`, base `main`; expectations: the alone-run, `evidence/dry-run/alone-05/`. The saved description states: the two overrides with the parents they
+Tag: `zazzles/2026-12-09-1/05`. Pull request branch `zazzles/2026-12-09-1-05-overrides`, base `main`; expectations: the alone-run, `evidence/dry-run/alone-05/`. After the serial commit, Verify and tag, cut the branch, apply the phase there, verify with those expectations, and return to the serial run branch:
+
+```text
+git switch -c zazzles/2026-12-09-1-05-overrides main
+npm pkg set 'overrides[tough-cookie@4.0.0]=4.1.4'
+npm pkg set 'overrides[word-wrap@1.2.3]=1.2.5'
+npm install --package-lock-only
+git add package.json package-lock.json
+git commit -m "Pin tough-cookie and word-wrap past their dev-tool parents"
+git log -1 --format=%s
+git switch zazzles/2026-12-09-1
+npm ci
+git status --short
+```
+
+Expected result: the commit subject `Pin tough-cookie and word-wrap past their dev-tool parents` on the pull request branch, whose Verify results are those saved in the expectations folder; after the return, `git status --short` prints nothing. The pull request branch gets no tag. The saved description states: the two overrides with the parents they
 cover, the Verify results and 1 copy open.
+
+Pull request body: render `.zazzles/runs/2026-12-09-1/checkpoints/05-overrides.pr.md` from the description (relative repository paths only, no link to plan documents), then check it:
+
+```text
+grep -n -E "$HOME|/tmp/|/opt/zazzles" .zazzles/runs/2026-12-09-1/checkpoints/05-overrides.pr.md
+```
+
+Expected result: no output; the operator path `/opt/zazzles` is the one recorded in `context.md`.

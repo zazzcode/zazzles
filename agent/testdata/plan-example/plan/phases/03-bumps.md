@@ -21,12 +21,14 @@ Phase 02.
 Working directory: `.`
 
 ```text
+export ZAZZLES_AUDIT=/opt/zazzles/bin/audit
+test -x "$ZAZZLES_AUDIT"
 git rev-parse --abbrev-ref HEAD
 git status --short
 git log -1 --format=%h
 ```
 
-Expected result: `zazzles/2026-12-09-1`, no output, and `c4d8e16`. Expected results assume phases 00 to 02 applied. This step changes nothing.
+Expected result: `zazzles/2026-12-09-1`, no output, and `c4d8e16`. The export and `test -x` print nothing. Expected results assume phases 00 to 02 applied. This step changes nothing.
 Evidence: planner check, [dry run](../../evidence/dry-run/dry-run-03.txt).
 
 ### Step 2: Move axios
@@ -64,7 +66,8 @@ Dry run: passed, see [output](../../evidence/dry-run/dry-run-03.txt).
 | Build | `npm run build` | exit 0 |
 | Unit tests | `npm test` | same as baseline: 148 passing |
 | Key present | `test -n "$NVD_API_KEY" && echo set` | `set` |
-| Audit run | `audit run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-03-attempt-1` | exit 0 |
+| Audit run | `"$ZAZZLES_AUDIT" run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-03-attempt-1` | exit 0 |
+| Keyed audit | `grep -c '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/audit-03-attempt-1/raw/run.json` | `1` |
 | Audit of this commit | `grep -v -e ' · generated ' -e '^- Scope ' -e '^- Limits' .zazzles/ephemeral/2026-12-09-1/audit-03-attempt-1/digest.md > .zazzles/ephemeral/2026-12-09-1/audit-03-attempt-1/compare.txt && diff .zazzles/ephemeral/2026-12-09-1/audit-03-attempt-1/compare.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest-03.md` | no output |
 
 Audit result after this phase: rows cleared #4; copies open 5.
@@ -86,6 +89,7 @@ git diff --name-only HEAD~1 HEAD
 Expected result: no output, then exactly `package.json`, `package-lock.json`, one per line; otherwise stop and report. Then:
 
 ```text
+if git rev-parse -q --verify refs/heads/zazzles/2026-12-09-1-03-bumps >/dev/null; then git branch -D zazzles/2026-12-09-1-03-bumps; fi
 git reset --hard HEAD~1
 if git rev-parse -q --verify refs/tags/zazzles/2026-12-09-1/03 >/dev/null; then git tag -d zazzles/2026-12-09-1/03; fi
 git log -1 --format=%h
@@ -95,5 +99,26 @@ Expected result: the last command prints `c4d8e16`, the previous phase's commit.
 
 ## Checkpoint
 
-Tag: `zazzles/2026-12-09-1/03`. Pull request branch `zazzles/2026-12-09-1-03-bumps`, base `zazzles/2026-12-09-1-02-refresh-set`; expectations: serial (cut on the branch of phase 02). The saved description states: the version move, the Verify results and 5
+Tag: `zazzles/2026-12-09-1/03`. Pull request branch `zazzles/2026-12-09-1-03-bumps`, base `zazzles/2026-12-09-1-02-refresh-set`; expectations: the stacked run, `evidence/dry-run/stacked-03-on-02/`. After the serial commit, Verify and tag, cut the branch, apply the phase there, verify with those expectations, and return to the serial run branch:
+
+```text
+git switch -c zazzles/2026-12-09-1-03-bumps zazzles/2026-12-09-1-02-refresh-set
+npm install axios@1.7.9
+git add package.json package-lock.json
+git commit -m "Move axios to 1.7.9"
+git log -1 --format=%s
+git switch zazzles/2026-12-09-1
+npm ci
+git status --short
+```
+
+Expected result: the commit subject `Move axios to 1.7.9` on the pull request branch, whose Verify results are those saved in the expectations folder; after the return, `git status --short` prints nothing. The pull request branch gets no tag. The saved description states: the version move, the Verify results and 5
 copies open.
+
+Pull request body: render `.zazzles/runs/2026-12-09-1/checkpoints/03-bumps.pr.md` from the description (relative repository paths only, no link to plan documents), then check it:
+
+```text
+grep -n -E "$HOME|/tmp/|/opt/zazzles" .zazzles/runs/2026-12-09-1/checkpoints/03-bumps.pr.md
+```
+
+Expected result: no output; the operator path `/opt/zazzles` is the one recorded in `context.md`.

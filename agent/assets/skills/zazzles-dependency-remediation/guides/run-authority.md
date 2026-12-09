@@ -40,8 +40,8 @@ Under this authority the Lead settles decisions after the prescribed reviews and
 `Lead (delegated)` with the evidence and scope. Ordinary remediation includes a published,
 supported exact-pin or major upgrade that the tested route needs, compatibility work necessary
 to retain application behavior, and retirement of in-scope teaching fixtures according to
-`playbooks/teaching-scenario-retirement.md`. Prefer the lowest supported release that clears
-the affected graph on the planned base. Record why a lower option failed or left a copy affected.
+`playbooks/teaching-scenario-retirement.md`. Use the digest's target; a lower `minimum` alternative is taken only when the row's own target is blocked
+(`guides/audit-digest-detail.md`).
 Questions a planner would once have queued for Plan approval get a recorded default and
 reason from the Lead, unless they are exceptions below.
 

@@ -10,9 +10,10 @@ request.
 
 Check the working directory, the branch named in `## Checkpoint`, a clean tree and that every phase
 under `## Depends on` is committed on the branch. Phase `00` creates the branch from the starting
-commit and commits the plan documents and the framework install on it, with
-`git add -f` for `.zazzles/runs/<run-id>/plan.md` and `.zazzles/runs/<run-id>/plan/` because the runs
-folder is ignored. No secret, `.env` file or raw audit cache is committed. The executor does not
+commit; the plan documents, evidence and checkpoint descriptions stay under the ignored
+`.zazzles/runs/<run-id>/` and are not committed by default, so phase `00` changes no tracked file (when
+the request asks for the plan documents to be committed, phase `00` commits them, scrubbed, and
+the plan says so). No secret, `.env` file or raw audit cache is committed. The executor does not
 carry out a refactor sized large; it stops that phase until the person's answer and a greenlit
 specification exist (`process/04-specify.md`).
 
@@ -35,8 +36,10 @@ fails, run `## Undo`, then stop and report both numbers.
 Stage only the files the steps changed. After a passing Verify, tag the commit and save the checkpoint description beside the plan as
 `.zazzles/runs/<run-id>/checkpoints/<nn>-<slug>.md`: what the phase did, each Verify result against
 its expectation, the audit result after the phase and any report. When publishing is granted
-(`guides/run-authority.md`), push the phase's pull request branch and open the draft with that
-description as its body. Verify each pull request branch with the expectations that match how it was
+(`guides/run-authority.md`), render the description for publication as
+`.zazzles/runs/<run-id>/checkpoints/<nn>-<slug>.pr.md` (`guides/phase-writing.md`), run the phase's
+scrub check on it, expecting no match, and only then push the phase's pull request branch and open the
+draft with the `.pr.md` file as its body, before `gh pr create --body-file` is run. Verify each pull request branch with the expectations that match how it was
 cut (the alone-run folder or the serial run), as its `## Checkpoint` says:
 
 ```text

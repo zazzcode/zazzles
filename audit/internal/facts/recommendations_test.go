@@ -129,8 +129,10 @@ func TestRecommendationCoverageAndMinimum(t *testing.T) {
 		evidence.packages["two"].Releases["1.0.1"] = Release{}
 		evidence.packages["owner"].Releases["1.0.1"] = release(map[string]string{"one": "1.1.0", "two": "1.0.1"})
 		found := recommendFixture(graph, project, evidence)
-		if found.Status != candidateFound || found.MinimumKnown || len(found.Evaluated) < 3 ||
-			!slices.Contains(found.Evaluated[1].Held, "child_routes_unverified") {
+		// The minimum release is projected (Audit 13.06): its child's metadata is incomplete, so
+		// the projected trial stays unknown and the minimum stays unknown.
+		if found.Status != candidateFound || found.MinimumKnown || len(found.Evaluated) < 3 || !found.Evaluated[1].Projected ||
+			!slices.Contains(found.Evaluated[1].Held, "projection_metadata_incomplete") {
 			t.Fatalf("inconclusive earlier joint release was lost: %+v", found)
 		}
 	})
@@ -142,7 +144,18 @@ func TestRecommendationCoverageAndMinimum(t *testing.T) {
 			"1.0.1": release(map[string]string{"sibling": ">=1.0.0"}),
 		})
 		found := recommendFixture(graph, project, evidence)
-		if found.Status == candidateFound || !slices.Contains(found.Evaluated[1].Held, "changed_dependency_route") {
+		// Audit 13.06: the widened selector still admits the locked sibling, which the package
+		// manager reuses with its locked subtree, so the projected tree evidences the removal.
+		if found.Status != candidateFound || found.Projection == nil || !found.Evaluated[1].Projected ||
+			slices.Contains(found.Evaluated[1].Held, "changed_dependency_route") ||
+			slices.ContainsFunc(found.Covered, func(c RecommendationCopy) bool { return c.Reason != "removed_by_target" }) {
+			t.Fatalf("reused sibling did not evidence the removal: %+v", found)
+		}
+		// A selector that excludes the locked sibling resolves it afresh; without its metadata
+		// the route is unchecked and nothing is claimed removed.
+		evidence.packages["owner"].Releases["1.0.1"] = release(map[string]string{"sibling": ">=2.0.0"})
+		found = recommendFixture(graph, project, evidence)
+		if found.Status == candidateFound || !slices.Contains(found.Evaluated[1].Held, "projection_metadata_incomplete") {
 			t.Fatalf("widened selector dropped an unchecked route: %+v", found)
 		}
 	})

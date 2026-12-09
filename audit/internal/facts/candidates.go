@@ -48,6 +48,12 @@ type candidateSearch struct {
 	// advisoriesLoaded marks the package names whose published advisories were merged into osv.
 	advisoriesLoaded map[string]bool
 	declarationHold  string
+	// projectionMemo holds each (controller, release) projection of the run; projectionLookups
+	// counts the packages outside the lock read through the projection allowance, and
+	// projectionLimits names the run-wide projection limits a lookup reached.
+	projectionMemo    map[string]*Projection
+	projectionLookups int
+	projectionLimits  map[string]bool
 }
 
 type archiveKey struct{ location, version string }
@@ -155,6 +161,10 @@ func evaluateCandidates(graph Graph, project model.Project, copies ProjectCopies
 			if item.Status == unknown || item.Coverage != "complete" || item.Status == candidateFound && !item.MinimumKnown {
 				reasons[fallbackReason(item.Reason, "recommendation_incomplete")] = true
 			}
+		}
+		result.ProjectionLookups = search.projectionLookups
+		if len(search.projectionLimits) > 0 {
+			result.Limits = slices.Sorted(maps.Keys(search.projectionLimits))
 		}
 	}
 	if len(reasons) != 0 {

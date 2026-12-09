@@ -500,6 +500,43 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   `requires_resolution`, unless no changed release declares its package and every
   dependency resolved afresh is a terminal release. Then the copy leaves the install and is
   covered as `removed_by_target`.
+- **Projected trees.** When a newer controller release declares dependencies the lockfile
+  cannot route, the search above stops one level deep. After the search, Audit therefore
+  projects the tree such a release would install from captured registry metadata: the newest
+  eligible stable release of the installed line, of each of the three nearest later breaking
+  lines and of the newest line, and the minimum alternative, when that release's trial holds
+  `changed_dependency_route`, `child_routes_unverified` or `requires_resolution` (a release
+  held only by a peer it cannot route is not projected and keeps `changed_dependency_route`).
+  A dependency reuses a locked copy where the package manager would: for npm the dependent's
+  own copy or the nearest admitted copy in an enclosing `node_modules`, for pnpm an admitted
+  copy already reachable from the controller, for Composer and Python lockfiles the locked
+  version when every selector, old and new, admits it. A reused copy keeps its locked subtree.
+  Any other dependency is resolved to the highest stable release its selector admits, as the
+  package manager would pick it, and expanded in turn. The projected trial replaces the
+  release's entry in `evaluated[]` (`projected`, `remaining`). An affected copy the projected
+  tree keeps at its location is judged by the member rule; a copy another declared dependency
+  reaches stays `separate_controller`; otherwise the copy is `removed_by_target` when the tree
+  holds no package of its name, `replaced_by_target` (with `target`, and `becomes` when the
+  clean version is a reused locked copy) when it holds the name only at unaffected versions, and
+  `projected_affected` when it holds an affected version. A vendored copy keeps the archive
+  rule. A projected target replaces the target the search found only when it clears strictly
+  more copies and crosses no more breaking boundaries; among projected targets the lowest breaking distance wins, then the most copies
+  cleared, then the highest version. A projection that introduces a version captured
+  advisories affect (`introduces`), or whose advisory capture is incomplete, is never selected
+  and clears nothing in the second case; it is listed as an alternative with reason
+  `introduces_affected` or `advisory_scope_partial`. A breaking projection that clears more
+  than the selected target is the `full_coverage` alternative. Unmet peers of projected
+  packages are listed and do not hold; a peer whose provider the projection changes holds with
+  `projection_peer_unresolved`. A projection stops, leaving the trial `unknown`, with
+  `projection_limit` (more than 2,000 package versions, the controller's visit allowance, or
+  120 seconds of projection fetches in the run), `projection_metadata_incomplete` (a missing or
+  incomplete packument, or the projection's own run-wide allowance of 2,000 lookups, separate
+  from the capture's), `projection_opaque_dependency`, `projection_selector_unknown` or
+  `projection_conflict`. `limits` names `projection_lookups` or `projection_time` when the run
+  reached them. Every stop is saved with the candidate inputs, so a raw replay stops at the same
+  package. A selected projection is a forecast: it keeps `requires_resolution` and the
+  package manager's preview remains the proof. Why: a later line that drops a deprecated
+  package was reported `unknown`, although the captured metadata showed which copies leave.
 - **Peers.** An optional peer the project does not install constrains nothing. An optional
   peer the dependent would resolve to an installed copy of must admit that copy. An installed
   peer stays in place while the new peer selector still admits it.
@@ -582,7 +619,11 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   recommendation uses, so the plan and the recommendations agree on what clears; a copy they do
   not reach keeps its disposition. A copy the combined graph no longer selects is judged only
   against the dependencies resolved afresh by the recommendations that reach it, because
-  another recommendation's resolved subtree could at most install a new copy elsewhere. A covered copy the combined graph no longer clears returns to
+  another recommendation's resolved subtree could at most install a new copy elsewhere. A
+  picked recommendation whose target rests on a projected tree routes through that tree on the
+  combined graph, so the residuals beneath it get steps instead of
+  `consolidated_graph_unknown`; a copy the projection drops that other declarations still
+  select is judged on their selectors. A covered copy the combined graph no longer clears returns to
   `remaining` and the refresh that served only it is dropped; a refresh whose target the
   combined selectors exclude moves to the highest admitted clearing release on its line, else
   the lowest; a remaining copy the combined graph clears is covered, with a `child-refresh`

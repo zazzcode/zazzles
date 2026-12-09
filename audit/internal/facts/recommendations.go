@@ -28,6 +28,11 @@ type coordinatedSearch struct {
 	// reach each location and the releases it installs. Next steps are judged on it.
 	after        map[string][]Edge
 	afterChanged map[string]releaseChoice
+	// projections maps a changed location to the projected tree its release is judged on.
+	projections map[string]*Projection
+	// consolidated is set on the combined graph of a plan, where a copy that other declared
+	// dependencies still select is judged by the member rule on their selectors.
+	consolidated bool
 }
 
 func (s *candidateSearch) recommendations(project model.Project, locked []Copy, gaps []EdgeGap) []Recommendation {
@@ -119,6 +124,7 @@ func (s *candidateSearch) recommend(root Edge, affected, uncertain []Copy, gaps 
 		}
 	} else {
 		item = search.choose()
+		item = search.projectReleases(item)
 		search.addNextSteps(&item)
 		search.annotateChanges(&item)
 		item.InstalledDeprecated = s.snapshot(controller).Releases[controller.Version].Deprecated

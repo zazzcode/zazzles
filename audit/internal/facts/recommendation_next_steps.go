@@ -14,6 +14,7 @@ const nextStepVisits = 20000
 var nextStepSkipped = []string{
 	separateControllerReason, "requires_resolution", "override_unverified", "override_removal_requires_resolution",
 	"unmatched_record", "recommendation_limit", "bundle_unverified", "verified_archive", "becomes_locked_copy",
+	projectedAffected,
 }
 
 // addNextSteps sets NextSteps on each remaining copy of a recommendation: the lowest eligible

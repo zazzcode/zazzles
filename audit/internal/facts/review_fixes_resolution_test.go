@@ -29,19 +29,18 @@ func TestResolvedMemberReusesLockedCopy(t *testing.T) {
 	if i := slices.IndexFunc(fresh.Covered, func(c RecommendationCopy) bool { return c.Location == "two" }); i < 0 || fresh.Covered[i].Target != "1.2.0" {
 		t.Fatalf("highest admitted release was not expected: %+v", fresh)
 	}
-	// An affected locked copy that satisfies the selector is kept, so it is not covered.
+	// An affected locked copy that satisfies the selector is kept. Audit 13.06 projects the
+	// release, which reuses the kept copy through the alias: it is not resolved afresh to a new
+	// version, so it stays at its location and the member rule judges it on the reused route.
 	graph, project, evidence := parentCandidateFixture()
 	evidence.packages["owner"] = available(map[string]Release{
 		"1.0.1": release(map[string]string{"one": "1.1.0", "twoalias": "npm:two@>=1.0.0"}),
 	})
 	evidence.packages["two"] = available(map[string]Release{"1.0.0": release(nil), "1.1.0": release(nil)})
 	found := recommendFixture(graph, project, evidence)
-	if slices.ContainsFunc(found.Covered, func(c RecommendationCopy) bool { return c.Location == "two" }) {
-		t.Fatalf("affected locked copy was covered: %+v", found)
-	}
-	// The kept copy installs nothing new, so it stays remaining without holding the plan that
-	// clears the other copies.
-	if found.Status != candidateFound || !slices.ContainsFunc(found.Remaining, func(c RecommendationCopy) bool { return c.Location == "two" }) {
-		t.Fatalf("affected kept copy held the plan or left no remaining entry: %+v", found)
+	i := slices.IndexFunc(found.Covered, func(c RecommendationCopy) bool { return c.Location == "two" })
+	if found.Status != candidateFound || found.Projection == nil || i < 0 || found.Covered[i].Reason == replacedByTarget ||
+		len(found.Covered[i].Selectors) != 1 || found.Covered[i].Selectors[0].Name != "twoalias" {
+		t.Fatalf("kept copy was not reused on the projected tree: %+v", found)
 	}
 }

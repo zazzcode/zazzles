@@ -3,7 +3,22 @@ package digest
 import (
 	"maps"
 	"slices"
+
+	"github.com/zazzcode/zazzles/audit/internal/facts"
 )
+
+// reasonIntroducesAffected is the alternative reason of a projected release that introduces
+// affected package versions.
+const reasonIntroducesAffected = "introduces_affected"
+
+// projectionOf returns the projection a recommendation's target rests on, when the target is
+// the row's.
+func projectionOf(rec *facts.Recommendation, target string) *facts.RecommendationProjection {
+	if rec == nil || rec.Projection == nil || rec.Projection.Target != target {
+		return nil
+	}
+	return rec.Projection
+}
 
 func intp(n int) *int    { return &n }
 func boolp(v bool) *bool { return &v }
@@ -68,7 +83,7 @@ func (b *projectBuilder) records() ([]Record, string) {
 }
 
 var noteOrder = []string{NotePartialReplace, NoteUsageInconclusive, NoteToolingOnly, NoteNoWithinLineCandidate,
-	NoteNoWithinLineEvaluated, NoteAlternativeLeaves, NoteStepsDropped}
+	NoteNoWithinLineEvaluated, NoteAlternativeLeaves, NoteStepsDropped, NoteProjectedTree, NoteIntroducesAffected}
 
 func sortedNotes(notes []string) []string {
 	slices.SortFunc(notes, func(x, y string) int { return slices.Index(noteOrder, x) - slices.Index(noteOrder, y) })
@@ -145,6 +160,15 @@ func (b *projectBuilder) dependencyRecord(r *row) Record {
 		if !r.own.fromPlan {
 			rec.Basis = basisStep
 		}
+		// Rule: a row whose target rests on a projected tree is plan only when the projection
+		// has no unmet peer and complete advisory coverage; a selected projection always has
+		// complete coverage.
+		if p := projectionOf(s.rec, r.own.target); p != nil {
+			rec.Notes = append(rec.Notes, NoteProjectedTree)
+			if len(p.UnmetPeers) > 0 {
+				rec.Basis = basisStep
+			}
+		}
 	default:
 		action.ManifestEdit = r.class == ClassOverride
 		action.CommandReason = commandNoClass
@@ -155,6 +179,11 @@ func (b *projectBuilder) dependencyRecord(r *row) Record {
 	}
 	rec.Action = action
 	rec.Notes = append(rec.Notes, usageNotes(rec.Usage)...)
+	if s.rec != nil && slices.ContainsFunc(s.rec.Alternatives, func(a facts.RecommendationAlternative) bool {
+		return a.Projected && a.Reason == reasonIntroducesAffected
+	}) {
+		rec.Notes = append(rec.Notes, NoteIntroducesAffected)
+	}
 	if r.own != nil && slices.ContainsFunc(rec.Residual, func(c ResidualCause) bool { return c.Route.Class == ClassReplace }) {
 		rec.Notes = append(rec.Notes, NotePartialReplace)
 	}

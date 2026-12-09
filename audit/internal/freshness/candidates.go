@@ -27,7 +27,17 @@ type CandidateSnapshot struct {
 	Packages   map[string]CandidatePackage `json:"packages"`
 	Artifacts  map[string]CandidateArchive `json:"artifacts"`
 	Registries map[string]CandidatePackage `json:"registries,omitempty"`
+	// ProjectionStops records each package a projection could not look up because the run-wide
+	// projection allowance was spent ("projection_lookups") or its wall time had passed
+	// ("projection_time"), keyed by npm package name or registry key, so replay stops there too.
+	ProjectionStops map[string]string `json:"projection_stops,omitempty"`
 }
+
+// Projection stop reasons saved in CandidateSnapshot.ProjectionStops.
+const (
+	ProjectionLookupsStop = "projection_lookups"
+	ProjectionTimeStop    = "projection_time"
+)
 
 // CandidatePackage lists evidenced releases; incomplete documents cannot establish exhaustion.
 type CandidatePackage struct {
@@ -329,6 +339,12 @@ func decodeCandidateSnapshot(data []byte, legacy bool) (CandidateSnapshot, error
 			}
 		}
 	}
+	for key, reason := range snapshot.ProjectionStops {
+		ecosystem, _ := splitRegistryKey(key)
+		if !model.IsNPMPackageName(key) && ecosystem == "" || reason != ProjectionLookupsStop && reason != ProjectionTimeStop {
+			return CandidateSnapshot{}, invalid
+		}
+	}
 	for key, archive := range snapshot.Artifacts {
 		at := strings.LastIndex(key, "@")
 		if at <= 0 {
@@ -596,4 +612,55 @@ func candidateOptionalPeers(data json.RawMessage, peers map[string]string) []str
 	}
 	slices.Sort(optional)
 	return optional
+}
+
+// Has reports whether the evidence set already holds a package, so reading it fetches nothing.
+func (c *CandidateClient) Has(ecosystem, name string) bool {
+	if key := RegistryCandidateKey(ecosystem, name); key != "" {
+		_, ok := c.used.Registries[key]
+		return ok
+	}
+	_, ok := c.used.Packages[name]
+	return ok
+}
+
+// ProjectionPackage adds a package outside the lock to the evidence set for a projection. The
+// caller has charged the lookup to the projection allowance, so the capture's lookup allowance
+// is left as it was; the metadata byte allowance is shared.
+func (c *CandidateClient) ProjectionPackage(ctx context.Context, ecosystem, name string) {
+	before := c.limits.lookups
+	c.limits.lookups = max(c.limits.lookups, 1)
+	if RegistryCandidateKey(ecosystem, name) != "" {
+		c.RegistryPackage(ctx, ecosystem, name, true)
+	} else {
+		c.Package(ctx, name, true)
+	}
+	c.limits.lookups = before
+}
+
+// ProjectionStop returns the saved stop of a projection lookup, by npm name or registry key.
+func (c *CandidateClient) ProjectionStop(key string) (string, bool) {
+	reason, ok := c.used.ProjectionStops[key]
+	return reason, ok
+}
+
+// RecordProjectionStop saves a projection stop with the evidence set.
+func (c *CandidateClient) RecordProjectionStop(key, reason string) {
+	if c.used.ProjectionStops == nil {
+		c.used.ProjectionStops = map[string]string{}
+	}
+	c.used.ProjectionStops[key] = reason
+}
+
+// WarmPackage fetches a public npm packument into the shared registry client so a later read
+// finds it in memory. It only warms: nothing is added to the evidence set and no allowance is
+// charged. It is safe for concurrent use while no other method of the client runs.
+func (c *CandidateClient) WarmPackage(ctx context.Context, name string) {
+	if c.offline || !model.IsNPMPackageName(name) {
+		return
+	}
+	if _, used := c.used.Packages[name]; used {
+		return
+	}
+	c.registry.get(ctx, npmAddress(name))
 }

@@ -81,6 +81,12 @@ type ProjectCandidates struct {
 	// ReleaseAge records the effective minimum release age that held too-new releases from
 	// every target, and which source set it.
 	ReleaseAge *ReleaseAgeRecord `json:"release_age,omitempty"`
+	// Limits names the run-wide projection limits a projection of this project reached:
+	// projection_lookups (the projection lookup allowance, separate from the capture's) and
+	// projection_time (the wall-time bound of projection fetches). ProjectionLookups counts the
+	// packages outside the lock this project looked up for projection.
+	Limits            []string `json:"limits,omitempty"`
+	ProjectionLookups int      `json:"projection_lookups,omitempty"`
 }
 
 // ReleaseAgeRecord names the effective minimum release age and the source that set it:

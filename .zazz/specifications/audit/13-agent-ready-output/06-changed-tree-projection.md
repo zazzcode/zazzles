@@ -79,9 +79,12 @@ search, the evaluator projects these releases when their trial's `held` includes
 status:
 
 1. the newest eligible stable release of the installed version line;
-2. the newest eligible stable release of each later breaking line, at most 4 lines, newest
-   first;
-3. the lowest release named as a `minimum` alternative, when it is not one of the above.
+2. the newest eligible stable release of each of the nearest later breaking lines, at most 3,
+   nearest first;
+3. the newest eligible stable release of the newest line, when it is not already in 2;
+4. the lowest release named as a `minimum` alternative, when it is not one of the above.
+
+A release whose trial is held only by a peer edge it cannot route is not projected.
 
 Eligible means the existing `eligibilityAt` result is `eligible` and `proposedAdvisories` does
 not reject it.
@@ -156,13 +159,18 @@ writes (`advisory_scope` takes only `complete-for-snapshot` and `partial`).
 A projected release becomes the controller's recommendation when it is `candidate-found` and:
 
 - no evidenced non-projected target exists, or the projected target clears strictly more copies
-  than the evidenced one; and
+  than the evidenced one and its breaking distance is not greater than the evidenced target's;
+  and
 - it introduces no affected package version; and
 - among projected candidates, the lowest breaking distance wins, then the most copies cleared,
   then the highest version on that line.
 
 A projected release across a breaking boundary that clears more than the selected target but is
 not selected is recorded as the `full_coverage` alternative with its cleared count. A projected
+release across a breaking boundary the evidenced target does not cross is never selected over
+it: Audit 10's highest compatible target stays an owner decision, and the planner can still
+take the alternative. The nearest line that clears is selected; the newest line becomes the
+`full_coverage` alternative when it clears more. A projected
 release that introduces affected versions is never selected and is recorded as an alternative
 with reason `introduces_affected`.
 
@@ -277,7 +285,7 @@ not in the repository.
 | AC9 | Deterministic and replayable: two runs give identical companions; `ingest --raw` of the new bundle is byte-exact, including a bundle whose live run stopped projections at the lookup allowance or the time bound (replay reads the saved stops); a bundle from the previous evaluator is rejected without `--reevaluate` and accepted with it. | CI: `TestProjectionRawReplay` in `audit/cli` |
 | AC10 | Bounds: a synthetic controller with a 3,000-version tree stops with `projection_limit`; a run needing more than the projection lookup allowance records that limit separately in `limits`, and the existing capture still has its own 2,000 lookups; with the injected clock advanced past 120 s the remaining projections stop and `limits` names `projection_time`; never more than 4 fetches are in flight; projection with 4 workers equals projection with 1; a repeated projection of one (controller, release) fetches nothing; the package passes under the race detector. | CI: `TestProjectionBounds` in `audit/internal/facts` (table; counting source double, fake clock); `go test -race -count=1 ./audit/internal/facts/...`; measured evaluation time on the synthetic large graph is recorded, not asserted |
 | AC11 | Digest: the controller of AC1 shows the projected target, `clears` including the removed copy, note `projected_tree`, and `basis: plan`; the same controller with an unmet peer is `basis: step`; a controller whose projected alternative introduces an affected version carries the note `introduces_affected` and that alternative the reason `introduces_affected`; with more than 3 alternatives, within-line, projected full-coverage and minimum are kept in that order and a duplicate step full-coverage is dropped; a projected alternative's `leaves` comes from the projected trial; both note codes validate against the extended schema enum; each row's `leaves` equals its subject's copies in `## Left open`; totals balance. | CI: `TestDigestProjectedController` in `audit/internal/digest` |
-| AC12 | Saved NodeGoat bundle, re-evaluated offline. Baseline: the same bundle re-evaluated by the Audit 11 evaluator. Every remaining `changed_dependency_route` hold is a peer edge. The count per new reason and the number of projected trials that reached `candidate-found` or `none-available` are recorded. For controllers whose selected target is unchanged, the covered set contains the baseline's. | Lead: `TestSavedBundleProjection` in `audit/cli`; results in the run log |
+| AC12 | Saved NodeGoat bundle, re-evaluated offline. Baseline: the same bundle re-evaluated by the Audit 11 evaluator. Every trial that was projected no longer holds `changed_dependency_route`; releases outside the projection list keep it; a release held only by a peer it cannot route is not projected. The count per new reason and the number of projected trials that reached `candidate-found` or `none-available` are recorded. For controllers whose selected target is unchanged, the covered set contains the baseline's. | Lead: `TestSavedBundleProjection` in `audit/cli`; results in the run log |
 | AC13 | A residual beneath a selected projected controller gets steps judged on the projected tree: Audit 11's consolidated graph takes that projection's memoized package set as the changed subtree, and no `consolidated_graph_unknown` hold arises from it. | CI: `TestProjectionConsolidatedResidual` in `audit/internal/facts` |
 | AC14 | The saved-bundle tests pass on this evaluator: NodeGoat and vuln-nextjs run with `--reevaluate`, vulnerable-node stays legacy, and every changed expected figure is recorded in section 13. | Lead: `TestSavedBundleDigests`, `TestSavedBundleBudgets` and `TestSavedBundleQueries` in `audit/cli` |
 
@@ -379,4 +387,64 @@ the reason counts from AC12 if the saved bundles are available.
   `--reevaluate`, AC14 added. Header carries the evaluator number and drops the state field;
   every criterion names its test, package and runner.
 
-No implementation changes recorded.
+- 2026-12-08, implementation (evaluator 7). Where a rule could not be implemented as written,
+  the nearest correct behaviour was built and is recorded here.
+  - Projection runs after the search (`projectReleases`,
+    `audit/internal/facts/projection_trial.go:158`) on the releases listed under "What is
+    projected", not inside every trial; `releaseEdges` (`recommendation_routes.go:109`) routes a
+    projected release through the memoized projection. The projected trial replaces the
+    release's `evaluated[]` entry.
+  - AC12's first clause was reworded by the lead to what holds: every projected trial no longer
+    holds `changed_dependency_route`; a release outside the projection list keeps it; a release
+    held only by a peer it cannot route (`peerRouteHeld`) is not projected. Saved NodeGoat keeps
+    226 such trials (246 at evaluator 6).
+  - Outcome table: a copy the projected tree keeps at its location through a reused locked
+    route is judged by the member rule on that route, before `separate_controller`
+    (`projectedMember`, `projection_trial.go:69`); the table applies to copies the tree no longer
+    reaches. Without this, shared copies that a child refresh clears today were reported
+    `separate_controller` (NodeGoat `nodemon` 1.19.4: 4 instead of 13).
+  - Reuse: npm reuses the nearest admitted copy along the enclosing `node_modules` scopes; a
+    graph whose locations are not install paths reuses an admitted copy reachable from the
+    controller, as pnpm (`projectionReuse`, `projection.go:189`). Single-version ecosystems do
+    not backtrack: a later selector the chosen version does not admit stops with
+    `projection_conflict`. An npm selector no captured release admits stops with
+    `projection_metadata_incomplete` (`projection.go:454`).
+  - Bounds: one projection lookup is a packument with its OSV advisory query. The wall time is
+    measured from the first projection lookup on the run's clock and stops only lookups that
+    need a fetch; a projection answerable from captured packages continues. Packages outside
+    the lock that the one-level resolution search reads keep going through the capture, as
+    before; the projection reads them from the search's cache. The limits are recorded in
+    `candidates[].limits` (`projection_lookups`, `projection_time`) with the count
+    `candidates[].projection_lookups`, not in the run-level `limits`. Stops are saved per package
+    in the candidate inputs (`projection_stops`), read back by
+    `audit/cli/candidate_evidence.go:171`. Prefetch warms npm packuments and OSV advisory
+    pages (below).
+  - `ExplainControllerTrial` projects the newest release of the installed line, of one of the
+    three nearest later lines or of the newest line when its trial holds a trigger; it does not
+    know the minimum alternative, so a projected minimum's alternative `leaves` comes from the
+    unprojected trial.
+  - Lead decision after the first pass: a projected target replaces an evidenced one only when
+    it also crosses no more breaking boundaries (Selection). On vuln-nextjs the first pass had
+    moved `next` 15.0.4 from 15.5.29 to 16.5.1; it now stays at 15.5.29 with 16.5.1 as the
+    projected `full_coverage` alternative.
+  - Lead decision after the fresh keyed NodeGoat run: the list projects the three nearest later
+    lines and the newest line, not the four newest lines, so a controller five lines behind
+    (`mongodb` 2.2.36) is not moved five majors when a nearer line clears.
+  - Lead decision after the same run: on a plan's combined graph a copy the projection drops but
+    other declared dependencies still select is judged by the member rule on their selectors
+    (`consolidated`, `projectedMember`), not `separate_controller`. Fresh NodeGoat had lost the
+    refresh of `semver` 5.6.0 (`node_modules/semver`) when `mongodb` rested on a projection.
+  - Projected packages' OSV advisory first pages are warmed through the same four prefetch
+    workers as packuments (`CandidateClient.WarmAdvisories`): the warm writes only the shared
+    cache, and the deterministic read charges the stored size as a fetch would, so accounting
+    and replay are unchanged. It does nothing with the cache disabled or offline.
+  - A package locked only as copies vendored inside other packages (NodeGoat `path-parse`, inside
+    `nyc`) is resolved from the controller's registry, not held as
+    `projection_opaque_dependency`; the fresh NodeGoat run had stopped `grunt` 1.6.3 and
+    `grunt-cli` 1.5.0 on it.
+  - AC12 (saved NodeGoat, offline): 707 trials; 24 projected (21 `unknown`, 3
+    `candidate-found`, 0 `none-available`); `projection_metadata_incomplete` 20; no other
+    `projection_*` reason; 226 trials keep `changed_dependency_route`; no target changed and
+    every covered set equals the baseline's.
+  - AC14: no saved-bundle figure changes. vuln-nextjs keeps 10 cleared and 1 left: both `next`
+    rows keep 15.5.29 with the projected 16.5.1 (3 cleared) as `full_coverage` alternative.

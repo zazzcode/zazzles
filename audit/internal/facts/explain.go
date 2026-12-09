@@ -99,6 +99,16 @@ func ExplainControllerTrial(graph Graph, project model.Project, copies ProjectCo
 		if again := search.tryController(target, release); again.Status == candidateFound {
 			result = again
 		}
+		search.resolve = false
+	}
+	// The trial of a release the evaluator projects is its projected trial, with the same
+	// resolver and bounds.
+	node := s.graph.nodes[root.To]
+	snapshot := s.snapshot(node)
+	if projectionEnabled && slices.ContainsFunc(search.newestOfLines(node, snapshot), func(line lineRelease) bool { return line.version == target }) &&
+		search.projectionTriggered(target, release, recommendationTrial(target, result).Held) {
+		search.budget = recommendationBudget
+		result = search.projectedTrial(target, release)
 	}
 	return ControllerTrial{Status: result.Status, Coverage: result.Coverage, Eligibility: result.Eligibility,
 		Covered: result.Covered, Remaining: result.Remaining}, true

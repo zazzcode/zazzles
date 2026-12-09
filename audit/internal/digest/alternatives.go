@@ -11,12 +11,16 @@ type trial = facts.RecommendationTrial
 // alternatives builds at most three alternatives for a decision-set dependency row: the best
 // within-line release when the row's target crosses a breaking boundary, the recommendation's
 // own minimum and full-coverage alternatives, the lower step targets as minimum, and the
-// full-coverage target of a higher_step_available step. It also returns the note codes.
+// full-coverage target of a higher_step_available step. Projected alternatives (Audit 13.06)
+// come first: the installed line's newest release as within-line, then a later line's as
+// full-coverage, then the minimum; a step full-coverage of the same target is dropped. It also
+// returns the note codes.
 func (b *projectBuilder) alternatives(r *row) ([]Alternative, []string) {
-	if r.own == nil && len(b.higher[r.id]) == 0 {
+	s := r.subject
+	projected := projectedAlternatives(s.rec)
+	if r.own == nil && len(b.higher[r.id]) == 0 && len(projected) == 0 {
 		return nil, nil
 	}
-	s := r.subject
 	target := ""
 	if r.own != nil {
 		target = r.own.target
@@ -32,7 +36,12 @@ func (b *projectBuilder) alternatives(r *row) ([]Alternative, []string) {
 		out = append(out, a)
 	}
 	rec := s.rec
-	if r.own != nil && r.own.breaking {
+	for _, a := range projected {
+		if a.Kind == "within_line" {
+			add(b.alternative(r, alternativeWithin, a.Target, a.Coverage, code(a.Reason), a.Covered))
+		}
+	}
+	if r.own != nil && r.own.breaking && !slices.ContainsFunc(out, func(a Alternative) bool { return a.Kind == alternativeWithin }) {
 		within, evaluated := b.withinLine(s, rec)
 		switch {
 		case within != nil:
@@ -43,13 +52,20 @@ func (b *projectBuilder) alternatives(r *row) ([]Alternative, []string) {
 			notes = append(notes, NoteNoWithinLineEvaluated)
 		}
 	}
+	for _, a := range projected {
+		if a.Kind == "full_coverage" {
+			add(b.alternative(r, alternativeFull, a.Target, a.Coverage, code(a.Reason), a.Covered))
+		}
+	}
 	if rec != nil && r.own != nil && r.own.fromPlan {
 		for _, a := range rec.Alternatives {
 			kind := ""
-			switch a.Kind {
-			case "minimum":
+			switch {
+			case a.Projected:
+				continue
+			case a.Kind == "minimum":
 				kind = alternativeMinimum
-			case "full_coverage":
+			case a.Kind == "full_coverage":
 				kind = alternativeFull
 			default:
 				continue
@@ -146,4 +162,18 @@ func coverageOrUnknown(coverage string) string {
 		return coverage
 	}
 	return coverageUnknown
+}
+
+// projectedAlternatives lists a recommendation's projected alternatives.
+func projectedAlternatives(rec *facts.Recommendation) []facts.RecommendationAlternative {
+	if rec == nil {
+		return nil
+	}
+	var out []facts.RecommendationAlternative
+	for _, a := range rec.Alternatives {
+		if a.Projected {
+			out = append(out, a)
+		}
+	}
+	return out
 }

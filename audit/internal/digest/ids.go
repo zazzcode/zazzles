@@ -78,6 +78,11 @@ const (
 	NoteNoWithinLineEvaluated = "no_within_line_evaluated"
 	NoteAlternativeLeaves     = "alternative_leaves_unknown"
 	NoteStepsDropped          = "residual_steps_dropped"
+	// NoteProjectedTree marks a row whose target rests on a projected tree (Audit 13.06).
+	NoteProjectedTree = "projected_tree"
+	// NoteIntroducesAffected marks a row chosen over, or offering, a projected release that
+	// introduces affected package versions.
+	NoteIntroducesAffected = "introduces_affected"
 )
 
 // Builder reason codes.

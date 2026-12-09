@@ -236,6 +236,28 @@ together and adds these fields; the individual recommendations are unchanged.
 | `plan.remaining[].hold` | The combined graph could not answer for the copy: `consolidated_graph_unknown`, `consolidated_conflict`, `consolidated_limit` or `consolidated_identity_ambiguous`. The entry keeps its own reason and has no step; `consolidated_limit` is also a project reason |
 | `next_steps[].remaining_selectors` | Only on `parent-upgrade` and `manifest-edit` steps in `plan.remaining`: the copy's other selectors on the combined graph that exclude every clearing release, so the step alone does not clear the copy |
 
+Evaluator version 7 projects the tree a newer controller release would install from captured
+registry metadata and adds these fields. Individual recommendations change only where a
+release was projected. [Projection rule](rules.md#how-targets-are-chosen-on-real-graphs)
+
+| Field | Meaning |
+|---|---|
+| `recommendations[].projection` | Present when the selected target rests on a projected tree: `target`, `packages` (projected package versions, reused locked copies and their subtrees included), `reused` (locked copies reused), `fetched` (packages looked up outside the lock), `introduces` (`name`, `version`, `advisory_ids` of projected versions outside the lock that captured advisories affect; empty on a selected target) and `unmet_peers` |
+| `evaluated[].projected`, `evaluated[].remaining` | The trial was judged on its projected tree, which replaces the release's entry; `remaining` counts the copies it leaves and `covered` those it clears. Its `held` codes may include `projection_limit`, `projection_metadata_incomplete`, `projection_opaque_dependency`, `projection_selector_unknown`, `projection_conflict`, `projection_peer_unresolved` or `advisory_scope_partial` |
+| `covered[].reason: replaced_by_target`, `target`, `becomes` | The projected tree holds the copy's package only at versions captured advisories do not affect: `target` is the projected version, and `becomes` names the reused locked copy when the clean version is one. `becomes` keeps its meaning, a locked location, on this covered entry whose replacement is clean |
+| `remaining[].reason: projected_affected`, `target` | The projected tree holds an affected version of the copy's package; `target` is that version |
+| `alternatives[].projected`, `kind: within_line` | An alternative judged on its projected tree: `within_line` is the installed line's newest projected release and `full_coverage` a later line's; `reason` is `introduces_affected` or `advisory_scope_partial` when the projection could not be selected for that |
+| `candidates[].limits`, `projection_lookups` | `limits` names `projection_lookups` (the projection lookup allowance of 2,000, separate from the capture's) or `projection_time` (120 seconds of projection fetches) when a projection of the project reached it; `projection_lookups` counts the packages outside the lock the project looked up for projection |
+
+The candidate inputs gain `projection_stops`: each package a projection could not look up
+because the projection allowance was spent (`projection_lookups`) or its wall time had passed
+(`projection_time`), keyed by npm name or registry key. A raw replay reads them and stops at
+the same package, so it reproduces the live run exactly. The record notes `projected_tree`
+(the row's target rests on a projection; `basis` is `plan` unless the projection has unmet
+peers) and `introduces_affected` (the row was chosen over, or offers, a projection that
+introduces affected versions), and the alternative reasons `introduces_affected` and
+`advisory_scope_partial`, come from these fields.
+
 A deprecated npm release is never a new target or step. The run's `options.min_release_age`
 records the floor (`--min-release-age`, default `24h`), and replay uses it with the saved
 assessment time, so the answer does not change as releases age.

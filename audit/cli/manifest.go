@@ -411,15 +411,22 @@ func (b bundle) measureCopies(f *model.Findings, derive *time.Duration) ([]byte,
 	start := b.run.now()
 	evaluated := b.run.evaluationTime()
 	captured := b.candidates.captureTime()
+	projected := b.candidates.projectionDuration()
 	companion, trace, err := b.deriveCopies(f)
 	total := b.run.now().Sub(start)
 	*derive += total
 	evaluation := b.run.evaluationTime() - evaluated
 	capture := b.candidates.captureTime() - captured
+	projection := b.candidates.projectionDuration() - projected
 	b.run.add("copy_graph", total-evaluation)
 	if b.candidates != nil {
 		if b.candidates.live != nil {
-			b.run.add("candidate_capture", capture)
+			// Projection fetches run inside the capture client; their time is the projection
+			// phase, not candidate capture.
+			b.run.add("candidate_capture", max(0, capture-projection))
+			if projection > 0 {
+				b.run.add("projection", projection)
+			}
 		}
 		b.run.add("candidate_evaluation", evaluation-capture)
 	}

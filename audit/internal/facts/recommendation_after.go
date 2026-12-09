@@ -16,12 +16,15 @@ func (s *coordinatedSearch) useAfterGraph(r *Recommendation) {
 	if len(r.changed) == 0 || r.Status != candidateFound {
 		return
 	}
-	budget, resolve := s.budget, s.resolve
+	budget, resolve, projections := s.budget, s.resolve, s.projections
 	s.budget, s.resolve = nextStepVisits, r.resolved
+	if r.projection != nil {
+		s.projections = map[string]*Projection{s.root.To: r.projection}
+	}
 	if after, _, reason := s.proposedEdges(r.changed); reason == "" {
 		s.after, s.afterChanged = after, r.changed
 	}
-	s.budget, s.resolve = budget, resolve
+	s.budget, s.resolve, s.projections = budget, resolve, projections
 }
 
 // stepSelecting returns the selectors that reach a location once the plan is applied.

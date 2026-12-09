@@ -125,7 +125,7 @@ func (s *coordinatedSearch) planFor(changed map[string]releaseChoice) Recommenda
 				s.noteResolves(&result.Actions[0], node)
 				result.ReleaseEvidence = append(result.ReleaseEvidence, s.releaseEvidence(node, releaseChoice{entry.Target, release}))
 			}
-			if entry.Target != "" && copy.Location != s.root.To {
+			if entry.Target != "" && copy.Location != s.root.To && entry.Reason != replacedByTarget {
 				child := s.graph.nodes[copy.Location]
 				refresh := RecommendationAction{
 					Action: "child-refresh", Package: child.Name, Location: copy.Location, Current: copy.Version, Target: entry.Target, Selectors: selected,
@@ -176,7 +176,8 @@ func (s *coordinatedSearch) planFor(changed map[string]releaseChoice) Recommenda
 	slices.SortFunc(result.Remaining, func(a, b RecommendationCopy) int { return cmp.Compare(a.Location, b.Location) })
 	result.searchIncomplete = incomplete
 	result.RequiresResolution = len(result.Covered) > 0 || slices.ContainsFunc(result.Actions, func(a RecommendationAction) bool { return a.Action == "remove-override" })
-	resolved := len(resolutions) > 0 || slices.ContainsFunc(result.Covered, func(copy RecommendationCopy) bool {
+	// A projected tree is a forecast: the package manager's preview remains the proof.
+	resolved := len(resolutions) > 0 || s.projections[s.root.To] != nil || slices.ContainsFunc(result.Covered, func(copy RecommendationCopy) bool {
 		return copy.Reason == "requires_resolution"
 	})
 	if resolved {
@@ -208,6 +209,9 @@ func (s *coordinatedSearch) planFor(changed map[string]releaseChoice) Recommenda
 // selectors on the graph the changed releases produce decide, unless no evidenced route reaches
 // it while some dependencies are resolved afresh. planFor and the consolidated plan both use it.
 func (s *coordinatedSearch) memberOutcome(copy Copy, selected, resolutions []Edge, changed map[string]releaseChoice) (RecommendationCopy, Release, string) {
+	if entry, release, outcome, ok := s.projectedMember(copy, selected, changed); ok {
+		return entry, release, outcome
+	}
 	if _, replaced := changed[copy.Location]; len(selected) == 0 && len(resolutions) > 0 && !replaced {
 		return s.resolvedMember(copy, resolutions, changed)
 	}

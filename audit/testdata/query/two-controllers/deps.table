@@ -1,6 +1,5 @@
 #  ID                         ACTION                TARGET  ALONE  CLEARS  LEAVES  OPEN  FLAGS
 1  rt:.:node                  runtime-prerequisite  24.x    0      0       0       4
 2  set:.:refresh              refresh-in-range              1      1       0       3
-3  dep:package.json:zq-alpha  parent-led            1.1.0   1      0       1       3
-4  set:.:override             override                      1      1       0       2     step
-5  dep:package.json:zq-beta   replace                       0      0       2       2
+3  dep:package.json:zq-beta   major                 2.0.0   0      0       2       3     code-change joint:#4
+4  dep:package.json:zq-alpha  parent-led            1.1.0   1      1       1       2     joint:#3

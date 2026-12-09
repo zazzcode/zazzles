@@ -304,6 +304,9 @@ func planActionLine(rt *model.CandidateRuntimeSummary, labels map[string]string,
 	if len(action.Recommendations) > 0 {
 		line += " · serves " + strings.Join(labelAll(labels, action.Recommendations), ", ")
 	}
+	if action.Joint != "" {
+		line += " · moves together with the other actions of " + action.Joint
+	}
 	return line
 }
 

@@ -42,9 +42,7 @@ func (b *projectBuilder) records() ([]Record, string) {
 	var out []Record
 	for _, r := range b.rows {
 		rec := b.rowRecord(r)
-		if r.kind == KindRuntime {
-			runtimeOrder[r.id] = r.position
-		}
+		runtimeOrder[r.id] = r.position
 		out = append(out, rec)
 	}
 	for i := range out {
@@ -87,7 +85,8 @@ func (b *projectBuilder) records() ([]Record, string) {
 }
 
 var noteOrder = []string{NotePartialReplace, NoteUsageInconclusive, NoteToolingOnly, NoteNoWithinLineCandidate,
-	NoteNoWithinLineEvaluated, NoteAlternativeLeaves, NoteStepsDropped, NoteProjectedTree, NoteIntroducesAffected}
+	NoteNoWithinLineEvaluated, NoteAlternativeLeaves, NoteStepsDropped, NoteProjectedTree, NoteIntroducesAffected,
+	NoteJointClearsHere, NoteJointClearsAtLast}
 
 func sortedNotes(notes []string) []string {
 	slices.SortFunc(notes, func(x, y string) int { return slices.Index(noteOrder, x) - slices.Index(noteOrder, y) })
@@ -182,6 +181,7 @@ func (b *projectBuilder) dependencyRecord(r *row) Record {
 		}
 	}
 	rec.Action = action
+	b.jointFields(r, &rec)
 	rec.Notes = append(rec.Notes, usageNotes(rec.Usage)...)
 	if r.own != nil && slices.ContainsFunc(rec.Residual, func(c ResidualCause) bool { return c.Route.Class == ClassReplace }) {
 		rec.Notes = append(rec.Notes, NotePartialReplace)

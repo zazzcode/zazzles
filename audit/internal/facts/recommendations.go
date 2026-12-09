@@ -18,7 +18,12 @@ type coordinatedSearch struct {
 	budget    int
 	// resolve lets a changed release's dependency without an evidenced lock route be resolved
 	// afresh by the package manager. It is set only after the evidenced search finds no plan.
-	resolve bool
+	// resolveAt does so for the releases at the given locations only.
+	resolve   bool
+	resolveAt map[string]bool
+	// peerProviders are the moved controllers of joint recommendations: a changed release's
+	// peer on one of them is satisfied by its moved release when that release admits it.
+	peerProviders map[string]bool
 	// blocked records the selectors that exclude each tried controller release, by version.
 	blocked map[string][]string
 	// paired lists releases evaluated even when the ascending search stops short: the exact

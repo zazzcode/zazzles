@@ -26,6 +26,16 @@ type planSearch struct {
 	affected  []Copy
 	uncertain []Copy
 	gaps      []EdgeGap
+	// severity ranks each affected package version by its worst advisory band.
+	severity map[RecordKey]int
+	// joints lists the joint recommendations tried; jointLimit is set when more sets existed
+	// than were tried.
+	joints     []JointRecommendation
+	jointLimit bool
+	// jointWork counts the graph visits of the joint pass; jointMisses the lookups it answered
+	// from nothing the run had read.
+	jointWork   jointWork
+	jointMisses int
 }
 
 // reconciler judges one consolidated plan on the graph all its selected changes produce.
@@ -58,6 +68,13 @@ type reconciler struct {
 	// overrides routes the refresh at a location through the given installed release, or not at
 	// all when it is ""; retargets records the installed releases this pass moved refreshes to.
 	overrides, retargets map[string]string
+	// cleared holds the member rule's entry for each copy it judged clear.
+	cleared map[string]RecommendationCopy
+	// graphReason is why the consolidated graph could not be built, when it could not.
+	graphReason string
+	// spent and maxBuild are the graph visits of every build passes made for this evaluation,
+	// summed and at most.
+	spent, maxBuild int
 }
 
 // Rule: the plan's covered and remaining sets and the steps of what remains are judged on the
@@ -68,9 +85,24 @@ func (p *planSearch) reconcile(plan *ConsolidatedPlan, recommendations, picked [
 	if p == nil || p.search == nil || plan == nil || len(picked) == 0 {
 		return nil
 	}
+	r := p.passes(plan, recommendations, picked)
+	r.planSteps()
+	r.write()
+	return r
+}
+
+// passes builds the consolidated graph and judges every copy on it, building it again while a
+// pass reroutes a refresh, at most maxGraphPasses times. It leaves the plan's sets unwritten.
+func (p *planSearch) passes(plan *ConsolidatedPlan, recommendations, picked []Recommendation) *reconciler {
 	actions := slices.Clone(plan.Actions)
 	overrides := map[string]string{}
 	var r *reconciler
+	spent, maxBuild := 0, 0
+	count := func(r *reconciler) {
+		spent += recommendationBudget - r.budget
+		maxBuild = max(maxBuild, recommendationBudget-r.budget)
+	}
+	defer func() { r.spent, r.maxBuild = spent, maxBuild }()
 	// Rule: the graph routes through what the plan installs. When a pass retargets, removes or
 	// appends a refresh whose release the graph routes differently, the graph is built again and
 	// every copy judged anew. When the passes run out first, the copies a change reaches are held
@@ -78,6 +110,7 @@ func (p *planSearch) reconcile(plan *ConsolidatedPlan, recommendations, picked [
 	for pass := 1; ; pass++ {
 		plan.Actions = slices.Clone(actions)
 		r = p.judged(plan, recommendations, picked, overrides)
+		count(r)
 		next, again := r.rerouted()
 		if !again {
 			break
@@ -87,12 +120,11 @@ func (p *planSearch) reconcile(plan *ConsolidatedPlan, recommendations, picked [
 			r = p.reconciler(plan, recommendations, picked, overrides)
 			r.indexMembersFrom(r.starts)
 			r.holdReached(r.locations(), holdLimit)
+			count(r)
 			break
 		}
 		overrides = next
 	}
-	r.planSteps()
-	r.write()
 	return r
 }
 
@@ -112,10 +144,25 @@ func (p *planSearch) reconciler(plan *ConsolidatedPlan, recommendations, picked 
 	r := &reconciler{plan: plan, picked: picked, changed: map[string]releaseChoice{}, copies: map[string]Copy{},
 		original: map[string]RecommendationCopy{}, covered: map[string]bool{}, remaining: map[string]RecommendationCopy{},
 		removed: map[string]bool{}, held: map[string]string{}, unjudged: map[string]bool{}, overrides: overrides,
-		retargets: map[string]string{}}
+		retargets: map[string]string{}, cleared: map[string]RecommendationCopy{}}
 	resolve := false
+	var resolveAt, peerProviders map[string]bool
 	for _, rec := range picked {
 		resolve = resolve || rec.resolved
+		if rec.joint != "" {
+			if peerProviders == nil {
+				peerProviders = map[string]bool{}
+			}
+			peerProviders[rec.Controller.To] = true
+		}
+		if rec.resolveOwn {
+			if resolveAt == nil {
+				resolveAt = map[string]bool{}
+			}
+			for location := range rec.changed {
+				resolveAt[location] = true
+			}
+		}
 		for _, location := range slices.Sorted(maps.Keys(rec.changed)) {
 			choice := rec.changed[location]
 			if previous, ok := r.changed[location]; ok && previous.version != choice.version {
@@ -130,7 +177,7 @@ func (p *planSearch) reconciler(plan *ConsolidatedPlan, recommendations, picked 
 		}
 	}
 	r.coordinatedSearch = &coordinatedSearch{candidateSearch: p.search, root: recommendations[0].Controller, gaps: p.gaps,
-		affected: p.affected, uncertain: p.uncertain, budget: recommendationBudget, resolve: resolve, projections: projectionsOf(picked),
+		affected: p.affected, uncertain: p.uncertain, budget: recommendationBudget, resolve: resolve, resolveAt: resolveAt, peerProviders: peerProviders, projections: projectionsOf(picked),
 		consolidated: true}
 	for _, copy := range p.affected {
 		r.copies[copy.Location] = copy
@@ -171,11 +218,14 @@ func (r *reconciler) consolidatedGraph() string {
 	r.indexMembersFrom(r.starts)
 	switch {
 	case r.conflict:
+		r.graphReason = holdConflict
 		return holdConflict
 	case r.budget == 0:
+		r.graphReason = holdLimit
 		return holdLimit
 	}
 	proposed, resolutions, reason := r.proposedEdgesFrom(r.starts, r.routed)
+	r.graphReason = reason
 	switch reason {
 	case "":
 		r.proposed, r.resolved = proposed, resolutions
@@ -276,6 +326,9 @@ func (r *reconciler) judgeCopies() {
 // apply records the member rule's outcome for one copy by the table of Audit 11, section 3.2.
 func (r *reconciler) apply(copy Copy, entry RecommendationCopy, release Release, outcome string, selected []Edge) {
 	location := copy.Location
+	if outcome == clears {
+		r.cleared[location] = entry
+	}
 	switch {
 	case r.covered[location] && outcome == clears:
 		r.retarget(copy, entry, selected)

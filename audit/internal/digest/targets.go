@@ -3,8 +3,10 @@ package digest
 import (
 	"maps"
 	"net/url"
+	"slices"
 	"strings"
 
+	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -34,11 +36,13 @@ func (b *projectBuilder) targetFacts(r *row) *Target {
 	t := &Target{Version: own.target}
 	found := false
 	for _, id := range own.recommendations {
-		rec := b.recs[id]
-		if rec == nil {
-			continue
+		var evidence []facts.RecommendationRelease
+		if rec := b.recs[id]; rec != nil {
+			evidence = rec.ReleaseEvidence
+		} else if i := slices.IndexFunc(b.cand.Joint, func(j facts.JointRecommendation) bool { return j.ID == id }); i >= 0 {
+			evidence = b.cand.Joint[i].ReleaseEvidence
 		}
-		for _, release := range rec.ReleaseEvidence {
+		for _, release := range evidence {
 			if release.Package == s.name && release.Version == own.target {
 				if len(release.Engines) > 0 {
 					t.Runtime = maps.Clone(release.Engines)

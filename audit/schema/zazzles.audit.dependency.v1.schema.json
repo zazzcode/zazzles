@@ -543,6 +543,39 @@
       ],
       "additionalProperties": false
     },
+    "JointCleared": {
+      "description": "The copies only a picked joint recommendation clears, on the record of its member last in canonical order; they are part of that record's clears.",
+      "type": "object",
+      "properties": {
+        "copies": {
+          "description": "Copies only the combination clears.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "by_band": {
+          "description": "Those copies by band.",
+          "$ref": "#/$defs/BandCounts"
+        },
+        "refs": {
+          "description": "Copy IDs in copy ID order, at most 20.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string"
+          }
+        },
+        "more": {
+          "description": "Copy IDs beyond refs.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "copies",
+        "by_band"
+      ],
+      "additionalProperties": false
+    },
     "Left": {
       "description": "Affected copies reachable from the subject that no row clears; final and order-independent.",
       "type": "object",
@@ -1208,7 +1241,9 @@
               "alternative_leaves_unknown",
               "residual_steps_dropped",
               "projected_tree",
-              "introduces_affected"
+              "introduces_affected",
+              "joint_clears_counted_here",
+              "joint_clears_counted_at_last"
             ]
           }
         },
@@ -1275,6 +1310,10 @@
           "items": {
             "$ref": "#/$defs/ResidualCause"
           }
+        },
+        "joint_clears": {
+          "description": "Only on the member of a picked joint recommendation that comes last in canonical order: the copies only the combination clears, counted in this record's clears.",
+          "$ref": "#/$defs/JointCleared"
         }
       },
       "required": [
@@ -1384,7 +1423,9 @@
               "alternative_leaves_unknown",
               "residual_steps_dropped",
               "projected_tree",
-              "introduces_affected"
+              "introduces_affected",
+              "joint_clears_counted_here",
+              "joint_clears_counted_at_last"
             ]
           }
         },
@@ -1504,7 +1545,9 @@
               "alternative_leaves_unknown",
               "residual_steps_dropped",
               "projected_tree",
-              "introduces_affected"
+              "introduces_affected",
+              "joint_clears_counted_here",
+              "joint_clears_counted_at_last"
             ]
           }
         },
@@ -1605,7 +1648,9 @@
               "alternative_leaves_unknown",
               "residual_steps_dropped",
               "projected_tree",
-              "introduces_affected"
+              "introduces_affected",
+              "joint_clears_counted_here",
+              "joint_clears_counted_at_last"
             ]
           }
         },
@@ -1685,7 +1730,9 @@
               "alternative_leaves_unknown",
               "residual_steps_dropped",
               "projected_tree",
-              "introduces_affected"
+              "introduces_affected",
+              "joint_clears_counted_here",
+              "joint_clears_counted_at_last"
             ]
           }
         },

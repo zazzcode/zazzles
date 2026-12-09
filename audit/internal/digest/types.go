@@ -49,6 +49,7 @@ type Record struct {
 	Basis               string          `json:"basis,omitempty"`
 	Alternatives        []Alternative   `json:"alternatives,omitempty"`
 	Residual            []ResidualCause `json:"residual,omitempty"`
+	JointClears         *JointCleared   `json:"joint_clears,omitempty"`
 	Runtime             *RuntimeMove    `json:"runtime,omitempty"`
 	Set                 *SetInfo        `json:"set,omitempty"`
 	Package             *PackageMove    `json:"package,omitempty"`
@@ -156,6 +157,15 @@ type Cleared struct {
 	Copies int            `json:"copies"`
 	ByBand map[string]int `json:"by_band"`
 	Via    string         `json:"via,omitempty"`
+	Refs   []string       `json:"refs,omitempty"`
+	More   int            `json:"more,omitempty"`
+}
+
+// JointCleared counts the copies only a picked joint recommendation clears, on the record of
+// its member last in canonical order; they are part of that record's clears.
+type JointCleared struct {
+	Copies int            `json:"copies"`
+	ByBand map[string]int `json:"by_band"`
 	Refs   []string       `json:"refs,omitempty"`
 	More   int            `json:"more,omitempty"`
 }

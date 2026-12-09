@@ -25,7 +25,14 @@ type projectionFixtureFile struct {
 // known-empty, as a full registry manifest would.
 func loadProjection(t *testing.T, name string) (Graph, model.Project, *projectionEvidence) {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("..", "..", "testdata", "recommendations", "projection", name+".json"))
+	return loadRecommendationFixture(t, "projection", name)
+}
+
+// loadRecommendationFixture reads a fixture of that format from a directory under
+// audit/testdata/recommendations.
+func loadRecommendationFixture(t *testing.T, dir, name string) (Graph, model.Project, *projectionEvidence) {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "..", "testdata", "recommendations", dir, name+".json"))
 	if err != nil {
 		t.Fatal(err)
 	}

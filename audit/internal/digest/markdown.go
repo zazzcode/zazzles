@@ -91,7 +91,7 @@ func buildViews(h Header, records []Record) []view {
 				v.groups = append(v.groups, r)
 			default:
 				v.rows = append(v.rows, r)
-				if r.Kind == KindRuntime && r.Order != nil {
+				if r.Order != nil {
 					v.runtimeOrder[r.ID] = *r.Order
 				}
 			}

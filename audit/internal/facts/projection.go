@@ -397,6 +397,9 @@ func (s *coordinatedSearch) projectionSnapshot(node Node) ReleaseSnapshot {
 	if saved, ok := s.snapshots[node.Location]; ok {
 		return saved
 	}
+	if s.answersFromMemo() {
+		return s.source.Releases(node)
+	}
 	var snapshot ReleaseSnapshot
 	if source, ok := s.source.(ProjectionSource); ok {
 		snapshot = source.ProjectionReleases(node)

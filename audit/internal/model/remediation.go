@@ -125,6 +125,8 @@ type CandidatePlanExclusion struct{ Recommendation, Reason string }
 type CandidatePlanAction struct {
 	CandidateActionSummary
 	Recommendations []string
+	// Joint is the ID of the picked joint recommendation whose actions move together.
+	Joint string
 }
 
 type CandidatePlanConflict struct {

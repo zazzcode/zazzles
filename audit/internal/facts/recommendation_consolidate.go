@@ -16,24 +16,9 @@ func consolidatePlan(recommendations []Recommendation, search *planSearch) *Cons
 		return nil
 	}
 	picked, covered, rejected := pickCoverage(recommendations)
-	plan := &ConsolidatedPlan{
-		Recommendations: []string{},
-		Actions:         []PlanAction{},
-		Covered:         []string{},
-		Remaining:       []RecommendationCopy{},
-	}
-	for _, r := range picked {
-		plan.Recommendations = append(plan.Recommendations, r.ID)
-	}
-	for location := range covered {
-		plan.Covered = append(plan.Covered, location)
-	}
-	sort.Strings(plan.Covered)
-	plan.Actions, plan.Conflicts = planActions(picked)
-	plan.Conflicts = mergeConflicts(plan.Conflicts, rejected)
-	plan.Remaining = planRemaining(recommendations, covered)
-	plan.Excluded = planExclusions(recommendations, picked)
+	plan := assemblePlan(recommendations, picked, covered, rejected)
 	search.reconcile(plan, recommendations, picked)
+	search.joint(plan, recommendations, picked, rejected)
 	return plan
 }
 

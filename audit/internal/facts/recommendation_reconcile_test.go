@@ -202,6 +202,10 @@ func chipEdge(from string) Edge {
 // AC1: a remaining copy behind two changed controllers is given steps on the graph both
 // controllers' selected releases produce.
 func TestConsolidatedResidualUsesSelectedGraph(t *testing.T) {
+	// The reconciliation alone: with the joint pass, the higher case's alpha and beta 1.1.0
+	// clear chip together (TestJointConsolidation).
+	jointEnabled = false
+	t.Cleanup(func() { jointEnabled = true })
 	chipFix := map[string]string{"chip": ">=1.1.0"}
 	for _, tc := range []struct {
 		name  string

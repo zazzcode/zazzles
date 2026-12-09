@@ -1,0 +1,44 @@
+{
+  "comment": "Two picked single recommendations and no joint pick: frame's target 2.0.0 rests on a projected tree (it reuses the locked helper, whose metadata is not captured, and drops oldcore and framedep); kit's 2.0.0 is evidenced and drops oldcore and kitdep. Each alone leaves oldcore, which the other pins. 13.06 keeps oldcore separate_controller on the plan's combined graph.",
+  "graph": {
+    "Nodes": {
+      "node_modules/frame": {"Location": "node_modules/frame", "Name": "frame", "Version": "1.0.0", "Public": true},
+      "node_modules/kit": {"Location": "node_modules/kit", "Name": "kit", "Version": "1.0.0", "Public": true},
+      "node_modules/oldcore": {"Location": "node_modules/oldcore", "Name": "oldcore", "Version": "1.0.0", "Public": true},
+      "node_modules/framedep": {"Location": "node_modules/framedep", "Name": "framedep", "Version": "1.0.0", "Public": true},
+      "node_modules/kitdep": {"Location": "node_modules/kitdep", "Name": "kitdep", "Version": "1.0.0", "Public": true},
+      "node_modules/helper": {"Location": "node_modules/helper", "Name": "helper", "Version": "1.2.0", "Public": true}
+    },
+    "Edges": [
+      {"manifest": "package.json", "to": "node_modules/frame", "name": "frame", "range": "^1.0.0", "kind": "prod"},
+      {"manifest": "package.json", "to": "node_modules/kit", "name": "kit", "range": "^1.0.0", "kind": "prod"},
+      {"from": "node_modules/frame", "to": "node_modules/oldcore", "name": "oldcore", "range": "^1.0.0", "kind": "prod"},
+      {"from": "node_modules/frame", "to": "node_modules/framedep", "name": "framedep", "range": "^1.0.0", "kind": "prod"},
+      {"from": "node_modules/frame", "to": "node_modules/helper", "name": "helper", "range": "^1.0.0", "kind": "prod"},
+      {"from": "node_modules/kit", "to": "node_modules/oldcore", "name": "oldcore", "range": "^1.0.0", "kind": "prod"},
+      {"from": "node_modules/kit", "to": "node_modules/kitdep", "name": "kitdep", "range": "^1.0.0", "kind": "prod"}
+    ]
+  },
+  "project": {
+    "dir": ".", "ecosystem": "npm", "status": "audited",
+    "libraries": [
+      {"name": "oldcore", "version": "1.0.0", "scope": "prod", "advisories": [{"ids": ["GHSA-test-oldcore"], "affected": "1.0.0", "severity": "high"}]},
+      {"name": "framedep", "version": "1.0.0", "scope": "prod", "advisories": [{"ids": ["GHSA-test-framedep"], "affected": "1.0.0", "severity": "moderate"}]},
+      {"name": "kitdep", "version": "1.0.0", "scope": "prod", "advisories": [{"ids": ["GHSA-test-kitdep"], "affected": "1.0.0", "severity": "moderate"}]}
+    ]
+  },
+  "packages": {
+    "frame": {"Complete": true, "AdvisoriesComplete": true, "Releases": {
+      "1.0.0": {"Dependencies": {"oldcore": "^1.0.0", "framedep": "^1.0.0", "helper": "^1.0.0"}},
+      "2.0.0": {"Dependencies": {"newcore": "^1.0.0", "helper": "^1.1.0"}}
+    }},
+    "kit": {"Complete": true, "AdvisoriesComplete": true, "Releases": {
+      "1.0.0": {"Dependencies": {"oldcore": "^1.0.0", "kitdep": "^1.0.0"}},
+      "2.0.0": {"Dependencies": {"newcore": "^1.0.0"}}
+    }},
+    "oldcore": {"Complete": true, "AdvisoriesComplete": true, "Releases": {"1.0.0": {}}},
+    "framedep": {"Complete": true, "AdvisoriesComplete": true, "Releases": {"1.0.0": {}}},
+    "kitdep": {"Complete": true, "AdvisoriesComplete": true, "Releases": {"1.0.0": {}}},
+    "newcore": {"Complete": true, "AdvisoriesComplete": true, "Releases": {"1.0.0": {}}}
+  }
+}

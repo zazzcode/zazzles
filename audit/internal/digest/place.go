@@ -51,6 +51,8 @@ type row struct {
 	// ladder rule 1.
 	removed  bool
 	fallback *fallbackRow
+	// joint is the shown joint recommendation a dependency row is a member of.
+	joint *jointGroup
 }
 
 // ownAction is the action a dependency row takes on its own declaration.
@@ -123,6 +125,7 @@ func (b *projectBuilder) placePlan() string {
 	if plan == nil {
 		return ""
 	}
+	b.indexJoints(plan)
 	reconciled := map[string]facts.PlanReconciliation{}
 	for _, entry := range plan.Reconciled {
 		if entry.Change == "covered" {
@@ -164,6 +167,7 @@ func (b *projectBuilder) placePlan() string {
 			s := b.subjectAt(a.Location, a.Recommendations)
 			r = b.depRow(s)
 			b.planOwnAction(r, a)
+			b.noteJointMember(a, r)
 		case b.admits(a.Location, a.Target):
 			r = b.packageRow(setParent, a.Package)
 			r.addMove(a.RecommendationAction, b)
@@ -189,7 +193,7 @@ func (b *projectBuilder) placePlan() string {
 	for _, location := range plan.Covered {
 		covered[location] = true
 		c := b.affected[location]
-		if c == nil || c.cleared != nil {
+		if c == nil || c.cleared != nil || b.placeJointCopy(c) {
 			continue
 		}
 		// Rule: a location the consolidated graph covers is cleared by the controller row of the
@@ -198,10 +202,10 @@ func (b *projectBuilder) placePlan() string {
 		r := actionRow[location]
 		entry, ok := reconciled[location]
 		if ok && entry.MovedBy != "" {
-			r = b.recommendationRow(entry.MovedBy, plan, actionRow)
+			r = b.recommendationRow(entry.MovedBy, location, plan, actionRow)
 		}
 		if r == nil && ok && len(entry.Recommendations) > 0 {
-			r = b.recommendationRow(entry.Recommendations[0], plan, actionRow)
+			r = b.recommendationRow(entry.Recommendations[0], location, plan, actionRow)
 		}
 		if r == nil {
 			r = b.coveringRow(location, plan, actionRow)
@@ -227,7 +231,22 @@ func (b *projectBuilder) coveringRow(location string, plan *facts.ConsolidatedPl
 		if r == nil || !slices.ContainsFunc(r.Covered, func(c facts.RecommendationCopy) bool { return c.Location == location }) {
 			continue
 		}
-		if row := b.recommendationRow(id, plan, actionRow); row != nil {
+		if row := b.recommendationRow(id, location, plan, actionRow); row != nil {
+			return row
+		}
+	}
+	// A copy a superseded single recommendation covered is cleared by the joint member that
+	// moves its controller.
+	for _, excluded := range plan.Excluded {
+		r := b.recs[excluded.Recommendation]
+		if excluded.Reason != "superseded_by_joint" || r == nil || actionRow[r.Controller.To] == nil ||
+			!slices.ContainsFunc(r.Covered, func(c facts.RecommendationCopy) bool { return c.Location == location }) {
+			continue
+		}
+		return actionRow[r.Controller.To]
+	}
+	for _, id := range plan.Joint {
+		if row := b.jointRow(id, location); row != nil {
 			return row
 		}
 	}
@@ -236,10 +255,10 @@ func (b *projectBuilder) coveringRow(location string, plan *facts.ConsolidatedPl
 
 // recommendationRow is the row of a plan recommendation's controller action, else of its first
 // moving action.
-func (b *projectBuilder) recommendationRow(id string, plan *facts.ConsolidatedPlan, actionRow map[string]*row) *row {
+func (b *projectBuilder) recommendationRow(id, location string, plan *facts.ConsolidatedPlan, actionRow map[string]*row) *row {
 	r := b.recs[id]
 	if r == nil {
-		return nil
+		return b.jointRow(id, location)
 	}
 	if row := actionRow[r.Controller.To]; row != nil {
 		return row

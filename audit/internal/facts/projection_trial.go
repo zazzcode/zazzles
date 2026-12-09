@@ -66,7 +66,7 @@ func (s *coordinatedSearch) projectedTrial(version string, release Release) Reco
 // those selectors), and any other copy is removed, replaced or still affected as the projected
 // tree holds its name. ok is false when the copy is not beneath a projection or
 // is judged by the member rule.
-func (s *coordinatedSearch) projectedMember(copy Copy, selected []Edge, changed map[string]releaseChoice) (RecommendationCopy, Release, string, bool) {
+func (s *coordinatedSearch) projectedMember(copy Copy, selected, resolutions []Edge, changed map[string]releaseChoice) (RecommendationCopy, Release, string, bool) {
 	if len(s.projections) == 0 || copy.Bundled != nil && *copy.Bundled {
 		return RecommendationCopy{}, Release{}, "", false
 	}
@@ -95,8 +95,27 @@ func (s *coordinatedSearch) projectedMember(copy Copy, selected []Edge, changed 
 	if !kept && s.consolidated && len(selected) > 0 {
 		return RecommendationCopy{}, Release{}, "", false
 	}
+	// others are the changed releases other than the projected owners that reach the copy on the
+	// locked graph. On a combined graph that holds joint members, a route through them is replaced
+	// by what their new releases declare, which selects nothing here, so it is no alternate
+	// route; without joint members the 13.06 rule stands.
+	var others map[string]releaseChoice
 	if !kept {
-		switch s.alternateRouteAvoiding(copy.Location, avoid, &s.budget) {
+		if s.consolidated && len(s.peerProviders) > 0 {
+			for _, location := range slices.Sorted(maps.Keys(changed)) {
+				if !avoid[location] && s.reachesAny(location, map[string]bool{copy.Location: true}) {
+					if others == nil {
+						others = map[string]releaseChoice{}
+					}
+					others[location] = changed[location]
+				}
+			}
+		}
+		through := maps.Clone(avoid)
+		for location := range others {
+			through[location] = true
+		}
+		switch s.alternateRouteAvoiding(copy.Location, through, &s.budget) {
 		case "route_limit":
 			return s.copyEvidence(copy, selected, "", "recommendation_limit"), Release{}, unknown, true
 		case "alternate_route":
@@ -113,6 +132,11 @@ func (s *coordinatedSearch) projectedMember(copy Copy, selected []Edge, changed 
 		if outcome == clears {
 			entry, outcome = next, result
 		}
+	}
+	// Rule: a copy the other changed releases also reached is removed only when none of them,
+	// nor anything they resolve afresh, declares its package.
+	if outcome == clears && len(others) > 0 && !s.droppedByChanged(copy, others, resolutions) {
+		return s.copyEvidence(copy, selected, "", "requires_resolution"), Release{}, unknown, true
 	}
 	return entry, Release{}, outcome, true
 }

@@ -209,7 +209,7 @@ func (s *coordinatedSearch) planFor(changed map[string]releaseChoice) Recommenda
 // selectors on the graph the changed releases produce decide, unless no evidenced route reaches
 // it while some dependencies are resolved afresh. planFor and the consolidated plan both use it.
 func (s *coordinatedSearch) memberOutcome(copy Copy, selected, resolutions []Edge, changed map[string]releaseChoice) (RecommendationCopy, Release, string) {
-	if entry, release, outcome, ok := s.projectedMember(copy, selected, changed); ok {
+	if entry, release, outcome, ok := s.projectedMember(copy, selected, resolutions, changed); ok {
 		return entry, release, outcome
 	}
 	if _, replaced := changed[copy.Location]; len(selected) == 0 && len(resolutions) > 0 && !replaced {

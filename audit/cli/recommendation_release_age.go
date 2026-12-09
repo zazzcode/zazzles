@@ -12,7 +12,6 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/run"
-	"gopkg.in/yaml.v3"
 )
 
 // releaseAgeDeclaration is the package manager's minimum release age for a project, saved so a
@@ -43,7 +42,7 @@ func validReleaseAge(d *releaseAgeDeclaration) bool {
 	default:
 		return false
 	}
-	if d.Minutes < 0 || d.Minutes > run.MaxReleaseAgeMinutes || len(d.Exclude) > 10_000 {
+	if d.Minutes < 0 || d.Minutes > model.MaxReleaseAgeMinutes || len(d.Exclude) > 10_000 {
 		return false
 	}
 	for _, entry := range d.Exclude {
@@ -79,23 +78,22 @@ func (d *copyDeclarations) readReleaseAge(root *os.Root, project model.Project) 
 			if err != nil {
 				continue
 			}
-			value, found, readable := run.ReleaseAgeValue(setting.File, data, setting.Key)
-			workspace := setting.File == "pnpm-workspace.yaml"
-			if workspace {
-				var config struct {
-					Exclude []string `yaml:"minimumReleaseAgeExclude"`
-				}
-				if !readable || yaml.Unmarshal(data, &config) != nil {
+			if setting.File == "pnpm-workspace.yaml" {
+				age, ok := run.WorkspaceReleaseAge(data)
+				switch {
+				case !ok:
 					unknown()
 					return
+				case age.Found:
+					d.setReleaseAge(age.Minutes, setting.File, age.Exclude)
+					return
 				}
-				exclude = config.Exclude
+				// The nearest workspace file is the workspace's own.
+				exclude = age.Exclude
+				break
 			}
+			value, found, _ := run.ReleaseAgeValue(setting.File, data, setting.Key)
 			if !found {
-				if workspace {
-					// The nearest workspace file is the workspace's own.
-					break
-				}
 				continue
 			}
 			minutes, valid := run.ParseReleaseAge(value, setting.Unit)
@@ -103,10 +101,7 @@ func (d *copyDeclarations) readReleaseAge(root *os.Root, project model.Project) 
 				unknown()
 				return
 			}
-			if !workspace {
-				exclude = nil
-			}
-			d.setReleaseAge(minutes, setting.File, exclude)
+			d.setReleaseAge(minutes, setting.File, nil)
 			return
 		}
 	}

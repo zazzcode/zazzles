@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -90,7 +91,7 @@ func newHeader(in Input) Header {
 		if p.Ecosystem == "npm" || p.Ecosystem == "pnpm" {
 			// Rule: the release-age condition comes from projects[].release_age_policy, in the
 			// words the report and the summary use.
-			ph.ReleaseAge = model.ReleaseAgeCondition(p.ReleaseAgePolicy, func(code string) string { return "`" + codeText(code) + "`" })
+			ph.ReleaseAge = model.ReleaseAgeCondition(p.ReleaseAgePolicy, appliedReleaseAge(in.Candidates, p), digestCode)
 		}
 		if p.Lockfile != nil {
 			ph.Lockfile = p.Lockfile.Path
@@ -188,6 +189,21 @@ func (b *projectBuilder) fillHeader(ph *ProjectHeader) {
 		ph.Runtime = line + "."
 	}
 }
+
+// appliedReleaseAge is the minimum the companion records as applied to the project's candidates
+// (candidates[].release_age), named when the policy itself was not captured.
+func appliedReleaseAge(candidates []facts.ProjectCandidates, p model.Project) *model.ReleaseAgeValue {
+	for _, c := range candidates {
+		if c.Dir == p.Dir && c.Ecosystem == p.Ecosystem && c.ReleaseAge != nil {
+			minutes := c.ReleaseAge.Minutes
+			return &model.ReleaseAgeValue{Minutes: &minutes, Source: c.ReleaseAge.Source}
+		}
+	}
+	return nil
+}
+
+// digestCode writes a release-age source code as a code span.
+func digestCode(code string) string { return "`" + codeText(code) + "`" }
 
 func (h *Header) finish([]Record) {}
 

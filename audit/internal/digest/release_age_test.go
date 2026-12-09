@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -28,11 +29,14 @@ func TestReleaseAgeDigestCondition(t *testing.T) {
 	floor := agePtr(1440)
 	floorEffective := model.ReleaseAgeValue{Minutes: agePtr(1440), Source: "zazzles-floor"}
 	for _, tc := range []struct {
-		name   string
-		noCand bool
-		policy *model.ReleaseAgePolicy
-		want   string
+		name    string
+		noCand  bool
+		policy  *model.ReleaseAgePolicy
+		applied *facts.ReleaseAgeRecord
+		want    string
 	}{
+		{name: "not captured, applied minimum in the companion", applied: &facts.ReleaseAgeRecord{Minutes: 1440, Source: "zazzles-floor"},
+			want: "Release age: declared not captured; effective 1440 minutes (`zazzles-floor`)."},
 		{name: "declared", policy: &model.ReleaseAgePolicy{Declared: model.ReleaseAgeValue{Minutes: agePtr(4320), Source: ".npmrc"}, FloorMinutes: floor,
 			Effective: model.ReleaseAgeValue{Minutes: agePtr(4320), Source: ".npmrc"}},
 			want: "Release age: declared 4320 minutes (`.npmrc`); effective 4320 minutes (`.npmrc`)."},
@@ -55,16 +59,17 @@ func TestReleaseAgeDigestCondition(t *testing.T) {
 		{name: "not captured, without candidate evaluation", noCand: true, want: "Release age: not captured."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			render := func(policy *model.ReleaseAgePolicy) string {
+			render := func(policy *model.ReleaseAgePolicy, applied *facts.ReleaseAgeRecord) string {
 				f := twoControllers(t)
 				f.noCand = tc.noCand
+				f.cand.ReleaseAge = applied
 				in := f.input()
 				in.Findings.Projects[0].ReleaseAgePolicy = policy
 				res := built(t, in)
 				md, _ := Render(res.Header, res.Records)
 				return projectCondition(t, md, ".")
 			}
-			line, baseline := render(tc.policy), render(nil)
+			line, baseline := render(tc.policy, tc.applied), render(nil, nil)
 			if !strings.Contains(line, " "+tc.want) {
 				t.Fatalf("line %q lacks %q", line, tc.want)
 			}

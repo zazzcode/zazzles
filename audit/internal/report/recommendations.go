@@ -15,8 +15,8 @@ func summarizeRecommendations(b *strings.Builder, candidates *model.CandidateOve
 	for _, source := range candidates.Sources {
 		fmt.Fprintf(b, "\n- %s (%s) · %s · release source %s", markdown(source.Project), markdown(source.Ecosystem),
 			markdown(source.Tool), markdown(source.Registry))
-		if source.ReleaseAge != "" {
-			fmt.Fprintf(b, " · minimum release age %s (`%s`)", markdown(source.ReleaseAge), markdown(source.ReleaseAgeSource))
+		if source.ReleaseAgeMinutes > 0 {
+			fmt.Fprintf(b, " · minimum release age %d minutes (`%s`)", source.ReleaseAgeMinutes, markdown(source.ReleaseAgeSource))
 		}
 		for _, advisory := range source.Advisories {
 			fmt.Fprintf(b, " · %s %s", markdown(advisory.Name), markdown(advisory.Status))

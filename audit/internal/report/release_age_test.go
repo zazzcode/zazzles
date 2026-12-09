@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
+	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -37,9 +38,9 @@ func ageFixture(client, web *model.ReleaseAgePolicy) model.Findings {
 }
 
 // digestConditions maps each project directory to the digest's release-age condition.
-func digestConditions(t *testing.T, f model.Findings) map[string]string {
+func digestConditions(t *testing.T, f model.Findings, candidates []facts.ProjectCandidates) map[string]string {
 	t.Helper()
-	res := digest.Build(digest.Input{Findings: f, Projects: make([]digest.ProjectInput, len(f.Projects))})
+	res := digest.Build(digest.Input{Findings: f, Candidates: candidates, Projects: make([]digest.ProjectInput, len(f.Projects))})
 	md, _ := digest.Render(res.Header, res.Records)
 	out := map[string]string{}
 	for _, line := range strings.Split(string(md), "\n") {
@@ -69,6 +70,8 @@ func TestReleaseAgeReportOverview(t *testing.T) {
 		client, web *model.ReleaseAgePolicy
 		want        map[string]string
 		shared      bool
+		// applied is the companion's candidates[].release_age minutes (zazzles-floor) for web.
+		applied int
 	}{
 		{name: "two different policies", client: none, web: below, want: map[string]string{
 			"client": "Release age: declared none; effective 1440 minutes (`zazzles-floor`).",
@@ -90,6 +93,10 @@ func TestReleaseAgeReportOverview(t *testing.T) {
 			"client": "Release age: declared 1440 minutes (`.npmrc`); effective: not applied (candidate evaluation off).",
 			"web":    "Release age: not captured.",
 		}},
+		{name: "not captured, applied minimum in the companion", client: none, web: nil, applied: 1440, want: map[string]string{
+			"client": "Release age: declared none; effective 1440 minutes (`zazzles-floor`).",
+			"web":    "Release age: declared not captured; effective 1440 minutes (`zazzles-floor`).",
+		}},
 		{name: "pnpm version unknown", client: none, web: agePolicy(model.ReleaseAgeValue{State: "unknown"}, floor,
 			model.ReleaseAgeValue{Minutes: ageMinutes(1440), Source: "zazzles-floor"}), want: map[string]string{
 			"client": "Release age: declared none; effective 1440 minutes (`zazzles-floor`).",
@@ -98,7 +105,14 @@ func TestReleaseAgeReportOverview(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := ageFixture(tc.client, tc.web)
-			conditions := digestConditions(t, f)
+			var candidates []facts.ProjectCandidates
+			if tc.applied > 0 {
+				web := facts.ProjectCandidates{Dir: "web", Ecosystem: "pnpm", Tool: "pnpm audit", ReleaseAge: &facts.ReleaseAgeRecord{Minutes: tc.applied, Source: "zazzles-floor"}}
+				candidates = append(candidates, web)
+				f.CandidateReport = &model.CandidateOverview{Sources: []model.CandidateProjectSources{{Project: "web", Ecosystem: "pnpm",
+					Tool: "pnpm audit", ReleaseAgeMinutes: tc.applied, ReleaseAgeSource: "zazzles-floor"}}}
+			}
+			conditions := digestConditions(t, f, candidates)
 			for dir, want := range tc.want {
 				if conditions[dir] != want {
 					t.Fatalf("digest condition for %s = %q, want %q", dir, conditions[dir], want)

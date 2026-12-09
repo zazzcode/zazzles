@@ -28,7 +28,9 @@ type ReleaseAgeValue struct {
 // Rule: release-age sources are written as these codes in every output.
 var releaseAgeSources = map[string]bool{".npmrc": true, "pnpm-workspace.yaml": true, "pnpm-11-default": true}
 
-const maxReleaseAgeMinutes = 3650 * 24 * 60
+// MaxReleaseAgeMinutes is the longest declared minimum accepted, 10 years (3,650 days) in
+// minutes.
+const MaxReleaseAgeMinutes = 3650 * 24 * 60
 
 // Valid reports whether the policy has one of the documented shapes.
 func (p *ReleaseAgePolicy) Valid() bool {
@@ -39,7 +41,7 @@ func (p *ReleaseAgePolicy) Valid() bool {
 	declared := false
 	switch d.State {
 	case "":
-		declared = d.Minutes != nil && *d.Minutes > 0 && *d.Minutes <= maxReleaseAgeMinutes && releaseAgeSources[d.Source]
+		declared = d.Minutes != nil && *d.Minutes > 0 && *d.Minutes <= MaxReleaseAgeMinutes && releaseAgeSources[d.Source]
 	case "none", "unknown":
 		declared = d.Minutes == nil && d.Source == ""
 	case "disabled":
@@ -51,15 +53,28 @@ func (p *ReleaseAgePolicy) Valid() bool {
 	if e.State == "not_applied" {
 		return p.FloorMinutes == nil && e.Minutes == nil && e.Source == ""
 	}
-	return e.State == "" && p.FloorMinutes != nil && *p.FloorMinutes >= 0 && e.Minutes != nil && *e.Minutes >= *p.FloorMinutes &&
-		(releaseAgeSources[e.Source] || e.Source == "zazzles-floor")
+	if e.State != "" || p.FloorMinutes == nil || *p.FloorMinutes < 0 || e.Minutes == nil {
+		return false
+	}
+	// Rule: effective is the larger of the floor and the declared minimum, the declaration
+	// winning a tie, as effectiveReleaseAge computes it.
+	want, source := *p.FloorMinutes, "zazzles-floor"
+	if d.Minutes != nil && *d.Minutes >= want {
+		want, source = *d.Minutes, d.Source
+	}
+	return *e.Minutes == want && e.Source == source
 }
 
 // ReleaseAgeCondition words a project's release-age policy as the run conditions state it,
-// "Release age: declared …; effective …." or "Release age: not captured." for a nil policy.
+// "Release age: declared …; effective …." For a policy that was not captured (a bundle of an
+// earlier build) it names the minimum the companion records as applied, when there is one,
+// "Release age: declared not captured; effective …."; otherwise "Release age: not captured.".
 // code formats a source code for the output (a code span or element).
-func ReleaseAgeCondition(p *ReleaseAgePolicy, code func(string) string) string {
+func ReleaseAgeCondition(p *ReleaseAgePolicy, applied *ReleaseAgeValue, code func(string) string) string {
 	if p == nil {
+		if applied != nil && applied.Minutes != nil {
+			return "Release age: declared not captured; effective " + releaseAgeMinutes(*applied) + " (" + code(applied.Source) + ")."
+		}
 		return "Release age: not captured."
 	}
 	text := "Release age: declared "

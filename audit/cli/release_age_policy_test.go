@@ -93,7 +93,8 @@ func releaseAgeEnv(t *testing.T, tc releaseAgeCase) (string, string, string, Env
 }
 
 // agedRecommendationResponse answers the npm fixture's packuments with publication times: a
-// year before the fixed run time, or the given time for name@version.
+// year before the fixed run time, or the given time for name@version. A published entry for a
+// version the fixture lacks adds that release without dependencies.
 func agedRecommendationResponse(published map[string]time.Time) func(*http.Request) (*http.Response, error) {
 	return func(req *http.Request) (*http.Response, error) {
 		reply, err := npmRecommendationResponse(req)
@@ -105,8 +106,16 @@ func agedRecommendationResponse(published map[string]time.Time) func(*http.Reque
 		if json.Unmarshal(body, &doc) != nil {
 			return releaseReply(body)
 		}
+		versions := doc["versions"].(map[string]any)
+		for key := range published {
+			name, version, _ := strings.Cut(key, "@")
+			if _, ok := versions[version]; name == doc["name"] && !ok {
+				versions[version] = map[string]any{"name": name, "version": version, "dependencies": map[string]string{},
+					"dist": map[string]string{"tarball": "https://registry.npmjs.org/" + name + "/-/" + name + "-" + version + ".tgz"}}
+			}
+		}
 		times := map[string]string{}
-		for version := range doc["versions"].(map[string]any) {
+		for version := range versions {
 			when := fixedTime.AddDate(-1, 0, 0)
 			if at, ok := published[doc["name"].(string)+"@"+version]; ok {
 				when = at
@@ -156,6 +165,17 @@ func TestNPMReleaseAgeConfigAndPolicy(t *testing.T) {
 		// AC2: located settings
 		{name: "npm ancestor inside the target", tool: "npm", project: "app", files: map[string]string{".npmrc": "min-release-age=2\n"},
 			declared: declaredAge(2880, ".npmrc"), floor: floor},
+		{name: "pnpm ancestor workspace inside the target", tool: "pnpm", pnpmVersion: "11.25.0", project: "app",
+			files: map[string]string{"pnpm-workspace.yaml": "minimumReleaseAge: 90\n"}, declared: declaredAge(90, "pnpm-workspace.yaml"), floor: floor},
+		{name: "nearest workspace wins", tool: "pnpm", pnpmVersion: "11.25.0", project: "app",
+			files:    map[string]string{"pnpm-workspace.yaml": "minimumReleaseAge: 90\n", "app/pnpm-workspace.yaml": "minimumReleaseAge: 4320\n"},
+			declared: declaredAge(4320, "pnpm-workspace.yaml"), floor: floor},
+		// Review of PR 101: CR line ends, a comment naming the key, key case, sub-minute values.
+		{name: "CR .npmrc with a valid value", tool: "npm", files: map[string]string{".npmrc": "registry=https://registry.npmjs.org/\rmin-release-age=30\r"},
+			declared: declaredAge(43200, ".npmrc"), floor: floor},
+		{name: "comment names the key", tool: "pnpm", pnpmVersion: "11.25.0", files: map[string]string{"pnpm-workspace.yaml": "packages: # see minimumReleaseAge\n  - '.'\n"},
+			declared: declaredAge(1440, "pnpm-11-default"), floor: floor},
+		{name: "sub-minute value", tool: "npm", files: map[string]string{".npmrc": "min-release-age=0.0001\n"}, declared: declaredAge(1, ".npmrc"), floor: floor},
 		{name: "explicit zero", tool: "npm", files: map[string]string{".npmrc": "min-release-age=0\n"},
 			declared: model.ReleaseAgeValue{State: "disabled", Source: ".npmrc"}, floor: floor},
 		{name: "floor off", tool: "npm", args: []string{"--min-release-age=0"}, declared: model.ReleaseAgeValue{State: "none"}},
@@ -181,6 +201,9 @@ func TestNPMReleaseAgeConfigAndPolicy(t *testing.T) {
 		// AC2: the other manager's key and unrelated unsafe keys
 		{name: "pnpm key in an npm project", tool: "npm", files: map[string]string{".npmrc": "minimum-release-age=60\n"}, fail: releaseAgeGeneric},
 		{name: "npm key in a pnpm project", tool: "pnpm", pnpmVersion: "10.20.0", files: map[string]string{".npmrc": "min-release-age=1\n"}, fail: releaseAgeGeneric},
+		{name: "CR hides an unknown key", tool: "npm", files: map[string]string{".npmrc": "registry=https://registry.npmjs.org/\rmin-release-age=30\rbefore=2020-01-01\n"}, fail: releaseAgeGeneric},
+		{name: "CR workspace out of range", tool: "pnpm", pnpmVersion: "11.25.0", files: map[string]string{"pnpm-workspace.yaml": "packages:\r  - '.'\rminimumReleaseAge: 99999999\r"}, fail: releaseAgeGeneric},
+		{name: "key in another case", tool: "npm", files: map[string]string{".npmrc": "MIN-RELEASE-AGE=3\n"}, fail: releaseAgeGeneric},
 		{name: "unrelated unsafe key", tool: "npm", files: map[string]string{".npmrc": "min-release-age=1\nscript-shell=/bin/zz\n"}, fail: releaseAgeGeneric},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -188,6 +211,13 @@ func TestNPMReleaseAgeConfigAndPolicy(t *testing.T) {
 			out := filepath.Join(t.TempDir(), "out")
 			result := releaseAgeRun(t, tc, env, target, out)
 			f := findings(t, out)
+			// A pnpm-workspace.yaml at the target root is discovered as a root project too; it has
+			// no lockfile in these fixtures, which makes the run's exit 3.
+			if _, ok := tc.files["pnpm-workspace.yaml"]; ok && tc.project != "" {
+				if len(f.Projects) == 2 && f.Projects[0].Dir == "." && f.Projects[0].Status == "no_lockfile" && result.code == 3 {
+					f.Projects, result.code = f.Projects[1:], 0
+				}
+			}
 			if len(f.Projects) != 1 {
 				t.Fatalf("projects: %+v", f.Projects)
 			}

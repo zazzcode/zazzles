@@ -488,8 +488,9 @@ Trivy inputs and their image configuration are excluded from the run bundle. The
   release age of an npm or pnpm project, written from the saved declaration and the saved
   floor, so raw replay and `audit report` reproduce it. It is omitted when the declaration was
   not captured, as in a bundle written before this field whose saved declaration records no
-  release age; replay never infers one. It holds no raw configuration text.
-  [Release age](rules.md#how-targets-are-chosen-on-real-graphs)
+  release age; replay never infers one. The run conditions then name the companion's
+  `candidates[].release_age`, when present, as the effective minimum. It holds no raw
+  configuration text. [Release age](rules.md#how-targets-are-chosen-on-real-graphs)
 
 | Field | Meaning |
 |---|---|

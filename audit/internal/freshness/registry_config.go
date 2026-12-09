@@ -70,7 +70,7 @@ func registrySettingsArePublic(data string, yamlFormat bool) bool {
 		var document yaml.Node
 		return yaml.Unmarshal([]byte(data), &document) == nil && yamlRegistryIsPublic(&document)
 	}
-	for raw := range strings.SplitSeq(data, "\n") {
+	for _, raw := range run.ConfigLines([]byte(data)) {
 		line := strings.TrimSpace(raw)
 		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, ";") {
 			continue

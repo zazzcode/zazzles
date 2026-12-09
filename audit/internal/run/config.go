@@ -143,7 +143,7 @@ func projectConfig(name, dir, target string) int {
 		}
 	} else {
 		workspace, ok := optionalConfig(filepath.Join(dir, "pnpm-workspace.yaml"))
-		if !ok || !safeProjectWorkspaceSettings(workspace) {
+		if _, valid := WorkspaceReleaseAge(workspace); !ok || !safeProjectWorkspaceSettings(workspace) || workspace != nil && !valid {
 			return configUnsafe
 		}
 	}
@@ -160,20 +160,16 @@ func projectConfig(name, dir, target string) int {
 	return configSafe
 }
 
-// validAncestorWorkspace validates the release-age key of a pnpm-workspace.yaml in an ancestor
-// inside the target, the one setting the reader takes from it.
+// validAncestorWorkspace validates the release-age setting of a pnpm-workspace.yaml in an
+// ancestor inside the target, the one setting the reader takes from it, with the reader's own
+// WorkspaceReleaseAge.
 func validAncestorWorkspace(dir string) bool {
 	data, ok := optionalConfig(filepath.Join(dir, "pnpm-workspace.yaml"))
 	if !ok {
 		return false
 	}
-	setting := releaseAgeSetting("pnpm", "pnpm-workspace.yaml")
-	value, found, readable := ReleaseAgeValue(setting.File, data, setting.Key)
-	if !readable {
-		return false
-	}
-	_, valid := ParseReleaseAge(value, setting.Unit)
-	return !found || valid
+	_, valid := WorkspaceReleaseAge(data)
+	return data == nil || valid
 }
 
 func safeManifest(data []byte) bool {
@@ -279,21 +275,22 @@ func optionalConfig(filename string) ([]byte, bool) {
 	return data, err == nil && len(data) <= 1024*1024
 }
 
-func safeRC(data []byte) bool { return checkRC(data, nil) == configSafe }
-
 // checkRC checks an .npmrc. setting is the release-age key this location admits, nil outside
 // the supported locations; its every assignment must hold a valid value. Another manager's
 // release-age key is unsupported here, and any release-age key where none is admitted gives
 // configReleaseAgeScope.
 func checkRC(data []byte, setting *ReleaseAgeSetting) int {
 	scope := false
-	for line := range strings.SplitSeq(string(data), "\n") {
+	for _, line := range ConfigLines(data) {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, ";") {
 			continue
 		}
-		key, value, ok := strings.Cut(line, "=")
-		key = strings.ToLower(strings.TrimSpace(key))
+		name, value, ok := strings.Cut(line, "=")
+		// Rule: the allowlist compares keys in lower case and fails closed; a release-age key is
+		// compared as written, as npm does, so another case is an unknown key.
+		name = strings.TrimSpace(name)
+		key := strings.ToLower(name)
 		if !ok || strings.HasSuffix(line, "\\") {
 			return configUnsafe
 		}
@@ -304,13 +301,13 @@ func checkRC(data []byte, setting *ReleaseAgeSetting) int {
 			strings.HasSuffix(key, ":_auth") || strings.HasSuffix(key, ":_password") || strings.HasSuffix(key, ":username")) {
 			continue
 		}
-		if setting != nil && key == setting.Key {
+		if setting != nil && name == setting.Key {
 			if _, valid := ParseReleaseAge(value, setting.Unit); !valid {
 				return configUnsafe
 			}
 			continue
 		}
-		if setting == nil && releaseAgeKey(key) {
+		if setting == nil && releaseAgeKey(name) {
 			scope = true
 			continue
 		}
@@ -374,8 +371,6 @@ func PNPMConfigDir(home string) (string, bool) {
 	return config, true
 }
 
-func safeWorkspaceSettings(data []byte) bool { return workspaceSettings(data, false) == configSafe }
-
 // safeProjectWorkspaceSettings also accepts, in a project's pnpm-workspace.yaml, the plan's own
 // top-level overrides (plain selectors and versions), minimumReleaseAgeExclude (package names)
 // and minimumReleaseAge (a valid release-age value).
@@ -391,7 +386,7 @@ var workspaceListItem = regexp.MustCompile(`^ +- +(?:'([^']*)'|"([^"]*)"|([^'"\s
 func workspaceSettings(data []byte, project bool) int {
 	scope := false
 	topKey := ""
-	for line := range strings.SplitSeq(string(data), "\n") {
+	for _, line := range ConfigLines(data) {
 		value := strings.TrimSpace(line)
 		if value == "" || strings.HasPrefix(value, "#") {
 			continue
@@ -428,11 +423,7 @@ func workspaceSettings(data []byte, project bool) int {
 				scope = true
 				continue
 			}
-			setting := releaseAgeSetting("pnpm", "pnpm-workspace.yaml")
-			value, found, readable := ReleaseAgeValue(setting.File, data, setting.Key)
-			if _, valid := ParseReleaseAge(value, setting.Unit); !found || !readable || !valid {
-				return configUnsafe
-			}
+			// The value is validated with WorkspaceReleaseAge, as the reader reads it.
 		case "overrides", "minimumReleaseAgeExclude":
 			if !project || strings.TrimSpace(strings.TrimPrefix(line, match)) != "" {
 				return configUnsafe

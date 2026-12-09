@@ -5,21 +5,26 @@ import (
 	"math"
 	"path"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	"gopkg.in/yaml.v3"
 )
 
 // Rule: the read-only configuration gate and the declaration reader take the release-age
-// locations from ReleaseAgeSettings and ReleaseAgeDirs, and read every value with
-// ReleaseAgeValue and ParseReleaseAge, so they cannot disagree on where a minimum is set or
+// locations from ReleaseAgeSettings and ReleaseAgeDirs, split configuration text with
+// ConfigLines, and read every value with ReleaseAgeValue (an .npmrc) or WorkspaceReleaseAge (a
+// pnpm YAML file) and ParseReleaseAge, so they cannot disagree on where a minimum is set or
 // what it says.
 
 // ReleaseAgeScopeUnsupported is the reason code of a release-age key set in configuration the
 // gate reads outside the audited repository: an .npmrc above it or a user-level file.
 const ReleaseAgeScopeUnsupported = "release_age_scope_unsupported"
 
-// MaxReleaseAgeMinutes is the longest minimum accepted, 10 years (3,650 days) in minutes.
-const MaxReleaseAgeMinutes = 3650 * 24 * 60
+// MaxReleaseAgeMinutes is the longest minimum accepted (model.MaxReleaseAgeMinutes).
+const MaxReleaseAgeMinutes = model.MaxReleaseAgeMinutes
 
 // ReleaseAgeSetting is one file and key a package manager reads its minimum release age from.
 type ReleaseAgeSetting struct {
@@ -30,9 +35,9 @@ type ReleaseAgeSetting struct {
 	BeforePNPM11 bool
 }
 
-// releaseAgeKeys are every manager's release-age keys, as the gate compares .npmrc keys and as
-// a pnpm YAML file spells its key.
-var releaseAgeKeys = []string{"min-release-age", "minimum-release-age", "minimumReleaseAge"}
+// releaseAgeKeys are every manager's release-age keys as an .npmrc spells them; npm compares
+// keys case-sensitively, so a key in another case is not one of them.
+var releaseAgeKeys = []string{"min-release-age", "minimum-release-age"}
 
 // ReleaseAgeSettings lists a manager's settings in precedence order within one directory
 // walk: pnpm's workspace file before its .npmrc key, npm's .npmrc key alone.
@@ -75,42 +80,79 @@ func ReleaseAgeDirs(project string) []string {
 var (
 	releaseAgeNumber = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
 	yamlTopKey       = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9]*) *:(.*)$`)
+	lineBreaks       = regexp.MustCompile(`[\r\n]+`)
 )
 
-// ReleaseAgeValue returns the value a file assigns to key: the last `key=value` of an .npmrc
-// (keys compared in lower case, as the gate approves them), or the top-level `key: value` of
-// a pnpm YAML file, without a trailing comment. ok is false when a YAML file names the key in
-// any other form (quoted, nested, flow style or repeated), which the grammar does not read.
+// ConfigLines splits .npmrc or pnpm YAML text into lines at every run of CR and LF, as npm's
+// ini parser does (/[\r\n]+/) and as YAML does (CR, LF and CRLF all end a line), so a bare CR
+// cannot hide a line from the gate that the package manager reads. Empty lines are dropped.
+func ConfigLines(data []byte) []string {
+	return slices.DeleteFunc(lineBreaks.Split(string(data), -1), func(line string) bool { return line == "" })
+}
+
+// ReleaseAgeValue returns the value a file assigns to key: the last `key=value` of an .npmrc,
+// the key compared exactly as npm does, or the top-level `key: value` of a pnpm YAML file,
+// without a trailing comment. Any other line is not the setting, whatever it mentions. ok is
+// false when a YAML file repeats the key or quotes it, forms the grammar does not read.
 func ReleaseAgeValue(file string, data []byte, key string) (value string, found, ok bool) {
 	yaml := strings.HasSuffix(file, ".yaml")
-	for line := range strings.SplitSeq(string(data), "\n") {
+	for _, line := range ConfigLines(data) {
 		trimmed := strings.TrimSpace(line)
 		if trimmed == "" || trimmed[0] == '#' || !yaml && trimmed[0] == ';' {
 			continue
 		}
 		if !yaml {
 			name, text, assigned := strings.Cut(trimmed, "=")
-			if assigned && strings.ToLower(strings.TrimSpace(name)) == strings.ToLower(key) {
+			if assigned && strings.TrimSpace(name) == key {
 				value, found = strings.TrimSpace(text), true
 			}
 			continue
 		}
-		if !strings.Contains(line, key) {
-			continue
-		}
-		match := yamlTopKey.FindStringSubmatch(line)
-		switch {
-		case match != nil && match[1] == key && !found:
+		if match := yamlTopKey.FindStringSubmatch(line); match != nil && match[1] == key {
+			if found {
+				return "", true, false
+			}
 			value, found = releaseAgeScalar(match[2]), true
-		case match != nil && match[1] != key && !strings.Contains(match[2], key):
-			// Another top-level key that only begins with this one, such as its Exclude list.
-		case strings.HasPrefix(trimmed, "- ") && !strings.Contains(trimmed, ":"):
-			// A list entry naming a package.
-		default:
+		} else if strings.HasPrefix(line, `"`+key+`"`) || strings.HasPrefix(line, "'"+key+"'") {
 			return "", true, false
 		}
 	}
 	return value, found, true
+}
+
+// WorkspaceAge is what a pnpm YAML file says about the minimum release age.
+type WorkspaceAge struct {
+	// Minutes is the declared minimum when Found.
+	Minutes int
+	Found   bool
+	// Exclude lists minimumReleaseAgeExclude as written.
+	Exclude []string
+}
+
+// WorkspaceReleaseAge reads minimumReleaseAge and minimumReleaseAgeExclude from a pnpm YAML
+// file: the one reading the gate validates and the reader records. ok is false when the file
+// is not valid YAML, sets the key in a form the line grammar does not read (the YAML decoder
+// and the line grammar disagree), or holds a value outside the grammar.
+func WorkspaceReleaseAge(data []byte) (WorkspaceAge, bool) {
+	setting := releaseAgeSetting("pnpm", "pnpm-workspace.yaml")
+	value, found, readable := ReleaseAgeValue(setting.File, data, setting.Key)
+	var doc struct {
+		Age     yaml.Node `yaml:"minimumReleaseAge"`
+		Exclude []string  `yaml:"minimumReleaseAgeExclude"`
+	}
+	if !readable || yaml.Unmarshal(data, &doc) != nil || (doc.Age.Kind != 0) != found {
+		return WorkspaceAge{}, false
+	}
+	age := WorkspaceAge{Found: found, Exclude: doc.Exclude}
+	if found {
+		minutes, valid := ParseReleaseAge(value, setting.Unit)
+		decoded, same := ParseReleaseAge(doc.Age.Value, setting.Unit)
+		if !valid || !same || decoded != minutes || doc.Age.Kind != yaml.ScalarNode {
+			return WorkspaceAge{}, false
+		}
+		age.Minutes = minutes
+	}
+	return age, true
 }
 
 // releaseAgeScalar trims a plain YAML scalar and drops a trailing comment; a quoted scalar keeps its
@@ -133,7 +175,9 @@ func releaseAgeScalar(text string) string {
 
 // ParseReleaseAge converts a value to whole minutes. The value is trimmed and loses one pair of
 // matching surrounding quotes; it must then be digits with an optional fraction, and at most
-// MaxReleaseAgeMinutes once multiplied by unit. Minutes are rounded to the nearest whole.
+// MaxReleaseAgeMinutes once multiplied by unit. Minutes are rounded to the nearest whole, and a
+// positive value below one minute counts as one: the manager holds releases for it, so it is
+// not an explicit zero.
 func ParseReleaseAge(value string, unit int) (int, bool) {
 	value = strings.TrimSpace(value)
 	if len(value) >= 2 && (value[0] == '"' || value[0] == '\'') && value[len(value)-1] == value[0] {
@@ -147,15 +191,11 @@ func ParseReleaseAge(value string, unit int) (int, bool) {
 	if err != nil || minutes > MaxReleaseAgeMinutes {
 		return 0, false
 	}
+	if minutes > 0 && minutes < 1 {
+		return 1, true
+	}
 	return int(math.Round(minutes)), true
 }
 
-// releaseAgeKey reports whether an .npmrc key (lower case) is any manager's release-age key.
-func releaseAgeKey(key string) bool {
-	for _, name := range releaseAgeKeys {
-		if strings.ToLower(name) == key {
-			return true
-		}
-	}
-	return false
-}
+// releaseAgeKey reports whether an .npmrc key, as written, is any manager's release-age key.
+func releaseAgeKey(key string) bool { return slices.Contains(releaseAgeKeys, key) }

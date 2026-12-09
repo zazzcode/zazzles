@@ -65,9 +65,12 @@ func TestSavedBundleBudgets(t *testing.T) {
 	}
 }
 
-// TestSavedBundleReleaseAge is Audit 12 AC8: the saved vuln-nextjs bundle, captured before the
-// policy record, re-evaluates offline to "Release age: not captured." in the digest, the summary
-// and the report, and its candidates' release age stays null: replay infers no policy.
+// TestSavedBundleReleaseAge is Audit 12 AC8: bundles captured before the policy record
+// re-evaluate offline without an inferred policy. The saved vuln-nextjs bundle, whose companion
+// holds no applied minimum, prints "Release age: not captured." in the digest, the summary and
+// the report, and its candidates' release age stays null. The saved NodeGoat bundle's companion
+// records the applied floor, so the line names it: "declared not captured; effective 1440
+// minutes (`zazzles-floor`)".
 func TestSavedBundleReleaseAge(t *testing.T) {
 	root := os.Getenv(savedBundlesEnv)
 	if root == "" {
@@ -76,23 +79,33 @@ func TestSavedBundleReleaseAge(t *testing.T) {
 	fakeTools(t)
 	env := testEnv()
 	env.packageTransport, env.advisoryTransport = failingTransport(t), failingTransport(t)
-	out := filepath.Join(t.TempDir(), "out")
-	result := invoke(env, "ingest", "--raw", filepath.Join(root, "vuln-nextjs"), "--reevaluate", "--out", out)
-	if result.code != 0 && result.code != 1 {
-		t.Fatalf("replay exited %d: %s", result.code, result.stderr)
-	}
-	for _, p := range findings(t, out).Projects {
-		if p.ReleaseAgePolicy != nil {
-			t.Fatalf("%s: inferred policy %+v", p.Dir, p.ReleaseAgePolicy)
-		}
-	}
-	summary, report := runConditions(t, out)
-	if !strings.Contains(summary, "Release age: not captured.") || !strings.Contains(report, "Release age: not captured.") ||
-		digestReleaseAge(t, out) != "Release age: not captured." {
-		t.Fatalf("overview:\n%s\n%s\ndigest: %s", summary, report, digestReleaseAge(t, out))
-	}
-	candidates := companionCandidates(t, out)
-	if len(candidates) == 0 || candidates[0].ReleaseAge != nil {
-		t.Fatalf("candidates[0].release_age: %+v", candidates)
+	for _, tc := range []struct{ name, want string }{
+		{"vuln-nextjs", "Release age: not captured."},
+		{"nodegoat", "Release age: declared not captured; effective 1440 minutes (`zazzles-floor`)."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			out := filepath.Join(t.TempDir(), "out")
+			result := invoke(env, "ingest", "--raw", filepath.Join(root, tc.name), "--reevaluate", "--out", out)
+			if result.code != 0 && result.code != 1 {
+				t.Fatalf("replay exited %d: %s", result.code, result.stderr)
+			}
+			for _, p := range findings(t, out).Projects {
+				if p.ReleaseAgePolicy != nil {
+					t.Fatalf("%s: inferred policy %+v", p.Dir, p.ReleaseAgePolicy)
+				}
+			}
+			summary, report := runConditions(t, out)
+			html := strings.NewReplacer("(`", "(<code>", "`)", "</code>)").Replace(tc.want)
+			if !strings.Contains(summary, tc.want) || !strings.Contains(report, html) || digestReleaseAge(t, out) != tc.want {
+				t.Fatalf("overview:\n%s\n%s\ndigest: %s", summary, report, digestReleaseAge(t, out))
+			}
+			candidates := companionCandidates(t, out)
+			if len(candidates) == 0 {
+				t.Fatal("no candidates")
+			}
+			if age := candidates[0].ReleaseAge; tc.name == "vuln-nextjs" && age != nil || tc.name == "nodegoat" && (age == nil || age.Minutes != 1440 || age.Source != "zazzles-floor") {
+				t.Fatalf("candidates[0].release_age: %+v", age)
+			}
+		})
 	}
 }

@@ -35,3 +35,17 @@ func TestPublicRegistryDefaultsHoldsConfiguredRegistries(t *testing.T) {
 		})
 	}
 }
+
+// TestRegistrySettingsLineEnds is the review of PR 101: a bare CR ends an .npmrc line, as in
+// npm's ini parser, so it cannot hide a registry setting.
+func TestRegistrySettingsLineEnds(t *testing.T) {
+	for content, public := range map[string]bool{
+		"save-exact=true\rregistry=https://npm.example.test/\r":     false,
+		"save-exact=true\r@acme:registry=https://npm.example.test/": false,
+		"save-exact=true\rregistry=https://registry.npmjs.org/\r\n": true,
+	} {
+		if got := registrySettingsArePublic(content, false); got != public {
+			t.Errorf("%q: public %v, want %v", content, got, public)
+		}
+	}
+}

@@ -32,7 +32,7 @@ func WriteSummary(w io.Writer, f model.Findings) error {
 		fmt.Fprintf(&b, "| %s | %s | %s | %s | %s | %s | %s |\n", markdown(p.Dir),
 			markdown(p.Name), markdown(p.Language), markdown(strings.TrimSpace(p.Tool.Name+" "+p.Tool.Version)), markdown(p.Status), counts, fixes)
 	}
-	summarizeRunConditions(&b, f.Projects)
+	summarizeRunConditions(&b, f.Projects, f.CandidateReport)
 	summarizeMaintenance(&b, f)
 	summarizePlatform(&b, f.Platform)
 	a := totals.Advisories

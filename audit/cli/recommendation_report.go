@@ -3,7 +3,6 @@ package cli
 import (
 	"maps"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -79,7 +78,7 @@ func projectCandidateView(overview *model.CandidateOverview, entry facts.Project
 		})
 		if age := entry.ReleaseAge; age != nil && age.Minutes > 0 {
 			source := &overview.Sources[len(overview.Sources)-1]
-			source.ReleaseAge, source.ReleaseAgeSource = strconv.Itoa(age.Minutes)+" minutes", age.Source
+			source.ReleaseAgeMinutes, source.ReleaseAgeSource = age.Minutes, age.Source
 		}
 	}
 	if entry.EdgeGaps != nil {

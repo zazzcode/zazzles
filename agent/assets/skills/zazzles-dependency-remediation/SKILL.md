@@ -63,6 +63,7 @@ closeout, run-log or handoff templates, or the delivery and review skills.
 | Reaching a checkpoint, recording the objective, or reading settings | `guides/checkpoints.md` |
 | Running a starting audit or a same-scope refresh, or retaining audit evidence (never when verified findings are supplied) | `playbooks/audit-evidence.md` (whole file) |
 | Planning any item whose playbook is listed below | The playbook's Planning card only, ending at its stop line; the playbook rows below apply to specify and implement |
+| A `code-change` row, or tracked edits a move forces | `guides/refactor-size.md` |
 | Specifying or implementing an item | The whole playbook for its kind, with its ecosystem file |
 | Collecting usage evidence for a package | `guides/usage-inventory.md`, and `ecosystems/npm.md` or `ecosystems/pnpm.md` for the audited manager |
 | An intentional dependency or code vulnerability in the delivery target | `playbooks/teaching-scenario-retirement.md` (Planning card only while planning) |
@@ -76,8 +77,8 @@ closeout, run-log or handoff templates, or the delivery and review skills.
 | Writing the plan | `templates/plan.md` and `templates/plan-phase.md`, each when its document is written; then `scripts/plan-lint.sh` on the run directory |
 | Gate evidence, a test disposition, a baseline with services, or a combined re-audit | `guides/gate-evidence.md`, the named section only |
 | Recording a parent group's investigation | `templates/investigation-report.md` |
-| Tracking objective and wave milestones | `templates/phase-timing.md` |
-| Writing the run state or the carry-forward seed | `templates/run-state.md`, `templates/carry-forward.md` |
+| The closeout's timing record | `templates/phase-timing.md` |
+| An executing run's state, or a code phase's carry-forward seed | `templates/run-state.md`, `templates/carry-forward.md` |
 | Planning resource lanes and what may run concurrently | `guides/parallel-work.md` |
 | Choosing the publication form at draft publication, or a tested base with a different framework setup | `guides/pr-topology.md`; to publish a stack also the `zazzles-stacked-prs` skill |
 | Starting a separate agent | `guides/roles.md` and `templates/handoff-prompt.md` |
@@ -105,8 +106,9 @@ individual work item's record from `templates/run-log.md`.
 - Never implement a specification or run its dependency commands as the Lead. The committer
   retains merge authority. Never push or open a pull request without the start request's draft
   grant or the committer's own later answer (`guides/run-authority.md`).
-- Start separate agents for investigation, baseline, implementation and review. Give each phase
-  one executor, run read-only agents in parallel and keep one writer per checkout. Plan,
+- A planning session runs the dry run itself or gives it to one investigator. Execution gives each
+  phase one executor and uses separate reviewers; read-only agents run in parallel and a checkout
+  has one writer. Plan,
   specify and review with the most capable model available, and give greenlit implementation to a
   lower-cost model, as `guides/roles.md` sets out. Keep the Lead thin and the run resumable from
   its state file.

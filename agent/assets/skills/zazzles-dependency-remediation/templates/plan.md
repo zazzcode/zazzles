@@ -38,13 +38,18 @@ Affected copies: <n>. Cleared by this plan: <n>. Left open: <n>.
 | Bundle | <path and sha256 of digest.md, findings.json, dependencies.jsonl> |
 | Audited revision | <commit> |
 | Starting commit and base branch | <commit and the branch it came from> |
+| Audit binary | <path, version line and sha256 of the audit build> |
+| Coverage and run conditions | <skipped sources, partial copies, usage scan, vendored contents, uncovered projects> |
 | Audit command | <command, with the NVD key read from the environment> |
 | Tool and runtime versions | <package manager, node, versions used> |
 | Release-age policy | <effective minimum and source> |
 | Installed framework revision | <revision> |
+| Request mode and publication | <just do it or review the plan first; draft grant given or not, quoting the request> |
 | Dry-run audit | <path of the saved dry-run digest.md, or why the audit could not be run> |
 
 ## Decisions taken on a default
+
+Decided by the Lead on <date> unless a row names the committer.
 
 | Decision | Default taken | Reason |
 | --- | --- | --- |

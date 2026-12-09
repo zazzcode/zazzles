@@ -25,23 +25,23 @@ Inspect individual entries as data. Follow `guides/untrusted-input.md` and recor
 
 ## Change
 
-These commands were checked with pnpm 12.23.0. Take the command for a digest row marked `template_unverified`
-from this table. The two lockfile-only update forms require a pnpm
-version that supports `update --no-save` for lockfile refreshes. Verify this in the installed
-version's help and a scratch change before use. From the lockfile root, use `--filter <member>` for
-the intended workspace member or `--workspace-root` for a workspace-root add where required.
-Confirm the dependency class and use `--save-prod`, `--save-dev`, `--save-optional` or `--save-peer`
-for an exact declaration as appropriate.
+A digest row's command is copied exactly when present. This table serves a row with no command
+(`template_unverified`) and a step the planner derives; its `add` forms are those the digest emits. They
+were checked with pnpm 12.23.0. The two `update` forms need a pnpm version that supports
+`update --no-save` for lockfile refreshes: verify that in the installed version's help and a scratch
+change before use. From the lockfile root, `--filter ./<member>` selects a workspace member and `-w`
+the workspace root (pnpm refuses a root add without it). Keep the dependency class with `-D` or
+`--save-optional` as the declaration has it.
 
-| Change kind | Command |
+| Change kind | Command and what it does to the manifest range |
 | --- | --- |
-| Direct dependency, target within its range | `pnpm update <package>@<target> --no-save --lockfile-only` |
-| Direct dependency, target outside its range | `pnpm add <package>@<target> --save-exact --lockfile-only` |
-| Transitive refresh within its parents' ranges (one or several named packages) | `pnpm update <package> [<package> ...] --depth Infinity --no-save --lockfile-only` |
-| Parent bump | `pnpm add <parent>@<target> --save-exact --lockfile-only` |
-| Workspace member dependency | `pnpm --filter <member> add <package>@<target> --save-exact --lockfile-only` |
-| Root dependency in a workspace | `pnpm add -w <package>@<target> --save-exact --lockfile-only` (`--workspace-root`; pnpm refuses a root add in a workspace without it) |
-| Override past parent selectors | Add a root `overrides` entry, then `pnpm install --lockfile-only`. For the checked version, use `pnpm-workspace.yaml`. |
+| Direct dependency, target within its range | `pnpm update <package>@<target> --no-save --lockfile-only`: the declared range stays |
+| Direct dependency, target outside its range | `pnpm add <package>@<target>`: the declared range becomes the exact target |
+| Transitive refresh within its parents' ranges (one or several named packages) | `pnpm update <package> [<package> ...] --depth Infinity --no-save --lockfile-only`: manifest unchanged |
+| Parent bump | `pnpm add <parent>@<target>`, as a direct dependency |
+| Workspace member dependency | `pnpm add --filter ./<member> <package>@<target>` |
+| Root dependency in a workspace | `pnpm add -w <package>@<target>` |
+| Override past parent selectors | Add a root `overrides` entry, then `pnpm install --lockfile-only`; in the checked version the entry goes in `pnpm-workspace.yaml`, and for another pinned version the dry run proves the command with the project's pinned tool (`pnpm <command> --help` text is not a reliable probe for flags). |
 | Removal of an unused dependency | `pnpm remove <package>`; for a member `pnpm --filter <member> remove <package>`; for the workspace root `pnpm remove -w <package>`. Then `pnpm install --frozen-lockfile` |
 
 Match the approved parent edges with keys such as `"build-plugin@2.4.0>parser": "1.8.4"`.
@@ -54,6 +54,11 @@ manifests for refreshes. Apply the effective release-age policy from Exact previ
 `guides/gate-evidence.md` to the preview and the lockfile write. Return a question about changing the plan when the result cannot meet the approved target and
 scope. Use the repository's existing locked install command, typically `pnpm install --frozen-lockfile`,
 and keep its lifecycle, build allowlist and release-age settings as configured.
+
+Release age. pnpm reads `minimumReleaseAge` (minutes) from `pnpm-workspace.yaml`, and before pnpm 11
+`minimum-release-age` from `.npmrc`; the dry-run clone carries both, so the install passes nothing.
+A project that declares none runs under the audit's floor, which the planner checks as a
+publish-time comparison, with no flag added.
 
 ## Test and build
 
@@ -70,8 +75,8 @@ commands at plan approval. Planning records the commands.
 
 ## Re-audit
 
-Rerun the starting audit's recorded command, as `process/01-intake.md` and `process/06-verify.md`
-describe, with `--out .zazzles/ephemeral/<run-id>/<item-id>/audit-after`. To refresh stale input
+Rerun the starting audit's recorded command, written in the phase exactly as it is to be typed
+(`process/03-plan.md`), as `process/01-intake.md` and `process/06-verify.md` describe, with `--out .zazzles/ephemeral/<run-id>/<item-id>/audit-after`. To refresh stale input
 after scope authorization, use a fresh directory under `.zazzles/ephemeral/` and preserve the audit
 selection and scope, as `playbooks/audit-evidence.md` describes. A native fallback is
 `pnpm audit --json` with `--prod` for production or `--dev` for development. Retain output in the

@@ -57,16 +57,19 @@ link fixes for a moved or removed file.
 
 ## Plan output contract
 
-A planning run writes exactly this under `.zazzles/runs/<run-id>/`:
+A planning run writes this under `.zazzles/runs/<run-id>/`, and nothing else:
 
 ```text
 plan.md                      the top-level plan
 plan/phases/<nn>-<slug>.md   one document per phase, numbered in apply order
+evidence/                    what the planner keeps; dry-run output under evidence/dry-run/
+context.md                   the request and each later directive
 ```
 
-Phase `00` is the baseline and the last phase is the final verification. Evidence the planner
-keeps (dry-run output, command results) goes under `.zazzles/runs/<run-id>/evidence/` and is
-linked, never pasted.
+Phase `00` is the baseline and the last phase is the final verification. Evidence is linked, never
+pasted; an executing run saves its own under `evidence/run/phase-<nn>/`, and run state and the
+carry-forward list belong to an executing run (a code phase request seeds the carry-forward list at
+planning).
 
 `plan.md` has these sections, in this order, with these headings:
 
@@ -245,10 +248,9 @@ phrase. The installer's `TestAgentRules` pins "once when recording the defaults"
 
 **Open points.** The pnpm `remove` command and the `pnpm update` form with several names are taken from
 the pnpm documentation and the digest's note that `pnpm remove` is confirmed; they have not been run
-in this session (the dry run in a real planning session proves them). The lint does not check that
-phase `00` is the baseline or that the last phase is the final verification, since AC2 does not list
-those checks. No trial planning run was made; the first one should measure the planner's reading of
-`audit-digest.md` against the 07 series' rubric.
+in this session (the dry run in a real planning session proves them). The lint checks that phase `00`
+exists and the last phase is the final verification (Round 1). Two real planning runs have since been
+made and their findings are the Round 1 fixes below; the 07 series' rubric measurement remains open.
 
 **Lead review, 2026-12-09.** Four additions: (1) a row with `Clears` 0 gets no phase and the ledger
 disposition `not applied: cleared by row n` with 0 copies (lint accepts it; mutations in `TestPlanLint`;
@@ -259,3 +261,122 @@ prediction, a `Dry-run audit` row in `## Run`, a sign-off item and a plan-review
 copy, `alternatives`, an override of the copy itself and only then stay open, stated with what was tried
 (`TestLeftOpenRoutesBeyondNone`). `guides/audit-digest.md` is 9,169 bytes; the plan-row budget measured
 44,479 bytes and its cap is 45,500 (was 42,000).
+
+## Round 1 fixes, 2026-12-09
+
+From the first real planning run and an independent plan assessment. Files are under `L/` (the lead
+skill) unless a path is given; tests are in `agent/plan_contract_test.go` unless named. The plan-row load
+(`TestPlanRowBudget`) went from 44,479 to 48,108 bytes (cap 45,500 to 48,500; the original cap was 63,000);
+the every-session set went from 17,120 to 17,070 of 17,500 (cap unchanged). The digest guide is 9,091 bytes
+(cap 9,500); the new Runtime move and Predicted copy not moved rules live in `guides/audit-digest-detail.md`.
+
+Rules the plan assessment showed missing or wrong:
+
+- A1 Smallest runtime change: `guides/audit-digest-detail.md` Runtime move (record what each
+  runtime-selecting file says; move only where a target's `runtime` is unmet or a file is end-of-life;
+  lowest supported line the project's files already use; raise a stale floor only; the wider move is recorded
+  as not taken; Audit gap on a `current` mismatch); the digest guide's `runtime-prerequisite` row, the intake
+  Runtime default and `playbooks/runtime-upgrade.md` agree. Test `TestSmallestRuntimeMove`.
+- A2 Override the project already has: one rule in `process/03-plan.md` Decision policy (planner decision,
+  both resolutions dry-run, prefer inside the planned parents' ranges, redundant entry removed, kept entry says
+  what it still does, route not taken listed); pointers in `guides/guardrails.md`, `guides/run-authority.md`,
+  `install/SETUP.md.in` section 5, `docs/agent/checkpoints.md`, `playbooks/parent-upgrade.md` and the digest
+  guide's `override` row. `guides/audit-digest-detail.md` Predicted copy not moved (child stays after a
+  `parent-led` command: derived refresh step and Audit gap). Test `TestOverrideIsOnePlannerRule`.
+- A3 Commands runnable as written: `process/03-plan.md` Baseline phase (first step checks the tools and
+  records the `PATH` line) and Write the phase documents (as typed; `NVD_API_KEY` from the environment, checked
+  with `test -n`); `playbooks/audit-evidence.md` and `ecosystems/*.md` Re-audit; `guides/guardrails.md` Always
+  (no secret in an argument, pattern or file name; compare hashes). Test `TestCommandsRunnableAsWritten`.
+- A4 Undo and retry: `process/03-plan.md` Write the phase documents and Dry run (Undo restores everything a
+  retry needs, uses the previous commit, one Undo then a second apply per plan). Test
+  `TestUndoReturnsToBeforeThePhase`.
+- A5 Expected results are what commands print; one edit method; byte-for-byte before and after text; step
+  headings say what the step does: `process/03-plan.md` Write the phase documents. Test
+  `TestExpectedResultsAreWhatCommandsPrint`.
+- A6 Final verification comparison: `process/03-plan.md` Final verification phase (compare Verdict, action
+  and left-open tables with a command that drops the run-specific lines; zero-copy digests compare counts).
+  Test `TestFinalVerificationComparison`.
+
+Contradictions and leftovers:
+
+- B1 What a planning run writes: `process/03-plan.md` opening, `guides/gate-evidence.md`,
+  `templates/carry-forward.md`, `SKILL.md` Load when; this specification's output contract. Test
+  `TestPlanningRunWrites`.
+- B2 Test dispositions in the phase model: the baseline Verify table lists checks, an expected failure or
+  not-run says so, `evidence/kept-for-code-phase.md` lists kept exploit tests (`process/03-plan.md`,
+  `guides/gate-evidence.md`, `playbooks/regression-baseline.md`; lint and skeleton need no change). Test
+  `TestTestDispositionsHavePlaceInPhases`.
+- B3 `guides/guardrails.md` no longer points at removed triage text; it states the installed-version rule.
+  Test `TestLegacyPointersAreGone`.
+- B4 `playbooks/compatible-major-upgrade.md` Planning card aligned with the decision policy; a zero-edit major
+  needs the saved breaking-change map and the dry run's checks. Test `TestPlanningCardsUsePhaseVocabulary`.
+- B5 Planning cards of all playbooks rewritten in phase vocabulary; none points below its stop line (the
+  fixture-status controls are stated in the baseline card). Test `TestPlanningCardsUsePhaseVocabulary`.
+- B6 One evidence location: `evidence/`, `evidence/dry-run/`, `evidence/run/phase-<nn>/` (`process/03-plan.md`,
+  `playbooks/regression-baseline.md`, `guides/gate-evidence.md`, `templates/handoff-prompt.md`,
+  `install/SETUP.md.in`, `docs/agent/running-a-remediation.md`). Test `TestPlanningRunWrites`.
+- B7, B8 covered by A2 (`TestOverrideIsOnePlannerRule`).
+- B9 Release-age mechanism: `guides/audit-digest-detail.md` Release age and the Release age paragraph of
+  `ecosystems/npm.md` and `ecosystems/pnpm.md` (settings read from the files a clone carries; no flag; a
+  publish-time check when the audit applied its floor). Test `TestReleaseAgeMechanism`.
+- B10 Command precedence and forms: `ecosystems/npm.md` and `ecosystems/pnpm.md` Change tables use the digest's
+  forms and say what each does to the manifest range. Test `TestEcosystemCommandPrecedence`.
+- B11 to B13 Dry-run scope and the baseline reconciliation: `process/03-plan.md` Dry run,
+  `playbooks/regression-baseline.md` Planning card. Tests `TestDryRunScope`, `TestPlanningCardsUsePhaseVocabulary`.
+- B14 covered by A6.
+- B15 The older placeholder check removed from `guides/checkpoints.md`; `scripts/plan-lint.sh` is the one check.
+  Test `TestPlanLintIgnoresToolBraces` (and `TestLegacyPointersAreGone`).
+- B16, B17 `templates/plan.md` `Request mode and publication` row and the decided-by line above the three-column
+  decisions table; `guides/checkpoints.md` and `guides/run-authority.md` agree. Test
+  `TestPlanSkeletonDecisionsAndMode`.
+- B18 Documentation edits only where a statement would become false: `process/03-plan.md`,
+  `guides/guardrails.md`. Test `TestRuntimeProseAndSmallRules`.
+- B19 `playbooks/teaching-scenario-retirement.md` Planning card says what to record when the search finds
+  nothing. Test `TestRuntimeProseAndSmallRules`.
+- B20 `process/01-intake.md` describes an unaudited project as the digest prints it (no actions table, or a
+  `copies not computed (<reason>)` or `Copies: partial` run condition). Test `TestRuntimeProseAndSmallRules`.
+- B21 `guides/guardrails.md` Pace rewritten in phases and no longer names the timing template;
+  `templates/phase-timing.md` rows are phases and `SKILL.md` routes it to the closeout only. Test
+  `TestLegacyPointersAreGone`.
+- B22 `SKILL.md` Boundaries: a planning session may run the dry run itself or give it to one investigator;
+  execution uses one executor per phase and separate reviewers. Test `TestRuntimeProseAndSmallRules`.
+
+Lint (`scripts/plan-lint.sh`, 13 checks): `phase-order` (phase `00` exists and the highest-numbered phase is the
+final verification by title or slug), `verify-dry-run` (every `## Verify` has a `Dry run:` line) and
+`run-dry-run-audit` (the `Dry-run audit` row), each with a mutation in `TestPlanLint`. The example plan
+`agent/testdata/plan-example/` was updated: tool check step in phase `00`, keyed audit form, Undo by the
+previous commit, Request mode row, evidence under `evidence/dry-run/`.
+
+## Round 1 fixes, batch 2
+
+From a second planning run (a pnpm workspace with a teaching fixture). Each test was written first and
+seen to fail. The plan-row load went from 48,108 to 50,648 bytes (cap 48,500 to 51,000; the original cap
+was 63,000); the every-session set is 17,154 of 17,500 (cap unchanged). The digest guide is 9,464 bytes
+(cap 9,500); new rules for set members, override children, deprecated peers and identity-changing copies
+live in `guides/audit-digest-detail.md`, and the size rule moved to a new `guides/refactor-size.md`
+(loaded on a `code-change` row, not counted in the plan row).
+
+- C1 Owner input blocks only dependents: `process/03-plan.md` Form phases, Decision policy and Dry run
+  (real prerequisites only, both end states, dry run in the real execution order, Blocks cell); the
+  plan-review skill's Depends and Blocks check; lint check `blocks-depends`. Tests
+  `TestOwnerInputBlocksOnlyDependents`, `TestPlanLintBlocksCell`.
+- C2 What counts toward refactor size: `guides/refactor-size.md`, pointed to from the decision policy.
+  Test `TestRefactorSizeCounts`.
+- C3 A `Clears` 0 row, the dry run decides: `guides/audit-digest.md` Count and order and the refresh row,
+  `guides/audit-digest-detail.md` Set members that do not move, `process/03-plan.md` ledger rule. Test
+  `TestZeroClearsDryRunDecides`.
+- C4 Identity-changing left-open group: detail file. Test `TestIdentityChangingLeftOpen`.
+- C5 Per-phase audits: `process/03-plan.md` Dry run. Test `TestPerPhaseAudits`.
+- C6 Regenerated artefact exception: `process/03-plan.md` Baseline phase, tier-1 card. Test
+  `TestRegeneratedArtefactException`.
+- C7 One phase or two: `process/03-plan.md` Form phases and the teaching card. Test
+  `TestMoveAndForcedEditsShareAPhase` (and `TestFixtureProducerPlanningContract` pins updated).
+- C8 Override members cheapest route: detail file Override members, pointer in Cheapest route first. Test
+  `TestOverrideMembersCheapestRoute`.
+- C9 Deprecated peer target: detail file, `peers` flag row. Test `TestDeprecatedPeerTarget`.
+- C10 Small facts (a to f): intake `command.txt`, `audit query dep` output shape, pnpm override and flag
+  probe wording, baseline card tool check, final verification partial-copies cross-check, plan skeleton rows
+  `Audit binary` and `Coverage and run conditions`, ledger Kind cell link. Test `TestSmallFactsBatch2`.
+- C11 Lint robustness: the placeholder check skips fenced blocks and inline code spans, and the ledger
+  splits on unescaped pipes only. Test `TestPlanLintMarkupAndPipes`. The earlier placeholder mutation now
+  uses prose rather than a code span.

@@ -17,7 +17,24 @@ None.
 
 ## Steps
 
-### Step 1: Create the branch and commit the plan
+### Step 1: Check the tools every later command names
+
+Working directory: `.`
+
+```text
+export PATH="/opt/zazzles/bin:$PATH"
+command -v audit
+audit run -h 2>&1 | grep -c -e '-target' -e '-scope'
+npm --version
+node --version
+test -n "$NVD_API_KEY" && echo set
+```
+
+Expected result: `/opt/zazzles/bin/audit`, `2`, `12.2.0`, `v22.11.0` and `set`, one per line. The
+executor exports the `PATH` line above in every later session.
+Evidence: planner check, [dry run](../../evidence/dry-run/dry-run-00.txt).
+
+### Step 2: Create the branch and commit the plan
 
 Working directory: `.`
 
@@ -31,7 +48,7 @@ git commit -m "Add the framework install and the remediation plan"
 Expected result: the branch has one commit; `git status --short` prints nothing.
 Evidence: starting commit and base branch in the plan's Run section.
 
-### Step 2: Install with the project's own policy
+### Step 3: Install with the project's own policy
 
 Working directory: `.`
 
@@ -40,9 +57,9 @@ npm ci
 ```
 
 Expected result: exit 0 with the lockfile unchanged (`git status --short` prints nothing).
-Evidence: planner check, [dry run](../../evidence/dry-run-00.txt).
+Evidence: planner check, [dry run](../../evidence/dry-run/dry-run-00.txt).
 
-### Step 3: Record the build and test results
+### Step 4: Record the build and test results
 
 Working directory: `.`
 
@@ -56,14 +73,15 @@ Expected result: both exit 0; the test output reports 148 passing. The commands 
 `test:integration` script needs a MongoDB service that the project's `compose.yaml` provides; it is
 not run in the dry run because no container runtime exists there, and the executor runs
 `docker compose up -d --wait mongo` before `npm run test:integration` when one does.
-Evidence: planner check, [dry run](../../evidence/dry-run-00.txt).
+Evidence: planner check, [dry run](../../evidence/dry-run/dry-run-00.txt).
 
 ## Verify
 
-Dry run: passed, see [output](../../evidence/dry-run-00.txt); `test:integration` is not run there (no container runtime).
+Dry run: passed, see [output](../../evidence/dry-run/dry-run-00.txt); `test:integration` is not run there (no container runtime).
 
 | Check | Command | Expected result |
 | --- | --- | --- |
+| Tools | `command -v audit` | `/opt/zazzles/bin/audit` |
 | Clean tree | `git status --short` | no output |
 | Install | `npm ci` | exit 0 |
 | Build | `npm run build` | exit 0 |

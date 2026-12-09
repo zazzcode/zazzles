@@ -6,7 +6,7 @@ Applies when a session starts, reruns, compares or retains an audit. A planning 
 receives verified findings never loads this playbook. One that must run the starting audit
 (`process/01-intake.md`) or a same-scope refresh reads the whole file: Run the starting audit,
 [Before a run](#before-a-run) and [After a run](#after-a-run) hold the command, output-directory,
-project-selection and artifact-coverage rules. Per-item after-audits belong to implement and verify.
+project-selection and artifact-coverage rules. Per-phase after-audits belong to execution.
 
 Unless it runs or refreshes an audit, a planning session stops reading here.
 
@@ -31,8 +31,9 @@ Use this when no verified starting audit exists, before the scope questions are 
    by checking that `audit run -h` lists `-target` and `-scope`; another program can share the name,
    so never confirm by name. Record the executable's absolute path, SHA-256, reported version and
    the tool versions it used. A later agent locates the tool by that digest; when it is unavailable,
-   re-audit steps become a named prerequisite, never a silent substitution. When none is found, ask
-   the committer for a findings file or the command's location.
+   re-audit steps become a named prerequisite, never a silent substitution. The plan's phase `00`
+   exports that path on `PATH` (`process/03-plan.md`), so a later phase types `audit` as written.
+   When none is found, ask the committer for a findings file or the command's location.
 2. Read `playbooks/audit-evidence.md`. Before the first audit, make sure the repository root
    `.gitignore` ignores `.zazzles/ephemeral/`. Add the line when it is missing and commit only
    that change on the local working branch. Create a local branch first when the checkout is on
@@ -44,6 +45,8 @@ Use this when no verified starting audit exists, before the scope questions are 
 
    `audit run --target . --scope all --package-freshness --remediation-facts --no-input --out "$audit_output"`
 
+   The NVD key is read from the environment (`NVD_API_KEY`); check it with `test -n "$NVD_API_KEY"`,
+   never print it, and copy the operator's wrapper exactly when the request supplied one.
    Omit `--remediation-facts` only when `audit run -h` does not list it, and record that the
    companion has no `recommendations`. Keep private registry selection in the target
    configuration. Add `--ecosystems` or `--sources` when the committer or target rules say so.

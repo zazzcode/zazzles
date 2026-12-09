@@ -27,11 +27,11 @@ npm update qs minimist semver
 
 Expected result: `package-lock.json` is the only changed file, and only `qs` 6.11.0 to 6.13.1,
 `minimist` 1.2.5 to 1.2.8 and `semver` 7.3.5 to 7.6.3 change.
-Evidence: digest row 2, command from `### Commands and notes`; [dry run](../../evidence/dry-run-02.txt).
+Evidence: digest row 2, command from `### Commands and notes`; [dry run](../../evidence/dry-run/dry-run-02.txt).
 
 ## Verify
 
-Dry run: passed, see [output](../../evidence/dry-run-02.txt).
+Dry run: passed, see [output](../../evidence/dry-run/dry-run-02.txt); the dry run also ran this phase's Undo and applied the phase a second time, which proves the retry path of this plan.
 
 | Check | Command | Expected result |
 | --- | --- | --- |
@@ -49,8 +49,10 @@ If a version differs from the expected one, stop and report the installed versio
 
 ## Undo
 
+Run after the phase commit; before it, `git checkout -- .` does the same. Either leaves the previous phase commit in place.
+
 ```text
-git checkout -- package-lock.json
+git reset --hard HEAD~1
 ```
 
 ## Checkpoint

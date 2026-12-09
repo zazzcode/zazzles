@@ -40,22 +40,24 @@ Record the versions, source, and any unresolved compatibility question.
 
 ## Change
 
-These commands were checked with npm 12.2.0. Take the command for a digest row marked `template_unverified` from this table. Use the project's pinned version. Run from the lockfile
-root and select the intended member with `--workspace <member>` for a workspace-scoped change.
-Confirm the command keeps the existing dependency class. When replacing a declared pin, use
-`--save-prod`, `--save-dev`, `--save-optional` or `--save-peer` as appropriate.
+A digest row's command is copied exactly when present. This table serves a row with no command
+(`template_unverified`) and a step the planner derives, in the same forms the digest emits, so one
+plan does not mix styles. They were checked with npm 12.2.0; use the project's pinned version. Run
+from the lockfile root and select a workspace member with `--workspace <member>`. Keep the
+dependency class with `--save-dev`, `--save-optional` or `--save-peer` as the declaration has it.
 
-| Change kind | Command |
+| Change kind | Command and what it does to the manifest range |
 | --- | --- |
-| Direct dependency, target within its range | `npm update <package> --package-lock-only --no-save` |
-| Direct dependency, target outside its range | `npm install <package>@<target> --save-exact --package-lock-only` |
-| Transitive refresh within its parents' ranges | `npm update <package> --package-lock-only --no-save` |
-| Parent bump | `npm install <parent>@<target> --save-exact --package-lock-only` |
+| Direct dependency, target within its range | `npm update <package>`: the declared range stays, the lockfile moves |
+| Direct dependency, target outside its range | `npm install <package>@<target>`: the declared range becomes `^<target>`; add `--save-exact` only when the declaration is an exact pin, which then stays exact |
+| Transitive refresh within its parents' ranges | `npm update <package> [<package> ...]`: manifest unchanged |
+| Parent bump | `npm install <parent>@<target>`, as a direct dependency |
 | Override past parent selectors | `npm pkg set 'overrides[<name>@<from>]=<to>'` for each installed version, then `npm install --package-lock-only` |
 | Removal of an unused dependency | `npm uninstall <package>` (`--workspace <member>` for a member), then the project's locked install |
 
 Preview every parent-led change, and any refresh that earlier moved unrelated packages, on a copy
-of the manifest and lockfile in the run directory with `--package-lock-only --ignore-scripts`.
+of the manifest and lockfile in the run directory, adding `--package-lock-only --ignore-scripts` to the
+command.
 Apply the effective release-age policy from Exact preview evidence in `guides/gate-evidence.md`
 to the preview and the lockfile write. Diff the whole lockfile before running the command in the target.
 
@@ -72,6 +74,10 @@ changes unrelated packages. Keep written changes local and restore only the atte
 files when the playbook directs. Use the repository's existing locked install command, typically
 `npm ci`, before running verification. Keep install-script and release-age settings as configured.
 
+Release age. npm reads `min-release-age` (days) from the project's `.npmrc`; the dry-run clone
+carries that file, so the install passes nothing. A project that declares none runs under the audit's
+floor, which the planner checks as a publish-time comparison, with no flag added.
+
 ## Test and build
 
 Record configuration or target-rule commands first. Otherwise use the declared scripts. Typical
@@ -81,8 +87,8 @@ with their working directories. Ask at plan approval if a command is unclear. Pl
 
 ## Re-audit
 
-Rerun the starting audit's recorded command, as `process/01-intake.md` and `process/06-verify.md`
-describe, with `--out .zazzles/ephemeral/<run-id>/<item-id>/audit-after`. To refresh stale input
+Rerun the starting audit's recorded command, written in the phase exactly as it is to be typed
+(`process/03-plan.md`), as `process/01-intake.md` and `process/06-verify.md` describe, with `--out .zazzles/ephemeral/<run-id>/<item-id>/audit-after`. To refresh stale input
 after scope authorization, choose a fresh directory under `.zazzles/ephemeral/` and use the original
 audit's selection and scope, as `playbooks/audit-evidence.md` describes. Also save the native reports
 for both scopes: `npm audit --package-lock-only --include=dev --json` and

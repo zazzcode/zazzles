@@ -7,21 +7,18 @@ and refreshes that leave vulnerable copies, overshoot the target or move unrelat
 
 Keep the applicable Audit route and check each caller. When the route is missing, prefer a scoped
 refresh, then look for the smallest supported parent upgrade that admits a clearing child. Record
-supported parent candidates or why none is available before
-choosing an override, including keeping an inherited one. Audit clearance under an override
-alone establishes no parent range compatibility. Obtain committer approval for override changes.
+the parent candidates tried, each rejected with its reason, or why none is available, in one evidence
+file (`templates/investigation-report.md` is its shape) before choosing an override, including keeping
+an inherited one. An override entry follows the decision policy of `process/03-plan.md`; audit
+clearance under an override alone establishes no parent range compatibility. Keep uninvestigated
+groups `open`. Route by the change to the application-controlled parent:
 
-Complete `templates/investigation-report.md` before specification. Keep uninvestigated groups
-`open`. Route by the change to the application-controlled parent:
-
-| Change to the controlling package | Route |
+| Change to the controlling package | Phase |
 | --- | --- |
-| Refresh inside its declared range, or a patch or minor with no touched breaking change | Use this playbook. Batch in Tier 1 only when the preview changes only its own paths. |
-| Major or `0.x` minor that preserves used behavior and declared runtime, peers and services | Use `playbooks/compatible-major-upgrade.md` with the parent ledger and preview. |
-| Needed runtime, service or application change | Standalone migration with its compatibility matrix, prerequisites and implementation approval. |
-| No suitable maintained parent release clears the copy | Use `playbooks/no-upgrade-replacement.md` for the parent and carry over candidate evidence. |
-
-A parent-led item requires separate specification review before implementation approval.
+| Refresh inside its declared range, or a patch or minor with no touched breaking change | A refresh or bump phase; it shares a phase with other rows only when the dry run shows it moves only its own paths |
+| Major or `0.x` minor that preserves used behavior and declared runtime, peers and services | A major phase (Planning card of `playbooks/compatible-major-upgrade.md`) with the parent ledger |
+| Needed runtime, service or application change | A runtime phase (`playbooks/runtime-upgrade.md`) or a `refactor` phase sized by the decision policy |
+| No suitable maintained parent release clears the copy | Planning card of `playbooks/no-upgrade-replacement.md`, with the candidate evidence |
 
 A planning session stops reading here; the rest is for specify and implement.
 

@@ -13,7 +13,7 @@
 # (with 0 copies).
 #
 # Checks: summary-input, plan-sections, phase-sections, phase-link, phase-unlisted, ledger-sum,
-# ledger-disposition, placeholder, step-command, undo-empty.
+# ledger-disposition, placeholder, step-command, undo-empty, phase-order, verify-dry-run, run-dry-run-audit, blocks-depends.
 
 if [ "$#" -ne 1 ] || [ ! -d "$1" ]; then
     echo 'Usage: plan-lint.sh <run directory>' >&2
@@ -129,10 +129,22 @@ done
 affected=$(body "$plan" Summary | sed -n 's/.*Affected copies: *\([0-9][0-9]*\).*/\1/p' | sed -n 1p)
 ledger=$(body "$plan" 'Copy ledger' | awk -F'|' -v phases="$phase_numbers" '
     function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+    # Hide a pipe that is escaped or inside an inline code span, so it does not split a cell.
+    function protect(s,   out, i, c, n, span) {
+        out = ""; n = length(s)
+        for (i = 1; i <= n; i++) {
+            c = substr(s, i, 1)
+            if (c == "\\" && substr(s, i + 1, 1) == "|") { out = out "\001"; i++; continue }
+            if (c == "`") span = !span
+            if (c == "|" && span) { out = out "\001"; continue }
+            out = out c
+        }
+        return out
+    }
     BEGIN { n = split(phases, p, " "); for (i = 1; i <= n; i++) known[p[i]] = 1 }
     /^[ \t]*```/ { f = !f; next }
     f || !/^\|/ { next }
-    { rows++ }
+    { $0 = protect($0); rows++ }
     rows <= 2 { next }
     {
         line = trim($2); copies = trim($4); disp = trim($5)
@@ -164,9 +176,59 @@ elif [ "$total" != "$affected" ]; then
     fail ledger-sum plan.md "ledger copies sum to $total, the Summary says $affected"
 fi
 
+# run-dry-run-audit: the Run table has the Dry-run audit row.
+if ! body "$plan" Run | grep -q '^| Dry-run audit |'; then
+    fail run-dry-run-audit plan.md 'the Run table has no "Dry-run audit" row'
+fi
+
+# phase-order: phase 00 exists and the highest-numbered phase is the final verification.
+has_baseline=
+last_file=
+for file in $phase_files; do
+    base=${file##*/}
+    [ "${base%%-*}" = 00 ] && has_baseline=1
+    last_file=$file
+done
+if [ -z "$has_baseline" ]; then
+    fail phase-order plan/phases 'phase 00 (the baseline) has no document'
+fi
+if [ -n "$last_file" ]; then
+    heading=$(sed -n 1p "$dir/$last_file" | tr 'A-Z' 'a-z')
+    case "$heading ${last_file##*/}" in
+        *'final verification'*|*final-verification*) ;;
+        *) fail phase-order "$last_file" 'the highest-numbered phase must be the final verification (title or slug)' ;;
+    esac
+fi
+
+# blocks-depends: every phase in the owner-input Blocks cell exists, and each blocked phase after the
+# first lists a blocked phase under Depends on.
+blocked=$(body "$plan" Summary | awk -F'|' '
+    /^[ \t]*```/ { f = !f; next }
+    f { next }
+    /^### / { sec = ($0 ~ /^### Owner or committer input needed[ \t]*$/); next }
+    sec && /^\|/ { rows++; if (rows > 2) print $(NF - 1) }' | grep -o '[0-9][0-9]' | sort -u)
+if [ -n "$blocked" ]; then
+    first=$(printf '%s\n' "$blocked" | sed -n 1p)
+    for number in $blocked; do
+        case " $phase_numbers " in
+            *" $number "*) ;;
+            *) fail blocks-depends plan.md "the Blocks cell names phase $number, which has no document"; continue ;;
+        esac
+        [ "$number" = "$first" ] && continue
+        file=$(ls "$dir"/plan/phases/"$number"-*.md 2>/dev/null | sed -n 1p)
+        needs=$(body "$file" 'Depends on' | grep -o '[0-9][0-9]')
+        found=
+        for dep in $needs; do
+            printf '%s\n' "$blocked" | grep -qx "$dep" && found=1
+        done
+        [ -n "$found" ] || fail blocks-depends "plan/phases/${file##*/}" "phase $number is blocked but lists no blocked phase under Depends on"
+    done
+fi
+
 # placeholder: no angle-bracket hint is left in the plan or a phase document.
 for file in plan.md $phase_files; do
-    hit=$(grep -nE '(^|[^A-Za-z0-9_])<[A-Za-z][A-Za-z0-9 _./:-]*>' "$dir/$file" | grep -v '<https\{0,1\}:' | sed -n 1p)
+    hit=$(awk '/^[ \t]*```/ { f = !f; next } !f { gsub(/`[^`]*`/, ""); print FNR ":" $0 }' "$dir/$file" |
+        grep -E '(^|[^A-Za-z0-9_])<[A-Za-z][A-Za-z0-9 _./:-]*>' | grep -v '<https\{0,1\}:' | sed -n 1p)
     if [ -n "$hit" ]; then
         fail placeholder "$file" "unfilled placeholder at line ${hit%%:*}: ${hit#*:}"
     fi
@@ -184,6 +246,9 @@ for file in $phase_files; do
         END { print n + 0 }')
     if [ "$commands" -eq 0 ]; then
         fail step-command "$file" 'the Steps section has no fenced command or edit'
+    fi
+    if ! body "$path" Verify | grep -q '^Dry run:'; then
+        fail verify-dry-run "$file" 'the Verify section has no "Dry run:" line'
     fi
     if [ -z "$(body "$path" Undo | awk 'NF { print "x"; exit }')" ]; then
         fail undo-empty "$file" 'the Undo section is empty'

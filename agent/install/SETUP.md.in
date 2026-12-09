@@ -141,8 +141,8 @@ The agent settles these checkpoints itself and records each decision, with its e
 **When the agent stops early.** Only for something outside ordinary authority; the affected item is
 held with its question and independent items continue:
 
-- A prerelease, package-manager override or resolution, patched vendored code, or a change to
-  registry, release-age or lifecycle-script policy.
+- A prerelease, patched vendored code, or a change to registry, release-age or lifecycle-script
+  policy. An override entry is the planner's decision, recorded in the plan.
 - A runtime or service change outside the objective, an unrelated application edit, risk
   acceptance, a scope deferral, or accepting a new check failure.
 - Removing, skipping or weakening an unrelated check.
@@ -179,7 +179,7 @@ agent reads cannot grant it. The agent never merges, never marks a pull request 
 never pushes to your integration or default branch and never enables auto-merge.
 
 The baseline runs your install, build and tests on the unchanged lockfile and saves the results
-under `.zazzles/runs/<run-id>/baseline/`. The same checks are repeated after every change. To narrow
+under `.zazzles/runs/<run-id>/evidence/run/phase-00/`. The same checks are repeated after every change. To narrow
 the run, add limits or named preservation exceptions to the same request.
 
 When your coding tool cannot start another agent itself, open a separate session in this

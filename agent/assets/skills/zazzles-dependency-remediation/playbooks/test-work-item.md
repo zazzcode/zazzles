@@ -3,10 +3,9 @@
 ## Planning card
 
 Applies when a planned upgrade or replacement has an identified behavior gap that no existing test
-or frozen baseline check reaches. Plan it as its own `test` item and PR ahead of the item it
-unblocks, naming the gap and that item. Apply the test disposition review in
-`guides/gate-evidence.md` to the
-planned check. Reuse existing tests and frozen checks first. Choose the
+or frozen baseline check reaches. Plan it as its own tests-only phase ahead of the phase it
+unblocks, naming the gap and that phase. List the planned check in phase `00`'s Verify table with its
+disposition (`guides/gate-evidence.md`). Reuse existing tests and frozen checks first. Choose the
 narrowest test that exercises the real behavior on the original dependency:
 
 | Behavior to prove | Usual boundary |
@@ -20,10 +19,8 @@ Collection v2.1 run with pinned Newman. This applies to any application language
 existing suite where it already proves the required behavior.
 
 Include representative normal and error behavior the change can affect. A mocked dependency is
-supporting evidence only when the real boundary still lacks a check. Gates: independent
-specification review and implementation approval before tests are added, and each new assertion shown to detect a wrong
-outcome. If the remediation depends on tests still unmerged, the stacking rule is in
-`guides/pr-topology.md`.
+supporting evidence only when the real boundary still lacks a check. Show each new assertion to
+detect a wrong outcome in the dry run.
 
 A planning session stops reading here; the rest is for specify and implement.
 

@@ -397,7 +397,7 @@ func TestPlanLint(t *testing.T) {
 			edit(t, dir, "plan.md", replaceOnce("not applied: cleared by row 2", "03, not applied: cleared by row 2"))
 		}},
 		{"unfilled placeholder", "placeholder", "plan.md", func(t *testing.T, dir string) {
-			edit(t, dir, "plan.md", replaceOnce("Run `2026-12-09-1`.", "Run `<run-id>`."))
+			edit(t, dir, "plan.md", replaceOnce("Run `2026-12-09-1`.", "Run <run-id>."))
 		}},
 		{"unfilled placeholder in a phase", "placeholder", phase, func(t *testing.T, dir string) {
 			edit(t, dir, phase, replaceOnce("Expected result: ", "Expected result: <result> "))
@@ -406,6 +406,24 @@ func TestPlanLint(t *testing.T) {
 			edit(t, dir, phase, func(text string) string {
 				return regexp.MustCompile("(?s)```text.*?```").ReplaceAllString(text, "Run the update.")
 			})
+		}},
+		{"phase 00 missing", "phase-order", "plan/phases", func(t *testing.T, dir string) {
+			if err := os.Remove(filepath.Join(dir, "plan/phases/00-baseline.md")); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{"last phase is not the final verification", "phase-order", "plan/phases/06-wrap-up.md", func(t *testing.T, dir string) {
+			if err := os.Rename(filepath.Join(dir, "plan/phases/06-final-verification.md"), filepath.Join(dir, "plan/phases/06-wrap-up.md")); err != nil {
+				t.Fatal(err)
+			}
+			edit(t, dir, "plan/phases/06-wrap-up.md", replaceOnce("# Phase 06: Final verification", "# Phase 06: Wrap up"))
+			edit(t, dir, "plan.md", replaceOnce("plan/phases/06-final-verification.md", "plan/phases/06-wrap-up.md"))
+		}},
+		{"verify without a dry run line", "verify-dry-run", phase, func(t *testing.T, dir string) {
+			edit(t, dir, phase, regexReplace(`(?m)^Dry run: .*\n`, ""))
+		}},
+		{"run table without the dry-run audit row", "run-dry-run-audit", "plan.md", func(t *testing.T, dir string) {
+			edit(t, dir, "plan.md", regexReplace(`(?m)^\| Dry-run audit \|.*\n`, ""))
 		}},
 		{"empty undo", "undo-empty", phase, func(t *testing.T, dir string) {
 			edit(t, dir, phase, regexReplace(`(?s)## Undo\n.*?\n## Checkpoint`, "## Undo\n\n## Checkpoint"))
@@ -506,4 +524,430 @@ func examplePlan(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return string(contents)
+}
+
+// Round 1 fixes (08 Section 13): each rule is pinned once, in the file that owns it.
+func mustState(t *testing.T, skill, file string, terms ...string) {
+	t.Helper()
+	text := normalized(t, skill, file)
+	for _, term := range terms {
+		if !strings.Contains(text, term) {
+			t.Errorf("%s must state %q", file, term)
+		}
+	}
+}
+
+func mustNotState(t *testing.T, skill, file string, terms ...string) {
+	t.Helper()
+	text := normalized(t, skill, file)
+	for _, term := range terms {
+		if strings.Contains(text, term) {
+			t.Errorf("%s must not state %q", file, term)
+		}
+	}
+}
+
+// examplePhase reads a phase document of the example plan.
+func examplePhase(t *testing.T, name string) string {
+	t.Helper()
+	contents, err := os.ReadFile("testdata/plan-example/plan/phases/" + name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(contents)
+}
+
+func TestSmallestRuntimeMove(t *testing.T) {
+	mustState(t, leadSkill, "guides/audit-digest-detail.md",
+		"## Runtime move", "what each runtime-selecting file says", "`target.runtime`", "`runtime_status: needs_recommended`",
+		"end-of-life line", "lowest supported line that satisfies every planned target", "raised to state what the project runs",
+		"nothing else moves", "recorded under decisions as not taken", "Audit gap")
+	mustNotState(t, leadSkill, "guides/audit-digest.md", "in each file that declares it")
+	mustState(t, leadSkill, "guides/audit-digest.md", "Runtime move in the detail file")
+	mustState(t, leadSkill, "process/01-intake.md", "Only the declarations the plan needs change", "Runtime move")
+	mustState(t, leadSkill, "playbooks/runtime-upgrade.md", "Runtime move", "then change only the declarations that are wrong")
+	mustNotState(t, leadSkill, "playbooks/runtime-upgrade.md", "The item changes all of them together")
+}
+
+func TestOverrideIsOnePlannerRule(t *testing.T) {
+	mustState(t, leadSkill, "process/03-plan.md",
+		"An override entry (adding, narrowing or removing one) is the planner's decision, never a question to a person",
+		"the parents it affects and its dry-run evidence", "dry-run both resolutions", "inside the ranges the planned parents declare",
+		"An entry the planned parents make redundant is removed in the same phase", "removing it would bring back an affected or otherwise unwanted version",
+		"says what it still does", "The route not taken is listed with its dry-run result")
+	mustState(t, leadSkill, "guides/guardrails.md", "An override entry follows the decision policy of `process/03-plan.md`")
+	mustNotState(t, leadSkill, "guides/guardrails.md", "Add an override or resolution entry")
+	mustState(t, leadSkill, "guides/run-authority.md", "An override entry is the planner's decision under `process/03-plan.md`")
+	mustState(t, leadSkill, "playbooks/parent-upgrade.md", "An override entry follows the decision policy of `process/03-plan.md`")
+	mustNotState(t, leadSkill, "playbooks/parent-upgrade.md", "Obtain committer approval for override changes")
+	mustState(t, leadSkill, "guides/audit-digest.md", "Decide it by the override rule of `process/03-plan.md`")
+	setup, err := os.ReadFile("install/SETUP.md.in")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(setup), "package-manager override or resolution") || !strings.Contains(string(setup), "An override entry is the planner's decision") {
+		t.Error("install/SETUP.md.in must not list an override as a stop, and must say it is the planner's decision")
+	}
+	mustState(t, leadSkill, "guides/audit-digest-detail.md", "## Predicted copy not moved", "`derived by planner`",
+		"the lockfile keeps a version every selector still admits, or an override decides the version", "Audit gap")
+	mustState(t, leadSkill, "guides/audit-digest.md", "Predicted copy not moved in the detail file")
+}
+
+func TestCommandsRunnableAsWritten(t *testing.T) {
+	mustState(t, leadSkill, "process/03-plan.md",
+		"establishes the tools every later command names", "an exact check command for each with its expected output",
+		"absolute path or `PATH` line the executor exports", "exactly as it is to be typed", "`NVD_API_KEY` is read from the environment",
+		"`test -n \"$NVD_API_KEY\"`", "the operator's wrapper copied exactly", "never appear in a plan document, evidence file or command line")
+	mustState(t, leadSkill, "guides/guardrails.md", "Keep every secret out of command arguments, search patterns and file names, self-checks included",
+		"compare hashes", "environment or a file descriptor")
+	mustState(t, leadSkill, "playbooks/audit-evidence.md", "`NVD_API_KEY`", "`test -n \"$NVD_API_KEY\"`", "exports that path on `PATH`")
+	for _, eco := range []string{"ecosystems/npm.md", "ecosystems/pnpm.md"} {
+		mustState(t, leadSkill, eco, "exactly as it is to be typed")
+	}
+	baseline := examplePhase(t, "00-baseline.md")
+	for _, want := range []string{"### Step 1: Check the tools", "command -v audit", `test -n "$NVD_API_KEY"`, "export PATH="} {
+		if !strings.Contains(baseline, want) {
+			t.Errorf("example phase 00 must carry %q", want)
+		}
+	}
+	final := examplePhase(t, "06-final-verification.md")
+	if !strings.Contains(final, `test -n "$NVD_API_KEY"`) || strings.Contains(final, "NVD_API_KEY=") {
+		t.Error("example final verification must check the key's presence without printing or setting it")
+	}
+}
+
+func TestUndoReturnsToBeforeThePhase(t *testing.T) {
+	mustState(t, leadSkill, "process/03-plan.md",
+		"returns everything a retry needs to its state before the phase", "output folder a verify command requires to be fresh",
+		"move it aside, or give each attempt its own folder name", "exist whether or not optional earlier phases ran",
+		"the branch's previous commit, never a tag of a phase that may have been skipped",
+		"Run one `## Undo` followed by a second apply of that phase at least once per plan", "say which phase proved the retry path")
+	for _, name := range []string{"01-removals.md", "02-refresh-set.md", "03-bumps.md", "04-marked-major.md", "05-overrides.md"} {
+		undo := section(examplePhase(t, name), "## Undo")
+		if !strings.Contains(undo, "HEAD~1") || strings.Contains(undo, "git tag") {
+			t.Errorf("%s: Undo must return to the branch's previous commit, got:\n%s", name, undo)
+		}
+	}
+	if undo := section(examplePhase(t, "06-final-verification.md"), "## Undo"); !strings.Contains(undo, "audit-final-attempt-1") {
+		t.Error("the final verification Undo must move the output folder aside")
+	}
+	if !strings.Contains(examplePlan(t), "Proved on phase 02") {
+		t.Error("the example plan must say which phase proved the retry path")
+	}
+}
+
+func TestExpectedResultsAreWhatCommandsPrint(t *testing.T) {
+	mustState(t, leadSkill, "process/03-plan.md",
+		"text or an exit status the shown command prints, copied from the dry-run output, never paraphrased",
+		"A comparison (\"compare with phase 00\") is a command with its expected output",
+		"A change to a file has one method, the one the dry run used", "applied with `git apply`",
+		"not a choice between a hand edit and a helper", "copied from the file byte for byte",
+		"A step's heading says what the step does, not why it is believed safe")
+}
+
+func TestFinalVerificationComparison(t *testing.T) {
+	mustState(t, leadSkill, "process/03-plan.md",
+		"Verdict, action and left-open tables of the two digests", "drops the run-specific lines",
+		"the header line with `generated`", "the `Scope` condition with the target revision", "the `Usage scan` condition with the skipped-directory count",
+		"`diff` printing nothing", "A digest with zero affected copies prints its advisory-source lines differently; compare the counts")
+	final := examplePhase(t, "06-final-verification.md")
+	if !strings.Contains(final, "diff .zazzles/ephemeral/") || !strings.Contains(final, "grep -v -e ' · generated '") {
+		t.Error("the example final verification must compare the digests with a command that ignores the run-specific lines")
+	}
+}
+
+func TestPlanningRunWrites(t *testing.T) {
+	plan := normalized(t, leadSkill, "process/03-plan.md")
+	for _, want := range []string{"and nothing else", "context.md", "evidence/", "`evidence/dry-run/`", "`evidence/run/phase-<nn>/`",
+		"Run state and the carry-forward list belong to an executing run", "a request for a code phase has `carry-forward.md` seeded at planning"} {
+		if !strings.Contains(plan, want) {
+			t.Errorf("process/03-plan.md must state %q", want)
+		}
+	}
+	if strings.Contains(plan, "writes exactly this") {
+		t.Error("process/03-plan.md must not say a planning run writes exactly two things")
+	}
+	mustState(t, leadSkill, "guides/gate-evidence.md", "seeded from `evidence/kept-for-code-phase.md` when a code phase is requested")
+	mustNotState(t, leadSkill, "guides/gate-evidence.md", "seeded at planning with one row per such check")
+	mustState(t, leadSkill, "templates/carry-forward.md", "A request for a code phase has it seeded at planning", "otherwise an executing run writes it")
+	mustState(t, leadSkill, "SKILL.md", "An executing run's state, or a code phase's carry-forward seed")
+	for _, dir := range []string{assetRoot, "install", "../docs/agent"} {
+		_ = filepath.WalkDir(dir, func(file string, entry fs.DirEntry, err error) error {
+			if err != nil || entry.IsDir() {
+				return err
+			}
+			if contents, err := os.ReadFile(file); err == nil && strings.Contains(string(contents), "<run-id>/baseline/") {
+				t.Errorf("%s names the baseline/ evidence location; use evidence/run/phase-00/", file)
+			}
+			return nil
+		})
+	}
+}
+
+func TestTestDispositionsHavePlaceInPhases(t *testing.T) {
+	mustState(t, leadSkill, "process/03-plan.md", "The Verify table of phase `00` is the list of checks",
+		"expected to fail, or not run, says so in its row with the reason", "`evidence/kept-for-code-phase.md`, which phase `00` links")
+	mustState(t, leadSkill, "guides/gate-evidence.md", "the baseline phase's Verify table lists the checks")
+	mustState(t, leadSkill, "playbooks/regression-baseline.md", "`evidence/kept-for-code-phase.md`")
+}
+
+func TestLegacyPointersAreGone(t *testing.T) {
+	mustNotState(t, leadSkill, "guides/guardrails.md", "Follow `process/02-triage.md` on acceptable targets", "phase-timing", "templates/phase-timing")
+	mustState(t, leadSkill, "guides/guardrails.md", "A version inside the reviewed ranges that clears the copy stands")
+	timing := normalized(t, leadSkill, "templates/phase-timing.md")
+	for _, wave := range []string{"Compatible upgrades", "Parent, runtime or service migrations", "Replacements and refactors", "| Wave |"} {
+		if strings.Contains(timing, wave) {
+			t.Errorf("the timing template names %q, which is not in the phase model", wave)
+		}
+	}
+	mustState(t, leadSkill, "SKILL.md", "| The closeout's timing record | `templates/phase-timing.md` |")
+	mustNotState(t, leadSkill, "guides/checkpoints.md", "## Placeholder check")
+}
+
+func TestPlanningCardsUsePhaseVocabulary(t *testing.T) {
+	legacy := regexp.MustCompile(`\bW0\d\b|\bPR\b|\btier\b|\bTier\b|its own PR|investigation report|implementation approval|specification review|\bitems?\b`)
+	entries, err := os.ReadDir(filepath.Join(assetRoot, leadSkill, "playbooks"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		text := readAsset(t, leadSkill, "playbooks/"+entry.Name())
+		start := strings.Index(text, "\n## Planning card\n")
+		stop := strings.Index(text[start:], "stops reading here")
+		if start < 0 || stop < 0 {
+			t.Fatalf("%s has no bounded Planning card", entry.Name())
+		}
+		card, rest := text[start:start+stop], text[start+stop:]
+		if hit := legacy.FindString(card); hit != "" {
+			t.Errorf("%s: the Planning card speaks of %q; use the phase vocabulary", entry.Name(), hit)
+		}
+		// No card points into the body below its stop line.
+		for _, line := range strings.Split(rest, "\n") {
+			if heading, ok := strings.CutPrefix(line, "#"); ok {
+				heading = strings.Trim(heading, "# ")
+				if heading != "" && (strings.Contains(card, "under "+heading) || strings.Contains(card, "("+heading+")")) {
+					t.Errorf("%s: the Planning card points at %q below its stop line", entry.Name(), heading)
+				}
+			}
+		}
+	}
+	mustState(t, leadSkill, "playbooks/compatible-major-upgrade.md",
+		"The decision policy of `process/03-plan.md` sizes it", "mapped to the call sites", "or to \"not used\"",
+		"saved under `evidence/`", "the dry run's checks that reach those call sites")
+	mustNotState(t, leadSkill, "playbooks/compatible-major-upgrade.md", "Owner rule: every major crossed")
+	mustState(t, leadSkill, "playbooks/regression-baseline.md", "the run on the target is execution")
+	mustNotState(t, leadSkill, "playbooks/regression-baseline.md", "Run it only under the run's execution authority")
+}
+
+func TestDryRunScope(t *testing.T) {
+	mustState(t, leadSkill, "process/03-plan.md",
+		"covers each phase's steps, `## Verify`, `## Checkpoint` commit and `## Undo`",
+		"starts the project's own declared services when a check needs them, bound to loopback under a run-specific project name and removed afterwards",
+		"the dry run in a disposable copy is planning, the baseline on the target is execution")
+}
+
+func TestReleaseAgeMechanism(t *testing.T) {
+	mustNotState(t, leadSkill, "guides/audit-digest-detail.md", "pass the same policy to every install")
+	mustState(t, leadSkill, "guides/audit-digest-detail.md", "no install passes it on the command",
+		"check each target's publish time from the record against the floor", "add no flag")
+	mustState(t, leadSkill, "ecosystems/npm.md", "`min-release-age` (days)", "`.npmrc`", "publish-time comparison")
+	mustState(t, leadSkill, "ecosystems/pnpm.md", "`minimumReleaseAge` (minutes)", "`pnpm-workspace.yaml`", "`minimum-release-age`", "publish-time comparison")
+}
+
+func TestEcosystemCommandPrecedence(t *testing.T) {
+	for _, eco := range []string{"ecosystems/npm.md", "ecosystems/pnpm.md"} {
+		mustState(t, leadSkill, eco, "A digest row's command is copied exactly when present", "a row with no command", "what it does to the manifest range")
+	}
+	npm := section(readAsset(t, leadSkill, "ecosystems/npm.md"), "## Change")
+	for _, line := range strings.Split(npm, "\n") {
+		if strings.HasPrefix(line, "| Direct dependency") || strings.HasPrefix(line, "| Transitive") || strings.HasPrefix(line, "| Parent bump") {
+			if strings.Contains(line, "--no-save") || strings.Contains(line, "--package-lock-only") {
+				t.Errorf("npm Change row must use the digest's plain form: %s", line)
+			}
+		}
+	}
+	mustState(t, leadSkill, "ecosystems/npm.md", "`npm update <package>`: the declared range stays", "the declared range becomes `^<target>`")
+}
+
+func TestPlanSkeletonDecisionsAndMode(t *testing.T) {
+	plan := readAsset(t, leadSkill, "templates/plan.md")
+	for _, want := range []string{"| Request mode and publication |", "Decided by the Lead on <date> unless a row names the committer."} {
+		if !strings.Contains(plan, want) {
+			t.Errorf("plan skeleton must carry %q", want)
+		}
+	}
+	if got := tableHeader(section(plan, "## Decisions taken on a default")); got != "| Decision | Default taken | Reason |" {
+		t.Errorf("decisions columns = %q, want three", got)
+	}
+	mustState(t, leadSkill, "guides/checkpoints.md", "the line above the table says who decided and when")
+	mustState(t, leadSkill, "guides/run-authority.md", "`Request mode and publication` row of `## Run`")
+	if !strings.Contains(examplePlan(t), "| Request mode and publication |") || !strings.Contains(examplePlan(t), "Decided by the Lead on 2026-12-09") {
+		t.Error("the example plan must carry the Request mode row and the decided-by line")
+	}
+}
+
+func TestRuntimeProseAndSmallRules(t *testing.T) {
+	mustState(t, leadSkill, "process/03-plan.md", "A phase edits documentation only where a statement would become false by the phase's change, and lists those edits")
+	mustState(t, leadSkill, "guides/guardrails.md", "A phase edits documentation only where a statement would become false by its change, and lists those edits")
+	mustState(t, leadSkill, "playbooks/teaching-scenario-retirement.md", "When the search finds no dependency-level teaching scenario, save one evidence file with the search terms and its result and add one decisions row")
+	intake := normalized(t, leadSkill, "process/01-intake.md")
+	if strings.Contains(intake, "whose status is not `audited`") || !strings.Contains(intake, "A project with an actions table in `digest.md` is audited") ||
+		!strings.Contains(intake, "copies not computed (<reason>)") {
+		t.Error("intake must describe an unaudited project as the digest prints it")
+	}
+	mustState(t, leadSkill, "SKILL.md", "A planning session runs the dry run itself or gives it to one investigator",
+		"Execution gives each phase one executor and uses separate reviewers")
+	mustNotState(t, leadSkill, "SKILL.md", "Start separate agents for investigation, baseline")
+}
+
+// Tool-format braces inside a fenced block are not a placeholder (08 Section 13, B15).
+func TestPlanLintIgnoresToolBraces(t *testing.T) {
+	dir := copyExample(t)
+	edit(t, dir, "plan/phases/00-baseline.md", replaceOnce("npm --version\n", "npm --version\ndocker ps --format '{{.Names}}'\n"))
+	if out, code := lintRun(t, dir); code != 0 {
+		t.Fatalf("a Go-template brace in a command must not fail the lint, exit %d:\n%s", code, out)
+	}
+}
+
+// Round 1 fixes, batch 2 (08 Section 13).
+func TestOwnerInputBlocksOnlyDependents(t *testing.T) {
+	mustState(t, leadSkill, "process/03-plan.md",
+		"`## Depends on` lists only real prerequisites", "The printed order is the default apply order, not a dependency",
+		"A phase that waits for a person blocks only the phases that list it",
+		"the dry run is run in the order the plan will really execute, with the recommended answer applied",
+		"the dry-run audit of that sequence is the prediction", "the plan states both end states",
+		"The Summary's Phases table and Counts state the held end state",
+		"The Blocks cell lists exactly the phases whose `## Depends on` reaches the blocked phase")
+	mustState(t, "zazzles-remediation-plan-review", "SKILL.md", "`## Depends on` lists only real prerequisites", "Blocks")
+}
+
+func blocksTable(blocks string) func(string) string {
+	return replaceOnce("None. Every decision in this plan has a recorded default.",
+		"| # | Question | Options | Recommended | Blocks |\n| --- | --- | --- | --- | --- |\n| 1 | Size of the refactor | small or large | large, specification first | "+blocks+" |")
+}
+
+func TestPlanLintBlocksCell(t *testing.T) {
+	ok := copyExample(t)
+	edit(t, ok, "plan.md", blocksTable("02, 03"))
+	if out, code := lintRun(t, ok); code != 0 {
+		t.Fatalf("phases 02 and 03 (03 depends on 02) must pass, exit %d:\n%s", code, out)
+	}
+	for name, blocks := range map[string]string{"a phase that does not exist": "09", "a blocked phase with no blocked prerequisite": "04, 06"} {
+		dir := copyExample(t)
+		edit(t, dir, "plan.md", blocksTable(blocks))
+		out, code := lintRun(t, dir)
+		if code == 0 || !strings.Contains(out, "blocks-depends") {
+			t.Errorf("%s: want a blocks-depends failure, exit %d:\n%s", name, code, out)
+		}
+	}
+}
+
+func TestRefactorSizeCounts(t *testing.T) {
+	mustState(t, leadSkill, "process/03-plan.md", "`guides/refactor-size.md`", "blocks only the phases that list it")
+	mustState(t, leadSkill, "guides/refactor-size.md",
+		"The size limit counts the files whose change can alter behaviour",
+		"Documentation and comment statements that the change makes false are written out as edits in the same phase and do not count toward the limit",
+		"a page that must be rewritten is supplied whole as an evidence file the phase copies in",
+		"Retiring a teaching scenario edits that scenario's own exploit check and catalog entry; that is not a test rewrite",
+		"Generated files regenerated by the project's own command do not count",
+		"\"the edits are not written\" is never by itself the reason for a question",
+		"the split it would recommend", "the recommended default when the proceeding part is self-consistent")
+}
+
+func TestZeroClearsDryRunDecides(t *testing.T) {
+	mustState(t, leadSkill, "guides/audit-digest.md",
+		"only when the dry-run audit after row n's phase shows its copies gone", "otherwise the row is applied in its place",
+		"the members that can move at the set's position are one phase and one command")
+	mustNotState(t, leadSkill, "guides/audit-digest.md", "is one phase and one command; member rows")
+	mustState(t, leadSkill, "guides/audit-digest-detail.md", "`audit query release <name> <target>` for each member", "`range_excludes`",
+		"is ledgered on its own line to the phase whose row moves its parent, with an Audit gap line")
+	mustState(t, leadSkill, "process/03-plan.md",
+		"the set row's line carries the copies that clear in the set's phase", "a member line carries copies only when that member clears in a different phase",
+		"everything else on member lines is 0 with the same disposition as the set")
+}
+
+func TestIdentityChangingLeftOpen(t *testing.T) {
+	mustState(t, leadSkill, "guides/audit-digest-detail.md", "`becomes_locked_copy`",
+		"the phase after which the per-phase dry-run audit no longer lists the group", "names the phase that clears the successor copy")
+}
+
+func TestPerPhaseAudits(t *testing.T) {
+	mustState(t, leadSkill, "process/03-plan.md",
+		"an audit is taken in the disposable copy after each change phase's commit as well as at the end",
+		"each saved digest gives that phase's copies open and is what the executor's per-phase Verify compares with",
+		"Output folders for the target are named per phase and per attempt")
+}
+
+func TestRegeneratedArtefactException(t *testing.T) {
+	mustState(t, leadSkill, "process/03-plan.md",
+		"unless a phase regenerates, by the project's own documented command, the artefact a baseline check compares",
+		"its Verify states the new expected result and why", "the regenerated file is part of the phase's commit")
+	mustState(t, leadSkill, "playbooks/tier-1-minor-bump.md", "the exception in `process/03-plan.md`")
+}
+
+func TestMoveAndForcedEditsShareAPhase(t *testing.T) {
+	mustState(t, leadSkill, "process/03-plan.md",
+		"A phase leaves the project's checks in the state its Verify states",
+		"share one phase when either order as two phases would leave a commit with a check failing that passed before, or a statement false")
+	mustNotState(t, leadSkill, "process/03-plan.md", "belongs in a standalone `refactor` phase, even for a patch or minor")
+	mustState(t, leadSkill, "playbooks/teaching-scenario-retirement.md", "shares a phase with the dependency move")
+	mustNotState(t, leadSkill, "playbooks/teaching-scenario-retirement.md", "One retirement phase per scenario, or per group sharing a fix and verification.")
+}
+
+func TestOverrideMembersCheapestRoute(t *testing.T) {
+	mustState(t, leadSkill, "guides/audit-digest-detail.md",
+		"Before applying an override to a child, check whether a lockfile refresh of the parent that holds the child removes or moves the affected copy",
+		"`audit query why <child>`", "keep the override as the fallback")
+}
+
+func TestDeprecatedPeerTarget(t *testing.T) {
+	mustState(t, leadSkill, "guides/audit-digest-detail.md",
+		"When the peer's admissible target is itself deprecated or on an unsupported line, apply the smallest peer move that satisfies the range",
+		"record the deprecation and the supported route not taken under decisions, never silently")
+}
+
+func TestSmallFactsBatch2(t *testing.T) {
+	mustState(t, leadSkill, "process/01-intake.md", "`command.txt` beside the bundle")
+	mustState(t, leadSkill, "guides/audit-digest.md", "prints the record line followed by one line per copy and a trailer line; read the first line as the record")
+	mustState(t, leadSkill, "ecosystems/pnpm.md", "for another pinned version the dry run proves the command with the project's pinned tool",
+		"is not a reliable probe for flags")
+	mustNotState(t, leadSkill, "ecosystems/pnpm.md", "For the checked version, use")
+	mustState(t, leadSkill, "playbooks/regression-baseline.md", "the audit binary's version line equals the audit build recorded in `## Run`")
+	mustNotState(t, leadSkill, "playbooks/regression-baseline.md", "its SHA-256 equals the one recorded")
+	mustState(t, leadSkill, "process/03-plan.md", "`Copies: partial (<reason>)`",
+		"cross-checks a zero result with the package manager's own audit in the scopes audited and records the run condition",
+		"link an investigation or evidence file in its Kind cell")
+	plan := readAsset(t, leadSkill, "templates/plan.md")
+	for _, want := range []string{"| Coverage and run conditions |", "| Audit binary |"} {
+		if !strings.Contains(plan, want) {
+			t.Errorf("plan skeleton must carry %q", want)
+		}
+	}
+	for _, want := range []string{"| Coverage and run conditions |", "| Audit binary |"} {
+		if !strings.Contains(examplePlan(t), want) {
+			t.Errorf("example plan must carry %q", want)
+		}
+	}
+}
+
+func TestPlanLintMarkupAndPipes(t *testing.T) {
+	// A real unfilled hint outside a fence or code span still fails.
+	dir := copyExample(t)
+	edit(t, dir, "plan.md", replaceOnce("Run `2026-12-09-1`.", "Run <run-id>."))
+	if out, code := lintRun(t, dir); code == 0 || !strings.Contains(out, "placeholder") {
+		t.Errorf("an unfilled hint in prose must fail, exit %d:\n%s", code, out)
+	}
+	// Markup in a fence or an inline code span is not a placeholder.
+	dir = copyExample(t)
+	edit(t, dir, "plan/phases/04-marked-major.md", replaceOnce("before: return marked(source);", "before: return <Marked source={source} />;"))
+	edit(t, dir, "plan/phases/03-bumps.md", replaceOnce("Expected result: ", "Expected result: the tag `<Box>` stays. "))
+	if out, code := lintRun(t, dir); code != 0 {
+		t.Errorf("markup inside a fence or code span must pass, exit %d:\n%s", code, out)
+	}
+	// A ledger cell may hold an escaped pipe or a code span with a pipe pair.
+	dir = copyExample(t)
+	edit(t, dir, "plan.md", replaceOnce("| `dep:package.json:left-pad` | dependency | 2 | 01 |", "| `dep:package.json:left-pad` | dependency, `a||b` and x\\|y | 2 | 01 |"))
+	if out, code := lintRun(t, dir); code != 0 {
+		t.Errorf("a ledger cell with a pipe in a code span or escaped must pass, exit %d:\n%s", code, out)
+	}
 }

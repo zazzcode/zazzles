@@ -2,29 +2,25 @@
 
 ## Planning card
 
-Applies when the Audit companion's `runtime` baseline has `evaluated` different from `current`.
-That happens when the bound Node.js or PHP version is end-of-life, ends within a year, or is
-unbound. Audit recommends the oldest line with at least a year of support left, written as a
-line such as `24.x`, and evaluated every package recommendation on that line's newest release.
-Those targets assume the move, so it comes before them.
+Applies when the digest has a `runtime-prerequisite` row: the Audit companion's `runtime` baseline has
+`evaluated` different from `current` (the bound Node.js or PHP version is end-of-life, ends within a
+year, or is unbound). Audit evaluated every package target on the recommended line, so a row that
+needs it carries `needs:#n` and follows this phase.
 
-- Plan a standalone item of kind `migration` after `W00` for each runtime binding and target.
-  Use `W01` for the first move. Give each migration its own PR and sequence work that relies on
-  the destination runtime after it.
-- Take its blast radius from `runtime.impact`: locked packages and the project manifest whose
-  declared runtime range excludes the new line. Place compatibility changes in their migration.
-  A separate prerequisite may run before it on the current runtime if independently verified on
-  both lines. Record it in that migration's Requires. If `impact_unavailable` is true, hold migration
-  readiness until a readable lockfile or verified inventory supplies the missing impact. An empty
-  available list means the assessed evidence contains no declared exclusions.
-- List every place the runtime is pinned: `.nvmrc`, `.node-version`, `engines`, `volta`,
+- Plan one phase after `00`. Scope it by Runtime move in `guides/audit-digest-detail.md`: record what
+  every file that selects the runtime says (`.nvmrc`, `.node-version`, `engines`, `volta`,
   Dockerfiles and base images, CI matrices and setup actions, `composer.json`
-  `config.platform.php`, and deployment settings. The item changes all of them together.
-- Record `current_source`. Change an `ancestor-pin` or `ancestor-engines` binding at its source
-  and include each project that inherits it.
-- When the committer declines the move, the package targets no longer hold. Mark the affected
-  items `blocked`, ask whether to re-audit on the declared runtime, and keep the end-of-life
-  status as an open risk in the plan.
+  `config.platform.php`, deployment settings), then change only the declarations that are wrong.
+- Take its blast radius from `runtime.impact`: locked packages and the project manifest whose
+  declared runtime range excludes the new line. Place compatibility changes in this phase. A
+  separate prerequisite may run before it on the current runtime if independently verified on
+  both lines. If `impact_unavailable` is true, hold the phase until a readable lockfile or verified
+  inventory supplies the missing impact. An empty available list means the assessed evidence
+  contains no declared exclusions.
+- Record `current_source`. Change an `ancestor-pin` or `ancestor-engines` binding at its source and
+  include each project that inherits it.
+- When the committer declines the move, the targets that need it do not hold: their phases are
+  `blocked`, and the end-of-life status stays in the plan as an open risk.
 
 A planning session stops reading here; the rest is for specify and implement.
 

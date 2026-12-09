@@ -11,7 +11,8 @@ research and routing; the planner turns its rows into phases and re-derives none
 2. Read `digest.md` whole. Its Verdict gives the totals and the decision set; Run conditions say what
    limits trust (skipped sources, partial copies, usage scan, release age, runtime).
 3. Open `dependencies.jsonl` records only for the decision set (`audit query deps --decision --bundle <folder>`) and for a
-   row a phase needs, one at a time with `audit query dep <ID> --bundle <folder>`. Use `copy`, `why`,
+   row a phase needs, one at a time with `audit query dep <ID> --bundle <folder>`; it prints the record
+   line followed by one line per copy and a trailer line; read the first line as the record. Use `copy`, `why`,
    `residual` and `release` for a single question. Never load `findings.json`, `remediation.json` or
    `raw/` whole. Every other row is complete in `digest.md`.
 4. A fact the digest lacks is derived by the narrowest check that gives it and recorded as
@@ -24,10 +25,9 @@ The unit is the affected copy. The table is in apply order: `Clears` and `Open` 
 order; `Alone` holds in any order; `Leaves` is what stays open after every row. A `Clears` of `in #n`
 means set row `n` clears the copies. Predict each phase from these columns and the dry run.
 
-A row whose `Clears` is `0` (a number, not `in #n`) because an earlier row already clears its copies
-is not applied, whatever its class: the audit lists a `major` or a parent set there because the row
-would clear the copies alone. Its ledger line reads `not applied: cleared by row n` with 0 copies,
-and it gets no phase.
+A row whose `Clears` is `0` (a number, not `in #n`) is `not applied: cleared by row n` (0 copies, no
+phase) only when the dry-run audit after row n's phase shows its copies gone; otherwise the row is
+applied in its place. A set row's count is a prediction: see Set members that do not move.
 
 ## Commands
 
@@ -49,13 +49,13 @@ its phase is the row that clears it.
 
 | Class | What the planner does |
 | --- | --- |
-| `runtime-prerequisite` | Phase 01 when present. Change the runtime in each file that declares it (version file, `engines`, CI image, container file), one edit per file with before and after text. Rows carrying `needs:#n` depend on it. Check `runtime.impact` in the record |
+| `runtime-prerequisite` | Phase 01 when present, as far as Runtime move in the detail file says, one edit per declaration with before and after text. Rows carrying `needs:#n` depend on it. Check `runtime.impact` in the record |
 | `remove-unused` | A removal phase, before every upgrade. Search the whole repository, including scripts, CI and config, for the name and save the result; clean means apply, a hit means use the record's `fallback` route and record the decision. No question to a person |
-| `refresh-in-range` | The refresh set row `set:<dir>:refresh` is one phase and one command; member rows say `in #n`. Check that the lockfile diff touches only the named packages |
+| `refresh-in-range` | The refresh set row `set:<dir>:refresh`: the members that can move at the set's position are one phase and one command; member rows say `in #n`. Check that the lockfile diff touches only the named packages |
 | `bump` | A direct move inside the installed line. Bumps with the same checks may share a phase when each can be undone alone |
 | `major` | A direct move across a breaking line. With `code-change` the row gets its own phase and the refactor rule of `process/03-plan.md`; without it, treat as a bump. Try the cheapest route first (below) |
-| `parent-led` | Move the declared parent so the child clears. After the command, check the child's installed version with `audit query why` data or the lockfile |
-| `override` | The override set pins children past their parents' ranges. A reviewed override applies without asking; record it under decisions with the parents it overrides. Apply after parent-led rows |
+| `parent-led` | Move the declared parent so the child clears. After the command, check the child's installed version with `audit query why` data or the lockfile; a child that stays is Predicted copy not moved in the detail file |
+| `override` | The override set pins children past their parents' ranges. Decide it by the override rule of `process/03-plan.md` and apply it after parent-led rows |
 | `replace` | No release clears the copy. Try the cheapest route first (below). Read only the Planning card of `playbooks/no-upgrade-replacement.md`; the refactor rule applies |
 | `none` | Nothing clears the copy. It is a left-open line |
 
@@ -68,7 +68,7 @@ its phase is the row that clears it.
 | `deprecated-installed` | The installed release is deprecated. Say so in the phase goal; it does not change the row |
 | `step` | The row's action came from a next step. Treat it like any row of its class, and look at the record's `basis` |
 | `joint:#n`, `needs:#n` | `needs:#n` makes the row depend on the phase of row `n`. `joint:#n` links members of one combined move: see the detail file |
-| `peers` | The target leaves a peer unmet. Check the record's `compatibility` list and plan the peer move in the same phase, or list it as a refactor |
+| `peers` | The target leaves a peer unmet. Check the record's `compatibility` list and plan the peer move in the same phase, or list it as a refactor (deprecated peer target: see Detail file) |
 | `opaque` | The declaration is a git, url or path source; see `opaque_declaration` |
 | `usage?` | The usage scan was inconclusive; read the guards in the record and run the check the guard names before any removal |
 | `exploited` | A known-exploited advisory: the copies are cleared or have a named route, never left open |
@@ -86,7 +86,8 @@ phase. Prove it in the dry run: the installed version after the command is outsi
 range, and the dry-run audit shows the copy cleared. Ledger the row to that phase, record it under
 decisions as `derived by planner` and as an Audit gap line, and keep the breaking move only as the
 stated fallback in `## If a step fails` or the left-open route. If the dry run does not clear the
-copy, plan the row as the digest says.
+copy, plan the row as the digest says. The same question applies to an override
+set's children (see Override members).
 
 ## Left open
 
@@ -111,6 +112,7 @@ found and makes a `remove-unused` row; `?` means inconclusive. An incomplete sca
 
 ## Detail file
 
-Read `guides/audit-digest-detail.md` when a row carries `joint:#n`, a left-open line names a hold, a
-vendored owner or `remaining_selectors`, a record has `alternatives` or a note, or the run
-conditions show a release-age wait (`release_age_policy`, `release_too_new`).
+Read `guides/audit-digest-detail.md` when the digest has a `runtime-prerequisite` row, a row carries
+`joint:#n`, a left-open line names a hold, a vendored owner or `remaining_selectors`, a record has
+`alternatives` or a note, a set member or an override child may not move, a peer target is deprecated, a left-open group becomes a locked copy, the run conditions show a release-age wait (`release_age_policy`,
+`release_too_new`), or a row's dry run shows its predicted copy not moved.

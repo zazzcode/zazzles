@@ -42,13 +42,18 @@ Affected copies: 12. Cleared by this plan: 11. Left open: 1.
 | Bundle | `.zazzles/ephemeral/2026-12-09-1/audit-start/`; `digest.md` sha256 `a41c9e07d3b2`, `findings.json` `7be02c58f1d4`, `dependencies.jsonl` `0c93d6a5be71` (first 12 hex digits) |
 | Audited revision | `4be1f20` |
 | Starting commit and base branch | `4be1f20` on `main` |
-| Audit command | `audit run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-start`, with the NVD key read from the environment |
+| Audit binary | `/opt/zazzles/bin/audit`, audit `0.1.0-dev`, sha256 `d41f0c9a77e2` (first 12 hex digits) |
+| Coverage and run conditions | Advisory sources: all selected; usage scan complete; vendored contents not inspected; no project is left out |
+| Audit command | `audit run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-start`, with `NVD_API_KEY` read from the environment and checked by `test -n "$NVD_API_KEY"` |
 | Tool and runtime versions | npm 12.2.0, node 22.11.0 (the project's `.nvmrc`) |
 | Release-age policy | Effective 1440 minutes (`zazzles-floor`); declared none |
 | Installed framework revision | `0.1.0-dev` at `8fe211a` |
-| Dry-run audit | `.zazzles/ephemeral/2026-12-09-1/dry-run-audit/digest.md`, saved as the prediction: 1 copy open, `res:.:shared:glob`; it agrees with Counts |
+| Request mode and publication | Just do it; no draft grant ("plan only, change nothing") |
+| Dry-run audit | [evidence/dry-run/digest.md](evidence/dry-run/digest.md), copied from `.zazzles/ephemeral/2026-12-09-1/dry-run-audit/`, saved as the prediction: 1 copy open, `res:.:shared:glob`; it agrees with Counts |
 
 ## Decisions taken on a default
+
+Decided by the Lead on 2026-12-09 unless a row names the committer.
 
 | Decision | Default taken | Reason |
 | --- | --- | --- |
@@ -56,8 +61,9 @@ Affected copies: 12. Cleared by this plan: 11. Left open: 1.
 | `marked` refactor size | Small, proceeds | Two files, four edits, no new module and no public interface change; listed in phase 04 |
 | Override of `tough-cookie` and `word-wrap` | Applied without asking | Reviewed override (digest row 6); both parents are dev-only |
 | `glob` copy left open | Left open | Moderate, dev only, route `none`, reached by one script (record `usage`) |
-| `body-parser` major row | Not applied | Its `Clears` is 0 in the printed order: row 2 already clears its copy |
+| `body-parser` major row | Not applied | Its `Clears` is 0 in the printed order and the dry-run audit after phase 02 shows its copy gone |
 | Delivery | One branch, one commit per phase | Recorded default of `process/01-intake.md` |
+| Retry path | Proved on phase 02: its Undo, then a second apply | [dry run](evidence/dry-run/dry-run-02.txt) |
 
 ## Copy ledger
 

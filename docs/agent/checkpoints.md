@@ -54,8 +54,8 @@ After triaging Code Scan findings, record the Code scope decision in the same wa
 The agent stops for you only for something outside ordinary authority. The affected item is held
 with its question, and independent items continue.
 
-- A prerelease, package-manager override or resolution, patched vendored code, or a change to
-  registry, release-age or lifecycle-script policy.
+- A prerelease, patched vendored code, or a change to registry, release-age or lifecycle-script
+  policy. An override entry is the planner's decision, recorded in the plan.
 - A runtime or service change outside the objective, an unrelated application edit, risk
   acceptance, a scope deferral, or accepting a new check failure.
 - Removing, skipping or weakening an unrelated check.

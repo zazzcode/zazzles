@@ -41,7 +41,7 @@ Evidence: digest row 1, command from `### Commands and notes`.
 
 ## Verify
 
-Dry run: passed, see [output](../../evidence/dry-run-01.txt).
+Dry run: passed, see [output](../../evidence/dry-run/dry-run-01.txt).
 
 | Check | Command | Expected result |
 | --- | --- | --- |
@@ -59,8 +59,10 @@ If step 1 prints another line, stop and report it: the dependency is referenced 
 
 ## Undo
 
+Run after the phase commit; before it, `git checkout -- .` does the same. Either leaves the previous phase commit in place.
+
 ```text
-git reset --hard HEAD
+git reset --hard HEAD~1
 ```
 
 ## Checkpoint

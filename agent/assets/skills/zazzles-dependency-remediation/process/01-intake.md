@@ -24,7 +24,7 @@ Step zero of a run is a Dependency Audit of the current checkout.
   stops intake with the line it names. A bundle with no `digest.md` is a legacy bundle: validate its
   findings as `process/02-triage.md` describes and plan from the fallback there.
 - With no bundle, follow Run the starting audit in `playbooks/audit-evidence.md`, then continue here.
-- Record the audit command from `raw/run.json` or the request, or mark an inferred option as
+- Record the audit command from `command.txt` beside the bundle (the setup guide writes it), `raw/run.json` or the request, or mark an inferred option as
   inferred. An NVD key comes from the environment only and is never written to the plan.
 
 ## Record the objective and authority
@@ -56,8 +56,8 @@ These defaults replace scope questions. Record each used default once in the pla
 | Scope | Every audited npm and pnpm workspace, production and development, all severities |
 | Teaching scenarios | Repaired on the delivery target unless the request preserves one |
 | Removals and dev tooling | An unreferenced dependency is removed; a dev tool the plan replaces needs a named replacement |
-| Runtime | The audit's `runtime-prerequisite` row applies as the first change phase when present |
-| Overrides | A reviewed override applies; a reachability-justified open copy is allowed under the policy in `process/03-plan.md` |
+| Runtime | Only the declarations the plan needs change (Runtime move in `guides/audit-digest-detail.md`); a wider move is recorded as not taken |
+| Overrides | The planner's decision under `process/03-plan.md`; a reachability-justified open copy is allowed under the same policy |
 | Delivery | One branch from the starting commit, one phase per commit, serial; no merge order question |
 | Code scan | None follows; dependency phases do not fix or preserve application code beyond their route |
 | Publication | Local commits only; a push or draft pull request needs the request's grant (`guides/run-authority.md`) |
@@ -82,8 +82,10 @@ directories.
 - Read the digest's Run conditions: skipped advisory sources, `Copies: partial`, an incomplete usage
   scan, uninspected vendored contents, the runtime status and the release-age policy. Each is
   recorded in `## Run`, and a limit that affects a row is repeated on that row's phase.
-- Report each project whose ecosystem is not npm or pnpm, or whose status is not `audited`, with its
-  reason; it is a coverage gap, never clean.
+- A project with an actions table in `digest.md` is audited. Report each project whose ecosystem is
+  not npm or pnpm, one a Run conditions line names (`copies not computed (<reason>)`, `Copies:
+  partial`) and one the request or `raw/run.json` lists that has no table, with its reason; it is a
+  coverage gap, never clean.
 
 ## Record tools, runtimes and services
 

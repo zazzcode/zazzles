@@ -12,7 +12,8 @@ retained checkpoint group the remaining decisions. For each question give a reco
 its effect, and the useful alternatives. A committer can accept the recommendation with one word.
 Use repository evidence to settle factual questions first. Record every actual answer and config
 preset under `## Decisions taken on a default` of `.zazzles/runs/<run-id>/plan.md` with the
-decision, the answer taken, who decided and the local time with offset. Put an unanswered question,
+decision, the answer taken and its reason; the line above the table says who decided and when (the
+Lead on a date, unless a row names the committer). Put an unanswered question,
 its recommendation and effect in `### Owner or committer input needed`.
 A preset is an answer only to its own question. An unrelated answer or silence is pending.
 
@@ -80,14 +81,3 @@ When applying scope or plan approval settings, show the value and its effect, la
 and explain that the committer can override it in the reply or edit `.zazzles/config.json` for
 future runs. Save a value in `.zazzles/config.json` only when the committer explicitly asks to keep it
 for every run. Preserve other keys and existing values.
-
-## Placeholder check
-
-The plan documents are the ledger `.zazzles/runs/<run-id>/plan.md`, everything under its `plan/` and
-`investigations/` folders and the run's run-state file. Input copies (findings, companion JSON) and the frozen first-plan copies are not
-plan documents. Quote source and patterns only inside fenced code blocks; the check skips fences.
-In prose describe a pattern in words. Run in the run directory before freezing; any output fails:
-
-```
-awk 'FNR==1{f=0} /^[`][`][`]/{f=!f; next} !f{print FILENAME ":" FNR ": " $0}' plan.md run-state.md $(find plan investigations -name '*.md') | grep -E '[{][{]|(^|[^a-z])unset([^a-z]|$)|<[a-z][a-z -]*>'
-```

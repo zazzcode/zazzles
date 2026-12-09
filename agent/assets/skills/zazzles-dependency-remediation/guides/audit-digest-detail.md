@@ -3,6 +3,53 @@
 Load this file from `guides/audit-digest.md` only for the case it names. Field names are those of
 the record schema `zazzles.audit.dependency/v1`, printed by `audit query schema dependency`.
 
+## Runtime move
+
+Before planning a runtime move, record what each runtime-selecting file says: version file,
+`engines`, container base images, CI versions. The move is needed only as far as (a) a planned
+target's `runtime` requirement (the record's `target.runtime`, `runtime_status: needs_recommended`)
+is not met by the runtime the project actually runs, or (b) a selecting file is on an end-of-life
+line. The phase changes only the declarations that are wrong, to the lowest supported line that
+satisfies every planned target and that the project's other files already use where one does. When
+only a declared floor (such as `engines`) is stale, it is raised to state what the project runs, and
+nothing else moves. A wider move, to the audit's recommended line everywhere, is recorded under
+decisions as not taken, with the reason. When the audit's `current` runtime differs from what the
+selecting files say, record an Audit gap line.
+
+## Predicted copy not moved
+
+When a row's dry run shows its predicted copy not moved (the lockfile keeps a version every selector
+still admits, or an override decides the version), add the lockfile refresh of the child as a
+`derived by planner` step of that row's phase, prove it in the dry run and record an Audit gap line.
+For `parent-led` this is the usual case when the digest's command runs and the child stays.
+
+## Set members that do not move
+
+A set row's count predicts the set applied at its position. Before the plan relies on it, ask
+`audit query release <name> <target>` for each member; the dry run shows which members moved. A member
+that does not move there (`range_excludes`, or the lockfile keeps it) is ledgered on its own line to
+the phase whose row moves its parent, with an Audit gap line.
+
+## Override members
+
+Before applying an override to a child, check whether a lockfile refresh of the parent that holds the
+child removes or moves the affected copy (`audit query why <child>`, then the parent's declaring
+range, once earlier phases have moved the declaring packages). If the dry run shows it does, plan the
+refresh, keep the override as the fallback and record an Audit gap line.
+
+## A deprecated peer target
+
+When the peer's admissible target is itself deprecated or on an unsupported line, apply the smallest
+peer move that satisfies the range, and record the deprecation and the supported route not taken under
+decisions, never silently. It is a refactor-size candidate only when it needs code or config edits.
+
+## A left-open copy that changes identity
+
+A left-open group whose route is `becomes_locked_copy` stops being listed once a phase moves it. Its
+ledger line goes to the phase after which the per-phase dry-run audit no longer lists the group, so
+every phase's open after equals the audit taken after it, and the line names the phase that clears
+the successor copy.
+
 ## Joint moves
 
 Members of a picked joint recommendation keep their own rows, classes, targets and commands. `action.with`
@@ -66,8 +113,10 @@ version in: do not apply it without the alternative.
 ## Release age
 
 Run conditions print `release_age_policy`: the declared and effective minimum age in minutes and its
-source. Record it in the plan's `## Run` section and pass the same policy to every install in the
-dry run. A fix that is too new is `upgrade-blocked` with `release_too_new` and its publish time: the
+source. Record it in the plan's `## Run` section. The package manager reads a project's own setting
+from the files its ecosystem file names (Release age), and the dry-run clone carries them, so no
+install passes it on the command. When the project declares none and the audit applied its own floor,
+check each target's publish time from the record against the floor, and add no flag. A fix that is too new is `upgrade-blocked` with `release_too_new` and its publish time: the
 copy is left open with the date the release becomes eligible as its re-check condition. Never lower
 the policy or add `minimumReleaseAgeExclude` to get a target through.
 

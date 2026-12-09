@@ -25,7 +25,7 @@ npm install marked@14.1.0
 ```
 
 Expected result: `package.json` declares `"marked": "^14.1.0"`; the lockfile holds `marked` 14.1.0.
-Evidence: digest row 5 (flags `code-change`; crosses lines 5 to 14); [dry run](../../evidence/dry-run-04.txt).
+Evidence: digest row 5 (flags `code-change`; crosses lines 5 to 14); [dry run](../../evidence/dry-run/dry-run-04.txt).
 
 ### Step 2: Adapt the import in `lib/render.js`
 
@@ -40,7 +40,7 @@ after:  return marked.parse(source);
 ```
 
 Expected result: `node -e "require('./lib/render')"` exits 0.
-Evidence: usage `where` `lib/render.js:3` in the record; planner check in [dry run](../../evidence/dry-run-04.txt).
+Evidence: usage `where` `lib/render.js:3` in the record; planner check in [dry run](../../evidence/dry-run/dry-run-04.txt).
 
 ### Step 3: Adapt the call in `routes/preview.js`
 
@@ -55,11 +55,11 @@ after:  res.send(marked.parse(req.body.text));
 ```
 
 Expected result: `node -e "require('./routes/preview')"` exits 0.
-Evidence: usage `where` `routes/preview.js:5` in the record; planner check in [dry run](../../evidence/dry-run-04.txt).
+Evidence: usage `where` `routes/preview.js:5` in the record; planner check in [dry run](../../evidence/dry-run/dry-run-04.txt).
 
 ## Verify
 
-Dry run: passed, see [output](../../evidence/dry-run-04.txt).
+Dry run: passed, see [output](../../evidence/dry-run/dry-run-04.txt).
 
 | Check | Command | Expected result |
 | --- | --- | --- |
@@ -77,8 +77,10 @@ four edits above is a plan change.
 
 ## Undo
 
+Run after the phase commit; before it, `git checkout -- .` does the same. Either leaves the previous phase commit in place.
+
 ```text
-git reset --hard HEAD
+git reset --hard HEAD~1
 ```
 
 ## Checkpoint

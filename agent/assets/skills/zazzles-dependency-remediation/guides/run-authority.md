@@ -23,8 +23,8 @@ These are the only two modes for a remediation request. Audit-only and planning-
 separate request types. A committer may also name other checkpoints to retain (an advanced note,
 not a third mode). A `.zazzles/config.json` setting may default the mode to "just do it" or make a
 run more cautious; the request for this run overrides it, and no setting grants publication.
-Record in the plan's Run table which mode the request selected and whether the draft grant was
-given, quoting the committer's words.
+Record in the plan's `Request mode and publication` row of `## Run` which mode the request selected
+and whether the draft grant was given, quoting the committer's words.
 
 | Request | Default action |
 | --- | --- |
@@ -51,9 +51,8 @@ The Lead stops for the committer only for an exception outside ordinary authorit
 answer in the same request settles an exception within its stated limits. Otherwise hold the
 affected item with its question and keep independent items moving.
 
-- Prereleases, a package-manager override or resolution the plan did not review (a reviewed
-  override applies under the decision policy of `process/03-plan.md`), patched vendored code, and
-  changes to registry, release-age or lifecycle-script policy.
+- Prereleases, patched vendored code, and changes to registry, release-age or lifecycle-script
+  policy. An override entry is the planner's decision under `process/03-plan.md`, not a stop.
 - Runtime or service changes outside the stated objective, unrelated application edits, risk
   acceptance, scope deferrals, and accepting a newly introduced check failure.
 - Removing, skipping or weakening an unrelated check. A reviewed retirement spec can replace

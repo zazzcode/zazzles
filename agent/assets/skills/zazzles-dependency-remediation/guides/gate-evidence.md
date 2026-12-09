@@ -37,6 +37,9 @@ freezing, trace each conditional item or decision to an actionable producer befo
 
 ## Test dispositions
 
+In a phase plan the baseline phase's Verify table lists the checks, and `evidence/kept-for-code-phase.md`
+lists the tests kept for a code phase (`process/03-plan.md`); this table is the full form.
+
 | Check ID | Existing test path and assertion purpose, or coverage gap | Scenario | Kind | Disposition | Behavior or protection to prove | Owner and required replacement or added test | Acceptance criterion ID |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 
@@ -54,8 +57,9 @@ check is added where the behavior still needs proof. `retire (delete)` is only f
 fixture that cannot stay, with the reason stated. Classify an exploit-positive assertion by the vulnerability it proves. One proving an in-scope
 dependency vulnerability is dispositioned in the item that clears it (`disable (comment out)`).
 One proving a code-level vulnerability is not edited in a dependency phase: list it once as `keep
-(code phase)`, record it in `.zazzles/runs/<run-id>/carry-forward.md` (seeded at planning with one
-row per such check: ID, path, vulnerability; Phase 2 extends it), and let the code-fix phase start
+(code phase)`, record it in `.zazzles/runs/<run-id>/carry-forward.md` (seeded from
+`evidence/kept-for-code-phase.md` when a code phase is requested, one row per such check: ID, path,
+vulnerability; Phase 2 extends it), and let the code-fix phase start
 with a test-update item. Also list each coverage gap that has no existing
 test: `add` with owner and pass criterion, or an accepted-gap row with the reason.
 Every test file in the repository has a row or is covered by a named group row, including files no
@@ -298,7 +302,7 @@ an ordered row or equivalent structured record:
 | Stage and owner | Exact command, directory and bindings, or named pending producer | Observable and expected value | Continue or hold condition | Baseline evidence path |
 | --- | --- | --- | --- | --- |
 
-Resolve evidence paths under `.zazzles/runs/<run-id>/baseline/` using Gate evidence identity
+Resolve evidence paths under `.zazzles/runs/<run-id>/evidence/run/phase-00/` using Gate evidence identity
 in this guide. Use a disposable runtime and fixture data when needed.
 Assign a resource lane with isolation, time and applicable CPU, memory, disk and concurrency
 limits under `guides/parallel-work.md`. Keep existing resource ceilings. Mark an inapplicable

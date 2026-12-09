@@ -26,11 +26,11 @@ npm install axios@1.7.9
 
 Expected result: `package.json` declares `"axios": "^1.7.9"`, and the lockfile holds `axios` 1.7.9.
 `git diff --name-only` lists `package-lock.json` and `package.json`.
-Evidence: digest row 4 (code change unlikely: within the installed line); [dry run](../../evidence/dry-run-03.txt).
+Evidence: digest row 4 (code change unlikely: within the installed line); [dry run](../../evidence/dry-run/dry-run-03.txt).
 
 ## Verify
 
-Dry run: passed, see [output](../../evidence/dry-run-03.txt).
+Dry run: passed, see [output](../../evidence/dry-run/dry-run-03.txt).
 
 | Check | Command | Expected result |
 | --- | --- | --- |
@@ -47,8 +47,10 @@ finding to report, not to repair here.
 
 ## Undo
 
+Run after the phase commit; before it, `git checkout -- .` does the same. Either leaves the previous phase commit in place.
+
 ```text
-git reset --hard HEAD
+git reset --hard HEAD~1
 ```
 
 ## Checkpoint

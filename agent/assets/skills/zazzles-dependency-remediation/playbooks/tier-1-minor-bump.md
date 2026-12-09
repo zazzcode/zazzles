@@ -3,29 +3,24 @@
 ## Planning card
 
 Use for a patch or minor bump, excluding a `0.x` minor, when release evidence shows no breaking
-change in an API the application uses, no peer needs a major bump and changes fit the lockfile and
-at most the manifest. Keep the applicable Audit target. For a fallback search, find the lowest
-stable release clearing the unit's advisories. Apply the batching rules in `process/03-plan.md` and keep the preview with
-the batch. Put any requested test work in its own item before the batch. Carry untested call sites into the specification and PR body.
+change in an API the application uses, no peer needs a major bump and the changes fit the lockfile and
+at most the manifest. Keep the applicable Audit target. For a fallback search, find the lowest stable
+release clearing the unit's advisories. Bumps with the same checks share a phase when each can be
+undone alone (`process/03-plan.md`); the dry run is the preview.
 
-A unit belongs here only when every installed path of its package can be cleared by the batch's
-commands. Paths held by a pin, an excluding range or a bundle go to `playbooks/parent-upgrade.md`,
-and the unit is listed in the batch as partially covered with those paths named.
+A unit belongs here only when every installed path of its package can be cleared by the phase's
+commands. Paths held by a pin, an excluding range or a bundle follow the Planning card of
+`playbooks/parent-upgrade.md`; the phase lists the unit as partially covered with those paths named.
 
 Files the repository's own rules require regenerated with a lockfile change (audit snapshots,
-generated manifests, expectation files) are part of the change: list them in the item, regenerate
-them with the repository's command, never hand-edit, and review the regenerated diff. Hand-written
-application and test files stay out of Tier 1.
+generated manifests, expectation files) are part of the change: list them in the phase, regenerate
+them with the repository's command, never hand-edit, and review the regenerated diff. A baseline check that compares such a file passes after the regeneration: the exception in `process/03-plan.md`. Hand-written
+application and test files are not a bump: a `refactor` phase owns them.
 
-Gates: implementation approval per batch by default. At plan approval record whether Tier 1 specifications show together for one
-greenlight (`checkpoints.tier1_specs_together`) and whether a separate reviewer reads them
-(`spec_review.tier1_separate`).
-
-At plan approval default to a focused schedule when the scoped preview, affected behavior and shared
-fixture or service dependencies are evidenced. Keep W00 on the unchanged lockfile. For the
-candidate, run affected ordinary checks, repository-required checks and a same-scope
-re-audit. Reserve broader checks for the combined gate or named risk triggers. Offer a
-broader schedule at plan approval and preserve approved schedules and isolation controls.
+Verify with a focused schedule when the scoped preview, the affected behavior and the shared fixture
+or service dependencies are evidenced: the affected ordinary checks, the repository-required checks
+and the audit result after the phase. Phase `00` stays on the unchanged lockfile, and the final
+verification phase repeats the broader checks.
 
 A planning session stops reading here; the rest is for specify and implement.
 

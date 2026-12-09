@@ -29,7 +29,7 @@ for the item at `.zazzles/runs/<run-id>/items/<item-id>/`.
   Never change a tracked file, the lockfile or a test. Write only under the baseline directory.
 - **Read.** Load the `zazzles-spec-driven` skill's `SKILL.md`. Read `<plan Baseline section>` and
   the named `<playbook, ecosystem and guides>`, including `playbooks/regression-baseline.md`.
-- **Return.** Write the record, harness and checksums under `.zazzles/runs/<run-id>/baseline/` and
+- **Return.** Write the record, harness and checksums under `.zazzles/runs/<run-id>/evidence/run/phase-00/` and
   append to `.zazzles/runs/<run-id>/items/W00/run-log.md`. Return each check's result and each gap.
 - **Stop.** On a blocked install, an empty or failing suite or a missing service, save the facts
   and return the proposed plan change question, alternatives and recommendation to the Lead.

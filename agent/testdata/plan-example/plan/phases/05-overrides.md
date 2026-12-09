@@ -29,11 +29,11 @@ npm install --package-lock-only
 
 Expected result: `package.json` gains an `overrides` object with the two keys, and the lockfile holds
 `tough-cookie` 4.1.4 and `word-wrap` 1.2.5.
-Evidence: digest row 6, commands from `### Commands and notes`; [dry run](../../evidence/dry-run-05.txt).
+Evidence: digest row 6, commands from `### Commands and notes`; [dry run](../../evidence/dry-run/dry-run-05.txt).
 
 ## Verify
 
-Dry run: passed, see [output](../../evidence/dry-run-05.txt).
+Dry run: passed, see [output](../../evidence/dry-run/dry-run-05.txt).
 
 | Check | Command | Expected result |
 | --- | --- | --- |
@@ -49,8 +49,10 @@ If a Verify check fails, stop and report. Never widen an override key to a packa
 
 ## Undo
 
+Run after the phase commit; before it, `git checkout -- .` does the same. Either leaves the previous phase commit in place.
+
 ```text
-git reset --hard HEAD
+git reset --hard HEAD~1
 ```
 
 ## Checkpoint

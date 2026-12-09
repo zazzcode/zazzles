@@ -61,6 +61,10 @@ test about the traversal algorithm:
 Parallel stages are tested for equivalence, not just for absence of races:
 
 - run `go test -race ./...` as part of the change
+- a test that only builds and measures large data and starts no goroutines may skip under the race
+  detector with its package's `skipUnderRace` helper, called first in a top-level test; CI runs it
+  again without `-race` (see [CI in the contributor guide](../../docs/contributing.md#verification)).
+  The concurrent code it reaches must be raced by another test
 - for any stage with a worker pool, assert that parallel output equals sequential output for the same
   input
 - never assert on goroutine counts, timing, or completion order

@@ -1,0 +1,166 @@
+package main
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+// fixtureModule is a small module graph:
+//
+//	scan/internal/lex       (embeds rules/default.json)
+//	scan/internal/parse     imports lex
+//	scan/cli                imports parse; tests read scan/internal/lex/testdata
+//	audit/cli               tests read docs/audit and audit/testdata
+//	audit/internal/model    no tests
+//	agent                   one race-skipped test
+func fixtureModule() *module {
+	dep := func(paths ...string) map[string]bool {
+		m := map[string]bool{}
+		for _, p := range paths {
+			m["example.com/m/"+p] = true
+		}
+		return m
+	}
+	return &module{Pkgs: []*pkg{
+		{Path: "example.com/m/agent", Dir: "agent", HasTests: true, Deps: dep("agent"), RaceSkipped: []string{"TestBig"}},
+		{Path: "example.com/m/audit/cli", Dir: "audit/cli", HasTests: true, Deps: dep("audit/cli", "audit/internal/model"),
+			Reads: []string{"audit/testdata", "docs/audit"}},
+		{Path: "example.com/m/audit/internal/model", Dir: "audit/internal/model", Deps: dep("audit/internal/model")},
+		{Path: "example.com/m/scan/cli", Dir: "scan/cli", HasTests: true, Deps: dep("scan/cli", "scan/internal/parse", "scan/internal/lex"),
+			Reads: []string{"scan/internal/lex/testdata"}},
+		{Path: "example.com/m/scan/internal/lex", Dir: "scan/internal/lex", HasTests: true, Deps: dep("scan/internal/lex"),
+			Embeds: []string{"scan/internal/lex/rules/default.json"}, EmbedPatterns: []string{"rules/*.json", "all:tables"}},
+		{Path: "example.com/m/scan/internal/parse", Dir: "scan/internal/parse", HasTests: true, Deps: dep("scan/internal/parse", "scan/internal/lex")},
+	}}
+}
+
+func selectedNames(s selection) []string {
+	var out []string
+	for _, p := range s.selected() {
+		out = append(out, strings.TrimPrefix(p.Path, "example.com/m/"))
+	}
+	return out
+}
+
+func TestChoose(t *testing.T) {
+	every := []string{"agent", "audit/cli", "scan/cli", "scan/internal/lex", "scan/internal/parse"}
+	for _, tc := range []struct {
+		name    string
+		changed []string
+		want    []string
+	}{
+		{"source file selects dependents", []string{"scan/internal/lex/lex.go"}, []string{"scan/cli", "scan/internal/lex", "scan/internal/parse"}},
+		{"mid-graph source file", []string{"scan/internal/parse/parse.go"}, []string{"scan/cli", "scan/internal/parse"}},
+		{"test file selects its package only", []string{"scan/internal/lex/lex_test.go"}, []string{"scan/internal/lex"}},
+		{"testdata selects its package and readers", []string{"scan/internal/lex/testdata/case/in.js"}, []string{"scan/cli", "scan/internal/lex"}},
+		{"embedded file selects dependents", []string{"scan/internal/lex/rules/default.json"}, []string{"scan/cli", "scan/internal/lex", "scan/internal/parse"}},
+		{"deleted file matching an embed pattern selects dependents", []string{"scan/internal/lex/rules/old.json"}, []string{"scan/cli", "scan/internal/lex", "scan/internal/parse"}},
+		{"file under an embedded directory selects dependents", []string{"scan/internal/lex/tables/a/b.txt"}, []string{"scan/cli", "scan/internal/lex", "scan/internal/parse"}},
+		{"file beside the embed pattern selects its package", []string{"scan/internal/lex/rules/notes.txt"}, []string{"scan/internal/lex"}},
+		{"assembly file selects dependents", []string{"scan/internal/lex/fast_amd64.s"}, []string{"scan/cli", "scan/internal/lex", "scan/internal/parse"}},
+		{"package without tests selects test dependents", []string{"audit/internal/model/model.go"}, []string{"audit/cli"}},
+		{"file in a deleted package directory falls to its parent area", []string{"audit/internal/model/gone/gone.go"}, []string{"audit/cli"}},
+		{"shared testdata outside any package", []string{"audit/testdata/npm/lock.json"}, []string{"audit/cli"}},
+		{"documentation a test reads", []string{"docs/audit/rules.md"}, []string{"audit/cli"}},
+		{"documentation no test reads", []string{"docs/scan/README.md", "README.md", ".zazz/project/plan.md"}, nil},
+		{"Markdown inside a package directory", []string{"agent/README.md"}, []string{"agent"}},
+		{"two areas", []string{"agent/agent.go", "audit/testdata/x.json"}, []string{"agent", "audit/cli"}},
+		{"go.mod selects everything", []string{"docs/x.md", "go.mod"}, every},
+		{"workflow selects everything", []string{".github/workflows/ci.yml"}, every},
+		{"tools select everything", []string{"tools/testselect/select.go"}, every},
+		{"unclaimed file selects everything", []string{"Makefile"}, every},
+		{"unclaimed file under an area selects everything", []string{"scan/notes.txt"}, every},
+		{"no change", nil, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := selectedNames(choose(fixtureModule(), tc.changed))
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("choose(%q) = %q, want %q", tc.changed, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestChooseExplainsEachPackage(t *testing.T) {
+	s := choose(fixtureModule(), []string{"scan/internal/lex/lex.go", "docs/guide.md"})
+	var b strings.Builder
+	s.print(&b)
+	for _, want := range []string{
+		"no tests: docs/guide.md: documentation or configuration no test reads",
+		"example.com/m/scan/cli [scan]\n    scan/internal/lex/lex.go is in example.com/m/scan/internal/lex, which its tests link",
+		"example.com/m/scan/internal/lex [scan]\n    scan/internal/lex/lex.go is in the package",
+	} {
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("output lacks %q:\n%s", want, b.String())
+		}
+	}
+}
+
+func TestMatrix(t *testing.T) {
+	m := fixtureModule()
+	m.Pkgs = append(m.Pkgs,
+		&pkg{Path: "example.com/m/cmd/scan", Dir: "cmd/scan", HasTests: true, Deps: map[string]bool{"example.com/m/cmd/scan": true}},
+		&pkg{Path: "example.com/m/scan/internal/judge", Dir: "scan/internal/judge", HasTests: true, Deps: map[string]bool{"example.com/m/scan/internal/judge": true}},
+		&pkg{Path: "example.com/m/tools/lint", Dir: "tools/lint", HasTests: true, Deps: map[string]bool{"example.com/m/tools/lint": true},
+			RaceSkipped: []string{"TestB"}},
+		&pkg{Path: "example.com/m/tools/fmt", Dir: "tools/fmt", HasTests: true, Deps: map[string]bool{"example.com/m/tools/fmt": true},
+			RaceSkipped: []string{"TestA", "TestB"}},
+	)
+	got := selectAll(m, "all").matrix()
+	want := []matrixEntry{
+		{Area: "audit", Packages: "example.com/m/audit/cli"},
+		{Area: "scan", Packages: "example.com/m/scan/cli example.com/m/scan/internal/lex example.com/m/scan/internal/parse example.com/m/cmd/scan"},
+		{Area: "scan-judge", Packages: "example.com/m/scan/internal/judge"},
+		{Area: "agent", Packages: "example.com/m/agent", NoRacePackages: "example.com/m/agent", NoRaceRun: "^(TestBig)$"},
+		{Area: "tools", Packages: "example.com/m/tools/lint example.com/m/tools/fmt",
+			NoRacePackages: "example.com/m/tools/lint example.com/m/tools/fmt", NoRaceRun: "^(TestA|TestB)$"},
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("matrix:\n got %+v\nwant %+v", got, want)
+	}
+
+	m.Pkgs[0].RaceSkipAll = true
+	if e := selectAll(m, "all").matrix()[3]; e.NoRaceRun != "." {
+		t.Errorf("an unknown race-skipped set must run the whole package without -race, got %q", e.NoRaceRun)
+	}
+	if got := choose(fixtureModule(), []string{"docs/x.md"}).matrix(); len(got) != 0 {
+		t.Errorf("documentation-only change has test jobs: %+v", got)
+	}
+	if got := (selection{fallback: "broken"}).matrix(); len(got) != 1 || got[0].Packages != "./..." || got[0].NoRaceRun != "." {
+		t.Errorf("fallback matrix = %+v", got)
+	}
+}
+
+func TestChecks(t *testing.T) {
+	dir := t.TempDir()
+	for _, f := range []string{"scan/internal/lex/lex.go", "agent/agent.go"} {
+		writeFile(t, dir, f, "package x\n")
+	}
+	for _, tc := range []struct {
+		name    string
+		changed []string
+		want    checks
+	}{
+		{"documentation only", []string{"docs/a.md"}, checks{}},
+		{"Go source", []string{"scan/internal/lex/lex.go"},
+			checks{GoFiles: "scan/internal/lex/lex.go", Vet: "example.com/m/scan/cli example.com/m/scan/internal/lex example.com/m/scan/internal/parse"}},
+		{"deleted Go file is vetted, not formatted", []string{"audit/internal/model/old.go"},
+			checks{Vet: "example.com/m/audit/cli example.com/m/audit/internal/model"}},
+		{"test data", []string{"scan/internal/lex/testdata/in.js"}, checks{Vet: "example.com/m/scan/cli example.com/m/scan/internal/lex"}},
+		{"shipped assets", []string{"agent/assets/skills/a/SKILL.md"}, checks{LintAssets: true, Vet: "example.com/m/agent"}},
+		{"installer", []string{"agent/install/install.sh"}, checks{Installer: true, Vet: "example.com/m/agent"}},
+		{"awkward Go file name checks the tree", []string{"agent/a b.go", "agent/agent.go", "agent/assets/x.md"}, checks{GoFiles: ".", Vet: "example.com/m/agent", LintAssets: true}},
+		{"Go file name starting with a dash checks the tree", []string{"agent/-x.go"}, checks{GoFiles: ".", Vet: "example.com/m/agent"}},
+		{"everything", []string{"go.mod"}, checks{GoFiles: ".", Vet: "./...", LintAssets: true, Installer: true}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := choose(fixtureModule(), tc.changed).checks(dir); got != tc.want {
+				t.Errorf("checks(%q) = %+v, want %+v", tc.changed, got, tc.want)
+			}
+		})
+	}
+	if got := (selection{fallback: "x"}).checks(dir); got != (checks{GoFiles: ".", Vet: "./...", LintAssets: true, Installer: true}) {
+		t.Errorf("fallback checks = %+v", got)
+	}
+}

@@ -82,6 +82,34 @@ CGO_ENABLED=0 go build ./audit/...
 CI checks new and edited Markdown lines before the Go format, vet, build, and test steps.
 See the [Markdown lint guide](markdown-linting.md) for the local command and the checks it runs.
 
+CI runs in three stages:
+
+1. `check` first chooses the test packages and checks with
+   [`tools/testselect`](../tools/testselect/main.go), whose log explains every choice. It then
+   lints new and edited Markdown lines, runs `gofmt` on the changed Go files and `go vet` on the
+   affected packages, including those without tests, lints the shipped `agent/assets` Markdown
+   and checks the installer's shell syntax when those files changed, and builds the whole module,
+   also without CGo for Dependency Audit. A push to `stage` or `main` runs every check on the
+   whole tree.
+2. `test (audit)`, `test (scan)`, `test (scan-judge)`, `test (agent)` and, when selected,
+   `test (tools)` run side by side, one job per area, each with `go test -race` on its selected
+   packages. `scan/internal/judge` has a job of its own because it is the slowest package.
+3. `result` passes only when `check` passed and every test job passed, or was skipped because
+   nothing needed testing.
+
+A pull request tests only the packages its changes can affect: the package that owns a changed
+file, the packages whose tests link it, and the packages whose tests read the changed path. Changes
+to `go.mod`, `go.sum`, `.github/` or `tools/`, and files the selector cannot place, test every
+package. Documentation that no test reads tests nothing. A push to `stage` or `main` tests every
+package, which catches anything a selection missed. Run
+`go run ./tools/testselect -base "$(git merge-base origin/stage HEAD)"` to preview the selection
+for committed changes, or `go run ./tools/testselect -reads` to list what tests read outside
+their own directory.
+
+A test that only builds and measures large data, with no goroutines of its own, may call its
+package's `skipUnderRace` helper as its first statement. The race-detector run skips it, and the
+same CI job runs it again without `-race`.
+
 While developing, run the smallest relevant package or test:
 
 ```bash
@@ -97,7 +125,9 @@ go build ./...
 go test -race ./... -count=1
 ```
 
-The format check should print nothing. Use `gofmt -w path/to/changed.go` to format a changed file.
+The race run skips `skipUnderRace` tests. `go run ./tools/testselect -all` ends with the
+`go test -run` command for each such package; run it without `-race` to cover them. The format
+check should print nothing. Use `gofmt -w path/to/changed.go` to format a changed file.
 Keep test evidence proportional to the change: source and policy changes need vulnerable,
 protected, and unresolved controls. Provider changes use local stubs; do not introduce live calls
 into unit tests. Changes to request content must account for exact-replay compatibility.

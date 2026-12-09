@@ -229,6 +229,7 @@ func TestFinishPrintsVerdict(t *testing.T) {
 }
 
 func TestDigestSizeBudget(t *testing.T) {
+	skipUnderRace(t)
 	fakeTools(t)
 	out := largeGraphBundle(t)
 	md, records := fileSize(t, filepath.Join(out, digestName)), fileSize(t, filepath.Join(out, dependenciesName))

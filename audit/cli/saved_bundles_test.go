@@ -7,7 +7,9 @@ import (
 )
 
 // savedBundlesEnv names a directory holding copies of saved audits, each a whole bundle
-// directory: nodegoat/ (evaluator 5, earlier layout) and vuln-nextjs/ (evaluator 4).
+// directory: nodegoat/ (evaluator 5, earlier layout) and vuln-nextjs/ (evaluator 4), both
+// re-evaluated because this build's evaluator refuses them otherwise, and vulnerable-node/
+// (first evaluator, no saved assessment time), which replays as a legacy bundle.
 const savedBundlesEnv = "ZAZZLES_AUDIT_SAVED_BUNDLES"
 
 func TestSavedBundleBudgets(t *testing.T) {
@@ -24,7 +26,7 @@ func TestSavedBundleBudgets(t *testing.T) {
 		bundle, companion  int64
 		findings, optional int64
 	}{
-		{name: "nodegoat", bundle: 10_000_000, companion: 2_000_000, findings: 2_000_000},
+		{name: "nodegoat", reevaluate: true, bundle: 10_000_000, companion: 2_000_000, findings: 2_000_000},
 		{name: "vuln-nextjs", reevaluate: true, bundle: 16_000_000},
 		{name: "vulnerable-node", optional: 1},
 	} {

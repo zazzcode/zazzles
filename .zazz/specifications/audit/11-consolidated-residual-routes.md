@@ -99,18 +99,29 @@ reconciled: section 3.4 applies with the hold `consolidated_conflict` to every r
 
 The consolidated graph is `proposedEdges` over the selected changes, started from every root
 declaration the recommendations were computed for, with dependency resolution enabled when any
-picked recommendation was chosen with it. It uses its own visit allowance of
+picked recommendation was chosen with it. It also routes through the release each plan refresh
+(`child-refresh`, or a controller `range-refresh` at a location no selected change moves)
+installs, when that release's dependency metadata is complete, so the copies below a refreshed
+package see what it declares; the member rule still judges the refreshed copy itself against the
+consolidated selectors. A refresh that 3.2 retargets is routed through its new release: the
+graph is built again through it and every copy judged anew. It uses its own visit allowance of
 `recommendationBudget`. When no recommendation is picked, the plan is written as today.
 
 ### 3.2 Covered and remaining on the consolidated graph
 
-Each originally affected copy is given the member rule of `planFor` (the choice between
-`evaluateMember` and `resolvedMember`, and their outcomes) on the consolidated graph, with the
-selected changes as `changed`:
+Each originally affected copy that a selected change or plan refresh reaches on the locked graph
+is given the member rule of `planFor` (the choice between `evaluateMember` and
+`resolvedMember`, and their outcomes) on the consolidated graph, with the selected changes as
+`changed`. A copy nothing reaches keeps its disposition, because there the consolidated graph is
+the locked graph and a different answer could only come from the search mode. The member rule
+consults, for a copy, only the dependencies resolved afresh by the picked recommendations whose
+moved releases reach that copy: the copy is counted by its location, so another
+recommendation's freshly resolved subtree could at most install a new copy elsewhere, and each
+recommendation already carries `requires_resolution` for its own resolved tree:
 
 | Before | Member rule on the consolidated graph | After |
 | --- | --- | --- |
-| Covered | Clears, and the plan action at that location, when there is one, names a target every consolidated selector admits | Covered, unchanged |
+| Covered | Clears, and the plan action at that location, when there is one, names a target every consolidated selector admits | Covered, unchanged (also when it clears with no plan action at its location: no action is added) |
 | Covered | Clears, but the consolidated selectors exclude the plan action's target | Covered; the action's target becomes the highest release on the same line as that target that every consolidated selector admits and that clears ([Audit 10](10-real-target-recommendations.md#decisions), "Highest compatible target"); when that line has none, the lowest clearing release the selectors admit; `plan.reconciled` records it with `change: "retargeted"` |
 | Covered | Does not clear | Remaining with the member rule's reason; a plan action that only refreshed that location is removed; `plan.reconciled` records it with `change: "uncovered"` |
 | Remaining | Clears with no selector left (`route_removed`) | Covered; `plan.reconciled` records it with `change: "covered"` |
@@ -130,7 +141,9 @@ copy is carried by that copy's entry.
 disposition or action changed: `location`, `copy`, `name`, `version`, `change`
 (`covered`, `uncovered`, `retargeted`), `reason` (the member rule's reason) and
 `recommendations` (the IDs of the picked recommendations whose changed releases select that
-location on the consolidated graph, sorted). A plan action appended or retargeted here carries
+location on the consolidated graph, sorted; when none selects it any more, those that selected
+it on the locked graph, then those whose changes reach it, then those that list it, else every
+picked recommendation). A plan action appended or retargeted here carries
 the same IDs in its `recommendations`. `plan.covered` and `plan.covered_copies` include the
 newly covered locations. The field is omitted when empty.
 
@@ -159,12 +172,13 @@ while `csurf` 1.9.0 pins `0.3.1`; `fsevents` 1.2.9 has a step through `nodemon` 
 changes. Today's digest counts both copies as cleared.
 
 The search has one allowance per project of `nextStepVisits` multiplied by the number of picked
-recommendations. Reasons for which no step is searched (`nextStepSkipped`) are unchanged.
+recommendations (the test hook is the unexported `consolidatedStepVisits`). Reasons for which no
+step is searched (`nextStepSkipped`) are unchanged.
 
 ### 3.4 When the consolidated graph cannot answer
 
-No downgrade, removal or step is ever derived from missing evidence. The copy keeps the reason of
-its individual entry, carries no next step, and carries `hold`, a new additive string on
+No downgrade, removal or step is ever derived from missing evidence. The copy keeps its
+individual entry and reason, carries no next step, and carries `hold`, a new additive string on
 `plan.remaining[]` entries:
 
 | `hold` | Cause | Applies to |
@@ -177,7 +191,7 @@ its individual entry, carries no next step, and carries `hold`, a new additive s
 A remaining copy that no selected change reaches (no path from a changed location on the locked
 graph) is not affected by a hold: its individual entry and steps are already on the right graph
 and are kept, with `remaining_selectors` of 3.3 computed on the locked graph, which for such a
-copy is the consolidated graph. `candidates[].reasons[]` gains `consolidated_limit` when that hold was
+copy is the consolidated graph, from their own allowance of `nextStepVisits` release scans. `candidates[].reasons[]` gains `consolidated_limit` when that hold was
 written.
 
 ### 3.5 The digest-side guard
@@ -256,7 +270,7 @@ not in the repository.
 | AC6 | Raw replay of a new bundle reproduces `remediation.json` byte for byte; a bundle of the previous evaluator is refused without `--reevaluate` and accepted with it. | `TestConsolidatedResidualRawReplay` in `audit/cli` |
 | AC7 | Digest: on the two-controller fixture and on a fixture with a `covered` reconciliation, half 1 of the guard finds nothing (no `Dropped contradicting steps` condition, no note `residual_steps_dropped`), the reconciled location is cleared by the row section 3.5 names, a held copy is one `## Left open` line with the hold as reason, a copy whose only parent step has `remaining_selectors` is not cleared by that step's row (it takes its override step, or is left), and totals balance. | `TestDigestConsolidatedPlan` in `audit/internal/digest` |
 | AC8 | The remediation schema accepts `plan.reconciled` and `plan.remaining[].hold`, and both are documented. | `TestSchemaDocumented` and the schema tests in `audit/internal/schema` |
-| AC9 | Saved NodeGoat and vuln-nextjs bundles, re-evaluated offline: no step in `plan.remaining` names a package and location a plan action moves at a target at or below that action's target (7 such pairs before on NodeGoat, 5 of them at or below); the digest drops no contradicting step (2 before on NodeGoat); every copy whose disposition differs from the evaluator 5 replay (NodeGoat 115 cleared and 74 left of 189, vuln-nextjs 10 and 1 of 11) is listed with its reason, and a copy that leaves `cleared` is explained by a selector the consolidated graph keeps (expected: `cookie` 0.3.1 through `csurf`, `fsevents` 1.2.9 through `forever`). | Lead: `TestSavedBundleConsolidatedResidual` in `audit/cli`; table in the run log and the pull request |
+| AC9 | Saved NodeGoat and vuln-nextjs bundles, re-evaluated offline: no step in `plan.remaining` names a package and location a plan action moves at a target at or below that action's target (7 such pairs before on NodeGoat, 5 of them at or below); the digest drops no contradicting step (2 before on NodeGoat); every copy whose disposition differs from the evaluator 5 replay (NodeGoat 115 cleared and 74 left of 189, vuln-nextjs 10 and 1 of 11) is listed with its reason, and a copy whose parent step leaves a selector the consolidated graph keeps (`cookie` 0.3.1 through `csurf`, `fsevents` 1.2.9 through `forever`) leaves its parent row and is cleared by the override set (basis step). | Lead: `TestSavedBundleConsolidatedResidual` in `audit/cli`; table in the run log and the pull request |
 
 ## 7. Test strategy
 
@@ -316,4 +330,20 @@ coverage differences and the replay result.
   clearances), V75 (a retarget takes the highest admitted release on the same line), V77 (index
   decision 43 exists).
 
-No implementation changes recorded.
+- 2026-12-08, implementation (evaluator 6). Built as written, with these decisions recorded in
+  3.1 to 3.4: the graph routes through each plan refresh's release when its metadata is complete,
+  and through a retargeted refresh's new release; only copies a selected change or refresh
+  reaches are re-judged; the member rule consults per copy only the resolutions of the picks that
+  reach it (lead decision after the first measurement, which had uncovered six copies through
+  the union of every pick's resolutions); a hold restores the individual entry; an unreached held
+  copy's `remaining_selectors` use their own allowance; a covered copy that clears with no plan
+  action gets none; the `recommendations` fallback chain. Files: `recommendation_reconcile.go`
+  and `recommendation_reconcile_steps.go`; the digest's remaining-entry placement moved to
+  `place_remaining.go` to keep `place.go` under the size limit. Saved-bundle figures after
+  re-evaluation: NodeGoat 115 cleared and 74 left of 189 (unchanged totals), no dropped step (2
+  before), no remaining step at or below a plan target (5 before); vuln-nextjs 10 and 1 of 11,
+  unchanged. On NodeGoat `cookie` 0.3.1 (kept by `csurf` `0.3.1`), `fsevents` 1.2.9 (kept by
+  `forever-monitor`'s `chokidar ^1.2.7`), `braces` 2.3.2, `lodash` 4.17.11, `minimatch` 3.0.4
+  and `qs` 6.5.2 move from parent or refresh rows to the override set; `ms` 0.7.1 under `mocha`
+  and `send` 0.16.2 are covered on evidence by appended `child-refresh` actions instead of a
+  digest join.

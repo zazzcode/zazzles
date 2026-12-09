@@ -117,10 +117,7 @@ func (s *coordinatedSearch) planFor(changed map[string]releaseChoice) Recommenda
 	incomplete := false
 	for _, copy := range s.members {
 		selected := proposed[copy.Location]
-		entry, release, outcome := s.evaluateMember(copy, selected, changed)
-		if _, replaced := changed[copy.Location]; len(selected) == 0 && len(resolutions) > 0 && !replaced {
-			entry, release, outcome = s.resolvedMember(copy, resolutions, changed)
-		}
+		entry, release, outcome := s.memberOutcome(copy, selected, resolutions, changed)
 		if outcome == clears {
 			result.Covered = append(result.Covered, entry)
 			if entry.Target != "" && copy.Location == s.root.To && rootChoice.version == "" {
@@ -205,6 +202,16 @@ func (s *coordinatedSearch) planFor(changed map[string]releaseChoice) Recommenda
 		result.Status, result.Coverage = noneAvailable, "complete"
 	}
 	return result
+}
+
+// memberOutcome is the one rule for whether a plan clears an affected copy: the copy's
+// selectors on the graph the changed releases produce decide, unless no evidenced route reaches
+// it while some dependencies are resolved afresh. planFor and the consolidated plan both use it.
+func (s *coordinatedSearch) memberOutcome(copy Copy, selected, resolutions []Edge, changed map[string]releaseChoice) (RecommendationCopy, Release, string) {
+	if _, replaced := changed[copy.Location]; len(selected) == 0 && len(resolutions) > 0 && !replaced {
+		return s.resolvedMember(copy, resolutions, changed)
+	}
+	return s.evaluateMember(copy, selected, changed)
 }
 
 func eligibilityStatus(outcome string) string {

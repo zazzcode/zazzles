@@ -178,6 +178,9 @@ func referenceCopies(candidates *facts.ProjectCandidates, ids map[string]string)
 	}
 	if plan := candidates.Plan; plan != nil {
 		mark(plan.Remaining)
+		for i := range plan.Reconciled {
+			plan.Reconciled[i].Copy = ids[plan.Reconciled[i].Location]
+		}
 		plan.CoveredCopies = nil
 		if len(plan.Covered) > 0 {
 			plan.CoveredCopies = make([]string, len(plan.Covered))

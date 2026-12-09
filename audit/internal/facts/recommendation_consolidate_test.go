@@ -23,7 +23,7 @@ func planRefresh(pkg, location, target string) RecommendationAction {
 
 func TestConsolidatePlanNilWithoutRecommendations(t *testing.T) {
 	// Rule: no recommendations returns nil.
-	if consolidatePlan(nil) != nil {
+	if consolidatePlan(nil, nil) != nil {
 		t.Fatal("expected nil plan")
 	}
 }
@@ -114,7 +114,7 @@ func TestConsolidatePlan(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			plan := consolidatePlan(tc.recs)
+			plan := consolidatePlan(tc.recs, nil)
 			var remaining []string
 			for _, copy := range plan.Remaining {
 				remaining = append(remaining, copy.Location)
@@ -139,7 +139,7 @@ func TestConsolidatePlanDropsNoOpActions(t *testing.T) {
 	noop := RecommendationAction{Action: rangeRefresh, Package: "eslint-config-next", Location: "l1", Declaration: "15.0.0"}
 	edit := RecommendationAction{Action: rangeRefresh, Package: "q", Location: "l2", ManifestEdit: true}
 	rec := planRec("a", []string{"l1", "l2"}, noop, edit, planRefresh("p", "l3", "1.1"))
-	plan := consolidatePlan([]Recommendation{rec})
+	plan := consolidatePlan([]Recommendation{rec}, nil)
 	if len(plan.Actions) != 2 || plan.Actions[0].Package != "q" || plan.Actions[1].Package != "p" {
 		t.Fatalf("plan actions = %+v", plan.Actions)
 	}
@@ -161,7 +161,7 @@ func TestConsolidatePlanExclusions(t *testing.T) {
 		planRec("c-dup", []string{"l1"}, planRefresh("p", "l1", "1.1")),
 		unknownRec, none,
 	}
-	plan := consolidatePlan(recs)
+	plan := consolidatePlan(recs, nil)
 	want := []PlanExclusion{
 		{"b-conflict", "conflict"}, {"c-dup", "no_added_coverage"},
 		{"d-unknown", unknown}, {"e-none", "none-available"},

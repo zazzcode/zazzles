@@ -174,6 +174,9 @@ func TestDigestContradictionGuard(t *testing.T) {
 		if res.Unbalanced != "" || res.Header.Projects[0].Dropped != 0 {
 			t.Fatalf("unbalanced %q, dropped %d", res.Unbalanced, res.Header.Projects[0].Dropped)
 		}
+		if _, joins := guardCounts(t, in); joins != 0 {
+			t.Fatalf("the plan half of the guard joined %d copies", joins)
+		}
 	})
 }
 

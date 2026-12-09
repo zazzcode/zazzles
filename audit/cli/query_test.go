@@ -146,7 +146,7 @@ func TestQueryErrors(t *testing.T) {
 			`{"error":"ambiguous_name","name":"next","ids":["dep:package.json:next","dep:targets/react2shell/package.json:next"]}`},
 		{"tampered companion", []string{"dep", "zq-alpha", "--bundle", tampered}, 3, `{"error":"digest_mismatch","file":"remediation.json"}`},
 		{"tampered companion validated", []string{"validate", "--bundle", tampered}, 3, `remediation.json does not match the digest run.json records`},
-		{"evaluator mismatch", []string{"release", "zazzles-fixture-parent", "1.0.2", "--bundle", evaluatorFour}, 3, `{"error":"evaluator_mismatch","saved":4,"current":5}`},
+		{"evaluator mismatch", []string{"release", "zazzles-fixture-parent", "1.0.2", "--bundle", evaluatorFour}, 3, `{"error":"evaluator_mismatch","saved":4,"current":` + itoa(recommendationEvaluator) + `}`},
 		{"inputs missing", []string{"release", "next", "15.0.5", "--bundle", workspace}, 3, `{"error":"inputs_missing"}`},
 		{"no bundle", []string{"summary", "--bundle", filepath.Join(t.TempDir(), "absent")}, 3, `"error":"unreadable"`},
 	} {
@@ -389,7 +389,7 @@ func TestQueryReleaseMatchesTrace(t *testing.T) {
 		t.Fatalf("zq-shared's copy shows %d candidate actions, want two or more", len(actions["c-98070e9a57"]))
 	}
 	for _, tc := range []struct{ bundle, want string }{
-		{evaluatorFourBundle(t, t.TempDir()), `{"error":"evaluator_mismatch","saved":4,"current":5}` + "\n"},
+		{evaluatorFourBundle(t, t.TempDir()), `{"error":"evaluator_mismatch","saved":4,"current":` + itoa(recommendationEvaluator) + "}\n"},
 		{queryWorkspace(t), `{"error":"inputs_missing"}` + "\n"},
 	} {
 		r := queryRun("release", "zq-alpha", "1.1.0", "--bundle", tc.bundle)

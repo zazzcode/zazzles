@@ -8,8 +8,10 @@ import (
 // separateControllerReason marks a remaining copy owned by a different controller.
 const separateControllerReason = "separate_controller"
 
-// consolidatePlan combines a project's recommendations into one plan, or returns nil.
-func consolidatePlan(recommendations []Recommendation) *ConsolidatedPlan {
+// consolidatePlan combines a project's recommendations into one plan, or returns nil. With a
+// search, the plan's covered and remaining sets and the steps of what remains are then judged
+// on the graph all picked recommendations produce together; a nil search skips that.
+func consolidatePlan(recommendations []Recommendation, search *planSearch) *ConsolidatedPlan {
 	if len(recommendations) == 0 {
 		return nil
 	}
@@ -31,6 +33,7 @@ func consolidatePlan(recommendations []Recommendation) *ConsolidatedPlan {
 	plan.Conflicts = mergeConflicts(plan.Conflicts, rejected)
 	plan.Remaining = planRemaining(recommendations, covered)
 	plan.Excluded = planExclusions(recommendations, picked)
+	search.reconcile(plan, recommendations, picked)
 	return plan
 }
 

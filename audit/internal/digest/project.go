@@ -69,6 +69,9 @@ type projectBuilder struct {
 	rows     []*row          // table rows in canonical order once ordered
 	groups   map[string]*group
 	dropped  int
+	// planJoins counts copies that joined a plan action through half 1 of the contradiction
+	// guard. Companions of evaluator 6 and later reconcile the plan's steps, so it stays zero.
+	planJoins int
 	// movers is the row that moves each package at each location, from the plan or a chosen
 	// route.
 	movers map[pkgLoc]*row

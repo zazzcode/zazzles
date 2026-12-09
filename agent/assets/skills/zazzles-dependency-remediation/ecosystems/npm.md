@@ -78,6 +78,10 @@ Release age. npm reads `min-release-age` (days) from the project's `.npmrc`; the
 carries that file, so the install passes nothing. A project that declares none runs under the audit's
 floor, which the planner checks as a publish-time comparison, with no flag added.
 
+An audit of a copy that has only the manifest and lockfile (no source) turns direct dependencies into
+removal rows, so a preview audit on such a copy is read for affected copies only, or is run on a full
+copy.
+
 ## Test and build
 
 Record configuration or target-rule commands first. Otherwise use the declared scripts. Typical

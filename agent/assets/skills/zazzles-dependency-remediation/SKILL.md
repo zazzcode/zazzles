@@ -45,7 +45,7 @@ Load for every session: this file, `guides/guardrails.md` and `guides/untrusted-
 | Session (request that selects it) | Load for this session | Ends with |
 | --- | --- | --- |
 | Audit only ("audit the target") | `process/01-intake.md` (starting audit and freshness sections), `playbooks/audit-evidence.md` | Verified findings, coverage and counts |
-| Prepare for plan approval ("create or review a plan") | `process/01-intake.md`, `process/02-triage.md`, `process/03-plan.md`, `guides/audit-digest.md`, then the files each step names at its point of use | The plan and phase documents, the lint and the plan review, then stop |
+| Prepare for plan approval ("create or review a plan") | `process/01-intake.md`, `process/02-triage.md`, `process/03-plan.md`, `guides/audit-digest.md`, then the files each step names at its point of use | The plan and phase documents, the lint and the plan review, then stop (after the lint, saying so, when the request reserves the plan review) |
 | Specify a sized refactor, Lead | `process/04-specify.md` | implementation approval |
 | Execute a phase ("remediate or execute a plan") | `process/05-implement.md`, `process/06-verify.md` | Phase checkpoints and any plan change decision |
 | Draft delivery and review, Lead | `process/07-pull-request.md`, `process/08-review.md` | draft publication and review follow-up decisions |
@@ -62,7 +62,7 @@ closeout, run-log or handoff templates, or the delivery and review skills.
 | A remediation request, delegated authority, a teaching exception or advance answers | `guides/run-authority.md` |
 | Reaching a checkpoint, recording the objective, or reading settings | `guides/checkpoints.md` |
 | Running a starting audit or a same-scope refresh, or retaining audit evidence (never when verified findings are supplied) | `playbooks/audit-evidence.md` (whole file) |
-| Planning any item whose playbook is listed below | The playbook's Planning card only, ending at its stop line; the playbook rows below apply to specify and implement |
+| Planning any item whose playbook is listed below | The playbook's Planning card only: read from `## Planning card` to the line saying a planning session stops reading, and print no further; the rows below apply to specify and implement |
 | A `code-change` row, or tracked edits a move forces | `guides/refactor-size.md` |
 | Specifying or implementing an item | The whole playbook for its kind, with its ecosystem file |
 | Collecting usage evidence for a package | `guides/usage-inventory.md`, and `ecosystems/npm.md` or `ecosystems/pnpm.md` for the audited manager |
@@ -74,8 +74,8 @@ closeout, run-log or handoff templates, or the delivery and review skills.
 | A pinned, bundled, nested or shared-parent copy a plain refresh cannot clear | `playbooks/parent-upgrade.md` |
 | No suitable maintained upgrade, or the committer rejects the upgrade | `playbooks/no-upgrade-replacement.md` |
 | The Audit runtime baseline moves to a supported runtime line | `playbooks/runtime-upgrade.md` |
-| Writing the plan | `templates/plan.md` and `templates/plan-phase.md`, each when its document is written; then `scripts/plan-lint.sh` on the run directory |
-| Gate evidence, a test disposition, a baseline with services, or a combined re-audit | `guides/gate-evidence.md`, the named section only |
+| Writing the plan | `templates/plan.md`, `templates/plan-phase.md` and `guides/phase-writing.md`, each when its document is written; then `scripts/plan-lint.sh` on the run directory |
+| Gate evidence at execution, or a combined re-audit | `guides/gate-evidence.md`, the named section only |
 | Recording a parent group's investigation | `templates/investigation-report.md` |
 | The closeout's timing record | `templates/phase-timing.md` |
 | An executing run's state, or a code phase's carry-forward seed | `templates/run-state.md`, `templates/carry-forward.md` |

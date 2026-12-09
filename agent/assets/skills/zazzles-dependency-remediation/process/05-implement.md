@@ -18,18 +18,21 @@ specification exist (`process/04-specify.md`).
 
 ## Apply the steps
 
-Run the steps in order, each in its working directory, with the exact command or edit. After each
-step compare the result with its expected result. When a step fails, or its result differs, follow
-`## If a step fails`. When that section is silent, or the failure is in `## Verify`, the executor
-stops that phase and reports the step, the command, the output and the expected result. It never
-improvises another command, a different version or a skipped check, and it never edits the phase
-document to fit what happened. Then run `## Verify`: every check must give its expected result,
-including the audit result after the phase. A difference is reported with both numbers.
+Run the steps in order, each in its working directory, with the exact command or edit. Step 1
+checks the preconditions and changes nothing. A precondition mismatch means stop and report, never
+`## Undo`. After each step compare the result with its expected result. When a step fails, or its
+result differs, follow `## If a step fails`. When that section is silent, the executor stops that
+phase and reports the step, the command, the output and the expected result. It never improvises
+another command, a different version or a skipped check, and it never edits the phase document to
+fit what happened. Seeing a different resolution or a different audit count than the phase states is
+such a difference: the executor stops and reports it (never "close enough"), and the Lead re-runs the
+dry run and revises the plan. The last step of the phase commits its files. `## Verify` runs on that
+commit: every check must give its expected result, including the audit of the commit. When Verify
+fails, run `## Undo`, then stop and report both numbers.
 
 ## Commit and checkpoint
 
-Commit the phase with the message in `## Checkpoint`, staging only the files its steps changed. Save
-the checkpoint description beside the plan as
+Stage only the files the steps changed. After a passing Verify, tag the commit and save the checkpoint description beside the plan as
 `.zazzles/runs/<run-id>/checkpoints/<nn>-<slug>.md`: what the phase did, each Verify result against
 its expectation, the audit result after the phase and any report. When publishing is granted
 (`guides/run-authority.md`), push the branch and open the draft with that description as its body:

@@ -380,3 +380,49 @@ live in `guides/audit-digest-detail.md`, and the size rule moved to a new `guide
 - C11 Lint robustness: the placeholder check skips fenced blocks and inline code spans, and the ledger
   splits on unescaped pipes only. Test `TestPlanLintMarkupAndPipes`. The earlier placeholder mutation now
   uses prose rather than a code span.
+
+## Round 2 fixes
+
+From the round 2 plan of the npm project and its independent assessment (one material finding). Each test
+was written first and seen to fail. The plan-row load went from 50,648 to 50,526 bytes (cap 51,000
+unchanged; the original cap was 63,000), because the phase-writing rules moved out of `process/03-plan.md`
+into the new `guides/phase-writing.md` (named from `process/03-plan.md` and `SKILL.md`, not in the plan
+row); the every-session set is 17,289 of 17,500 (cap unchanged). The baseline card cap is 3,100 bytes and
+the plan skeleton cap 2,700.
+
+- D1 Undo is never the answer to a failed precondition: `guides/phase-writing.md` (precondition step first,
+  per-step "has the checkout changed", Undo checks the tree first), `templates/plan-phase.md`,
+  `process/05-implement.md`, the plan-review Phase safety check, and lint check `precondition-step`. Test
+  `TestUndoIsNeverTheAnswerToAFailedPrecondition`.
+- D2 Commit, Verify and Checkpoint order: the last step commits, Verify runs on that commit and ends with the
+  audit of it, Checkpoint is the tag, description and push; Undo returns to the previous commit. Same files
+  plus `process/03-plan.md` Dry run, the example plan and the skeleton. Test `TestCommitVerifyCheckpointOrder`.
+- D3 Tool and image identity: `process/03-plan.md` Baseline phase and `playbooks/regression-baseline.md`
+  (testable acceptance rule, floating-tag pattern, audit SHA-256 plus digest-header build). Test
+  `TestToolAndImageIdentity`.
+- D4 A plan goes stale: `process/03-plan.md` Write the phase documents (plan time, the dry run's results,
+  stop and re-run) and `process/05-implement.md`; `## Run` Plan time row. Test `TestPlanGoesStale`.
+- D5 No hidden to-dos: `guides/phase-writing.md` Nothing is left to someone, plan-review check. Test
+  `TestNoHiddenToDos`.
+- D6 Key check before every audit command: `guides/phase-writing.md`, plan-review, example phases. Test
+  `TestEveryAuditChecksTheKey`.
+- D7 Literal Undo results and silent failures print their reason: `guides/phase-writing.md`. Test
+  `TestUndoAndFailurePathsAreLiteral`.
+- D8 Writes outside the checkout: `## Run` row in the skeleton and example, rule in `process/03-plan.md`
+  Dry run. Test `TestWritesOutsideTheRepository`.
+- D9 Run-specific lines named from `audit/internal/digest/markdown.go`: the header line with `generated`, the
+  `Scope` condition (target revision) and the `Limits` condition (skipped-directory count); the `Usage scan`
+  condition is no longer dropped. Test `TestFinalVerificationComparison`.
+- D10 Override discovery and candidates: `process/02-triage.md` reads the override declarations;
+  `process/03-plan.md` previews and audits each candidate (keep; remove; remove with the parent refreshed)
+  and may add an in-range parent refresh as `derived by planner`. Tests `TestOverrideDiscovery`,
+  `TestOverrideIsOnePlannerRule`.
+- D11 Depends on versus byte-exact expectations: `guides/phase-writing.md`. Test `TestDependsOnVersusByteExact`.
+- D12 Lint fences: `scripts/plan-lint.sh` tracks fence character and length (backticks or tildes), accepts
+  `<br>` in cells; `guides/phase-writing.md` and the skeleton say how multi-line output is written. Test
+  `TestLintFenceLength`.
+- D13 Small corrections: (a) runtime field names (`playbooks/runtime-upgrade.md` separates record and
+  companion fields), `TestRuntimeFieldNames`; (b) intermittent check, (c) loopback script, (d) reserved plan
+  review, (e) no gate-evidence pointer on the planning path (`process/03-plan.md`, teaching card, `SKILL.md`),
+  (f) `ecosystems/npm.md` partial-copy audit note, (g) the Planning card reading instruction in `SKILL.md`:
+  `TestSmallRulesBatch3`.

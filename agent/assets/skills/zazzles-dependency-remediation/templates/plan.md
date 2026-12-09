@@ -36,6 +36,7 @@ Affected copies: <n>. Cleared by this plan: <n>. Left open: <n>.
 | Item | Value |
 | --- | --- |
 | Bundle | <path and sha256 of digest.md, findings.json, dependencies.jsonl> |
+| Plan time | <date and time with offset> |
 | Audited revision | <commit> |
 | Starting commit and base branch | <commit and the branch it came from> |
 | Audit binary | <path, version line and sha256 of the audit build> |
@@ -45,6 +46,7 @@ Affected copies: <n>. Cleared by this plan: <n>. Left open: <n>.
 | Release-age policy | <effective minimum and source> |
 | Installed framework revision | <revision> |
 | Request mode and publication | <just do it or review the plan first; draft grant given or not, quoting the request> |
+| Writes outside the checkout | <caches, images, temporary files, and what teardown leaves> |
 | Dry-run audit | <path of the saved dry-run digest.md, or why the audit could not be run> |
 
 ## Decisions taken on a default

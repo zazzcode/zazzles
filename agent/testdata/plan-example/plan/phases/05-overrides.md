@@ -17,7 +17,20 @@ Phase 04.
 
 ## Steps
 
-### Step 1: Write the overrides and refresh the lockfile
+### Step 1: Check the preconditions
+
+Working directory: `.`
+
+```text
+git rev-parse --abbrev-ref HEAD
+git status --short
+git log -1 --format=%h
+```
+
+Expected result: `zazzles/2026-12-09-1`, no output, and `7d3e6c8`. Expected results assume phases 00 to 04 applied. This step changes nothing.
+Evidence: planner check, [dry run](../../evidence/dry-run/dry-run-05.txt).
+
+### Step 2: Write the overrides and refresh the lockfile
 
 Working directory: `.`
 
@@ -31,6 +44,19 @@ Expected result: `package.json` gains an `overrides` object with the two keys, a
 `tough-cookie` 4.1.4 and `word-wrap` 1.2.5.
 Evidence: digest row 6, commands from `### Commands and notes`; [dry run](../../evidence/dry-run/dry-run-05.txt).
 
+### Step 3: Commit the phase's files
+
+Working directory: `.`
+
+```text
+git add package.json package-lock.json
+git commit -m "Pin tough-cookie and word-wrap past their dev-tool parents"
+git log -1 --format=%s
+```
+
+Expected result: the last command prints `Pin tough-cookie and word-wrap past their dev-tool parents`.
+Evidence: planner check, [dry run](../../evidence/dry-run/dry-run-05.txt).
+
 ## Verify
 
 Dry run: passed, see [output](../../evidence/dry-run/dry-run-05.txt).
@@ -40,23 +66,36 @@ Dry run: passed, see [output](../../evidence/dry-run/dry-run-05.txt).
 | Versions | `npm ls tough-cookie word-wrap` | 4.1.4 and 1.2.5 only |
 | Install | `npm ci` | exit 0 |
 | Unit tests | `npm test` | same as baseline: 148 passing |
+| Key present | `test -n "$NVD_API_KEY" && echo set` | `set` |
+| Audit run | `audit run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-05-attempt-1` | exit 0 |
+| Audit of this commit | `grep -v -e ' · generated ' -e '^- Scope ' -e '^- Limits' .zazzles/ephemeral/2026-12-09-1/audit-05-attempt-1/digest.md > .zazzles/ephemeral/2026-12-09-1/audit-05-attempt-1/compare.txt && diff .zazzles/ephemeral/2026-12-09-1/audit-05-attempt-1/compare.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest-05.md` | no output |
 
 Audit result after this phase: rows cleared #6, #7; copies open 1.
 
 ## If a step fails
 
-If a Verify check fails, stop and report. Never widen an override key to a package-wide key.
+Step 1 changes nothing: a mismatch means stop and report, never Undo. If a Verify check fails, stop and report. Never widen an override key to a package-wide key. The checkout has changed from the first changing step on; if Verify fails after the commit, run Undo, then stop and report.
 
 ## Undo
 
-Run after the phase commit; before it, `git checkout -- .` does the same. Either leaves the previous phase commit in place.
+Check that the changes are the phase's own before the destructive command:
+
+```text
+git status --short
+git diff --name-only HEAD~1 HEAD
+```
+
+Expected result: no output, then exactly `package.json`, `package-lock.json`, one per line; otherwise stop and report. Then:
 
 ```text
 git reset --hard HEAD~1
+if git rev-parse -q --verify refs/tags/zazzles/2026-12-09-1/05 >/dev/null; then git tag -d zazzles/2026-12-09-1/05; fi
+git log -1 --format=%h
 ```
+
+Expected result: the last command prints `7d3e6c8`, the previous phase's commit.
 
 ## Checkpoint
 
-Branch: `zazzles/2026-12-09-1`. Commit message: Pin tough-cookie and word-wrap past their dev-tool parents.
-The pull request or saved checkpoint description states: the two overrides with the parents they
+Tag: `zazzles/2026-12-09-1/05`. The saved description states: the two overrides with the parents they
 cover, the Verify results and 1 copy open.

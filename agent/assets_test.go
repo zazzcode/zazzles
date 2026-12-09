@@ -251,9 +251,8 @@ func TestTemplateSections(t *testing.T) {
 // The plan and phase skeletons are pinned by TestPlanOutputContract. The routes into them stay here.
 func TestPhasePlanContract(t *testing.T) {
 	for file, want := range map[string]string{
-		"process/03-plan.md":                        "## Sign-off checklist",
-		"templates/handoff-prompt.md":               "<assigned phase document>",
-		"playbooks/teaching-scenario-retirement.md": "guides/gate-evidence.md",
+		"process/03-plan.md":          "## Sign-off checklist",
+		"templates/handoff-prompt.md": "<assigned phase document>",
 	} {
 		if !strings.Contains(readAsset(t, leadSkill, file), want) {
 			t.Errorf("%s must route the phase plan through %q", file, want)
@@ -284,7 +283,7 @@ func TestAuditPlannerRoutes(t *testing.T) {
 	checks := map[string][]string{
 		"process/02-triage.md": {"Keep Audit targets for covered paths", "Research versions only for unresolved paths"},
 		"playbooks/runtime-upgrade.md": {
-			"`runtime-prerequisite`", "before it on the current runtime", "independently verified on both lines", "`impact_unavailable`",
+			"`runtime-prerequisite`", "before it on the current runtime", "independently verified on both lines", "`runtime.impact_unavailable`",
 		},
 		"playbooks/tier-1-minor-bump.md":    {"Keep the applicable Audit target"},
 		"playbooks/parent-upgrade.md":       {"Keep the applicable Audit route"},
@@ -723,7 +722,7 @@ const (
 // Two playbooks are the procedure a planner follows, so their cards carry the whole planning
 // procedure. Keep them as small as their content allows.
 var planningCardBudgetOverride = map[string]int{
-	"regression-baseline.md":          2800,
+	"regression-baseline.md":          3100,
 	"teaching-scenario-retirement.md": 2700,
 }
 

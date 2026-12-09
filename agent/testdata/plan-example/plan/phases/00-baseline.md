@@ -17,21 +17,26 @@ None.
 
 ## Steps
 
-### Step 1: Check the tools every later command names
+### Step 1: Check the preconditions and the tools
 
 Working directory: `.`
 
 ```text
+git status --short
+git rev-parse --short HEAD
 export PATH="/opt/zazzles/bin:$PATH"
 command -v audit
+sha256sum /opt/zazzles/bin/audit | cut -c1-12
 audit run -h 2>&1 | grep -c -e '-target' -e '-scope'
 npm --version
 node --version
 test -n "$NVD_API_KEY" && echo set
 ```
 
-Expected result: `/opt/zazzles/bin/audit`, `2`, `12.2.0`, `v22.11.0` and `set`, one per line. The
-executor exports the `PATH` line above in every later session.
+Expected result, one per line: no output, `4be1f20`, `/opt/zazzles/bin/audit`, `d41f0c9a77e2`, `2`,
+`12.2.0`, `v22.11.0` and `set`. Accepted: npm with the same major and minor (`12.2.*`), node exactly
+`v22.11.0`, the audit binary exactly the recorded SHA-256; otherwise stop and report, never Undo. The
+executor exports the `PATH` line above in every later session. This step changes nothing.
 Evidence: planner check, [dry run](../../evidence/dry-run/dry-run-00.txt).
 
 ### Step 2: Create the branch and commit the plan
@@ -95,6 +100,8 @@ Stop and report. A failing baseline check is recorded as failing and every later
 same failure; never repair it in this run.
 
 ## Undo
+
+Check first that nothing but the plan's own changes is present: `git status --short` prints nothing, otherwise stop and report. Then:
 
 ```text
 git switch main

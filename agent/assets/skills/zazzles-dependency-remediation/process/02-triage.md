@@ -19,6 +19,8 @@ either a phase or `left open`.
 | Members of a picked joint recommendation | One phase |
 | Left-open group | A left-open line with its reason code and route or re-check condition; a critical, high or exploited group needs a route a phase applies |
 
+Read the manifest's override declarations (npm `overrides`, pnpm overrides in the workspace file, the lockfile and manifests) before forming phases, since the digest may not mention them; the override rule of `process/03-plan.md` applies to each.
+
 Check each decided row against the repository before it enters a phase:
 
 - The declared and installed versions in the row match the manifest and lockfile.

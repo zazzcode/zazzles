@@ -67,9 +67,11 @@ the defaults of `process/01-intake.md` and recorded under `## Decisions taken on
   checked by the planner's own search and by the project's build and tests after the uninstall.
 - An override entry (adding, narrowing or removing one) is the planner's decision, never a question
   to a person: record under decisions the parents it affects and its dry-run evidence. When the
-  manifest already carries an override for a package the plan moves, dry-run both resolutions, keeping
-  the entry and removing or narrowing it, and prefer the one that lies inside the ranges the planned
-  parents declare. An entry the planned parents make redundant is removed in the same phase; an entry
+  manifest already carries an override for a package the plan moves, dry-run each candidate resolution
+  (keep; remove; remove with the parent refreshed), each previewed and audited, and prefer the one that
+  lies inside the ranges the planned parents declare. The planner may add an in-range refresh of a
+  parent the digest does not move when that makes an existing override redundant or brings the child
+  inside its parents' ranges, recorded as `derived by planner`. An entry the planned parents make redundant is removed in the same phase; an entry
   stays only when removing it would bring back an affected or otherwise unwanted version, and the plan
   says what it still does. The route not taken is listed with its dry-run result.
 - Critical, high and known-exploited copies are cleared or have a named route. A moderate or low copy
@@ -89,7 +91,11 @@ the defaults of `process/01-intake.md` and recorded under `## Decisions taken on
 Phase `00` runs before any change, on a branch from the starting commit (default name
 `zazzles/<run-id>`). Its first step establishes the tools every later command names (`audit`, the
 package manager, the runtime, the container tool): an exact check command for each with its expected
-output, and the absolute path or `PATH` line the executor exports. Then: create the branch; install
+output, the version the dry run used and the accepted difference written as a rule the executor can
+test (exact, or the same major and minor), otherwise stop and report; the absolute path or `PATH`
+line the executor exports. A container image selected by a floating tag is held to a testable pattern,
+never "a newer patch release". The audit binary's identity is its SHA-256 and the audit build in the
+digest header, since its `version` output may be only `dev`. Then: create the branch; install
 with the project's own policy (lockfile-frozen install, script and release-age settings unchanged);
 run the build and test commands, found in the manifest scripts, CI files and README, each with its
 working directory. When a check needs an external service, say how it is provided (the project's
@@ -100,8 +106,7 @@ fail, or not run, says so in its row with the reason, and later phases expect th
 a pass, unless a phase regenerates, by the project's own documented command, the artefact a baseline
 check compares: its Verify states the new expected result and why, and the regenerated file is part
 of the phase's commit. A teaching or exploit test kept for a code phase is listed in
-`evidence/kept-for-code-phase.md`, which phase `00` links. Services, fixtures and packaging beyond
-this use the W00 runbook in `guides/gate-evidence.md`.
+`evidence/kept-for-code-phase.md`, which phase `00` links.
 
 ## Final verification phase
 
@@ -110,7 +115,7 @@ The last phase runs the audit command recorded in `## Run` on the result into a 
 phase compares against this dry-run digest (or the starting digest when no dry-run audit ran): the
 Verdict, action and left-open tables of the two digests, through a command that drops the
 run-specific lines (the header line with `generated`, the `Scope` condition with the target revision
-and the `Usage scan` condition with the skipped-directory count), with `diff` printing nothing. A
+and the `Limits` condition with the skipped-directory count), with `diff` printing nothing. A
 digest with zero affected copies prints its advisory-source lines differently; compare the counts. A
 clean digest may still print a `Copies: partial (<reason>)` run condition: the phase cross-checks a
 zero result with the package manager's own audit in the scopes audited and records the run condition. The
@@ -122,10 +127,14 @@ and is reported with both numbers; it is never explained away.
 Before the plan is frozen, run every command of every phase once, in order, in a disposable copy of
 the checkout at the starting commit outside the target (a `git clone` into a temporary directory),
 with the project's own install policy and the release-age policy of `## Run`. The dry run covers each
-phase's steps, `## Verify`, `## Checkpoint` commit and `## Undo`, and starts the project's own
+phase's steps (the last one commits), `## Verify` on that commit, the tag in `## Checkpoint` and `## Undo`, and starts the project's own
 declared services when a check needs them, bound to loopback under a run-specific project name and
 removed afterwards; a check that still cannot run says `Not verified: <reason>` at the top of its
-`## Verify`. Save the output under `evidence/dry-run/`, linked from the step that ran it. A failing
+`## Verify`, and a project script that cannot meet the loopback rule (it binds every interface or uses
+a default project name) is not run: its assertions run against the loopback stack and the phase says
+`Not verified as written` with the reason. `## Run` lists what the run writes outside the checkout
+(package-manager and audit caches, container images and build cache, temporary files) and what
+teardown leaves. Save the output under `evidence/dry-run/`, linked from the step that ran it. A failing
 command is fixed in the plan. Run one `## Undo` followed by a second apply of that phase at least once
 per plan, and say which phase proved the retry path. Nothing is applied to the target while planning:
 the dry run in a disposable copy is planning, the baseline on the target is execution.
@@ -149,31 +158,12 @@ run (no network, no key), say so in that row; predictions stay those of the star
 
 ## Write the phase documents
 
-Each step gives the working directory, the exact command or the exact edit, the expected result, and
-its evidence: the digest row or record field, or the planner's own check with a link to its saved
-output. A step's heading says what the step does, not why it is believed safe.
-
-- Every command is written exactly as it is to be typed, with any environment the dry run needed. An
-  audit command states that `NVD_API_KEY` is read from the environment, and the phase checks that it
-  is set without printing it (`test -n "$NVD_API_KEY"`, or the operator's wrapper copied exactly when
-  the request supplied one). The key and the contents of any file holding it never appear in a plan
-  document, evidence file or command line.
-- Every expected result is text or an exit status the shown command prints, copied from the dry-run
-  output, never paraphrased. A comparison ("compare with phase 00") is a command with its expected
-  output.
-- A change to a file has one method, the one the dry run used: a patch file under `evidence/` applied
-  with `git apply`, or a script kept under `evidence/`, not a choice between a hand edit and a helper.
-  Before and after text shown to a reader is copied from the file byte for byte.
-- `## Verify` names each check by command and expected result and ends with the audit result after
-  the phase (rows cleared, copies open). `## If a step fails` says what to do per step, and otherwise
-  stop. `## Checkpoint` gives the branch, the commit message and what the pull request or saved
-  description states. A phase that needs a specification says so under `## Depends on`.
-- `## Undo` returns everything a retry needs to its state before the phase: the checkout, tags and any
-  output folder a verify command requires to be fresh (move it aside, or give each attempt its own
-  folder name). It names only commits and tags that exist whether or not optional earlier phases ran:
-  the branch's previous commit, never a tag of a phase that may have been skipped.
-- A phase edits documentation only where a statement would become false by the phase's change, and
-  lists those edits.
+Write each phase by `guides/phase-writing.md` and `templates/plan-phase.md`. `## Run` records the plan
+time. Each expected result that depends on the registry or on advisory data on the day is the dry run's
+(which release an in-range refresh selects, the count of affected copies). An executor that sees a
+different resolution or audit count stops and reports (never "close enough"), and the Lead re-runs the
+dry run and revises the plan. Add no resolution-pinning flag an ecosystem file does not document for
+the tool version.
 
 ## Sign-off checklist
 
@@ -186,4 +176,5 @@ output. A step's heading says what the step does, not why it is believed safe.
   dry-run digest, or `## Run` says why it could not run.
 - [ ] No secret, `.env` value, raw audit cache or unfilled hint is in any plan document.
 - [ ] `scripts/plan-lint.sh .zazzles/runs/<run-id>` passes and the plan review
-  (`zazzles-remediation-plan-review`) is dispatched.
+  (`zazzles-remediation-plan-review`) is dispatched; when the request reserves the plan review, the
+  planner stops after the lint and says so.

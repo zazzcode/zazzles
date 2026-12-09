@@ -17,7 +17,7 @@ planner proves its commands in the dry run on a disposable copy; the run on the 
   operation, or record that none does. Prefer fast checks at the ordinary application boundary,
   reuse existing checks, record real service versus test double, and plan an early tests-only
   phase for a gap that blocks later phases.
-- Pre-check the audit tool with phase `00`'s tool check: the audit binary's version line equals the audit build recorded in `## Run`.
+- Pre-check the audit tool with phase `00`'s tool check: the audit binary's SHA-256 equals the one recorded in `## Run`, and the audit build in the digest header equals the build recorded there.
 - For a seed or reset, trace the effective test hook through wrappers to the actual producer. Give
   it two controls through that hook: a successful producer yields the exact fresh fixture state
   the tests need, and a forced failure of the real producer makes the runner fail before dependent
@@ -25,7 +25,9 @@ planner proves its commands in the dry run on a disposable copy; the run on the 
   affected checks until the runner exposes producer failure. Route a required tracked target
   change to a `refactor` phase.
 
-Run ordinary repository checks against disposable services. Classify exploit-positive assertions by
+Run an intermittent check on the unchanged tree N times in the dry run, record the failure envelope, and
+choose a deterministic form of the same checks (same files and assertions, no changed timeout or retry)
+as the deciding check, recorded as a default. Run ordinary repository checks against disposable services. Classify exploit-positive assertions by
 reading and plan a benign ordinary or defensive check for the affected behavior; list the exploit
 tests kept for a code phase in `evidence/kept-for-code-phase.md`. Record a predicted failure in phase
 `00`'s Verify table and say which later phase is expected to fix it. Without a narrower schedule,

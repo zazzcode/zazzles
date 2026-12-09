@@ -13,7 +13,7 @@
 # (with 0 copies).
 #
 # Checks: summary-input, plan-sections, phase-sections, phase-link, phase-unlisted, ledger-sum,
-# ledger-disposition, placeholder, step-command, undo-empty, phase-order, verify-dry-run, run-dry-run-audit, blocks-depends.
+# ledger-disposition, placeholder, step-command, undo-empty, phase-order, verify-dry-run, run-dry-run-audit, blocks-depends, precondition-step.
 
 if [ "$#" -ne 1 ] || [ ! -d "$1" ]; then
     echo 'Usage: plan-lint.sh <run directory>' >&2
@@ -27,22 +27,35 @@ fail() {
     status=1
 }
 
+# awk helper shared by every fence-aware program: a fence opens with three or more backticks or tildes
+# and closes only with the same character, at least as long, and nothing else on the line, so a shorter
+# inner fence in copied output does not close the block.
+FENCE_AWK='function isfence(line,   m, c, n, rest) {
+    if (match(line, /^[ \t]*(```+|~~~+)/) == 0) return 0
+    m = substr(line, RSTART, RLENGTH); rest = substr(line, RSTART + RLENGTH)
+    gsub(/^[ \t]+/, "", m); c = substr(m, 1, 1); n = length(m)
+    if (!infence) { infence = 1; fc = c; fn = n; return 1 }
+    if (c == fc && n >= fn && rest ~ /^[ \t]*$/) { infence = 0; return 1 }
+    return 0
+}
+'
+
 # Level-2 headings outside code fences, one per line.
 h2() {
-    awk '/^[ \t]*```/ { f = !f; next } !f && /^## / { sub(/^## +/, ""); sub(/[ \t]+$/, ""); print }' "$1"
+    awk "$FENCE_AWK"'isfence($0) { f = infence; next } !f && /^## / { sub(/^## +/, ""); sub(/[ \t]+$/, ""); print }' "$1"
 }
 
 # The body of a level-2 section, fences included.
 body() {
-    awk -v h="$2" '
-        /^[ \t]*```/ { f = !f; if (sec) print; next }
+    awk -v h="$2" "$FENCE_AWK"'
+        isfence($0) { f = infence; if (sec) print; next }
         !f && /^## / { t = $0; sub(/[ \t]+$/, "", t); sec = (t == "## " h); next }
         sec { print }' "$1"
 }
 
 # Level-3 headings of a section body read from standard input.
 h3() {
-    awk '/^[ \t]*```/ { f = !f; next } !f && /^### / { sub(/^### +/, ""); sub(/[ \t]+$/, ""); print }'
+    awk "$FENCE_AWK"'isfence($0) { f = infence; next } !f && /^### / { sub(/^### +/, ""); sub(/[ \t]+$/, ""); print }'
 }
 
 PLAN_SECTIONS='Summary
@@ -89,8 +102,8 @@ elif [ "$parts" != "$SUMMARY_PARTS" ]; then
 fi
 
 # phase-link: every link in the Phases table resolves.
-linked=$(body "$plan" Summary | awk '
-    /^[ \t]*```/ { f = !f; next }
+linked=$(body "$plan" Summary | awk "$FENCE_AWK"'
+    isfence($0) { f = infence; next }
     f { next }
     /^### / { sec = ($0 ~ /^### Phases[ \t]*$/); next }
     sec && /^\|/ {
@@ -127,7 +140,7 @@ for file in $phase_files; do
     phase_numbers="$phase_numbers ${base%%-*}"
 done
 affected=$(body "$plan" Summary | sed -n 's/.*Affected copies: *\([0-9][0-9]*\).*/\1/p' | sed -n 1p)
-ledger=$(body "$plan" 'Copy ledger' | awk -F'|' -v phases="$phase_numbers" '
+ledger=$(body "$plan" 'Copy ledger' | awk -F'|' -v phases="$phase_numbers" "$FENCE_AWK"'
     function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
     # Hide a pipe that is escaped or inside an inline code span, so it does not split a cell.
     function protect(s,   out, i, c, n, span) {
@@ -142,7 +155,7 @@ ledger=$(body "$plan" 'Copy ledger' | awk -F'|' -v phases="$phase_numbers" '
         return out
     }
     BEGIN { n = split(phases, p, " "); for (i = 1; i <= n; i++) known[p[i]] = 1 }
-    /^[ \t]*```/ { f = !f; next }
+    isfence($0) { f = infence; next }
     f || !/^\|/ { next }
     { $0 = protect($0); rows++ }
     rows <= 2 { next }
@@ -202,8 +215,8 @@ fi
 
 # blocks-depends: every phase in the owner-input Blocks cell exists, and each blocked phase after the
 # first lists a blocked phase under Depends on.
-blocked=$(body "$plan" Summary | awk -F'|' '
-    /^[ \t]*```/ { f = !f; next }
+blocked=$(body "$plan" Summary | awk -F'|' "$FENCE_AWK"'
+    isfence($0) { f = infence; next }
     f { next }
     /^### / { sec = ($0 ~ /^### Owner or committer input needed[ \t]*$/); next }
     sec && /^\|/ { rows++; if (rows > 2) print $(NF - 1) }' | grep -o '[0-9][0-9]' | sort -u)
@@ -227,7 +240,7 @@ fi
 
 # placeholder: no angle-bracket hint is left in the plan or a phase document.
 for file in plan.md $phase_files; do
-    hit=$(awk '/^[ \t]*```/ { f = !f; next } !f { gsub(/`[^`]*`/, ""); print FNR ":" $0 }' "$dir/$file" |
+    hit=$(awk "$FENCE_AWK"'isfence($0) { f = infence; next } !f { gsub(/`[^`]*`/, ""); gsub(/<br *\/?>/, ""); print FNR ":" $0 }' "$dir/$file" |
         grep -E '(^|[^A-Za-z0-9_])<[A-Za-z][A-Za-z0-9 _./:-]*>' | grep -v '<https\{0,1\}:' | sed -n 1p)
     if [ -n "$hit" ]; then
         fail placeholder "$file" "unfilled placeholder at line ${hit%%:*}: ${hit#*:}"
@@ -240,13 +253,18 @@ for file in $phase_files; do
     if [ "$(h2 "$path")" != "$PHASE_SECTIONS" ]; then
         fail phase-sections "$file" 'want the sections Goal, Depends on, Audit rows and copies, Steps, Verify, If a step fails, Undo, Checkpoint, in that order'
     fi
-    commands=$(body "$path" Steps | awk '
-        /^[ \t]*```/ { f = !f; next }
+    commands=$(body "$path" Steps | awk "$FENCE_AWK"'
+        isfence($0) { f = infence; next }
         f && NF { n++ }
         END { print n + 0 }')
     if [ "$commands" -eq 0 ]; then
         fail step-command "$file" 'the Steps section has no fenced command or edit'
     fi
+    first_step=$(body "$path" Steps | h3 | sed -n 1p | tr 'A-Z' 'a-z')
+    case "$first_step" in
+        *precondition*) ;;
+        *) fail precondition-step "$file" 'the first step under Steps must check the preconditions and change nothing' ;;
+    esac
     if ! body "$path" Verify | grep -q '^Dry run:'; then
         fail verify-dry-run "$file" 'the Verify section has no "Dry run:" line'
     fi

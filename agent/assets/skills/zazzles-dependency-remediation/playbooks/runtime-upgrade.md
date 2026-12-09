@@ -11,13 +11,13 @@ needs it carries `needs:#n` and follows this phase.
   every file that selects the runtime says (`.nvmrc`, `.node-version`, `engines`, `volta`,
   Dockerfiles and base images, CI matrices and setup actions, `composer.json`
   `config.platform.php`, deployment settings), then change only the declarations that are wrong.
-- Take its blast radius from `runtime.impact`: locked packages and the project manifest whose
+- Take its blast radius from the record's `runtime.impact` (and `runtime.impact_more`): locked packages and the project manifest whose
   declared runtime range excludes the new line. Place compatibility changes in this phase. A
   separate prerequisite may run before it on the current runtime if independently verified on
-  both lines. If `impact_unavailable` is true, hold the phase until a readable lockfile or verified
+  both lines. If the companion's `runtime.impact_unavailable` is true, hold the phase until a readable lockfile or verified
   inventory supplies the missing impact. An empty available list means the assessed evidence
   contains no declared exclusions.
-- Record `current_source`. Change an `ancestor-pin` or `ancestor-engines` binding at its source and
+- Record the companion's `runtime.current_source`. Change an `ancestor-pin` or `ancestor-engines` binding at its source and
   include each project that inherits it.
 - When the committer declines the move, the targets that need it do not hold: their phases are
   `blocked`, and the end-of-life status stays in the plan as an open risk.

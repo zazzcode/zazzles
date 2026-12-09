@@ -40,6 +40,7 @@ Affected copies: 12. Cleared by this plan: 11. Left open: 1.
 | Item | Value |
 | --- | --- |
 | Bundle | `.zazzles/ephemeral/2026-12-09-1/audit-start/`; `digest.md` sha256 `a41c9e07d3b2`, `findings.json` `7be02c58f1d4`, `dependencies.jsonl` `0c93d6a5be71` (first 12 hex digits) |
+| Plan time | 2026-12-09T10:00:00+00:00 |
 | Audited revision | `4be1f20` |
 | Starting commit and base branch | `4be1f20` on `main` |
 | Audit binary | `/opt/zazzles/bin/audit`, audit `0.1.0-dev`, sha256 `d41f0c9a77e2` (first 12 hex digits) |
@@ -49,6 +50,7 @@ Affected copies: 12. Cleared by this plan: 11. Left open: 1.
 | Release-age policy | Effective 1440 minutes (`zazzles-floor`); declared none |
 | Installed framework revision | `0.1.0-dev` at `8fe211a` |
 | Request mode and publication | Just do it; no draft grant ("plan only, change nothing") |
+| Writes outside the checkout | The npm cache under `~/.npm`, the audit cache under `~/.cache/zazzles`, temporary files under `/tmp/zazzles-2026-12-09-1`; teardown removes the temporary folder and leaves the caches |
 | Dry-run audit | [evidence/dry-run/digest.md](evidence/dry-run/digest.md), copied from `.zazzles/ephemeral/2026-12-09-1/dry-run-audit/`, saved as the prediction: 1 copy open, `res:.:shared:glob`; it agrees with Counts |
 
 ## Decisions taken on a default

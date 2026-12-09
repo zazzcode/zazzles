@@ -26,9 +26,8 @@ in scope.
    interim state and finished by the second.
 5. The closing grep is a floor. Its expected result is "every hit the phase owns in the path list is
    changed or marked verify-no-change with the reason". Record base hit counts at the phase's start; a non-zero expected count is valid when a named later phase owns the remainder.
-6. Write the fix and the ordinary security and behavior checks with the dispositions of
-   `guides/gate-evidence.md` (a payload test is commented out, not deleted), listed in phase `00`'s
-   Verify table and `evidence/kept-for-code-phase.md`. Preserve historical IDs;
+6. Write the fix and the ordinary security and behavior checks (a payload test is commented out, not
+   deleted), listed in phase `00`'s Verify table and `evidence/kept-for-code-phase.md`. Preserve historical IDs;
    regenerate affected snapshots from the repaired result. In dependency-only work leave unrelated code scenarios for a later phase.
 
 A planning session stops reading here; the rest is for verify and review.

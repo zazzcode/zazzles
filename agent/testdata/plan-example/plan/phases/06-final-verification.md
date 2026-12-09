@@ -16,7 +16,20 @@ Phase 05.
 
 ## Steps
 
-### Step 1: Audit the result
+### Step 1: Check the preconditions
+
+Working directory: `.`
+
+```text
+git rev-parse --abbrev-ref HEAD
+git status --short
+git log -1 --format=%h
+```
+
+Expected result: `zazzles/2026-12-09-1`, no output, and `e0a1b49`. Expected results assume phases 00 to 05 applied. This step changes nothing.
+Evidence: planner check, [dry run](../../evidence/dry-run/dry-run-00.txt).
+
+### Step 2: Audit the result
 
 Working directory: `.`
 
@@ -30,21 +43,21 @@ Expected result: `set`; the audit exits 0 with `NVD_API_KEY` read from the envir
 `total` 1 and `left` 1.
 Evidence: the audit command in the plan's Run section.
 
-### Step 2: Compare with the dry-run digest
+### Step 3: Compare with the dry-run digest
 
 Working directory: `.`
 
 ```text
-grep -v -e ' · generated ' -e '^- Scope ' -e '^- Usage scan' .zazzles/runs/2026-12-09-1/evidence/dry-run/digest.md > .zazzles/ephemeral/2026-12-09-1/predicted.txt
-grep -v -e ' · generated ' -e '^- Scope ' -e '^- Usage scan' .zazzles/ephemeral/2026-12-09-1/audit-final/digest.md > .zazzles/ephemeral/2026-12-09-1/final.txt
+grep -v -e ' · generated ' -e '^- Scope ' -e '^- Limits' .zazzles/runs/2026-12-09-1/evidence/dry-run/digest.md > .zazzles/ephemeral/2026-12-09-1/predicted.txt
+grep -v -e ' · generated ' -e '^- Scope ' -e '^- Limits' .zazzles/ephemeral/2026-12-09-1/audit-final/digest.md > .zazzles/ephemeral/2026-12-09-1/final.txt
 diff .zazzles/ephemeral/2026-12-09-1/predicted.txt .zazzles/ephemeral/2026-12-09-1/final.txt
 ```
 
 Expected result: `diff` prints nothing and exits 0. The ignored lines are run-specific: the header line with
-`generated`, the `Scope` condition with the target revision and the `Usage scan` condition.
+`generated`, the `Scope` condition with the target revision and the `Limits` condition, which carries the skipped-directory count.
 Evidence: the saved dry-run digest in the plan's Run section.
 
-### Step 3: Compare with the baseline
+### Step 4: Compare with the baseline
 
 Working directory: `.`
 
@@ -76,7 +89,7 @@ never explain a difference away.
 
 ## Undo
 
-This phase changes no tracked file. Move the output folder aside so the retry's audit starts fresh:
+This phase changes no tracked file. Check first that `git status --short` prints nothing, otherwise stop and report. Move the output folder aside so the retry's audit starts fresh:
 
 ```text
 mv .zazzles/ephemeral/2026-12-09-1/audit-final .zazzles/ephemeral/2026-12-09-1/audit-final-attempt-1

@@ -136,6 +136,7 @@ func render(h Header, views []view, c collapse, applied []string) []byte {
 	w("Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.\n\n")
 	writeVerdict(&b, h, views)
 	writeConditions(&b, h, views)
+	writeMemberTables(&b, h)
 	for _, v := range views {
 		writeActionTable(&b, v, c)
 		writeCommands(&b, v, c)
@@ -313,6 +314,9 @@ func conditions(h Header, views []view) []Condition {
 			if p.Withheld > 0 {
 				after += " Commands withheld because they would change a copy an earlier row moves: " + strconv.Itoa(p.Withheld) + "."
 			}
+		}
+		if p.MemberReason != "" {
+			after += " Member attribution unavailable: " + span(p.MemberReason) + "."
 		}
 		age := ""
 		if p.ReleaseAge != "" {

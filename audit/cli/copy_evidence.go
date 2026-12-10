@@ -245,6 +245,7 @@ func (b bundle) assessProjectCopies(i int, p model.Project, scope string) (facts
 		return empty, nil
 	case b.Manifest.Projects[i].Lock == nil:
 		empty.Status, empty.Reasons = "partial", []string{"lockfile_unavailable"}
+		empty.MemberReason = unavailableMemberReason(p, "lockfile unavailable")
 		return empty, nil
 	}
 	pr := b.Manifest.Projects[i]
@@ -256,14 +257,17 @@ func (b bundle) assessProjectCopies(i int, p model.Project, scope string) (facts
 	graph, err := readGraph(data, p.Workspaces)
 	if errors.Is(err, npm.ErrCopyLockVersion) {
 		empty.Status, empty.Reasons = "unsupported", []string{"lockfile_v1"}
+		empty.MemberReason = unavailableMemberReason(p, "npm v1 lockfile has no member graph")
 		return empty, nil
 	}
 	if errors.Is(err, pnpm.ErrCopyLockVersion) {
 		empty.Status, empty.Reasons = "unsupported", []string{"lockfile_version"}
+		empty.MemberReason = unavailableMemberReason(p, "unsupported lockfile version")
 		return empty, nil
 	}
 	if err != nil {
 		empty.Status, empty.Reasons = "partial", []string{"lockfile_graph_unavailable"}
+		empty.MemberReason = unavailableMemberReason(p, "lockfile graph unavailable")
 		return empty, nil
 	}
 	declarations := copyDeclarations{}
@@ -287,6 +291,13 @@ func (b bundle) assessProjectCopies(i int, p model.Project, scope string) (facts
 		assessment.Reasons = slices.Compact(assessment.Reasons)
 	}
 	return assessment, &graph
+}
+
+func unavailableMemberReason(p model.Project, reason string) string {
+	if len(p.Workspaces) > 1 {
+		return reason
+	}
+	return ""
 }
 
 func (b bundle) npmExact(i int, p model.Project, scope string, graph facts.Graph) map[string][]string {
@@ -466,6 +477,16 @@ func (b bundle) restoreCopies(f model.Findings) (model.Findings, error) {
 		computeTotals(&f)
 		return f, nil
 	}
+	if !b.oldLayout {
+		data, err = preserveLegacyMemberEvidence(b.companionEvidence, data, f.Run.PrettyOutput())
+		if err != nil {
+			return model.Findings{}, mismatch
+		}
+		if f.Remediation != nil && f.Remediation.Path != "" {
+			f.Remediation.SHA256 = digest(data)
+		}
+	}
+
 	reference := func(r *model.Remediation) *model.Remediation {
 		if r == nil || !b.oldLayout {
 			return r
@@ -486,11 +507,40 @@ func (b bundle) restoreCopies(f model.Findings) (model.Findings, error) {
 	return f, nil
 }
 
+// preserveLegacyMemberEvidence verifies pre-attribution companions using their earlier wire
+// format. A modern companion is always checked against the full re-derived member evidence.
+func preserveLegacyMemberEvidence(saved, derived []byte, pretty bool) ([]byte, error) {
+	if len(saved) == 0 || len(derived) == 0 || bytes.Equal(saved, derived) {
+		return derived, nil
+	}
+	var previous, current copyCompanion
+	if json.Unmarshal(saved, &previous) != nil || json.Unmarshal(derived, &current) != nil {
+		return nil, errors.New("invalid companion")
+	}
+	for _, p := range previous.Projects {
+		if p.MemberReason != "" || len(p.MemberClosures) > 0 || slices.ContainsFunc(p.Copies, func(c facts.Copy) bool { return len(c.Members) > 0 }) {
+			return derived, nil
+		}
+	}
+	for i := range current.Projects {
+		p := &current.Projects[i]
+		p.MemberClosures, p.MemberReason = nil, ""
+		for j := range p.Copies {
+			p.Copies[j].Members = nil
+		}
+	}
+	return encodeCompanion(current, pretty)
+}
+
 // sameOldCompanion compares a companion an earlier build wrote with the re-derived one as
 // decoded values, without the fields this build adds and the ledger it no longer writes.
 func sameOldCompanion(saved, derived []byte) bool {
 	if saved == nil || derived == nil {
 		return saved == nil && derived == nil
+	}
+	derived, err := preserveLegacyMemberEvidence(saved, derived, false)
+	if err != nil {
+		return false
 	}
 	var old, current any
 	if json.Unmarshal(saved, &old) != nil || json.Unmarshal(derived, &current) != nil {

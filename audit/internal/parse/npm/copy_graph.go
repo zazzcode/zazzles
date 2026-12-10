@@ -31,6 +31,7 @@ func CopyGraph(data []byte, members []string) (facts.Graph, error) {
 		members = []string{"."}
 	}
 	members = slices.Compact(slices.Sorted(slices.Values(members)))
+	graph.WorkspaceMembers = slices.Clone(members)
 	locals := make(map[string]bool)
 	for _, member := range members {
 		locals[member] = true
@@ -60,6 +61,9 @@ func CopyGraph(data []byte, members []string) (facts.Graph, error) {
 			continue
 		}
 		node := facts.Node{Location: location, Name: name, Scope: "prod", Bundled: &entry.InBundle}
+		if !installed && slices.Contains(members, location) {
+			node.Member = location
+		}
 		if json.Unmarshal(entry.OS, &node.Platforms) != nil {
 			node.Platforms = nil
 		}

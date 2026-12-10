@@ -105,7 +105,7 @@ func (b *projectBuilder) rowRecord(r *row) Record {
 
 func (b *projectBuilder) cleared(r *row, copies []*copyInfo) *Cleared {
 	refs, more := copyRefs(copies)
-	return &Cleared{Copies: len(copies), ByBand: byBand(copies), Via: r.via, Refs: refs, More: more}
+	return &Cleared{Members: copyMembers(copies), Copies: len(copies), ByBand: byBand(copies), Via: r.via, Refs: refs, More: more}
 }
 
 func (b *projectBuilder) left(copies []*copyInfo) *Left {
@@ -118,7 +118,7 @@ func (b *projectBuilder) left(copies []*copyInfo) *Left {
 	}
 	slices.Sort(groups)
 	groups, groupsMore := capList(groups, capGroups)
-	return &Left{Copies: len(copies), ByBand: byBand(copies), ByReason: reasonCounts(copies), Groups: groups,
+	return &Left{Members: copyMembers(copies), Copies: len(copies), ByBand: byBand(copies), ByReason: reasonCounts(copies), Groups: groups,
 		GroupsMore: groupsMore, Refs: refs, More: more}
 }
 

@@ -556,6 +556,13 @@
         "override": {
           "description": "The override of this copy.",
           "$ref": "#/$defs/Override"
+        },
+        "members": {
+          "description": "Workspace members that reach the copy, sorted by directory.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MemberReach"
+          }
         }
       },
       "required": [
@@ -1239,6 +1246,17 @@
         "complete": {
           "description": "Set when every record's copies are proven.",
           "type": "boolean"
+        },
+        "member_closures": {
+          "description": "Member closures when workspace reach is available.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MemberClosure"
+          }
+        },
+        "member_attribution_unavailable": {
+          "description": "Reason member attribution is unavailable.",
+          "type": "string"
         }
       },
       "required": [
@@ -2330,6 +2348,51 @@
       "required": [
         "kind",
         "reason"
+      ],
+      "additionalProperties": false
+    },
+    "MemberReach": {
+      "description": "Workspace member that reaches the copy.",
+      "type": "object",
+      "properties": {
+        "dir": {
+          "description": "Project-relative workspace directory.",
+          "type": "string"
+        },
+        "scope": {
+          "description": "Strongest scope from that member.",
+          "type": "string",
+          "enum": [
+            "prod",
+            "dev"
+          ]
+        }
+      },
+      "required": [
+        "dir",
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "MemberClosure": {
+      "description": "Workspace member and its closure.",
+      "type": "object",
+      "properties": {
+        "dir": {
+          "description": "Project-relative workspace directory.",
+          "type": "string"
+        },
+        "closure": {
+          "description": "Member and linked workspace directories.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "dir",
+        "closure"
       ],
       "additionalProperties": false
     }

@@ -1,12 +1,16 @@
 package cli
 
 import (
+	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
+	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
+	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/run"
@@ -49,6 +53,106 @@ func TestWorkspaceServicesGolden(t *testing.T) {
 			!strings.Contains(body, "1 advisories, not attributed to the project") {
 			t.Errorf("%s lacks the boot document condition", name)
 		}
+	}
+	for _, file := range []string{"digest.md", "dependencies.jsonl"} {
+		checkGolden(t, "workspace-services", file, out)
+	}
+}
+
+func workspaceCopies(t *testing.T, out string) facts.ProjectCopies {
+	t.Helper()
+	var c copyCompanion
+	if err := json.Unmarshal(get(t, filepath.Join(out, "remediation.json")), &c); err != nil {
+		t.Fatal(err)
+	}
+	return c.Projects[0]
+}
+
+func TestMemberTable(t *testing.T) {
+	fakeTools(t, "pnpm")
+	out := runWorkspaceServices(t, testEnv(), cloneFixture(t, t.TempDir(), workspaceServices))
+	p := workspaceCopies(t, out)
+	want := map[string][]facts.MemberReach{
+		"zz-private": {{Dir: ".", Scope: "prod"}, {Dir: "apps/a", Scope: "prod"}},
+		"zz-shared":  {{Dir: "apps/a", Scope: "dev"}, {Dir: "apps/b", Scope: "prod"}, {Dir: "libs/common", Scope: "prod"}},
+		"zz-dev":     {{Dir: "libs/common", Scope: "dev"}},
+	}
+	for _, c := range p.Copies {
+		if !slices.Equal(c.Members, want[c.Name]) {
+			t.Errorf("%s reaches %+v, want %+v", c.Name, c.Members, want[c.Name])
+		}
+		delete(want, c.Name)
+	}
+	if len(want) > 0 {
+		t.Fatalf("missing copies: %v", want)
+	}
+	for _, name := range []string{"digest.md", "summary.md"} {
+		body := string(get(t, filepath.Join(out, name)))
+		if !strings.Contains(body, "| `apps/a` | 0/1/0/0/0 | 0/0/1/0/0 | 1 |") {
+			t.Errorf("%s has no expected apps/a table row", name)
+		}
+	}
+	if body := string(get(t, filepath.Join(out, "report.html"))); !strings.Contains(body, "<td><code>apps/a</code></td><td>0/1/0/0/0</td><td>0/0/1/0/0</td><td>1</td>") {
+		t.Error("HTML report has no expected apps/a table row")
+	}
+}
+
+func TestQueryMember(t *testing.T) {
+	fakeTools(t, "pnpm")
+	out := runWorkspaceServices(t, testEnv(), cloneFixture(t, t.TempDir(), workspaceServices))
+	env := testEnv()
+	getQuery := func(sub string, extra ...string) string {
+		t.Helper()
+		args := append([]string{"query", sub, "--bundle", out, "--member", "apps/a"}, extra...)
+		return expect(t, 0, env, args...).stdout
+	}
+	summary := getQuery("summary")
+	for _, part := range []string{`"total":2`, `"prod":1`, `"dev":1`, `"exclusive":1`} {
+		if !strings.Contains(summary, part) {
+			t.Errorf("missing %q in %s", part, summary)
+		}
+	}
+	var want []string
+	for _, line := range bytes.Split(bytes.TrimSpace(get(t, filepath.Join(out, "dependencies.jsonl"))), []byte("\n")) {
+		var r depdigest.Record
+		if err := json.Unmarshal(line, &r); err != nil {
+			t.Fatal(err)
+		}
+		if r.Kind == depdigest.KindDependency && (r.Clears != nil && slices.Contains(r.Clears.Members, "apps/a") ||
+			r.Leaves != nil && slices.Contains(r.Leaves.Members, "apps/a")) {
+			want = append(want, string(line))
+		}
+	}
+	if got := strings.TrimSpace(getQuery("deps")); len(want) == 0 || got != strings.Join(want, "\n") {
+		t.Fatalf("member dependency records: %s", got)
+	}
+	if got := getQuery("advisories"); strings.Contains(got, "zz-dev") || !strings.Contains(got, "zz-shared") {
+		t.Fatalf("member advisories: %s", got)
+	}
+	if got := getQuery("why", "zz-private"); !strings.Contains(got, `"roots":1`) {
+		t.Fatalf("member routes: %s", got)
+	}
+	expect(t, exitUsage, env, "query", "validate", "--bundle", out, "--member", "apps/a")
+}
+
+func TestMemberAttributionUnavailable(t *testing.T) {
+	fakeTools(t, "pnpm")
+	target := cloneFixture(t, t.TempDir(), workspaceServices)
+	filename := filepath.Join(target, "pnpm-lock.yaml")
+	lock := strings.Replace(string(get(t, filename)), "settings:\n", "settings:\n  excludeLinksFromLockfile: true\n", 1)
+	put(t, filename, []byte(lock))
+	out := runWorkspaceServices(t, testEnv(), target)
+	copies := workspaceCopies(t, out)
+	if len(copies.MemberClosures) > 0 || copies.MemberReason == "" || slices.ContainsFunc(copies.Copies, func(c facts.Copy) bool { return len(c.Members) != 0 }) {
+		t.Fatalf("unexpected member evidence: %+v", copies)
+	}
+	body := string(get(t, filepath.Join(out, "digest.md")))
+	if !strings.Contains(body, "excludeLinksFromLockfile: true") || strings.Contains(body, "Workspace members of") {
+		t.Fatalf("unexpected digest member section: %s", body)
+	}
+	got := expect(t, exitUsage, testEnv(), "query", "summary", "--bundle", out, "--member", "apps/a")
+	if !strings.Contains(got.stderr, "excludeLinksFromLockfile") {
+		t.Fatal(got.stderr)
 	}
 }
 

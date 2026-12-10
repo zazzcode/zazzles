@@ -126,6 +126,15 @@ its own packages. Non-empty `configDependencies` or ambiguous document structure
 discovery. For a workspace member with no lockfile of its own, use the workspace root as
 `--target`. Audit reports the owning root before invoking the package manager.
 
+For supported npm and pnpm workspace graphs, the reports count affected copies by member,
+severity and scope. A member reaches dependencies through its own production, optional and
+development declarations, then follows production and optional dependencies through linked
+workspace libraries. A production or optional root edge makes the copy production for that
+member. A copy is exclusive if only the member and its linked libraries reach it, ignoring
+the workspace root when the root is outside that closure. The root remains listed on each
+copy it reaches. If the lockfile omits workspace links or the graph cannot identify a
+member's root edges, the run conditions explain why member attribution is unavailable.
+
 ## Projects and lockfiles
 
 ### What audit does

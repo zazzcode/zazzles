@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/facts"
 )
 
 // CopyState is one affected copy and its disposition in the digest, for readers such as
@@ -15,6 +17,8 @@ type CopyState struct {
 	ID, Location   string
 	Name, Version  string
 	Scope, Band    string
+	Members        []facts.MemberReach
+	Step           bool
 	// Advisories are the copy's primary advisory IDs.
 	Advisories []string
 	// Subjects are the dependency IDs whose declaration starts one of the copy's paths.
@@ -54,9 +58,10 @@ func (b *projectBuilder) copyStates(records []Record) []CopyState {
 	out := make([]CopyState, 0, len(b.ordered))
 	for _, c := range b.ordered {
 		s := CopyState{Dir: b.dir(), Ecosystem: b.eco(), ID: c.id, Location: c.c.Location, Name: c.c.Name, Version: c.c.Version,
-			Scope: c.scope, Band: c.band, Advisories: slices.Clone(c.advisories), Subjects: slices.Clone(c.subjects)}
+			Scope: c.scope, Band: c.band, Members: c.c.Members, Advisories: slices.Clone(c.advisories), Subjects: slices.Clone(c.subjects)}
 		if r := claimed[c]; r != nil {
 			s.ClearedBy, s.Target = r.id, r.installs(c)
+			s.Step = r.step || (r.own != nil && !r.own.fromPlan)
 		}
 		if s.ClearedBy == "" {
 			s.Reason, s.Line, s.Route = c.reason, c.line, c.route

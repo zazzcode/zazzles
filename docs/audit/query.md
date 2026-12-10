@@ -27,6 +27,7 @@ Every subcommand except `schema` needs it. Arguments and flags may come in any o
 | `--bundle <dir>` | all but `schema` | The run folder. Required |
 | `--format jsonl\|table` | all but `schema` | JSON Lines, the default, or a plain table |
 | `--project <dir>` | all | Only one project directory, such as `.` or `targets/react2shell` |
+| `--member <dir>` | `summary`, `deps`, `dep`, `why`, `residual`, `advisories` | A target-relative workspace member |
 | `--scope prod\|dev` | `deps`, `residual`, `advisories` | Only one scope |
 | `--class <list>` | `deps` | Comma-separated action classes |
 | `--kind <list>` | `deps` | Comma-separated record kinds; default `dependency,runtime,set` |
@@ -39,6 +40,12 @@ Every subcommand except `schema` needs it. Arguments and flags may come in any o
 
 A flag that does not apply to the subcommand is a usage error. Filters combine: a record or line
 is printed only when it matches every filter given.
+
+`--member` limits summaries, residual counts and advisories to copies reached by that
+member. It matches dependency records by their cleared or remaining copies and restricts
+`why` to paths from the member or its linked workspace libraries. Use `copy` to see the
+full member list for a copy. A bundle without member attribution for the requested
+workspace refuses the filter.
 
 On `deps`, `--band` matches the worst band with a non-zero count in the record's
 `affected.by_band`, so `--band high` selects a row whose worst affected copy is high and not one

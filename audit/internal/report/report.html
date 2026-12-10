@@ -93,7 +93,10 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{with .Conditions}}<dl class="conditions">{{range $i, $c := .}}{{if eq $i listCap}}</dl><details><summary>{{sub (len $.Screen.Conditions) listCap}} more conditions</summary><dl class="conditions">{{end}}<dt>{{$c.Term}}</dt><dd>{{if $c.Limits}}<span class="flag">limits trust</span> {{end}}{{$c.Text}}</dd>{{end}}</dl>{{if gt (len .) listCap}}</details>{{end}}{{end}}
 {{with $.ReleaseAge}}<ul class="release-age">{{range $k, $line := .}}{{if eq $k listCap}}</ul><details><summary>{{sub (len $.ReleaseAge) listCap}} more</summary><ul class="release-age">{{end}}<li>{{range $i, $l := $line.Labels}}{{if $i}}, {{end}}<code>{{$l.Dir}}</code> ({{$l.Ecosystem}}){{end}}: {{$line.HTML}}</li>{{end}}</ul>{{if gt (len .) listCap}}</details>{{end}}{{end}}
 {{if not .Present}}<p>{{with $.RunOptionsNotice}}{{.}} {{end}}Limits: {{if $.Limits}}{{join $.Limits "; "}}{{else}}none{{end}}.</p>{{end}}</section>
-<section class="scope" id="actions" data-section="actions"><h2>Actions</h2>
+{{range .Members}}<section class="scope"><h2>Workspace members of <code>{{.Dir}}</code> ({{.Ecosystem}})</h2>
+<div class="scroll"><table><thead><tr><th>Member</th><th>Prod C/H/M/L/U</th><th>Dev C/H/M/L/U</th><th>Exclusive</th></tr></thead><tbody>
+{{range .Rows}}<tr><td><code>{{.Dir}}</code></td><td>{{.Prod}}</td><td>{{.Dev}}</td><td>{{.Exclusive}}</td></tr>{{end}}</tbody></table></div></section>
+{{end}}<section class="scope" id="actions" data-section="actions"><h2>Actions</h2>
 {{if .Present}}<p>{{.Order}}</p>
 <div class="action-filter" data-filters><label>Scope <select data-filter="scope"><option value="">all</option><option>prod</option><option>dev</option><option>unknown</option></select></label>
 <label>Action <select data-filter="class"><option value="">all</option>{{range classes}}<option>{{.}}</option>{{end}}</select></label>

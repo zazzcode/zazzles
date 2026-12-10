@@ -11,6 +11,9 @@ import (
 )
 
 type lockInventory struct {
+	Settings struct {
+		ExcludeLinksFromLockfile bool `yaml:"excludeLinksFromLockfile"`
+	} `yaml:"settings"`
 	Version   string                       `yaml:"lockfileVersion"`
 	Importers map[string]inventoryImporter `yaml:"importers"`
 	Packages  map[string]inventoryPackage  `yaml:"packages"`

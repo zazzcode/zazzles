@@ -54,7 +54,9 @@ type ProjectHeader struct {
 	ReleaseAge     string
 	CopiesComputed bool
 	// Usage is the usage scan's run condition, "" when the project was not scanned.
-	Usage string
+	Usage        string
+	Members      []MemberTotals
+	MemberReason string
 }
 
 func newHeader(in Input) Header {
@@ -164,6 +166,7 @@ func codeWord(s string) string {
 
 // fillHeader records the project's totals and run conditions once its rows are placed.
 func (b *projectBuilder) fillHeader(ph *ProjectHeader) {
+	ph.Members = b.memberTotals()
 	ph.CopiesComputed = true
 	ph.Affected, ph.AffectedKnown = len(b.ordered), true
 	for _, c := range b.ordered {

@@ -57,7 +57,7 @@
   },
   "remediation": {
     "path": "remediation.json",
-    "sha256": "b3aba18ff0fb91a52344014b2f33477c670466d96ea0699c87e09f1a05770ba3",
+    "sha256": "9bd1aea574a9dea0603bc3d6cfb1195183ef86c36f2408bfe572a2385fe1d2be",
     "schema": "zazzles.audit.remediation/v1",
     "projects": [
       {
@@ -73,11 +73,11 @@
   },
   "digest": {
     "path": "digest.md",
-    "sha256": "58c79cf009f237350ffdc0c52dc342d4a6f73f8182e39982f1897429c8b36cbd"
+    "sha256": "b48971dd260d95e6fafd323fe9a2f1aa5ac1216e6463b818a8d852acc605edee"
   },
   "dependencies": {
     "path": "dependencies.jsonl",
-    "sha256": "edc09fdd41dbf91babee0388f37a41041eaa867b16cc550b742dadf611c67688"
+    "sha256": "32810dc6388692170c636828e3b0b09986a94a9b17f5679120c4b3c5cd644591"
   },
   "limits": [],
   "projects": [

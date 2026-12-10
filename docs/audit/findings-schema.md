@@ -131,6 +131,12 @@ when the location does. The `id` is `c-` and the first 10 hex digits of the SHA-
 collide. A copy's ID also changes when the path its anchor uses disappears or a shorter or
 byte-earlier path appears.
 
+Each copy's optional `members` array records the members that reach it as `{dir, scope}`,
+sorted by directory. Directories are relative to the project and include the root as `.`.
+Each assessed project records `member_closures` with the member and the linked members it
+reaches. When the graph cannot distinguish member reach, the project may record
+`member_attribution_unavailable` with the reason.
+
 ### Candidate evidence
 
 With `--remediation-facts`, project coverage includes `candidates`. The companion can
@@ -388,6 +394,10 @@ record of the controller a group's route names carries `vendored_owner_no_later_
 `ecosystem_detail.vendored_owners` (`owner`, `version`, `copies`, at most 20, with
 `vendored_owners_more`), which the byte fit cuts first. The full
 contract is section 7 of the Audit 13 initiative.
+
+`clears.members`, `leaves.members` and `group.members` list the workspace members that
+reach the copies counted by those objects. The lists cover all counted copies, including
+copies omitted from the bounded reference lists.
 
 ### Usage evidence
 

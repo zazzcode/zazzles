@@ -154,11 +154,12 @@ type Pointer struct {
 
 // Cleared counts the copies a row clears in the canonical order.
 type Cleared struct {
-	Copies int            `json:"copies"`
-	ByBand map[string]int `json:"by_band"`
-	Via    string         `json:"via,omitempty"`
-	Refs   []string       `json:"refs,omitempty"`
-	More   int            `json:"more,omitempty"`
+	Members []string       `json:"members,omitempty"`
+	Copies  int            `json:"copies"`
+	ByBand  map[string]int `json:"by_band"`
+	Via     string         `json:"via,omitempty"`
+	Refs    []string       `json:"refs,omitempty"`
+	More    int            `json:"more,omitempty"`
 }
 
 // JointCleared counts the copies only a picked joint recommendation clears, on the record of
@@ -172,6 +173,7 @@ type JointCleared struct {
 
 // Left counts the copies reachable from the subject that stay open after every row.
 type Left struct {
+	Members    []string       `json:"members,omitempty"`
 	Copies     int            `json:"copies"`
 	ByBand     map[string]int `json:"by_band"`
 	ByReason   map[string]int `json:"by_reason"`
@@ -264,6 +266,7 @@ type Move struct {
 
 // GroupInfo is the residual-group record's nested object.
 type GroupInfo struct {
+	Members         []string       `json:"members,omitempty"`
 	By              string         `json:"by"`
 	Controllers     []string       `json:"controllers"`
 	ControllersMore int            `json:"controllers_more,omitempty"`

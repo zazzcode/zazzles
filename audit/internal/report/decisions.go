@@ -29,6 +29,7 @@ type screen struct {
 	Table      [][]template.HTML
 	TableHead  []string
 	Conditions []condition
+	Members    []memberTable
 	Order      template.HTML
 	Projects   []actionProject
 	Left       capped[leftRow]
@@ -42,6 +43,16 @@ type condition struct {
 	Term   template.HTML
 	Text   template.HTML
 	Limits bool
+}
+
+type memberTable struct {
+	Dir, Ecosystem string
+	Rows           []memberRow
+}
+
+type memberRow struct {
+	Dir, Prod, Dev string
+	Exclusive      int
 }
 
 type actionProject struct {
@@ -96,6 +107,17 @@ func newScreen(f model.Findings, d *Digest) screen {
 	s := screen{Present: true, Order: inline(strings.TrimSpace(sections.Order)), Mismatch: d.Mismatch}
 	verdictLines(&s, sections.Verdict)
 	s.Conditions = conditions(f, d.Header, sections)
+	for _, project := range d.Header.Projects {
+		if len(project.Members) == 0 {
+			continue
+		}
+		table := memberTable{Dir: project.Dir, Ecosystem: project.Ecosystem}
+		for _, member := range project.Members {
+			table.Rows = append(table.Rows, memberRow{member.Dir, digest.MemberBandCell(member.Prod),
+				digest.MemberBandCell(member.Dev), member.Exclusive})
+		}
+		s.Members = append(s.Members, table)
+	}
 	byID := map[string]digest.Record{}
 	for _, r := range d.Records {
 		byID[r.Project.Dir+"\x00"+r.ID] = r

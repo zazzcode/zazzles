@@ -310,3 +310,13 @@ exclusion grammar with its whitespace rule and no silent drop; the query subcomm
 `--member`; a selection that leaves `findings.json` whole, so no schema meaning changes; rows
 under a selection keep order, numbers and joint groups; a files table and a named test per
 acceptance item. The member-directory target moved to step 1, which can ship alone.
+
+**Step 2 golden review.** The pnpm workspace and two-controller query goldens add
+`members` to copy output and to cleared, remaining or grouped copy records. The
+recommendations bundle adds copy members, member closures and cleared-copy member lists.
+The `vuln-nextjs` summary and HTML goldens, including the enriched versions, add the
+workspace table. The associated findings, including `monorepo.findings.json` and
+`mixed.findings.json`, and run manifests change the hashes of companion or derived
+artifacts. The monorepo fixture has no multi-member project, so its summary has no new
+table. The frozen legacy bundle has no tracked changes. Its replay can verify a saved
+companion from before this change and publish member evidence from the saved lockfile.

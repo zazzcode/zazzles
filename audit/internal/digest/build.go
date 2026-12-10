@@ -48,6 +48,9 @@ func Build(in Input) Result {
 		p := in.Findings.Projects[i]
 		ph := &header.Projects[slices.IndexFunc(header.Projects, func(h ProjectHeader) bool { return h.index == i })]
 		copies, candidates := companionFor(in, p)
+		if copies != nil {
+			ph.MemberReason = copies.MemberReason
+		}
 		state, reason := projectState(in, p, copies, candidates)
 		ph.State, ph.Reason = state, reason
 		if state == stateNoCopies {

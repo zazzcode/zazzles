@@ -12,6 +12,9 @@ import (
 // summary states the verdict's totals. With stored records it reads dependencies.jsonl and
 // digest.md only; --units and --project read findings.json.
 func (q *queryBundle) summary(o queryOptions) ([]outLine, error) {
+	if o.memberView != nil {
+		return q.memberSummary(o)
+	}
 	if err := q.loadRecords(); err != nil {
 		return nil, err
 	}
@@ -118,7 +121,7 @@ func (q *queryBundle) deps(o queryOptions) ([]outLine, error) {
 	decision := q.decisionSet()
 	var lines []outLine
 	for i, r := range q.records {
-		if o.project != "" && r.Project.Dir != o.project {
+		if o.project != "" && r.Project.Dir != o.project || !o.memberView.allowsRecord(r) {
 			continue
 		}
 		if o.decision {
@@ -219,15 +222,15 @@ func (q *queryBundle) recordLine(i int) outLine {
 }
 
 // findRecord resolves an ID, or a dependency, package or runtime name, to one record.
-func (q *queryBundle) findRecord(key, project string) (int, error) {
+func (q *queryBundle) findRecord(key string, o queryOptions) (int, error) {
 	var matches []int
 	for i, r := range q.records {
-		if (project == "" || r.Project.Dir == project) && r.ID == key {
+		if (o.project == "" || r.Project.Dir == o.project) && r.ID == key && o.memberView.allowsRecord(r) {
 			return i, nil
 		}
 	}
 	for i, r := range q.records {
-		if project != "" && r.Project.Dir != project {
+		if o.project != "" && r.Project.Dir != o.project || !o.memberView.allowsRecord(r) {
 			continue
 		}
 		name := r.Name
@@ -259,7 +262,7 @@ func (q *queryBundle) dep(o queryOptions) ([]outLine, error) {
 	if err := q.loadRecords(); err != nil {
 		return nil, err
 	}
-	i, err := q.findRecord(o.args[0], o.project)
+	i, err := q.findRecord(o.args[0], o)
 	if err != nil {
 		return nil, err
 	}
@@ -277,7 +280,14 @@ func (q *queryBundle) dep(o queryOptions) ([]outLine, error) {
 		if c.Dir != r.Project.Dir || c.Ecosystem != r.Project.Ecosystem || !reaches(r, c) {
 			continue
 		}
-		line := object{{"copy", c.ID}, {"name", c.Name}, {"version", c.Version}, {"scope", c.Scope}, {"band", c.Band}}
+		scope := c.Scope
+		if o.memberView != nil {
+			scope = o.memberView.copyScope(c.Dir, c.Ecosystem, c.Members)
+			if scope == "" {
+				continue
+			}
+		}
+		line := object{{"copy", c.ID}, {"name", c.Name}, {"version", c.Version}, {"scope", scope}, {"band", c.Band}}
 		if c.ClearedBy != "" {
 			line = append(line, entry{"disposition", "cleared"}, entry{"by", c.ClearedBy})
 		} else {
@@ -341,6 +351,12 @@ func (q *queryBundle) residual(o queryOptions) ([]outLine, error) {
 	for _, c := range states {
 		if c.ClearedBy != "" || o.project != "" && c.Dir != o.project {
 			continue
+		}
+		if o.memberView != nil {
+			c.Scope = o.memberView.copyScope(c.Dir, c.Ecosystem, c.Members)
+			if c.Scope == "" {
+				continue
+			}
 		}
 		switch o.by {
 		case "controller":

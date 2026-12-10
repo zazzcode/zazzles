@@ -84,6 +84,7 @@ func summaryText(f model.Findings, d *Digest, cut digest.Cut) string {
 	b.WriteString(s.Verdict)
 	b.WriteString(s.Conditions)
 	summaryThreshold(&b, f, d)
+	b.WriteString(s.MemberTables)
 	b.WriteString(s.Order + "\n")
 	for _, p := range s.Projects {
 		b.WriteString(p.Table)

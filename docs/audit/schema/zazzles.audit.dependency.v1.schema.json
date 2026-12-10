@@ -535,6 +535,13 @@
           "description": "Copy IDs beyond refs.",
           "type": "integer",
           "minimum": 0
+        },
+        "members": {
+          "description": "Workspace directories that reach the copies counted here.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -618,6 +625,13 @@
           "description": "Copy IDs beyond refs.",
           "type": "integer",
           "minimum": 0
+        },
+        "members": {
+          "description": "Workspace directories that reach the copies counted here.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -1125,6 +1139,13 @@
           "description": "Copy IDs beyond refs.",
           "type": "integer",
           "minimum": 0
+        },
+        "members": {
+          "description": "Workspace directories that reach the copies counted here.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [

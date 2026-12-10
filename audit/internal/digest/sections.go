@@ -7,8 +7,8 @@ import "strings"
 // project's heading and action table, and Left open, as Markdown and as structured rows that
 // keep each record's own ID.
 type Sections struct {
-	Verdict, Conditions, Order, LeftOpen string
-	Projects                             []ProjectSection
+	Verdict, Conditions, Order, LeftOpen, MemberTables string
+	Projects                                           []ProjectSection
 	// Items are the run conditions as structured values.
 	Items []Condition
 	// Left are the Left open lines shown, in order.
@@ -88,6 +88,9 @@ func RenderSectionsCut(h Header, records []Record, cut Cut) Sections {
 	writeConditions(&b, h, s.views)
 	out.Conditions = b.String()
 	out.Items = conditions(h, s.views)
+	b.Reset()
+	writeMemberTables(&b, h)
+	out.MemberTables = b.String()
 	out.Order = orderLine() + "\n"
 	kept := 0
 	for _, v := range s.views {

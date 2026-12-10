@@ -27,34 +27,37 @@ type RecordCopies struct {
 type Copy struct {
 	// ID is stable across versions of the copy; Anchor is the version-free string it is built
 	// from. AnchorFallback marks an anchor that had to include the locator.
-	ID             string     `json:"id,omitempty"`
-	Anchor         string     `json:"anchor,omitempty"`
-	AnchorFallback bool       `json:"anchor_fallback,omitempty"`
-	Location       string     `json:"location"`
-	Name           string     `json:"name"`
-	Version        string     `json:"version,omitempty"`
-	Scope          string     `json:"scope"`
-	Status         string     `json:"status"`
-	Reason         string     `json:"reason,omitempty"`
-	AdvisoryIDs    []string   `json:"advisory_ids,omitempty"`
-	Record         *RecordKey `json:"record,omitempty"`
-	Dependents     []Edge     `json:"dependents"`
-	Paths          []Route    `json:"paths"`
-	Public         bool       `json:"public"`
-	Bundled        *bool      `json:"bundled,omitempty"`
-	BundleOwner    string     `json:"bundle_owner,omitempty"`
-	Override       *Override  `json:"override,omitempty"`
+	ID             string        `json:"id,omitempty"`
+	Anchor         string        `json:"anchor,omitempty"`
+	AnchorFallback bool          `json:"anchor_fallback,omitempty"`
+	Location       string        `json:"location"`
+	Name           string        `json:"name"`
+	Version        string        `json:"version,omitempty"`
+	Scope          string        `json:"scope"`
+	Status         string        `json:"status"`
+	Reason         string        `json:"reason,omitempty"`
+	AdvisoryIDs    []string      `json:"advisory_ids,omitempty"`
+	Record         *RecordKey    `json:"record,omitempty"`
+	Dependents     []Edge        `json:"dependents"`
+	Paths          []Route       `json:"paths"`
+	Public         bool          `json:"public"`
+	Bundled        *bool         `json:"bundled,omitempty"`
+	BundleOwner    string        `json:"bundle_owner,omitempty"`
+	Override       *Override     `json:"override,omitempty"`
+	Members        []MemberReach `json:"members,omitempty"`
 }
 
 // ProjectCopies records the installed-copy assessment and its coverage.
 type ProjectCopies struct {
-	Dir       string         `json:"dir"`
-	Ecosystem string         `json:"ecosystem"`
-	Status    string         `json:"status"`
-	Reasons   []string       `json:"reasons,omitempty"`
-	Copies    []Copy         `json:"copies"`
-	Records   []RecordCopies `json:"records"`
-	Complete  bool           `json:"complete"`
+	Dir            string          `json:"dir"`
+	Ecosystem      string          `json:"ecosystem"`
+	Status         string          `json:"status"`
+	Reasons        []string        `json:"reasons,omitempty"`
+	Copies         []Copy          `json:"copies"`
+	Records        []RecordCopies  `json:"records"`
+	Complete       bool            `json:"complete"`
+	MemberClosures []MemberClosure `json:"member_closures,omitempty"`
+	MemberReason   string          `json:"member_attribution_unavailable,omitempty"`
 }
 
 type recordEvidence struct {
@@ -85,6 +88,8 @@ func Assess(graph Graph, project model.Project, scope string, exact map[string][
 	packages, records := indexFindings(graph, project.Libraries)
 	index := indexGraph(graph)
 	reached := index.reachability()
+	members, closures, memberReason := index.memberReach(graph, packages)
+	assessment.MemberClosures, assessment.MemberReason = closures, memberReason
 	reasons := make(map[string]bool)
 	incomplete := make(map[RecordKey]bool)
 	if project.Status != "audited" {
@@ -118,7 +123,7 @@ func Assess(graph Graph, project model.Project, scope string, exact map[string][
 		}
 		copy := assessCopy(location, node, scope, reached.scopes[location], productionUncertain, evidence, exact[location], match)
 		copy.Dependents = describeEcosystemEdges(index.incoming[location], node.Version, node.Ecosystem, match)
-		copy.Paths = paths
+		copy.Paths, copy.Members = paths, members[location]
 		if copy.Status == "unknown" && copy.Reason != "out_of_scope" {
 			reasons[copy.Reason] = true
 			for version, candidates := range evidence.versions {

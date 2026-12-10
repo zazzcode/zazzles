@@ -32,7 +32,7 @@ and `cr0hn/vulnerable-node`), planner and reviewer on `gpt-6.2-astra`, rule edit
 
 - **Plan-shape experiment (2026-12-07):** per-item work orders against the phased plan set, scored by lower-tier readers; nothing executed. [Record](plan-shape-experiment.md).
 - **End-to-end test (2026-12-10):** NodeGoat and Juice Shop partial pass, vuln-nextjs on next 16 pass; every prediction held; every lint-clean first plan drew `revise`. Owner decisions on the plan review process, the next 16 comparison, scale and gaps by cause. [Record](end-to-end-2026-12-10.md).
-- **Plan review gate validation, Part A (2026-12-10):** NodeGoat and Juice Shop planned and reviewed again under the gate; both `ready` in round 3 with no finding accepted; round 1 material counts did not fall, the three mechanical kinds did not recur. [Record](plan-review-gate-validation-2026-12-10.md).
+- **Plan review gate validation, Part A (2026-12-10):** NodeGoat and Juice Shop planned and reviewed again under the gate; both `ready` in round 3 with no material finding accepted; round 1 material counts did not fall, the three mechanical kinds did not recur. [Record](plan-review-gate-validation-2026-12-10.md).
 
 ## Rules that needed the second target
 

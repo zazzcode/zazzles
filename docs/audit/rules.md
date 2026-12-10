@@ -120,6 +120,12 @@ Commit one lockfile per service or workspace root and keep tracked workspace bou
 A shared lockfile lets the package manager audit the workspace together and preserves the member
 associated with each path.
 
+Audit reads the project document of a two-document pnpm lockfile and hashes the entire file.
+The run conditions identify the package-manager document and count any advisories exclusive to
+its own packages. Non-empty `configDependencies` or ambiguous document structure fail project
+discovery. For a workspace member with no lockfile of its own, use the workspace root as
+`--target`. Audit reports the owning root before invoking the package manager.
+
 ## Projects and lockfiles
 
 ### What audit does
@@ -340,11 +346,16 @@ the lockfile or a pinned pnpm version is unavailable, the project fails. npm may
 different installed version with a limit.
 
 The read-only configuration check rejects any `pnpm` setting in `package.json` except an
-`overrides` object, and any `pnpm-workspace.yaml` key it does not know except top-level
-`overrides` and `minimumReleaseAgeExclude`. Override keys must be a package name, `name@range`
-or `parent>name`, and values a version or range; `link:`, `file:`, `workspace:`, `npm:`
-aliases, URLs and `-` are rejected. A tree that carries the override set the digest recommends
-can therefore be audited again.
+`overrides` object and uses an allow-list for `pnpm-workspace.yaml`. It accepts top-level
+`autoInstallPeers` with a Boolean value. In a workspace the gate reads configuration at the
+workspace root and applicable ancestors. The member's own `package.json` settings and
+`.npmrc` are outside that check. Override keys may be a package name, `name@range` or
+`parent>name`, with a version or range as the value. Link, file, workspace and npm alias
+values, URLs and `-` are rejected. A tree that carries the override set the digest recommends
+can therefore be audited again. Each `minimumReleaseAgeExclude` item accepts a package name
+or pattern and optionally an `@` followed by one or more exact versions joined by `||`.
+Audit removes whitespace before validating and recording the exclusion. An invalid item fails
+the project's configuration check.
 
 The check admits a minimum release age from one list of locations, which the declaration
 reader uses too: the project directory and each ancestor inside the audited repository

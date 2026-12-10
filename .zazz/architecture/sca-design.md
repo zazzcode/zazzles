@@ -52,6 +52,8 @@ their marker files ([01 D-16](../specifications/audit/01-node.md#d-16--any-repos
 - **A project is one lockfile root**: the directory holding `package-lock.json`, `pnpm-lock.yaml`,
   a Python lockfile or requirements files, or `composer.lock`. Workspace members belong to their
   root's project (pnpm `importers:`, npm `workspaces`) and are listed as its `workspaces`.
+  Every pnpm lockfile reader selects the same project document. A package-manager document
+  contributes neither inventory nor copies. The evidence hash covers both documents.
 - **Not projects**: `package.json` files with no dependency fields (build markers) and build or
   cache directories (`node_modules`, `.next`, `dist`, `build`, `coverage` and similar). Skips are
   counted in `limits`.

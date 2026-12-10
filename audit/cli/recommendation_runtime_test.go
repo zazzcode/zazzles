@@ -130,8 +130,8 @@ func TestRuntimeImpactListsPackagesExcludingRecommendedRuntime(t *testing.T) {
 	if got, ok := nodeLockImpact([]byte(pnpmLock), "pnpm", "24.0.0"); !ok || len(got) != 1 || got[0].Package != "a" || got[0].Version != "1.0.0" {
 		t.Fatalf("pnpm impact: %+v", got)
 	}
-	// A lock that starts with an extra YAML document is read from the document that holds the packages (rule C3).
-	multi := "lockfileVersion: '9.0'\n---\nlockfileVersion: '9.0'\nimporters:\n  .: {}\npackages:\n  a@1.0.0:\n    engines: {node: '>=12 <22'}\n"
+	// Package manager dependencies do not affect the project runtime.
+	multi := "lockfileVersion: '9.0'\nimporters:\n  .:\n    configDependencies: {}\n    packageManagerDependencies: {}\n---\nlockfileVersion: '9.0'\nimporters:\n  .: {}\npackages:\n  a@1.0.0:\n    engines: {node: '>=12 <22'}\n"
 	if got, ok := nodeLockImpact([]byte(multi), "pnpm", "24.0.0"); !ok || len(got) != 1 || got[0].Package != "a" {
 		t.Fatalf("multi-document pnpm impact: %+v %v", got, ok)
 	}

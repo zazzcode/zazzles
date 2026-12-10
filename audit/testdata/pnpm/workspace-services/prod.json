@@ -1,0 +1,60 @@
+{
+  "advisories": {
+    "100": {
+      "id": 100,
+      "module_name": "zz-private",
+      "severity": "high",
+      "title": "zz-private advisory",
+      "vulnerable_versions": "<2.0.0",
+      "patched_versions": ">=2.0.0",
+      "findings": [
+        {
+          "version": "1.0.0",
+          "paths": [
+            ".>zz-private",
+            "apps__a>zz-private"
+          ]
+        }
+      ]
+    },
+    "101": {
+      "id": 101,
+      "module_name": "zz-shared",
+      "severity": "moderate",
+      "title": "zz-shared advisory",
+      "vulnerable_versions": "<2.0.0",
+      "patched_versions": ">=2.0.0",
+      "findings": [
+        {
+          "version": "1.0.0",
+          "paths": [
+            "libs__common>zz-shared"
+          ]
+        }
+      ]
+    },
+    "103": {
+      "id": 103,
+      "module_name": "zz-boot",
+      "severity": "critical",
+      "title": "zz-boot advisory",
+      "vulnerable_versions": "<2.0.0",
+      "patched_versions": ">=2.0.0",
+      "findings": [
+        {
+          "version": "1.0.0",
+          "paths": [
+            ".>zz-boot"
+          ]
+        }
+      ]
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "high": 1,
+      "moderate": 1,
+      "critical": 1
+    }
+  }
+}

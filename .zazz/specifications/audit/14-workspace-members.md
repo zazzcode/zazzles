@@ -297,7 +297,10 @@ table tests beside the existing ones. No test calls a registry or an advisory so
 
 ## 8. Record
 
-Not implemented.
+**Step 1 source.** pnpm's [lockfile guide](https://github.com/pnpm/pnpm/blob/main/pnpm/docs/lockfile.md)
+documents the leading boot document for config dependencies or a recorded pnpm pin and the
+trailing project document. Its example shows the empty `configDependencies` map and
+`packageManagerDependencies` under the boot document's sole importer, `.`.
 
 **Review, 2026-12-10.** An independent reviewer returned `revise` with eight material findings,
 all taken: reach is a graph traversal, not a reading of displayed paths; the root and library

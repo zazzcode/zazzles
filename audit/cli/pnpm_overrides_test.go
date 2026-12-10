@@ -50,8 +50,12 @@ func TestPNPMOverridesHoldOnlyThePackagesTheyPin(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer root.Close()
+			lock := tc.lock
+			if lock == "" {
+				lock = "lockfileVersion: '9.0'\n"
+			}
 			var declarations copyDeclarations
-			declarations.readPNPMOverrides(root, model.Project{Dir: ".", Ecosystem: "pnpm"}, []byte(tc.lock))
+			declarations.readPNPMOverrides(root, model.Project{Dir: ".", Ecosystem: "pnpm"}, []byte(lock))
 			if !slices.Equal(declarations.UncapturedOverrides, tc.names) || !slices.Equal(declarations.Reasons, tc.reasons) ||
 				!maps.Equal(declarations.Overrides, tc.plain) {
 				t.Fatalf("names %v reasons %v plain %v, want %v %v %v", declarations.UncapturedOverrides, declarations.Reasons,

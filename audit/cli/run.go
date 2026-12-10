@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/run"
 )
 
@@ -51,6 +52,9 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	target, err := absDir(options.target)
 	if err != nil {
 		return usage(stderr, err.Error())
+	}
+	if root, _ := run.MemberTarget(target); root != "" {
+		return usage(stderr, fmt.Sprintf("%q uses the workspace lockfile at %q. Run Audit with --target %q", target, root, root))
 	}
 	out, err := destination(options.out, target, "", options.replace)
 	if err != nil {
@@ -161,6 +165,12 @@ func (b *bundle) runProject(i int, target string, env Env, stdin *bufio.Reader, 
 	if err != nil {
 		p.Project.Status, p.Project.Reason = "failed", "expected lockfile could not be read"
 		return
+	}
+	if name == "pnpm" && missing {
+		if _, err := pnpm.SelectLockDocuments(lockData); err != nil {
+			p.Project.Status, p.Project.Reason = "failed", err.Error()
+			return
+		}
 	}
 	b.addLock(i, run.LockName(name), lockData)
 	for _, pass := range scopes(b.Manifest.Scope) {

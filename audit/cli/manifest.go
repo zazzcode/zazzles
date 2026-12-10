@@ -231,17 +231,38 @@ func (b *bundle) recordOutcomes(f model.Findings) {
 func (b bundle) libraries(p projectRun) ([]model.Library, []string, error) {
 	var all, prod []model.Library
 	var limits []string
+	var bootOnly map[string]bool
+	if p.Project.Tool.Name == "pnpm" && p.Lock != nil {
+		docs, err := pnpm.SelectLockDocuments(b.Raw[p.Lock.Path])
+		if err != nil {
+			return nil, nil, err
+		}
+		if docs.Boot != nil {
+			limits = append(limits, "package-manager lockfile document present; its packages are not audited")
+			bootOnly, err = docs.BootOnly()
+			if err != nil {
+				return nil, limits, err
+			}
+		}
+	}
+	bootAdvisories := map[string]bool{}
 	for _, pass := range p.Passes {
 		libraries, warnings, err := b.parsePass(p, pass)
 		limits = append(limits, warnings...)
 		if err != nil {
 			return nil, limits, err
 		}
+		if len(bootOnly) > 0 {
+			libraries = pnpm.OmitBootLibraries(libraries, bootOnly, bootAdvisories)
+		}
 		if pass.Scope == "all" {
 			all = libraries
 		} else {
 			prod = libraries
 		}
+	}
+	if len(bootAdvisories) > 0 {
+		limits = append(limits, fmt.Sprintf("package manager's own packages: %d advisories, not attributed to the project", len(bootAdvisories)))
 	}
 	slices.Sort(limits)
 	limits = slices.Compact(limits)

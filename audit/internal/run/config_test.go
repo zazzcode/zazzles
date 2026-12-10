@@ -63,3 +63,27 @@ func TestConfigGateAcceptsPlanOverrides(t *testing.T) {
 		t.Fatal("user-level pnpm configuration accepted overrides")
 	}
 }
+
+func TestWorkspaceSettingsGate(t *testing.T) {
+	for _, tc := range []struct {
+		data string
+		ok   bool
+	}{
+		{"autoInstallPeers: false\n", true},
+		{"autoInstallPeers: true\n", true},
+		{"autoInstallPeers: 'true'\n", false},
+		{"minimumReleaseAgeExclude:\n  - left-pad@1.3.0\n  - '@scope/pkg@1.0.0 || 1.0.1'\n", true},
+		{"shamefullyHoist: true\n", false},
+		{"minimumReleaseAgeExclude:\n  - left-pad@file:../x\n", false},
+	} {
+		t.Run(tc.data, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, "pnpm-workspace.yaml"), []byte(tc.data), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if got := safeProjectConfig("pnpm", dir, dir); got != tc.ok {
+				t.Fatalf("gate accepted %t, want %t", got, tc.ok)
+			}
+		})
+	}
+}

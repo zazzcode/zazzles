@@ -1,0 +1,9 @@
+{
+  "name": "a",
+  "dependencies": {
+    "zz-private": "1.0.0"
+  },
+  "devDependencies": {
+    "common": "workspace:*"
+  }
+}

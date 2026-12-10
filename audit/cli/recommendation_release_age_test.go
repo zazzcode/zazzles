@@ -33,11 +33,14 @@ func readAgeFixture(t *testing.T, ecosystem, toolVersion string, files map[strin
 }
 
 func TestReadReleaseAge(t *testing.T) {
-	workspace := "minimumReleaseAge: 4320\nminimumReleaseAgeExclude:\n  - '@scope/*'\n  - fresh-pkg@1.2.3 || 1.2.4\n  - 'bad name!'\n"
+	workspace := "minimumReleaseAge: 4320\nminimumReleaseAgeExclude:\n  - '@scope/*'\n  - fresh-pkg@1.2.3 || 1.2.4\n"
 	got := readAgeFixture(t, "pnpm", "11.0.0", map[string]string{"pnpm-workspace.yaml": workspace})
 	if got == nil || got.Minutes != 4320 || got.Source != "pnpm-workspace.yaml" ||
 		!slices.Equal(got.Exclude, []string{"@scope/*", "fresh-pkg@1.2.3||1.2.4"}) {
 		t.Fatalf("workspace policy: %+v", got)
+	}
+	if got := readAgeFixture(t, "pnpm", "11.0.0", map[string]string{"pnpm-workspace.yaml": workspace + "  - 'bad name!'\n"}); got == nil || got.Source != "unknown" {
+		t.Fatalf("invalid exclusion must hold the policy: %+v", got)
 	}
 	if got := readAgeFixture(t, "pnpm", "11.0.0", map[string]string{"pnpm-workspace.yaml": "minimumReleaseAge: 0\n"}); got == nil || got.Minutes != 0 {
 		t.Fatalf("explicit zero must beat the default: %+v", got)

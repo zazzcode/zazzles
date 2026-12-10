@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"gopkg.in/yaml.v3"
@@ -130,7 +131,7 @@ type WorkspaceAge struct {
 	// Minutes is the declared minimum when Found.
 	Minutes int
 	Found   bool
-	// Exclude lists minimumReleaseAgeExclude as written.
+	// Exclude lists minimumReleaseAgeExclude with whitespace removed.
 	Exclude []string
 }
 
@@ -143,12 +144,24 @@ func WorkspaceReleaseAge(data []byte) (WorkspaceAge, bool) {
 	value, found, readable := ReleaseAgeValue(setting.File, data, setting.Key)
 	var doc struct {
 		Age     yaml.Node `yaml:"minimumReleaseAge"`
-		Exclude []string  `yaml:"minimumReleaseAgeExclude"`
+		Exclude yaml.Node `yaml:"minimumReleaseAgeExclude"`
 	}
 	if !readable || yaml.Unmarshal(data, &doc) != nil || (doc.Age.Kind != 0) != found {
 		return WorkspaceAge{}, false
 	}
-	age := WorkspaceAge{Found: found, Exclude: doc.Exclude}
+	age := WorkspaceAge{Found: found}
+	if doc.Exclude.Kind != 0 {
+		if doc.Exclude.Kind != yaml.SequenceNode || len(doc.Exclude.Content) > 10_000 {
+			return WorkspaceAge{}, false
+		}
+		for _, item := range doc.Exclude.Content {
+			entry, valid := NormalizeReleaseAgeExclude(item.Value)
+			if item.Kind != yaml.ScalarNode || item.Tag != "!!str" || !valid {
+				return WorkspaceAge{}, false
+			}
+			age.Exclude = append(age.Exclude, entry)
+		}
+	}
 	if found {
 		minutes, valid := ParseReleaseAge(value, setting.Unit)
 		decoded, same := ParseReleaseAge(doc.Age.Value, setting.Unit)
@@ -158,6 +171,34 @@ func WorkspaceReleaseAge(data []byte) (WorkspaceAge, bool) {
 		age.Minutes = minutes
 	}
 	return age, true
+}
+
+var releaseAgeExcludeName = regexp.MustCompile(`^(@[A-Za-z0-9*._~-]+/)?[A-Za-z0-9*._~-]+$`)
+
+// NormalizeReleaseAgeExclude validates one pnpm exclusion and removes its whitespace.
+func NormalizeReleaseAgeExclude(entry string) (string, bool) {
+	entry = strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) {
+			return -1
+		}
+		return r
+	}, entry)
+	if len(entry) > 256 {
+		return "", false
+	}
+	name := entry
+	if at := strings.LastIndexByte(entry, '@'); at > 0 {
+		name = entry[:at]
+		for version := range strings.SplitSeq(entry[at+1:], "||") {
+			if !model.IsVersion(version) {
+				return "", false
+			}
+		}
+	}
+	if !releaseAgeExcludeName.MatchString(name) {
+		return "", false
+	}
+	return entry, true
 }
 
 // releaseAgeScalar trims a plain YAML scalar and drops a trailing comment; a quoted scalar keeps its

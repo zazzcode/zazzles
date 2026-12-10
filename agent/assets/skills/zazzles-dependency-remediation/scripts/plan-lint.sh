@@ -507,7 +507,8 @@ for file in $phase_files; do
         /^[ \t]*\|/ {
             $0 = protect($0); rows++
             if (rows == 1) {
-                for (i = 2; i < NF; i++) col[trim($i)] = i
+                last = trim($NF) == "" ? NF - 1 : NF
+                for (i = 2; i <= last; i++) { h = trim($i); gsub(/`/, "", h); col[h] = i }
                 n = split("Location|Weakness|Known from|Fix size|Disposition", want, "|")
                 for (i = 1; i <= n; i++) if (!(want[i] in col)) print "the table has no " want[i] " column"
                 disp = col["Disposition"]

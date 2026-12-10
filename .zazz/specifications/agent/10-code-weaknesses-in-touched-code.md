@@ -156,8 +156,8 @@ Refinements made while implementing:
   weakness?>`) rather than adding a row.
 - The lint's `phase-sections` check now expects the new heading after `## Audit rows and copies` in
   every phase after `00`, and the old list in phase `00`. `touched-code` then checks the section's
-  content. A table needs the five columns by name, any order; backticks around a disposition are
-  accepted, as are backticks around `none`, and a table with a header and no rows fails ("write none instead").
+  content. A table needs the five columns by name, any order, with or without trailing pipes;
+  backticks around a column name or a disposition are accepted, as are backticks around `none`, and a table with a header and no rows fails ("write none instead").
 - The closeout's second table is a `## Left for the code scan` section of `carry-forward.md`, with the
   columns `Location`, `Weakness`, `Known from`, `Fix size` and `Phase`.
 - The review row is named `Code weaknesses` in `R/SKILL.md`.

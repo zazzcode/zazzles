@@ -585,6 +585,7 @@ func TestPlanLintTouchedCode(t *testing.T) {
 		"disposition empty":      table("| `a.js`: `x(req.body)` | spread | reading | 2 lines, 1 file |  |\n"),
 		"column missing":         replaceOnce(heading, "## Code weaknesses in touched code\n\n| Location | Weakness | Known from | Disposition |\n| --- | --- | --- | --- |\n| `a.js` | spread | reading | defer to code scan |\n"),
 		"table without rows":     table(""),
+		"table only in a fence":  replaceOnce(heading, "## Code weaknesses in touched code\n\n```text\n"+header+"| `a.js` | spread | reading | 1 line | defer to code scan |\n```\n"),
 	} {
 		t.Run("fails: "+name, func(t *testing.T) {
 			dir := copyExample(t)
@@ -596,13 +597,36 @@ func TestPlanLintTouchedCode(t *testing.T) {
 		})
 	}
 	for name, mutate := range map[string]func(string) string{
-		"table of both dispositions": table("| `a.js`: `render(\"x\", {...req.body})` | request body spread into options | alert `js/xss` | 2 lines, 1 file | defer to code scan |\n| `b.js`: `a \\| b` | pipe in a quote | reading | 1 line | `fix in this phase` |\n"),
+		"table of both dispositions":   table("| `a.js`: `render(\"x\", {...req.body})` | request body spread into options | alert `js/xss` | 2 lines, 1 file | defer to code scan |\n| `b.js`: `a \\| b` | pipe in a quote | reading | 1 line | `fix in this phase` |\n"),
+		"table without trailing pipes": replaceOnce(heading, "## Code weaknesses in touched code\n\n| Location | Weakness | Known from | Fix size | Disposition\n| --- | --- | --- | --- | ---\n| `a.js` | spread | reading | 1 line | defer to code scan\n"),
+		"header names in backticks":    replaceOnce(heading, "## Code weaknesses in touched code\n\n| `Location` | `Weakness` | `Known from` | `Fix size` | `Disposition` |\n| --- | --- | --- | --- | --- |\n| `a.js` | spread | reading | 1 line | defer to code scan |\n"),
 	} {
 		t.Run("passes: "+name, func(t *testing.T) {
 			dir := copyExample(t)
 			edit(t, dir, phase, mutate)
 			if out, code := lintRun(t, dir); code != 0 {
 				t.Errorf("lint must pass, exit %d:\n%s", code, out)
+			}
+		})
+	}
+	// The section's place is checked by phase-sections: after Audit rows and copies in every phase
+	// after 00, and absent from phase 00.
+	for name, change := range map[string]struct {
+		file   string
+		mutate func(string) string
+	}{
+		"section after Steps": {phase, func(text string) string {
+			text = replaceOnce(heading+"\n", "")(text)
+			return replaceOnce("## Verify", heading+"\n## Verify")(text)
+		}},
+		"section in phase 00": {"plan/phases/00-baseline.md", replaceOnce("## Steps", heading+"\n## Steps")},
+	} {
+		t.Run("fails phase-sections: "+name, func(t *testing.T) {
+			dir := copyExample(t)
+			edit(t, dir, change.file, change.mutate)
+			out, code := lintRun(t, dir)
+			if code == 0 || !strings.Contains(out, "phase-sections "+change.file) {
+				t.Errorf("want a phase-sections failure for %s, exit %d:\n%s", change.file, code, out)
 			}
 		})
 	}

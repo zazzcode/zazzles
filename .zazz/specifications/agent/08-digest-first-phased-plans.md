@@ -669,3 +669,33 @@ the every-session set, the skeleton and the new guide are recorded here with any
 Not in scope: the audit's own recommendation (it still prints the first clearing line; the planner
 derives `latest` from `audit query release` and the registry, and records it as `derived by planner`),
 and executing a later line on any application.
+
+### Implementation record
+
+Each test below was written first and seen to fail. The plan-row load went from 55,444 to 55,915 bytes
+(cap 56,500, unchanged; no cap moved); the every-session set is unchanged at 17,450 of 17,500; the plan
+skeleton went from 3,519 to 3,870 bytes (cap 3,900); the digest guide from 9,464 to 9,486 bytes (cap
+9,500); the new `guides/target-line.md` is 3,187 bytes (cap 4,500). The rule text lives in the triggered
+guide; `process/03-plan.md` carries only pointers.
+
+- T1, T2, T3, T4, T5, T6, T7, T8 The guide and its 4,500-byte cap: test `TestTargetLineGuide`.
+- T2, T6, T8 pointers from `guides/audit-digest.md` (`major` row), `process/03-plan.md` (decision policy),
+  `guides/audit-digest-detail.md` (deprecated peer target) and `guides/refactor-size.md`: test
+  `TestTargetLinePointers`.
+- T9 The `### Target line` section and `Upgrade posture` Run row in `templates/plan.md`, the Summary
+  description in `process/03-plan.md` and its checklist item, and the example: test
+  `TestTargetLineSummarySection` (and `TestPlanOutputContract` for the subsection order).
+- T10 Lint check `target-line` (the script now names 23 checks in its header; the "22" above was the count
+  before this round), with a passing fixture (two sentences, a two-candidate table) and mutations (section
+  missing, two `yes`, no `yes`, one row `no`, two rows not `latest` and `smallest`, a loose sentence): test
+  `TestTargetLineLint`.
+- T11 Plan-review `Target line` row, and T6 the `Later line not taken:` listing in
+  `templates/closeout-report.md` and `process/09-closeout.md`: test `TestTargetLineReviewAndCloseout`.
+- T12 `"upgrades": {"posture": "living"}` in the installed `config.json`, a row in `install/SETUP.md.in`
+  (`TestSetupGuide`), the installer's note for a kept config without the key (`TestKeptConfigNote`
+  now expects `upgrades.posture`; the file is not rewritten), and `docs/agent/running-a-remediation.md`:
+  test `TestUpgradePostureConfig`.
+- T13 The example fixture: posture `living` from `default`, one `marked` row, candidate `latest`, `yes`:
+  the fixture's digest names a single clearing line (14.1.0) and holds no other, so `smallest` and `latest`
+  are the same line; one row, no comparison and no `evidence/target-line/` folder. Passes the lint
+  (`TestPlanLint`, `TestTargetLineSummarySection`).

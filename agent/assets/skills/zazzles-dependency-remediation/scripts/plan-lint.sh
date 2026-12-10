@@ -13,7 +13,7 @@
 # (with 0 copies).
 #
 # Checks: summary-input, plan-sections, phase-sections, phase-link, phase-unlisted, ledger-sum,
-# ledger-disposition, placeholder, step-command, undo-empty, phase-order, verify-dry-run, run-dry-run-audit, blocks-depends, precondition-step, delivery-column, delivery-value, alone-evidence, stacked-evidence, pr-table, pr-body-check, branch-check, copies-check.
+# ledger-disposition, placeholder, step-command, undo-empty, phase-order, verify-dry-run, run-dry-run-audit, blocks-depends, precondition-step, delivery-column, delivery-value, alone-evidence, stacked-evidence, pr-table, pr-body-check, branch-check, copies-check, target-line.
 
 if [ "$#" -ne 1 ] || [ ! -d "$1" ]; then
     echo 'Usage: plan-lint.sh <run directory>' >&2
@@ -66,6 +66,7 @@ Revisions'
 SUMMARY_PARTS='Owner or committer input needed
 Counts
 Left open
+Target line
 Phases
 Pull requests'
 PHASE_SECTIONS='Goal
@@ -99,7 +100,7 @@ parts=$(body "$plan" Summary | h3)
 if [ "$(printf '%s\n' "$parts" | sed -n 1p)" != 'Owner or committer input needed' ]; then
     fail summary-input plan.md 'the Summary must open with the subsection "Owner or committer input needed"'
 elif [ "$parts" != "$SUMMARY_PARTS" ]; then
-    fail plan-sections plan.md 'want the Summary subsections Owner or committer input needed, Counts, Left open, Phases, Pull requests, in that order'
+    fail plan-sections plan.md 'want the Summary subsections Owner or committer input needed, Counts, Left open, Target line, Phases, Pull requests, in that order'
 fi
 
 # phase-link: every link in the Phases table resolves.
@@ -193,6 +194,42 @@ fi
 # run-dry-run-audit: the Run table has the Dry-run audit row.
 if ! body "$plan" Run | grep -q '^| Dry-run audit |'; then
     fail run-dry-run-audit plan.md 'the Run table has no "Dry-run audit" row'
+fi
+
+# target-line: the Summary's Target line section is one of the two sentences or a table in which each
+# package has exactly one Chosen "yes" row, and two rows are latest and smallest.
+target=$(body "$plan" Summary | awk "$FENCE_AWK"'
+    isfence($0) { f = infence; next }
+    f { next }
+    /^### / { sec = ($0 ~ /^### Target line[ \t]*$/); next }
+    sec && NF { print }')
+if [ -z "$target" ]; then
+    fail target-line plan.md 'the Summary has no "Target line" section'
+elif [ "$target" != 'No phase crosses a major.' ] && [ "$target" != 'Posture frozen: smallest clearing move.' ]; then
+    problems=$(printf '%s\n' "$target" | awk -F'|' '
+        function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); gsub(/`/, "", s); return s }
+        !/^\|/ { print "the section is neither a table nor one of the two sentences"; bad = 1; exit }
+        { rows++ }
+        rows == 1 { for (i = 2; i < NF; i++) { c = trim($i); if (c == "Package") pc = i; if (c == "Candidate") cc = i; if (c == "Chosen") hc = i }
+                    if (!pc || !cc || !hc) { print "the table needs the columns Package, Candidate and Chosen"; bad = 1; exit }
+                    next }
+        rows == 2 { next }
+        { p = trim($pc); c = trim($cc); h = trim($hc); n[p]++; if (h == "yes") yes[p]++
+          if (c == "latest") lat[p]++; else if (c == "smallest") sm[p]++ }
+        END {
+            if (bad) exit
+            if (!length(n)) print "the table has no rows"
+            for (p in n) {
+                if (yes[p] != 1) print "package " p " has " yes[p] + 0 " rows with Chosen yes, want exactly one"
+                if (n[p] == 2 && (lat[p] != 1 || sm[p] != 1)) print "package " p " has two rows that are not latest and smallest"
+                if (n[p] > 2) print "package " p " has more than two rows"
+                if (n[p] == 1 && lat[p] != 1 && sm[p] != 1) print "package " p " has a candidate that is not latest or smallest"
+            }
+        }')
+    if [ -n "$problems" ]; then
+        printf '%s\n' "$problems" | while IFS= read -r line; do fail target-line plan.md "$line"; done
+        status=1
+    fi
 fi
 
 # branch-check: phase 00's first step checks that the run's branch names are free.

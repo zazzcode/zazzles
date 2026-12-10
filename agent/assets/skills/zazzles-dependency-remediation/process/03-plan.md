@@ -16,7 +16,9 @@ that a request for a code phase has `carry-forward.md` seeded at planning (`temp
 Fill every cell; an angle-bracket hint left in either document fails the lint. Write the Summary last:
 `### Owner or committer input needed` is a table of questions or the single line `None. Every decision
 in this plan has a recorded default.`; `### Left open` lists each group with copies, worst severity,
-reason code and route or re-check condition, or says `Nothing is left open.`
+reason code and route or re-check condition, or says `Nothing is left open.` `### Target line` follows it
+(`guides/target-line.md`): one row per candidate, or `No phase crosses a major.`, or
+`Posture frozen: smallest clearing move.`; the Run table has an `Upgrade posture` row.
 
 ## Form phases
 
@@ -74,6 +76,8 @@ the defaults of `process/01-intake.md` and recorded under `## Decisions taken on
   inside its parents' ranges, recorded as `derived by planner`. An entry the planned parents make redundant is removed in the same phase; an entry
   stays only when removing it would bring back an affected or otherwise unwanted version, and the plan
   says what it still does. The route not taken is listed with its dry-run result.
+- A plan that crosses a major chooses its target line by `guides/target-line.md` (`latest` or `smallest`),
+  recorded under decisions, never asked.
 - Critical, high and known-exploited copies are cleared or have a named route. A moderate or low copy
   that only a refactor would clear may stay open with the evidence that it is not reached (the
   record's `usage` and the planner's search).
@@ -223,6 +227,7 @@ the tool version.
 - [ ] Every command was run in the dry run, or its phase says `Not verified` with the reason; each
   phase states copies cleared and open after, and the final phase compares them with the saved
   dry-run digest, or `## Run` says why it could not run.
+- [ ] Each crossed major has its `### Target line` rows and evidence, or the section says why none.
 - [ ] No secret, `.env` value, raw audit cache or unfilled hint is in any plan document.
 - [ ] `scripts/plan-lint.sh .zazzles/runs/<run-id>` passes and the plan review
   (`zazzles-remediation-plan-review`) is dispatched; when the request reserves the plan review, the

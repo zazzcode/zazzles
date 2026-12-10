@@ -53,7 +53,7 @@ its phase is the row that clears it.
 | `remove-unused` | A removal phase, before every upgrade. Search the whole repository, including scripts, CI and config, for the name and save the result; clean means apply, a hit means use the record's `fallback` route and record the decision. No question to a person |
 | `refresh-in-range` | The refresh set row `set:<dir>:refresh`: the members that can move at the set's position are one phase and one command; member rows say `in #n`. Check that the lockfile diff touches only the named packages |
 | `bump` | A direct move inside the installed line. Bumps with the same checks may share a phase when each can be undone alone |
-| `major` | A direct move across a breaking line. With `code-change` the row gets its own phase and the refactor rule of `process/03-plan.md`; without it, treat as a bump. Try the cheapest route first (below) |
+| `major` | A direct move across a breaking line. With `code-change` the row gets its own phase and the refactor rule of `process/03-plan.md`; without it, treat as a bump. Cheapest route first (below), then `guides/target-line.md` |
 | `parent-led` | Move the declared parent so the child clears. After the command, check the child's installed version with `audit query why` data or the lockfile; a child that stays is Predicted copy not moved in the detail file |
 | `override` | The override set pins children past their parents' ranges. Decide it by the override rule of `process/03-plan.md` and apply it after parent-led rows |
 | `replace` | No release clears the copy. Try the cheapest route first (below). Read only the Planning card of `playbooks/no-upgrade-replacement.md`; the refactor rule applies |

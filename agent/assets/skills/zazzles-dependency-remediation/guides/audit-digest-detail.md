@@ -41,7 +41,7 @@ refresh, keep the override as the fallback and record an Audit gap line.
 
 When the peer's admissible target is itself deprecated or on an unsupported line, apply the smallest
 peer move that satisfies the range, and record the deprecation and the supported route not taken under
-decisions, never silently. The rule that wins is the smallest move that satisfies the declared peer range, even onto a deprecated release; a supported line outside that range is the route not taken, and the record says so when it would also remove an override. It is a refactor-size candidate only when it needs code or config edits.
+decisions, never silently. The rule that wins is the smallest move that satisfies the declared peer range, but only when no major is crossed or the posture is `frozen`; in a crossing under `living`, `guides/target-line.md` decides. When it wins, it wins even onto a deprecated release; a supported line outside that range is the route not taken, and the record says so when it would also remove an override. It is a refactor-size candidate only when it needs code or config edits.
 
 ## A left-open copy that changes identity
 

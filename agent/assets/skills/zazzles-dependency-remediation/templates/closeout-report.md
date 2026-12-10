@@ -61,7 +61,7 @@ a finding disposition.
 
 Copy each item's **Incidental security effects** into `.zazzles/runs/<run-id>/carry-forward.md`.
 The code scan verifies each entry on the combined candidate and excludes it when fixed. Write
-`none` when no route changed application-level security behavior.
+`none` when no route changed application-level security behavior. Name the rows left for the code scan (`carry-forward.md`).
 
 ## Residual families
 

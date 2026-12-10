@@ -15,6 +15,10 @@ Phase 00.
 | `set:.:override` (#6) | 2 | `override` | cleared |
 | `dep:package.json:jsdom` (#7) | 0 | `override` | cleared by #6 |
 
+## Code weaknesses in touched code
+
+none
+
 ## Steps
 
 ### Step 1: Check the preconditions

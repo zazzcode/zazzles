@@ -14,6 +14,14 @@
 | --- | ---: | --- | --- |
 | <digest row id> | <n> | <class> | <cleared or open> |
 
+## Code weaknesses in touched code
+
+<`none`, or one row for each known code weakness in a statement this phase rewrites (`guides/phase-writing.md`).>
+
+| Location | Weakness | Known from | Fix size | Disposition |
+| --- | --- | --- | --- | --- |
+| <file and the statement, quoted> | <weakness> | <alert (rule name), target or reading> | <lines, files> | <defer to code scan, or fix in this phase> |
+
 ## Steps
 
 ### Step 1: Check the preconditions

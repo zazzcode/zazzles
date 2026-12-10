@@ -92,7 +92,7 @@ func TestPlanOutputContract(t *testing.T) {
 	if !strings.Contains(phase, "Deciding line: `") {
 		t.Error("templates/plan-phase.md must carry the Deciding line sentence")
 	}
-	checkHeadings(t, phase, []string{"Goal", "Depends on", "Audit rows and copies", "Steps", "Verify", "If a step fails", "Undo", "Checkpoint"})
+	checkHeadings(t, phase, []string{"Goal", "Depends on", "Audit rows and copies", "Code weaknesses in touched code", "Steps", "Verify", "If a step fails", "Undo", "Checkpoint"})
 
 	// A skeleton carries no authoring rules; those live in process/03-plan.md.
 	for name, text := range map[string]string{"plan": plan, "phase": phase} {
@@ -522,7 +522,7 @@ func TestPlanLint(t *testing.T) {
 			edit(t, dir, phase, replaceOnce("git status --short", "git push -u origin x"))
 		}},
 		{"retirement row with an empty disposition", "retirement-hits", phase, func(t *testing.T, dir string) {
-			edit(t, dir, phase, replaceOnce("## Steps", "Retirement search: `13.x`\n\n| Hit | Disposition |\n| --- | --- |\n| `README.md:4` pinned |  |\n\n## Steps"))
+			edit(t, dir, phase, replaceOnce("## Code weaknesses in touched code", "Retirement search: `13.x`\n\n| Hit | Disposition |\n| --- | --- |\n| `README.md:4` pinned |  |\n\n## Code weaknesses in touched code"))
 		}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -550,7 +550,7 @@ func TestPlanLintAcceptsGatedPushAndDispositions(t *testing.T) {
 	const phase = "plan/phases/02-refresh-set.md"
 	for name, mutate := range map[string]func(string) string{
 		"push at the tail of a gate": replaceOnce("git status --short", "sh gate.sh && git push -u origin x"),
-		"retirement dispositions":    replaceOnce("## Steps", "Retirement search: `13.x`\n\n| Hit | Disposition |\n| --- | --- |\n| `README.md:4` pinned | this phase |\n| `docs/a.md:9` pinned | 03 |\n| `CHANGELOG.md:2` entry | not a statement: a changelog entry |\n\n## Steps"),
+		"retirement dispositions":    replaceOnce("## Code weaknesses in touched code", "Retirement search: `13.x`\n\n| Hit | Disposition |\n| --- | --- |\n| `README.md:4` pinned | this phase |\n| `docs/a.md:9` pinned | 03 |\n| `CHANGELOG.md:2` entry | not a statement: a changelog entry |\n\n## Code weaknesses in touched code"),
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := copyExample(t)
@@ -567,6 +567,104 @@ func TestPlanLintAcceptsGatedPushAndDispositions(t *testing.T) {
 			t.Errorf("the lint header must list %s", check)
 		}
 	}
+}
+
+// Code weaknesses in touched code (10, AC1 to AC3): the section is required, and its table is checked.
+func TestPlanLintTouchedCode(t *testing.T) {
+	const phase = "plan/phases/01-removals.md"
+	const heading = "## Code weaknesses in touched code\n\nnone\n"
+	const header = "| Location | Weakness | Known from | Fix size | Disposition |\n| --- | --- | --- | --- | --- |\n"
+	table := func(rows string) func(string) string {
+		return replaceOnce(heading, "## Code weaknesses in touched code\n\n"+header+rows)
+	}
+	for name, mutate := range map[string]func(string) string{
+		"heading missing":        replaceOnce(heading, ""),
+		"heading demoted":        replaceOnce("## Code weaknesses", "### Code weaknesses"),
+		"neither none nor table": replaceOnce("\nnone\n", "\nNo weakness.\n"),
+		"other disposition":      table("| `a.js`: `x(req.body)` | spread | reading | 2 lines, 1 file | defer |\n"),
+		"disposition empty":      table("| `a.js`: `x(req.body)` | spread | reading | 2 lines, 1 file |  |\n"),
+		"column missing":         replaceOnce(heading, "## Code weaknesses in touched code\n\n| Location | Weakness | Known from | Disposition |\n| --- | --- | --- | --- |\n| `a.js` | spread | reading | defer to code scan |\n"),
+		"table without rows":     table(""),
+		"table only in a fence":  replaceOnce(heading, "## Code weaknesses in touched code\n\n```text\n"+header+"| `a.js` | spread | reading | 1 line | defer to code scan |\n```\n"),
+	} {
+		t.Run("fails: "+name, func(t *testing.T) {
+			dir := copyExample(t)
+			edit(t, dir, phase, mutate)
+			out, code := lintRun(t, dir)
+			if code == 0 || !strings.Contains(out, "touched-code") || !strings.Contains(out, "01-removals.md") {
+				t.Errorf("want a touched-code failure naming the phase, exit %d:\n%s", code, out)
+			}
+		})
+	}
+	for name, mutate := range map[string]func(string) string{
+		"table of both dispositions":   table("| `a.js`: `render(\"x\", {...req.body})` | request body spread into options | alert `js/xss` | 2 lines, 1 file | defer to code scan |\n| `b.js`: `a \\| b` | pipe in a quote | reading | 1 line | `fix in this phase` |\n"),
+		"table without trailing pipes": replaceOnce(heading, "## Code weaknesses in touched code\n\n| Location | Weakness | Known from | Fix size | Disposition\n| --- | --- | --- | --- | ---\n| `a.js` | spread | reading | 1 line | defer to code scan\n"),
+		"header names in backticks":    replaceOnce(heading, "## Code weaknesses in touched code\n\n| `Location` | `Weakness` | `Known from` | `Fix size` | `Disposition` |\n| --- | --- | --- | --- | --- |\n| `a.js` | spread | reading | 1 line | defer to code scan |\n"),
+	} {
+		t.Run("passes: "+name, func(t *testing.T) {
+			dir := copyExample(t)
+			edit(t, dir, phase, mutate)
+			if out, code := lintRun(t, dir); code != 0 {
+				t.Errorf("lint must pass, exit %d:\n%s", code, out)
+			}
+		})
+	}
+	// The section's place is checked by phase-sections: after Audit rows and copies in every phase
+	// after 00, and absent from phase 00.
+	for name, change := range map[string]struct {
+		file   string
+		mutate func(string) string
+	}{
+		"section after Steps": {phase, func(text string) string {
+			text = replaceOnce(heading+"\n", "")(text)
+			return replaceOnce("## Verify", heading+"\n## Verify")(text)
+		}},
+		"section in phase 00": {"plan/phases/00-baseline.md", replaceOnce("## Steps", heading+"\n## Steps")},
+	} {
+		t.Run("fails phase-sections: "+name, func(t *testing.T) {
+			dir := copyExample(t)
+			edit(t, dir, change.file, change.mutate)
+			out, code := lintRun(t, dir)
+			if code == 0 || !strings.Contains(out, "phase-sections "+change.file) {
+				t.Errorf("want a phase-sections failure for %s, exit %d:\n%s", change.file, code, out)
+			}
+		})
+	}
+	t.Run("phase 00 needs no section", func(t *testing.T) {
+		if out, code := lintRun(t, copyExample(t)); code != 0 || strings.Contains(out, "touched-code") {
+			t.Errorf("exit %d:\n%s", code, out)
+		}
+	})
+	header2, _, _ := strings.Cut(readAsset(t, leadSkill, "scripts/plan-lint.sh"), "\nif [")
+	if !strings.Contains(header2, "touched-code") {
+		t.Error("the lint header must list touched-code")
+	}
+}
+
+// Code weaknesses in touched code (10, AC7): each rule is in the file the specification names.
+func TestCodeWeaknessRules(t *testing.T) {
+	mustState(t, leadSkill, "guides/guardrails.md", "Fix a code weakness only under a plan row `fix in this phase` the committer chose")
+	mustState(t, leadSkill, "guides/phase-writing.md", "## Code weaknesses in touched code", "the Lead never chooses it on a default",
+		"`defer to code scan` or `fix in this phase`", "`alert`", "`target`", "`reading`", "Run no scanner",
+		"stays `defer to code scan`", "fails before the edit and passes after it", "`Incidental security effects`")
+	mustState(t, leadSkill, "templates/plan-phase.md", "## Code weaknesses in touched code", "| Location | Weakness | Known from | Fix size | Disposition |")
+	mustState(t, leadSkill, "templates/plan.md", "code weakness")
+	mustState(t, leadSkill, "process/07-pull-request.md", "Left for the code scan")
+	mustState(t, prBuilderSkill, "templates/pr-body.md", "Left for the code scan")
+	mustState(t, leadSkill, "process/09-closeout.md", "`defer to code scan` rows of every phase")
+	mustState(t, leadSkill, "templates/carry-forward.md", "## Left for the code scan")
+	mustState(t, leadSkill, "templates/closeout-report.md", "rows left for the code scan")
+	mustState(t, planReviewSkill, "SKILL.md", "| Code weaknesses |", "material finding, fix class `text`")
+
+	// The options are the one other kind of owner input: every rule that limits owner input to a
+	// refactor size names them, and an option blocks no phase.
+	mustState(t, leadSkill, "guides/phase-writing.md", "`Blocks` `none`", "holds no phase")
+	mustState(t, planReviewSkill, "SKILL.md", "apart from the code weakness options", "a code weakness option blocks no phase", "with `Blocks` `none`")
+	mustState(t, leadSkill, "process/03-plan.md", "it also offers the code weakness options of `guides/phase-writing.md`", "only refactor sizes and weakness options")
+	mustState(t, leadSkill, "process/01-intake.md", "Only a refactor size or a code weakness option may reach a person")
+	mustState(t, leadSkill, "guides/checkpoints.md", "only refactor sizes and code weakness options")
+	mustNotState(t, leadSkill, "process/03-plan.md", "owner input lists only refactor sizes,")
+	mustNotState(t, leadSkill, "process/01-intake.md", "The refactor size is the only decision")
 }
 
 const axiosLine = "(?m)^(\\| \x60dep:package.json:axios\x60 \\| dependency \\| 2 \\| )03( \\|)$"

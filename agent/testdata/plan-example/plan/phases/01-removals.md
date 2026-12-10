@@ -14,6 +14,10 @@ Phase 00.
 | --- | ---: | --- | --- |
 | `dep:package.json:left-pad` (#1) | 2 | `remove-unused` | cleared |
 
+## Code weaknesses in touched code
+
+none
+
 ## Steps
 
 ### Step 1: Check the preconditions

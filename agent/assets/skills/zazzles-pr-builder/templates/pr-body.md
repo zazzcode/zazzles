@@ -46,6 +46,8 @@ State a cause only when it is verified; otherwise write "not root-caused".
 Code-level weaknesses the change fixes or alters, with the check that showed it, for the run's
 carry-forward list. Write `none` when there are none.
 
+Left for the code scan: <each `defer to code scan` row of this pull request's phases (location, weakness), or `none`>
+
 ## Specification and work items
 
 Link the specification in this branch and its track. Name the work item, kind, tier and units.

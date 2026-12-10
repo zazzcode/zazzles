@@ -7,3 +7,11 @@ the file and its describe block.
 
 | File | Check or group | Scenario | Phase that owns it |
 | --- | --- | --- | --- |
+
+## Left for the code scan
+
+The `defer to code scan` rows of every phase, apart from the fixed weaknesses above. The code scan
+confirms them; they are not findings already triaged. Write `none` when no phase has one.
+
+| Location | Weakness | Known from | Fix size | Phase |
+| --- | --- | --- | --- | --- |

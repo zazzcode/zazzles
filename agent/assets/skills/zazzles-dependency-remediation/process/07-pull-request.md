@@ -16,7 +16,7 @@ understand the change and its justification from them alone.
 | Summary | Two to four sentences: the findings cleared, the route, and the outcome |
 | What was done | Every concrete change: manifest edits with old and new versions and ranges, the exact package-manager commands, the lockfile effect, and code, configuration, test, CI and documentation edits by file, including anything removed. Nothing changed is left unlisted |
 | Why (justification) | For each change: the advisory or finding it clears, why this route, the alternatives rejected with evidence, behavior changes and their risk, the training-app decision where it applies, and the approval behind it |
-| Incidental security effects | Code-level effects for the carry-forward list, or `none` |
+| Incidental security effects | Code-level effects for the carry-forward list, or `none`. Apart from them, under `Left for the code scan`, each `defer to code scan` row of this pull request's phases |
 
 Evidence sections follow: audit delta, residuals with controllers, lockfile changes, sequence,
 verification, rollback, review notes and the decision trail to the tracked specification. Fill the

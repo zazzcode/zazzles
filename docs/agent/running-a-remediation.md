@@ -191,7 +191,7 @@ set reaches zero findings before writing any specification. It then writes the
 [plan set](remediation-program.md#the-plan-set): `plan.md` with what needs your decision, the counts
 and the left-open lines, and one document per phase.
 Each phase document records its dependencies, steps with exact commands, expected results and evidence,
-the checks with the audit result it predicts, what to do on a failure, its undo and its checkpoint. Plan approval records your decision or the Lead’s delegated one.
+the checks with the audit result it predicts, what to do on a failure, its undo and its checkpoint. Each phase after `00` also lists the code weaknesses it knows of in the code it rewrites (or `none`), and each is offered to you as an option in `plan.md`. A weakness stays with the code scan unless you choose to fix it in that phase. Plan approval records your decision or the Lead’s delegated one.
 
 The plan carries forward applicable maintenance findings from Dependency Audit and records
 unknown coverage where the report lacks that evidence. Review the publisher's lifecycle policy
@@ -329,7 +329,8 @@ labeled with what they count, because the package manager's audit and Dependency
 different things.
 
 The closeout also lists held items, and the carry-forward list of code-level weaknesses the dependency changes already fixed,
-for the code scan that follows.
+for the code scan that follows. The list has a second table: the code weaknesses in rewritten code that
+the phases left for the code scan, which it confirms as known starting points.
 
 The report also has a "Framework feedback" list: each material plan-review finding of the run, marked
 `mechanical` or `judgment`.

@@ -63,8 +63,9 @@ candidate. Record remaining findings, uncovered surfaces and the status of each 
 
 ## The plan set
 
-Start at `.zazzles/runs/<run-id>/plan.md`. Its summary opens with what needs your decision, which is
-only the size of a refactor, and then shows the counts, what stays open and a table of phases. Each
+Start at `.zazzles/runs/<run-id>/plan.md`. Its summary opens with what needs your decision: the size
+of a refactor, and any code weakness the plan offers to fix (unanswered, it stays with the code
+scan). It then shows the counts, what stays open and a table of phases. Each
 phase is one document in the adjacent `plan/phases/` directory.
 
 | Document | What it holds |

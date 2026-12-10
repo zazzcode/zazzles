@@ -64,7 +64,7 @@ existing pull requests on any delivery repository.
    application.
 4. **Offer, not decision.** `plan.md` lists every row under
    `### Owner or committer input needed` as an option, with its fix size. An unanswered option
-   stays `defer to code scan`. A row marked `fix in this phase` has its edit as steps of the
+   stays `defer to code scan` and blocks no phase: its `Blocks` cell is `none`. A row marked `fix in this phase` has its edit as steps of the
    phase, with a check that fails before the edit and passes after it, and appears under
    `Incidental security effects` once fixed.
 5. **Pull request.** The body's `Incidental security effects` section lists, apart from the
@@ -163,3 +163,8 @@ Refinements made while implementing:
 - The review row is named `Code weaknesses` in `R/SKILL.md`.
 - `--detected` finds no harness in a scratch directory, so the install check used
   `--skills-dir <scratch>/skills --pointer-dir none` and then `--verify`.
+- After review: the rules that limited owner input to a refactor size (the review's `Owner input` row,
+  the decision policy and sign-off checklist of `L/process/03-plan.md`, `L/process/01-intake.md` and
+  `L/guides/checkpoints.md`, and the plan-set page of `docs/agent/remediation-program.md`) now name
+  the code weakness options, and the guide and the review row say an option's `Blocks` is `none`.
+  The plan row stayed under its budget, with 4 bytes left.

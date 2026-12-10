@@ -62,8 +62,9 @@ phase that only prepares says "clears 0".
 
 ## Decision policy
 
-The only question a plan puts to a person is the size of a refactor. Everything else is decided with
-the defaults of `process/01-intake.md` and recorded under `## Decisions taken on a default`.
+The only question a plan puts to a person is the size of a refactor; it also offers the code weakness
+options of `guides/phase-writing.md`. Everything else is decided with the defaults of
+`process/01-intake.md` and recorded under `## Decisions taken on a default`.
 
 - Removal of an unreferenced dependency and a reviewed override apply without asking. A removal is
   checked by the planner's own search and by the project's build and tests after the uninstall.
@@ -88,8 +89,7 @@ the defaults of `process/01-intake.md` and recorded under `## Decisions taken on
   is large. The executor does not carry out a refactor sized large. A phase that waits for a person
   blocks only the phases that list it. The Blocks cell lists exactly the phases whose `## Depends on`
   reaches the blocked phase.
-- Anything else listed under owner input is a defect the plan review reports, except the code weakness
-  options of `guides/phase-writing.md`.
+- Anything else listed under owner input is a defect the plan review reports.
 
 ## Pull request delivery
 
@@ -224,7 +224,7 @@ the tool version.
 - [ ] The ledger has one line and one disposition per digest row, set member and left-open group, its
   copies sum to the affected total, and the phase order follows the digest (`needs:#n`, joint members).
 - [ ] Every critical, high and known-exploited copy is cleared or has a named route; owner input lists
-  only refactor sizes, and each default taken is under decisions.
+  only refactor sizes and weakness options, and each default taken is under decisions.
 - [ ] Every command was run in the dry run, or its phase says `Not verified` with the reason; each
   phase states copies cleared and open after, and the final phase compares them with the saved
   dry-run digest, or `## Run` says why it could not run.

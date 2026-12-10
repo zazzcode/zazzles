@@ -631,6 +631,16 @@ func TestCodeWeaknessRules(t *testing.T) {
 	mustState(t, leadSkill, "templates/carry-forward.md", "## Left for the code scan")
 	mustState(t, leadSkill, "templates/closeout-report.md", "rows left for the code scan")
 	mustState(t, planReviewSkill, "SKILL.md", "| Code weaknesses |", "material finding, fix class `text`")
+
+	// The options are the one other kind of owner input: every rule that limits owner input to a
+	// refactor size names them, and an option blocks no phase.
+	mustState(t, leadSkill, "guides/phase-writing.md", "`Blocks` `none`", "holds no phase")
+	mustState(t, planReviewSkill, "SKILL.md", "apart from the code weakness options", "a code weakness option blocks no phase", "with `Blocks` `none`")
+	mustState(t, leadSkill, "process/03-plan.md", "it also offers the code weakness options of `guides/phase-writing.md`", "only refactor sizes and weakness options")
+	mustState(t, leadSkill, "process/01-intake.md", "Only a refactor size or a code weakness option may reach a person")
+	mustState(t, leadSkill, "guides/checkpoints.md", "only refactor sizes and code weakness options")
+	mustNotState(t, leadSkill, "process/03-plan.md", "owner input lists only refactor sizes,")
+	mustNotState(t, leadSkill, "process/01-intake.md", "The refactor size is the only decision")
 }
 
 const axiosLine = "(?m)^(\\| \x60dep:package.json:axios\x60 \\| dependency \\| 2 \\| )03( \\|)$"

@@ -53,8 +53,8 @@ the columns `Location`, `Weakness`, `Known from`, `Fix size` and `Disposition` (
   code scanning and the planner's tools can read it, and record in the plan's run evidence that it did or
   why it could not; add what the planner sees in the statements it rewrites. Run no scanner and search
   nowhere else.
-- Each row is an option under `### Owner or committer input needed` with its fix size. An unanswered option
-  stays `defer to code scan`. A row marked `fix in this phase` has its edit as steps, with a check that
+- Each row is an option under `### Owner or committer input needed` with its fix size and `Blocks` `none`.
+  An unanswered option stays `defer to code scan` and holds no phase. A row marked `fix in this phase` has its edit as steps, with a check that
   fails before the edit and passes after it, and appears under `Incidental security effects` once fixed.
 
 ## Preconditions, commit and checkpoint

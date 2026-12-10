@@ -12,6 +12,9 @@ import (
 // summary states the verdict's totals. With stored records it reads dependencies.jsonl and
 // digest.md only; --units and --project read findings.json.
 func (q *queryBundle) summary(o queryOptions) ([]outLine, error) {
+	if o.memberView != nil {
+		return q.memberSummary(o)
+	}
 	if err := q.loadRecords(); err != nil {
 		return nil, err
 	}
@@ -19,32 +22,7 @@ func (q *queryBundle) summary(o queryOptions) ([]outLine, error) {
 	if err != nil {
 		return nil, err
 	}
-	planned, onSteps, likely, lines := 0, 0, 0, 0
-	rows := map[string]int{depdigest.KindDependency: 0, depdigest.KindRuntime: 0, depdigest.KindSet: 0, depdigest.KindPackage: 0}
-	for _, r := range q.records {
-		if o.project != "" && r.Project.Dir != o.project {
-			continue
-		}
-		if _, counted := rows[r.Kind]; counted {
-			rows[r.Kind]++
-		}
-		if r.Kind == depdigest.KindResidual {
-			lines++
-		}
-		if r.Order == nil {
-			continue
-		}
-		lines += len(r.Residual)
-		if r.Clears != nil {
-			planned += r.Clears.Copies
-			if r.Basis == "step" {
-				onSteps += r.Clears.Copies
-			}
-		}
-		if r.CodeChange != nil && r.CodeChange.Hint == "likely" {
-			likely++
-		}
-	}
+	stats := q.summaryRecordStats(o.project, nil)
 	total := 0
 	for _, n := range totals.ByScope {
 		total += n
@@ -57,12 +35,20 @@ func (q *queryBundle) summary(o queryOptions) ([]outLine, error) {
 	if limits == nil {
 		limits = []string{}
 	}
-	out = append(out, entry{"by_band", bandObject(totals.ByBand)}, entry{"planned", planned}, entry{"planned_on_steps", onSteps},
-		entry{"left", total - planned}, entry{"rows", object{{"dependency", rows["dependency"]}, {"runtime", rows["runtime"]}, {"set", rows["set"]}, {"package", rows["package"]}}},
-		entry{"residual_lines", lines}, entry{"code_change_likely", likely}, entry{"order", "canonical"},
+	out = append(out, entry{"by_band", bandObject(totals.ByBand)}, entry{"planned", stats.planned}, entry{"planned_on_steps", stats.onSteps},
+		entry{"left", total - stats.planned}, entry{"rows", stats.rowCounts()},
+		entry{"residual_lines", stats.lines}, entry{"code_change_likely", stats.likely}, entry{"order", "canonical"},
 		entry{"complete", totals.UnknownStatus == 0 && !totals.Partial && totals.NotComputed == 0}, entry{"limits", limits})
 	if v := q.m.CandidateEvaluationVersion; v != nil {
 		out = append(out, entry{"evaluator", *v})
+	}
+	if q.m.Selection != nil {
+		projects := slices.DeleteFunc(slices.Clone(q.m.Selection.Projects), func(p depdigest.ProjectSelection) bool {
+			return o.project != "" && o.project != p.Dir
+		})
+		if len(projects) > 0 {
+			out = append(out, entry{"selection", depdigest.Selection{Projects: projects}})
+		}
 	}
 	if o.units {
 		units, err := q.units(o.project)
@@ -72,6 +58,45 @@ func (q *queryBundle) summary(o queryOptions) ([]outLine, error) {
 		out = append(out, entry{"units", units})
 	}
 	return []outLine{{obj: out}}, nil
+}
+
+type summaryRecordStats struct {
+	rows                            map[string]int
+	planned, onSteps, likely, lines int
+}
+
+func (s summaryRecordStats) rowCounts() object {
+	return object{{"dependency", s.rows["dependency"]}, {"runtime", s.rows["runtime"]},
+		{"set", s.rows["set"]}, {"package", s.rows["package"]}}
+}
+
+func (q *queryBundle) summaryRecordStats(project string, member *queryMember) summaryRecordStats {
+	s := summaryRecordStats{rows: map[string]int{depdigest.KindDependency: 0, depdigest.KindRuntime: 0, depdigest.KindSet: 0, depdigest.KindPackage: 0}}
+	for _, r := range q.records {
+		if project != "" && r.Project.Dir != project || !member.allowsRecord(r) {
+			continue
+		}
+		if _, counted := s.rows[r.Kind]; counted {
+			s.rows[r.Kind]++
+		}
+		if r.Kind == depdigest.KindResidual {
+			s.lines++
+		}
+		if r.Order == nil {
+			continue
+		}
+		s.lines += len(r.Residual)
+		if r.Clears != nil {
+			s.planned += r.Clears.Copies
+			if r.Basis == "step" {
+				s.onSteps += r.Clears.Copies
+			}
+		}
+		if r.CodeChange != nil && r.CodeChange.Hint == "likely" {
+			s.likely++
+		}
+	}
+	return s
 }
 
 // totals are the verdict's copy counts: read from the stored digest.md when the bundle
@@ -118,7 +143,7 @@ func (q *queryBundle) deps(o queryOptions) ([]outLine, error) {
 	decision := q.decisionSet()
 	var lines []outLine
 	for i, r := range q.records {
-		if o.project != "" && r.Project.Dir != o.project {
+		if o.project != "" && r.Project.Dir != o.project || !o.memberView.allowsRecord(r) {
 			continue
 		}
 		if o.decision {
@@ -219,15 +244,15 @@ func (q *queryBundle) recordLine(i int) outLine {
 }
 
 // findRecord resolves an ID, or a dependency, package or runtime name, to one record.
-func (q *queryBundle) findRecord(key, project string) (int, error) {
+func (q *queryBundle) findRecord(key string, o queryOptions) (int, error) {
 	var matches []int
 	for i, r := range q.records {
-		if (project == "" || r.Project.Dir == project) && r.ID == key {
+		if (o.project == "" || r.Project.Dir == o.project) && r.ID == key && o.memberView.allowsRecord(r) {
 			return i, nil
 		}
 	}
 	for i, r := range q.records {
-		if project != "" && r.Project.Dir != project {
+		if o.project != "" && r.Project.Dir != o.project || !o.memberView.allowsRecord(r) {
 			continue
 		}
 		name := r.Name
@@ -259,7 +284,7 @@ func (q *queryBundle) dep(o queryOptions) ([]outLine, error) {
 	if err := q.loadRecords(); err != nil {
 		return nil, err
 	}
-	i, err := q.findRecord(o.args[0], o.project)
+	i, err := q.findRecord(o.args[0], o)
 	if err != nil {
 		return nil, err
 	}
@@ -274,14 +299,24 @@ func (q *queryBundle) dep(o queryOptions) ([]outLine, error) {
 	}
 	var copies []outLine
 	for _, c := range states {
-		if c.Dir != r.Project.Dir || c.Ecosystem != r.Project.Ecosystem || !reaches(r, c) {
+		if c.Dir != r.Project.Dir || c.Ecosystem != r.Project.Ecosystem || !reaches(r, c) && (o.memberView == nil || c.ClearedBy != r.ID) {
 			continue
 		}
-		line := object{{"copy", c.ID}, {"name", c.Name}, {"version", c.Version}, {"scope", c.Scope}, {"band", c.Band}}
+		scope := c.Scope
+		if o.memberView != nil {
+			scope = o.memberView.copyScope(c.Dir, c.Ecosystem, c.Members)
+			if scope == "" {
+				continue
+			}
+		}
+		line := object{{"copy", c.ID}, {"name", c.Name}, {"version", c.Version}, {"scope", scope}, {"band", c.Band}}
 		if c.ClearedBy != "" {
 			line = append(line, entry{"disposition", "cleared"}, entry{"by", c.ClearedBy})
 		} else {
 			line = append(line, entry{"disposition", "left"}, entry{"reason", c.Reason})
+		}
+		if c.Selection != nil {
+			line = append(line, entry{"reach", c.Selection.Disposition}).add("other_members", c.Selection.OtherMembers)
 		}
 		line = line.add("shared_with", slices.DeleteFunc(slices.Clone(c.Subjects), func(id string) bool { return id == r.ID }))
 		copies = append(copies, outLine{obj: line})
@@ -341,6 +376,12 @@ func (q *queryBundle) residual(o queryOptions) ([]outLine, error) {
 	for _, c := range states {
 		if c.ClearedBy != "" || o.project != "" && c.Dir != o.project {
 			continue
+		}
+		if o.memberView != nil {
+			c.Scope = o.memberView.copyScope(c.Dir, c.Ecosystem, c.Members)
+			if c.Scope == "" {
+				continue
+			}
 		}
 		switch o.by {
 		case "controller":

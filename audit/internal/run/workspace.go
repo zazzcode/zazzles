@@ -1,38 +1,55 @@
 package run
 
 import (
-	"bufio"
 	"encoding/json"
+	"errors"
 	"os"
 	"path"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 )
 
-func workspaceMembers(root string, d *directory, order []string, manager string) ([]string, bool) {
+var errWorkspaceMembership = errors.New("workspace membership could not be established")
+
+func workspaceMembers(root string, d *directory, order []string, manager string) ([]string, error) {
+	var members []string
+	var valid bool
 	switch manager {
 	case "npm":
 		patterns, ok := npmPatterns(d.manifest.Workspaces)
 		if !ok {
-			return []string{"."}, false
+			return nil, errWorkspaceMembership
 		}
-		return matchMembers(d.relative, patterns, order)
+		members, valid = matchMembers(d.relative, patterns, order)
 	case "pnpm":
 		if d.regular("pnpm-lock.yaml") {
-			members, ok := pnpmImporters(filepath.Join(root, d.relative, "pnpm-lock.yaml"))
-			if !ok && d.files["pnpm-workspace.yaml"] == nil && members == nil {
-				// Historical standalone lockfiles have no importers mapping.
-				return []string{"."}, true
+			members, err := pnpmImporters(filepath.Join(root, d.relative, "pnpm-lock.yaml"))
+			if err != nil {
+				return nil, err
 			}
-			return members, ok
+			if len(members) == 0 {
+				if d.files["pnpm-workspace.yaml"] != nil {
+					return nil, errWorkspaceMembership
+				}
+				return []string{"."}, nil
+			}
+			return members, nil
 		}
 		if d.regular("pnpm-workspace.yaml") {
-			return pnpmManifestMembers(filepath.Join(root, d.relative, "pnpm-workspace.yaml"), d.relative, order)
+			members, valid = pnpmManifestMembers(filepath.Join(root, d.relative, "pnpm-workspace.yaml"), d.relative, order)
+		} else {
+			return []string{"."}, nil
 		}
+	default:
+		return []string{"."}, nil
 	}
-	return []string{"."}, true
+	if !valid {
+		return nil, errWorkspaceMembership
+	}
+	return members, nil
 }
 
 func npmPatterns(raw json.RawMessage) ([]string, bool) {
@@ -50,56 +67,35 @@ func npmPatterns(raw json.RawMessage) ([]string, bool) {
 	return nil, false
 }
 
-func pnpmImporters(filename string) ([]string, bool) {
-	f, err := os.Open(filename)
+func pnpmImporters(filename string) ([]string, error) {
+	data, err := ReadRegular(filename)
 	if err != nil {
-		return []string{"."}, false
+		return nil, errWorkspaceMembership
 	}
-	defer f.Close()
-	scanner := bufio.NewScanner(f)
-	scanner.Buffer(make([]byte, 4096), 1024*1024)
-	var members []string
-	seenRoot := false
-	for scanner.Scan() {
-		line := strings.TrimRight(scanner.Text(), " \t\r")
-		if strings.TrimSpace(line) == "" || strings.HasPrefix(strings.TrimSpace(line), "#") {
-			continue
+	docs, err := pnpm.SelectLockDocuments(data)
+	if err != nil {
+		return nil, err
+	}
+	members, err := docs.Importers()
+	if err != nil || len(members) == 0 {
+		return members, err
+	}
+	result := []string{"."}
+	hasRoot := false
+	for _, member := range members {
+		if !safeMember(member) {
+			return nil, errWorkspaceMembership
 		}
-		if members == nil {
-			if line == "importers:" {
-				members = []string{"."}
-			} else if strings.HasPrefix(line, "importers:") {
-				return []string{"."}, false
-			}
-			continue
-		}
-		if line[0] != ' ' {
-			break
-		}
-		if !strings.HasPrefix(line, "  ") || len(line) < 3 {
-			return []string{"."}, false
-		}
-		if line[2] == ' ' {
-			continue
-		}
-		key := strings.TrimSpace(strings.TrimSuffix(strings.TrimSuffix(line[2:], " {}"), ":"))
-		if len(key) == len(line)-2 || !safeMember(yamlScalar(key)) {
-			return []string{"."}, false
-		}
-		if key = yamlScalar(key); key != "." {
-			members = append(members, key)
+		if member == "." {
+			hasRoot = true
 		} else {
-			seenRoot = true
+			result = append(result, member)
 		}
 	}
-	if scanner.Err() != nil {
-		return []string{"."}, false
+	if !hasRoot {
+		return nil, errWorkspaceMembership
 	}
-	if members == nil {
-		return nil, false
-	}
-	slices.Sort(members[1:])
-	return slices.Compact(members), seenRoot
+	return result, nil
 }
 
 func pnpmManifestMembers(filename, root string, order []string) ([]string, bool) {

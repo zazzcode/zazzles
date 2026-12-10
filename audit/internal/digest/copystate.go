@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/facts"
 )
 
 // CopyState is one affected copy and its disposition in the digest, for readers such as
@@ -14,7 +16,11 @@ type CopyState struct {
 	Dir, Ecosystem string
 	ID, Location   string
 	Name, Version  string
+	Record         facts.RecordKey
 	Scope, Band    string
+	Members        []facts.MemberReach
+	Step           bool
+	Selection      *SelectedCopy
 	// Advisories are the copy's primary advisory IDs.
 	Advisories []string
 	// Subjects are the dependency IDs whose declaration starts one of the copy's paths.
@@ -54,9 +60,14 @@ func (b *projectBuilder) copyStates(records []Record) []CopyState {
 	out := make([]CopyState, 0, len(b.ordered))
 	for _, c := range b.ordered {
 		s := CopyState{Dir: b.dir(), Ecosystem: b.eco(), ID: c.id, Location: c.c.Location, Name: c.c.Name, Version: c.c.Version,
-			Scope: c.scope, Band: c.band, Advisories: slices.Clone(c.advisories), Subjects: slices.Clone(c.subjects)}
+			Scope: c.scope, Band: c.band, Members: c.c.Members, Selection: c.selection, Advisories: slices.Clone(c.advisories), Subjects: slices.Clone(c.subjects)}
+		s.Record = facts.RecordKey{Name: c.c.Name, Version: c.c.Version}
+		if c.c.Record != nil {
+			s.Record = *c.c.Record
+		}
 		if r := claimed[c]; r != nil {
 			s.ClearedBy, s.Target = r.id, r.installs(c)
+			s.Step = r.step || (r.own != nil && !r.own.fromPlan)
 		}
 		if s.ClearedBy == "" {
 			s.Reason, s.Line, s.Route = c.reason, c.line, c.route
@@ -116,10 +127,11 @@ func (h Header) Totals() Totals {
 			}
 			continue
 		}
-		for scope, n := range p.ByScope {
+		_, scopes, table := p.decisionCounts()
+		for scope, n := range scopes {
 			t.ByScope[scope] += n
 		}
-		for _, bands := range p.Table {
+		for _, bands := range table {
 			for band, n := range bands {
 				t.ByBand[band] += n
 			}

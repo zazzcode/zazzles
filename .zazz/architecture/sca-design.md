@@ -52,6 +52,8 @@ their marker files ([01 D-16](../specifications/audit/01-node.md#d-16--any-repos
 - **A project is one lockfile root**: the directory holding `package-lock.json`, `pnpm-lock.yaml`,
   a Python lockfile or requirements files, or `composer.lock`. Workspace members belong to their
   root's project (pnpm `importers:`, npm `workspaces`) and are listed as its `workspaces`.
+  Every pnpm lockfile reader selects the same project document. A package-manager document
+  contributes neither inventory nor copies. The evidence hash covers both documents.
 - **Not projects**: `package.json` files with no dependency fields (build markers) and build or
   cache directories (`node_modules`, `.next`, `dist`, `build`, `coverage` and similar). Skips are
   counted in `limits`.
@@ -61,6 +63,11 @@ their marker files ([01 D-16](../specifications/audit/01-node.md#d-16--any-repos
 - Each project carries a `name`, a display `language`, its `ecosystem`, `tool`, `status`, counts and
   library records. The report and summary open with a repository overview, one row per project,
   then one section per project.
+
+For workspace graphs with member roots, copy assessment records full graph reach and the
+closure of each member's links. The digest applies an optional saved member selection after
+canonical plan placement. The selection is persisted in the raw run manifest so replay can
+reproduce decision outputs while the findings and companion remain whole-lockfile evidence.
 
 ## Adapter boundary
 

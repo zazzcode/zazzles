@@ -111,6 +111,16 @@ dependency fields and generated directories such as `.next` and `node_modules`. 
 `.zazzles`, where Zazzles keeps its run records and previews.
 [Project fields](findings-schema.md#projects)
 
+A repeatable `--member <dir>` on `audit run` limits the decision view for each selected
+workspace. Audit uses target-relative directories and reports a usage error before the
+audit if a directory has no unique workspace owner or member attribution is unavailable.
+The selection includes copies reached by a requested member, including shared copies.
+Rows keep their whole-project order and numbers. Audit retains actions that clear selected
+copies, their prerequisites and their joint-group peers. If clearing a copy requires multiple
+removals, the credited row lists the earlier removals as prerequisites. Kept rows show
+any members outside the closure those actions affect. Other projects retain their whole views. The native audit,
+findings, companion and threshold result keep whole-lockfile coverage.
+
 ### What we recommend
 
 Commit one lockfile per service or workspace root and keep tracked workspace boundaries explicit.
@@ -119,6 +129,21 @@ Commit one lockfile per service or workspace root and keep tracked workspace bou
 
 A shared lockfile lets the package manager audit the workspace together and preserves the member
 associated with each path.
+
+Audit reads the project document of a two-document pnpm lockfile and hashes the entire file.
+The run conditions identify the package-manager document and count any advisories exclusive to
+its own packages. Non-empty `configDependencies` or ambiguous document structure fail project
+discovery. For a workspace member with no lockfile of its own, use the workspace root as
+`--target`. Audit reports the owning root before invoking the package manager.
+
+For supported npm and pnpm workspace graphs, the reports count affected copies by member,
+severity and scope. A member reaches dependencies through its own production, optional and
+development declarations, then follows production and optional dependencies through linked
+workspace libraries. A production or optional root edge makes the copy production for that
+member. A copy is exclusive if only the member and its linked libraries reach it, ignoring
+the workspace root when the root is outside that closure. The root remains listed on each
+copy it reaches. If the lockfile omits workspace links or the graph cannot identify a
+member's root edges, the run conditions explain why member attribution is unavailable.
 
 ## Projects and lockfiles
 
@@ -340,11 +365,16 @@ the lockfile or a pinned pnpm version is unavailable, the project fails. npm may
 different installed version with a limit.
 
 The read-only configuration check rejects any `pnpm` setting in `package.json` except an
-`overrides` object, and any `pnpm-workspace.yaml` key it does not know except top-level
-`overrides` and `minimumReleaseAgeExclude`. Override keys must be a package name, `name@range`
-or `parent>name`, and values a version or range; `link:`, `file:`, `workspace:`, `npm:`
-aliases, URLs and `-` are rejected. A tree that carries the override set the digest recommends
-can therefore be audited again.
+`overrides` object and uses an allow-list for `pnpm-workspace.yaml`. It accepts top-level
+`autoInstallPeers` with a Boolean value. In a workspace the gate reads configuration at the
+workspace root and applicable ancestors. The member's own `package.json` settings and
+`.npmrc` are outside that check. Override keys may be a package name, `name@range` or
+`parent>name`, with a version or range as the value. Link, file, workspace and npm alias
+values, URLs and `-` are rejected. A tree that carries the override set the digest recommends
+can therefore be audited again. Each `minimumReleaseAgeExclude` item accepts a package name
+or pattern and optionally an `@` followed by one or more exact versions joined by `||`.
+Audit removes whitespace before validating and recording the exclusion. An invalid item fails
+the project's configuration check.
 
 The check admits a minimum release age from one list of locations, which the declaration
 reader uses too: the project directory and each ancestor inside the audited repository

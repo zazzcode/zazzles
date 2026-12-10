@@ -104,6 +104,7 @@ const (
 	setRefresh          = "refresh"
 	setParent           = "parent"
 	setOverride         = "override"
+	groupSelection      = "selection-package"
 	groupShared         = "shared-package"
 	groupVendored       = "vendored-owner"
 	groupUnattributed   = "unattributed"

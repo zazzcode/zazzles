@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"time"
 
+	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
@@ -25,25 +26,26 @@ import (
 const manifestSchema = "zazzles.audit.run/v1"
 
 type manifest struct {
-	Schema                     string             `json:"schema"`
-	AuditVersion               string             `json:"audit_version"`
-	GeneratedAt                string             `json:"generated_at"`
-	Target                     string             `json:"target"`
-	TargetRevision             string             `json:"target_revision,omitempty"`
-	Mode                       string             `json:"mode"`
-	AdvisoryDetails            string             `json:"advisory_details,omitempty"`
-	AdvisoryEvidence           *model.File        `json:"advisory_evidence,omitempty"`
-	PackageFreshness           bool               `json:"package_freshness,omitempty"`
-	Scope                      string             `json:"scope"`
-	FailOn                     string             `json:"fail_on,omitempty"`
-	DiscoveryIncomplete        bool               `json:"discovery_incomplete,omitempty"`
-	Layout                     string             `json:"layout"`
-	Ecosystems                 []string           `json:"ecosystems"`
-	EcosystemFilter            []string           `json:"ecosystem_filter"`
-	Run                        *model.RunRecord   `json:"run,omitempty"`
-	Remediation                *model.Remediation `json:"remediation,omitempty"`
-	CandidateAssessedAt        string             `json:"candidate_assessed_at,omitempty"`
-	CandidateEvaluationVersion *int               `json:"candidate_evaluation_version,omitempty"`
+	Selection                  *depdigest.Selection `json:"selection,omitempty"`
+	Schema                     string               `json:"schema"`
+	AuditVersion               string               `json:"audit_version"`
+	GeneratedAt                string               `json:"generated_at"`
+	Target                     string               `json:"target"`
+	TargetRevision             string               `json:"target_revision,omitempty"`
+	Mode                       string               `json:"mode"`
+	AdvisoryDetails            string               `json:"advisory_details,omitempty"`
+	AdvisoryEvidence           *model.File          `json:"advisory_evidence,omitempty"`
+	PackageFreshness           bool                 `json:"package_freshness,omitempty"`
+	Scope                      string               `json:"scope"`
+	FailOn                     string               `json:"fail_on,omitempty"`
+	DiscoveryIncomplete        bool                 `json:"discovery_incomplete,omitempty"`
+	Layout                     string               `json:"layout"`
+	Ecosystems                 []string             `json:"ecosystems"`
+	EcosystemFilter            []string             `json:"ecosystem_filter"`
+	Run                        *model.RunRecord     `json:"run,omitempty"`
+	Remediation                *model.Remediation   `json:"remediation,omitempty"`
+	CandidateAssessedAt        string               `json:"candidate_assessed_at,omitempty"`
+	CandidateEvaluationVersion *int                 `json:"candidate_evaluation_version,omitempty"`
 	// ReevaluatedFrom names the evaluator and run.json of the saved bundle an
 	// `ingest --raw --reevaluate` evaluated again.
 	ReevaluatedFrom *reevaluation `json:"reevaluated_from,omitempty"`
@@ -231,17 +233,38 @@ func (b *bundle) recordOutcomes(f model.Findings) {
 func (b bundle) libraries(p projectRun) ([]model.Library, []string, error) {
 	var all, prod []model.Library
 	var limits []string
+	var bootOnly map[string]bool
+	if p.Project.Tool.Name == "pnpm" && p.Lock != nil {
+		docs, err := pnpm.SelectLockDocuments(b.Raw[p.Lock.Path])
+		if err != nil {
+			return nil, nil, err
+		}
+		if docs.Boot != nil {
+			limits = append(limits, "package-manager lockfile document present; its packages are not audited")
+			bootOnly, err = docs.BootOnly()
+			if err != nil {
+				return nil, limits, err
+			}
+		}
+	}
+	bootAdvisories := map[string]bool{}
 	for _, pass := range p.Passes {
 		libraries, warnings, err := b.parsePass(p, pass)
 		limits = append(limits, warnings...)
 		if err != nil {
 			return nil, limits, err
 		}
+		if len(bootOnly) > 0 {
+			libraries = pnpm.OmitBootLibraries(libraries, bootOnly, bootAdvisories)
+		}
 		if pass.Scope == "all" {
 			all = libraries
 		} else {
 			prod = libraries
 		}
+	}
+	if len(bootAdvisories) > 0 {
+		limits = append(limits, fmt.Sprintf("package manager's own packages: %d advisories, not attributed to the project", len(bootAdvisories)))
 	}
 	slices.Sort(limits)
 	limits = slices.Compact(limits)

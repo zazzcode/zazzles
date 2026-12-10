@@ -20,6 +20,7 @@ type copyInfo struct {
 	kev        []string
 	epss       float64
 	epssKnown  bool
+	selection  *SelectedCopy
 	subjects   []string // dependency IDs whose declaration starts one of its paths
 	// cleared is the row the copy's disposition attributes it to; nil when left.
 	cleared *row

@@ -93,7 +93,13 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{with .Conditions}}<dl class="conditions">{{range $i, $c := .}}{{if eq $i listCap}}</dl><details><summary>{{sub (len $.Screen.Conditions) listCap}} more conditions</summary><dl class="conditions">{{end}}<dt>{{$c.Term}}</dt><dd>{{if $c.Limits}}<span class="flag">limits trust</span> {{end}}{{$c.Text}}</dd>{{end}}</dl>{{if gt (len .) listCap}}</details>{{end}}{{end}}
 {{with $.ReleaseAge}}<ul class="release-age">{{range $k, $line := .}}{{if eq $k listCap}}</ul><details><summary>{{sub (len $.ReleaseAge) listCap}} more</summary><ul class="release-age">{{end}}<li>{{range $i, $l := $line.Labels}}{{if $i}}, {{end}}<code>{{$l.Dir}}</code> ({{$l.Ecosystem}}){{end}}: {{$line.HTML}}</li>{{end}}</ul>{{if gt (len .) listCap}}</details>{{end}}{{end}}
 {{if not .Present}}<p>{{with $.RunOptionsNotice}}{{.}} {{end}}Limits: {{if $.Limits}}{{join $.Limits "; "}}{{else}}none{{end}}.</p>{{end}}</section>
-<section class="scope" id="actions" data-section="actions"><h2>Actions</h2>
+{{range .Members}}<section class="scope"><h2>Workspace members of <code>{{.Dir}}</code> ({{.Ecosystem}})</h2>
+<div class="scroll"><table><thead><tr><th>Member</th><th>Prod C/H/M/L/U</th><th>Dev C/H/M/L/U</th><th>Exclusive</th></tr></thead><tbody>
+{{range .Rows}}<tr><td><code>{{.Dir}}</code></td><td>{{.Prod}}</td><td>{{.Dev}}</td><td>{{.Exclusive}}</td></tr>{{end}}</tbody></table></div></section>
+{{end}}{{range .Selected}}<section class="scope"><h2>Selected copies of <code>{{.Dir}}</code> ({{.Ecosystem}})</h2>
+<div class="scroll"><table><thead><tr><th>Copy</th><th>Package</th><th>Scope</th><th>Reach</th><th>Other members</th></tr></thead><tbody>
+{{range .Copies}}<tr><td><code>{{.ID}}</code></td><td><code>{{.Name}} {{.Version}}</code></td><td>{{.Scope}}</td><td>{{.Disposition}}</td><td>{{join .OtherMembers ", "}}</td></tr>{{end}}</tbody></table></div></section>
+{{end}}<section class="scope" id="actions" data-section="actions"><h2>Actions</h2>
 {{if .Present}}<p>{{.Order}}</p>
 <div class="action-filter" data-filters><label>Scope <select data-filter="scope"><option value="">all</option><option>prod</option><option>dev</option><option>unknown</option></select></label>
 <label>Action <select data-filter="class"><option value="">all</option>{{range classes}}<option>{{.}}</option>{{end}}</select></label>
@@ -124,7 +130,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{with .CandidateReport}}{{if .Groups}}<details><summary>{{quantity (len .Groups) "exact-version candidate group"}}</summary>
 <div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
 <tbody>{{range .Groups}}<tr><td>{{.Project}}</td><td>{{.Action}}{{if eq .Action "published-fix"}} <small>Parent and directness unknown</small>{{else if .Declared}} <small>Application-declared package</small>{{end}}</td><td><code>{{.Package}}</code></td><td><code>{{.Current}} → {{.Target}}</code></td><td>{{.ChangeSize}}</td><td>{{.Covered}} covered · {{.Uncovered}} uncovered</td></tr>{{end}}</tbody></table></div></details>{{end}}
-<p>{{pluralize .NoneAvailable "copy without an available candidate" "copies without an available candidate"}} · {{pluralize .Unknown "copy with unknown candidate coverage" "copies with unknown candidate coverage"}}</p>{{end}}
+<p>{{if $.SelectedProjects}}Whole-lockfile candidate coverage · {{end}}{{pluralize .NoneAvailable "copy without an available candidate" "copies without an available candidate"}} · {{pluralize .Unknown "copy with unknown candidate coverage" "copies with unknown candidate coverage"}}</p>{{end}}
 </section>
 <section class="scope" id="advisories" data-section="advisories"><h2>Advisories</h2>
 {{if eq .AdvisoryDetails "offline"}}<p>Advisory detail was not fetched (offline).</p>{{else if eq .AdvisoryDetails "enabled"}}<p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>{{end}}
@@ -138,7 +144,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p>Scope rule: {{$p.ScopeRule}}{{with $p.Markers}} · Python {{.Version}} · {{.Platform}}/{{.Machine}}{{end}}</p>{{end}}{{with $p.PythonInputs}}
 <ul>{{range $k, $in := .}}{{if eq $k listCap}}</ul><details><summary>{{sub (len $p.PythonInputs) listCap}} more</summary><ul>{{end}}<li><code>{{$in.Source}}</code> · {{$in.Scope}} · {{$in.Status}}{{if $in.Reason}} · {{$in.Reason}}{{end}}</li>{{end}}</ul>{{if gt (len .) listCap}}</details>{{end}}{{end}}
 {{if or (eq $p.Status "audited") $p.Libraries}}{{if $p.Tool.Pinned}}<p>Package manager pin: <code>{{$p.Tool.Pinned}}</code></p>{{end}}
-{{$groups := groups $p.Libraries $.Scope}}
+{{$scope := $.Scope}}{{if index $.SelectedProjects $i}}{{$scope = "all"}}{{end}}{{$groups := groups $p.Libraries $scope}}
 {{if gt (len $groups) 1}}<nav class="dependency-nav" aria-label="Dependency sections">{{range $groups}}<a href="#dependencies-{{$i}}-{{.Scope}}">{{.Title}}</a>{{end}}</nav>{{end}}
 {{range $groups}}
 <section class="dependency-group {{.Scope}}" aria-labelledby="dependencies-{{$i}}-{{.Scope}}">

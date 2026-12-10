@@ -24,10 +24,7 @@ type releaseAgeDeclaration struct {
 	Exclude []string `json:"exclude,omitempty"`
 }
 
-var (
-	releaseAgeExclude = regexp.MustCompile(`^(@[A-Za-z0-9*._~-]+/)?[A-Za-z0-9*._~-]+(@[0-9A-Za-z.+-]+(\|\|[0-9A-Za-z.+-]+)*)?$`)
-	pnpmPin           = regexp.MustCompile(`^pnpm@([0-9]+)\.[0-9]+\.[0-9]+`)
-)
+var pnpmPin = regexp.MustCompile(`^pnpm@([0-9]+)\.[0-9]+\.[0-9]+`)
 
 func validReleaseAge(d *releaseAgeDeclaration) bool {
 	if d == nil {
@@ -46,7 +43,7 @@ func validReleaseAge(d *releaseAgeDeclaration) bool {
 		return false
 	}
 	for _, entry := range d.Exclude {
-		if len(entry) > 256 || !releaseAgeExclude.MatchString(entry) {
+		if normalized, ok := run.NormalizeReleaseAgeExclude(entry); !ok || normalized != entry {
 			return false
 		}
 	}
@@ -116,14 +113,7 @@ func (d *copyDeclarations) readReleaseAge(root *os.Root, project model.Project) 
 }
 
 func (d *copyDeclarations) setReleaseAge(minutes int, source string, exclude []string) {
-	declaration := &releaseAgeDeclaration{Minutes: minutes, Source: source}
-	for _, entry := range exclude {
-		entry = strings.Join(strings.Fields(strings.ReplaceAll(entry, "||", " || ")), "")
-		if releaseAgeExclude.MatchString(entry) && len(entry) <= 256 {
-			declaration.Exclude = append(declaration.Exclude, entry)
-		}
-	}
-	d.ReleaseAge = declaration
+	d.ReleaseAge = &releaseAgeDeclaration{Minutes: minutes, Source: source, Exclude: exclude}
 }
 
 // pnpmMajor returns the major version of the pnpm that will run: the project's pinned

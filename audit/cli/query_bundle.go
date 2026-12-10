@@ -350,6 +350,14 @@ func (q *queryBundle) build() (depdigest.Result, error) {
 	if q.result != nil {
 		return *q.result, nil
 	}
+	result, err := q.buildResult(true)
+	if err == nil {
+		q.result = &result
+	}
+	return result, err
+}
+
+func (q *queryBundle) buildResult(selected bool) (depdigest.Result, error) {
 	f, err := q.loadFindings()
 	if err != nil {
 		return depdigest.Result{}, err
@@ -373,11 +381,13 @@ func (q *queryBundle) build() (depdigest.Result, error) {
 	if companion != nil {
 		in.Copies, in.Candidates, in.Evaluator = companion.Projects, companion.Candidates, companion.CandidateEvaluationVersion
 	}
+	if !selected {
+		in.Selection = nil
+	}
 	result := depdigest.Build(in)
 	if result.Unbalanced != "" {
 		return result, bundleFailure("digest_unbalanced", entry{"message", result.Unbalanced})
 	}
-	q.result = &result
 	return result, nil
 }
 

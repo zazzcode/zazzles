@@ -9,7 +9,8 @@ import (
 // Input is everything the builder reads. Every field is taken from the saved bundle, so the
 // records and digest.md are pure functions of it.
 type Input struct {
-	Findings model.Findings
+	Findings  model.Findings
+	Selection *Selection
 	// Copies and Candidates are the companion's projects and candidates; nil without one.
 	Copies     []facts.ProjectCopies
 	Candidates []facts.ProjectCandidates

@@ -1,10 +1,8 @@
 package cli
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
-	"io"
 	"maps"
 	"os"
 	"path"
@@ -12,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"gopkg.in/yaml.v3"
 )
 
@@ -49,7 +48,7 @@ func (d *copyDeclarations) readPNPMOverrides(root *os.Root, project model.Projec
 		}
 		return true
 	}
-	if !collect(pnpmOverrideEntries(lock)) {
+	if !collect(pnpmLockOverrideEntries(lock)) {
 		return
 	}
 	config := path.Join(project.Dir, "pnpm-workspace.yaml")
@@ -114,7 +113,7 @@ func pnpmOverrideName(key string) (string, bool) {
 }
 
 func hasPNPMOverrides(data []byte) bool {
-	entries, held := pnpmOverrideEntries(data)
+	entries, held := pnpmLockOverrideEntries(data)
 	return held || len(entries) > 0
 }
 
@@ -128,39 +127,46 @@ type pnpmOverride struct {
 // pnpmOverrideEntries lists the entries of the top-level `overrides` mapping of a YAML file,
 // and reports true when the file has a shape that cannot be read as one.
 func pnpmOverrideEntries(data []byte) ([]pnpmOverride, bool) {
+	var document yaml.Node
+	if yaml.Unmarshal(data, &document) != nil {
+		return nil, true
+	}
+	if len(document.Content) == 0 {
+		return nil, false
+	}
+	return pnpmOverridesIn(document.Content[0])
+}
+
+func pnpmLockOverrideEntries(data []byte) ([]pnpmOverride, bool) {
+	docs, err := pnpm.SelectLockDocuments(data)
+	if err != nil {
+		return nil, true
+	}
+	return pnpmOverridesIn(docs.Project)
+}
+
+func pnpmOverridesIn(top *yaml.Node) ([]pnpmOverride, bool) {
+	if top.Kind != yaml.MappingNode {
+		return nil, true
+	}
 	var entries []pnpmOverride
-	reader := yaml.NewDecoder(bytes.NewReader(data))
-	for {
-		var document yaml.Node
-		if err := reader.Decode(&document); err == io.EOF {
-			return entries, false
-		} else if err != nil {
+	for i := 0; i < len(top.Content); i += 2 {
+		key, value := top.Content[i], top.Content[i+1]
+		if key.Value == "<<" || key.Kind != yaml.ScalarNode {
 			return nil, true
 		}
-		if len(document.Content) == 0 {
+		if key.Value != "overrides" {
 			continue
 		}
-		top := document.Content[0]
-		if top.Kind != yaml.MappingNode {
+		if value.Kind != yaml.MappingNode {
 			return nil, true
 		}
-		for i := 0; i < len(top.Content); i += 2 {
-			key, value := top.Content[i], top.Content[i+1]
-			if key.Value == "<<" || key.Kind != yaml.ScalarNode {
+		for j := 0; j < len(value.Content); j += 2 {
+			if value.Content[j].Kind != yaml.ScalarNode || value.Content[j+1].Kind != yaml.ScalarNode {
 				return nil, true
 			}
-			if key.Value != "overrides" {
-				continue
-			}
-			if value.Kind != yaml.MappingNode {
-				return nil, true
-			}
-			for j := 0; j < len(value.Content); j += 2 {
-				if value.Content[j].Kind != yaml.ScalarNode || value.Content[j+1].Kind != yaml.ScalarNode {
-					return nil, true
-				}
-				entries = append(entries, pnpmOverride{key: value.Content[j].Value, value: value.Content[j+1].Value, scalar: true})
-			}
+			entries = append(entries, pnpmOverride{key: value.Content[j].Value, value: value.Content[j+1].Value, scalar: true})
 		}
 	}
+	return entries, false
 }

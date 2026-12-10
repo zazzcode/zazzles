@@ -38,6 +38,7 @@ var queryFlagScope = map[string][]string{
 	"band":     {"deps", "advisories", "residual"},
 	"by":       {"residual"},
 	"units":    {"summary"},
+	"member":   {"summary", "deps", "dep", "why", "residual", "advisories"},
 	"limit":    {"deps", "dep", "why", "residual", "advisories", "release"},
 }
 
@@ -48,6 +49,8 @@ type queryOptions struct {
 	decision, units                         bool
 	limit                                   int
 	args                                    []string
+	member                                  string
+	memberView                              *queryMember
 }
 
 // queryError is an error object written to standard error with its exit code.
@@ -114,6 +117,7 @@ func parseQuery(args []string) (queryOptions, error) {
 	fs.StringVar(&o.bundle, "bundle", "", "bundle directory")
 	fs.StringVar(&o.format, "format", "jsonl", "jsonl or table")
 	fs.StringVar(&o.project, "project", "", "project directory")
+	fs.StringVar(&o.member, "member", "", "target-relative workspace member")
 	fs.StringVar(&o.scope, "scope", "", "prod or dev")
 	classes := fs.String("class", "", "comma-separated action classes")
 	fs.BoolVar(&o.decision, "decision", false, "the decision set")
@@ -135,7 +139,9 @@ func parseQuery(args []string) (queryOptions, error) {
 		o.args, rest = append(o.args, rest[0]), rest[1:]
 	}
 	var misplaced []string
+	var emptyMember bool
 	fs.Visit(func(f *flag.Flag) {
+		emptyMember = emptyMember || f.Name == "member" && o.member == ""
 		if allowed, scoped := queryFlagScope[f.Name]; scoped && !slices.Contains(allowed, o.sub) {
 			misplaced = append(misplaced, "--"+f.Name)
 		}
@@ -143,6 +149,8 @@ func parseQuery(args []string) (queryOptions, error) {
 	switch {
 	case len(misplaced) > 0:
 		return o, usageFailure("usage", strings.Join(misplaced, ", ")+" does not apply to "+o.sub)
+	case emptyMember:
+		return o, usageFailure("usage", "--member requires a directory")
 	case len(o.args) != want:
 		return o, usageFailure("usage", fmt.Sprintf("%s takes %d argument(s)", o.sub, want))
 	case o.sub != "schema" && o.bundle == "":
@@ -199,6 +207,13 @@ func runQuery(o queryOptions) ([]outLine, error) {
 	defer q.close()
 	if o.project != "" && !q.hasProject(o.project) {
 		return nil, &queryError{exit: exitUsage, object: object{{"error", "unknown_project"}, {"project", o.project}}}
+	}
+	if o.member != "" {
+		o.memberView, err = q.resolveMember(o.member, o.project)
+		if err != nil {
+			return nil, err
+		}
+		o.project = o.memberView.project.Dir
 	}
 	switch o.sub {
 	case "summary":

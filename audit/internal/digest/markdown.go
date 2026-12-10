@@ -136,6 +136,8 @@ func render(h Header, views []view, c collapse, applied []string) []byte {
 	w("Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.\n\n")
 	writeVerdict(&b, h, views)
 	writeConditions(&b, h, views)
+	writeMemberTables(&b, h, -1)
+	writeSelectionCopies(&b, h, 24)
 	for _, v := range views {
 		writeActionTable(&b, v, c)
 		writeCommands(&b, v, c)
@@ -165,11 +167,12 @@ func writeVerdict(b *strings.Builder, h Header, views []view) {
 	table := map[string]map[string]int{}
 	for _, v := range views {
 		computed++
-		total += v.header.Affected
-		for scope, n := range v.header.ByScope {
+		affected, byScope, byBand := v.header.decisionCounts()
+		total += affected
+		for scope, n := range byScope {
 			scopes[scope] += n
 		}
-		for scope, bands := range v.header.Table {
+		for scope, bands := range byBand {
 			if table[scope] == nil {
 				table[scope] = map[string]int{}
 			}
@@ -179,6 +182,13 @@ func writeVerdict(b *strings.Builder, h Header, views []view) {
 		}
 	}
 	w("## Verdict\n\n")
+	for _, p := range h.Projects {
+		if p.Selection != nil && p.Selection.Counts != nil {
+			selected, scopes, _ := p.decisionCounts()
+			w("Selection for %s (%s): **%d affected copies** (%d production, %d development). Whole project: **%d affected copies** (%d production, %d development), %d outside selection.\n",
+				span(p.Dir), codeText(p.Ecosystem), selected, scopes["prod"], scopes["dev"], p.Affected, p.ByScope["prod"], p.ByScope["dev"], p.Selection.Outside)
+		}
+	}
 	split := fmt.Sprintf("%d production, %d development", scopes["prod"], scopes["dev"])
 	if scopes["unknown"] > 0 {
 		split += fmt.Sprintf(", %d of unknown scope", scopes["unknown"])
@@ -313,6 +323,14 @@ func conditions(h Header, views []view) []Condition {
 			if p.Withheld > 0 {
 				after += " Commands withheld because they would change a copy an earlier row moves: " + strconv.Itoa(p.Withheld) + "."
 			}
+		}
+		if p.Selection != nil {
+			after += " Selection: " + strings.Join(spans(p.Selection.Members), ", ") +
+				". Closure: " + strings.Join(spans(p.Selection.Closure), ", ") + "."
+		}
+
+		if p.MemberReason != "" {
+			after += " Member attribution unavailable: " + span(p.MemberReason) + "."
 		}
 		age := ""
 		if p.ReleaseAge != "" {
@@ -579,6 +597,9 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 	}
 	if commandOnly {
 		return strings.Join(parts, " ")
+	}
+	if len(r.OtherMembers) > 0 {
+		parts = append(parts, "Also reaches members outside the selection: "+strings.Join(spans(r.OtherMembers), ", ")+".")
 	}
 	parts = append(parts, usageText(r)...)
 	if r.Clears != nil && r.Clears.Copies == 0 && r.Clears.Via != "" {

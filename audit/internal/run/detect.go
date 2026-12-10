@@ -157,11 +157,11 @@ func collect(root string, dirs map[string]*directory, order []string, result *Di
 					fail(&projectList[owner], "workspace member has its own Node lockfile")
 				}
 			} else {
-				members, valid := workspaceMembers(root, d, candidates, node.Tool.Name)
-				if !valid {
+				members, err := workspaceMembers(root, d, candidates, node.Tool.Name)
+				if err != nil {
 					members = []string{"."}
 					if node.Status != "unsupported" {
-						fail(&node, "workspace membership could not be established")
+						fail(&node, err.Error())
 						result.Partial = true
 						result.Limits = append(result.Limits, rel+" ("+node.Ecosystem+"): workspace discovery incomplete")
 					}

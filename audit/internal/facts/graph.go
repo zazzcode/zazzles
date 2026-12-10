@@ -8,13 +8,16 @@ import (
 
 // Graph preserves locked locations and the declarations that resolve to them.
 type Graph struct {
-	Nodes map[string]Node
-	Edges []Edge
+	Nodes            map[string]Node
+	Edges            []Edge
+	WorkspaceMembers []string
+	MemberReason     string
 }
 
 // Node is one locked installation or a local workspace link target.
 type Node struct {
 	Location                 string
+	Member                   string
 	Ecosystem                string
 	Environment              map[string]string
 	InventoryOnly            bool
@@ -176,6 +179,16 @@ type reachability struct {
 }
 
 func (index graphIndex) reachability() reachability {
+	reached := index.reachFrom(index.roots)
+	for location, node := range index.nodes {
+		if node.InventoryOnly {
+			reached.scopes[location] |= rootScope(node.Scope)
+		}
+	}
+	return reached
+}
+
+func (index graphIndex) reachFrom(roots []Edge) reachability {
 	reached := reachability{scopes: make(map[string]scopeSet), gaps: make(map[string]scopeSet)}
 	type entry struct {
 		location string
@@ -194,7 +207,7 @@ func (index graphIndex) reachability() reachability {
 		reached.scopes[edge.To] |= scope
 		queue = append(queue, entry{edge.To, scope})
 	}
-	for _, edge := range index.roots {
+	for _, edge := range roots {
 		scope := rootScope(edge.Kind)
 		if scope == 0 || edge.Manifest == "" {
 			reached.gaps[edgeGap(edge, "manifest_scope_missing")] |= production | development
@@ -210,11 +223,6 @@ func (index graphIndex) reachability() reachability {
 			case edge.Kind != "dev":
 				reached.gaps[edgeGap(edge, "dependency_scope_missing")] |= queue[i].scope
 			}
-		}
-	}
-	for location, node := range index.nodes {
-		if node.InventoryOnly {
-			reached.scopes[location] |= rootScope(node.Scope)
 		}
 	}
 	return reached

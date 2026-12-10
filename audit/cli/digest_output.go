@@ -66,7 +66,7 @@ func withoutDigestLimit(limits []string) []string {
 // digestInput gathers the builder's input from the published findings, the companion and the
 // saved raw evidence.
 func (b bundle) digestInput(f model.Findings, companion []byte) depdigest.Input {
-	in := depdigest.Input{Findings: f, Projects: make([]depdigest.ProjectInput, len(f.Projects)), RuntimeLines: map[string][]string{}}
+	in := depdigest.Input{Findings: f, Selection: b.Manifest.Selection, Projects: make([]depdigest.ProjectInput, len(f.Projects)), RuntimeLines: map[string][]string{}}
 	for _, runtime := range []string{"node", "php", "python"} {
 		in.RuntimeLines[runtime] = freshness.RuntimeLines(runtime)
 	}
@@ -245,6 +245,9 @@ func (d digestOutput) write(stage string) error {
 // record sets run.json's digest references, or the digest_unbalanced limit.
 func (d digestOutput) record(m *manifest) {
 	m.Digest, m.Dependencies = nil, nil
+	if d.result.Header.Selection != nil {
+		m.Selection = d.result.Header.Selection
+	}
 	m.Limits = withoutDigestLimit(m.Limits)
 	if d.unbalanced {
 		limit := d.limit

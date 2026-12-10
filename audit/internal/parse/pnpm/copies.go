@@ -61,6 +61,10 @@ func CopyGraph(data []byte, members []string) (facts.Graph, error) {
 		graph.addSnapshotEdges(location, "optional", snapshot.Optional, peers)
 	}
 	graph.addImporterEdges(lock.Importers, members)
+	graph.WorkspaceMembers = slices.Sorted(maps.Keys(lock.Importers))
+	if lock.Settings.ExcludeLinksFromLockfile {
+		graph.MemberReason = "excludeLinksFromLockfile: true"
+	}
 	return graph.Graph, nil
 }
 
@@ -122,7 +126,7 @@ func (g *copyGraph) importerEdges(importers map[string]inventoryImporter, member
 			if reference, ok := strings.CutPrefix(dep.Version, "link:"); ok && model.IsNPMPackageName(name) {
 				if target, ok := workspaceLink(importers, member, reference); ok {
 					edge.To = importerPrefix + target
-					g.Nodes[edge.To] = facts.Node{Location: edge.To}
+					g.Nodes[edge.To] = facts.Node{Location: edge.To, Member: target}
 					linked = append(linked, target)
 				} else {
 					edge.Reason = "unsupported_workspace_link"

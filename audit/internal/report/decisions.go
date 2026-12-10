@@ -29,6 +29,8 @@ type screen struct {
 	Table      [][]template.HTML
 	TableHead  []string
 	Conditions []condition
+	Members    []memberTable
+	Selected   []selectedTable
 	Order      template.HTML
 	Projects   []actionProject
 	Left       capped[leftRow]
@@ -42,6 +44,21 @@ type condition struct {
 	Term   template.HTML
 	Text   template.HTML
 	Limits bool
+}
+
+type memberTable struct {
+	Dir, Ecosystem string
+	Rows           []memberRow
+}
+
+type selectedTable struct {
+	Dir, Ecosystem string
+	Copies         []digest.SelectedCopy
+}
+
+type memberRow struct {
+	Dir, Prod, Dev string
+	Exclusive      int
 }
 
 type actionProject struct {
@@ -96,6 +113,20 @@ func newScreen(f model.Findings, d *Digest) screen {
 	s := screen{Present: true, Order: inline(strings.TrimSpace(sections.Order)), Mismatch: d.Mismatch}
 	verdictLines(&s, sections.Verdict)
 	s.Conditions = conditions(f, d.Header, sections)
+	for _, project := range d.Header.Projects {
+		if len(project.SelectedCopies) > 0 {
+			s.Selected = append(s.Selected, selectedTable{project.Dir, project.Ecosystem, project.SelectedCopies})
+		}
+		if len(project.Members) == 0 {
+			continue
+		}
+		table := memberTable{Dir: project.Dir, Ecosystem: project.Ecosystem}
+		for _, member := range project.Members {
+			table.Rows = append(table.Rows, memberRow{member.Dir, digest.MemberBandCell(member.Prod),
+				digest.MemberBandCell(member.Dev), member.Exclusive})
+		}
+		s.Members = append(s.Members, table)
+	}
 	byID := map[string]digest.Record{}
 	for _, r := range d.Records {
 		byID[r.Project.Dir+"\x00"+r.ID] = r
@@ -157,6 +188,7 @@ func newScreen(f model.Findings, d *Digest) screen {
 			for _, c := range left[key] {
 				var m markup
 				m.text(c.Name + " " + c.Version + " · " + installPath(c.Location))
+				writeSelectionLabel(&m, c.Selection)
 				lines = append(lines, copyLine{ID: c.ID, Text: m.html()})
 			}
 			row.Copies = capList(lines)
@@ -326,6 +358,7 @@ func rowDetail(row *tableRow, r digest.Record, cleared []digest.CopyState, misma
 		if c.Target != "" {
 			m.text(" → " + c.Target)
 		}
+		writeSelectionLabel(&m, c.Selection)
 		lines = append(lines, copyLine{ID: c.ID, Text: m.html()})
 	}
 	row.Cleared = capList(lines)
@@ -333,6 +366,22 @@ func rowDetail(row *tableRow, r digest.Record, cleared []digest.CopyState, misma
 
 // replayHint follows the query in a fallback line: audit query refuses a bundle whose records
 // disagree with the placement until it is replayed.
+func writeSelectionLabel(m *markup, selection *digest.SelectedCopy) {
+	if selection == nil {
+		return
+	}
+	m.text(" · " + selection.Disposition)
+	if len(selection.OtherMembers) > 0 {
+		m.text(" · also reached by ")
+		for i, member := range selection.OtherMembers {
+			if i > 0 {
+				m.text(", ")
+			}
+			m.code(member)
+		}
+	}
+}
+
 func replayHint(m *markup) {
 	m.text(" after the bundle is replayed with ").code("audit ingest --raw").text(".")
 }

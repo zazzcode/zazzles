@@ -30,6 +30,7 @@ type Header struct {
 	// Other units, never used for clears or leaves.
 	Records, Advisories, AdvisorySets, Occurrences int
 	Projects                                       []ProjectHeader
+	Selection                                      *Selection
 }
 
 // ProjectHeader is one audited project's state and totals.
@@ -54,13 +55,17 @@ type ProjectHeader struct {
 	ReleaseAge     string
 	CopiesComputed bool
 	// Usage is the usage scan's run condition, "" when the project was not scanned.
-	Usage string
+	Usage          string
+	Members        []MemberTotals
+	MemberReason   string
+	Selection      *ProjectSelection
+	SelectedCopies []SelectedCopy
 }
 
 func newHeader(in Input) Header {
 	f := in.Findings
 	h := Header{GeneratedAt: f.GeneratedAt, AuditVersion: f.AuditVersion, Scope: f.Scope, TargetRevision: f.TargetRevision,
-		Evaluator: "none", Limits: slices.Clone(f.Limits)}
+		Evaluator: "none", Limits: slices.Clone(f.Limits), Selection: in.Selection.clone()}
 	if in.Evaluator != nil {
 		h.Evaluator = strconv.Itoa(*in.Evaluator)
 	}
@@ -87,7 +92,8 @@ func newHeader(in Input) Header {
 	for _, i := range projectOrder(f.Projects) {
 		p := f.Projects[i]
 		ph := ProjectHeader{index: i, Dir: p.Dir, Ecosystem: p.Ecosystem, Tool: p.Tool.Name,
-			Manifest: path.Join(p.Dir, manifestName(p.Ecosystem)), ByScope: map[string]int{}, Table: map[string]map[string]int{}}
+			Selection: h.Selection.For(p.Dir, p.Ecosystem),
+			Manifest:  path.Join(p.Dir, manifestName(p.Ecosystem)), ByScope: map[string]int{}, Table: map[string]map[string]int{}}
 		if v := p.Tool.Version; v != "" && v != "unknown" {
 			ph.Tool += " " + v
 		}
@@ -164,6 +170,9 @@ func codeWord(s string) string {
 
 // fillHeader records the project's totals and run conditions once its rows are placed.
 func (b *projectBuilder) fillHeader(ph *ProjectHeader) {
+	if ph.Selection == nil {
+		ph.Members = b.memberTotals()
+	}
 	ph.CopiesComputed = true
 	ph.Affected, ph.AffectedKnown = len(b.ordered), true
 	for _, c := range b.ordered {

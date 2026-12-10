@@ -23,6 +23,13 @@ Decision set: rows 1, 2, 3. Open their records; every other row is complete here
 - Limits: none.
 - Other units, not used below: 7 affected package versions; 63 advisories; 71 advisory ID sets; 99 occurrences.
 
+## Workspace members of `.` (pnpm)
+
+| Member | Prod C/H/M/L/U | Dev C/H/M/L/U | Exclusive |
+| --- | --- | --- | ---: |
+| `.` | 2/1/0/0/0 | 0/1/0/0/0 | 4 |
+| `targets/react2shell` | 2/1/0/0/0 | 0/0/0/0/0 | 3 |
+
 Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). `Clears` and `Open` hold only in this order; `Alone` holds in any order; `Leaves` is what stays open after every row.
 
 ## Actions in order: `.` (pnpm, `package.json`)

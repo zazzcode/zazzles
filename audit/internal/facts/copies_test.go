@@ -188,3 +188,45 @@ func fixtureMatch(version, constraint string) (bool, bool) {
 	order := model.CompareVersions(version, bound)
 	return order == 0 || inclusive && order < 0, true
 }
+
+func TestMemberReach(t *testing.T) {
+	project := flaggedProject("example", "1.0.0", "<=1.0.0")
+	graph := Graph{
+		WorkspaceMembers: []string{".", "a", "b", "lib", "lib2"},
+		Nodes: map[string]Node{
+			"lib": {Member: "lib"}, "lib2": {Member: "lib2"},
+			"only-a":    {Name: "example", Version: "1.0.0"},
+			"shared":    {Name: "example", Version: "1.0.0"},
+			"test-only": {Name: "example", Version: "1.0.0"},
+		},
+		Edges: []Edge{
+			{To: "only-a", Manifest: "a/package.json", Kind: "prod"},
+			{To: "only-a", Manifest: "package.json", Kind: "prod"},
+			{To: "lib", Manifest: "a/package.json", Kind: "dev"},
+			{To: "lib", Manifest: "b/package.json", Kind: "optional"},
+			{To: "shared", Manifest: "lib/package.json", Kind: "prod"},
+			{To: "test-only", Manifest: "lib/package.json", Kind: "dev"},
+			{From: "lib", To: "lib2", Kind: "prod"},
+			{From: "lib2", To: "lib", Kind: "prod"},
+			{From: "lib2", To: "shared", Kind: "prod"},
+			{From: "lib", To: "test-only", Kind: "dev"},
+		},
+	}
+	for i := range 30 {
+		graph.Edges = append(graph.Edges, Edge{To: "shared", Manifest: "b/package.json", Kind: "prod", Name: fmt.Sprintf("via-%d", i)})
+	}
+	assessment := Assess(graph, project, "all", nil, fixtureMatch)
+	expect := map[string][]MemberReach{
+		"only-a":    {{".", "prod"}, {"a", "prod"}},
+		"shared":    {{"a", "dev"}, {"b", "prod"}, {"lib", "prod"}},
+		"test-only": {{"lib", "dev"}},
+	}
+	for _, c := range assessment.Copies {
+		if !slices.Equal(c.Members, expect[c.Location]) {
+			t.Errorf("%s members %v, want %v", c.Location, c.Members, expect[c.Location])
+		}
+	}
+	if got := assessment.MemberClosures[1].Closure; !slices.Equal(got, []string{"a", "lib", "lib2"}) {
+		t.Errorf("a's closure: %v", got)
+	}
+}

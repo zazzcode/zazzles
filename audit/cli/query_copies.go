@@ -73,7 +73,14 @@ func (q *queryBundle) copyView(o queryOptions) ([]outLine, error) {
 	}
 	var state *depdigest.CopyState
 	if c.Status == "affected" {
-		states, err := q.dispositions()
+		var states []depdigest.CopyState
+		if q.m.Selection.For(pc.project.Dir, pc.project.Ecosystem) != nil {
+			var result depdigest.Result
+			result, err = q.buildResult(false)
+			states = result.Copies
+		} else {
+			states, err = q.dispositions()
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -85,6 +92,9 @@ func (q *queryBundle) copyView(o queryOptions) ([]outLine, error) {
 	}
 	graph := q.graphFor(f, pc.project.Dir, pc.project.Ecosystem)
 	line := object{{"copy", c.ID}, {"name", c.Name}, {"version", c.Version}, {"scope", c.Scope}, {"locator", c.Location}}
+	if len(c.Members) > 0 {
+		line = append(line, entry{"members", c.Members})
+	}
 	line = line.add("vendored_in", vendoredIn(c, graph))
 	line = line.add("advisories", copyAdvisories(f, pc.project, c))
 	var dependents []object
@@ -275,6 +285,9 @@ func (q *queryBundle) why(o queryOptions) ([]outLine, error) {
 		if c.Name != name || version != "" && c.Version != version {
 			continue
 		}
+		if q.queryCopyScope(o, pc.project.Dir, pc.project.Ecosystem, c.Scope, c.Members) == "" {
+			continue
+		}
 		graph, seen := graphs[pc.project]
 		if !seen {
 			graph = q.graphFor(f, pc.project.Dir, pc.project.Ecosystem)
@@ -284,6 +297,9 @@ func (q *queryBundle) why(o queryOptions) ([]outLine, error) {
 		var best *facts.Route
 		for i := range c.Paths {
 			route := &c.Paths[i]
+			if !q.queryRouteAllowed(o, pc.project.Dir, pc.project.Ecosystem, *route) {
+				continue
+			}
 			roots[path.Join(pc.project.Dir, route.Manifest)+">"+route.Name] = true
 			if best == nil || len(route.Locations) < len(best.Locations) ||
 				len(route.Locations) == len(best.Locations) && route.Manifest+">"+route.Name < best.Manifest+">"+best.Name {
@@ -306,6 +322,11 @@ func (q *queryBundle) why(o queryOptions) ([]outLine, error) {
 			shortest = []string{}
 		}
 		line = append(line, entry{"shortest", shortest})
+		if o.memberView != nil || q.m.Selection.For(pc.project.Dir, pc.project.Ecosystem) != nil {
+			c.Paths = slices.DeleteFunc(slices.Clone(c.Paths), func(route facts.Route) bool {
+				return !q.queryRouteAllowed(o, pc.project.Dir, pc.project.Ecosystem, route)
+			})
+		}
 		controllers := copyControllers(pc.project, c)
 		if controllers == nil {
 			controllers = []string{}
@@ -355,6 +376,21 @@ func (q *queryBundle) advisories(o queryOptions) ([]outLine, error) {
 		}
 		for _, l := range p.Libraries {
 			for _, a := range l.Advisories {
+				var selected []facts.Copy
+				filtered := o.memberView != nil || q.m.Selection.For(p.Dir, p.Ecosystem) != nil
+				if filtered {
+					if copies == nil {
+						continue
+					}
+					for _, c := range copies.Copies {
+						if memberAdvisoryCopy(c, l, a) && q.queryCopyScope(o, p.Dir, p.Ecosystem, c.Scope, c.Members) != "" {
+							selected = append(selected, c)
+						}
+					}
+					if len(selected) == 0 {
+						continue
+					}
+				}
 				key := a.ID() + "\n" + l.Name
 				v := views[key]
 				if v == nil {
@@ -369,15 +405,15 @@ func (q *queryBundle) advisories(o queryOptions) ([]outLine, error) {
 					v.scopes[l.Scope] = true
 					continue
 				}
-				for _, c := range copies.Copies {
-					record := facts.RecordKey{Name: c.Name, Version: c.Version}
-					if c.Record != nil {
-						record = *c.Record
-					}
-					if c.Status == "affected" && record.Name == l.Name && record.Version == l.Version &&
-						slices.ContainsFunc(c.AdvisoryIDs, func(id string) bool { return slices.Contains(a.IDs, id) }) {
+				candidates := copies.Copies
+				if filtered {
+					candidates = selected
+				}
+				for _, c := range candidates {
+					if memberAdvisoryCopy(c, l, a) {
+						scope := q.queryCopyScope(o, p.Dir, p.Ecosystem, c.Scope, c.Members)
 						v.copies = append(v.copies, c.ID)
-						v.scopes[c.Scope] = true
+						v.scopes[scope] = true
 					}
 				}
 			}
@@ -449,6 +485,15 @@ func (q *queryBundle) advisories(o queryOptions) ([]outLine, error) {
 		}
 	}
 	return limited(lines, o.limit), nil
+}
+
+func memberAdvisoryCopy(c facts.Copy, l model.Library, a model.Advisory) bool {
+	record := facts.RecordKey{Name: c.Name, Version: c.Version}
+	if c.Record != nil {
+		record = *c.Record
+	}
+	return c.Status == "affected" && record.Name == l.Name && record.Version == l.Version &&
+		slices.ContainsFunc(c.AdvisoryIDs, func(id string) bool { return slices.Contains(a.IDs, id) })
 }
 
 func maxEPSS(e *model.Enrichment) (float64, bool) {

@@ -171,7 +171,7 @@ func (b *projectBuilder) groupRecord(g *group) Record {
 	}
 	packages, packagesMore := packageCounts(copies)
 	refs, more := copyRefs(copies)
-	info := &GroupInfo{By: g.by, Controllers: controllers, ControllersMore: controllersMore, Packages: packages,
+	info := &GroupInfo{Members: copyMembers(copies), By: g.by, Controllers: controllers, ControllersMore: controllersMore, Packages: packages,
 		PackagesMore: packagesMore, ByReason: reasonCounts(copies), WorstBand: worstOf(copies), Route: routeOf(copies),
 		Refs: refs, More: more}
 	if g.by == groupVendored {

@@ -75,6 +75,18 @@ which evaluates its saved inputs again without the network.
 To credit an upstream project in exported HTML, add
 `--source-url https://github.com/OWNER/REPO` to `audit report`.
 
+For a workspace served by one lockfile, run Audit at the workspace root. Use repeatable
+`--member <dir>` flags to focus the decision outputs on target-relative member directories.
+
+```bash
+./bin/audit run --target "$TARGET" --out ./audit-accounts --member apps/accounts
+```
+
+The selected report lists the affected copies the member reaches, their scopes and which
+copies other workspace members reach too. The whole-lockfile findings, native audit and
+`--fail-on` still cover the project. A directory with no member attribution fails selection
+before the package manager runs.
+
 For JSON captured independently, supply the project and its lockfile through `--target` and pass
 the files with `--npm-all`, `--npm-prod`, `--pnpm-all` or `--pnpm-prod`. Prefix a file with
 `dir=` for a nested project. Supply known historical versions with `--tool-version npm=12.2.0`.
@@ -342,7 +354,8 @@ would, development rows collapse first, then rows are cut from the end of the ac
 production rows last, and the closing line states how many rows of which kind were omitted;
 every omitted row is in `digest.md`. It no longer lists advisories, EPSS or known-exploited entries, or per-controller
 detail; a job that searched the summary for those lines should read `findings.json` or use
-`audit query advisories`.
+`audit query advisories`. Member rows can be omitted to fit this limit. The complete tables remain in
+`digest.md` and `report.html`.
 
 | Code | Meaning |
 |---:|---|

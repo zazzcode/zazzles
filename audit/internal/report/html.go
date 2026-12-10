@@ -178,8 +178,8 @@ type unfixedGroup struct {
 	Libraries    []unfixedLibrary
 }
 
-func unfixedGroups(f model.Findings) []unfixedGroup {
-	scopes := scopeGroups(nil, f.Scope)
+func unfixedGroups(f model.Findings, scope string) []unfixedGroup {
+	scopes := scopeGroups(nil, scope)
 	groups := make([]unfixedGroup, 0, len(scopes))
 	for _, scope := range scopes {
 		group := unfixedGroup{Title: scope.Title, Scope: scope.Scope}
@@ -294,7 +294,20 @@ func WriteHTMLWithSource(w io.Writer, f model.Findings, sourceURL string) error 
 func WriteHTMLDigest(w io.Writer, f model.Findings, sourceURL string, d *Digest) error {
 	hash := sha256.Sum256([]byte(script))
 	s := newScreen(f, d)
+	f = selectedFindings(f, d)
 	details, others := dependencyDetails(s, f.CandidateReport)
+	selectedProjects := make(map[int]bool)
+	if d != nil && d.Header.Selection != nil {
+		for i, project := range f.Projects {
+			if d.Header.Selection.For(project.Dir, project.Ecosystem) != nil {
+				selectedProjects[i] = true
+			}
+		}
+	}
+	scope := f.Scope
+	if len(selectedProjects) != 0 {
+		scope = "all"
+	}
 	return htmlReport.Execute(w, struct {
 		overview
 		UnfixedGroups     []unfixedGroup
@@ -306,6 +319,7 @@ func WriteHTMLDigest(w io.Writer, f model.Findings, sourceURL string, d *Digest)
 		Details           []dependencyDetail
 		Others            []model.CandidateRecommendationSummary
 		Advisories        []advisoryBlock
-	}{summarize(f), unfixedGroups(f), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), sourceURL, template.JS(script),
-		s, releaseAgeLines(f.Projects, f.CandidateReport), details, others, advisoryBlocks(f, d)})
+		SelectedProjects  map[int]bool
+	}{summarize(f), unfixedGroups(f, scope), rulesURL, base64.StdEncoding.EncodeToString(hash[:]), sourceURL, template.JS(script),
+		s, releaseAgeLines(f.Projects, f.CandidateReport), details, others, advisoryBlocks(f, d), selectedProjects})
 }

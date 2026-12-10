@@ -1,0 +1,9 @@
+{
+  "name": "common",
+  "dependencies": {
+    "zz-shared": "1.0.0"
+  },
+  "devDependencies": {
+    "zz-dev": "1.0.0"
+  }
+}

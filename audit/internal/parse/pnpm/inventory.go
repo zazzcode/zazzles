@@ -1,9 +1,7 @@
 package pnpm
 
 import (
-	"bytes"
 	"errors"
-	"io"
 	"maps"
 	"slices"
 	"strings"
@@ -13,6 +11,9 @@ import (
 )
 
 type lockInventory struct {
+	Settings struct {
+		ExcludeLinksFromLockfile bool `yaml:"excludeLinksFromLockfile"`
+	} `yaml:"settings"`
 	Version   string                       `yaml:"lockfileVersion"`
 	Importers map[string]inventoryImporter `yaml:"importers"`
 	Packages  map[string]inventoryPackage  `yaml:"packages"`
@@ -53,22 +54,13 @@ type inventorySnapshot struct {
 }
 
 func readInventoryLock(data []byte) (lockInventory, error) {
-	decoder := yaml.NewDecoder(bytes.NewReader(data))
+	docs, err := SelectLockDocuments(data)
+	if err != nil {
+		return lockInventory{}, err
+	}
 	var lock lockInventory
-	for {
-		var doc lockInventory
-		err := decoder.Decode(&doc)
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			return lockInventory{}, errors.New("unrecognized pnpm lockfile")
-		}
-		if doc.Importers != nil {
-			lock = doc
-		} else if lock.Version == "" && doc.Version != "" {
-			lock.Version = doc.Version
-		}
+	if err := docs.Project.Decode(&lock); err != nil {
+		return lockInventory{}, errors.New("unrecognized pnpm lockfile")
 	}
 	return lock, nil
 }

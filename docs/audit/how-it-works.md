@@ -21,6 +21,13 @@ A single application, a workspace and a monorepo use the same inventory. A works
 one lockfile, and its members appear in paths and in the project section. A monorepo can
 contain both audited and unsupported projects. [Repository layout](rules.md#repository-layout)
 
+Audit follows the lockfile graph separately from each workspace importer's root edges.
+This gives each copy a scope for each member and gives each member a closure of linked
+workspaces. The digest counts affected copies by severity and scope for each member. When
+`audit run --member` selects a member, it places the whole plan first, then reports the
+selected copies and any actions needed to clear them. Saved queries and report rendering
+use the selection recorded in `raw/run.json`.
+
 ## Tools and advisory data
 
 Audit supports npm, pnpm, Python, and Composer-based PHP projects. Yarn and Bun are planned.

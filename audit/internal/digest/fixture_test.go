@@ -269,8 +269,9 @@ func checkAccounting(t *testing.T, in Input, res Result) {
 				}
 			}
 		}
-		if cleared+left != ph.Affected {
-			t.Errorf("project %s: cleared %d + left %d != affected %d", ph.Dir, cleared, left, ph.Affected)
+		affected, _, _ := ph.decisionCounts()
+		if cleared+left != affected {
+			t.Errorf("project %s: cleared %d + left %d != affected %d", ph.Dir, cleared, left, affected)
 		}
 	}
 	for seed := int64(1); seed <= 3; seed++ {
@@ -345,7 +346,7 @@ func checkRecords(t *testing.T, records []Record) {
 		if len(records) == 0 {
 			break
 		}
-		if len(line) > RecordLimit {
+		if schema.DependencyRecordOverCap(line) {
 			t.Errorf("record %s is %d bytes", records[i].ID, len(line))
 		}
 		if err := schema.Validate(schema.Dependency, line, schema.Current); err != nil {

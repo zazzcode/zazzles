@@ -7,8 +7,8 @@ import "strings"
 // project's heading and action table, and Left open, as Markdown and as structured rows that
 // keep each record's own ID.
 type Sections struct {
-	Verdict, Conditions, Order, LeftOpen string
-	Projects                             []ProjectSection
+	Verdict, Conditions, Order, LeftOpen, MemberTables string
+	Projects                                           []ProjectSection
 	// Items are the run conditions as structured values.
 	Items []Condition
 	// Left are the Left open lines shown, in order.
@@ -57,11 +57,13 @@ const (
 	CollapseCommands
 )
 
-// Cut is a summary-only cut applied after the collapse level: at most KeepRows table rows and
-// KeepLines Left open lines, in the digest's order; a negative value keeps all.
+// Cut is a summary-only cut applied after the collapse level. KeepRows and KeepLines
+// limit the action rows and Left open lines; a negative value keeps all. OmitMembers
+// cuts workspace member rows from the end in digest order.
 type Cut struct {
 	Level               int
 	KeepRows, KeepLines int
+	OmitMembers         int
 }
 
 // RenderSections renders the shared sections. At CollapseDigest they are digest.md's own; the
@@ -88,6 +90,13 @@ func RenderSectionsCut(h Header, records []Record, cut Cut) Sections {
 	writeConditions(&b, h, s.views)
 	out.Conditions = b.String()
 	out.Items = conditions(h, s.views)
+	b.Reset()
+	members := -1
+	if cut.OmitMembers > 0 {
+		members = max(0, h.MemberRows()-cut.OmitMembers)
+	}
+	writeMemberTables(&b, h, members)
+	out.MemberTables = b.String()
 	out.Order = orderLine() + "\n"
 	kept := 0
 	for _, v := range s.views {
@@ -159,6 +168,8 @@ func Quantity(n int, noun string) string { return quantity(n, noun) }
 func LeftKind(r Record) string {
 	if r.Kind == KindResidual && r.Group != nil {
 		switch r.Group.By {
+		case groupSelection:
+			return "selected package with no kept action"
 		case groupShared:
 			return "shared package"
 		case groupVendored:

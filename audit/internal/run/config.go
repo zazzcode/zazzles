@@ -323,7 +323,7 @@ func PNPMConfigDir(home string) (string, bool) {
 }
 
 // safeProjectWorkspaceSettings also accepts, in a project's pnpm-workspace.yaml, the plan's own
-// top-level overrides (plain selectors and versions), minimumReleaseAgeExclude (package names)
+// top-level overrides (plain selectors and versions), minimumReleaseAgeExclude (package patterns and exact versions)
 // and minimumReleaseAge (a valid release-age value).
 func safeProjectWorkspaceSettings(data []byte) bool {
 	return workspaceSettings(data, true) == configSafe
@@ -342,7 +342,9 @@ func workspaceSettings(data []byte, project bool) int {
 		if value == "" || strings.HasPrefix(value, "#") {
 			continue
 		}
-		if strings.ContainsAny(value, "&!\t") || strings.HasPrefix(value, "*") || strings.HasPrefix(value, "<<:") {
+		exclusion := project && line[0] == ' ' && topKey == "minimumReleaseAgeExclude"
+		if strings.ContainsAny(value, "&!") || !exclusion && strings.ContainsRune(value, '\t') ||
+			strings.HasPrefix(value, "*") || strings.HasPrefix(value, "<<:") {
 			return configUnsafe
 		}
 		if line[0] == ' ' && (topKey == "packages" || topKey == "allowBuilds" || topKey == "onlyBuiltDependencies") {
@@ -357,7 +359,7 @@ func workspaceSettings(data []byte, project bool) int {
 		}
 		if line[0] == ' ' && project && topKey == "minimumReleaseAgeExclude" {
 			match := workspaceListItem.FindStringSubmatch(line)
-			if match == nil || !model.IsNPMPackageName(match[1]+match[2]+match[3]) {
+			if match == nil {
 				return configUnsafe
 			}
 			continue
@@ -369,13 +371,23 @@ func workspaceSettings(data []byte, project bool) int {
 		topKey = strings.TrimSuffix(match, ":")
 		switch topKey {
 		case "packages", "allowBuilds", "onlyBuiltDependencies", "saveExact", "registry", "strictSsl":
+		case "autoInstallPeers":
+			boolean := releaseAgeScalar(strings.TrimPrefix(line, match))
+			if !project || boolean != "true" && boolean != "false" {
+				return configUnsafe
+			}
 		case "minimumReleaseAge":
 			if !project {
 				scope = true
 				continue
 			}
 			// The value is validated with WorkspaceReleaseAge, as the reader reads it.
-		case "overrides", "minimumReleaseAgeExclude":
+		case "minimumReleaseAgeExclude":
+			value := strings.TrimSpace(strings.TrimPrefix(line, match))
+			if !project || value != "" && value != "[]" {
+				return configUnsafe
+			}
+		case "overrides":
 			if !project || strings.TrimSpace(strings.TrimPrefix(line, match)) != "" {
 				return configUnsafe
 			}

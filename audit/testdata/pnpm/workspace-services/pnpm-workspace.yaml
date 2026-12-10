@@ -1,0 +1,7 @@
+packages:
+  - 'apps/*'
+  - 'libs/*'
+autoInstallPeers: false
+minimumReleaseAgeExclude:
+  - left-pad@1.3.0
+  - '@scope/pkg@1.0.0 || 1.0.1'

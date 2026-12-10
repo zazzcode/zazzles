@@ -229,6 +229,11 @@ the tool version.
   dry-run digest, or `## Run` says why it could not run.
 - [ ] Each crossed major has its `### Target line` rows and evidence, or the section says why none.
 - [ ] No secret, `.env` value, raw audit cache or unfilled hint is in any plan document.
-- [ ] `scripts/plan-lint.sh .zazzles/runs/<run-id>` passes and the plan review
-  (`zazzles-remediation-plan-review`) is dispatched; when the request reserves the plan review, the
+- [ ] Self-check: the planner opens the check table of the `zazzles-remediation-plan-review` skill (now,
+  not earlier), walks it against its own plan, corrects what it finds and records the result in
+  `Review status` (`Self-check: <date>, <n> corrected`).
+- [ ] `scripts/plan-lint.sh .zazzles/runs/<run-id>` passes.
+- [ ] The latest `.zazzles/runs/<run-id>/plan-review-<n>.md` is `ready` and names the SHA-256 of this `plan.md`. On `revise`
+  the planner revises and a fresh reviewer reviews again, three rounds at most
+  (`guides/checkpoints.md`, Plan review rounds). When the request reserves the plan review, the
   planner stops after the lint and says so.

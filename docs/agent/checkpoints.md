@@ -41,7 +41,7 @@ specification for each Tier 3 change". That is an advanced option, not a third w
 | Checkpoint | What the agent decides | Where to read it |
 | --- | --- | --- |
 | **Scope** | Scope and objective from the audit's counts, audit freshness, and whether to preserve any teaching vulnerability (default: no) | Plan ledger: Objective, Coverage and Decisions |
-| **Plan approval** | The [plan set](remediation-program.md#the-plan-set): grouping, order, baseline, parent groups, what shares a PR, test work. An independent reviewer checks it first | The plan and its phase documents |
+| **Plan approval** | The [plan set](remediation-program.md#the-plan-set): grouping, order, baseline, parent groups, what shares a PR, test work. A fresh independent reviewer must return `ready` on it first. If none does within three review rounds, the run stops and you get the open findings | The plan and its phase documents |
 | **Implementation approval** | Each item's specification, after its independent review | The item's specification and the plan |
 | **Plan change** | A split, revised approach or accepted baseline when evidence disagrees with the plan | The plan's Decisions and the item's specification |
 | **Draft publication** | Opening the draft pull request, only if you granted it, after the item's independent review passes | The pull request body |

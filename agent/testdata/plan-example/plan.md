@@ -41,7 +41,7 @@ Affected copies: 12. Cleared by this plan: 11. Left open: 1.
 | 05 | [Overrides](plan/phases/05-overrides.md) | Pin two dev-only children past their parents | #6, #7 | 2 | 1 | 00 | parallel |
 | 06 | [Final verification](plan/phases/06-final-verification.md) | Audit the result and compare with the predictions | none | 0 | 1 | 01 to 05 | none |
 
-Review status: ready after the plan review of 2026-12-09. Audit gaps: the `Audit gap:` rows under decisions.
+Review status: Self-check: 2026-12-09, 0 corrected.
 
 ### Pull requests
 

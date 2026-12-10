@@ -331,6 +331,9 @@ different things.
 The closeout also lists held items, and the carry-forward list of code-level weaknesses the dependency changes already fixed,
 for the code scan that follows.
 
+The report also has a "Framework feedback" list: each material plan-review finding of the run, marked
+`mechanical` or `judgment`.
+
 A separate closeout reviewer rechecks the report against your original findings and objective and
 writes `closeout-review-<n>.md`. If it disagrees with the verdict, you see both positions.
 

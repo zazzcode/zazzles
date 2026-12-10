@@ -31,6 +31,7 @@ git log -1 --format=%h
 ```
 
 Expected result: `zazzles/2026-12-09-1`, no output, and `e0a1b49`. The export and `test -x` print nothing, and the tools pass phase 00's tool check (the same commands and rule). Expected results assume phases 00 to 05 applied. This step changes nothing.
+Deciding line: `zazzles/2026-12-09-1`, then no output and the commit; the tools are decided by phase 00's rule, not by a line here.
 Evidence: planner check, [dry run](../../evidence/dry-run/dry-run-00.txt).
 
 ### Step 2: Audit the result

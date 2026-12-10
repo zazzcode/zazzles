@@ -8,6 +8,7 @@
 | Baseline implementer | Captures the regression baseline `W00` on the unchanged lockfile | Never changes a tracked file. Writes only under the baseline directory |
 | Spec reviewer | Checks the specification using the `zazzles-spec-builder` skill's `review-checklist.md` | Edits only its assigned review report |
 | Implementer | Owns one phase end to end: applies its phase document (or greenlit specification) exactly, records results, makes local commits, applies body fixes, rebases and repairs CI | Never changes the contract without an approved plan change, pushes or reviews its own work |
+| Plan reviewer | Reviews the written plan through the `zazzles-remediation-plan-review` skill, one fresh reviewer per round (`guides/checkpoints.md`, Plan review rounds) | Edits nothing, returns only its report, and never reads an earlier review of the plan |
 | PR reviewer | Reviews the pinned draft PR or local branch through the `zazzles-pr-review` skill's `SKILL.md` | Edits only its assigned review report and is separate from the implementer |
 | Closeout reviewer | Checks the closeout report against the first input, the first plan and the objective through the `zazzles-pr-review` skill's `closeout-review.md` | Edits only its report and is separate from the Lead's reconciliation and every implementer |
 
@@ -22,6 +23,11 @@ A run usually needs several agents. Concurrency and checkout rules are in `guide
   receives the implementer's conversation, only the pinned inputs.
 - **The Lead integrates.** It records each agent in the plan's **Agents** table, reads each
   result file, checks claims against saved evidence, and only then updates states.
+
+- **Rules live in files.** An agent's own memory system, in any tool, may hold a person's
+  preferences and pointers to files. It is never the place a framework rule or a run decision is
+  recorded: those live in the installed skills, the plan and the run directory, where every agent
+  and person on the project reads the same text.
 
 ## Choosing a model for each role
 

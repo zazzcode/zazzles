@@ -1,7 +1,7 @@
 # Remediation Framework 09 — Plan review gate
 
-**Drafted:** 2026-12-10, for owner critique; no owner question is open. Nothing here is
-implemented. **Review shape:** one feature branch and one draft pull request against `stage`,
+**Drafted:** 2026-12-10. The owner asked for implementation the same day; see Record.
+**Review shape:** one feature branch and one draft pull request against `stage`,
 opened once the implementation is pushed.
 
 ## Capability
@@ -65,7 +65,10 @@ target-line rule. Each of those is a separate item in the learnings record's "Wh
 2. **Required review.** Plan approval MUST NOT be requested or recorded unless the latest review
    file returns `ready` and names the SHA-256 of the `plan.md` being approved. When the request
    reserves the review for an operator, the planner stops after the lint as today, and the same
-   condition holds for whoever signs off.
+   condition holds for whoever signs off. The plan documents do not change after the review that
+   approves them, so the digest still holds at execution: approval is recorded in `context.md`,
+   and `Review status` in `plan.md` carries only the self-check and the rounds finished before the
+   current revision.
 3. **Fresh reviewer every round.** Each review is done by an agent with a clean context that
    wrote neither the plan nor an earlier review of it. It reviews the whole plan and MUST NOT
    read an earlier review. The Lead dispatches it and saves its report as
@@ -156,4 +159,25 @@ measured by the next end-to-end run and recorded in the learnings page, not gate
 
 ## Record
 
-Empty until implementation starts.
+Implemented 2026-12-10 on branch `remediation-plan-review-gate`, at the owner's request.
+
+Refinements made while implementing, each within the rules above:
+
+- **The approved digest stays valid.** A review names the SHA-256 of the plan it read, so writing
+  the `ready` round or the approval into `plan.md` would change the digest it names. Approval is
+  recorded in `context.md`; `plan.md` is not written after the approving review (Rules, 2).
+- **Where the review loop is written.** `process/03-plan.md` carries only the three checklist items
+  and a pointer; the loop is in `guides/checkpoints.md` under `Plan review rounds`, which loads at
+  the checkpoint. The plan row's context budget had 585 bytes to spare and the every-session set 50.
+- **Two templates outside the file table.** `templates/plan-phase.md` gained the `Deciding line:`
+  line of step 1, and `templates/closeout-report.md` the `Framework feedback` section.
+- **`retirement-hits` details.** The table follows a line starting `Retirement search:` under
+  `## Audit rows and copies`. The lint also fails when that line has no table, the table has no
+  `Disposition` column or no rows, or a disposition names a phase with no document.
+- **`deciding-line` details.** The sentence must quote at least one line in backticks; a version
+  number is a digit, a dot and a digit inside a quoted line.
+- **Example plan.** The six phases after `00` of `agent/testdata/plan-example/` gained the
+  sentence, and its `Review status` the self-check form.
+
+Not done here: no live planner run. Whether first-round findings fall is for the next end-to-end
+run to measure.

@@ -17,8 +17,8 @@ in scope.
    descriptions, comments, wrapper scripts, CI, agent rule files) by
    case-insensitive search for: pinned versions, major-line forms ("v13", "13.x"), the package name
    near "pinned", "deliberately" or "must stay", advisory and scenario IDs, script names, and totals
-   that will change. Record the terms. Assign every hit to exactly one phase or "not a statement of
-   the pin". Keep the list in one evidence file the phases link.
+   that will change. Give every hit one disposition (a phase, or `not a statement:` and why)
+   in the retiring phase's `Retirement search` table (`guides/phase-writing.md`), with the terms.
 4. Phases run in sequence, so two editing one file is no conflict. A phase owns every
    statement of its own pin or scenario, including lines in files another phase will also edit. A
    repository rule that forbids the change (such as a never-upgrade rule) is edited by the first

@@ -560,6 +560,8 @@ func TestCloseoutVocabulary(t *testing.T) {
 			}
 		}
 	}
+	mustState(t, leadSkill, "process/09-closeout.md", "## Framework feedback", "`mechanical`", "`judgment`",
+		"plan-review-<n>.md", "The run changes no installed file")
 }
 
 func TestFixtureNpmBatch(t *testing.T) {
@@ -701,6 +703,33 @@ func TestRoleBoundaries(t *testing.T) {
 				}
 			}
 		})
+	}
+	t.Run("memory", rulesAreNotKeptInMemory)
+}
+
+// Plan review gate (09, AC8): rules live in files, never in an agent's memory.
+func rulesAreNotKeptInMemory(t *testing.T) {
+	mustState(t, leadSkill, "guides/roles.md", "may hold a person's preferences and pointers to files",
+		"never the place a framework rule or a run decision is recorded", "| Plan reviewer |")
+	memory := regexp.MustCompile(`(save|record|store|write|remember)[^.|]*\b(to|in) (your |its |the agent's )?memor(y|ies)`)
+	assets := os.DirFS(assetRoot)
+	err := fs.WalkDir(assets, ".", func(file string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() || path.Ext(file) != ".md" || strings.HasSuffix(file, "guides/roles.md") {
+			return err
+		}
+		contents, err := fs.ReadFile(assets, file)
+		if err != nil {
+			return err
+		}
+		for number, line := range strings.Split(string(contents), "\n") {
+			if memory.MatchString(strings.ToLower(line)) {
+				t.Errorf("%s:%d tells an agent to keep a rule in memory: %s", file, number+1, line)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Error(err)
 	}
 }
 

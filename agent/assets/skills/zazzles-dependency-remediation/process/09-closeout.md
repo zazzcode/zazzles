@@ -60,6 +60,14 @@ confirm each was removed.
 Every decision row that starts `Later line not taken:` is listed in the report with its measured size, so
 the person can ask for that line in a later run.
 
+## Framework feedback
+
+Under a `Framework feedback` heading the report lists every material finding of the run's plan
+reviews (`.zazzles/runs/<run-id>/plan-review-<n>.md`): the round, the finding in one line and its class. `mechanical` is a
+finding a structural check of the plan documents could have caught; `judgment` is any other. Say
+`No material plan review finding.` when there is none. The list is for the framework's maintainers.
+The run changes no installed file.
+
 ## Give three separate results
 
 Put these on the first page of the report, in this order, and never merge them:

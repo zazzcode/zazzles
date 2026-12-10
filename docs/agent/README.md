@@ -34,8 +34,8 @@ point in the run that the agent settles itself and records in the plan with its 
 
 - **Scope.** After the audit, the agent sets the scope and objective. The default is every
   finding in production and development.
-- **Plan approval.** The agent settles the plan, after an independent plan review: what changes,
-  in what order, and how each change is checked. A planning-only request ends here. In "review the
+- **Plan approval.** The agent settles the plan, after an independent plan review that returns
+  `ready` on the plan as it stands: what changes, in what order, and how each change is checked. A planning-only request ends here. In "review the
   plan first" you read it and reply.
 - **Implementation approval.** The agent greenlights each change's written specification after its
   independent review, before any code is touched.

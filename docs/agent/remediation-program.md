@@ -76,8 +76,14 @@ before the plan is frozen and saves the output under `.zazzles/runs/<run-id>/evi
 follow the digest's order: runtime prerequisite, removals, the refresh set, bumps, majors,
 parent-led moves and overrides, then replacements. One executor applies one phase document exactly,
 commits it and writes a checkpoint description that becomes the draft pull request body when you
-grant publishing. A structural lint (`scripts/plan-lint.sh`) and an independent plan review check
-every plan before approval. Pin the findings schemas, paths, audit scope, target revision, lockfile
+grant publishing. Before the review, the planner checks its own plan against the reviewer's
+checklist, then a structural lint (`scripts/plan-lint.sh`) runs. A plan is approved only when an
+independent reviewer returns `ready` on the plan as it stands. It is never approved with a material
+finding left open. Each round uses a fresh reviewer that has not seen earlier reviews, and the reports
+are saved as `.zazzles/runs/<run-id>/plan-review-<n>.md`. On `revise`, the planner revises the plan
+and it is reviewed again, at most three rounds. A second revision is allowed only when the remaining
+material findings are text fixes that change no predicted result. Otherwise the run stops and you get
+the open findings. Pin the findings schemas, paths, audit scope, target revision, lockfile
 digests and remediation companion hash or gap in the plan's `## Run` section. A code brief identifies
 its own Code Scan evidence.
 

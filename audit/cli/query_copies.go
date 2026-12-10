@@ -73,7 +73,14 @@ func (q *queryBundle) copyView(o queryOptions) ([]outLine, error) {
 	}
 	var state *depdigest.CopyState
 	if c.Status == "affected" {
-		states, err := q.dispositions()
+		var states []depdigest.CopyState
+		if q.m.Selection.For(pc.project.Dir, pc.project.Ecosystem) != nil {
+			var result depdigest.Result
+			result, err = q.buildResult(false)
+			states = result.Copies
+		} else {
+			states, err = q.dispositions()
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -278,7 +285,7 @@ func (q *queryBundle) why(o queryOptions) ([]outLine, error) {
 		if c.Name != name || version != "" && c.Version != version {
 			continue
 		}
-		if o.memberView != nil && o.memberView.copyScope(pc.project.Dir, pc.project.Ecosystem, c.Members) == "" {
+		if q.queryCopyScope(o, pc.project.Dir, pc.project.Ecosystem, c.Scope, c.Members) == "" {
 			continue
 		}
 		graph, seen := graphs[pc.project]
@@ -290,7 +297,7 @@ func (q *queryBundle) why(o queryOptions) ([]outLine, error) {
 		var best *facts.Route
 		for i := range c.Paths {
 			route := &c.Paths[i]
-			if o.memberView != nil && !slices.Contains(o.memberView.closure, path.Dir(route.Manifest)) {
+			if !q.queryRouteAllowed(o, pc.project.Dir, pc.project.Ecosystem, *route) {
 				continue
 			}
 			roots[path.Join(pc.project.Dir, route.Manifest)+">"+route.Name] = true
@@ -315,9 +322,9 @@ func (q *queryBundle) why(o queryOptions) ([]outLine, error) {
 			shortest = []string{}
 		}
 		line = append(line, entry{"shortest", shortest})
-		if o.memberView != nil {
+		if o.memberView != nil || q.m.Selection.For(pc.project.Dir, pc.project.Ecosystem) != nil {
 			c.Paths = slices.DeleteFunc(slices.Clone(c.Paths), func(route facts.Route) bool {
-				return !slices.Contains(o.memberView.closure, path.Dir(route.Manifest))
+				return !q.queryRouteAllowed(o, pc.project.Dir, pc.project.Ecosystem, route)
 			})
 		}
 		controllers := copyControllers(pc.project, c)
@@ -370,12 +377,13 @@ func (q *queryBundle) advisories(o queryOptions) ([]outLine, error) {
 		for _, l := range p.Libraries {
 			for _, a := range l.Advisories {
 				var selected []facts.Copy
-				if o.memberView != nil {
-					if copies == nil || copies != o.memberView.project {
+				filtered := o.memberView != nil || q.m.Selection.For(p.Dir, p.Ecosystem) != nil
+				if filtered {
+					if copies == nil {
 						continue
 					}
 					for _, c := range copies.Copies {
-						if memberAdvisoryCopy(c, l, a) && facts.MemberScope(c.Members, o.memberView.dirs) != "" {
+						if memberAdvisoryCopy(c, l, a) && q.queryCopyScope(o, p.Dir, p.Ecosystem, c.Scope, c.Members) != "" {
 							selected = append(selected, c)
 						}
 					}
@@ -398,15 +406,12 @@ func (q *queryBundle) advisories(o queryOptions) ([]outLine, error) {
 					continue
 				}
 				candidates := copies.Copies
-				if o.memberView != nil {
+				if filtered {
 					candidates = selected
 				}
 				for _, c := range candidates {
 					if memberAdvisoryCopy(c, l, a) {
-						scope := c.Scope
-						if o.memberView != nil {
-							scope = facts.MemberScope(c.Members, o.memberView.dirs)
-						}
+						scope := q.queryCopyScope(o, p.Dir, p.Ecosystem, c.Scope, c.Members)
 						v.copies = append(v.copies, c.ID)
 						v.scopes[scope] = true
 					}

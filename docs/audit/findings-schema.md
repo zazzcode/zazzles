@@ -397,7 +397,9 @@ contract is section 7 of the Audit 13 initiative.
 
 `clears.members`, `leaves.members` and `group.members` list the workspace members that
 reach the copies counted by those objects. The lists cover all counted copies, including
-copies omitted from the bounded reference lists.
+copies omitted from the bounded reference lists. A selected action record can also carry
+`other_members`, the project-relative directories outside the selected closure that the
+action reaches.
 
 ### Usage evidence
 
@@ -637,6 +639,15 @@ may hold a `package-metadata.json`, `candidate-metadata.json` or `advisories/` c
 replacement run or refresh removes them, and new bundles never write them.
 
 ## Run manifest schema
+
+When a run selects workspace members, `raw/run.json` adds `selection.projects[]`.
+Each entry identifies a project by `dir` and `ecosystem`, records the selected
+project-relative `members` and linked-workspace `closure`, and gives `counts.prod`,
+`counts.dev`, `counts.exclusive` and `affected_outside`. The counts describe affected
+copies and use each copy's strongest scope across the selected members. Whole-project
+totals are retained in `findings.json` and displayed alongside the selection in the
+digest.
+
 
 `raw/run.json` uses `zazzles.audit.run/v1`, described by
 [`zazzles.audit.run.v1.schema.json`](schema/zazzles.audit.run.v1.schema.json). It shares the

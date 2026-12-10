@@ -22,6 +22,7 @@ const (
 // Record is one line of dependencies.jsonl. Kind-specific fields are nested objects; the
 // pointer fields are omitted for the kinds that lack them.
 type Record struct {
+	OtherMembers        []string        `json:"other_members,omitempty"`
 	Schema              string          `json:"schema"`
 	Kind                string          `json:"kind"`
 	ID                  string          `json:"id"`

@@ -111,6 +111,15 @@ dependency fields and generated directories such as `.next` and `node_modules`. 
 `.zazzles`, where Zazzles keeps its run records and previews.
 [Project fields](findings-schema.md#projects)
 
+A repeatable `--member <dir>` on `audit run` limits the decision view for each selected
+workspace. Audit uses target-relative directories and reports a usage error before the
+audit if a directory has no unique workspace owner or member attribution is unavailable.
+The selection includes copies reached by a requested member, including shared copies.
+Rows keep their whole-project order and numbers. Audit retains actions that clear selected
+copies, their prerequisites and their joint-group peers, and shows any members outside the
+closure those actions affect. Other projects retain their whole views. The native audit,
+findings, companion and threshold result keep whole-lockfile coverage.
+
 ### What we recommend
 
 Commit one lockfile per service or workspace root and keep tracked workspace boundaries explicit.

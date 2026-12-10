@@ -9,13 +9,14 @@ import (
 
 // row is one action-table row (dependency, runtime or set) or one set member package.
 type row struct {
-	kind    string
-	id      string
-	name    string
-	subject *subject
-	set     string
-	class   string
-	own     *ownAction
+	outsideMembers []string
+	kind           string
+	id             string
+	name           string
+	subject        *subject
+	set            string
+	class          string
+	own            *ownAction
 	// package members: versions moved from, the highest target, the locations moved, and
 	// each location's own move.
 	from      map[string]bool

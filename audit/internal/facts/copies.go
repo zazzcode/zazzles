@@ -88,7 +88,7 @@ func Assess(graph Graph, project model.Project, scope string, exact map[string][
 	packages, records := indexFindings(graph, project.Libraries)
 	index := indexGraph(graph)
 	reached := index.reachability()
-	members, closures, memberReason := index.memberReach(graph, packages)
+	members, closures, memberReason := index.memberReach(graph, func(_ string, node Node) bool { return packages[node.Name] != nil })
 	assessment.MemberClosures, assessment.MemberReason = closures, memberReason
 	reasons := make(map[string]bool)
 	incomplete := make(map[RecordKey]bool)

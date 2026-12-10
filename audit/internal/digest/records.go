@@ -42,6 +42,7 @@ func (b *projectBuilder) records() ([]Record, string) {
 	var out []Record
 	for _, r := range b.rows {
 		rec := b.rowRecord(r)
+		rec.OtherMembers = r.outsideMembers
 		runtimeOrder[r.id] = r.position
 		out = append(out, rec)
 	}
@@ -68,7 +69,9 @@ func (b *projectBuilder) records() ([]Record, string) {
 		rec.Notes = sortedNotes(rec.Notes)
 	}
 	for _, id := range slices.Sorted(maps.Keys(b.packages)) {
-		out = append(out, b.packageRecord(b.packages[id]))
+		rec := b.packageRecord(b.packages[id])
+		rec.OtherMembers = b.packages[id].outsideMembers
+		out = append(out, rec)
 	}
 	for _, id := range slices.Sorted(maps.Keys(b.groups)) {
 		out = append(out, b.groupRecord(b.groups[id]))

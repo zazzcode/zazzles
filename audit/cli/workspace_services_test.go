@@ -237,3 +237,75 @@ func TestReleaseAgeExcludeGrammar(t *testing.T) {
 		})
 	}
 }
+
+func TestMemberSelection(t *testing.T) {
+	log := fakeTools(t, "pnpm", "npm")
+	env := testEnv()
+	target := cloneFixture(t, t.TempDir(), workspaceServices)
+	whole := filepath.Join(t.TempDir(), "whole")
+	selected := filepath.Join(t.TempDir(), "selected")
+	args := []string{"run", "--target", target, "--fail-on", "high"}
+	bad := expect(t, exitUsage, env, append(slices.Clone(args), "--out", selected, "--member", "apps/absent")...)
+	if !strings.Contains(bad.stderr, "apps/a") || !strings.Contains(bad.stderr, "libs/common") {
+		t.Fatal(bad.stderr)
+	}
+	if _, err := os.Stat(log); !os.IsNotExist(err) {
+		t.Fatalf("invalid selection invoked the package manager: %v", err)
+	}
+	expect(t, 1, env, append(slices.Clone(args), "--out", whole)...)
+	expect(t, 1, env, append(slices.Clone(args), "--out", selected, "--member", "apps/a")...)
+	for _, file := range []string{"findings.json", "remediation.json"} {
+		if !bytes.Equal(get(t, filepath.Join(whole, file)), get(t, filepath.Join(selected, file))) {
+			t.Errorf("%s changed under selection", file)
+		}
+	}
+	m := runManifest(t, selected)
+	p := m.Selection.For(".", "pnpm")
+	if p == nil || p.Counts == nil || p.Counts.Prod["high"] != 1 || p.Counts.Dev["moderate"] != 1 ||
+		p.Counts.Exclusive != 1 || p.Outside != 1 || !slices.Equal(p.Closure, []string{"apps/a", "libs/common"}) {
+		t.Fatalf("selection: %+v", p)
+	}
+	digest := get(t, filepath.Join(selected, "digest.md"))
+	for _, item := range []string{"2 affected copies", "Whole project: **3 affected copies**", "| exclusive |", "| shared |", "apps/b"} {
+		if !bytes.Contains(digest, []byte(item)) {
+			t.Errorf("selected digest lacks %q", item)
+		}
+	}
+	html := string(get(t, filepath.Join(selected, "report.html")))
+	if !strings.Contains(html, "Selected copies") || strings.Contains(html, "zz-dev advisory") {
+		t.Error("HTML report does not apply the saved selection")
+	}
+	expect(t, 0, env, "query", "validate", "--bundle", selected)
+	summary := expect(t, 0, env, "query", "summary", "--bundle", selected)
+	if !strings.Contains(summary.stdout, `"total":2`) || !strings.Contains(summary.stdout, `"affected_outside":1`) {
+		t.Fatal(summary.stdout)
+	}
+	advisories := expect(t, 0, env, "query", "advisories", "--bundle", selected)
+	if strings.Contains(advisories.stdout, "zz-dev") || !strings.Contains(advisories.stdout, "zz-shared") {
+		t.Fatal(advisories.stdout)
+	}
+	expect(t, 1, env, "report", "--out", selected)
+	if !bytes.Equal(digest, get(t, filepath.Join(selected, "digest.md"))) {
+		t.Fatal("report did not reproduce the selected digest")
+	}
+	for _, file := range []string{"digest.md", "dependencies.jsonl"} {
+		checkGolden(t, "workspace-services-selected", file, selected)
+	}
+
+	t.Run("other project", func(t *testing.T) {
+		ml := filepath.Join(target, "separate")
+		for _, name := range []string{"package.json", "package-lock.json", "all.json", "prod.json"} {
+			put(t, filepath.Join(ml, name), get(t, filepath.Join("../testdata/npm/mixed", name)))
+		}
+		whole := runWorkspaceServices(t, env, target)
+		selected := runWorkspaceServices(t, env, target, "--member", "apps/a")
+		getRecords := func(out string) string {
+			t.Helper()
+			return expect(t, 0, env, "query", "deps", "--bundle", out, "--project", "separate",
+				"--kind", "dependency,runtime,set,package,residual-group").stdout
+		}
+		if before, after := getRecords(whole), getRecords(selected); before == "" || before != after {
+			t.Fatal("different decision records for the other project")
+		}
+	})
+}

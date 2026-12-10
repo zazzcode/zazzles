@@ -320,3 +320,26 @@ workspace table. The associated findings, including `monorepo.findings.json` and
 artifacts. The monorepo fixture has no multi-member project, so its summary has no new
 table. The frozen legacy bundle has no tracked changes. Its replay can verify a saved
 companion from before this change and publish member evidence from the saved lockfile.
+
+**Step 3.** A repeatable flag resolves target-relative paths before native execution. The
+run manifest stores one selection entry per selected project. The requested members determine
+which copies enter the view and their scope. The link closure determines exclusivity. A
+residual with a controller whose action did not enter the view is grouped by package in the
+selected digest. The pnpm workspace golden covers the CLI selection and the selected facts
+and counts. A digest fixture exercises joint members and a runtime prerequisite in canonical
+order, including retained zero-clear rows and a remaining copy.
+
+**Live check, 2026-12-10.** The full and accounts runs at VCX-nestjs
+`f661719c0a844ed4e36de7d8ba8811e38eadefa7` exited 0. Both audited one pnpm project with 11
+importers and a complete copy assessment of 23 affected copies (11 production, 12 development).
+The native registry audit reported 79 distinct advisory IDs in the all pass and 27 in the
+production pass. Both native reports agreed between runs after sorting findings and paths.
+Overall severity also matched the readiness baseline (5 critical, 11 high, 6 moderate and
+1 low). The accounts selection showed 5 production copies (4 exclusive, 1 shared)
+and 18 copies outside the selection, matching the readiness counts. It retained three rows
+clearing three copies and left two open. Both bundles passed `audit query validate`. Re-rendering the accounts bundle reproduced its
+digest, summary and HTML byte for byte. The audit
+captured registry releases and candidate evidence. Candidate coverage was partial on both runs.
+The NVD key was supplied only in the environment, with NVD as the selected enrichment source.
+Native pnpm returned no CVE IDs, so NVD was recorded as not applicable and no NVD requests were
+made. NVD connectivity and key validity were therefore unverified by this run.

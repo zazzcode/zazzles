@@ -147,6 +147,10 @@
     "cache": {
       "description": "How the run that wrote the manifest used the shared cache.",
       "$ref": "#/$defs/RunCache"
+    },
+    "selection": {
+      "description": "Member views applied to the decision outputs.",
+      "$ref": "#/$defs/Selection"
     }
   },
   "required": [
@@ -2083,6 +2087,101 @@
       "required": [
         "path",
         "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "Selection": {
+      "description": "Saved workspace member selection.",
+      "type": "object",
+      "properties": {
+        "projects": {
+          "description": "Selected workspace projects.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProjectSelection"
+          }
+        }
+      },
+      "required": [
+        "projects"
+      ],
+      "additionalProperties": false
+    },
+    "ProjectSelection": {
+      "description": "Selected members of one project with their counts.",
+      "type": "object",
+      "properties": {
+        "dir": {
+          "description": "Target-relative lockfile project directory.",
+          "type": "string"
+        },
+        "ecosystem": {
+          "description": "The project ecosystem.",
+          "type": "string"
+        },
+        "members": {
+          "description": "Selected project-relative member directories.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "closure": {
+          "description": "Selected members and the local workspaces they reach.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "counts": {
+          "description": "Affected copy counts for the selected members, when computed.",
+          "$ref": "#/$defs/SelectionCounts"
+        },
+        "affected_outside": {
+          "description": "Affected copies in this project outside the selection.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "dir",
+        "ecosystem",
+        "members",
+        "closure",
+        "affected_outside"
+      ],
+      "additionalProperties": false
+    },
+    "SelectionCounts": {
+      "description": "Selected affected copies by member-relative scope and severity.",
+      "type": "object",
+      "properties": {
+        "prod": {
+          "description": "Severity counts for copies reached in production by a selected member.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "dev": {
+          "description": "Severity counts for copies reached only in development by selected members.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "exclusive": {
+          "description": "Affected copies reached by no non-root member outside the selected closure.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "prod",
+        "dev",
+        "exclusive"
       ],
       "additionalProperties": false
     }

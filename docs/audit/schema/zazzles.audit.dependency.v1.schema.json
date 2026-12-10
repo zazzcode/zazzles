@@ -1075,7 +1075,8 @@
           "enum": [
             "shared-package",
             "vendored-owner",
-            "unattributed"
+            "unattributed",
+            "selection-package"
           ]
         },
         "controllers": {
@@ -1373,6 +1374,13 @@
         "joint_clears": {
           "description": "Only on the member of a picked joint recommendation that comes last in canonical order: the copies only the combination clears, counted in this record's clears.",
           "$ref": "#/$defs/JointCleared"
+        },
+        "other_members": {
+          "description": "Workspace members outside the selected closure that this row changes.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -1497,6 +1505,13 @@
         "runtime": {
           "description": "The runtime move.",
           "$ref": "#/$defs/RuntimeMove"
+        },
+        "other_members": {
+          "description": "Workspace members outside the selected closure that this row changes.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -1621,6 +1636,13 @@
         "set": {
           "description": "The set.",
           "$ref": "#/$defs/SetInfo"
+        },
+        "other_members": {
+          "description": "Workspace members outside the selected closure that this row changes.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -1726,6 +1748,13 @@
         "package": {
           "description": "The package move.",
           "$ref": "#/$defs/PackageMove"
+        },
+        "other_members": {
+          "description": "Workspace members outside the selected closure that this row changes.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [

@@ -24,6 +24,11 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	detail.bind(fs)
 	var packageFreshness freshnessFlags
 	packageFreshness.bind(fs)
+	var members []string
+	fs.Func("member", "target-relative workspace member (repeatable)", func(dir string) error {
+		members = append(members, dir)
+		return nil
+	})
 	noInput := fs.Bool("no-input", false, "never prompt to generate a lockfile")
 	timeout := fs.Duration("timeout", defaultTimeout, "timeout per package-manager command")
 	usageScan := fs.String("usage-scan", "auto", "auto scans npm and pnpm project files for references to declared dependencies; off skips it")
@@ -53,8 +58,8 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if err != nil {
 		return usage(stderr, err.Error())
 	}
-	if root, _ := run.MemberTarget(target); root != "" {
-		return usage(stderr, fmt.Sprintf("%q uses the workspace lockfile at %q. Run Audit with --target %q", target, root, root))
+	if root, member := run.MemberTarget(target); root != "" {
+		return usage(stderr, fmt.Sprintf("%q uses the workspace lockfile at %q. Run Audit with --target %q --member %q", target, root, root, member))
 	}
 	out, err := destination(options.out, target, "", options.replace)
 	if err != nil {
@@ -70,6 +75,9 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		return usage(stderr, err.Error())
 	}
 	b := newBundle(target, options, d, env.Now(), "run")
+	if err := b.selectWorkspaceMembers(target, members); err != nil {
+		return usage(stderr, err.Error())
+	}
 	if *usageScan == "auto" {
 		b.enableUsageScan(target, out)
 	}

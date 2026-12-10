@@ -162,6 +162,8 @@ func Quantity(n int, noun string) string { return quantity(n, noun) }
 func LeftKind(r Record) string {
 	if r.Kind == KindResidual && r.Group != nil {
 		switch r.Group.By {
+		case groupSelection:
+			return "selected package with no kept action"
 		case groupShared:
 			return "shared package"
 		case groupVendored:

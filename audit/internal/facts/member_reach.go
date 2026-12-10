@@ -59,7 +59,28 @@ func MemberAttributionReason(graph Graph) string {
 	return ""
 }
 
-func (index graphIndex) memberReach(graph Graph, packages map[string]*packageEvidence) (map[string][]MemberReach, []MemberClosure, string) {
+// WorkspaceClosure gives the union of the selected members' local workspace closures.
+func WorkspaceClosure(graph Graph, dirs []string) []string {
+	_, closures, _ := indexGraph(graph).memberReach(graph, nil)
+	var result []string
+	for _, closure := range closures {
+		if slices.Contains(dirs, closure.Dir) {
+			result = append(result, closure.Closure...)
+		}
+	}
+	slices.Sort(result)
+	return slices.Compact(result)
+}
+
+// WorkspaceReach attributes changed locations to members, even when no advisory flags them.
+func WorkspaceReach(graph Graph, locations map[string]bool) map[string][]MemberReach {
+	reach, _, _ := indexGraph(graph).memberReach(graph, func(location string, _ Node) bool {
+		return locations[location]
+	})
+	return reach
+}
+
+func (index graphIndex) memberReach(graph Graph, interested func(string, Node) bool) (map[string][]MemberReach, []MemberClosure, string) {
 	if len(graph.WorkspaceMembers) == 0 {
 		return nil, nil, graph.MemberReason
 	}
@@ -81,7 +102,7 @@ func (index graphIndex) memberReach(graph Graph, packages map[string]*packageEvi
 			if node.Member != "" {
 				closure[node.Member] = true
 			}
-			if packages[node.Name] != nil {
+			if interested != nil && interested(location, node) {
 				members[location] = append(members[location], MemberReach{Dir: member, Scope: scope.name()})
 			}
 		}

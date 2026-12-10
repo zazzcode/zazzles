@@ -96,6 +96,9 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{range .Members}}<section class="scope"><h2>Workspace members of <code>{{.Dir}}</code> ({{.Ecosystem}})</h2>
 <div class="scroll"><table><thead><tr><th>Member</th><th>Prod C/H/M/L/U</th><th>Dev C/H/M/L/U</th><th>Exclusive</th></tr></thead><tbody>
 {{range .Rows}}<tr><td><code>{{.Dir}}</code></td><td>{{.Prod}}</td><td>{{.Dev}}</td><td>{{.Exclusive}}</td></tr>{{end}}</tbody></table></div></section>
+{{end}}{{range .Selected}}<section class="scope"><h2>Selected copies of <code>{{.Dir}}</code> ({{.Ecosystem}})</h2>
+<div class="scroll"><table><thead><tr><th>Copy</th><th>Package</th><th>Scope</th><th>Reach</th><th>Other members</th></tr></thead><tbody>
+{{range .Copies}}<tr><td><code>{{.ID}}</code></td><td><code>{{.Name}} {{.Version}}</code></td><td>{{.Scope}}</td><td>{{.Disposition}}</td><td>{{join .OtherMembers ", "}}</td></tr>{{end}}</tbody></table></div></section>
 {{end}}<section class="scope" id="actions" data-section="actions"><h2>Actions</h2>
 {{if .Present}}<p>{{.Order}}</p>
 <div class="action-filter" data-filters><label>Scope <select data-filter="scope"><option value="">all</option><option>prod</option><option>dev</option><option>unknown</option></select></label>

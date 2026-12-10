@@ -67,6 +67,14 @@ func (q *queryBundle) summary(o queryOptions) ([]outLine, error) {
 	if v := q.m.CandidateEvaluationVersion; v != nil {
 		out = append(out, entry{"evaluator", *v})
 	}
+	if q.m.Selection != nil {
+		projects := slices.DeleteFunc(slices.Clone(q.m.Selection.Projects), func(p depdigest.ProjectSelection) bool {
+			return o.project != "" && o.project != p.Dir
+		})
+		if len(projects) > 0 {
+			out = append(out, entry{"selection", depdigest.Selection{Projects: projects}})
+		}
+	}
 	if o.units {
 		units, err := q.units(o.project)
 		if err != nil {
@@ -277,7 +285,7 @@ func (q *queryBundle) dep(o queryOptions) ([]outLine, error) {
 	}
 	var copies []outLine
 	for _, c := range states {
-		if c.Dir != r.Project.Dir || c.Ecosystem != r.Project.Ecosystem || !reaches(r, c) {
+		if c.Dir != r.Project.Dir || c.Ecosystem != r.Project.Ecosystem || !reaches(r, c) && (o.memberView == nil || c.ClearedBy != r.ID) {
 			continue
 		}
 		scope := c.Scope
@@ -292,6 +300,9 @@ func (q *queryBundle) dep(o queryOptions) ([]outLine, error) {
 			line = append(line, entry{"disposition", "cleared"}, entry{"by", c.ClearedBy})
 		} else {
 			line = append(line, entry{"disposition", "left"}, entry{"reason", c.Reason})
+		}
+		if c.Selection != nil {
+			line = append(line, entry{"reach", c.Selection.Disposition}).add("other_members", c.Selection.OtherMembers)
 		}
 		line = line.add("shared_with", slices.DeleteFunc(slices.Clone(c.Subjects), func(id string) bool { return id == r.ID }))
 		copies = append(copies, outLine{obj: line})

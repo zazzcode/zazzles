@@ -64,6 +64,11 @@ their marker files ([01 D-16](../specifications/audit/01-node.md#d-16--any-repos
   library records. The report and summary open with a repository overview, one row per project,
   then one section per project.
 
+For workspace graphs with member roots, copy assessment records full graph reach and the
+closure of each member's links. The digest applies an optional saved member selection after
+canonical plan placement. The selection is persisted in the raw run manifest so replay can
+reproduce decision outputs while the findings and companion remain whole-lockfile evidence.
+
 ## Adapter boundary
 
 Go owns orchestration, normalization, identity, reporting and correlation. Each ecosystem's audit

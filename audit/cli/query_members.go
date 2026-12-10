@@ -128,3 +128,25 @@ func (q *queryBundle) memberSummary(o queryOptions) ([]outLine, error) {
 	}
 	return []outLine{{obj: out}}, nil
 }
+
+// queryCopyScope applies the bundle's saved selection before any extra member filter.
+func (q *queryBundle) queryCopyScope(o queryOptions, dir, ecosystem, scope string, members []facts.MemberReach) string {
+	if selected := q.m.Selection.For(dir, ecosystem); selected != nil {
+		scope = facts.MemberScope(members, selected.Members)
+		if scope == "" {
+			return ""
+		}
+	}
+	if o.memberView != nil {
+		return o.memberView.copyScope(dir, ecosystem, members)
+	}
+	return scope
+}
+
+func (q *queryBundle) queryRouteAllowed(o queryOptions, dir, ecosystem string, route facts.Route) bool {
+	member := path.Dir(route.Manifest)
+	if selection := q.m.Selection.For(dir, ecosystem); selection != nil && !slices.Contains(selection.Closure, member) {
+		return false
+	}
+	return o.memberView == nil || slices.Contains(o.memberView.closure, member)
+}

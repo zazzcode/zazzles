@@ -294,6 +294,7 @@ func WriteHTMLWithSource(w io.Writer, f model.Findings, sourceURL string) error 
 func WriteHTMLDigest(w io.Writer, f model.Findings, sourceURL string, d *Digest) error {
 	hash := sha256.Sum256([]byte(script))
 	s := newScreen(f, d)
+	f = selectedFindings(f, d)
 	details, others := dependencyDetails(s, f.CandidateReport)
 	return htmlReport.Execute(w, struct {
 		overview

@@ -53,6 +53,9 @@ func Build(in Input) Result {
 		}
 		state, reason := projectState(in, p, copies, candidates)
 		ph.State, ph.Reason = state, reason
+		if ph.Selection != nil {
+			ph.Selection.Counts, ph.Selection.Outside = nil, 0
+		}
 		if state == stateNoCopies {
 			ph.Affected, ph.AffectedKnown = libraryCopies(p)
 			continue
@@ -62,6 +65,13 @@ func Build(in Input) Result {
 			return Result{Header: header, Unbalanced: failure, Limit: LimitUnbalanced}
 		}
 		b.fillHeader(ph)
+		if ph.Selection != nil {
+			if len(copies.MemberClosures) == 0 {
+				return Result{Header: header, Unbalanced: "member attribution unavailable for " + p.Dir, Limit: LimitUnbalanced}
+			}
+			ph.SelectedCopies = b.selectMembers(ph.Selection)
+			ph.Members = nil
+		}
 		built, failure := b.records()
 		if failure != "" {
 			return Result{Header: header, Unbalanced: failure, Limit: LimitOverCap}
@@ -177,8 +187,9 @@ func (h Header) ConsoleLine(records []Record, path string) string {
 		if p.State == stateNoCopies {
 			continue
 		}
-		affected += p.Affected
-		prod += p.ByScope["prod"]
+		count, scopes, _ := p.decisionCounts()
+		affected += count
+		prod += scopes["prod"]
 	}
 	planned, rows := 0, 0
 	for _, r := range records {

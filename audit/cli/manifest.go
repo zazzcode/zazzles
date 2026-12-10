@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"time"
 
+	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
@@ -25,25 +26,26 @@ import (
 const manifestSchema = "zazzles.audit.run/v1"
 
 type manifest struct {
-	Schema                     string             `json:"schema"`
-	AuditVersion               string             `json:"audit_version"`
-	GeneratedAt                string             `json:"generated_at"`
-	Target                     string             `json:"target"`
-	TargetRevision             string             `json:"target_revision,omitempty"`
-	Mode                       string             `json:"mode"`
-	AdvisoryDetails            string             `json:"advisory_details,omitempty"`
-	AdvisoryEvidence           *model.File        `json:"advisory_evidence,omitempty"`
-	PackageFreshness           bool               `json:"package_freshness,omitempty"`
-	Scope                      string             `json:"scope"`
-	FailOn                     string             `json:"fail_on,omitempty"`
-	DiscoveryIncomplete        bool               `json:"discovery_incomplete,omitempty"`
-	Layout                     string             `json:"layout"`
-	Ecosystems                 []string           `json:"ecosystems"`
-	EcosystemFilter            []string           `json:"ecosystem_filter"`
-	Run                        *model.RunRecord   `json:"run,omitempty"`
-	Remediation                *model.Remediation `json:"remediation,omitempty"`
-	CandidateAssessedAt        string             `json:"candidate_assessed_at,omitempty"`
-	CandidateEvaluationVersion *int               `json:"candidate_evaluation_version,omitempty"`
+	Selection                  *depdigest.Selection `json:"selection,omitempty"`
+	Schema                     string               `json:"schema"`
+	AuditVersion               string               `json:"audit_version"`
+	GeneratedAt                string               `json:"generated_at"`
+	Target                     string               `json:"target"`
+	TargetRevision             string               `json:"target_revision,omitempty"`
+	Mode                       string               `json:"mode"`
+	AdvisoryDetails            string               `json:"advisory_details,omitempty"`
+	AdvisoryEvidence           *model.File          `json:"advisory_evidence,omitempty"`
+	PackageFreshness           bool                 `json:"package_freshness,omitempty"`
+	Scope                      string               `json:"scope"`
+	FailOn                     string               `json:"fail_on,omitempty"`
+	DiscoveryIncomplete        bool                 `json:"discovery_incomplete,omitempty"`
+	Layout                     string               `json:"layout"`
+	Ecosystems                 []string             `json:"ecosystems"`
+	EcosystemFilter            []string             `json:"ecosystem_filter"`
+	Run                        *model.RunRecord     `json:"run,omitempty"`
+	Remediation                *model.Remediation   `json:"remediation,omitempty"`
+	CandidateAssessedAt        string               `json:"candidate_assessed_at,omitempty"`
+	CandidateEvaluationVersion *int                 `json:"candidate_evaluation_version,omitempty"`
 	// ReevaluatedFrom names the evaluator and run.json of the saved bundle an
 	// `ingest --raw --reevaluate` evaluated again.
 	ReevaluatedFrom *reevaluation `json:"reevaluated_from,omitempty"`

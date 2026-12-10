@@ -11,7 +11,7 @@ import (
 
 // MemberTotals counts affected copies from the perspective of a workspace member.
 type MemberTotals struct {
-	Dir       string         `json:"dir"`
+	Dir       string         `json:"dir,omitempty"`
 	Prod      map[string]int `json:"prod"`
 	Dev       map[string]int `json:"dev"`
 	Exclusive int            `json:"exclusive"`

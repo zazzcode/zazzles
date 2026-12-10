@@ -45,7 +45,9 @@ is printed only when it matches every filter given.
 member. It matches dependency records by their cleared or remaining copies and restricts
 `why` to paths from the member or its linked workspace libraries. Use `copy` to see the
 full member list for a copy. A bundle without member attribution for the requested
-workspace refuses the filter.
+workspace refuses the filter. Queries against a bundle created with `audit run --member`
+use its saved decision view. The `copy`, `release`, `schema` and `validate` commands
+continue to read the full evidence or schema.
 
 On `deps`, `--band` matches the worst band with a non-zero count in the record's
 `affected.by_band`, so `--band high` selects a row whose worst affected copy is high and not one

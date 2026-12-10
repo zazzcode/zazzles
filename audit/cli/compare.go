@@ -1,0 +1,437 @@
+package cli
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/compare"
+	"github.com/zazzcode/zazzles/audit/internal/facts"
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/composer"
+	"github.com/zazzcode/zazzles/audit/internal/parse/python"
+	"github.com/zazzcode/zazzles/audit/internal/schema"
+)
+
+// compareUsage is the command line of audit compare.
+const compareUsage = "usage: audit compare --before DIR --after DIR [--objective FILE] [--format summary|jsonl] [--row ID]"
+
+// objectiveLimit bounds the objective file a caller supplies.
+const objectiveLimit = 1 << 20
+
+// compareCommand compares two saved bundles. It reads only the two bundles and the objective,
+// never writes a file, runs no tool and constructs no network transport. Output is computed in
+// full before the first byte is written.
+func compareCommand(args []string, stdout, stderr io.Writer) int {
+	fs := flags("compare", stderr)
+	var before, after, objective, format, row string
+	fs.StringVar(&before, "before", "", "baseline bundle directory (required)")
+	fs.StringVar(&after, "after", "", "candidate bundle directory (required)")
+	fs.StringVar(&objective, "objective", "", "objective JSON file keyed to the baseline")
+	fs.StringVar(&format, "format", "summary", "summary or jsonl")
+	fs.StringVar(&row, "row", "", "print one detail row by ID")
+	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
+		return compareFailure(stderr, usageFailure("usage", compareUsage))
+	}
+	switch {
+	case before == "" || after == "":
+		return compareFailure(stderr, usageFailure("usage", "--before and --after are required"))
+	case format != "summary" && format != "jsonl":
+		return compareFailure(stderr, usageFailure("usage", "--format is summary or jsonl"))
+	case row != "" && explicitlySet(fs, "format"):
+		return compareFailure(stderr, usageFailure("usage", "--row prints one detail object and takes no --format"))
+	}
+	var o *compare.Objective
+	var canonical []byte
+	if objective != "" {
+		data, err := readLimited(objective, objectiveLimit)
+		if err != nil {
+			return compareFailure(stderr, usageFailure("objective_unreadable", err.Error()))
+		}
+		parsed, c, err := compare.ParseObjective(data)
+		if err != nil {
+			return compareFailure(stderr, objectiveFailure(err))
+		}
+		o, canonical = &parsed, c
+	}
+	bs, err := loadSide(before)
+	if err != nil {
+		return compareFailure(stderr, sideFailure("before", err))
+	}
+	as, err := loadSide(after)
+	if err != nil {
+		return compareFailure(stderr, sideFailure("after", err))
+	}
+	result, err := runCompare(bs, as, o, canonical)
+	if err != nil {
+		return compareFailure(stderr, err)
+	}
+	var out bytes.Buffer
+	switch {
+	case row != "":
+		line, ok := result.Row(row)
+		if !ok {
+			return compareFailure(stderr, &queryError{exit: exitUsage, object: object{{"error", "unknown_row"}, {"row", truncateText(row, 80)},
+				{"message", "no detail row of this comparison has that ID"}}})
+		}
+		out.Write(line)
+		out.WriteByte('\n')
+	case format == "jsonl":
+		out.Write(result.SummaryLine())
+		out.WriteByte('\n')
+		for _, line := range result.Lines {
+			out.Write(line)
+			out.WriteByte('\n')
+		}
+	default:
+		out.Write(result.SummaryLine())
+		out.WriteByte('\n')
+	}
+	if _, err := stdout.Write(out.Bytes()); err != nil {
+		return operational(stderr, err)
+	}
+	return exitOK
+}
+
+// runCompare binds, compares and renders two loaded sides.
+func runCompare(before, after *compare.Side, o *compare.Objective, canonical []byte) (*compare.Result, error) {
+	pair, err := compare.Bind(before, after, o, canonical)
+	if err != nil {
+		var ie *compare.InputError
+		if errors.As(err, &ie) {
+			return nil, bundleFailure(ie.Code, entry{"message", ie.Message})
+		}
+		return nil, objectiveFailure(err)
+	}
+	delta, err := compare.Compare(pair)
+	if err != nil {
+		return nil, bundleFailure("comparison_failed", entry{"message", err.Error()})
+	}
+	result, err := compare.Render(delta)
+	if err != nil {
+		var le *compare.LimitError
+		if errors.As(err, &le) {
+			return nil, bundleFailure("comparison_limit", entry{"message", le.Message})
+		}
+		return nil, err
+	}
+	return result, nil
+}
+
+func compareFailure(stderr io.Writer, err error) int {
+	var qe *queryError
+	if !errors.As(err, &qe) {
+		qe = bundleFailure("unreadable", entry{"message", err.Error()})
+	}
+	if qe.report != nil {
+		// A bounded diagnostic: the first invalid file of the validation report.
+		for _, line := range qe.report {
+			if line.obj.get("error") != nil {
+				qe = &queryError{exit: qe.exit, object: append(object{{"error", "invalid"}}, line.obj...)}
+				break
+			}
+		}
+	}
+	fmt.Fprintln(stderr, truncateText(qe.Error(), 2048))
+	return qe.exit
+}
+
+func sideFailure(side string, err error) error {
+	var qe *queryError
+	if errors.As(err, &qe) {
+		if qe.report == nil {
+			qe.object = append(object{{"side", side}}, qe.object...)
+		}
+		return qe
+	}
+	return bundleFailure("unreadable", entry{"side", side}, entry{"message", err.Error()})
+}
+
+func objectiveFailure(err error) error {
+	var oe *compare.ObjectiveError
+	if errors.As(err, &oe) {
+		return &queryError{exit: exitUsage, object: object{{"error", oe.Code}, {"message", truncateText(oe.Message, 512)}}}
+	}
+	return bundleFailure("unreadable", entry{"message", err.Error()})
+}
+
+func truncateText(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return s[:n] + "…"
+}
+
+func readLimited(name string, limit int64) ([]byte, error) {
+	f, err := os.Open(name)
+	if err != nil {
+		return nil, errors.New("the objective file cannot be opened")
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil || !info.Mode().IsRegular() {
+		return nil, errors.New("the objective is not a regular file")
+	}
+	data, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err != nil || int64(len(data)) > limit {
+		return nil, fmt.Errorf("the objective exceeds its %d-byte limit", limit)
+	}
+	return data, nil
+}
+
+// loadSide validates one bundle with the query validator and reads the evidence a comparison
+// consumes, every file bounded and checked against its recorded digest.
+func loadSide(dir string) (*compare.Side, error) {
+	q, err := openQuery(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer q.close()
+	if _, err := q.validate(queryOptions{}); err != nil {
+		return nil, err
+	}
+	f, err := q.loadFindings()
+	if err != nil {
+		return nil, err
+	}
+	side := &compare.Side{AuditVersion: f.AuditVersion, Scope: f.Scope, FailOn: f.FailOn, AdvisoryDetails: f.AdvisoryDetails,
+		DiscoveryIncomplete: f.DiscoveryIncomplete}
+	findingsName := advisoryEvidencePath
+	findingsBytes, err := q.files.Read(findingsName, schema.FindingsLimit)
+	if q.hasRun && q.m.AdvisoryEvidence != nil {
+		findingsName = q.m.AdvisoryEvidence.Path
+		findingsBytes, err = q.load(findingsName, q.m.AdvisoryEvidence.SHA256, schema.FindingsLimit)
+	}
+	if err != nil {
+		return nil, fileFailure(findingsName, err)
+	}
+	findingsRef := compare.Evidence{Path: findingsName, SHA256: digest(findingsBytes)}
+	side.Evidence = append(side.Evidence, findingsRef)
+	if f.Run != nil && f.Run.Options != nil {
+		side.EcosystemFilter = f.Run.Options.Ecosystems
+	}
+	if !q.hasRun {
+		side.Provenance = compare.ProvenanceFiles
+		side.Downgrades = append(side.Downgrades, "findings_only")
+		if q.files.Exists(companionName) {
+			data, err := q.files.Read(companionName, prettyCompanionLimit)
+			if err != nil {
+				return nil, fileFailure(companionName, err)
+			}
+			side.Evidence = append(side.Evidence, compare.Evidence{Path: companionName, SHA256: digest(data)})
+		}
+		for _, p := range f.Projects {
+			side.Projects = append(side.Projects, sideProject(p, findingsRef, nil, -1))
+		}
+		side.ID = compare.SideID(side.Provenance, "", side.Evidence)
+		return side, nil
+	}
+	runBytes, err := q.files.Read("raw/run.json", schema.RunLimit)
+	if err != nil {
+		return nil, fileFailure("raw/run.json", err)
+	}
+	side.Provenance, side.RunSHA256 = compare.ProvenanceManifest, digest(runBytes)
+	m := q.m
+	if q.old {
+		side.Downgrades = append(side.Downgrades, "legacy_layout")
+	}
+	if m.CandidateEvaluationVersion == nil {
+		side.Downgrades = append(side.Downgrades, "evaluator_unrecorded")
+	} else {
+		side.Evaluator = *m.CandidateEvaluationVersion
+		if side.Evaluator != recommendationEvaluator {
+			side.Downgrades = append(side.Downgrades, "legacy_evaluator_"+strconv.Itoa(side.Evaluator))
+		}
+	}
+	if m.Run != nil && m.Run.Options != nil {
+		side.EcosystemFilter = m.Run.Options.Ecosystems
+	}
+	if m.Run != nil {
+		options := m.Run.EffectiveAdvisoryOptions()
+		side.AdvisorySources, side.MinReleaseAge = options.Sources, options.MinReleaseAge
+	}
+	b, err := q.rawBundle(false)
+	if err != nil {
+		return nil, err
+	}
+	if m.Remediation != nil && m.Remediation.Path != "" {
+		side.Evidence = append(side.Evidence, compare.Evidence{Path: m.Remediation.Path, SHA256: m.Remediation.SHA256})
+	}
+	if ref := m.ComparisonContext; ref != nil {
+		data, err := q.load(ref.Path, ref.SHA256, contextLimit)
+		if err != nil {
+			return nil, err
+		}
+		capture, err := readCapture(data)
+		if err != nil {
+			return nil, bundleFailure("invalid", entry{"file", ref.Path}, entry{"message", err.Error()})
+		}
+		side.Capture = capture
+		side.CaptureEvidence = &compare.Evidence{Path: ref.Path, SHA256: ref.SHA256}
+		side.Evidence = append(side.Evidence, *side.CaptureEvidence)
+	}
+	for _, input := range sortedRaw(b.Raw) {
+		side.Evidence = append(side.Evidence, compare.Evidence{Path: input, SHA256: digest(b.Raw[input])})
+	}
+	for i, p := range f.Projects {
+		if i >= len(m.Projects) {
+			return nil, bundleFailure("invalid", entry{"file", "raw/run.json"}, entry{"message", "run.json lists fewer projects than findings.json"})
+		}
+		sp := sideProject(p, findingsRef, &m.Projects[i], i)
+		readGraph(b, i, p, f.Scope, &sp)
+		side.Projects = append(side.Projects, sp)
+	}
+	side.Downgrades = slices.Compact(slices.Sorted(slices.Values(side.Downgrades)))
+	side.ID = compare.SideID(side.Provenance, side.RunSHA256, side.Evidence)
+	return side, nil
+}
+
+func sortedRaw(raw map[string][]byte) []string {
+	names := make([]string, 0, len(raw))
+	for name := range raw {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	return names
+}
+
+func sideProject(p model.Project, findingsRef compare.Evidence, pr *projectRun, index int) compare.Project {
+	sp := compare.Project{Dir: p.Dir, Ecosystem: p.Ecosystem, Status: p.Status, Reason: p.Reason, Members: p.Workspaces,
+		Tool: p.Tool.Name, ToolVersion: p.Tool.Version, Findings: findingsRef, GraphReason: "raw_evidence_unavailable"}
+	if p.Lockfile != nil {
+		sp.LockTarget = p.Lockfile.Path
+	}
+	if p.ReleaseAgePolicy != nil {
+		data, _ := compare.Canonical(p.ReleaseAgePolicy)
+		sp.ReleaseAge = string(data)
+	}
+	if p.Markers != nil {
+		data, _ := compare.Canonical(p.Markers)
+		sp.Runtime = string(data)
+	}
+	for i, l := range p.Libraries {
+		r := compare.Record{Name: l.Name, Version: l.Version, Scope: l.Scope, Index: i}
+		for _, a := range l.Advisories {
+			r.Advisories = append(r.Advisories, compare.Advisory{IDs: a.IDs, Severity: a.Severity, Affected: a.Affected,
+				FixVersions: a.FixVersions, Source: a.Source, Title: a.Title, URL: a.URL})
+		}
+		sp.Records = append(sp.Records, r)
+	}
+	if pr == nil {
+		return sp
+	}
+	if pr.Lock != nil {
+		sp.Lock = &compare.Evidence{Path: pr.Lock.Path, SHA256: pr.Lock.SHA256}
+	}
+	for _, pass := range pr.Passes {
+		sp.Passes = append(sp.Passes, compare.Pass{Scope: pass.Scope, Exit: pass.Exit, Reason: pass.Reason, SHA256: pass.Input.SHA256})
+	}
+	for _, entry := range pr.Python {
+		if entry.Pass != nil {
+			sp.Passes = append(sp.Passes, compare.Pass{Scope: entry.Scope + ":" + entry.Source, Exit: entry.Pass.Exit,
+				Reason: entry.Pass.Reason, SHA256: entry.Pass.Input.SHA256})
+		} else if entry.Status != "" && entry.Status != "audited" {
+			sp.Passes = append(sp.Passes, compare.Pass{Scope: entry.Scope + ":" + entry.Source, Reason: entry.Reason})
+		}
+	}
+	return sp
+}
+
+// readGraph rebuilds a project's saved lock graph with the readers the writing commands use.
+func readGraph(b bundle, i int, p model.Project, scope string, sp *compare.Project) {
+	pr := b.Manifest.Projects[i]
+	switch {
+	case p.Status == "excluded":
+		sp.GraphReason = "not_requested"
+	case nodeCopies(p.Ecosystem):
+		assessment, graph := b.assessProjectCopies(i, p, scope)
+		if graph == nil {
+			sp.GraphReason = strings.Join(assessment.Reasons, ",")
+			return
+		}
+		sp.Graph, sp.GraphReason, sp.EdgesAvailable = graph, "", true
+	case p.Ecosystem == "php":
+		if pr.Lock == nil || pr.Composer == nil {
+			sp.GraphReason = "declarations_unavailable"
+			return
+		}
+		php, _ := composer.DeclaredPHP(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path])
+		sp.Runtime = "php " + php
+		graph, err := composer.CopyGraphOn(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path], "")
+		if err != nil {
+			sp.GraphReason = "lockfile_graph_unavailable"
+			return
+		}
+		sp.Graph, sp.GraphReason, sp.EdgesAvailable = &graph, "", true
+		sp.Provided = composerProvided(b.Raw[pr.Lock.Path])
+	case p.Ecosystem == "python":
+		var declarations pythonDeclarations
+		if ref := pr.PythonDeclarations; ref != nil {
+			declarations, _ = loadPythonDeclarations(b.Raw[ref.Path])
+		}
+		merged := facts.Graph{Nodes: map[string]facts.Node{}}
+		read := 0
+		for _, entry := range pr.Python {
+			if entry.Snapshot == nil {
+				continue
+			}
+			graph := python.CopyGraph(entry.Source, b.Raw[entry.Snapshot.Path], declarations.Manifest, declarations.Workspaces,
+				declarations.PublicDefaults, p.Markers, entry.Scope)
+			for location, node := range graph.Nodes {
+				merged.Nodes[path.Join(entry.Source)+"|"+location] = node
+			}
+			for _, edge := range graph.Edges {
+				if edge.From != "" {
+					edge.From = path.Join(entry.Source) + "|" + edge.From
+					sp.EdgesAvailable = true
+				}
+				if edge.To != "" {
+					edge.To = path.Join(entry.Source) + "|" + edge.To
+				}
+				merged.Edges = append(merged.Edges, edge)
+			}
+			read++
+		}
+		if read == 0 {
+			sp.GraphReason = "pin_snapshot_unavailable"
+			return
+		}
+		sp.Graph, sp.GraphReason = &merged, ""
+	default:
+		sp.GraphReason = "ecosystem_unsupported"
+	}
+}
+
+// composerProvided lists package names a locked package replaces or provides.
+func composerProvided(lock []byte) []string {
+	var doc struct {
+		Packages    []composerProvides `json:"packages"`
+		PackagesDev []composerProvides `json:"packages-dev"`
+	}
+	if json.Unmarshal(lock, &doc) != nil {
+		return nil
+	}
+	var names []string
+	for _, p := range append(doc.Packages, doc.PackagesDev...) {
+		for name := range p.Replace {
+			names = append(names, strings.ToLower(name))
+		}
+		for name := range p.Provide {
+			names = append(names, strings.ToLower(name))
+		}
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
+}
+
+type composerProvides struct {
+	Replace map[string]string `json:"replace"`
+	Provide map[string]string `json:"provide"`
+}

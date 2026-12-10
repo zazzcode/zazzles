@@ -422,6 +422,14 @@ func readBundleManifest(source string, m manifest, data []byte, reevaluate bool)
 			return bundle{}, err
 		}
 	}
+	if input := b.Manifest.ComparisonContext; input != nil {
+		if err := readEvidence(input.Path, input.SHA256, contextLimit); err != nil {
+			return bundle{}, err
+		}
+		if _, err := readCapture(b.Raw[input.Path]); err != nil {
+			return bundle{}, fmt.Errorf("%s: %v", input.Path, err)
+		}
+	}
 
 	return b, nil
 }
@@ -518,6 +526,10 @@ func (b bundle) validateManifest() error {
 	}
 	if input := m.PlatformEvidence; input != nil &&
 		(input.Path != platformEvidencePath || !sha256Pattern.MatchString(input.SHA256)) {
+		return invalid
+	}
+	if input := m.ComparisonContext; input != nil &&
+		(input.Path != contextPath || !sha256Pattern.MatchString(input.SHA256)) {
 		return invalid
 	}
 	for i, entry := range m.Projects {

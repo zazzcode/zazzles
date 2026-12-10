@@ -21,16 +21,24 @@ const (
 	CandidateInputs = "zazzles.audit.candidate-inputs.v1.schema.json"
 	Dependency      = "zazzles.audit.dependency.v1.schema.json"
 	Usage           = "zazzles.audit.usage.v1.schema.json"
+	// Comparison, ComparisonObjective and ComparisonContext describe audit compare output, its
+	// objective, and the --comparison-context declaration and saved capture.
+	Comparison          = "zazzles.audit.comparison.v1.schema.json"
+	ComparisonObjective = "zazzles.audit.comparison-objective.v1.schema.json"
+	ComparisonContext   = "zazzles.audit.comparison-context.v1.schema.json"
 )
 
 // identifiers maps each document's `schema` value to its schema file.
 var identifiers = map[string]string{
-	"zazzles.audit/v1":                  Findings,
-	"zazzles.audit.remediation/v1":      Remediation,
-	"zazzles.audit.run/v1":              Run,
-	"zazzles.audit.candidate-inputs/v1": CandidateInputs,
-	"zazzles.audit.dependency/v1":       Dependency,
-	"zazzles.audit.usage/v1":            Usage,
+	"zazzles.audit/v1":                      Findings,
+	"zazzles.audit.remediation/v1":          Remediation,
+	"zazzles.audit.run/v1":                  Run,
+	"zazzles.audit.candidate-inputs/v1":     CandidateInputs,
+	"zazzles.audit.dependency/v1":           Dependency,
+	"zazzles.audit.usage/v1":                Usage,
+	"zazzles.audit.comparison/v1":           Comparison,
+	"zazzles.audit.comparison-objective/v1": ComparisonObjective,
+	"zazzles.audit.comparison-context/v1":   ComparisonContext,
 }
 
 // ForIdentifier returns the schema file of a document's `schema` value.
@@ -108,7 +116,10 @@ type runShape struct {
 		Path string `json:"path"`
 	} `json:"remediation"`
 	CandidateEvaluationVersion *int `json:"candidate_evaluation_version"`
-	Dependencies               *struct {
+	ComparisonContext          *struct {
+		Path string `json:"path"`
+	} `json:"comparison_context"`
+	Dependencies *struct {
 		Path string `json:"path"`
 	} `json:"dependencies"`
 	Projects []struct {

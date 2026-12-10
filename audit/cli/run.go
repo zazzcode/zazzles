@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/zazzcode/zazzles/audit/internal/compare"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/run"
@@ -32,6 +33,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	noInput := fs.Bool("no-input", false, "never prompt to generate a lockfile")
 	timeout := fs.Duration("timeout", defaultTimeout, "timeout per package-manager command")
 	usageScan := fs.String("usage-scan", "auto", "auto scans npm and pnpm project files for references to declared dependencies; off skips it")
+	contextFile := fs.String("comparison-context", "", "opt-in comparison context declaration to capture with the bundle")
 	var phpSources, imageReports []string
 	bindPHPRuntimes(fs, &phpSources)
 	bindImageReports(fs, &imageReports)
@@ -52,6 +54,14 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	}
 	if err := usageScanMode(*usageScan); err != nil {
 		return usage(stderr, err.Error())
+	}
+	var declared *compare.Context
+	if *contextFile != "" {
+		read, readErr := readDeclaration(*contextFile)
+		if readErr != nil {
+			return usage(stderr, readErr.Error())
+		}
+		declared = read
 	}
 	rc := newRunContext(env)
 	target, err := absDir(options.target)
@@ -81,6 +91,10 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if *usageScan == "auto" {
 		b.enableUsageScan(target, out)
 	}
+	var preInputs map[string][]compare.ObservedInput
+	if declared != nil {
+		preInputs = hashInputs(target, b.Manifest.Projects)
+	}
 	rc.add("discover", rc.now().Sub(discoverStart))
 	nativeStart := rc.now()
 	_, ci := os.LookupEnv("CI")
@@ -107,6 +121,11 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	now := env.Now()
 	assessPlatform(&f, target, phpRuntimes, now)
 	collectImageReports(&f, imageReports, now)
+	if declared != nil {
+		if err := b.recordCapture(declared, preInputs, hashInputs(target, b.Manifest.Projects), f); err != nil {
+			return operational(stderr, err)
+		}
+	}
 	if err := b.publish(out, f, options.replace, rc); err != nil {
 		return operational(stderr, err)
 	}

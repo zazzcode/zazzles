@@ -118,6 +118,10 @@
       "description": "Path and digest of the saved platform evidence.",
       "$ref": "#/$defs/File"
     },
+    "comparison_context": {
+      "description": "Path and digest of raw/comparison-context.json, the sanitized capture audit run --comparison-context saves; absent without the option.",
+      "$ref": "#/$defs/File"
+    },
     "digest": {
       "description": "Path and digest of digest.md, the ordered action table per declared direct dependency; absent when the digest was not written.",
       "$ref": "#/$defs/DigestFile"

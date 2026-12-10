@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zazzles.dev/schema/zazzles.audit.comparison-objective.v1.schema.json",
+  "description": "The optional audit compare objective, keyed to the baseline bundle. Natural-language goals are not interpreted.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "description": "Format identifier.",
+      "type": "string",
+      "const": "zazzles.audit.comparison-objective/v1"
+    },
+    "kind": {
+      "description": "all: no in-objective affected unit after; threshold: none at or above severity_floor; bounded: every listed target cleared.",
+      "type": "string",
+      "enum": [
+        "all",
+        "threshold",
+        "bounded"
+      ]
+    },
+    "before_id": {
+      "description": "Side ID of the baseline, from a descriptive comparison header.",
+      "type": "string",
+      "pattern": "^s-[0-9a-f]{64}$"
+    },
+    "projects": {
+      "description": "Requested baseline projects.",
+      "type": "array",
+      "items": {
+        "description": "A project.",
+        "$ref": "#/$defs/Project"
+      }
+    },
+    "scope": {
+      "description": "Member reach scope.",
+      "type": "string",
+      "enum": [
+        "all",
+        "prod"
+      ]
+    },
+    "severity_floor": {
+      "description": "Lowest band a threshold objective covers.",
+      "type": "string",
+      "enum": [
+        "info",
+        "low",
+        "moderate",
+        "high",
+        "critical"
+      ]
+    },
+    "targets": {
+      "description": "Explicit baseline unit and advisory keys of a bounded objective.",
+      "type": "array",
+      "items": {
+        "description": "A target.",
+        "$ref": "#/$defs/Target"
+      }
+    }
+  },
+  "required": [
+    "before_id",
+    "kind",
+    "projects",
+    "schema",
+    "scope"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Project": {
+      "description": "A baseline project and its requested members.",
+      "type": "object",
+      "properties": {
+        "dir": {
+          "description": "Target-relative project directory.",
+          "type": "string"
+        },
+        "ecosystem": {
+          "description": "Project ecosystem.",
+          "type": "string"
+        },
+        "members": {
+          "description": "Requested member directories owned by the project.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "dir",
+        "ecosystem",
+        "members"
+      ],
+      "additionalProperties": false
+    },
+    "Target": {
+      "description": "One baseline unit and advisory.",
+      "type": "object",
+      "properties": {
+        "dir": {
+          "description": "Project directory.",
+          "type": "string"
+        },
+        "ecosystem": {
+          "description": "Ecosystem.",
+          "type": "string"
+        },
+        "unit": {
+          "description": "Unit kind.",
+          "type": "string",
+          "enum": [
+            "copy",
+            "record"
+          ]
+        },
+        "id": {
+          "description": "Baseline copy ID, or name@version for a record.",
+          "type": "string"
+        },
+        "advisory": {
+          "description": "An advisory ID reported for that unit.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "advisory",
+        "dir",
+        "ecosystem",
+        "id",
+        "unit"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

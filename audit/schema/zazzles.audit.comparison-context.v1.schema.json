@@ -1,0 +1,406 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zazzles.dev/schema/zazzles.audit.comparison-context.v1.schema.json",
+  "description": "audit run --comparison-context: the operator declaration (kind declaration) and the saved capture (kind capture).",
+  "type": "object",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Declaration"
+    },
+    {
+      "$ref": "#/$defs/Capture"
+    }
+  ],
+  "$defs": {
+    "Declaration": {
+      "description": "The strict declaration an operator passes to audit run --comparison-context. It cannot carry counts, aliases, matches, success or coverage.",
+      "type": "object",
+      "properties": {
+        "schema": {
+          "description": "Format identifier.",
+          "type": "string",
+          "const": "zazzles.audit.comparison-context/v1"
+        },
+        "kind": {
+          "description": "Document kind.",
+          "type": "string",
+          "const": "declaration"
+        },
+        "lineage": {
+          "description": "Opaque project lineage ID shared by every state of one project.",
+          "type": "string"
+        },
+        "baseline_revision": {
+          "description": "Immutable baseline revision or content reference.",
+          "type": "string"
+        },
+        "project_roots": {
+          "description": "Expected target-relative project roots.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "resolver": {
+          "description": "Expected resolver.",
+          "type": "object",
+          "properties": {
+            "executable": {
+              "description": "Resolver executable.",
+              "type": "string"
+            },
+            "version": {
+              "description": "Resolver version.",
+              "type": "string"
+            },
+            "image_digest": {
+              "description": "Resolver image digest.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "executable"
+          ],
+          "additionalProperties": false
+        },
+        "runtime": {
+          "description": "Declared runtime/platform matrix.",
+          "type": "array",
+          "items": {
+            "description": "One runtime target.",
+            "type": "object",
+            "properties": {
+              "runtime": {
+                "description": "Runtime and version.",
+                "type": "string"
+              },
+              "platform": {
+                "description": "Platform.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "platform",
+              "runtime"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "evidence_origin": {
+          "description": "Where advisory evidence came from.",
+          "type": "object",
+          "properties": {
+            "class": {
+              "description": "Origin class.",
+              "type": "string",
+              "enum": [
+                "public_registry",
+                "private_registry",
+                "frozen_fixture",
+                "saved_outputs"
+              ]
+            },
+            "feed_fixture": {
+              "description": "Frozen feed fixture ID.",
+              "type": "string"
+            },
+            "feed_fixture_sha256": {
+              "description": "SHA-256 of the frozen feed fixture.",
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "receipts": {
+              "description": "Fixture-service receipts linking each request and response to the fixture.",
+              "type": "array",
+              "items": {
+                "description": "A receipt.",
+                "type": "object",
+                "properties": {
+                  "request_sha256": {
+                    "description": "Request digest.",
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "response_sha256": {
+                    "description": "Response digest; must equal a saved pass output.",
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "fixture_sha256": {
+                    "description": "Fixture digest.",
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "fixture_sha256",
+                  "request_sha256",
+                  "response_sha256"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "class"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "baseline_revision",
+        "evidence_origin",
+        "kind",
+        "lineage",
+        "project_roots",
+        "resolver",
+        "runtime",
+        "schema"
+      ],
+      "additionalProperties": false
+    },
+    "Capture": {
+      "description": "The sanitized snapshot saved as raw/comparison-context.json.",
+      "type": "object",
+      "properties": {
+        "schema": {
+          "description": "Format identifier.",
+          "type": "string",
+          "const": "zazzles.audit.comparison-context/v1"
+        },
+        "kind": {
+          "description": "Document kind.",
+          "type": "string",
+          "const": "capture"
+        },
+        "declared": {
+          "description": "The operator's declaration, as supplied.",
+          "$ref": "#/$defs/Declaration"
+        },
+        "observed": {
+          "description": "What Audit observed itself.",
+          "type": "object",
+          "properties": {
+            "audit_version": {
+              "description": "Audit build.",
+              "type": "string"
+            },
+            "evaluator": {
+              "description": "Candidate evaluator of this build.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "assessed_at": {
+              "description": "The run's recorded generation time.",
+              "type": "string"
+            },
+            "scope": {
+              "description": "Requested scope.",
+              "type": "string"
+            },
+            "fail_on": {
+              "description": "Gate threshold.",
+              "type": "string"
+            },
+            "ecosystem_filter": {
+              "description": "Ecosystem filter.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "min_release_age": {
+              "description": "Audit release-age floor.",
+              "type": "string"
+            },
+            "discovery": {
+              "description": "Discovery result.",
+              "type": "string",
+              "enum": [
+                "complete",
+                "partial"
+              ]
+            },
+            "inputs_stable": {
+              "description": "Every input hashed identically before and after the audit.",
+              "type": "boolean"
+            },
+            "projects": {
+              "description": "Observed projects.",
+              "type": "array",
+              "items": {
+                "description": "One project.",
+                "type": "object",
+                "properties": {
+                  "dir": {
+                    "description": "Project directory.",
+                    "type": "string"
+                  },
+                  "ecosystem": {
+                    "description": "Ecosystem.",
+                    "type": "string"
+                  },
+                  "tool": {
+                    "description": "Detector.",
+                    "type": "string"
+                  },
+                  "tool_version": {
+                    "description": "Detector version.",
+                    "type": "string"
+                  },
+                  "passes": {
+                    "description": "Detector passes.",
+                    "type": "array",
+                    "items": {
+                      "description": "A pass.",
+                      "type": "object",
+                      "properties": {
+                        "scope": {
+                          "description": "Pass scope.",
+                          "type": "string"
+                        },
+                        "exit": {
+                          "description": "Exit status.",
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "reason": {
+                          "description": "Failure reason.",
+                          "type": "string"
+                        },
+                        "response_sha256": {
+                          "description": "Digest of the raw response.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "exit",
+                        "reason",
+                        "response_sha256",
+                        "scope"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "inputs": {
+                    "description": "Input inventory.",
+                    "type": "array",
+                    "items": {
+                      "description": "An input.",
+                      "$ref": "#/$defs/ObservedInput"
+                    }
+                  },
+                  "pins": {
+                    "description": "Typed pins of a requirements project.",
+                    "type": "array",
+                    "items": {
+                      "description": "A pin.",
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "description": "Package.",
+                          "type": "string"
+                        },
+                        "version": {
+                          "description": "Version.",
+                          "type": "string"
+                        },
+                        "scope": {
+                          "description": "Scope.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "scope",
+                        "version"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "dir",
+                  "ecosystem",
+                  "inputs",
+                  "passes",
+                  "tool",
+                  "tool_version"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "source_limitations": {
+              "description": "Source limitations Audit recorded.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "assessed_at",
+            "audit_version",
+            "discovery",
+            "ecosystem_filter",
+            "evaluator",
+            "fail_on",
+            "inputs_stable",
+            "min_release_age",
+            "projects",
+            "scope",
+            "source_limitations"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "declared",
+        "kind",
+        "observed",
+        "schema"
+      ],
+      "additionalProperties": false
+    },
+    "ObservedInput": {
+      "description": "One regular input used at capture: digest only, never bytes.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "Target-relative path.",
+          "type": "string"
+        },
+        "role": {
+          "description": "Input role.",
+          "type": "string"
+        },
+        "state": {
+          "description": "State.",
+          "type": "string",
+          "enum": [
+            "present",
+            "absent",
+            "unsupported"
+          ]
+        },
+        "size": {
+          "description": "Size in bytes.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "description": "SHA-256, empty unless present.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "role",
+        "sha256",
+        "size",
+        "state"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

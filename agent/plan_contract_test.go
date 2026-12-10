@@ -79,7 +79,19 @@ func TestPlanOutputContract(t *testing.T) {
 		t.Errorf("ledger columns = %q", got)
 	}
 
+	for _, want := range []string{"Review status: Self-check: <date>, <n> corrected.", "- Round <n>: <verdict>, material <n>, minor <n>, plan SHA-256 <digest>."} {
+		if !strings.Contains(plan, want) {
+			t.Errorf("templates/plan.md must carry %q", want)
+		}
+	}
+	if !strings.Contains(examplePlan(t), "Review status: Self-check: ") {
+		t.Error("the example plan must record its self-check in Review status")
+	}
+
 	phase := readAsset(t, leadSkill, "templates/plan-phase.md")
+	if !strings.Contains(phase, "Deciding line: `") {
+		t.Error("templates/plan-phase.md must carry the Deciding line sentence")
+	}
 	checkHeadings(t, phase, []string{"Goal", "Depends on", "Audit rows and copies", "Steps", "Verify", "If a step fails", "Undo", "Checkpoint"})
 
 	// A skeleton carries no authoring rules; those live in process/03-plan.md.
@@ -265,6 +277,78 @@ func TestPhaseExecutionContract(t *testing.T) {
 	}
 }
 
+const planReviewSkill = "zazzles-remediation-plan-review"
+
+// Plan review gate (09, AC1, AC2, AC4): plan approval needs a ready review of the plan as it stands.
+func TestPlanReviewGate(t *testing.T) {
+	plan := readAsset(t, leadSkill, "process/03-plan.md")
+	_, checklist, ok := strings.Cut(plan, "## Sign-off checklist")
+	if !ok {
+		t.Fatal("process/03-plan.md must have a Sign-off checklist")
+	}
+	selfCheck := strings.Index(checklist, "Self-check:")
+	lint := strings.Index(checklist, "`scripts/plan-lint.sh .zazzles/runs/<run-id>` passes")
+	if selfCheck < 0 || lint < 0 || selfCheck > lint {
+		t.Errorf("the self-check item must come before the lint item (self-check at %d, lint at %d)", selfCheck, lint)
+	}
+	if !strings.Contains(checklist[selfCheck:lint], "`zazzles-remediation-plan-review`") {
+		t.Error("the self-check item must name the plan review skill")
+	}
+	items := strings.Split(checklist, "- [ ]")
+	last := strings.Join(strings.Fields(items[len(items)-1]), " ")
+	for _, want := range []string{"`ready`", "plan-review-<n>.md", "SHA-256"} {
+		if !strings.Contains(last, want) {
+			t.Errorf("the last checklist item must state %q", want)
+		}
+	}
+	mustNotState(t, leadSkill, "process/03-plan.md", "is dispatched")
+
+	mustState(t, leadSkill, "SKILL.md", "At plan sign-off the planner must run the self-check in `process/03-plan.md` on its own plan")
+	mustNotState(t, leadSkill, "SKILL.md", "A planner may read")
+	if line := routerLine(t, "Load for every session:"); !strings.Contains(line, "`guides/guardrails.md`") ||
+		!strings.Contains(line, "`guides/untrusted-input.md`") || strings.Contains(line, planReviewSkill) ||
+		len(skillFiles(t, line)) != 2 {
+		t.Errorf("the every-session line must name only the guardrails and untrusted-input guides: %q", line)
+	}
+
+	checkpoints := readAsset(t, leadSkill, "guides/checkpoints.md")
+	var row string
+	for _, line := range strings.Split(checkpoints, "\n") {
+		if strings.HasPrefix(line, "| Plan approval |") {
+			row = strings.Join(strings.Fields(line), " ")
+		}
+	}
+	for _, want := range []string{"`ready`", "SHA-256", "give the committer the open findings"} {
+		if !strings.Contains(row, want) {
+			t.Errorf("the Plan approval row must state %q", want)
+		}
+	}
+	if !strings.Contains(checkpoints, "## Plan review rounds") {
+		t.Fatal("guides/checkpoints.md must have a Plan review rounds section")
+	}
+	rounds := strings.Join(strings.Fields(section(checkpoints, "## Plan review rounds")), " ")
+	for _, want := range []string{
+		"wrote neither the plan nor an earlier review of it", "never reads an earlier review", "plan-review-<n>.md",
+		"At most three rounds", "only when the reviewer classed every material finding `text`",
+		"never approved with a material finding accepted by the Lead",
+		"Nothing is written to `plan.md` after the review that approves it",
+	} {
+		if !strings.Contains(rounds, want) {
+			t.Errorf("Plan review rounds must state %q", want)
+		}
+	}
+}
+
+// Plan review gate (09, AC3): the review skill carries the round rules and the finding classes.
+func TestPlanReviewRounds(t *testing.T) {
+	mustState(t, planReviewSkill, "SKILL.md",
+		"wrote neither the plan nor an earlier review of it", "never read an earlier review", "at most three rounds",
+		"`text`", "`dry-run`", "no change to any lockfile hash, tree, copy count, phase order or delivery",
+		"a prediction changed after `text` findings is a material finding",
+		"Name the SHA-256 of the `plan.md` you reviewed",
+		"| Deciding line |", "| Push gate |", "| Retirement search |")
+}
+
 func TestPlanReviewChecks(t *testing.T) {
 	text := strings.Join(strings.Fields(readAsset(t, "zazzles-remediation-plan-review", "SKILL.md")), " ")
 	for _, want := range []string{
@@ -428,6 +512,18 @@ func TestPlanLint(t *testing.T) {
 		{"empty undo", "undo-empty", phase, func(t *testing.T, dir string) {
 			edit(t, dir, phase, regexReplace(`(?s)## Undo\n.*?\n## Checkpoint`, "## Undo\n\n## Checkpoint"))
 		}},
+		{"deciding line sentence removed", "deciding-line", phase, func(t *testing.T, dir string) {
+			edit(t, dir, phase, regexReplace(`(?m)^Deciding line:.*\n`, ""))
+		}},
+		{"deciding line quoting a version", "deciding-line", phase, func(t *testing.T, dir string) {
+			edit(t, dir, phase, replaceOnce("Deciding line: `zazzles/2026-12-09-1`", "Deciding line: `node v24.21.0`"))
+		}},
+		{"bare git push in a fence", "push-gate", phase, func(t *testing.T, dir string) {
+			edit(t, dir, phase, replaceOnce("git status --short", "git push -u origin x"))
+		}},
+		{"retirement row with an empty disposition", "retirement-hits", phase, func(t *testing.T, dir string) {
+			edit(t, dir, phase, replaceOnce("## Steps", "Retirement search: `13.x`\n\n| Hit | Disposition |\n| --- | --- |\n| `README.md:4` pinned |  |\n\n## Steps"))
+		}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			dir := copyExample(t)
@@ -446,6 +542,30 @@ func TestPlanLint(t *testing.T) {
 				t.Errorf("lint output names neither %s nor %s on one line:\n%s", test.check, test.file, out)
 			}
 		})
+	}
+}
+
+// Plan review gate (09, AC5): forms the new checks must accept, and the header that lists them.
+func TestPlanLintAcceptsGatedPushAndDispositions(t *testing.T) {
+	const phase = "plan/phases/02-refresh-set.md"
+	for name, mutate := range map[string]func(string) string{
+		"push at the tail of a gate": replaceOnce("git status --short", "sh gate.sh && git push -u origin x"),
+		"retirement dispositions":    replaceOnce("## Steps", "Retirement search: `13.x`\n\n| Hit | Disposition |\n| --- | --- |\n| `README.md:4` pinned | this phase |\n| `docs/a.md:9` pinned | 03 |\n| `CHANGELOG.md:2` entry | not a statement: a changelog entry |\n\n## Steps"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := copyExample(t)
+			edit(t, dir, phase, mutate)
+			if out, code := lintRun(t, dir); code != 0 {
+				t.Errorf("lint must pass, exit %d:\n%s", code, out)
+			}
+		})
+	}
+	script := readAsset(t, leadSkill, "scripts/plan-lint.sh")
+	header, _, _ := strings.Cut(script, "\nif [")
+	for _, check := range []string{"deciding-line", "push-gate", "retirement-hits"} {
+		if !strings.Contains(header, check) {
+			t.Errorf("the lint header must list %s", check)
+		}
 	}
 }
 
@@ -1352,7 +1472,7 @@ func TestRound3SmallRules(t *testing.T) {
 		"print only the deciding lines", "names any line that is the executor's own")
 	mustState(t, leadSkill, "templates/plan.md", "Review status")
 	mustState(t, leadSkill, "ecosystems/npm.md", "npm pkg delete 'overrides[<name>@<from>]'", "may add a final newline", "prefer a patch file for a hand edit")
-	mustState(t, leadSkill, "SKILL.md", "may read the `zazzles-remediation-plan-review` skill's check list before sign-off")
+	mustState(t, leadSkill, "SKILL.md", "At plan sign-off the planner must run the self-check in `process/03-plan.md` on its own plan")
 }
 
 // Owner decision: nothing machine-local is published (08 Section 13).

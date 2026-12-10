@@ -119,7 +119,18 @@ block for many minutes.
   passed: the phase is reported "serial verified, pull request not opened", and the run may continue with phases that do
   not stack on it.
 - Precondition steps of later phases apply phase 00's tool-acceptance rule (the same command and rule),
-  never literal version strings stricter than it.
+  never literal version strings stricter than it. The first step of every phase after `00` names what
+  decides it in a sentence starting `Deciding line:` that quotes, in backticks, a line the step's
+  commands print for every tool version phase 00 accepts. The quoted line holds no version number;
+  a version the output shows is described as the executor's own (the lint's `deciding-line`).
+- A push is never a command on its own line. It is the last command of the scrub gate
+  (`<gate> && git push ...`, so a failed scrub cannot be followed by the push) or inside a run-local
+  script the phase runs; the gate covers the pull request body, the commit messages and the added
+  lines of the diff (the lint's `push-gate`).
+- A phase that retires a teaching scenario lists every hit of its retirement search under
+  `## Audit rows and copies`: a line starting `Retirement search:` that gives the terms, then a
+  table with the columns `Hit` and `Disposition`. A disposition is a phase number, `this phase`, or
+  `not a statement:` with the reason (the lint's `retirement-hits`).
 - Every phase that starts a service checks first that its ports are free and no resource of the run's
   project name is left over (containers: project label; processes: listeners on the run's ports and
   processes whose working directory is the checkout), and tears the services down on a Verify failure before `## Undo`.

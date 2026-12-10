@@ -37,7 +37,9 @@ Affected copies: <n>. Cleared by this plan: <n>. Left open: <n>.
 | --- | --- | --- | --- | ---: | ---: | --- | --- |
 | 00 | [<name>](plan/phases/00-<slug>.md) | <one line> | <row numbers> | <n> | <n> | <phase numbers> | <parallel, stacked on nn, or none> |
 
-Review status: <plan review verdict and date>. Audit gaps: the `Audit gap:` rows under decisions.
+Review status: Self-check: <date>, <n> corrected.
+
+- Round <n>: <verdict>, material <n>, minor <n>, plan SHA-256 <digest>.
 
 ### Pull requests
 

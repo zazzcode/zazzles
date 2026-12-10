@@ -85,6 +85,14 @@ the verified clearance milestone has been reached independently of the closeout 
 List who decided each checkpoint, the delegation grant if any, and every plan change decision. List every
 decision that starts `Later line not taken:` with its measured size.
 
+## Framework feedback
+
+| Round | Material plan review finding | Class |
+| --- | --- | --- |
+| `<n>` | `<the finding in one line>` | `<mechanical or judgment>` |
+
+Or the line `No material plan review finding.`
+
 ## Review
 
 Record the closeout review report, each finding's disposition and any disagreement sent to the

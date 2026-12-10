@@ -25,6 +25,7 @@ Working directory: `<path>`
 ```
 
 Expected result: <the output of each command, copied>. Expected results assume phases <list> applied.
+Deciding line: `<the output line that decides the step, the same for every accepted tool version>`.
 
 ### Step 2: <what the step does>
 

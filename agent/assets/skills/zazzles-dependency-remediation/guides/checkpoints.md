@@ -22,11 +22,31 @@ A preset is an answer only to its own question. An unrelated answer or silence i
 | Checkpoint | Decision |
 | --- | --- |
 | Scope | Recorded after the starting audit from the defaults in `process/01-intake.md`, opened with the audit's counts. No scope question is sent; the committer changes a default by saying so. Confirm the objective and success condition, and record freshness, coverage limits and any deferral with its reason. In remediation, a teaching vulnerability in scope is scheduled for repair unless the committer explicitly preserves it. |
-| Plan approval | Review the plan and its phase documents: owner input (only refactor sizes), the copy ledger to zero, phase order, each phase's commands, predictions and undo, the baseline phase, the left-open lines, and the plan review's verdict. Explicitly approve the plan. |
+| Plan approval | Review the plan and its phase documents: owner input (only refactor sizes), the copy ledger to zero, phase order, each phase's commands, predictions and undo, the baseline phase and the left-open lines. Approve only when the latest plan review is `ready` and names the SHA-256 of the `plan.md` being approved (Plan review rounds below); after the round cap, stop and give the committer the open findings. |
 | Implementation approval | Review the specification, the checklist report and answers. Explicitly greenlight it, request revisions or defer. |
 | Plan change | Review implementation or review evidence before choosing a split, escalation, revised approach, accepted baseline or stop. |
 | Draft publication | Review the prepared branch, title, body, diff and evidence. Authorize draft delivery or keep the branch local. With the start grant to open drafts, the Lead records the decision after the item's independent review passes. |
 | Review follow-up | Review findings, dispositions and rerun evidence. Decide whether to publish rework and whether to post the report. Under the grant the Lead records it. |
+
+## Plan review rounds
+
+The plan review is a condition of plan approval, for the Lead and for an operator alike. A plan is
+never approved with a material finding accepted by the Lead.
+
+1. After the planner's self-check and the lint, the Lead starts a reviewer with a clean context that
+   wrote neither the plan nor an earlier review of it. It loads the `zazzles-remediation-plan-review`
+   skill, reviews the whole plan and never reads an earlier review. The Lead saves its report
+   unchanged as `.zazzles/runs/<run-id>/plan-review-<n>.md`, numbered from 1.
+2. On `ready`, the plan documents are frozen. The Lead records plan approval in `context.md` with the
+   date, the decider, the review file and the SHA-256 that file names, after checking it equals
+   `sha256sum plan.md`. Nothing is written to `plan.md` after the review that approves it.
+3. On `revise`, the planner that wrote the plan revises it: one `## Revisions` row that names the
+   round and says, per finding, what changed or why it was declined; one `Review status` line for the
+   round with its verdict, counts and the SHA-256 the review named; then the lint again. A fresh reviewer reviews the revised plan (step 1).
+4. At most three rounds. After round 1 any finding may be fixed. After round 2 a second revision is
+   allowed only when the reviewer classed every material finding `text`. When round 2 has a
+   `dry-run` finding, or round 3 returns `revise`, the Lead stops and gives the committer the open
+   findings with the planner's and the reviewer's positions.
 
 A later code-fix phase reuses these checkpoints. When setting code scope, confirm the phase scope and disposition of
 triaged findings. An authorization that already covers code remediation can settle the ordinary

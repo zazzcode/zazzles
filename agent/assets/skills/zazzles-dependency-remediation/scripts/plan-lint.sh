@@ -13,7 +13,8 @@
 # (with 0 copies).
 #
 # Checks: summary-input, plan-sections, phase-sections, phase-link, phase-unlisted, ledger-sum,
-# ledger-disposition, placeholder, step-command, undo-empty, phase-order, verify-dry-run, run-dry-run-audit, blocks-depends, precondition-step, delivery-column, delivery-value, alone-evidence, stacked-evidence, pr-table, pr-body-check, branch-check, copies-check, target-line.
+# ledger-disposition, placeholder, step-command, undo-empty, phase-order, verify-dry-run, run-dry-run-audit, blocks-depends, precondition-step, delivery-column, delivery-value, alone-evidence, stacked-evidence, pr-table, pr-body-check, branch-check, copies-check, target-line,
+# deciding-line, push-gate, retirement-hits.
 
 if [ "$#" -ne 1 ] || [ ! -d "$1" ]; then
     echo 'Usage: plan-lint.sh <run directory>' >&2
@@ -385,6 +386,84 @@ for file in $phase_files; do
     fi
     if [ -z "$(body "$path" Undo | awk 'NF { print "x"; exit }')" ]; then
         fail undo-empty "$file" 'the Undo section is empty'
+    fi
+done
+
+# deciding-line: the first step of every phase after 00 names its deciding line, and the line it quotes
+# holds no version number (the tools are accepted by phase 00's rule, never by a literal version).
+# push-gate: no command line of a phase starts with git push; a push is the tail of a gate or in a script.
+# retirement-hits: every row of a Retirement search table has one disposition.
+for file in $phase_files; do
+    path="$dir/$file"
+    base=${file##*/}
+    if [ "${base%%-*}" != 00 ]; then
+        sentence=$(body "$path" Steps | awk "$FENCE_AWK"'
+            isfence($0) { f = infence; next }
+            f { next }
+            /^### / { n++; on = 0; next }
+            n == 1 && !on && /^Deciding line:/ { on = 1; print; next }
+            on && (!NF || /^[A-Z][A-Za-z ]*:/) { exit }
+            on { print }')
+        quoted=$(printf '%s\n' "$sentence" | grep -o '`[^`]*`')
+        if [ -z "$sentence" ]; then
+            fail deciding-line "$file" 'the first step must name its deciding line in a sentence starting "Deciding line:"'
+        elif [ -z "$quoted" ]; then
+            fail deciding-line "$file" 'the "Deciding line:" sentence quotes no line in backticks'
+        else
+            version=$(printf '%s\n' "$quoted" | grep '[0-9]\.[0-9]' | sed -n 1p)
+            [ -z "$version" ] || fail deciding-line "$file" "the deciding line quotes a version number: $version"
+        fi
+    fi
+    push=$(awk "$FENCE_AWK"'
+        isfence($0) { f = infence; next }
+        f && /^[ \t]*git push([ \t]|$)/ { print FNR; exit }' "$path")
+    [ -z "$push" ] || fail push-gate "$file" "line $push is a bare git push; make it the last command of the scrub gate (gate && git push) or put it in a script the phase runs"
+    hits=$(awk -F'|' -v phases="$phase_numbers" "$FENCE_AWK"'
+        function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+        function protect(s,   out, i, c, n, span) {
+            out = ""; n = length(s)
+            for (i = 1; i <= n; i++) {
+                c = substr(s, i, 1)
+                if (c == "\\" && substr(s, i + 1, 1) == "|") { out = out "\001"; i++; continue }
+                if (c == "`") span = !span
+                if (c == "|" && span) { out = out "\001"; continue }
+                out = out c
+            }
+            return out
+        }
+        function finish() {
+            if (!want) return
+            if (rows == 0) print "the Retirement search line is followed by no table"
+            else if (col && rows < 3) print "the Retirement search table has no rows"
+            want = 0
+        }
+        BEGIN { n = split(phases, p, " "); for (i = 1; i <= n; i++) known[p[i]] = 1 }
+        isfence($0) { f = infence; next }
+        f { next }
+        /^#/ { finish() }
+        /^Retirement search/ { finish(); want = 1; rows = 0; col = 0; next }
+        want && /^\|/ {
+            $0 = protect($0); rows++
+            if (rows == 1) {
+                for (i = 2; i < NF; i++) if (trim($i) == "Disposition") col = i
+                if (!col) { print "the Retirement search table has no Disposition column"; want = 0 }
+                next
+            }
+            if (rows == 2) next
+            d = trim($col); gsub(/`/, "", d)
+            if (d == "this phase" || d ~ /^not a statement: *[^ ]/) next
+            if (d ~ /^[0-9][0-9]$/) { if (!(d in known)) print "row " rows - 2 " names phase " d ", which has no document"; next }
+            print "row " rows - 2 " has the disposition \"" d "\"; want a phase number, this phase, or not a statement: with the reason"
+            next
+        }
+        want && rows > 0 { finish() }
+        END { finish() }' "$path")
+    if [ -n "$hits" ]; then
+        while IFS= read -r line; do
+            fail retirement-hits "$file" "$line"
+        done <<ENDHITS
+$hits
+ENDHITS
     fi
 done
 

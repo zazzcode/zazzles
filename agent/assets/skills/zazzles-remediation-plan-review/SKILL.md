@@ -5,7 +5,9 @@ description: "Independently review a written dependency remediation plan and its
 
 # Independent review before plan approval
 
-Review in a fresh context, separate from the planner. The Lead supplies the run directory
+Review in a fresh context, separate from the planner: you wrote neither the plan nor an earlier
+review of it. Review the whole plan as it stands and never read an earlier review
+(`.zazzles/runs/<run-id>/plan-review-<n>.md`), whichever round this is. The Lead supplies the run directory
 (`.zazzles/runs/<run-id>/` with `plan.md`, `plan/phases/` and `evidence/`), the audit bundle, the
 pinned target and framework revisions and the request's authority. Keep the target, plan and bundle
 read-only. Use static inspection, the retained evidence and `audit query` on the bundle; the review
@@ -41,6 +43,9 @@ digests in the plan's `## Run` match the bundle files. Then check:
 | Baseline and final | Phase `00` records the install policy and build and test results, finds checks in the manifest, CI files and README, and provides each external service or marks the check `not run` with the reason. The last phase runs the same audit command and compares the copy set and the package manager's own audit |
 | Dry-run audit | The saved dry-run digest exists, the `Dry-run audit` row of `## Run` names it, and it matches Counts and each phase's open after; any difference from the starting digest is under decisions with an Audit gap line. Or the row says why the audit could not run |
 | Audit gaps | Collect every decisions row whose Decision starts with `Audit gap:` into the report as a list for the audit's maintainers |
+| Deciding line | The first step of every phase after `00` has its `Deciding line:` sentence, and the line it quotes is one the step's commands print for every tool version phase 00 accepts, never one that holds only for the planner's own tool release |
+| Push gate | Every push is the tail of a gate that fails closed (a failed scrub cannot be followed by the push), and the gate covers the pull request body, the commit messages and the added lines of the diff |
+| Retirement search | A phase that retires a teaching scenario has its `Retirement search` table, the hits are the search's own (rerun the terms on the pinned target), and a retired scenario's own test is a hit with a disposition, not left active |
 | Size | When reviewing, report phase document sizes; flag a phase above 12,000 bytes whose bulk is a sequence repeated in other phases (a run-local script under `evidence/harness/` with its SHA-256 checked in phase 00 keeps the executor's path short). This is a note, not a lint failure |
 | Secrets | No key, `.env` value or raw audit cache appears in the plan or its evidence; the NVD key is read from the environment |
 
@@ -59,3 +64,12 @@ line, quoted, with what is wrong, the evidence (a digest row, a record field or 
 the correction or decision needed. Mark a finding material when it can change scope, safety, order
 or a gate result, and minor when it leaves those intact. Name the verified plan digest, the checks
 legitimately left to the dry run or to execution, and any limit of the review.
+
+Name the SHA-256 of the `plan.md` you reviewed and the round number the Lead gave you. Give each
+material finding a `fix` class: `text` when it is corrected by editing plan or phase text or one
+harness script, with no change to any lockfile hash, tree, copy count, phase order or delivery;
+`dry-run` for anything else. The class decides whether a second revision is allowed: there are at
+most three rounds, and after round 2 the planner revises again only when every material finding is
+`text`. When the `## Revisions` table shows a revision that followed `text` findings, check that no
+prediction changed with it (hashes, copy counts, phase order, delivery); a prediction changed after
+`text` findings is a material finding.

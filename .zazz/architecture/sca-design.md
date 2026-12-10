@@ -165,6 +165,35 @@ with `CI` set, no terminal or `--no-input`, it never waits for input. Exit codes
 An empty run exits 3, and exit 3 takes precedence over 1. A coding agent
 with Remediation Skills reads `findings.json` and fixes every finding.
 
+## Bundle comparison
+
+`audit compare` ([Audit 15](../specifications/audit/15-bundle-comparison.md)) answers what a
+dependency change proved, from two saved run folders and nothing else. It is a read command: it
+runs no tool, opens no network connection, reads neither target and writes nothing, and it is
+deterministic so that a planner, a reviewer and a verifier replay the same bytes.
+
+- **Capture.** Opt-in `audit run --comparison-context` saves a declared lineage, baseline
+  revision, roots, resolver, runtime and evidence origin beside what the audit observed and a
+  before/after inventory of the regular inputs, digest-bound from `raw/run.json`. Without the flag
+  the writer is unchanged.
+- **Binding.** CLI glue (`loadSide`) validates each folder with the query validator and reads only
+  digest-checked evidence; the filesystem-independent `compare.Bind` pairs projects by
+  directory and ecosystem under a proven lineage. An unbound pair still compares, but a unit that
+  is merely absent afterwards earns no clear.
+- **Identity.** npm and pnpm copies match by non-fallback anchor plus peer and bundle context,
+  then by a unique reciprocal declaring-edge lineage; Python and Composer compare at record
+  precision. There is no nearest-version pairing and no count subtraction.
+- **Claims.** A clear needs a predicate evidenced on both sides, a frozen feed source, a safe
+  record replacement or a removal from a complete graph. An advisory absent at an unchanged
+  version is always inconclusive. Copy and record totals are never added, and advisory
+  transitions are counted apart from distinct units.
+- **Projection.** Objectives (`all`, `threshold`, `bounded`) project the computed delta through
+  Audit 14 member reach; whole totals do not change. Output is a capped summary plus addressable
+  detail rows with domain-tagged SHA-256 identities and published schemas.
+
+The comparison reports what the compared folders show. It is not an approval of changed files,
+and `audit run --fail-on` remains the whole-project gate.
+
 ## Findings and graph correlation
 
 Dependency findings are reported independently of route reachability. Later, imported package

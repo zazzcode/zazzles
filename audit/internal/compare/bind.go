@@ -364,7 +364,7 @@ func resolveObjective(pair *Pair, o *Objective) error {
 		if found == nil {
 			return objectiveError("objective_unknown_key", "target %s names no %s unit of the baseline", t.Key(), t.Unit)
 		}
-		if found.record == nil || !recordHasAdvisory(found.record, t.Advisory) {
+		if found.record == nil || !recordHasAdvisory(found.record, t.Ecosystem, t.Advisory) {
 			return objectiveError("objective_unknown_key", "target %s: advisory %s does not affect that baseline unit", t.Key(), t.Advisory)
 		}
 		pair.Targets[t.Key()] = found.key
@@ -372,9 +372,9 @@ func resolveObjective(pair *Pair, o *Objective) error {
 	return nil
 }
 
-func recordHasAdvisory(r *Record, id string) bool {
+func recordHasAdvisory(r *Record, ecosystem, advisory string) bool {
 	for _, a := range r.Advisories {
-		if slices.Contains(a.IDs, id) {
+		if namesAdvisory(a.IDs, ecosystem, r.Name, advisory) {
 			return true
 		}
 	}
@@ -388,4 +388,15 @@ func sortedKeys[V any](m map[string]V) []string {
 	}
 	slices.Sort(keys)
 	return keys
+}
+
+// namesAdvisory reports whether a target advisory names one of ids, either as a bare advisory ID or
+// as the qualified key that detail rows publish (ID@ecosystem/package).
+func namesAdvisory(ids []string, ecosystem, pkg, advisory string) bool {
+	for _, id := range ids {
+		if advisory == id || advisory == advisoryKey(ecosystem, pkg, id) {
+			return true
+		}
+	}
+	return false
 }

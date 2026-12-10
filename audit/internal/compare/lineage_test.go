@@ -168,6 +168,13 @@ func TestCompareCopyLineage(t *testing.T) {
 		if got, want := advisoryRows(res, "vuln"), []string{"cleared/copy/route_removed", "remaining/copy/anchor"}; !slices.Equal(got, want) {
 			t.Fatalf("rows %v, want %v", got, want)
 		}
+		// The same removal without proven lineage (no captures) earns no clear.
+		unboundAfter := sideOf("removed-unbound", npmProject(g, rec("vuln", "1.0.0", adv(advA, "high", "<1.1.0"))))
+		res = run(t, nestedBefore(), unboundAfter, nil)
+		if got, want := advisoryRows(res, "vuln"), []string{"inconclusive/inconclusive/route_removed", "remaining/copy/anchor"}; !slices.Equal(got, want) ||
+			len(rowsWith(res, KindAdvisory, "binding_unbound")) != 1 {
+			t.Fatalf("unbound rows %v, want %v with binding_unbound", got, want)
+		}
 		// The same removal with an unresolved declaration after cannot clear.
 		g.Edges = append(g.Edges, graphOf(nil, []edge{{"node_modules/a", "ghost", ""}}).Edges...)
 		res = run(t, before, sideOf("removed-gap", npmProject(g, rec("vuln", "1.0.0", adv(advA, "high", "<1.1.0")))), nil)

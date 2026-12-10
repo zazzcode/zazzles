@@ -143,7 +143,7 @@ trace is not needed and not read.
 ### `schema <kind>`
 
 The embedded JSON Schema, byte for byte: `findings`, `remediation`, `run`, `candidate-inputs`,
-`dependency` or `usage`.
+`dependency`, `usage`, `comparison`, `comparison-objective` or `comparison-context`.
 
 ### `validate`
 
@@ -182,3 +182,150 @@ before they are held, so a stream that expands past 256 MiB is refused without b
 Errors are one JSON object on standard error, such as `{"error":"unknown_id","id":"c-0000000000"}`,
 and nothing is printed on standard output with exit 2 or 3. Table output removes control
 characters and terminal sequences from every cell.
+
+## Compare two saved audits
+
+`audit compare` reads two saved run folders, a baseline and a candidate, and reports which
+vulnerable installed copies or records were cleared, which remain, which are new and which cannot
+be decided. Like `audit query` it reads only the two folders and an optional objective file. It
+never writes, runs no package manager, opens no network connection and never reads either target.
+The whole answer is computed before anything is printed, so the same folders always produce the
+same bytes, wherever the folders are copied.
+
+```bash
+./bin/audit run --target ./app --out ./before --comparison-context ./context.json
+# ...change the dependency inputs, then audit the changed state the same way...
+./bin/audit run --target ./app --out ./after --comparison-context ./context.json
+./bin/audit compare --before ./before --after ./after
+./bin/audit compare --before ./before --after ./after --format jsonl
+./bin/audit compare --before ./before --after ./after --row r-<id>
+```
+
+```text
+audit compare --before DIR --after DIR [--objective FILE] [--format summary|jsonl] [--row ID]
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--before <dir>` | The baseline run folder. Required |
+| `--after <dir>` | The run folder of the changed state. Required |
+| `--objective <file>` | A comparison objective (below). Without one the comparison is descriptive |
+| `--format summary\|jsonl` | One summary line, the default, or the summary followed by every detail row |
+| `--row <id>` | Print one detail row by its `r-` ID; takes no `--format` |
+
+### Capture context
+
+`audit run --comparison-context <file>` is opt-in. The file is a `comparison-context`
+declaration with `kind` `declaration`: an opaque project `lineage`, an immutable
+`baseline_revision`, the expected `project_roots`, the `resolver` (executable and version or image
+digest), the `runtime` and platform matrix, and the `evidence_origin` (`public_registry`,
+`private_registry`, `frozen_fixture` or `saved_outputs`, with an optional frozen feed fixture
+digest and request/response receipts). It cannot supply counts, matches, aliases or coverage.
+The run saves it with what the audit observed itself (tool versions, pass results, scope,
+threshold, release-age settings, discovery) and a path/role/size/SHA-256 inventory of the
+regular input files, hashed before and after the audit, in `raw/comparison-context.json`, bound
+by digest from `raw/run.json`. Credential-bearing files such as `auth.json` are never hashed or
+copied. Without the flag the run writes exactly what it wrote before.
+
+Two folders are **bound** when both captures name the same lineage and baseline revision, the
+same project roots were observed and the inputs did not change during either audit. A missing
+capture leaves the pair `unbound` (`capture_absent_before` or `capture_absent_after`); a
+different lineage is a `conflict` and the result is `incomparable`. Without a bound pair, lineage
+is unproven: a copy that is merely absent afterwards earns no clear, and a clear on a matched copy
+carries the `binding_unbound` reason. A frozen source, in which both captures name one feed
+fixture and every successful detector pass has a receipt for its saved response, is required
+before a clear can rest on an unchanged predicate alone.
+
+### Objective
+
+Without `--objective` every observed project is compared at whole scope, rows are `descriptive`
+and there is no verdict. An objective file (`comparison-objective`, at most 1 MiB) names the
+baseline `before_id`, the `projects` and requested workspace `members`, a `scope` (`all` or
+`prod`) and a `kind`:
+
+| Kind | Met when |
+| --- | --- |
+| `all` | No selected affected unit remains and the needed coverage is complete |
+| `threshold` | No selected unit at or above `severity_floor` is affected in the changed state, new rows included |
+| `bounded` | Every listed `targets` entry (a baseline `copy` or `record` ID plus an advisory ID or the row's qualified advisory key) is cleared at the promised precision |
+
+```json
+{"schema":"zazzles.audit.comparison-objective/v1","kind":"bounded","before_id":"s-…",
+ "projects":[{"dir":".","ecosystem":"pnpm","members":["apps/a"]}],"scope":"all",
+ "targets":[{"dir":".","ecosystem":"pnpm","unit":"copy","id":"c-58d3116a0a","advisory":"GHSA-…@pnpm/zz-dup"}]}
+```
+
+A result that would be met is `inconclusive` instead when the pair is not bound or a coverage
+dimension it relies on is incomplete. Keys resolve once against the validated baseline. An unknown key, the wrong `before_id`, an
+unknown project or a member the project does not own exits 2. `objective_result.result` is
+`met_in_compared_state`, `open` or `inconclusive`, with each target's outcome and row ID and
+separate `regressions` and `collateral` counts. It states only what the compared folders show; it
+does not approve any changed file. Whole-scope totals are the same with or without an objective.
+
+### Output
+
+The summary is one JSON object (`kind` `summary`) of at most 16 KiB:
+
+- `before_id` and `after_id` (`s-`) identify each folder by its run manifest and the evidence read;
+  `objective_id` (`o-`, null when descriptive) and `comparison_id` (`x-`) identify the question
+  and the answer. Each is a domain-tagged SHA-256; `audit/testdata/compare/vectors.json` holds
+  recomputable vectors.
+- `status` is `complete`, `partial` or `incomparable`, with `status_reasons`. `partial` means a
+  detection, graph or member-reach limitation, legacy evidence, an unbound pair or an inconclusive
+  row.
+- `binding` holds the binding status and reasons, each side's provenance (`manifest`, or the weaker
+  `files` for a folder without `raw/run.json`) and downgrades such as `legacy_layout`,
+  `legacy_evaluator_<n>` or `findings_only`.
+- `counts` reconciles both sides to distinct units: `copy` totals for npm and pnpm graphs, `record`
+  totals (package name and version) for Python and Composer, each `whole` and `selected`, never
+  added together. A null total comes with its reason. `advisory_transitions` counts each
+  advisory on each unit separately, so one advisory on two copies is two transitions.
+- `coverage` lists `detection`, `graph`, `member_reach`, `release_evidence`, `enrichment`,
+  `candidate_evaluation` and `source`, each `complete`, `partial`, `changed` or `unavailable`.
+- `movement_counts`, up to eight `example_row_ids` per category, one line per project (omitted
+  first when the summary would pass its cap, counted in `projects_omitted`), and `detail_count`
+  with `detail_sha256`, the SHA-256 of the detail lines.
+
+Each detail row has `kind` `advisory`, `movement`, `scope`, `policy`, `source` or `coverage`, a
+stable `id`, the `project`, `precision` (`copy`, `record` or `inconclusive`), `association`
+(`objective`, `collateral`, `unknown`, `unattributed` or `descriptive`), `before` and `after`
+unit sets, `reasons` and `refs` (side, validated file, its digest and a logical key). Advisory rows
+add `outcome` and `match_basis`:
+
+| Outcome | Meaning |
+| --- | --- |
+| `cleared` | The same copy or record was proved no longer affected: an upgrade outside the affected range on a predicate both sides evidence, a frozen source, or a removal from a complete graph of a bound pair |
+| `remaining` | Still affected in the changed state |
+| `new` | Affected only in the changed state; `remediation_regression` when a version change caused it |
+| `inconclusive` | Not decidable; for example `feed_omission_same_version` when an advisory disappeared while the version did not change, `ambiguous_lineage`, or `binding_unbound` |
+
+With a live registry, a complete fix usually removes the advisory from the changed state's
+report, so nothing in that state evidences the advisory's range. Such a row stays `inconclusive`
+with `source_not_comparable` and `successor_outside_before_predicate`: the new version lies
+outside the range the baseline observed, which a vanished advisory alone cannot prove. Audit both
+states against one frozen feed fixture (`evidence_origin.class` `frozen_fixture` with receipts) to
+turn these rows into exact clears, or while another affected copy keeps the advisory reported.
+
+Copies are matched by their anchor and peer context, then by a unique reciprocal declaring-edge
+lineage; nearest-version guesses and subtracted counts are never used. A copy affected by two
+advisories with one fixed is still affected.
+
+### Consumer checks
+
+Read `status`, `binding` and `coverage` before any count, and each row's `precision` before
+crediting a clear. Retrieve the rows behind a number with `--row` or `--format jsonl`; the
+summary line of `--format jsonl` is byte-identical to the default output and each detail line to
+its `--row` answer. `audit run --fail-on` remains the separate whole-project gate.
+
+### Limits and errors
+
+Detail is bounded at 100,000 rows, 1 MiB per row and 64 MiB in all; a larger result exits 3 with
+`comparison_limit` and prints nothing. Both folders are read with the limits, root confinement
+and digest checks of `audit query`.
+
+| Code | Meaning |
+| ---: | --- |
+| 0 | Compared, including a `partial` or `incomparable` result |
+| 2 | Usage error, unknown row, unreadable objective path, objective syntax or an objective that does not resolve against the baseline |
+| 3 | Invalid, tampered, unsafe, over-limit or unsupported input: a digest mismatch, swapped companion, symbolic link, truncated file, duplicate project, unknown schema major, an objective over 1 MiB or a detail limit |
+

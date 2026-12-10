@@ -134,6 +134,40 @@ A fresh implementer should be able to start with the red fixture and Go signatur
 
 **Owner decisions.** No algorithm or package-manager decision is outstanding for the offline implementation as specified. The bootstrap covers the known design inputs. The owner controls any other dirty work without an existing disposition, material contract changes, external delivery and later live access. Part B and model experiments have no authority from this spec.
 
+## Acceptance record (2026-12-10)
+
+Go 1.27.3; base `acc6186a`; algorithm `audit-compare-1`; schemas `zazzles.audit.comparison/v1`,
+`comparison-objective/v1`, `comparison-context/v1`. Answer keys, goldens and identity vectors are
+in [`audit/testdata/compare`](../../../audit/testdata/compare/README.md).
+
+- **Named tests.** `TestCompareBoundReplay`, `TestCompareCopyLineage`,
+  `TestCompareWorkspaceObjective`, `TestCompareCoverageAndDrift`, `TestCompareRecordPrecision`,
+  `TestCompareLegacyAndIntegrity` and `TestComparePlannerPacket` pass, with
+  `TestCompareFeedOmission` (red first: a mutation that credits a same-version omission gives two
+  false clears), `TestCompareNestedCopyClear`, `TestCompareFrozenSource`,
+  `TestCompareComposerRecord`, `TestCompareReviewerGoldens`, `TestCompareIDVectors`,
+  `TestBindRejectsProjectIdentity` and `TestCompareLiveFeedFullFix`. `go test -race ./audit/...`,
+  `go vet ./audit/...` and `CGO_ENABLED=0 go build ./audit/...` pass.
+- **Owner target apps.** Live native audits (enrichment offline) of three remediation histories:
+  zazz-board (18 affected → 0), vuln-nextjs (12 → 0) and vulnerable-node (6 → 1). Every total
+  equals `audit query summary`; seven route-removal clears were checked against the after lock;
+  zero false clears; same-state controls give zero clears. On a live registry a complete fix
+  removes the advisory from the after report, so 28 copies whose successors lie outside the
+  baseline range stay `inconclusive` (`source_not_comparable`,
+  `successor_outside_before_predicate`): exact clears for them need a frozen feed fixture. A run
+  without `--comparison-context` writes the same findings, companion, digest and records as before.
+- **Paired evaluation.** Seven pairs (three fixtures, four owner pairs). Comparison: 0 false
+  clears, 0 missed regressions. Count subtraction: 2 false clears (feed omission) and 1 missed
+  clear (nested fix with unchanged totals). Median planning input (bytes, ÷4 token proxy) +14.7 %:
+  the 30 % reduction hypothesis is **not met**, because the summary has a 3.6–5.5 KiB floor and
+  eight full example rows per category were retrieved; the two zazz-board pairs are 39–61 %
+  smaller. Planner, reviewer and apply token counts are unmeasured.
+- **Precision limits.** Copy precision for npm and pnpm lock graphs; record precision for Python
+  and Composer. Audit has no advisory-ignore setting, so ignore drift is covered by release-age
+  and advisory-source policy rows. `audit query validate` still accepts a findings file without a
+  recorded digest; `audit compare` derives such findings again from the raw evidence and refuses a
+  mismatch.
+
 ## Implementation prompt
 
 ```text
@@ -144,3 +178,10 @@ Read the entire contract, inspect the actual merged code and resume from the Aud
 ## Implementation and review change log
 
 2026-12-10 — Initial contract. Two dependent branches in one worktree. Deferred decision ranking to a separately measured experiment.
+
+2026-12-10 — Implemented on `audit-15-bundle-comparison`. Contract refinements found by real data:
+an unbound pair earns no clear from a unit that is merely absent afterwards; bounded targets
+accept the row's qualified advisory key; an objective over its size limit exits 3; a current
+bundle without candidate evaluation is not legacy; findings without a recorded digest are
+derived again from raw evidence; live-feed rows outside the baseline range carry
+`successor_outside_before_predicate`.

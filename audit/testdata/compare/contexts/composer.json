@@ -1,0 +1,22 @@
+{
+  "schema": "zazzles.audit.comparison-context/v1",
+  "kind": "declaration",
+  "lineage": "lineage-compare-composer",
+  "baseline_revision": "synthetic-baseline-1",
+  "project_roots": [
+    "."
+  ],
+  "resolver": {
+    "executable": "composer",
+    "version": "2.9.2"
+  },
+  "runtime": [
+    {
+      "runtime": "php 8.3",
+      "platform": "linux-x64"
+    }
+  ],
+  "evidence_origin": {
+    "class": "saved_outputs"
+  }
+}

@@ -3,6 +3,7 @@ package compare
 import (
 	"cmp"
 	"fmt"
+	"path"
 	"slices"
 	"strings"
 
@@ -29,6 +30,11 @@ type rowMeta struct {
 	entry  *entry
 	// nodes holds the moved locations of a movement row on each side.
 	nodes [2][]string
+	// owner is the member directory whose manifest holds a declaration or manifest movement, and
+	// ownerDev marks a development declaration; owned is false for other rows.
+	owner    string
+	ownerDev bool
+	owned    bool
 }
 
 // ledgerUnit is one distinct affected or unknown unit of one side and its classification.
@@ -303,8 +309,11 @@ func (b *builder) coverageRows() {
 	}
 	dims = append(dims, enrich)
 	candidate := dim{name: "candidate_evaluation", status: "complete"}
-	if b.d.Pair.Before.Evaluator != b.d.Pair.After.Evaluator {
+	switch {
+	case b.d.Pair.Before.Evaluator != b.d.Pair.After.Evaluator:
 		candidate.status, candidate.reasons = "changed", []string{"evaluator_changed"}
+	case b.d.Pair.Before.Evaluator == 0:
+		candidate.status, candidate.reasons = "unavailable", []string{"candidate_evaluation_not_run"}
 	}
 	dims = append(dims, candidate)
 	source := dim{name: "source", status: "complete"}
@@ -591,8 +600,10 @@ func (b *builder) declarationRows(precision string) {
 			continue
 		}
 		b.d.movement.InputsChanged++
+		manifest, _, _ := strings.Cut(k, ">")
+		meta := &rowMeta{owner: path.Dir(manifest), ownerDev: strings.HasSuffix(k, ">dev"), owned: true}
 		b.d.addRow(b.pp, KindMovement, "declaration:"+k, []string{"declaration:" + k}, Row{Precision: precision, Reasons: []string{reason},
-			Before: RowSide{Present: inB, Value: before}, After: RowSide{Present: inA, Value: after}}, nil)
+			Before: RowSide{Present: inB, Value: before}, After: RowSide{Present: inA, Value: after}}, meta)
 	}
 }
 
@@ -637,8 +648,12 @@ func (b *builder) inputRows() {
 			reason = "input_removed"
 		}
 		b.d.movement.InputsChanged++
+		var meta *rowMeta
+		if name, role, _ := strings.Cut(k, "|"); role == "root_manifest" || role == "member_manifest" {
+			meta = &rowMeta{owner: path.Dir(name), owned: true}
+		}
 		b.d.addRow(b.pp, KindMovement, "input:"+k, []string{"input:" + k}, Row{Precision: PrecisionInconclusive, Reasons: []string{reason},
-			Before: RowSide{Present: inB, Value: x.SHA256}, After: RowSide{Present: inA, Value: y.SHA256}}, nil)
+			Before: RowSide{Present: inB, Value: x.SHA256}, After: RowSide{Present: inA, Value: y.SHA256}}, meta)
 	}
 }
 
@@ -1040,8 +1055,22 @@ func (b *builder) whyFor(o outcome) []string {
 	return nil
 }
 
-// decide applies the comparison rules to one advisory of one group.
+// decide applies the comparison rules to one advisory of one group. Without a bound pair the
+// project lineage is unproven: a unit that is merely absent after earns no clear, and a clear on a
+// matched unit carries the binding reason.
 func (b *builder) decide(g group, k string, e *entry, inBefore, inAfter bool) outcome {
+	o := b.decideBound(g, k, e, inBefore, inAfter)
+	if o.result != OutcomeCleared || b.d.Pair.Binding.Status == "bound" {
+		return o
+	}
+	if len(g.after) == 0 {
+		return outcome{result: OutcomeInconclusive, basis: g.basis, precision: PrecisionInconclusive, reasons: []string{"binding_" + b.d.Pair.Binding.Status}}
+	}
+	o.reasons = append(slices.Clone(o.reasons), "binding_"+b.d.Pair.Binding.Status)
+	return o
+}
+
+func (b *builder) decideBound(g group, k string, e *entry, inBefore, inAfter bool) outcome {
 	prec := PrecisionCopy
 	if len(g.before) != 0 && g.before[0].precision == PrecisionRecord || len(g.after) != 0 && g.after[0].precision == PrecisionRecord {
 		prec = PrecisionRecord
@@ -1128,7 +1157,10 @@ func (b *builder) decide(g group, k string, e *entry, inBefore, inAfter bool) ou
 	case prec == PrecisionRecord:
 		return outcome{result: OutcomeCleared, basis: g.basis + "+safe_replacement", precision: PrecisionRecord}
 	default:
-		return inconclusive("source_not_comparable")
+		// The successor lies outside the range the baseline observed, but nothing evidences that
+		// range in the changed state: a live feed that stopped reporting the advisory cannot be
+		// told apart from a fix. The reason tells a reviewer that a frozen-source rerun decides it.
+		return inconclusive("source_not_comparable", "successor_outside_before_predicate")
 	}
 }
 

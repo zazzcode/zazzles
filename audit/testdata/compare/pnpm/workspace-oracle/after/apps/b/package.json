@@ -1,0 +1,8 @@
+{
+  "name": "b",
+  "dependencies": {
+    "common": "workspace:*",
+    "zz-dup": "1.0.1",
+    "zz-clean": "2.0.0"
+  }
+}

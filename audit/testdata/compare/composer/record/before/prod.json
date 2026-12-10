@@ -1,0 +1,15 @@
+{
+  "advisories": {
+    "acme/lib": [
+      {
+        "advisoryId": "PKSA-aaaa-bbbb-cccc",
+        "packageName": "acme/lib",
+        "cve": "CVE-2026-0101",
+        "title": "Synthetic lib advisory",
+        "affectedVersions": ">=1.0.0,<1.2.0",
+        "severity": "high"
+      }
+    ]
+  },
+  "abandoned": []
+}

@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -52,6 +53,10 @@ func compareCommand(args []string, stdout, stderr io.Writer) int {
 	var canonical []byte
 	if objective != "" {
 		data, err := readLimited(objective, objectiveLimit)
+		if errors.Is(err, errObjectiveLimit) {
+			// Over-limit input is an input failure (exit 3), not a malformed argument.
+			return compareFailure(stderr, bundleFailure("objective_limit", entry{"limit", objectiveLimit}))
+		}
 		if err != nil {
 			return compareFailure(stderr, usageFailure("objective_unreadable", err.Error()))
 		}
@@ -169,6 +174,8 @@ func truncateText(s string, n int) string {
 	return s[:n] + "…"
 }
 
+var errObjectiveLimit = errors.New("the objective exceeds its byte limit")
+
 func readLimited(name string, limit int64) ([]byte, error) {
 	f, err := os.Open(name)
 	if err != nil {
@@ -180,8 +187,11 @@ func readLimited(name string, limit int64) ([]byte, error) {
 		return nil, errors.New("the objective is not a regular file")
 	}
 	data, err := io.ReadAll(io.LimitReader(f, limit+1))
-	if err != nil || int64(len(data)) > limit {
-		return nil, fmt.Errorf("the objective exceeds its %d-byte limit", limit)
+	if err != nil {
+		return nil, errors.New("the objective cannot be read")
+	}
+	if int64(len(data)) > limit {
+		return nil, errObjectiveLimit
 	}
 	return data, nil
 }
@@ -194,8 +204,12 @@ func loadSide(dir string) (*compare.Side, error) {
 		return nil, err
 	}
 	defer q.close()
-	if _, err := q.validate(queryOptions{}); err != nil {
-		return nil, err
+	// A bundle without raw/run.json is the findings-only legacy case that query reads but does not
+	// fully validate; its findings and companion are checked by the loaders below.
+	if q.hasRun {
+		if _, err := q.validate(queryOptions{}); err != nil {
+			return nil, err
+		}
 	}
 	f, err := q.loadFindings()
 	if err != nil {
@@ -220,12 +234,12 @@ func loadSide(dir string) (*compare.Side, error) {
 	if !q.hasRun {
 		side.Provenance = compare.ProvenanceFiles
 		side.Downgrades = append(side.Downgrades, "findings_only")
-		if q.files.Exists(companionName) {
-			data, err := q.files.Read(companionName, prettyCompanionLimit)
-			if err != nil {
-				return nil, fileFailure(companionName, err)
+		if f.Remediation != nil && f.Remediation.Path == companionName {
+			// loadCompanion checks the companion against the digest findings.json records.
+			if _, err := q.loadCompanion(); err != nil {
+				return nil, err
 			}
-			side.Evidence = append(side.Evidence, compare.Evidence{Path: companionName, SHA256: digest(data)})
+			side.Evidence = append(side.Evidence, compare.Evidence{Path: companionName, SHA256: f.Remediation.SHA256})
 		}
 		for _, p := range f.Projects {
 			side.Projects = append(side.Projects, sideProject(p, findingsRef, nil, -1))
@@ -242,9 +256,9 @@ func loadSide(dir string) (*compare.Side, error) {
 	if q.old {
 		side.Downgrades = append(side.Downgrades, "legacy_layout")
 	}
-	if m.CandidateEvaluationVersion == nil {
-		side.Downgrades = append(side.Downgrades, "evaluator_unrecorded")
-	} else {
+	// A current manifest omits the evaluator when candidate evaluation did not run, so absence alone
+	// is not a downgrade: Evaluator stays 0 and candidate_evaluation coverage reports it.
+	if m.CandidateEvaluationVersion != nil {
 		side.Evaluator = *m.CandidateEvaluationVersion
 		if side.Evaluator != recommendationEvaluator {
 			side.Downgrades = append(side.Downgrades, "legacy_evaluator_"+strconv.Itoa(side.Evaluator))
@@ -260,6 +274,15 @@ func loadSide(dir string) (*compare.Side, error) {
 	b, err := q.rawBundle(false)
 	if err != nil {
 		return nil, err
+	}
+	if m.AdvisoryEvidence == nil {
+		// Without enrichment run.json records no findings.json digest, because the findings can be
+		// derived again from the digest-checked tool evidence. Derive them and refuse saved
+		// findings whose project facts differ, so an edited findings.json cannot fake a clear.
+		base, _ := schema.BundleBase(dir)
+		if err := checkReplayedFindings(filepath.Join(base, "raw"), f); err != nil {
+			return nil, err
+		}
 	}
 	if m.Remediation != nil && m.Remediation.Path != "" {
 		side.Evidence = append(side.Evidence, compare.Evidence{Path: m.Remediation.Path, SHA256: m.Remediation.SHA256})
@@ -434,4 +457,40 @@ func composerProvided(lock []byte) []string {
 type composerProvides struct {
 	Replace map[string]string `json:"replace"`
 	Provide map[string]string `json:"provide"`
+}
+
+// checkReplayedFindings compares the project facts a comparison reads (status, reason, lockfile,
+// inputs and libraries with their advisories) between the saved findings and those replayed from
+// the raw evidence.
+func checkReplayedFindings(raw string, saved model.Findings) error {
+	b, err := readBundle(raw)
+	if err != nil {
+		return bundleFailure("invalid", entry{"file", "raw/run.json"}, entry{"message", "the raw evidence cannot be read for replay"})
+	}
+	replayed, err := b.replay()
+	if err != nil {
+		return bundleFailure("invalid", entry{"file", advisoryEvidencePath}, entry{"message", "the findings cannot be derived again from the raw evidence"})
+	}
+	type facts struct {
+		Dir, Ecosystem, Status, Reason string
+		Lockfile                       any
+		Inputs, Libraries              any
+	}
+	project := func(f model.Findings) ([]byte, error) {
+		out := make([]facts, 0, len(f.Projects))
+		for _, p := range f.Projects {
+			libraries := make([]model.Library, len(p.Libraries))
+			for i, l := range p.Libraries {
+				libraries[i] = model.Library{Name: l.Name, Version: l.Version, Scope: l.Scope, Advisories: l.Advisories}
+			}
+			out = append(out, facts{p.Dir, p.Ecosystem, p.Status, p.Reason, p.Lockfile, p.Inputs, libraries})
+		}
+		return json.Marshal(out)
+	}
+	want, err1 := project(replayed)
+	got, err2 := project(saved)
+	if err1 != nil || err2 != nil || !bytes.Equal(want, got) {
+		return bundleFailure("invalid", entry{"file", advisoryEvidencePath}, entry{"message", "findings.json does not match the findings derived from the raw evidence"})
+	}
+	return nil
 }

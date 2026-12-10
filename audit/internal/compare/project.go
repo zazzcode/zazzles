@@ -179,11 +179,11 @@ func associate(pair *Pair, meta *rowMeta, r *Row) {
 			r.Association = AssocCollateral
 			for _, t := range pair.Objective.Targets {
 				unitKey := pair.Targets[t.Key()]
-				if ProjectKey(t.Dir, t.Ecosystem) != pp.Key || r.Advisory == nil || !slices.Contains(r.Advisory.IDs, t.Advisory) {
+				if ProjectKey(t.Dir, t.Ecosystem) != pp.Key || r.Advisory == nil || !namesAdvisory(r.Advisory.IDs, t.Ecosystem, r.Subject, t.Advisory) {
 					continue
 				}
 				for _, u := range meta.before {
-					if u.key == unitKey && meta.entry != nil && meta.entry.before != nil && slices.Contains(meta.entry.before.IDs, t.Advisory) {
+					if u.key == unitKey && meta.entry != nil && meta.entry.before != nil && namesAdvisory(meta.entry.before.IDs, t.Ecosystem, meta.entry.pkg, t.Advisory) {
 						r.Association = AssocObjective
 						r.ObjectiveKeys = append(r.ObjectiveKeys, t.Key())
 					}
@@ -224,6 +224,14 @@ func associate(pair *Pair, meta *rowMeta, r *Row) {
 	case KindMovement:
 		if pp == nil || pp.Requested == nil {
 			r.Association = AssocCollateral
+			return
+		}
+		if meta.owned {
+			// A manifest or declaration change belongs to the member whose manifest holds it.
+			r.Association = AssocCollateral
+			if slices.Contains(pp.Requested, meta.owner) && (pair.Objective.Scope != "prod" || !meta.ownerDev) {
+				r.Association, r.ObjectiveKeys = AssocObjective, []string{"member|" + pp.Key + "|" + meta.owner}
+			}
 			return
 		}
 		selected, attributed := false, false

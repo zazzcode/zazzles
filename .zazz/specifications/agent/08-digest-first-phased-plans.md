@@ -605,3 +605,67 @@ live in `guides/phase-writing.md`.
 - Example fixture: `copies-<nn>.txt` beside each saved digest, the harness scripts `copies.sh` and
   `compare.sh` (their SHA-256 checked in phase 00), the compare command with its three expected lines, and the
   early hash line in each resolving step.
+
+## Owner directive: target line when a major is crossed
+
+Decided by the owner on 2026-12-09, after the second executed plan stopped a framework at the first
+major that cleared (two majors below the current line), which left two overrides and a deprecated linter
+in place. A maintained application is better served by the later line: fixes are backported only to
+supported lines, the cost of crossing a major is paid either way, and overrides and deprecated packages
+are work deferred. The planner decides and shows both routes; it does not ask. Only a refactor sized
+large reaches a person, as before.
+
+Rules the skills must carry. They live in a new triggered guide, `guides/target-line.md` (cap 4,500
+bytes), loaded from the `major` row of `guides/audit-digest.md` and from the decision policy of
+`process/03-plan.md` by a pointer; no every-session file grows.
+
+- T1 Posture. `.zazzles/config.json` carries `"upgrades": {"posture": "living"}`. Values: `living` and
+  `frozen`. An absent key means `living`. The plan's Run table states it in an `Upgrade posture` row
+  with its source (config value, or `default`).
+- T2 No major crossed: unchanged. The smallest move that clears is the route, and `Cheapest route first`
+  is asked before any major. The rules below apply only to a breaking line the plan still has to cross
+  after that: a `major` row, a runtime move across a major, or a parent-led move whose parent crosses
+  a major.
+- T3 Two candidates per crossing when the posture is `living`. `latest`: the newest major line that has
+  a release which is not a prerelease, is not deprecated, passes the plan's release-age policy and is
+  not the line's first release (`x.0.0`); for a runtime, the newest line in active long-term support.
+  `smallest`: the first line that clears. Packages that are released and moved together (a framework,
+  its lint configuration, its required peers) are one crossing. When both name the same line there is
+  one candidate and no comparison.
+- T4 Both candidates are dry-run in the disposable clone: preview, install, the project's checks and an
+  audit, with evidence under `evidence/target-line/<package>/<candidate>/`. Each records the copies
+  cleared, the override entries left, the deprecated packages left, the refactor size by
+  `guides/refactor-size.md`, and the line's end-of-support date when the project publishes one
+  (`not published` otherwise).
+- T5 Choice. `latest` is chosen when it clears at least every copy `smallest` clears, the project's
+  checks pass and its refactor is not sized large. Otherwise `smallest` is chosen. The choice is a row
+  under `## Decisions taken on a default`.
+- T6 `latest` sized large. In a run that reviews the plan first, it is the owner question, with both
+  sizes, `smallest` as the recommended fallback, and only the phases that depend on the answer blocked.
+  In a just-do-it run nothing waits: `smallest` is planned and executed in full, and the later line is
+  recorded as a decision row that starts `Later line not taken:` with its measured size, and is listed
+  in the closeout report. The executor never carries out a refactor sized large.
+- T7 Posture `frozen`: one candidate, `smallest`, as before this directive.
+- T8 A deprecated peer target. The smallest in-range peer move still wins when no major is crossed or
+  the posture is `frozen`. In a crossing under `living`, the `latest` candidate takes the peer to its
+  supported line together with the package that admits it.
+- T9 Plan summary. A `### Target line` section follows `### Left open`: one row per candidate with
+  package, candidate, target, copies cleared, overrides left, deprecated packages left, refactor size,
+  support end and `Chosen` (`yes` or `no`). With no crossing it says `No phase crosses a major.`; under
+  `frozen` it says `Posture frozen: smallest clearing move.`
+- T10 Lint (`scripts/plan-lint.sh`, check `target-line`): the section exists; it is one of the two
+  sentences or a table in which every package has exactly one row with `Chosen` `yes` and, when it has
+  two rows, both `latest` and `smallest`. With a mutation.
+- T11 Plan review (`zazzles-remediation-plan-review`): a `Target line` row. Each phase that crosses a
+  major has its candidates in the section, the evidence folders exist, and the choice follows T5.
+- T12 The installed `config.json` asset gains the key; an existing configuration without it is read as
+  `living` and is not rewritten. `docs/agent` documents the posture, the rule and the section.
+- T13 The example fixture carries the section and its evidence, and passes the lint.
+
+Acceptance: each rule has a test in `agent/plan_contract_test.go` written first and seen to fail; the
+lint check has a passing and a mutated fixture; all gates pass; the byte figures of the plan-row load,
+the every-session set, the skeleton and the new guide are recorded here with any cap that moved.
+
+Not in scope: the audit's own recommendation (it still prints the first clearing line; the planner
+derives `latest` from `audit query release` and the registry, and records it as `derived by planner`),
+and executing a later line on any application.

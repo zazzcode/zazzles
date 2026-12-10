@@ -62,8 +62,10 @@ func TestSavedBundleConsolidatedResidual(t *testing.T) {
 			}},
 		// Evaluator 7 (Audit 13.06): both next rows keep 15.5.29; the projected 16.5.1 that clears
 		// one more copy crosses a breaking boundary 15.5.29 does not, so it is the full-coverage
-		// alternative and the figures are unchanged.
-		{name: "vuln-nextjs", cleared: "10", left: "1"},
+		// alternative and the figures are unchanged. Evaluator 10: the one left copy (postcss
+		// 8.4.14, `becomes_locked_copy`) is cleared by the row that clears its destination, the
+		// override set, so 11 are cleared and none is left.
+		{name: "vuln-nextjs", cleared: "11", left: "0"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			saved := filepath.Join(root, tc.name)

@@ -31,6 +31,10 @@ var queryPackages = map[string]map[string]map[string]string{
 	"zq-pa":     {"1.0.0": {}, "1.1.0": {}},
 	"zq-pb":     {"1.0.0": {}},
 	"zq-common": {"1.0.0": {}},
+	// zq-delta declares zq-dc by a range that admits its clearing release, so a refresh of
+	// zq-dc is a refresh-set member that needs no other row.
+	"zq-delta": {"1.0.0": {"zq-dc": "^1.0.0"}},
+	"zq-dc":    {"1.0.0": {}, "1.1.0": {}},
 }
 
 // queryAdvisories are the fixture's vulnerable packages, severities and GitHub advisory IDs.
@@ -39,6 +43,7 @@ var queryAdvisories = []struct{ name, severity, ghsa string }{
 	{"zq-pa", "high", "GHSA-zq00-0000-0002"},
 	{"zq-pb", "moderate", "GHSA-zq00-0000-0003"},
 	{"zq-common", "low", "GHSA-zq00-0000-0004"},
+	{"zq-dc", "moderate", "GHSA-zq00-0000-0005"},
 }
 
 func queryRegistry(req *http.Request) (*http.Response, error) {
@@ -90,9 +95,9 @@ func queryTwoControllersWith(t *testing.T, code int, extra ...string) string {
 	fakeTools(t, "npm")
 	dir := t.TempDir()
 	target := filepath.Join(dir, "target")
-	manifest := `{"name":"zq-fixture","version":"1.0.0","dependencies":{"zq-alpha":"^1.0.0"},"devDependencies":{"zq-beta":"^1.0.0"}}`
+	manifest := `{"name":"zq-fixture","version":"1.0.0","dependencies":{"zq-alpha":"^1.0.0","zq-delta":"^1.0.0"},"devDependencies":{"zq-beta":"^1.0.0"}}`
 	packages := map[string]any{
-		"": map[string]any{"name": "zq-fixture", "version": "1.0.0", "dependencies": map[string]string{"zq-alpha": "^1.0.0"},
+		"": map[string]any{"name": "zq-fixture", "version": "1.0.0", "dependencies": map[string]string{"zq-alpha": "^1.0.0", "zq-delta": "^1.0.0"},
 			"devDependencies": map[string]string{"zq-beta": "^1.0.0"}},
 	}
 	for name, versions := range queryPackages {
@@ -108,7 +113,7 @@ func queryTwoControllersWith(t *testing.T, code int, extra ...string) string {
 	lock, _ := json.Marshal(map[string]any{"name": "zq-fixture", "version": "1.0.0", "lockfileVersion": 3, "packages": packages})
 	put(t, filepath.Join(target, "package.json"), []byte(manifest))
 	put(t, filepath.Join(target, "package-lock.json"), lock)
-	put(t, filepath.Join(target, "index.js"), []byte("const alpha = require('zq-alpha');\nconst beta = require('zq-beta');\n"))
+	put(t, filepath.Join(target, "index.js"), []byte("const alpha = require('zq-alpha');\nconst beta = require('zq-beta');\nconst delta = require('zq-delta');\n"))
 	put(t, filepath.Join(target, "all.json"), []byte(queryNative(false)))
 	put(t, filepath.Join(target, "prod.json"), []byte(queryNative(true)))
 	env := testEnv()

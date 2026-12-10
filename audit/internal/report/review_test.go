@@ -49,7 +49,7 @@ func TestAdvisorySourcesLimitTrust(t *testing.T) {
 		status string
 		limits bool
 	}{
-		{"fetched", false}, {"cached", false}, {"fetched, not_applicable", false}, {"fetched, unavailable (not_found)", false},
+		{"fetched", false}, {"none to look up: no advisories found", false}, {"cached", false}, {"fetched, not_applicable", false}, {"fetched, unavailable (not_found)", false},
 		{"unavailable (skipped)", true}, {"unavailable (failed)", true}, {"fetched, unavailable (skipped)", true},
 		{"unavailable", true}, {"no captured advisory lookups", true},
 	} {

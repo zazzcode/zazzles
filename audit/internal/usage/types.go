@@ -109,6 +109,9 @@ type Dependency struct {
 	InstallScript bool
 	// Peer is set when another installed package declares this one as a peer dependency.
 	Peer bool
+	// Members are the workspace members (slash paths relative to the scan root, "." for the
+	// root) whose manifests declare the dependency.
+	Members []string
 }
 
 // LockFacts is what a lockfile says about a project's declared direct dependencies.
@@ -138,6 +141,9 @@ func (f *LockFacts) Add(d Dependency) {
 	existing.BinsKnown = existing.BinsKnown && d.BinsKnown
 	existing.InstallScript = existing.InstallScript || d.InstallScript
 	existing.Peer = existing.Peer || d.Peer
+	existing.Members = append(existing.Members, d.Members...)
+	slices.Sort(existing.Members)
+	existing.Members = slices.Compact(existing.Members)
 	f.Dependencies[d.Name] = existing
 }
 
@@ -182,6 +188,12 @@ type DependencyResult struct {
 	// Mentions holds up to three path:line locations of category 7 matches, written only with
 	// the guard mention_only.
 	Mentions []string `json:"mentions,omitempty"`
+	// Members holds, for a declaring manifest directory (repository-relative, "." for the
+	// repository root), the where samples of each surface listed in that member's order, when
+	// that order differs from the project's: locations under a nested declaring manifest's
+	// directory first, or for a root declaration shared with a nested one, locations outside
+	// every nested declaring directory first. Counts stay project-wide.
+	Members map[string]map[string][]string `json:"members,omitempty"`
 }
 
 // Surface is where a dependency was referenced on one surface.

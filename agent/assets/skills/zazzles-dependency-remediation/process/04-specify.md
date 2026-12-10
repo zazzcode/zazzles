@@ -1,49 +1,36 @@
-# Specify the work item
+# Specify a refactor
 
-After plan approval, start `W00` with `playbooks/regression-baseline.md`. Record the exit, completed
-checks and item blockers under W00 setup and exit in `templates/plan.md`. Greenlight an item after
-its required checks and prerequisites pass. The Lead may draft later specifications during implementation. Read the
-whole playbook for the item's kind, past its Planning card, for specification sections and exit
-conditions. A `replacement` design
-uses `playbooks/no-upgrade-replacement.md` and ends at implementation approval. Send only the greenlit `refactor` item
-to a dependency implementer after its behavior proof is in place. Use the `zazzles-spec-builder`
-skill's `SKILL.md` to write a specification per item from its plan row. Follow the target's declared location and
-template, or use `.zazzles/specs/<run-id>-<item-id>-<slug>.md`. Keep the draft in
-`.zazzles/runs/<run-id>/specs-draft/` until it is greenlit, so the working tree stays clean for
-the baseline and for other items. The implementer copies the greenlit specification to its
-tracked path as the first commit on the item branch. Set the plan state to `specifying` and
-record both paths.
+Use this file only for a phase whose refactor a person sized large, or that the plan marks under
+`## Depends on` as needing a specification. Every other phase document is its own work order; write
+no specification for it.
 
-An approved fixture prerequisite refactor can start from W00's recorded blocked exit. Its separate
-specification names the failing hook, the producer status contract and the test dispositions. Hold
-dependent work until the affected baseline passes on the original dependencies with the reviewed
-fixture change. Record both baseline revisions and keep their dependency inputs identical.
+Write one specification with the `zazzles-spec-builder` skill's `SKILL.md` from the phase document and
+the person's sizing answer. Name the exact playbook, ecosystem file, allowed changes, commands and
+halt conditions, and keep deferred work visible. Follow the target's declared location and template,
+or use `.zazzles/specs/<run-id>-<nn>-<slug>.md`. Keep the draft in
+`.zazzles/runs/<run-id>/specs-draft/` until it is greenlit, so the working tree stays clean for the
+baseline and the other phases; the executor copies the greenlit specification to its tracked path as
+the first commit of that phase. A `replacement` design uses `playbooks/no-upgrade-replacement.md` and
+ends at implementation approval. Behavior proof that a refactor needs comes first
+(`playbooks/test-work-item.md`).
 
-When an item combines several commands, or commands taken from different investigations, the Lead
-runs the exact sequence once on a disposable copy outside the audited target, with lockfile-only
-resolution and install scripts disabled, and writes the expected lockfile change into the
-specification from that preview. A spec reviewer may repeat the preview in its own directory.
-Keep the preview command, lockfile diff and acceptance evidence in the run directory. Name the
-exact playbook, ecosystem file, allowed changes, commands and halt conditions. Keep deferred work and gaps visible.
+When a phase combines several commands, run the exact sequence once in a disposable copy outside the
+target with lockfile-only resolution and install scripts disabled, and write the lockfile change
+the preview shows into the specification.
 
 ## Review and greenlight
 
-Set the plan state to `spec-review`. Select the review mode from the playbook and recorded
-committer preferences. In a separate review, use `guides/roles.md` and `templates/handoff-prompt.md`
-to start a spec reviewer. Use the `zazzles-spec-builder` skill's `review-checklist.md` in either
-mode. The Lead resolves or answers each finding. Run a second round if a blocking finding remained
-from the first review. Ask the committer how to proceed if a blocker remains after two rounds.
+Use a separate spec reviewer (`guides/roles.md`, `templates/handoff-prompt.md`) and the
+`zazzles-spec-builder` skill's `review-checklist.md`. The Lead resolves or answers each finding and
+runs a second round if a blocker remained; ask the committer how to proceed when one survives two
+rounds. Present the specification, the reviewed findings and any choice the playbook leaves, then
+record a greenlight, revision or deferral per `guides/checkpoints.md`. By default
+(`guides/run-authority.md`) the Lead records the greenlight after resolving findings and checking the
+contract stays in scope.
 
-A parent-led, migration, replacement design or replacement refactor item always gets a separate
-spec reviewer. So does every runtime migration, override, removal and test change. For in-range
-and lockfile-only items the track document had the deep review at plan approval; generate their
-specifications from its table and previews and spot-check them. Reviewers give findings with exact
-replacement text, so a non-author editor can apply them and the Lead can check blocking items by
-search.
+## Plan changes
 
-At implementation approval, present the specification, reviewed findings and their dispositions, and any
-playbook-specific choice. Record a greenlight, revision or deferral per `guides/checkpoints.md`.
-By default (`guides/run-authority.md`) the Lead records that greenlight after resolving review findings
-and verifying the contract remains in scope. Group decisions only when the playbook and
-committer allow it. Record the items covered in the plan and specification. Hold an affected
-item while a required decision remains open.
+When the executor returns a question, show the evidence, what changed, the affected scope, options and
+a recommendation (`guides/checkpoints.md`). Update the phase document and the specification in
+place, add a row under `## Revisions` in `plan.md`, and give the executor the updated documents.
+Keep the phase blocked while a required decision is pending.

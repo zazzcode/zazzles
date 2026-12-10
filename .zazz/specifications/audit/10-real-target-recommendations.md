@@ -68,7 +68,11 @@ remediation planning continues; version and target identification belongs in the
   Only when none exists does Audit let the package manager resolve changed dependencies
   afresh. That plan names each `dependency-resolution`, requires resolution, stays partial, and
   never installs a release that captured advisories mark as affected. The planner gets an
-  exact controller target and the copies a post-resolution audit must confirm.
+  exact controller target and the copies a post-resolution audit must confirm. Owner decision
+  of 2026-12-09: when the evidenced plan crosses a breaking boundary and the in-place refresh
+  was held only as unverified, the resolution pass also runs on the in-place trial, and a
+  verified refresh that clears the same copies is preferred; the breaking release stays an
+  alternative (13.06, decision 5).
 - **Scoped holds.** Overrides Audit cannot model hold only the packages they can pin. Packagist
   conflicts hold a release only when they match a locked version.
 - **Supported runtime first.** The owner directed on 2026-12-07 that a runtime bump is

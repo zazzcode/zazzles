@@ -1,0 +1,187 @@
+# Write the phase documents
+
+Load this when writing a phase document from `templates/plan-phase.md`. `process/03-plan.md` owns what
+phases exist; this guide owns what each one says.
+
+## Steps and expected results
+
+Each step gives the working directory, the exact command or the exact edit, the expected result, and
+its evidence: the digest row or record field, or the planner's own check with a link to its saved
+output. A step's heading says what the step does, not why it is believed safe.
+
+- Every command is written exactly as it is to be typed, with any environment the dry run needed. An
+  audit command states that `NVD_API_KEY` is read from the environment, and each audit command in
+  every phase is preceded by the check that it is set without printing it (`test -n "$NVD_API_KEY"`,
+  or the operator's wrapper copied exactly; the wrapper may come from the request or from the operator's
+  environment notes); an unkeyed run must be detectable: after each audit the phase checks that the
+  bundle's run record shows the keyed source: `grep -c '"keyed": *true'` on its `raw/run.json` (the
+  `nvd` entry of `cache.sources`), expects at least `1`, and stops otherwise. The key and the contents of
+  any file holding it never appear in a plan document, evidence file or command line.
+- Every expected result is text or an exit status the shown command prints, copied from the dry-run
+  output, never paraphrased. A comparison ("compare with phase 00") is a command with its expected
+  output. The Undo expected result is the command's output too (`git log -1 --format=%h` equal to the
+  previous phase's commit recorded in the phase). A check that fails silently prints its reason, and
+  the phase adds the command that shows it.
+- Values that are the executor's own are not written literally: commit hashes are captured into a
+  file by the step that creates them and compared from it; timing lines and absolute temp paths are
+  excluded by the command that prints the expected lines (print only the deciding lines), and the
+  phase names any line that is the executor's own.
+- Expected output that contains a fence is fenced with four backticks or tildes. A Verify row for
+  multi-line output links the saved output file and gives the deciding line.
+- A change to a file has one method, the one the dry run used: a patch file under `evidence/` applied
+  with `git apply`, or a script kept under `evidence/`, not a choice between a hand edit and a helper.
+  Before and after text shown to a reader is copied from the file byte for byte.
+- A phase edits documentation only where a statement would become false by the phase's change, and
+  lists those edits.
+
+## Preconditions, commit and checkpoint
+
+- Every phase starts with a precondition step that changes nothing: the branch, a clean tree, the
+  previous phase's commit and the tools. It also states "expected results assume phases <list>
+  applied", since hashes, diff lines and per-phase digests hold only after them. A precondition
+  mismatch means stop and report, never `## Undo`.
+- `## Depends on` lists functional prerequisites (what the phase needs to work), not the printed
+  order; when an earlier independent phase is held, the Lead re-runs the dry run for the held order
+  (`process/03-plan.md`).
+- The last step of a change phase commits the phase's files. `## Verify` runs on that commit and its
+  last row is the audit of that commit compared with the saved per-phase copy list (`copies.txt`), then ends
+  with the audit result after the phase (rows cleared, copies open). `## Checkpoint` is the tag, the
+  saved description and, when granted, the push and draft pull request. `## Undo` returns the branch to
+  the previous commit of the branch and removes the tag if made.
+- `## If a step fails` names, for each step, whether the checkout has been changed by then.
+  `## Undo` applies only from the first changing step on. When Verify fails after the commit: run
+  `## Undo`, then stop and report.
+- `## Undo` returns everything a retry needs to its state before the phase: the checkout, the tag if
+  made and any output folder a verify command requires to be fresh (move it aside, or give each
+  attempt its own folder name). It names only commits and tags that exist whether or not optional
+  earlier phases ran: the branch's previous commit, never a tag of a phase that may have been
+  skipped. `## Undo` first checks that the tree's changes are the phase's own (only the files the
+  phase names differ) before any destructive command, and otherwise stops.
+
+## Pull-request branches and phases with no commit
+
+After the serial commit, Verify and tag, cut the pull request branch (parallel from the base, stacked
+from its parent's branch), apply the phase's own steps there, verify with that branch's expectations,
+then return to the serial run branch and restore the installed dependencies to the serial lockfile (the
+ecosystem's frozen install) before the next phase. Type each command out with its dry-run output. A
+pull-request branch gets no tag, which would change the serial steps' expected tag listing; the branch
+itself marks it locally. `## Undo` removes the phase's pull-request branch as well, children first. A
+phase that changes no tracked file says "No commit: this phase changes no tracked file" in place of
+the commit step, and its tag still marks the checkpoint.
+
+## The audit comparison and what stale means
+
+The deciding comparison of a phase is the set of affected copies: the planner writes the list from the
+bundle with `audit query deps` and `audit query dep <ID>` (the copy lines carry `name`, `version`,
+`scope` and `band`; `audit query advisories` caps its copies and is not used), through a small
+run-local script kept in the harness (`evidence/harness/`), one sorted line per distinct copy; the same
+script produces the executor's list, and a second script prints three lines: the copy count, whether
+the copy set matches, and `recommendation drift: none` or the block below.
+
+The audit's proposals for rows the phase has not applied (targets, set-member versions, commands,
+alternatives, joint picks) are forward recommendations. They move with the registry and advisory data,
+so they are printed as a `recommendation drift` block when they differ from the dry run's digest, copied
+to the phase's notes file by a command the phase gives (not by hand), and never stop a phase or trigger
+Undo. A drift that touches a target the plan itself pins for a later phase is reported to the Lead in
+the final report; the plan's pin stands, because it is what the dry run proved. An example of drift: the proposed version of a set member that a later phase applies moves to a release that passed the release-age floor after the dry run. A new advisory on an
+already-affected copy does not change the copy set unless it raises the worst severity; the package
+manager's own audit totals (where the project snapshots them) are a project check under (c), and an
+unchanged copy set with a changed advisory count is reported as drift.
+
+Early check: immediately after each command that resolves dependencies (refresh, add, install with an
+edited manifest or override), the phase prints the lockfile hash and compares it with the dry run's, so a
+different resolution stops the phase before the long checks. Stale means precisely this: a phase stops when (a) the lockfile after
+a resolving command differs from the dry run's, (b) the set of affected copies differs, or (c) a
+project check's result differs; it does not stop for recommendation drift. When (a) happens the Lead
+has the planner re-run the dry run from that phase on and revise the expected values; phases already
+executed and verified stand.
+
+Command blocks are self-contained: each block that needs the operator variables begins with the
+assignment lines; a long-running check is started as the document writes it and waited for; the
+document gives the completion marker to wait on (a file or a final line), since some executors cannot
+block for many minutes.
+
+## Failure routing of the pull-request sequence
+
+- Before anything is created, phase 00's precondition step checks that no local or remote branch and
+  no tag matching the run's names already exists (`git branch --list`, `git tag --list` and
+  `git ls-remote --heads` when a remote is used, each with the run pattern), expecting nothing, and
+  stops otherwise. The plan creates only names it has checked are free.
+- `## If a step fails` has an entry for each block of the pull-request sequence (cut, apply, verify,
+  return, push, create). A failure in cut, apply or verify ends with the checkout back on the serial
+  run branch at its tagged commit with the serial lockfile installed, by commands the phase gives,
+  limited to the phase's own files and its own branch. The cut step records the start commit in a
+  file; before deleting a branch the phase checks it is the phase's own (its name and the start commit
+  the cut step recorded).
+- After the push, once a branch is pushed or a draft is open, the executor never deletes the remote branch or closes
+  the pull request: it stops and reports the branch and pull request.
+- By default a failed pull-request branch does not undo the serial commit when the serial Verify
+  passed: the phase is reported "serial verified, pull request not opened", and the run may continue with phases that do
+  not stack on it.
+- Precondition steps of later phases apply phase 00's tool-acceptance rule (the same command and rule),
+  never literal version strings stricter than it.
+- Every phase that starts a service checks first that its ports are free and no resource of the run's
+  project name is left over (containers: project label; processes: listeners on the run's ports and
+  processes whose working directory is the checkout), and tears the services down on a Verify failure before `## Undo`.
+- Undo expected results cover the variants the executor can see (for example "no tag to remove" when
+  Undo runs before the tag exists).
+- Undo after a push keeps the local branch once its remote exists, so a retry does not meet a taken
+  remote name with no local counterpart; the phase reports and stops. A retry uses a new suffix decided
+  by the Lead.
+- A pull-request branch whose stack parent chain equals the serial apply order may be created at the
+  serial commit (same tree, no re-apply) instead of re-applying the phase; the pull request then shows
+  the serial commit. Other branches are cut and re-applied.
+- Compare statuses, not prose: a command whose output varies by host or service (a push prints remote
+  hints) prints an exit status line (`...; echo "push exit $?"`) and the phase compares that.
+- Timing is evidence: the first step writes the time with `date -u +%Y-%m-%dT%H:%M:%SZ` to
+  `evidence/run/phase-<nn>/start.txt` and the last step to `end.txt`.
+- The Checkpoint's last line states the end state: the branch the checkout must be on and a clean tree,
+  with the command and expected output, so the next phase's precondition is met by construction.
+- A Verify row that repeats an earlier step's check names that step or repeats the command; no row is
+  left without a command; where a step's output is only displayed, the step says so; where it is
+  evidence, the command writes it to a file under `evidence/run/phase-<nn>/`.
+- A phase may refer to one run-local script per repeated sequence, kept under `evidence/harness/` with
+  its SHA-256 checked in phase 00, taking the phase number and branch names as arguments, with its
+  expected output in the phase; the failure routing table is stated once in a run-local file under
+  `evidence/harness/` that the phase links, and each phase lists only its own values and deviations.
+- The keyed-audit check is the one above; the check is on the bundle's run record, not on the environment.
+
+## Nothing machine-local is published
+
+The pull request body is the checkpoint description rendered for publication: the phase's goal, the
+audit rows and copies cleared (package, versions, advisory IDs, severity), the commands run, each
+Verify result against its expectation, the audit result after the phase, default decisions taken,
+what it leaves open, and the delivery (base, stack parent, files shared with parallel pull requests,
+merge-order note). It contains no absolute local path, user or host name, temp directory, tool binary
+location, wrapper text, or reference to a credential file; relative repository paths only. The
+executor writes it to `.zazzles/runs/<run-id>/checkpoints/<nn>-<slug>.pr.md` and checks it with a
+command the phase gives (`grep -n -E` for the home directory prefix, the temp directory prefix and the
+operator paths recorded in `context.md`, expecting no match). Since plan documents are not in the
+branch, the body does not link to the plan documents. Commit messages follow the same rule.
+
+Plan documents use repository-relative paths; operator-specific absolute paths (the audit binary, the
+key wrapper, the disposable-copy root) are reached through variables phase 00's tool check exports and
+verifies (`ZAZZLES_AUDIT` for the audit binary, and a wrapper script path). The values are recorded
+once in `context.md` and in `## Run`; each phase's precondition step and each later command block that
+needs them begins with the same assignment lines, copied, so each step group works in a fresh shell and
+a phase read on another machine needs only phase 00's values changed. A wrapper is the operator's
+keyed-audit form copied exactly, with the key file reached through a variable.
+
+The commit command gives the phase's message text followed by "plus the executing session's commit
+trailer, if its instructions require one, as a final paragraph"; the pull request body template ends
+with the line "attribution line of the executing session, if required"; expected results never depend
+on them (no body line counts or commit hashes compared), and the scrub check runs after they are added.
+
+In a plan, the planner supplies the body as a template under `evidence/pr-bodies/` and a small renderer or
+explicit fill-in lines that take the values the run produced (changed files, moved lockfile entries,
+check and audit results); a body pre-written with results is allowed only where the executor's Verify
+has already compared those results and stops on any difference.
+
+## Nothing is left to someone
+
+Anything someone must still do before a phase is in that phase's `## Depends on` as a named pending
+step with its owner and the evidence it produces, and in the plan's decisions; evidence files hold
+evidence only. For a breaking move the breaking-change map cites what was read (release notes,
+upgrade guide, type declarations) and what was not. When the publisher's notes could not be read (no
+network), the phase says so under `## Depends on` as a pending read, and "proceed on the dry-run
+evidence" is recorded under decisions as the default.

@@ -81,6 +81,7 @@ var (
 	releaseAgeNumber = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
 	yamlTopKey       = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9]*) *:(.*)$`)
 	lineBreaks       = regexp.MustCompile(`[\r\n]+`)
+	crlf             = regexp.MustCompile(`\r\n?`)
 )
 
 // ConfigLines splits .npmrc or pnpm YAML text into lines at every run of CR and LF, as npm's
@@ -89,6 +90,10 @@ var (
 func ConfigLines(data []byte) []string {
 	return slices.DeleteFunc(lineBreaks.Split(string(data), -1), func(line string) bool { return line == "" })
 }
+
+// LF returns data with every CRLF and bare CR changed to LF, so a reader that keeps empty lines
+// and their numbers (a pip requirements file) splits at the line ends a bare CR makes too.
+func LF(data []byte) []byte { return crlf.ReplaceAll(data, []byte("\n")) }
 
 // ReleaseAgeValue returns the value a file assigns to key: the last `key=value` of an .npmrc,
 // the key compared exactly as npm does, or the top-level `key: value` of a pnpm YAML file,

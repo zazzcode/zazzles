@@ -4,7 +4,7 @@
 | --- | --- | --- | --- | --- | --- |
 | `<item ID>` | `<tier or replacement>` | `<unit IDs>` | `.zazzles/runs/<run-id>/plan.md` | `<branch>` | `planned` |
 
-**Track and layer.** Name the item's track document, its position in the track and its exact
+**Phase and base.** Name the item's phase document, its position in the plan and its exact
 base: the integration branch, or for a stacked layer the parent branch. Refer to base and head
 commits through `{{BASE}}` and `{{HEAD}}` placeholders, filled from Git just before publishing, so
 an amended commit leaves no stale SHA. State whether the item clears its findings on its own base.

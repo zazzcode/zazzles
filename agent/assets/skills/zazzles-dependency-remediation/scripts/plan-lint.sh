@@ -1,0 +1,354 @@
+#!/bin/sh
+# Structural check of a written remediation plan.
+#
+# Usage: plan-lint.sh <run directory>
+#
+# The run directory holds plan.md and plan/phases/<nn>-<slug>.md. The lint reads only those files.
+# It checks structure, never content: the plan review owns content. Exit 0 when every check passes.
+# Otherwise it exits 1 and prints one line per failed check:
+#
+#   plan-lint: <check-id> <file>: <what is wrong>
+#
+# A ledger disposition is a two-digit phase number, "left open", or "not applied: cleared by row <n>"
+# (with 0 copies).
+#
+# Checks: summary-input, plan-sections, phase-sections, phase-link, phase-unlisted, ledger-sum,
+# ledger-disposition, placeholder, step-command, undo-empty, phase-order, verify-dry-run, run-dry-run-audit, blocks-depends, precondition-step, delivery-column, delivery-value, alone-evidence, stacked-evidence, pr-table, pr-body-check, branch-check, copies-check.
+
+if [ "$#" -ne 1 ] || [ ! -d "$1" ]; then
+    echo 'Usage: plan-lint.sh <run directory>' >&2
+    exit 2
+fi
+dir=${1%/}
+status=0
+
+fail() {
+    printf 'plan-lint: %s %s: %s\n' "$1" "$2" "$3"
+    status=1
+}
+
+# awk helper shared by every fence-aware program: a fence opens with three or more backticks or tildes
+# and closes only with the same character, at least as long, and nothing else on the line, so a shorter
+# inner fence in copied output does not close the block.
+FENCE_AWK='function isfence(line,   m, c, n, rest) {
+    if (match(line, /^[ \t]*(```+|~~~+)/) == 0) return 0
+    m = substr(line, RSTART, RLENGTH); rest = substr(line, RSTART + RLENGTH)
+    gsub(/^[ \t]+/, "", m); c = substr(m, 1, 1); n = length(m)
+    if (!infence) { infence = 1; fc = c; fn = n; return 1 }
+    if (c == fc && n >= fn && rest ~ /^[ \t]*$/) { infence = 0; return 1 }
+    return 0
+}
+'
+
+# Level-2 headings outside code fences, one per line.
+h2() {
+    awk "$FENCE_AWK"'isfence($0) { f = infence; next } !f && /^## / { sub(/^## +/, ""); sub(/[ \t]+$/, ""); print }' "$1"
+}
+
+# The body of a level-2 section, fences included.
+body() {
+    awk -v h="$2" "$FENCE_AWK"'
+        isfence($0) { f = infence; if (sec) print; next }
+        !f && /^## / { t = $0; sub(/[ \t]+$/, "", t); sec = (t == "## " h); next }
+        sec { print }' "$1"
+}
+
+# Level-3 headings of a section body read from standard input.
+h3() {
+    awk "$FENCE_AWK"'isfence($0) { f = infence; next } !f && /^### / { sub(/^### +/, ""); sub(/[ \t]+$/, ""); print }'
+}
+
+PLAN_SECTIONS='Summary
+Run
+Decisions taken on a default
+Copy ledger
+Revisions'
+SUMMARY_PARTS='Owner or committer input needed
+Counts
+Left open
+Phases
+Pull requests'
+PHASE_SECTIONS='Goal
+Depends on
+Audit rows and copies
+Steps
+Verify
+If a step fails
+Undo
+Checkpoint'
+
+plan="$dir/plan.md"
+if [ ! -f "$plan" ]; then
+    fail plan-sections plan.md 'file is missing'
+    exit 1
+fi
+
+# The phase documents that exist, as plan/phases/<file>.
+phase_files=
+if [ -d "$dir/plan/phases" ]; then
+    for file in "$dir"/plan/phases/*.md; do
+        [ -f "$file" ] && phase_files="$phase_files plan/phases/${file##*/}"
+    done
+fi
+
+# plan-sections and summary-input
+if [ "$(h2 "$plan")" != "$PLAN_SECTIONS" ]; then
+    fail plan-sections plan.md 'want the sections Summary, Run, Decisions taken on a default, Copy ledger, Revisions, in that order'
+fi
+parts=$(body "$plan" Summary | h3)
+if [ "$(printf '%s\n' "$parts" | sed -n 1p)" != 'Owner or committer input needed' ]; then
+    fail summary-input plan.md 'the Summary must open with the subsection "Owner or committer input needed"'
+elif [ "$parts" != "$SUMMARY_PARTS" ]; then
+    fail plan-sections plan.md 'want the Summary subsections Owner or committer input needed, Counts, Left open, Phases, Pull requests, in that order'
+fi
+
+# phase-link: every link in the Phases table resolves.
+linked=$(body "$plan" Summary | awk "$FENCE_AWK"'
+    isfence($0) { f = infence; next }
+    f { next }
+    /^### / { sec = ($0 ~ /^### Phases[ \t]*$/); next }
+    sec && /^\|/ {
+        line = $0
+        while (match(line, /\]\([^)]*\)/)) {
+            print substr(line, RSTART + 2, RLENGTH - 3)
+            line = substr(line, RSTART + RLENGTH)
+        }
+    }')
+if [ -z "$linked" ]; then
+    fail phase-link plan.md 'the Phases table links no phase document'
+fi
+for target in $linked; do
+    target=${target#./}
+    case "$target" in
+        /*|../*|*/../*) fail phase-link plan.md "link $target leaves the run directory"; continue ;;
+    esac
+    [ -f "$dir/$target" ] || fail phase-link plan.md "link $target does not resolve to a file"
+done
+
+# phase-unlisted: every phase document is linked from the plan.
+for file in $phase_files; do
+    found=
+    for target in $linked; do
+        [ "${target#./}" = "$file" ] && found=1
+    done
+    [ -n "$found" ] || fail phase-unlisted "$file" 'the phase document is not linked in the plan Phases table'
+done
+
+# ledger-sum and ledger-disposition
+phase_numbers=
+for file in $phase_files; do
+    base=${file##*/}
+    phase_numbers="$phase_numbers ${base%%-*}"
+done
+affected=$(body "$plan" Summary | sed -n 's/.*Affected copies: *\([0-9][0-9]*\).*/\1/p' | sed -n 1p)
+ledger=$(body "$plan" 'Copy ledger' | awk -F'|' -v phases="$phase_numbers" "$FENCE_AWK"'
+    function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+    # Hide a pipe that is escaped or inside an inline code span, so it does not split a cell.
+    function protect(s,   out, i, c, n, span) {
+        out = ""; n = length(s)
+        for (i = 1; i <= n; i++) {
+            c = substr(s, i, 1)
+            if (c == "\\" && substr(s, i + 1, 1) == "|") { out = out "\001"; i++; continue }
+            if (c == "`") span = !span
+            if (c == "|" && span) { out = out "\001"; continue }
+            out = out c
+        }
+        return out
+    }
+    BEGIN { n = split(phases, p, " "); for (i = 1; i <= n; i++) known[p[i]] = 1 }
+    isfence($0) { f = infence; next }
+    f || !/^\|/ { next }
+    { $0 = protect($0); rows++ }
+    rows <= 2 { next }
+    {
+        line = trim($2); copies = trim($4); disp = trim($5)
+        if (copies !~ /^[0-9]+$/) { print "copies\t" line "\tcopies is not a number: " copies; next }
+        total += copies
+        if (disp == "left open") next
+        if (disp ~ /^not applied: cleared by row [0-9]+$/) {
+            if (copies != 0) print "disposition\t" line "\ta line that is not applied has 0 copies, got " copies
+            next
+        }
+        if (disp !~ /^[0-9][0-9]$/) { print "disposition\t" line "\twant one phase number, left open or not applied: cleared by row <n>, got: " disp; next }
+        if (!(disp in known)) print "disposition\t" line "\tphase " disp " has no document"
+    }
+    END { print "total\t" total + 0; print "rows\t" (rows > 2 ? rows - 2 : 0) }')
+total=$(printf '%s\n' "$ledger" | awk -F'\t' '$1 == "total" { print $2 }')
+rows=$(printf '%s\n' "$ledger" | awk -F'\t' '$1 == "rows" { print $2 }')
+problems=$(printf '%s\n' "$ledger" | awk -F'\t' '
+    $1 == "copies" { print "plan-lint: ledger-sum plan.md: ledger line \"" $2 "\": " $3 }
+    $1 == "disposition" { print "plan-lint: ledger-disposition plan.md: ledger line \"" $2 "\": " $3 }')
+if [ -n "$problems" ]; then
+    printf '%s\n' "$problems"
+    status=1
+fi
+if [ "${rows:-0}" -eq 0 ]; then
+    fail ledger-sum plan.md 'the Copy ledger has no lines'
+elif [ -z "$affected" ]; then
+    fail ledger-sum plan.md 'the Summary has no "Affected copies: <number>." line'
+elif [ "$total" != "$affected" ]; then
+    fail ledger-sum plan.md "ledger copies sum to $total, the Summary says $affected"
+fi
+
+# run-dry-run-audit: the Run table has the Dry-run audit row.
+if ! body "$plan" Run | grep -q '^| Dry-run audit |'; then
+    fail run-dry-run-audit plan.md 'the Run table has no "Dry-run audit" row'
+fi
+
+# branch-check: phase 00's first step checks that the run's branch names are free.
+base_doc=$(ls "$dir"/plan/phases/00-*.md 2>/dev/null | sed -n 1p)
+if [ -n "$base_doc" ] && ! body "$base_doc" Steps | awk "$FENCE_AWK"'/^### / { n++ } n == 1 { print }' | grep -q 'git branch --list'; then
+    fail branch-check "plan/phases/${base_doc##*/}" 'the first step of phase 00 must check with git branch --list that the run branch names are free'
+fi
+
+# phase-order: phase 00 exists and the highest-numbered phase is the final verification.
+has_baseline=
+last_file=
+for file in $phase_files; do
+    base=${file##*/}
+    [ "${base%%-*}" = 00 ] && has_baseline=1
+    last_file=$file
+done
+if [ -z "$has_baseline" ]; then
+    fail phase-order plan/phases 'phase 00 (the baseline) has no document'
+fi
+if [ -n "$last_file" ]; then
+    heading=$(sed -n 1p "$dir/$last_file" | tr 'A-Z' 'a-z')
+    case "$heading ${last_file##*/}" in
+        *'final verification'*|*final-verification*) ;;
+        *) fail phase-order "$last_file" 'the highest-numbered phase must be the final verification (title or slug)' ;;
+    esac
+fi
+
+# delivery: the Phases table has a Delivery column; each row is parallel, none or stacked on an earlier
+# existing phase; each parallel phase after 00 has its alone-run folder.
+delivery=$(body "$plan" Summary | awk "$FENCE_AWK"'
+    BEGIN { FS = "|" }
+    isfence($0) { f = infence; next }
+    f { next }
+    /^### / { sec = ($0 ~ /^### Phases[ \t]*$/); col = 0; rows = 0; next }
+    sec && /^\|/ {
+        rows++
+        if (rows == 1) {
+            for (i = 2; i < NF; i++) { c = $i; gsub(/^[ \t]+|[ \t]+$/, "", c); if (c == "Delivery") col = i }
+            if (!col) print "nocolumn"
+            next
+        }
+        if (rows == 2 || !col) next
+        n = $2; d = $col
+        gsub(/^[ \t]+|[ \t]+$/, "", n); gsub(/^[ \t]+|[ \t]+$/, "", d)
+        print n "\t" d
+    }')
+if [ "$delivery" = nocolumn ] || [ -z "$delivery" ]; then
+    fail delivery-column plan.md 'the Phases table has no Delivery column'
+else
+    tab=$(printf '\t')
+    while IFS="$tab" read -r number value; do
+        if [ "$value" != none ]; then
+            copies_doc=$(ls "$dir"/plan/phases/"$number"-*.md 2>/dev/null | sed -n 1p)
+            if [ -n "$copies_doc" ] && ! body "$copies_doc" Verify | grep -q 'copies[^ |`]*\.txt'; then
+                fail copies-check "plan/phases/${copies_doc##*/}" 'the Verify section of a change phase must name its copies.txt expectation'
+            fi
+            pr_doc=$(ls "$dir"/plan/phases/"$number"-*.md 2>/dev/null | sed -n 1p)
+            if [ -n "$pr_doc" ]; then
+                case "$(body "$pr_doc" Checkpoint | tr '\n' ' ')" in
+                    *.pr.md*grep*) ;;
+                    *) fail pr-body-check "plan/phases/${pr_doc##*/}" 'the Checkpoint of a phase with a pull request must name its .pr.md body and give the grep scrub check' ;;
+                esac
+            fi
+        fi
+        case "$value" in
+            none) ;;
+            parallel)
+                if [ "$number" != 00 ] && [ ! -d "$dir/evidence/dry-run/alone-$number" ]; then
+                    fail alone-evidence plan.md "phase $number is parallel but evidence/dry-run/alone-$number/ does not exist"
+                fi ;;
+            'stacked on '[0-9][0-9])
+                base=${value#stacked on }
+                case " $phase_numbers " in
+                    *" $base "*)
+                        if [ "$(expr "$base" + 0)" -lt "$(expr "$number" + 0)" ]; then
+                            phase_doc=$(ls "$dir"/plan/phases/"$number"-*.md 2>/dev/null | sed -n 1p)
+                            if [ ! -d "$dir/evidence/dry-run/stacked-$number-on-$base" ] &&
+                                ! { [ -n "$phase_doc" ] && body "$phase_doc" Checkpoint | tr '\n' ' ' | grep -q 'stack parent chain equals the serial apply order'; }; then
+                                fail stacked-evidence plan.md "phase $number is stacked on $base but evidence/dry-run/stacked-$number-on-$base/ does not exist and its Checkpoint does not state that its stack parent chain equals the serial apply order"
+                            fi
+                        else
+                            fail delivery-value plan.md "phase $number is stacked on $base, which is not an earlier phase"
+                        fi ;;
+                    *) fail delivery-value plan.md "phase $number is stacked on $base, which has no document" ;;
+                esac ;;
+            *) fail delivery-value plan.md "phase $number has Delivery \"$value\"; want parallel, stacked on <nn> or none" ;;
+        esac
+    done <<ENDROWS
+$delivery
+ENDROWS
+fi
+
+# pr-table: the Pull requests subsection holds the per-pull-request table.
+pr_header=$(body "$plan" Summary | awk "$FENCE_AWK"'isfence($0) { f = infence; next } f { next } /^### / { sec = ($0 ~ /^### Pull requests[ \t]*$/); next } sec && /^\|/ { print; exit }')
+if [ "$pr_header" != '| Phase | Delivery | Branch | Cut on | Reason | Expectations | Copies open | Files changed |' ]; then
+    fail pr-table plan.md 'the Pull requests subsection needs a table headed: Phase, Delivery, Branch, Cut on, Reason, Expectations, Copies open, Files changed'
+fi
+
+# blocks-depends: every phase in the owner-input Blocks cell exists, and each blocked phase after the
+# first lists a blocked phase under Depends on.
+blocked=$(body "$plan" Summary | awk -F'|' "$FENCE_AWK"'
+    isfence($0) { f = infence; next }
+    f { next }
+    /^### / { sec = ($0 ~ /^### Owner or committer input needed[ \t]*$/); next }
+    sec && /^\|/ { rows++; if (rows > 2) print $(NF - 1) }' | grep -o '[0-9][0-9]' | sort -u)
+if [ -n "$blocked" ]; then
+    first=$(printf '%s\n' "$blocked" | sed -n 1p)
+    for number in $blocked; do
+        case " $phase_numbers " in
+            *" $number "*) ;;
+            *) fail blocks-depends plan.md "the Blocks cell names phase $number, which has no document"; continue ;;
+        esac
+        [ "$number" = "$first" ] && continue
+        file=$(ls "$dir"/plan/phases/"$number"-*.md 2>/dev/null | sed -n 1p)
+        needs=$(body "$file" 'Depends on' | grep -o '[0-9][0-9]')
+        found=
+        for dep in $needs; do
+            printf '%s\n' "$blocked" | grep -qx "$dep" && found=1
+        done
+        [ -n "$found" ] || fail blocks-depends "plan/phases/${file##*/}" "phase $number is blocked but lists no blocked phase under Depends on"
+    done
+fi
+
+# placeholder: no angle-bracket hint is left in the plan or a phase document.
+for file in plan.md $phase_files; do
+    hit=$(awk "$FENCE_AWK"'isfence($0) { f = infence; next } !f { gsub(/`[^`]*`/, ""); gsub(/<br *\/?>/, ""); print FNR ":" $0 }' "$dir/$file" |
+        grep -E '(^|[^A-Za-z0-9_])<[A-Za-z][A-Za-z0-9 _./:-]*>' | grep -v '<https\{0,1\}:' | sed -n 1p)
+    if [ -n "$hit" ]; then
+        fail placeholder "$file" "unfilled placeholder at line ${hit%%:*}: ${hit#*:}"
+    fi
+done
+
+# phase-sections, step-command and undo-empty
+for file in $phase_files; do
+    path="$dir/$file"
+    if [ "$(h2 "$path")" != "$PHASE_SECTIONS" ]; then
+        fail phase-sections "$file" 'want the sections Goal, Depends on, Audit rows and copies, Steps, Verify, If a step fails, Undo, Checkpoint, in that order'
+    fi
+    commands=$(body "$path" Steps | awk "$FENCE_AWK"'
+        isfence($0) { f = infence; next }
+        f && NF { n++ }
+        END { print n + 0 }')
+    if [ "$commands" -eq 0 ]; then
+        fail step-command "$file" 'the Steps section has no fenced command or edit'
+    fi
+    first_step=$(body "$path" Steps | h3 | sed -n 1p | tr 'A-Z' 'a-z')
+    case "$first_step" in
+        *precondition*) ;;
+        *) fail precondition-step "$file" 'the first step under Steps must check the preconditions and change nothing' ;;
+    esac
+    if ! body "$path" Verify | grep -q '^Dry run:'; then
+        fail verify-dry-run "$file" 'the Verify section has no "Dry run:" line'
+    fi
+    if [ -z "$(body "$path" Undo | awk 'NF { print "x"; exit }')" ]; then
+        fail undo-empty "$file" 'the Undo section is empty'
+    fi
+done
+
+exit "$status"

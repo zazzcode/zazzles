@@ -141,6 +141,21 @@
             ]
           }
         },
+        "members": {
+          "description": "For a dependency declared in a manifest below the scan root, the where samples of each surface in the order of each declaring manifest directory (repository-relative, '.' for the repository root): locations under a nested declaring directory first, or for a root declaration shared with a nested one, locations outside every nested declaring directory first. Written only where that order differs from where; counts stay project-wide.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "maxItems": 3,
+              "items": {
+                "type": "string",
+                "description": "A path:line location relative to the repository root."
+              }
+            }
+          }
+        },
         "mentions": {
           "description": "Up to three path:line locations of name mentions, in path order; written only with the guard mention_only.",
           "type": "array",

@@ -138,7 +138,14 @@ func candidateFacts(snapshot freshness.CandidateSnapshot) map[string]depdigest.P
 	for name, pkg := range snapshot.Packages {
 		pf := depdigest.PackageFacts{Repository: pkg.Repository, Releases: map[string]depdigest.ReleaseFacts{}}
 		for version, release := range pkg.Releases {
-			pf.Releases[version] = depdigest.ReleaseFacts{Engines: release.Engines, Deprecated: release.Deprecated, Published: release.Published}
+			// A field the registry omitted is known-empty, as the evaluator reads it and as the saved
+			// inputs write it, so a live run and its replay agree on a release that is not deprecated.
+			deprecated := release.Deprecated
+			if deprecated == nil && release.Omitted("deprecated") {
+				no := false
+				deprecated = &no
+			}
+			pf.Releases[version] = depdigest.ReleaseFacts{Engines: release.Engines, Deprecated: deprecated, Published: release.Published}
 		}
 		out[name] = pf
 	}

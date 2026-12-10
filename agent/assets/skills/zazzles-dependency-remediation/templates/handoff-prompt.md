@@ -18,7 +18,7 @@ for the item at `.zazzles/runs/<run-id>/items/<item-id>/`.
   the named `<playbook, ecosystem and guides>`, including `playbooks/parent-upgrade.md` and
   `guides/untrusted-input.md`.
 - **Return.** Follow `templates/investigation-report.md` and write
-  `.zazzles/runs/<run-id>/investigations/<group-id>/report.md` with preview commands and diffs
+  `.zazzles/runs/<run-id>/evidence/investigations/<group-id>/report.md` with preview commands and diffs
   beside it. Run previews on disposable project copies outside the audited tree and keep any full copy archived.
 - **Stop.** When evidence cannot be read or a preview cannot run, record the limit and the
   smallest next step, and return to the Lead.
@@ -29,7 +29,7 @@ for the item at `.zazzles/runs/<run-id>/items/<item-id>/`.
   Never change a tracked file, the lockfile or a test. Write only under the baseline directory.
 - **Read.** Load the `zazzles-spec-driven` skill's `SKILL.md`. Read `<plan Baseline section>` and
   the named `<playbook, ecosystem and guides>`, including `playbooks/regression-baseline.md`.
-- **Return.** Write the record, harness and checksums under `.zazzles/runs/<run-id>/baseline/` and
+- **Return.** Write the record, harness and checksums under `.zazzles/runs/<run-id>/evidence/run/phase-00/` and
   append to `.zazzles/runs/<run-id>/items/W00/run-log.md`. Return each check's result and each gap.
 - **Stop.** On a blocked install, an empty or failing suite or a missing service, save the facts
   and return the proposed plan change question, alternatives and recommendation to the Lead.
@@ -47,13 +47,13 @@ for the item at `.zazzles/runs/<run-id>/items/<item-id>/`.
 
 ## Implementer
 
-- **Role and boundary.** You are the implementer for track `<track ID>`, starting on `<item branch
-  and base>`. You own each of its items end to end, in the track's order: implementation, body
+- **Role and boundary.** You are the implementer for phase `<phase number>`, starting on `<branch
+  and base>`. You own it end to end: the steps of its phase document, body
   fixes, rebase and CI repair. Never change the contract without an approved plan change, push or review your own work.
 - **Read.** Load the `zazzles-spec-driven` skill's `SKILL.md`. Load the `zazzles-pr-builder` skill's
   `SKILL.md` only when you reach commit and draft packaging, and the `zazzles-stacked-prs` skill's
   `SKILL.md` only for a stacked item. Start with
-  `<plan overview>`, `<assigned phase brief>`, `<track document>` and `<greenlit specification>`.
+  `<plan>`, `<assigned phase document>` and `<greenlit specification>`.
   Follow the links for input evidence, test dispositions, run directives and the named
   `<playbook, ecosystem and guides>`, including `process/06-verify.md`.
 - **Return.** Append to `.zazzles/runs/<run-id>/items/<item-id>/run-log.md`, fill the evidence in

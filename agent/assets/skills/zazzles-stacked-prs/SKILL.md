@@ -7,13 +7,11 @@ description: "Build, verify, restack and publish dependent remediation pull requ
 
 Adapted from `gh-stack` at commit `18dc3bb68c9c324f24779ef9c7950e1329516622`.
 
-The plan's items are an ordered local sequence on one integration branch, each item branched from
-the previous reviewed head. Load this skill when draft publication authorizes publishing that sequence as a stack,
-using the `zazzles-dependency-remediation` skill's `guides/pr-topology.md`, or for an item stacked
-on a named unmerged parent. Record every stack
-from `templates/stack-map.md`. When the run has a plan set, the track document written from
-the `zazzles-spec-builder` skill's `templates/track.md` carries these tables once draft publication authorizes a stack.
-Otherwise use `.zazzles/runs/<run-id>/stack.md`. One agent owns a track end to end.
+The plan's `Delivery` column (the `zazzles-dependency-remediation` skill's `process/03-plan.md`) decides
+which phases are stacked and on which. Load this skill only for a phase `stacked on <nn>` once draft
+publication authorizes it, using the `zazzles-dependency-remediation` skill's `guides/pr-topology.md`. Record every stack
+from `templates/stack-map.md`. When the run has a plan, put these tables in the stacked phase's document once draft publication
+authorizes a stack. Otherwise use `.zazzles/runs/<run-id>/stack.md`. One agent owns a phase end to end.
 
 | Role | Uses this skill to |
 | --- | --- |

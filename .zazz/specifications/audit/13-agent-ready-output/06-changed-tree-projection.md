@@ -275,6 +275,11 @@ needed more and names the count in `limits`.
 4. **Unknown stays unknown, with a specific reason.** The six reasons tell the planner which one
    what-if preview would settle the question.
 5. **Evidenced targets keep priority.** Audit 10's "evidenced routes first" is unchanged.
+   Amended by the owner on 2026-12-09: "when the chosen evidenced route crosses a breaking
+   boundary and the in-place refresh was only held as unverified, run the resolution pass too and
+   prefer the refresh if it clears. The major stays as an alternative." An evidenced plan that
+   needs no resolution still wins over a resolved plan of the same kind; the exception is a
+   breaking evidenced plan against a verified in-range refresh that covers every copy it covers.
 
 ## 6. Acceptance criteria
 
@@ -508,3 +513,175 @@ the reason counts from AC12 if the saved bundles are available.
     `advisory_scope_partial` reason), so the companion, the digest and `evaluated[]` never give
     two figures for one release (`TestProjectionAlternativeFollowsProjectedTrial`; vuln-nextjs
     `eslint-config-next` minimum 13.5.0 now states covered 0).
+
+- 2026-12-09, diagnosis, no code change (lead request: an npm project whose only affected copy sits
+  three levels below the controller). The copy was reported with a major `parent-upgrade` although
+  the candidate evidence holds a `range-refresh` group and `audit query release` says `clears`.
+  Cause: `coordinatedSearch.choose` (`recommendations.go`) runs the resolution pass only when the
+  evidenced pass finds no `candidate-found` plan. The controller's in-place trial needs that pass,
+  because `evaluateMember` holds a refreshed child that declares dependencies with
+  `child_routes_unverified` unless `resolvedChild` can check each of them against captured
+  advisories; the evidenced pass found a later major that removes the route (`route_removed`), so
+  the pass never ran, `evaluated[0]` stayed `unknown`, and the in-range refresh produced no
+  `child-refresh` action. Depth is not the cause: a direct child is held the same way. This is
+  the Audit 10 decision "evidenced routes first" and decision 5 above working as written, so it
+  is not a defect. The gap is that the preference order (refresh-in-range before major) cannot
+  act on a route the search did not evaluate. The saved bundle lacks the packument of the refreshed
+  child's own dependency, so the resolution pass cannot be replayed offline and the outcome is
+  unverified. Proposed for the owner, not implemented: run the resolution pass also when the
+  selected evidenced plan crosses a breaking boundary and the in-place trial was held by
+  `child_routes_unverified`, preferring its in-place plan when it clears; and a note code (schema
+  change) that tells the planner the in-place refresh was held, in place of
+  `no_within_line_evaluated`, which reads as if nothing on the installed line was tried.
+
+- 2026-12-09, diagnosis and fix (lead request: an npm project whose root `package.json` has
+  `"overrides": {"qs": "^6.16.0"}`, parents `express` and `body-parser` declaring `qs ~6.15.1`,
+  `qs` 6.16.0 locked; planner's dry run). The digest row for `express` was `parent-led` to
+  4.22.3, `Clears 1`, `npm install express@4.22.3`; in the dry run that command moved only
+  `express`, the locked `qs` stayed affected, and `npm update qs` then installed 6.17.1, not the
+  6.16.1 the later digests named. `audit query release qs 6.16.2` answered `range_excludes`.
+  - How overrides are read. `readOverrides` (`audit/cli/copy_evidence.go`) saves each root
+    `name: range` override in the copy declarations; `assessProjectCopies` and
+    `recommendationNodeGraph` attach it to the locked node as `Override`, `Verified` when the
+    locked version satisfies the range. A scoped, nested or `$name` override holds the
+    package (`Override` with no range, never verified). `override unverified` in `coverage` is
+    the reason of the first-pass candidate list (`candidateSearch.evaluate`), which holds every
+    copy that carries any override; it appears in `remediation.json` and nowhere on a digest
+    row. The recommendation search and the steps use the verified override only through
+    `overrideChange`, which asks for `remove-override` when a target falls outside its range.
+  - (a) Defect, fixed: the override was never used as a selector. Every selector check
+    (`checkSelector`), the lowest-clearing search of the steps and the refresh forecast
+    (`resolvesTo`) read the dependents' ranges, so `qs` 6.16.1 and 6.16.2 were excluded
+    (`~6.15.1`), the copy had no `refresh` step, and the parent move to a release declaring
+    `~6.16.0` was the only route that "admitted" a clearing release. Rule now (`rules.md`,
+    Overrides): a verified root override replaces the dependents' ranges for its package.
+    `checkSelector` admits a release the override admits; `resolvesTo` uses only the override's
+    range; a release outside the override still goes through `overrideChange`. On the saved
+    bundle the copy now has a `refresh` step, the plan is `npm update body-parser proxy-addr
+    qs` with `resolves_to` 6.17.1, the `express` row is `refresh-in-range` cleared by the
+    refresh set, `query release qs 6.16.2` says `clears`. Tests, each seen failing first:
+    `TestNextStepsOverrideIsTheSelector`, `TestRefreshForecastStopsAtTheOverrideRange`,
+    `TestCheckSelectorAdmitsWhatTheOverrideAdmits`.
+  - (i) Defect, fixed in general: a parent release whose declaration still admits the locked
+    child was named as a clearing `parent-upgrade` (`parentSteps`, `admittedClearing`), although
+    the package manager keeps a locked version that satisfies every selector (Audit 10, "evidenced
+    routes first"; `rules.md`, Plan and next steps). The step now skips such a release
+    (`keepsLocked`); the recommendation path already names the same route as a `child-refresh`
+    action. `TestParentStepNeedsTheLockedChildExcluded`. The two-command route (parent move,
+    then child refresh) is not offered as a step; that is the owner's call below.
+  - (ii) The refresh forecast under an override is the override's range, highest release not
+    held by the release age (above). Related display fix: the digest showed a plan `child-refresh`
+    at its lowest clearing target (6.16.1) although the action's `resolves_to` was higher; a
+    `child-refresh` now shows what the package manager selects, as a `range-refresh` did
+    (`TestDigestShowsWhatAChildRefreshResolvesTo`).
+  - (iii) `query release` answered from the same `checkSelector`; fixed with (a).
+  - Not changed, owner's question: whether to name "parent move, then refresh the child" as one
+    step with both commands when no override or other route is cheaper, and whether the
+    first-pass `override_unverified` hold should read a verified plain override as the
+    recommendation layer does. An evaluator bump was not made: replaying an evaluator 9 bundle
+    this change moves needs `--reevaluate`; the saved bundles of `audit-13-saved-bundles` replay
+    unchanged.
+
+- 2026-12-09, evaluator 10 and the owner's open points on the override entry above. The
+  evaluation of an unchanged input now differs (a verified override selects its package; a parent
+  release that keeps the locked child is not a step; a refresh forecast follows the override), so
+  the evaluator moves from 9 to 10 as the bump to 9 did: `recommendationEvaluator`, the schema
+  test's `currentEvaluator`, the fixture bundle (`audit/testdata/recommendations/bundle`) and the
+  query goldens regenerated with `-update`. The saved bundles of `audit-13-saved-bundles` are
+  evaluators 4 and 5 and are already re-evaluated by their tests, so nothing there changed.
+  Open points for the owner, left as they are: (1) whether "move the parent, then refresh the
+  child" becomes one step with both commands; (2) whether the first-pass candidate list's
+  `override_unverified` hold should read a verified plain override as the recommendation layer
+  does; (3) a refresh step can still be named for a release the parents admit but a verified
+  override excludes (the recommendation asks for `remove-override` there).
+- 2026-12-09, diagnosis and fixes (lead request: a second real planning run, pnpm 11 workspace
+  with a root and a nested fixture manifest; the planner's gaps G1 to G5).
+  - G1 and G2, defect, fixed. A plan `child-refresh` whose selectors come from a release another
+    plan action installs (`mongodb` under `mongodb-memory-server-core` `~7.5.0`, whose new release
+    declares `^7.9.0`; `sharp` under the nested `next` 15.0.4) was credited to the refresh set at
+    position 1, though `audit query release` says `range_excludes` there; the controller rows
+    showed `Clears 0` and a `parent set` row carried the intermediate the controller installs.
+    The existing `moved_by` rule (Audit 11) covered only copies the reconciliation changed.
+    `selectedByPlanMove` (`audit/internal/digest/place.go`) now takes a `child-refresh` or
+    `intermediate-refresh` out of the sets when every selector's `from` is the location of
+    another plan action with a target (not a refresh), the locked release is excluded by a
+    selector, and the ranges locked today are not all known and admitting; the covering
+    recommendation's controller row clears the copy. Representation chosen: the controller row's
+    `Clears`, with no follow-up command and no new `needs`, because the package manager selects
+    the child when the controller installs (the locked release no longer satisfies); `needs:#n`
+    stays for runtime prerequisites. A refresh the locked ranges admit stays a set member. Limit:
+    a child the new selector still admits would need a refresh after the move; the rule leaves
+    such a refresh where it was. On the saved bundle the refresh set is `cross-spawn` and
+    `dompurify` (Clears 2, Open 10), the nested `next` row clears 2, the `mongodb-memory-server`
+    row 1, and no parent set row remains. Tests:
+    `TestDigestCreditsAChildOnlyTheControllerMoveSelects`, `TestDigestKeepsARefreshTheLockedRangesAdmit`.
+    Moved expectations: the two-controllers query fixture credited `zq-pa` (pinned `1.0.0`, alpha
+    1.1.0 declares `^1.1.0`) to a refresh set; it is now cleared by `zq-alpha` (Clears 2). The
+    fixture gained `zq-delta` with a child `zq-dc` its own range admits, so the refresh-set
+    queries keep a real member; `TestQueryDepsBytesAndFilters`, `TestQueryDecisionSet` follow.
+  - Refresh-set consistency (lead decision 2): a `child-refresh` member now shows `resolves_to`
+    in the member line, the package record and the action, as a `range-refresh` did
+    (`TestDigestShowsWhatAChildRefreshResolvesTo`).
+  - G4, documented limit, not changed. The `minimatch` 9.0.3 copy is held by
+    `@typescript-eslint/typescript-estree` 6.21.0, which `@typescript-eslint/parser` 6.21.0 pins.
+    Steps name a parent release that admits a clearing child (`parentSteps`) or, one level up,
+    a grandparent whose refresh installs one (`grandparentSteps`, which needs a parent release that
+    declares a clearing child). Here no parent release declares a clearing `minimatch`; the copy
+    leaves because a refresh of the parser makes pnpm select the locked 8.x `typescript-estree`
+    that another package already holds, so no copy of the old parent remains. Audit has no step
+    for removing a route that way (the route-removal logic of recommendations covers controllers
+    only), so the override stays the only step. Documented in `rules.md` (steps on the planned
+    graph). Proposal for the owner: a `parent-upgrade` or `refresh` step for an ancestor whose
+    release makes the package manager reuse a locked copy of the parent, with `through` naming the
+    reused release; the digest would need a rule for a non-declared ancestor (today a parent
+    step on a package that is not declared is not chosen).
+  - G5, defect, fixed. A `becomes_locked_copy` remainder carries no steps by design (its
+    destination's entry does) but the digest left it with route `none`. `placePlan` now clears it
+    by the row that clears its destination copy, counted in that row's `Clears` and not in its
+    `Alone` (the row reaches it only after the controller's move). On the saved bundle `postcss`
+    8.4.14 is cleared by the override set (Clears 4, Alone 3) and nothing is left. Limit: the
+    walk does not check that the controller's row precedes the destination's. Test:
+    `TestDigestClearsACopyThatBecomesAClearedLockedCopy`.
+  - G3, documented limit. Usage is scanned once per project from the workspace root, so a
+    dependency one member declares matches in every member's files (`rules.md`, Usage evidence).
+    Not a defect. Options for the owner: a scan per declaring manifest directory (more scans,
+    exact attribution), or counting matches under the declaring member's directory first in the
+    sample locations.
+  - pnpm overrides. Captured: the lockfile `overrides`, `pnpm-workspace.yaml` `overrides` and each
+    member's `pnpm.overrides`; modelled: none. The whole project was held
+    (`overrides_incompletely_captured`) for any of them, so a clean run printed `Copies: partial`.
+    The npm hold had been scoped to the pinned packages (Audit 10, A12); the same defect, fixed:
+    `readPNPMOverrides` holds the package each key names (last name of a `parent>name` chain).
+    Not applied to pnpm: the plain `name: range` model of the entry above (an extension, owner's
+    call). `TestPNPMOverridesHoldOnlyThePackagesTheyPin`; the pnpm-override adapter case now
+    expects a per-package hold. The historical-enrich path without the declaration check still
+    holds the whole project.
+
+- 2026-12-09, owner decisions on the open points of the entries above (evaluator stays 10, not
+  merged yet).
+  - In-range refresh over a breaking route (owner's wording quoted in decision 5, amended above).
+    `coordinatedSearch.choose` now calls `verifiedInPlace` for an evidenced plan whose controller
+    action crosses a breaking boundary (`refactorChange`, the test `refactor_required` uses) when
+    `evaluated[0]` (the in-place trial) is held only by `child_routes_unverified`. It runs
+    `tryController("")` with the resolution pass and `verifyFresh`, which makes a dependency of the
+    refreshed child that no locked copy serves count as resolved only when its registry document
+    and advisories were read (`expectedVersion`, `proposedAdvisories`) and the release the package
+    manager would install is clear (`freshDependencyClear`). If that plan clears every copy the
+    breaking plan covered, it is the recommendation (`child-refresh` actions with `resolves_to`;
+    `evaluated[0]` replaced by its trial), and the breaking release is its `full_coverage`
+    alternative (no new enum value). If it clears only some, the existing rule that the plan
+    covering more wins keeps the breaking plan. The digest counts the in-place trial as an
+    evaluated installed line, so `no_within_line_evaluated` is replaced by
+    `no_within_line_candidate` when it found nothing. Capture: the document is read through
+    `candidateEvidence.Releases`, so a live run fetches and saves it in the candidate inputs and
+    `ingest --raw` replays byte for byte; a bundle without it answers `metadata_missing`, the
+    verification fails and the trial keeps its hold. The earlier resolution pass (no evidenced
+    plan found) keeps its looser check. Tests: `TestVerifiedInRangeRefreshBeatsABreakingRoute`,
+    `TestUnverifiableInRangeRefreshKeepsTheBreakingRoute`, `TestVerifiedInRangeRefreshIsSavedAndReplays`,
+    and `TestDigestAlternatives` (the in-place trial counts as evaluated). Moved: the two-controllers
+    query goldens (`no_within_line_candidate` for the evaluated in-place trial). Not shown
+    offline: the saved bundles hold no document for the dependencies a refreshed child brings.
+  - Plain pnpm overrides are modelled as npm's are (`readPNPMOverrides`: lockfile, workspace file
+    and member manifests; a name with two values, or also pinned by a scoped key, is held; parent
+    edge and `name@range` keys keep the per-package hold). Tests: `TestPNPMOverridesHoldOnlyThePackagesTheyPin`
+    and the `pnpm-plain-override` adapter case.

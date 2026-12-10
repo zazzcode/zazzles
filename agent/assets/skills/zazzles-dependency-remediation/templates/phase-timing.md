@@ -1,16 +1,14 @@
 # Phase timing
 
 Record real timestamps with timezone offsets and link the evidence for each milestone.
-Start the overall clock at the declared intake event. Start a wave's clock when its work begins.
+Start the overall clock at the declared intake event. Start a phase's clock when its work begins.
 Use `pending` for an unreached milestone. Times are observed times. A check that runs before
 freezing records its result, and nothing is timestamped after the freeze.
 
-| Wave | Start | First reviewable item | First verified fix | First draft | Phase disposition or closeout | Verified clearance | Executing and known waits | Remaining paths and advisory associations |
+| Phase | Start | First reviewable item | First verified fix | First draft | Phase disposition or closeout | Verified clearance | Executing and known waits | Remaining paths and advisory associations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Overall objective | | | | | | | | |
-| Compatible upgrades | | | | | | | | |
-| Parent, runtime or service migrations | | | | | | | | |
-| Replacements and refactors | | | | | | | | |
+| One row per phase of the plan, by number | | | | | | | | |
 
 Record verification and publication timestamps from their actual results. Track active execution
 and known time awaiting owner decisions, environment recovery or prerequisites separately.

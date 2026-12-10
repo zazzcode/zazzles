@@ -12,12 +12,14 @@ import (
 
 	depdigest "github.com/zazzcode/zazzles/audit/internal/digest"
 	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/report"
 	"github.com/zazzcode/zazzles/audit/internal/testgraph"
 )
 
 // firstScreen holds the byte offsets of the first screen's sections in report.html.
 type firstScreen struct {
 	verdict, conditions, actions, left, leftEnd, detail int
+	rows, lines                                         int
 }
 
 var (
@@ -56,8 +58,13 @@ func screenOffsets(t *testing.T, doc string) firstScreen {
 		t.Fatalf("report has no Left open section")
 	}
 	s.leftEnd = s.left + strings.Index(doc[s.left:], "</section>") + len("</section>")
+	s.rows = strings.Count(doc[s.actions:s.left], `<tr class="action-row">`)
+	s.lines = strings.Count(doc[s.left:s.leftEnd], `<tr class="left-row">`)
 	return s
 }
+
+// budgetFor is the first-screen budget for the rows and lines the report shows.
+func (s firstScreen) budgetFor() int { return report.FirstScreenBudget(s.rows, s.lines) }
 
 var inlineTag = regexp.MustCompile(`</?(?:code|strong|a|span|small)\b[^>]*>`)
 
@@ -95,12 +102,11 @@ func placementCopies(t *testing.T, out string) []depdigest.CopyState {
 func TestReportFirstScreenOrderAndBudget(t *testing.T) {
 	skipUnderRace(t)
 	for _, tc := range []struct {
-		name   string
-		out    string
-		budget int
+		name string
+		out  string
 	}{
-		{"two-controller", queryTwoControllers(t), 0},
-		{"large graph", largeGraphBundle(t), 60_000},
+		{"two-controller", queryTwoControllers(t)},
+		{"large graph", largeGraphBundle(t)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			doc := reportDoc(t, tc.out)
@@ -108,12 +114,51 @@ func TestReportFirstScreenOrderAndBudget(t *testing.T) {
 			if s.verdict < 0 || s.conditions < s.verdict || s.actions < s.conditions || s.left < s.actions || s.leftEnd > s.detail {
 				t.Fatalf("first screen out of order: %+v", s)
 			}
-			if tc.budget > 0 && s.leftEnd > tc.budget {
-				t.Fatalf("Left open ends at byte %d, over %d", s.leftEnd, tc.budget)
+			if s.leftEnd > s.budgetFor() {
+				t.Fatalf("Left open ends at byte %d, over the budget %d for %d action rows and %d left-open lines", s.leftEnd, s.budgetFor(), s.rows, s.lines)
 			}
-			t.Logf("%s: Left open ends at byte %d of %d", tc.name, s.leftEnd, len(doc))
+			t.Logf("%s: Left open ends at byte %d of %d (budget %d for %d rows, %d lines)", tc.name, s.leftEnd, len(doc), s.budgetFor(), s.rows, s.lines)
 		})
 	}
+}
+
+// TestFirstScreenBudgetRejectsRowDetail is 09 AC1's other half: the budget scales with the rows
+// and lines shown, so a first screen whose rows carry detail that belongs below it (an advisory
+// list or every location, written here as twice the per-row allowance) is over the budget.
+func TestFirstScreenBudgetRejectsRowDetail(t *testing.T) {
+	skipUnderRace(t)
+	doc := reportDoc(t, largeGraphBundle(t))
+	s := screenOffsets(t, doc)
+	if s.rows < 10 {
+		t.Fatalf("the large graph shows %d action rows; the check needs a populated first screen", s.rows)
+	}
+	if got, want := report.FirstScreenBudget(s.rows+1, s.lines)-report.FirstScreenBudget(s.rows, s.lines), report.FirstScreenPerRow; got != want {
+		t.Fatalf("one more row adds %d to the budget, want %d", got, want)
+	}
+	if got, want := report.FirstScreenBudget(s.rows, s.lines+1)-report.FirstScreenBudget(s.rows, s.lines), report.FirstScreenPerLine; got != want {
+		t.Fatalf("one more line adds %d to the budget, want %d", got, want)
+	}
+	if grown := growFirstScreen(doc, `<tr class="action-row">`, 2*report.FirstScreenPerRow); !overBudget(t, grown, s) {
+		t.Fatalf("action rows that inline an advisory list stay within the budget")
+	}
+	if overBudget(t, doc, s) {
+		t.Fatalf("the ungrown large graph is over the budget")
+	}
+}
+
+// growFirstScreen puts extra bytes of detail in front of every row that starts with anchor.
+func growFirstScreen(doc, anchor string, extra int) string {
+	return strings.ReplaceAll(doc, anchor, "<tr><td>"+strings.Repeat("GHSA-xxxx-xxxx-xxxx ", extra/20)+"</td></tr>"+anchor)
+}
+
+// overBudget reports whether doc's first screen, which shows as many rows and lines as base, ends over the budget.
+func overBudget(t *testing.T, doc string, base firstScreen) bool {
+	t.Helper()
+	g := screenOffsets(t, doc)
+	if g.rows != base.rows || g.lines != base.lines {
+		t.Fatalf("the report shows %d rows and %d lines, want %d and %d", g.rows, g.lines, base.rows, base.lines)
+	}
+	return g.leftEnd > g.budgetFor()
 }
 
 // TestReportTableMatchesRecords is 09 AC2.
@@ -503,10 +548,10 @@ func TestSavedBundleReports(t *testing.T) {
 	for _, tc := range []struct {
 		name            string
 		report, summary int
-		leftEnd         int
+		firstScreen     bool
 	}{
-		{name: "nodegoat", report: 1_200_000, summary: 60_000, leftEnd: 60_000},
-		{name: "vuln-nextjs", summary: 12_000},
+		{name: "nodegoat", report: 1_200_000, summary: 60_000, firstScreen: true},
+		{name: "vuln-nextjs", summary: 12_000, firstScreen: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out := filepath.Join(t.TempDir(), "out")
@@ -517,9 +562,16 @@ func TestSavedBundleReports(t *testing.T) {
 			doc := reportDoc(t, out)
 			summary := get(t, filepath.Join(out, "summary.md"))
 			s := screenOffsets(t, doc)
-			t.Logf("%s: report.html %d bytes, Left open ends at %d, summary.md %d bytes", tc.name, len(doc), s.leftEnd, len(summary))
-			if tc.report > 0 && len(doc) > tc.report || tc.summary > 0 && len(summary) > tc.summary || tc.leftEnd > 0 && s.leftEnd > tc.leftEnd {
-				t.Fatalf("over budget: report %d (%d), summary %d (%d), Left open end %d (%d)", len(doc), tc.report, len(summary), tc.summary, s.leftEnd, tc.leftEnd)
+			t.Logf("%s: report.html %d bytes, Left open ends at %d (budget %d for %d rows, %d lines), summary.md %d bytes", tc.name, len(doc), s.leftEnd, s.budgetFor(), s.rows, s.lines, len(summary))
+			if tc.name == "nodegoat" {
+				// Detail on each row or line, at twice its allowance, must break the budget.
+				if !overBudget(t, growFirstScreen(doc, `<tr class="action-row">`, 2*report.FirstScreenPerRow), s) ||
+					!overBudget(t, growFirstScreen(doc, `<tr class="left-row">`, 4*report.FirstScreenPerLine), s) {
+					t.Fatalf("a first screen grown by row or line detail is within the budget")
+				}
+			}
+			if tc.report > 0 && len(doc) > tc.report || tc.summary > 0 && len(summary) > tc.summary || tc.firstScreen && s.leftEnd > s.budgetFor() {
+				t.Fatalf("over budget: report %d (%d), summary %d (%d), Left open end %d (%d)", len(doc), tc.report, len(summary), tc.summary, s.leftEnd, s.budgetFor())
 			}
 		})
 	}

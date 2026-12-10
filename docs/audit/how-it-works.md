@@ -122,6 +122,75 @@ only when the lockfile or manifest shows the tool. The third layer, how to carry
 named change, lives in the Remediation Framework skill. Audit names every version, so a planner
 never researches one. [From audit to fixed dependencies](../dependency-remediation-flow.md#the-three-rule-layers)
 
+## How a route is chosen
+
+For each affected copy Audit names the first route that works, in this order: a refresh of the
+package inside the ranges its dependents already declare, a move of a parent inside its current
+major line, an override inside that line, a parent move across a major line, an override across
+it, and last a replacement when no release clears the copy. A move of a dependency you declare to a
+release its declared range already admits is a refresh (`npm update`), not a bump that rewrites
+the range. When the first plan Audit finds is a breaking
+upgrade but an in-range refresh could clear the same copies, Audit checks that refresh too: it
+reads the registry documents and advisories of the dependencies the refreshed package brings
+that the lockfile does not hold, works out what the package manager would install for them, and
+accepts the refresh only if none of it is affected. A refresh that passes is the recommendation,
+shown as a `child-refresh` in the refresh set with the release the package manager is expected
+to select, and the breaking upgrade stays listed as the full-coverage alternative. A live run
+saves the documents it read, so a replay gives the same answer; a saved run without them keeps
+the breaking upgrade and records the refresh as held for want of that check. [Route preference](rules.md#how-targets-are-chosen-on-real-graphs)
+
+## Overrides and kept versions
+
+A plain override in the root manifest (`name: range` in npm or pnpm) replaces the ranges the
+dependents of that package declare, so Audit treats it as the one selector for the package: a
+release the override admits is a refresh away, and the release `resolves_to` forecasts is the
+highest one the override admits. A package manager also keeps a locked version that still
+satisfies every selector, so moving a parent to a release whose range still admits the locked
+child clears nothing on its own; Audit does not name such a move as a step, and a plan that
+needs the child to move lists the refresh of the child. A pnpm key that names a parent
+(`parent>child`) or a version range (`name@range`) is not modelled: Audit holds the package it
+pins as an unverified override, names no route for its copies and assesses the rest of the
+project. Any other shape, or a file it cannot read, holds the whole project. [Overrides](rules.md#how-targets-are-chosen-on-real-graphs)
+
+## Which row gets the credit
+
+Counts are credited to the row whose change makes the move possible. A child that is admissible
+only after a parent moves is counted on the parent's row, not in the refresh set at the top of
+the table, because the refresh could not run before the parent's change. A copy that turns into
+another copy already in the lockfile once its parent moves is counted on the row that clears
+that other copy. A refresh the current ranges already admit stays in the refresh set. Each
+row's `Clears` and `Open` hold in the order the table prints. [Digest rows](rules.md#how-targets-are-chosen-on-real-graphs)
+
+## The runtime line
+
+The run conditions name the runtime the plan assumes. Audit reads the Node.js baseline from an
+exact `.nvmrc` or `.node-version`, else from the lowest version `engines.node` admits, and for
+a nested project from the nearest parent directory that declares one. It reads no CI
+configuration for this. When the project declares container images for the same runtime, they
+are shown beside the baseline, for example a declared floor of 20 next to an image on 22, so a
+reader sees both. The baseline is only compared with the support schedule; the images do not
+change it. [Runtime floor and baseline](rules.md#how-targets-are-chosen-on-real-graphs)
+
+## Advisory sources on a clean result
+
+Detection comes from the package manager's audit. The advisory sources enrich the advisories it
+found, and only their identifiers are sent. A project with no advisory sends nothing, so each
+source reads `none to look up: no advisories found`, which does not limit trust. A source that
+failed or was skipped is reported as such. [Advisory sources](rules.md#four-public-advisory-sources)
+
+## How usage is attributed
+
+Audit scans a project's files once, from the project root, and reports for each declared
+dependency whether the files reference it. A dependency one workspace member declares is matched
+in every member's files, so the counts and the status are for the whole project. Which sample
+locations a row shows follows its declaration: a dependency declared in a manifest below the
+root lists the locations under that manifest's directory first, and a root declaration that a
+nested manifest also declares lists the locations outside the nested directories first, so two
+declarations of one package no longer show the same samples. The scan skips install directories, version control, caches, and the agent tool folders at the
+repository root (`.agents`, `.claude`, `.codex`, `.cursor`) and Audit's own `.zazzles` folder, which hold
+installed skills and rules rather than application code. The scan is lexical. It says
+whether something refers to the package, not whether that code runs. [Usage evidence](rules.md#usage-evidence)
+
 ## Database and container declarations
 
 The audit reads Dockerfile stages, Compose services, and supported CI and package-script image

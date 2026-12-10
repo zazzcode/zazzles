@@ -37,3 +37,21 @@ func TestUsageFacts(t *testing.T) {
 		t.Error("a v1 lockfile has no package entries to read")
 	}
 }
+
+// A name two members declare keeps the members that declare it, in order.
+func TestUsageFactsNameTheDeclaringMembers(t *testing.T) {
+	lock := `{"lockfileVersion":3,"packages":{
+		"":{"name":"app","dependencies":{"zz-lib":"^1.0.0"}},
+		"member":{"name":"member","dependencies":{"zz-lib":"^1.0.0","zz-own":"^1.0.0"}},
+		"node_modules/zz-lib":{"version":"1.0.0"},"node_modules/zz-own":{"version":"1.0.0"}}}`
+	facts, err := UsageFacts([]byte(lock), []string{".", "member"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := facts.Dependencies["zz-lib"].Members; !slices.Equal(got, []string{".", "member"}) {
+		t.Errorf("zz-lib members %v", got)
+	}
+	if got := facts.Dependencies["zz-own"].Members; !slices.Equal(got, []string{"member"}) {
+		t.Errorf("zz-own members %v", got)
+	}
+}

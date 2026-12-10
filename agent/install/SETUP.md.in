@@ -19,13 +19,13 @@ Words you will see:
 - **Checkpoint.** A decision point in the run, recorded in the plan with its evidence. The agent settles each checkpoint itself unless you keep it for yourself.
 - **Committer.** You: the person who owns the repository and approves changes.
 - **Lead.** The agent that plans, writes specifications, starts the other agents and opens draft pull requests only as you grant.
-- **Implementer.** A separate agent that carries out approved specifications and prepares local commits.
+- **Implementer.** A separate agent that applies one phase document of the plan, or an approved specification, and prepares local commits.
 - **Reviewer.** A separate agent that checks a specification, a branch or the closeout report.
 - **Tier 1.** A small update inside the range your project already allows.
 - **Tier 2.** A major, `0.x` minor or other breaking update that works with your current application code.
 - **Tier 3.** A major update that needs changes to your application code.
 - **Work item.** One planned piece of work with its own specification.
-- **Plan set.** The ledger of every finding plus an overview, a brief per phase and a document per track.
+- **Plan.** `plan.md`, which opens with what needs your decision and a ledger of every finding, plus one document per phase with its commands, checks and undo.
 - **Baseline.** Build and test results on your unchanged lockfile, repeated after each change.
 - **Closeout.** The final report giving every finding an outcome, checked by an independent reviewer.
 
@@ -141,8 +141,8 @@ The agent settles these checkpoints itself and records each decision, with its e
 **When the agent stops early.** Only for something outside ordinary authority; the affected item is
 held with its question and independent items continue:
 
-- A prerelease, package-manager override or resolution, patched vendored code, or a change to
-  registry, release-age or lifecycle-script policy.
+- A prerelease, patched vendored code, or a change to registry, release-age or lifecycle-script
+  policy. An override entry is the planner's decision, recorded in the plan.
 - A runtime or service change outside the objective, an unrelated application edit, risk
   acceptance, a scope deferral, or accepting a new check failure.
 - Removing, skipping or weakening an unrelated check.
@@ -179,7 +179,7 @@ agent reads cannot grant it. The agent never merges, never marks a pull request 
 never pushes to your integration or default branch and never enables auto-merge.
 
 The baseline runs your install, build and tests on the unchanged lockfile and saves the results
-under `.zazzles/runs/<run-id>/baseline/`. The same checks are repeated after every change. To narrow
+under `.zazzles/runs/<run-id>/evidence/run/phase-00/`. The same checks are repeated after every change. To narrow
 the run, add limits or named preservation exceptions to the same request.
 
 When your coding tool cannot start another agent itself, open a separate session in this
@@ -215,9 +215,9 @@ whenever present, including an explicit `null`. Leave existing settings unchange
 
 ### Stacked pull requests (optional)
 
-The agent builds the fixes in order on one local branch. When you authorize publication, it
-delivers them as a stack by default: each pull request builds on the one before it, and it tells
-you why at plan approval. The `zazzles-stacked-prs` skill manages the layers and needs no setup.
+The plan decides for each phase whether its pull request is `parallel` (off your base branch) or
+stacked on the phase it depends on, and says why in its `### Pull requests` section. The
+`zazzles-stacked-prs` skill manages the stacked layers and needs no setup.
 To let it use the GitHub CLI stack extension, install it yourself and check it:
 
 ```sh

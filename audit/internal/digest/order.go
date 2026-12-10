@@ -41,6 +41,11 @@ func (b *projectBuilder) order() {
 	}
 	for _, r := range rows {
 		r.standalone = len(r.clearSet)
+		for location := range r.clearSet {
+			if c := b.affected[location]; c != nil && c.chained {
+				r.standalone--
+			}
+		}
 		subjectCopies := b.subjectCopies(r)
 		r.worst, r.scope = worstOf(subjectCopies), scopeOf(subjectCopies)
 		if len(subjectCopies) == 0 {

@@ -21,6 +21,11 @@ type coordinatedSearch struct {
 	// resolveAt does so for the releases at the given locations only.
 	resolve   bool
 	resolveAt map[string]bool
+	// verifyFresh makes a refreshed child's dependency that no locked copy serves count as
+	// resolved only when its release documents and advisories were read and the release the
+	// package manager would install is clear; it is set while an in-range refresh is verified
+	// against a breaking route.
+	verifyFresh bool
 	// peerProviders are the moved controllers of joint recommendations: a changed release's
 	// peer on one of them is satisfied by its moved release when that release admits it.
 	peerProviders map[string]bool
@@ -182,7 +187,13 @@ func (s *coordinatedSearch) base() Recommendation {
 // requires resolution and never claims complete coverage.
 func (s *coordinatedSearch) choose() Recommendation {
 	evidenced := s.chooseOnce()
-	if evidenced.Status == candidateFound || !slices.ContainsFunc(evidenced.Evaluated, func(trial RecommendationTrial) bool {
+	if evidenced.Status == candidateFound {
+		if inPlace, ok := s.verifiedInPlace(evidenced); ok {
+			return inPlace
+		}
+		return evidenced
+	}
+	if !slices.ContainsFunc(evidenced.Evaluated, func(trial RecommendationTrial) bool {
 		return slices.Contains(trial.Held, "changed_dependency_route") || slices.Contains(trial.Held, "child_routes_unverified")
 	}) {
 		return evidenced
@@ -194,6 +205,40 @@ func (s *coordinatedSearch) choose() Recommendation {
 		return resolved
 	}
 	return evidenced
+}
+
+// verifiedInPlace applies the owner's rule of 2026-12-09 to an evidenced plan that crosses a
+// breaking boundary (a major, or a 0.x minor): when the in-place trial, with the controller
+// where it is, was held only by child_routes_unverified, the resolution pass runs on it, and a
+// refresh that then clears every copy the breaking plan covers is the recommendation. The
+// breaking release stays as the full-coverage alternative. A refresh that clears only some of
+// those copies loses to the breaking plan by the rule that the plan covering more wins.
+func (s *coordinatedSearch) verifiedInPlace(evidenced Recommendation) (Recommendation, bool) {
+	if len(evidenced.Actions) == 0 || evidenced.Actions[0].Target == "" || len(evidenced.Evaluated) == 0 {
+		return Recommendation{}, false
+	}
+	first := evidenced.Evaluated[0]
+	node := s.graph.nodes[s.root.To]
+	target := evidenced.Actions[0].Target
+	if first.Target != "" || len(first.Held) == 0 || slices.ContainsFunc(first.Held, func(reason string) bool { return reason != "child_routes_unverified" }) ||
+		!refactorChange(s.changeSize(node.Version, target), node.Version) {
+		return Recommendation{}, false
+	}
+	s.resolve, s.verifyFresh, s.budget = true, true, recommendationBudget
+	inPlace := s.tryController("", Release{})
+	s.resolve, s.verifyFresh = false, false
+	if inPlace.Status != candidateFound || inPlace.Eligibility != "eligible" || len(inPlace.Actions) == 0 || inPlace.Actions[0].Target != "" ||
+		slices.ContainsFunc(evidenced.Covered, func(c RecommendationCopy) bool {
+			return !slices.ContainsFunc(inPlace.Covered, func(d RecommendationCopy) bool { return d.Location == c.Location })
+		}) {
+		return Recommendation{}, false
+	}
+	inPlace.MinimumKnown = len(inPlace.GapIDs) == 0 && !inPlace.searchIncomplete
+	inPlace.Alternatives = []RecommendationAlternative{{Kind: "full_coverage", Target: target, ChangeSize: s.changeSize(node.Version, target),
+		Coverage: evidenced.Coverage, Covered: len(evidenced.Covered), Reason: evidenced.Reason}}
+	inPlace.Evaluated = slices.Clone(evidenced.Evaluated)
+	inPlace.Evaluated[0] = s.trial("", inPlace)
+	return inPlace, true
 }
 
 func (s *coordinatedSearch) chooseOnce() Recommendation {

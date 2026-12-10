@@ -6,20 +6,21 @@ Applies when a published clearing version crosses a major, a `0.x` minor or a do
 boundary and the application's actual requirements are preserved.
 
 - **Entry criteria.** The supported runtime, platform, peer and service combination is confirmed.
-  Breaking changes for the versions crossed are mapped to used and unused APIs, options, defaults,
-  config and deployment behavior, each claim with named evidence (verified audit and investigation
-  facts first). For a tooling or framework major, also changed build defaults, configuration
-  discovery, entry points and peers. A linter migration compares file coverage and active rules and
-  verifies a real install and lint. A clean lockfile audit is separate from these checks.
-- **Refactor specification.** Owner rule: every major crossed to clear a vulnerability gets a
-  `refactor` specification item before the upgrade item, even when the mapping finds no used
-  API. Prefer a compatible bump with residual next steps when Audit offers one.
-- **Prerequisites.** An ordinary boundary check that exercises the affected behavior, from the
-  frozen baseline or existing tests. With none, plan a separate `test` item before the upgrade.
-  Required application changes become a `refactor`; required runtime or service changes become a
-  migration item with its own prerequisites.
-- **Gates.** Implementation approval on the version and manifest decision. The named behavior checks, both native audit
-  scopes and the enriched audit.
+  Each breaking change of every major crossed is mapped to the call sites that use the changed API,
+  option, default, config or deployment behavior, or to "not used", with named evidence (verified
+  audit and investigation facts first), and the map is saved under `evidence/`. For a tooling or
+  framework major, also changed build defaults, configuration discovery, entry points and peers. A
+  linter migration compares file coverage and active rules and verifies a real install and lint. A
+  clean lockfile audit is separate from these checks.
+- **Refactor.** The decision policy of `process/03-plan.md` sizes it. A small refactor is steps of
+  the row's phase with every edit written with before and after text. A major with no edit is
+  proven by the saved map and the dry run's checks that reach those call sites; a call site no check
+  reaches needs a tests-only phase first. A larger refactor is owner input. Prefer a compatible bump
+  with residual next steps when Audit offers one.
+- **Prerequisites.** An ordinary boundary check that exercises the affected behavior, from phase `00`
+  or existing tests. With none, a tests-only phase comes before the upgrade. A required runtime or
+  service change is its own phase (`playbooks/runtime-upgrade.md`).
+- **Checks.** The named behavior checks and the audit result after the phase, in its Verify.
 
 A planning session stops reading here; the rest is for specify and implement.
 

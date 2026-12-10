@@ -920,3 +920,96 @@ integration results.
   - Measured after the fixes: NodeGoat 98 records, 115 cleared and 74 left of 189, `digest.md`
     18,995 bytes, `dependencies.jsonl` 111,335 bytes, largest record 4,069 bytes (the override
     set, five commands cut).
+
+- 2026-12-09, `ingest --raw` replay of a live bundle added `"deprecated": false` to the `target`
+  of a dependency whose target comes from a step. Cause: the target's flag for a `step` target is
+  read from the candidate inputs. A live run read its in-memory snapshot, where a release whose
+  registry document omitted `deprecated` is recorded as omitted, so the flag was absent; the
+  saved inputs write an omitted field as known-empty (`false`), so replay wrote it. The two
+  paths already agreed for a target taken from `release_evidence[]`, where the evaluator reads an
+  omitted `deprecated` as false. The saved file cannot tell an omitted field from an evidenced
+  `false`, so replay cannot restore absence; the fix is on the live side: `candidateFacts` reads
+  an omitted `deprecated` as false, as the evaluator and the saved inputs do. A step target of a
+  release the registry never marked deprecated now writes `"deprecated": false`, as a
+  recommendation target already did; the schema (`target.deprecated`, absent when unknown) is
+  unchanged, and unknown stays absent. A bundle written before this change replays with that
+  `false` added to those targets; one written after it replays byte for byte.
+  `TestCandidateFactsMatchSavedInputs` holds the live and saved reads equal;
+  `TestDigestRawReplayReproducesLiveRecords` compares `dependencies.jsonl` and `digest.md`
+  (without the generated time) of a live run and its replay.
+
+- 2026-12-09, diagnosis (lead request, three observations from a real npm planning run).
+  - Runtime baseline. The digest printed `Runtime: node 20.0.0 (eol); targets assume 24.x` and a
+    `runtime-prerequisite` row, from `engines.node` `>=20`. `readNodeTarget`
+    (`audit/cli/recommendation_node_platform.go`) binds Node from an exact `.nvmrc` or
+    `.node-version`, else the `engines.node` floor, else an ancestor's; `nodeBaseline` builds the
+    baseline from it. That is the specified rule and is unchanged. The project's three
+    Dockerfiles use `node:22-slim`; the platform inventory already records them in
+    `platform.images[]` (`reference`, `repository`, `tag`, `file`), and the CI file's
+    `actions/setup-node` `node-version: 22` is not captured (workflows are read only for
+    `container:` and `services:` images). Fixed additively: the Run conditions runtime line names
+    the images of the runtime at or under the project's directory beside the floor
+    (`runtimeImages`, `Runtime: node 20.0.0 (eol); images declare node:22-slim; targets assume
+    24.x`), at most four references and no schema change. `TestRuntimeConditionNamesTheImagesDeclared`,
+    `TestRuntimeConditionNamesOnlyTheProjectsImages`. Proposed, not implemented (new capture):
+    read `node-version` of `actions/setup-node` steps into the platform inventory.
+  - Wording on a clean result. `no captured advisory lookups` came from `recordCandidateSources`,
+    which states each source from the enrichment status of the advisories the project found.
+    The detection tool (`npm audit`) did run; OSV, NVD, KEV and EPSS enrich the identifiers of
+    advisories it found, so with none they were not consulted, and the text read like skipped
+    sources and limited trust. Not a defect in what ran, and "consulted and returned nothing"
+    would be false; fixed the wording: an audited project with no library now states each
+    source as `none to look up: no advisories found`, counted as an answer by the report's trust
+    rule; `no captured advisory lookups` stays for other cases.
+    `TestAdvisorySourcesOfACleanProjectSayNothingWasLookedUp`, `TestAdvisorySourcesLimitTrust`.
+  - Small. (a) `raw/run.json` `projects[].project.status` is empty by design: it holds a coverage
+    decision made before parsing (`excluded`, a tool gap); the computed result is
+    `projects[].outcome` (`audited`), and `findings.json` and the digest carry `audited`.
+    (b) `Usage scan: not assessed` on the clean run: `scanUsage` scans only projects with an
+    affected copy, so a clean project is not scanned. The skipped-directory count is the number
+    of skip-list directories found (`.zazzles`, `node_modules`, `.git` and others); one more in the
+    planner's copy matches an installed `node_modules` there (not verified against that tree).
+    Neither is a defect.
+
+- 2026-12-09, owner decision on usage samples (the second planning run's gap on two declarations
+  of one package). One scan per project stays, with project-wide counts. `usage.Dependency`
+  now records the members that declare a name (`Members`, from the npm and pnpm lock facts), and
+  the scan writes `members` on a dependency result: for each declaring manifest directory, the
+  `where` samples of each surface with that member's locations first (for a nested manifest, its
+  own directory; for a root declaration that a nested one shares, the locations outside every
+  nested declaring directory), each group in path order, only where the order differs from
+  `where`. The digest reads the samples of the row's manifest directory (`usageRecord`), so two
+  declarations of one package no longer print the same `Used at`. The usage schema gained the
+  optional `members` property (copy in `docs/audit/schema` byte-equal); `loadUsage` validates it.
+  Tests: `TestUsageSamplesListTheDeclaringMemberFirst`, `TestUsageRootSamplesSkipTheNestedDeclaringDirectory`,
+  `TestUsageRootOnlyDeclarationKeepsTheProjectOrder`, `TestDigestUsageSamplesFollowTheDeclaringManifest`,
+  `TestUsageFactsNameTheDeclaringMembers`. Moved: the pnpm-workspace query goldens and the
+  vuln-nextjs report, run and enriched goldens (the nested `next` row shows its own manifest's
+  samples). Bundles saved before this change have no `members` and replay with the old samples.
+
+- 2026-12-09, two small defects from a third planning run.
+  - In-range direct move credited as a bump. A declared `^1.10.0` with 1.12.0 installed and
+    1.12.1 clearing was class `bump` with `npm install <name>@1.12.1`, which rewrites the range,
+    although the recommendation's action had `manifest_edit: false`, the record
+    `target.in_declared_range: true` and `audit query release` called the direct upgrade
+    `rejected` (`manifest_edit_unnecessary`) and the refresh `clears`. Cause: `placePlan`
+    (`audit/internal/digest/place.go`) sent every plan action at a declared location to the
+    dependency row's own action (`planOwnAction`), which classes it `bump` or `major` by size and
+    writes the install command; it never read `ManifestEdit`. Fix: a `direct-upgrade` of a
+    declared dependency with `manifest_edit` false is a package-row refresh, so the row is
+    `refresh-in-range`, in the refresh set, with the package manager's update command (pnpm uses
+    the same code and its own template). A parent move that needs no edit keeps its class
+    (`parent-led`); that is unchanged and noted as an open question for the owner. The digest
+    fixture helper now sets `ManifestEdit` on direct and parent moves, as the evaluator does;
+    `TestDigestInRangeDirectMoveIsARefresh` failed first (class `bump`). No saved expectation or
+    golden moved.
+  - Usage scan reading tooling. `.zazzles` was already never entered; the agent tool folders were
+    scanned, so an installed skill's script counted as a `scripts` reference. The walk now also
+    skips `.agents`, `.claude`, `.codex` and `.cursor` at the repository root, the folders
+    `agent/install/harnesses.conf` names (`TestUsageSkipsAgentToolingFolders`, failed first); the
+    same names deeper in the tree are scanned, and a link into one makes the scan incomplete, as
+    a link into any skipped directory does. Direction: a dependency named only in agent tooling is
+    now `not-found`, which makes it a `remove-unused` candidate rather than hiding the removal
+    behind a framework file. The candidate is only a recommendation that the framework's usage
+    gate and the build must confirm; making it `inconclusive` instead would need a new guard
+    (closed schema list), left to the owner.

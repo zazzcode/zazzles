@@ -16,15 +16,14 @@ prerequisites", and its reason names the prerequisite.
 | Candidate state | Evidence and next step |
 | --- | --- |
 | Evidence incomplete | Record uncovered candidates, unpublished metadata or ambiguous controlling paths and name the next targeted check. |
-| Clearing release with prerequisites | Record the support evidence and required runtime, service, peer or application migration. Keep the upgrade as a migration route. |
+| Clearing release with prerequisites | Record the support evidence and required runtime, service, peer or application migration. Keep the upgrade as a route with its prerequisite phase. |
 | No suitable maintained release on the path | Cite the applicable release ledger and controlling constraints. Compare removal, a built-in, a maintained substitute, or bounded application code. |
 | Clearing route declined by the committer | Record the route and the reason it was declined. Carry the path and remaining risk into the chosen alternative. |
 
-Plan a `replacement` design item (no PR), a `test` item for behavior that needs coverage, and a
-standalone `refactor` item that depends on both. If the frozen baseline already proves all required
-behavior, cite those checks and omit the test item. The refactor waits on the approved design and
-recorded behavior proof. Always record an accountable next decision, even when the run holds the
-refactor.
+Plan the replacement as a phase whose steps carry every edit with before and after text, sized by the
+decision policy of `process/03-plan.md`, and a tests-only phase before it for behavior that needs
+coverage (omitted when phase `00` already proves it). Keep the candidate evidence in one file under
+`evidence/`, and always record an accountable next decision, even when the phase waits for input.
 
 A planning session stops reading here; the rest is for specify and implement.
 

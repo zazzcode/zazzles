@@ -411,7 +411,7 @@ func decisionRecords(t *testing.T, base []depdigest.Record, empty bool) ([]depdi
 		row(runtime), row(set), row(viaStep), row(dep("b-override", "override", "", "plan")),
 		row(cause(dep("c-residual-none", "parent-led", "1.1.0", "plan"), "none", "moderate")),
 		row(cause(dep("d-residual-high", "bump", "1.1.0", "plan"), "override", "high")),
-		row(plain), row(alternatives), find("pkg:.:refresh:zq-pa"),
+		row(plain), row(alternatives), find("pkg:.:refresh:zq-dc"),
 		group("res:.:shared:g-override-moderate", "override", "moderate"), group("res:.:shared:h-none-low", "none", "low"),
 		group("res:.:vendored:i-override-critical", "override", "critical"),
 	}

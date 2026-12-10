@@ -82,6 +82,15 @@ func TestDigestAlternatives(t *testing.T) {
 			t.Fatalf("notes %v", d.Notes)
 		}
 	})
+	t.Run("only the in-place trial was evaluated", func(t *testing.T) {
+		held := []facts.RecommendationTrial{{Status: "candidate-found", Eligibility: "eligible", Held: []string{"child_routes_unverified"}},
+			{Target: "2.0.0", Status: "candidate-found", Eligibility: "eligible"}}
+		res := built(t, majorFixture(t, held, nil).input())
+		d := byID(res.Records)["dep:package.json:zz-d"]
+		if slices.Contains(d.Notes, NoteNoWithinLineEvaluated) || !slices.Contains(d.Notes, NoteNoWithinLineCandidate) {
+			t.Fatalf("an evaluated in-place trial is not an unevaluated line: notes %v", d.Notes)
+		}
+	})
 	t.Run("installed line not evaluated", func(t *testing.T) {
 		res := built(t, majorFixture(t, []facts.RecommendationTrial{{Target: "2.0.0", Status: "candidate-found", Eligibility: "eligible"}}, nil).input())
 		if d := byID(res.Records)["dep:package.json:zz-d"]; !slices.Contains(d.Notes, NoteNoWithinLineEvaluated) || len(d.Alternatives) != 0 {

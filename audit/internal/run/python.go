@@ -304,7 +304,8 @@ func (g *requirementGraph) read(name string, constraint bool) {
 	}
 	g.seen[key], g.active[name] = true, true
 	defer delete(g.active, name)
-	s := bufio.NewScanner(bytes.NewReader(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))))
+	// pip splits requirements at CR, LF and CRLF: a bare CR must not join two lines.
+	s := bufio.NewScanner(bytes.NewReader(LF(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")))))
 	s.Buffer(make([]byte, 4096), 1024*1024)
 	var logical strings.Builder
 	start := 1

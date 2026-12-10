@@ -1,7 +1,7 @@
 #  ID                         ACTION      TARGET  ALONE  CLEARS  LEAVES  OPEN  FLAGS
-4  dep:package.json:zq-alpha  parent-led  1.1.0   1      1       1       2     joint:#3
+5  dep:package.json:zq-alpha  parent-led  1.1.0   1      2       1       2     joint:#4
 
 COPY          NAME       VERSION  SCOPE  BAND      DISPOSITION  BY                         REASON               SHARED_WITH
 c-98070e9a57  zq-shared  1.0.0    prod   critical  cleared      dep:package.json:zq-alpha                       dep:package.json:zq-beta
 c-b8f583444f  zq-common  1.0.0    prod   low       left                                    no_clearing_release  dep:package.json:zq-beta
-c-c823ff89ae  zq-pa      1.0.0    prod   high      cleared      set:.:refresh
+c-c823ff89ae  zq-pa      1.0.0    prod   high      cleared      dep:package.json:zq-alpha

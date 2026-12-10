@@ -730,6 +730,8 @@ apply_plan() {
             render "$kind" "$path" "$source" > "$draft"
             hash="$(sha < "$draft")"
             [ "${hash%% *}" = "$expected" ] || fail 1 "Assets changed: $path"
+            # A skill script keeps its executable bit; the manifest hashes content only.
+            if [ "$kind" = skill ] && [ -x "$assets/$source" ]; then chmod +x "$draft"; fi
         else
             : > "$draft"
         fi

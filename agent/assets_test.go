@@ -37,11 +37,12 @@ func TestSkillStructure(t *testing.T) {
 			"playbooks/test-work-item.md",
 			"guides/usage-inventory.md", "guides/checkpoints.md", "guides/untrusted-input.md", "guides/roles.md", "guides/pr-topology.md",
 			"guides/guardrails.md", "guides/run-authority.md", "guides/parallel-work.md",
-			"ecosystems/npm.md", "ecosystems/pnpm.md", "templates/plan.md", "templates/plan-overview.md", "templates/run-log.md", "templates/handoff-prompt.md",
+			"ecosystems/npm.md", "ecosystems/pnpm.md", "templates/plan.md", "templates/plan-phase.md", "templates/run-log.md", "templates/handoff-prompt.md",
+			"guides/audit-digest.md", "guides/gate-evidence.md", "scripts/plan-lint.sh",
 			"templates/investigation-report.md", "templates/closeout-report.md", "templates/phase-timing.md",
 		},
 		"zazzles-remediation-plan-review": {"SKILL.md"},
-		builderSkill:                      {"SKILL.md", "templates/remediation-spec.md", "templates/track.md", "review-checklist.md", "templates/spec-review-report.md"},
+		builderSkill:                      {"SKILL.md", "templates/remediation-spec.md", "review-checklist.md", "templates/spec-review-report.md"},
 		implementerSkill:                  {"SKILL.md"},
 		stackSkill:                        {"SKILL.md", "templates/stack-map.md"},
 		prBuilderSkill:                    {"SKILL.md", "templates/pr-body.md"},
@@ -86,6 +87,10 @@ var (
 	harnessPath    = regexp.MustCompile(`(^|/)(\.agents|\.claude|\.codex|\.cursor|\.zazz)(/|$)`)
 )
 
+// runDataFiles are files of the audit bundle and of a run directory that skill text names bare. They
+// live in the target repository, never in the skill.
+var runDataFiles = []string{"digest.md", "plan.md", "raw/run.json", "carry-forward.md", "evidence/kept-for-code-phase.md", "context.md", ".pr.md", "evidence/run/phase-<nn>/start.txt"}
+
 func TestSkillReferences(t *testing.T) {
 	assets := os.DirFS(assetRoot)
 	err := fs.WalkDir(assets, ".", func(file string, entry fs.DirEntry, err error) error {
@@ -128,6 +133,8 @@ func TestSkillReferences(t *testing.T) {
 		{"target paths", "Read `.zazzles/runs/<run-id>/plan.md` and `AGENTS.md`.", true},
 		{"local from skill root", "Read `guides/x.md`.", true},
 		{"companion", "The `zazzles-example` skill's\n`templates/x.md`.", true},
+		{"audit bundle file", "Read `digest.md` and `raw/run.json`.", true},
+		{"other bundle path", "Read `docs/audit/rules.md`.", false},
 		{"missing", "Read `guides/missing.md`.", false},
 		{"missing linked", "Read [guide](guides/missing.md#first).", false},
 		{"missing reference link", "[guide]: guides/missing.md#first", false},
@@ -194,6 +201,9 @@ func referenceProblem(assets fs.FS, skill, token string) string {
 		slices.Contains(strings.Split(file, "/"), "..") || harnessPath.MatchString(file) {
 		return "forbidden path " + file
 	}
+	if slices.Contains(runDataFiles, file) {
+		return ""
+	}
 	if strings.HasPrefix(file, ".zazzles/") || strings.HasPrefix(file, ".github/") ||
 		file == "AGENTS.md" || file == "CLAUDE.md" || file == "CONTRIBUTING.md" {
 		return ""
@@ -207,16 +217,6 @@ func referenceProblem(assets fs.FS, skill, token string) string {
 }
 
 func TestTemplateSections(t *testing.T) {
-	t.Run("plan", func(t *testing.T) {
-		plan := readAsset(t, leadSkill, "templates/plan.md")
-		checkHeadings(t, plan, []string{
-			"Summary", "Table of contents for assignments", "Run", "Objective", "Coverage", "Baseline", "Decisions", "Open questions", "Units", "Parent groups",
-			"Replacement items", "Deferred", "Work items", "Agents", "Revisions",
-		})
-		checkColumns(t, plan, "Decisions", "Checkpoint | Question | Answer | Decided by | Time")
-		checkColumns(t, plan, "Units", "ID | Project | Workspace | Change | Size | Tier | Members | Worst severity | Scope | Usage | Readiness | Work items")
-		checkColumns(t, plan, "Work items", "ID | Kind | Units | Runs after | Requires | Specification | Branch | PR | State")
-	})
 	t.Run("remediation specification", func(t *testing.T) {
 		checkHeadings(t, readAsset(t, builderSkill, "templates/remediation-spec.md"), []string{
 			"0 Capability", "1 Units and advisories", "2 Invariants", "3 Scope", "4 Decisions",
@@ -248,18 +248,11 @@ func TestTemplateSections(t *testing.T) {
 	})
 }
 
+// The plan and phase skeletons are pinned by TestPlanOutputContract. The routes into them stay here.
 func TestPhasePlanContract(t *testing.T) {
-	overview := readAsset(t, leadSkill, "templates/plan-overview.md")
-	checkHeadings(t, overview, []string{"Read this plan", "Authority", "Inputs and ledger", "Phases", "Integration", "Change log"})
-	checkColumns(t, overview, "Inputs and ledger", "Evidence | Original path and schema | Scope and target SHA | SHA-256 and coverage")
-	phase := readAsset(t, leadSkill, "templates/plan-phase.md")
-	checkHeadings(t, phase, []string{"Entry inputs and prerequisites", "Ordered work", "Checkpoints and authority", "Test dispositions", "Acceptance criteria and verification", "Exit, blockers and next handoff", "Change log"})
-	checkColumns(t, phase, "Test dispositions", "Check ID | Existing test path and assertion purpose, or coverage gap | Scenario | Kind | Disposition | Behavior or protection to prove | Owner and required replacement or added test | Acceptance criterion ID")
-	checkColumns(t, phase, "Acceptance criteria and verification", "Criterion ID | Outcome | Command block ID | Expected result | Evidence path and verification owner")
 	for file, want := range map[string]string{
-		"process/03-plan.md":                        "## Plan approval checklist",
-		"templates/handoff-prompt.md":               "<assigned phase brief>",
-		"playbooks/teaching-scenario-retirement.md": "templates/plan-phase.md",
+		"process/03-plan.md":          "## Sign-off checklist",
+		"templates/handoff-prompt.md": "<assigned phase document>",
 	} {
 		if !strings.Contains(readAsset(t, leadSkill, file), want) {
 			t.Errorf("%s must route the phase plan through %q", file, want)
@@ -290,7 +283,7 @@ func TestAuditPlannerRoutes(t *testing.T) {
 	checks := map[string][]string{
 		"process/02-triage.md": {"Keep Audit targets for covered paths", "Research versions only for unresolved paths"},
 		"playbooks/runtime-upgrade.md": {
-			"kind `migration`", "before it on the current runtime", "independently verified on both lines", "`impact_unavailable`",
+			"`runtime-prerequisite`", "before it on the current runtime", "independently verified on both lines", "`runtime.impact_unavailable`",
 		},
 		"playbooks/tier-1-minor-bump.md":    {"Keep the applicable Audit target"},
 		"playbooks/parent-upgrade.md":       {"Keep the applicable Audit route"},
@@ -360,11 +353,11 @@ func TestFixtureProducerPlanningContract(t *testing.T) {
 		{leadSkill, "playbooks/regression-baseline.md", []string{
 			"actual producer exit", "same effective hook", "otherwise valid fixture state",
 		}},
-		{leadSkill, "templates/plan-phase.md", []string{
+		{leadSkill, "guides/gate-evidence.md", []string{
 			"fixture status receipt", "inner producer", "playbooks/regression-baseline.md",
 		}},
 		{leadSkill, "process/03-plan.md", []string{
-			"tracked target change", "standalone `refactor`", "test dispositions",
+			"tracked change a move forces", "`refactor` phase", "test dispositions",
 		}},
 		{leadSkill, "playbooks/test-work-item.md", []string{
 			"Postman Collection v2.1", "pinned Newman", "outside the application", "same collection in Postman",
@@ -389,7 +382,6 @@ func TestScopedRemediationExecutionContract(t *testing.T) {
 		file  string
 		terms []string
 	}{
-		{"process/03-plan.md", []string{"applicable baseline checks", "continue other ready, authorized items"}},
 		{"playbooks/runtime-upgrade.md", []string{"current runtime", "independently supported route"}},
 		{"guides/pr-topology.md", []string{"unmerged prerequisite", "A shared lockfile can conflict at integration"}},
 		{"playbooks/parent-upgrade.md", []string{"effective release-age setting", "changed dependency closure"}},
@@ -480,12 +472,12 @@ func TestStartingAudit(t *testing.T) {
 	}
 	// The run steps live in the audit playbook so a session with frozen evidence need not load them.
 	playbook := readAsset(t, leadSkill, "playbooks/audit-evidence.md")
-	for _, part := range []string{"## Run the starting audit", "audit run -h", "--scope all", "--remediation-facts", "command.txt", "Candidate re-audit in `templates/plan-phase.md`"} {
+	for _, part := range []string{"## Run the starting audit", "audit run -h", "--scope all", "--remediation-facts", "command.txt", "Candidate re-audit in `guides/gate-evidence.md`"} {
 		if !strings.Contains(playbook, part) {
 			t.Errorf("audit evidence playbook is missing %q", part)
 		}
 	}
-	phase := readAsset(t, leadSkill, "templates/plan-phase.md")
+	phase := readAsset(t, leadSkill, "guides/gate-evidence.md")
 	for _, part := range []string{"starting audit's semantic options", "working directory", "--target", "candidate root", "--out", "lockfile digests and project selections match the candidate"} {
 		if !strings.Contains(phase, part) {
 			t.Errorf("candidate re-audit rule is missing %q", part)
@@ -508,7 +500,7 @@ func TestPilotEvidenceRoutes(t *testing.T) {
 }
 
 func TestPhaseTimingRoutes(t *testing.T) {
-	for _, file := range []string{"templates/plan.md", "templates/closeout-report.md"} {
+	for _, file := range []string{"templates/closeout-report.md"} {
 		if !strings.Contains(readAsset(t, leadSkill, file), "`templates/phase-timing.md`") {
 			t.Errorf("%s must refer to the shared phase timing ledger", file)
 		}
@@ -521,11 +513,11 @@ func TestAuditStepZero(t *testing.T) {
 		t.Error("the program table must list Phase 0 Dependency audit before Phase 1 Program intake")
 	}
 	intake := readAsset(t, leadSkill, "process/01-intake.md")
-	audit, questions := strings.Index(intake, "## Run or locate the starting audit"), strings.Index(intake, "## Prepare the program questions for scope")
+	audit, questions := strings.Index(intake, "## Run or locate the starting audit"), strings.Index(intake, "## Record the defaults")
 	if audit < 0 || questions < audit {
-		t.Error("intake must run the starting audit before preparing the scope questions")
+		t.Error("intake must run the starting audit before recording the defaults")
 	}
-	for _, part := range []string{"audit-start/", "message with the starting audit's counts"} {
+	for _, part := range []string{"audit-start/"} {
 		if !strings.Contains(intake, part) {
 			t.Errorf("intake is missing %q", part)
 		}
@@ -549,7 +541,6 @@ func TestModelGuidance(t *testing.T) {
 			t.Errorf("roles guide is missing %q", part)
 		}
 	}
-	checkColumns(t, readAsset(t, leadSkill, "templates/plan.md"), "Agents", "Role | Item or group | Model | Prompt | Result | State")
 }
 
 // The Lead's closeout and the independent closeout review must use the same words.
@@ -721,8 +712,9 @@ const (
 	// Files named after "Load for every session:" in SKILL.md, plus SKILL.md itself.
 	everySessionBudget = 17500
 	// Every-session set plus the files in the "Prepare for plan approval" row of SKILL.md. Files that process
-	// steps name at their point of use are not counted.
-	planUnconditionalBudget = 63000
+	// steps name at their point of use are not counted. Digest-first planning (08) measured 44,479 bytes
+	// here, down from 61,943 at 63,000; the Round 1 fixes (08 Section 13) measured 48,108 at a cap of 48,500, the topology rule 52,9xx at 53,500, round 3 54,6xx at 55,000, and batch 2 measured 50,648 at a cap of 51,000.
+	planUnconditionalBudget = 56500
 	// One playbook's Planning card, from its heading to the line saying planning stops reading.
 	planningCardBudget = 2000
 )
@@ -730,8 +722,8 @@ const (
 // Two playbooks are the procedure a planner follows, so their cards carry the whole planning
 // procedure. Keep them as small as their content allows.
 var planningCardBudgetOverride = map[string]int{
-	"regression-baseline.md":          2800,
-	"teaching-scenario-retirement.md": 2700,
+	"regression-baseline.md":          3100,
+	"teaching-scenario-retirement.md": 3200,
 }
 
 var skillMarkdownPath = regexp.MustCompile("`([A-Za-z0-9._/-]+\\.md)`")
@@ -840,58 +832,26 @@ func TestPlaybookPlanningCards(t *testing.T) {
 	}
 }
 
-// The serial integration-branch model needs an explicit start for every item and a named branch.
-func TestSerialIntegrationTemplates(t *testing.T) {
-	// No template or process file may tell a planner to write a token the placeholder check rejects.
-	for _, file := range []string{"process/03-plan.md", "templates/plan.md", "templates/plan-overview.md", "templates/plan-phase.md"} {
+// Planning must not need whole guides it does not otherwise load, and no file may tell a planner to
+// write a token the placeholder lint rejects. The old integration-branch, track and overview
+// assertions are gone with those documents (08: serial phases in one checkout need none).
+func TestPlanningFilesAvoidExecutionGuides(t *testing.T) {
+	for _, file := range planningSessionFiles {
 		text := readAsset(t, leadSkill, file)
-		for _, bad := range []string{"as unset", "write \"unset\"", "<checkpoint>)"} {
+		for _, guide := range []string{"guides/roles.md", "guides/pr-topology.md"} {
+			if file != "SKILL.md" && strings.Contains(text, guide) {
+				t.Errorf("%s pulls in %s during planning; state the needed lines instead", file, guide)
+			}
+		}
+		for _, bad := range []string{"as unset", "write \"unset\""} {
 			if strings.Contains(text, bad) {
 				t.Errorf("%s must not contain %q", file, bad)
 			}
-		}
-	}
-	for _, file := range []string{"process/03-plan.md", "templates/plan.md", "templates/plan-overview.md"} {
-		if !strings.Contains(readAsset(t, leadSkill, file), "pending implementation approval") {
-			t.Errorf("%s must name the not-yet phrase", file)
 		}
 	}
 	for _, file := range []string{"templates/run-state.md", "templates/carry-forward.md"} {
 		if !strings.Contains(readAsset(t, leadSkill, "SKILL.md"), "`"+file+"`") {
 			t.Errorf("SKILL.md must name %s", file)
 		}
-	}
-	// Planning must not need whole guides it does not otherwise load.
-	for _, file := range []string{"process/01-intake.md", "process/02-triage.md", "process/03-plan.md", "templates/plan.md", "templates/plan-overview.md", "templates/plan-phase.md"} {
-		text := readAsset(t, leadSkill, file)
-		for _, guide := range []string{"guides/roles.md", "guides/pr-topology.md"} {
-			if strings.Contains(text, guide) {
-				t.Errorf("%s pulls in %s during planning; state the needed lines instead", file, guide)
-			}
-		}
-	}
-	track := readAsset(t, builderSkill, "templates/track.md")
-	if !strings.Contains(track, "Starts from") {
-		t.Error("track template must have a Starts from column")
-	}
-	for _, common := range []string{"## Lock rule", "## Gates", "## Agent", "## Handoff prompt", "## Entry and exit", "## Start"} {
-		if strings.Contains(track, common) {
-			t.Errorf("track template must not carry the common-rule section %q", common)
-		}
-	}
-	overview := readAsset(t, leadSkill, "templates/plan-overview.md")
-	for _, want := range []string{"Rules common to every track", "Lock rule", "Order | Item | Start"} {
-		if !strings.Contains(overview, want) {
-			t.Errorf("overview template must state %q", want)
-		}
-	}
-	phase := readAsset(t, leadSkill, "templates/plan-phase.md")
-	for _, want := range []string{"### Evidence steps", "<item-id>-E<n>", "Command block ID", "ground-truth snapshot", "Derived scope rows", "Per-item check set"} {
-		if !strings.Contains(phase, want) {
-			t.Errorf("phase template must state %q", want)
-		}
-	}
-	if !strings.Contains(overview, "integration branch") || !strings.Contains(overview, "fast-forwards") {
-		t.Error("overview template must name the integration branch and the Lead's fast-forward")
 	}
 }

@@ -5,25 +5,56 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"os"
 	"path"
 	"slices"
+	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"gopkg.in/yaml.v3"
 )
 
+// readPNPMOverrides reads the overrides pnpm applies from the lockfile, `pnpm-workspace.yaml`
+// and each member manifest. A plain `name: range` override is the selector for its package, as an
+// npm one is. Any other key (`name@range`, `parent>name`) is not modelled: the package it pins,
+// the last name of a `parent>name` chain, is held as an unverified override and the rest of the
+// project is assessed. A shape pnpm does not define, or an unreadable declaration, holds the
+// project.
 func (d *copyDeclarations) readPNPMOverrides(root *os.Root, project model.Project, lock []byte) {
 	d.PNPMOverridesChecked = true
-	held := func() { d.Reasons = []string{"overrides_incompletely_captured"} }
-	if hasPNPMOverrides(lock) {
-		held()
+	held := func() {
+		d.Reasons, d.UncapturedOverrides, d.Overrides = []string{"overrides_incompletely_captured"}, nil, nil
+	}
+	plain, names := map[string]string{}, map[string]bool{}
+	collect := func(entries []pnpmOverride, shapeHeld bool) bool {
+		if shapeHeld {
+			held()
+			return false
+		}
+		for _, entry := range entries {
+			name, ok := pnpmOverrideName(entry.key)
+			if !ok {
+				held()
+				return false
+			}
+			if model.IsNPMPackageName(entry.key) && entry.scalar && safeOverride(entry.value) {
+				if seen, again := plain[name]; again && seen != entry.value {
+					names[name] = true
+				}
+				plain[name] = entry.value
+				continue
+			}
+			names[name] = true
+		}
+		return true
+	}
+	if !collect(pnpmOverrideEntries(lock)) {
 		return
 	}
 	config := path.Join(project.Dir, "pnpm-workspace.yaml")
 	if data, err := readBoundDeclaration(root, config); err == nil {
-		if hasPNPMOverrides(data) {
-			held()
+		if !collect(pnpmOverrideEntries(data)) {
 			return
 		}
 	} else if _, statErr := root.Lstat(config); !errors.Is(statErr, os.ErrNotExist) {
@@ -37,42 +68,98 @@ func (d *copyDeclarations) readPNPMOverrides(root *os.Root, project model.Projec
 	for _, member := range members {
 		data, err := readBoundDeclaration(root, path.Join(project.Dir, member, "package.json"))
 		var manifest struct {
-			PNPM struct{ Overrides json.RawMessage }
+			PNPM struct{ Overrides map[string]json.RawMessage }
 		}
 		if err != nil || json.Unmarshal(data, &manifest) != nil {
-			d.Reasons = []string{"declarations_unavailable"}
+			d.Reasons, d.UncapturedOverrides, d.Overrides = []string{"declarations_unavailable"}, nil, nil
 			return
 		}
-		if raw := bytes.TrimSpace(manifest.PNPM.Overrides); len(raw) > 0 && !bytes.Equal(raw, []byte("{}")) {
-			held()
+		var entries []pnpmOverride
+		for _, key := range slices.Sorted(maps.Keys(manifest.PNPM.Overrides)) {
+			var value string
+			err := json.Unmarshal(manifest.PNPM.Overrides[key], &value)
+			entries = append(entries, pnpmOverride{key: key, value: value, scalar: err == nil})
+		}
+		if !collect(entries, slices.ContainsFunc(entries, func(e pnpmOverride) bool { return !e.scalar })) {
 			return
 		}
 	}
+	// A package a scoped key also pins stays held: the plain selector would hide the scoped one.
+	for name, selector := range plain {
+		if !names[name] {
+			if d.Overrides == nil {
+				d.Overrides = map[string]string{}
+			}
+			d.Overrides[name] = selector
+		}
+	}
+	d.UncapturedOverrides = slices.Sorted(maps.Keys(names))
+}
+
+// pnpmOverrideName returns the package an override key pins: the last package of a
+// `parent>child` chain, without its version range. It reports false for any other shape.
+func pnpmOverrideName(key string) (string, bool) {
+	var last string
+	for _, segment := range strings.Split(key, ">") {
+		name := segment
+		if at := strings.LastIndexByte(segment, '@'); at > 0 {
+			name = segment[:at]
+		}
+		if !model.IsNPMPackageName(name) {
+			return "", false
+		}
+		last = name
+	}
+	return last, last != ""
 }
 
 func hasPNPMOverrides(data []byte) bool {
+	entries, held := pnpmOverrideEntries(data)
+	return held || len(entries) > 0
+}
+
+// pnpmOverride is one entry of an `overrides` mapping; scalar is false for a value that is not
+// a plain string.
+type pnpmOverride struct {
+	key, value string
+	scalar     bool
+}
+
+// pnpmOverrideEntries lists the entries of the top-level `overrides` mapping of a YAML file,
+// and reports true when the file has a shape that cannot be read as one.
+func pnpmOverrideEntries(data []byte) ([]pnpmOverride, bool) {
+	var entries []pnpmOverride
 	reader := yaml.NewDecoder(bytes.NewReader(data))
 	for {
 		var document yaml.Node
 		if err := reader.Decode(&document); err == io.EOF {
-			return false
+			return entries, false
 		} else if err != nil {
-			return true
+			return nil, true
 		}
 		if len(document.Content) == 0 {
 			continue
 		}
 		top := document.Content[0]
 		if top.Kind != yaml.MappingNode {
-			return true
+			return nil, true
 		}
 		for i := 0; i < len(top.Content); i += 2 {
 			key, value := top.Content[i], top.Content[i+1]
 			if key.Value == "<<" || key.Kind != yaml.ScalarNode {
-				return true
+				return nil, true
 			}
-			if key.Value == "overrides" && (value.Kind != yaml.MappingNode || len(value.Content) != 0) {
-				return true
+			if key.Value != "overrides" {
+				continue
+			}
+			if value.Kind != yaml.MappingNode {
+				return nil, true
+			}
+			for j := 0; j < len(value.Content); j += 2 {
+				if value.Content[j].Kind != yaml.ScalarNode || value.Content[j+1].Kind != yaml.ScalarNode {
+					return nil, true
+				}
+				entries = append(entries, pnpmOverride{key: value.Content[j].Value, value: value.Content[j+1].Value, scalar: true})
 			}
 		}
 	}

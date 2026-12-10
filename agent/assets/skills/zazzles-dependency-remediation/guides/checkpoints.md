@@ -5,22 +5,24 @@ Use [checkpoints](#run-decisions) when recording decisions, the [objective](#obj
 (the two ways to run, the exceptions that stop a run, the draft grant) is in `guides/run-authority.md`.
 
 By default the Lead settles each checkpoint itself and records the decision, its evidence and the
-decider (`Lead (delegated)`) in **Decisions**; the committer reads them in the plan and at pull
+decider (`Lead (delegated)`) in the plan's decisions; the committer reads them in the plan and at pull
 request review. The checkpoints stay as the run's internal structure. They stop for the committer
 only when the request retains them or an exception in `guides/run-authority.md` applies. At a
 retained checkpoint group the remaining decisions. For each question give a recommended answer,
 its effect, and the useful alternatives. A committer can accept the recommendation with one word.
 Use repository evidence to settle factual questions first. Record every actual answer and config
-preset in **Decisions** of `.zazzles/runs/<run-id>/plan.md` with checkpoint, question, answer and
-who decided and local time with offset. Put unanswered questions, recommendations and effects in **Open questions**.
+preset under `## Decisions taken on a default` of `.zazzles/runs/<run-id>/plan.md` with the
+decision, the answer taken and its reason; the line above the table says who decided and when (the
+Lead on a date, unless a row names the committer). Put an unanswered question,
+its recommendation and effect in `### Owner or committer input needed`.
 A preset is an answer only to its own question. An unrelated answer or silence is pending.
 
 ## Run decisions
 
 | Checkpoint | Decision |
 | --- | --- |
-| Scope | Sent after the starting audit and opened with its counts: records, dependency paths, production and development, distinct advisories and occurrences. Confirm the objective and success condition. Reviewed coverage, freshness, unresolved targets, replacements and readiness. Choose scope, stale-input handling and any deferrals with reasons. Record exceptions in `process/01-intake.md`. In remediation, a teaching vulnerability in scope is scheduled for repair unless the committer explicitly preserves it. |
-| Plan approval | Review the plan set: the ledger to zero, the overview's track map, execution order, resource lanes and merge order, and each track document's base, layering, lock rule and gates. Also the baseline checks, the parent groups and their investigation state, the compatible-first order with severity within each work wave, prerequisites, verification commands, test choices and review preferences. Explicitly approve the resulting plan set. |
+| Scope | Recorded after the starting audit from the defaults in `process/01-intake.md`, opened with the audit's counts. No scope question is sent; the committer changes a default by saying so. Confirm the objective and success condition, and record freshness, coverage limits and any deferral with its reason. In remediation, a teaching vulnerability in scope is scheduled for repair unless the committer explicitly preserves it. |
+| Plan approval | Review the plan and its phase documents: owner input (only refactor sizes), the copy ledger to zero, phase order, each phase's commands, predictions and undo, the baseline phase, the left-open lines, and the plan review's verdict. Explicitly approve the plan. |
 | Implementation approval | Review the specification, the checklist report and answers. Explicitly greenlight it, request revisions or defer. |
 | Plan change | Review implementation or review evidence before choosing a split, escalation, revised approach, accepted baseline or stop. |
 | Draft publication | Review the prepared branch, title, body, diff and evidence. Authorize draft delivery or keep the branch local. With the start grant to open drafts, the Lead records the decision after the item's independent review passes. |
@@ -79,14 +81,3 @@ When applying scope or plan approval settings, show the value and its effect, la
 and explain that the committer can override it in the reply or edit `.zazzles/config.json` for
 future runs. Save a value in `.zazzles/config.json` only when the committer explicitly asks to keep it
 for every run. Preserve other keys and existing values.
-
-## Placeholder check
-
-The plan documents are the ledger `.zazzles/runs/<run-id>/plan.md`, everything under its `plan/` and
-`investigations/` folders and the run's run-state file. Input copies (findings, companion JSON) and the frozen first-plan copies are not
-plan documents. Quote source and patterns only inside fenced code blocks; the check skips fences.
-In prose describe a pattern in words. Run in the run directory before freezing; any output fails:
-
-```
-awk 'FNR==1{f=0} /^[`][`][`]/{f=!f; next} !f{print FILENAME ":" FNR ": " $0}' plan.md run-state.md $(find plan investigations -name '*.md') | grep -E '[{][{]|(^|[^a-z])unset([^a-z]|$)|<[a-z][a-z -]*>'
-```

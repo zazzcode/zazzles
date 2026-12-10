@@ -19,12 +19,12 @@ unchanged ordinary assertions or the reviewed teaching-scenario retirement trans
 `playbooks/teaching-scenario-retirement.md`. The specification names the checks required on this item and the approved
 triggers for any broader coverage. Record the test process and wrapper exit results separately.
 At integration, verify the combined candidate against its baseline. Apply Gate evidence
-identity in `templates/plan-phase.md` throughout item and combined verification.
+identity in `guides/gate-evidence.md` throughout item and combined verification.
 
 ## Audit comparison for dependency changes
 
 When the specification requires a fresh audit, replay the starting audit's recorded command using
-the phase brief's criterion and Candidate re-audit in `templates/plan-phase.md`.
+the phase document's `## Verify` and Candidate re-audit in `guides/gate-evidence.md`.
 Follow `playbooks/audit-evidence.md` for isolation, selection checks and retention.
 Keep readable reports and checked archives under `.zazzles/runs/<run-id>/items/<item-id>/`.
 Use the ecosystem's native audit when Dependency Audit is absent and save the raw evidence. Inspect structured status and coverage

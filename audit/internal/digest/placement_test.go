@@ -352,3 +352,142 @@ func TestDigestStepBecomesAction(t *testing.T) {
 		})
 	}
 }
+
+// A refresh the package manager resolves above the lowest clearing release is shown at the
+// release it selects, as a range-refresh already is: the command is `npm update`, not a pin.
+func TestDigestShowsWhatAChildRefreshResolvesTo(t *testing.T) {
+	f := newFixture(t)
+	f.confirm = &allConfirmed
+	f.declare("zz-host", "^1.0.0", "prod", "1.0.0")
+	location := loc("zz-host/node_modules/zz-kind")
+	f.affected(location, "zz-kind", "6.0.2", "prod", "high", "zz-host")
+	f.rec("rec-1", "zz-host", "candidate-found", location)
+	f.action("child-refresh", "zz-kind", location, "6.0.2", "6.0.3", "patch", "rec-1")
+	f.plan.Actions[len(f.plan.Actions)-1].ResolvesTo = "6.1.4"
+	f.cover(location)
+	pkg := byID(built(t, f.input()).Records)["pkg:.:refresh:zz-kind"]
+	if pkg.Package == nil || pkg.Package.To != "6.1.4" {
+		t.Fatalf("package record: %+v", pkg.Package)
+	}
+}
+
+// A child refresh whose selector comes from a release another plan action installs, and which
+// the locked child does not satisfy, cannot run at the refresh set's position: the package
+// manager selects the child when the controller moves. The controller's row clears the copy
+// and no refresh-set member or parent-set row stands for it.
+func TestDigestCreditsAChildOnlyTheControllerMoveSelects(t *testing.T) {
+	f := newFixture(t)
+	f.confirm = &allConfirmed
+	f.declare("zz-host", "1.0.0", "prod", "1.0.0")
+	mid := loc("zz-host/node_modules/zz-mid")
+	kid := loc("zz-host/node_modules/zz-mid/node_modules/zz-kid")
+	f.node(loc("zz-host"), mid, "zz-mid", "1.0.0", "1.0.0")
+	f.node(mid, kid, "zz-kid", "1.0.0", "~1.0.0")
+	f.affected(kid, "zz-kid", "1.0.0", "prod", "high", "zz-host")
+	f.rec("rec-1", "zz-host", "candidate-found", kid)
+	f.action("direct-upgrade", "zz-host", loc("zz-host"), "1.0.0", "2.0.0", "major", "rec-1")
+	f.action("intermediate-refresh", "zz-mid", mid, "1.0.0", "2.0.0", "major", "rec-1")
+	f.plan.Actions[len(f.plan.Actions)-1].Selectors = []facts.Edge{{From: loc("zz-host"), To: mid, Name: "zz-mid", Range: "2.0.0", Kind: "prod"}}
+	f.action("child-refresh", "zz-kid", kid, "1.0.0", "1.1.0", "minor", "rec-1")
+	f.plan.Actions[len(f.plan.Actions)-1].Selectors = []facts.Edge{{From: mid, To: kid, Name: "zz-kid", Range: "^1.1.0", Kind: "prod"}}
+	f.cover(kid)
+	res := built(t, f.input())
+	records := byID(res.Records)
+	if _, ok := records["set:.:refresh"]; ok {
+		t.Fatal("the child joined the refresh set")
+	}
+	if _, ok := records["set:.:parent"]; ok {
+		t.Fatal("the intermediate the controller installs got its own set row")
+	}
+	host := records["dep:package.json:zz-host"]
+	if host.Clears == nil || host.Clears.Copies != 1 || host.StandaloneClears == nil || *host.StandaloneClears != 1 {
+		t.Fatalf("controller row: clears %+v alone %v", host.Clears, host.StandaloneClears)
+	}
+}
+
+// A copy that becomes another locked copy once its controller moves is cleared by the row that
+// clears that copy: it has no steps of its own, and the row after the controller's carries it in
+// Clears (not in Alone, which the row reaches without the controller's move).
+func TestDigestClearsACopyThatBecomesAClearedLockedCopy(t *testing.T) {
+	f := newFixture(t)
+	f.confirm = &allConfirmed
+	f.declare("zz-host", "^1.0.0", "prod", "1.0.0")
+	f.declare("zz-other", "^1.0.0", "prod", "1.0.0")
+	old := loc("zz-host/node_modules/zz-leaf")
+	kept := loc("zz-other/node_modules/zz-leaf")
+	f.affected(old, "zz-leaf", "1.0.0", "prod", "critical", "zz-host")
+	f.affected(kept, "zz-leaf", "1.0.1", "prod", "high", "zz-other")
+	f.rec("rec-1", "zz-host", "candidate-found")
+	f.action("direct-upgrade", "zz-host", loc("zz-host"), "1.0.0", "2.0.0", "major", "rec-1")
+	f.remain(old, "becomes_locked_copy")
+	f.plan.Remaining[len(f.plan.Remaining)-1].Becomes = kept
+	f.remain(kept, "range_excludes", step("override", "zz-leaf", kept, "1.0.1", "1.2.0", "minor"))
+	res := built(t, f.input())
+	records := byID(res.Records)
+	set := records["set:.:override"]
+	if set.Clears == nil || set.Clears.Copies != 2 || set.StandaloneClears == nil || *set.StandaloneClears != 1 {
+		t.Fatalf("override set: clears %+v alone %v", set.Clears, set.StandaloneClears)
+	}
+	for _, r := range res.Records {
+		if r.Kind == KindResidual {
+			t.Fatalf("a left line remains: %+v", r)
+		}
+	}
+}
+
+// A refresh the ranges locked today already admit is a refresh-set member, whatever release the
+// plan also installs above it.
+func TestDigestKeepsARefreshTheLockedRangesAdmit(t *testing.T) {
+	f := newFixture(t)
+	f.confirm = &allConfirmed
+	f.declare("zz-host", "1.0.0", "prod", "1.0.0")
+	kid := loc("zz-host/node_modules/zz-kid")
+	f.node(loc("zz-host"), kid, "zz-kid", "1.0.0", "^1.0.0")
+	f.affected(kid, "zz-kid", "1.0.0", "prod", "high", "zz-host")
+	f.rec("rec-1", "zz-host", "candidate-found", kid)
+	f.action("direct-upgrade", "zz-host", loc("zz-host"), "1.0.0", "2.0.0", "major", "rec-1")
+	f.action("child-refresh", "zz-kid", kid, "1.0.0", "1.1.0", "minor", "rec-1")
+	f.plan.Actions[len(f.plan.Actions)-1].Selectors = []facts.Edge{{From: loc("zz-host"), To: kid, Name: "zz-kid", Range: "^1.1.0", Kind: "prod"}}
+	f.cover(kid)
+	if _, ok := byID(built(t, f.input()).Records)["set:.:refresh"]; !ok {
+		t.Fatal("a refresh the locked ranges admit left the refresh set")
+	}
+}
+
+// A direct move to a release the declared range already admits needs no manifest edit: it is a
+// refresh, in the refresh set with the update command, not a bump that rewrites the range.
+func TestDigestInRangeDirectMoveIsARefresh(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		manifestEdit bool
+		class        string
+	}{{"range admits the release", false, ClassRefresh}, {"range excludes it", true, ClassBump}} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFixture(t)
+			f.confirm = &allConfirmed
+			f.declare("zz-host", "^1.0.0", "prod", "1.0.0")
+			f.affected(loc("zz-host"), "zz-host", "1.0.0", "prod", "high", "zz-host")
+			f.rec("rec-1", "zz-host", "candidate-found", loc("zz-host"))
+			f.action("direct-upgrade", "zz-host", loc("zz-host"), "1.0.0", "1.0.1", "patch", "rec-1")
+			f.plan.Actions[len(f.plan.Actions)-1].ManifestEdit = tc.manifestEdit
+			f.cover(loc("zz-host"))
+			res := built(t, f.input())
+			var class string
+			var commands []string
+			for _, r := range res.Records {
+				if r.Action != nil && (r.Kind == KindDependency || r.Kind == KindSet) && r.Action.Class != "" && r.Clears != nil && r.Clears.Copies == 1 {
+					class, commands = r.Action.Class, r.Action.Commands
+				}
+			}
+			if class != tc.class {
+				t.Fatalf("class %q (commands %v), want %q", class, commands, tc.class)
+			}
+			if tc.manifestEdit && !slices.Equal(commands, []string{"npm install zz-host@1.0.1"}) {
+				t.Fatalf("commands %v", commands)
+			}
+			if !tc.manifestEdit && !slices.Equal(commands, []string{"npm update zz-host"}) {
+				t.Fatalf("commands %v", commands)
+			}
+		})
+	}
+}

@@ -2,38 +2,36 @@
 
 ## Planning card
 
-Plan one baseline item, `W00`, kind `baseline`, before dependency work. Freeze its checks
-on the original lockfile. Run it only under the run's execution authority. It changes no tracked file.
+Phase `00` is the baseline, and `process/03-plan.md` owns its steps. It changes no tracked file. The
+planner proves its commands in the dry run on a disposable copy; the run on the target is execution.
 
 - Read the package scripts, CI workflow, container and deployment files together. Record the
   install command and policy, build and test commands with working directories, runtime and
   package-manager versions, and each service the tests need with its declared version per
   environment, noting where CI and deployment differ. List any download a check needs (such as a
-  browser binary) for approval with the baseline.
+  browser binary).
 - Find checks that compare a committed generated file (snapshot, expectation, hash manifest)
   with current state, and record what each compares (full content including metadata, or a subset).
 - Pick ordinary operations that reach the dependencies being changed (sign in with a seeded
-  account, save and read back, run a build tool on a small fixture). Map each unit or parent group
-  to its operation, or record that none does. Prefer fast checks at the ordinary application
-  boundary, reuse existing checks, record real service versus test double, and plan an early
-  tests-only item for gaps that block later items.
-- Pre-check the audit tool: it exists and its digest equals the one recorded in the ledger.
-- For a seed or reset, trace the effective test hook through wrappers to the actual producer.
-  Plan its pass and failure controls as described under Fixture status. Hold affected checks
-  until the runner exposes producer failure. Route required tracked target changes to a refactor.
+  account, save and read back, run a build tool on a small fixture). Map each phase to its
+  operation, or record that none does. Prefer fast checks at the ordinary application boundary,
+  reuse existing checks, record real service versus test double, and plan an early tests-only
+  phase for a gap that blocks later phases.
+- Pre-check the audit tool with phase `00`'s tool check: the audit binary's SHA-256 equals the one recorded in `## Run`, and the audit build in the digest header equals the build recorded there.
+- For a seed or reset, trace the effective test hook through wrappers to the actual producer. Give
+  it two controls through that hook: a successful producer yields the exact fresh fixture state
+  the tests need, and a forced failure of the real producer makes the runner fail before dependent
+  checks run (an outer-wrapper failure alone does not test a swallowed inner failure). Hold
+  affected checks until the runner exposes producer failure. Route a required tracked target
+  change to a `refactor` phase.
 
-Run ordinary repository checks against disposable services. Classify exploit-positive assertions by
-reading and plan a benign ordinary or defensive check for the affected behavior.
-
-Use the `templates/plan.md` (W00 runbook) and apply the phase brief's
-`templates/plan-phase.md` (test disposition review).
-Show the baseline and verification schedule at plan approval. Map checks to item classes or
-batches and name the broader suite triggers, such as a runtime or rendering change or a wave
-integration gate. Preserve repository-required checks. Use the focused schedule from
-`playbooks/tier-1-minor-bump.md` where applicable. Without an approved narrower schedule,
-repeat the approved baseline in full after each item.
-Record a predicted failure at plan approval and put its acceptance row on the item expected to fix it.
-Record any later change to an approved check or schedule at plan change.
+Run an intermittent check on the unchanged tree N times in the dry run, record the failure envelope, and
+choose a deterministic form of the same checks (same files and assertions, no changed timeout or retry)
+as the deciding check, recorded as a default. N is 10, and more when the first ten are mixed. A check that starts a server stops the whole process tree it started and verifies the port is free afterwards (`guides/parallel-work.md`). Run ordinary repository checks against disposable services. Classify exploit-positive assertions by
+reading and plan a benign ordinary or defensive check for the affected behavior; list the exploit
+tests kept for a code phase in `evidence/kept-for-code-phase.md`. Record a predicted failure in phase
+`00`'s Verify table and say which later phase is expected to fix it. Without a narrower schedule,
+each phase's Verify repeats the baseline checks that reach its change.
 
 A planning session stops reading here. Continue below when specifying or implementing.
 
@@ -52,8 +50,8 @@ the seed worked through a known fixture before running any suite.
 
 ## Change
 
-The implementer follows the approved W00 setup and exit runbook in `templates/plan.md` and
-writes retained evidence only under `.zazzles/runs/<run-id>/baseline/`. It saves:
+The implementer follows the approved W00 setup and exit runbook in `guides/gate-evidence.md` and
+writes retained evidence only under `.zazzles/runs/<run-id>/evidence/run/phase-00/`. It saves:
 
 - Target revision, manifest and lockfile SHA-256, runtime and package-manager versions.
 - Each command with its working directory, and the install policy in effect.
@@ -114,7 +112,7 @@ checks. Preserve each item's required behavior and any repository-required check
   requested platform or host metadata alone leaves actual service parity unverified. Run resource-heavy suites one at a
   time. A timeout under parallel load is a harness finding to retry serially with the original
   limits.
-- Follow Packaging inputs and artifact identity in the W00 runbook in `templates/plan.md`.
+- Follow Packaging inputs and artifact identity in the W00 runbook in `guides/gate-evidence.md`.
   When the application ships as an image, confirm its installed package inventory matches the lockfile.
 
 The Lead reads the baseline record, marks each unit's readiness from what actually ran, and
@@ -148,7 +146,7 @@ retaining the evidence.
   package is checked against the lockfile by path, version, source URL and integrity, and the
   record states how many lockfile entries were matched and which were left out. Fetch a missing
   cached artifact as the exact locked artifact, verify its integrity value and repeat the
-  offline step. Apply Required future evidence in `templates/plan-phase.md` for offline cache
+  offline step. Apply Required future evidence in `guides/gate-evidence.md` for offline cache
   compatibility and replay. Confirm the working directory holds the installed tool before
   judging a tool failure.
 - **Failing or empty baseline.** Return a question about changing the plan with the individual failures. A failure is

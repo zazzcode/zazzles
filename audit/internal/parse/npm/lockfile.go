@@ -63,7 +63,7 @@ func UsageFacts(data []byte, members []string) (usage.LockFacts, error) {
 			continue
 		}
 		for _, name := range dependencyNames(entry, true) {
-			d := usage.Dependency{Name: name, HasBin: true, Peer: peers[name]}
+			d := usage.Dependency{Name: name, HasBin: true, Peer: peers[name], Members: []string{member}}
 			if location := resolve(lock, root, name); location != "" && lock.Packages[location] != nil {
 				installed := lock.Packages[location]
 				d.Bins, d.BinsKnown = usage.BinNames(name, installed.Bin)

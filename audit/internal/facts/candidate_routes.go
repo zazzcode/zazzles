@@ -158,6 +158,11 @@ func (s *candidateSearch) checkSelector(node Node, version string, edge Edge, al
 		return unknown, "selector_unavailable"
 	}
 	admitted, supported := s.match(version, selector)
+	// Rule: a verified root override replaces the ranges the dependents declare for its package,
+	// so a release the override admits is admitted for every dependent.
+	if !admitted && s.overrideAdmits(node, version) {
+		return clears, ""
+	}
 	switch {
 	case !supported:
 		return unknown, "selector_unavailable"
@@ -168,6 +173,25 @@ func (s *candidateSearch) checkSelector(node Node, version string, edge Edge, al
 	default:
 		return rejected, "range_excludes"
 	}
+}
+
+// overrideRange returns the range of the verified root override that selects the node's
+// version, or "": npm applies it in place of every dependent's declared range for the package.
+func overrideRange(node Node) string {
+	if override := node.Override; override != nil && override.Verified {
+		return override.Range
+	}
+	return ""
+}
+
+// overrideAdmits reports whether the node's verified root override admits the release.
+func (s *candidateSearch) overrideAdmits(node Node, version string) bool {
+	selector := overrideRange(node)
+	if selector == "" {
+		return false
+	}
+	admitted, supported := s.match(version, selector)
+	return supported && admitted
 }
 
 type releaseDependency struct {

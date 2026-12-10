@@ -1,0 +1,1 @@
+dry run of phase 02 alone on main in a disposable copy: steps, Verify and the per-phase audit pass; lockfile hash and audit count differ from the serial run's, as recorded here

@@ -118,7 +118,7 @@ func TestReleaseAgeGateLocations(t *testing.T) {
 			dir := filepath.Join(target, "app")
 			write(filepath.Join(dir, "package.json"), `{"name":"zz-app"}`)
 			write(filepath.Join(container, tc.file), tc.content)
-			_, _, reason := validatedConfig("pnpm", dir, target, os.Getenv("PATH"))
+			_, _, reason := validatedConfig("pnpm", dir, target, os.Getenv("PATH"), "")
 			if tc.reason == "" && reason != "" || !strings.HasPrefix(reason, tc.reason) {
 				t.Fatalf("reason %q, want prefix %q", reason, tc.reason)
 			}
@@ -166,7 +166,7 @@ func TestReleaseAgeGateLineEnds(t *testing.T) {
 				}
 			}
 			t.Cleanup(func() { os.Remove(name) })
-			_, _, reason := validatedConfig(tc.manager, dir, dir, os.Getenv("PATH"))
+			_, _, reason := validatedConfig(tc.manager, dir, dir, os.Getenv("PATH"), "")
 			if tc.reason == "" && reason != "" || !strings.HasPrefix(reason, tc.reason) {
 				t.Fatalf("reason %q, want prefix %q", reason, tc.reason)
 			}

@@ -23,8 +23,8 @@ These are the only two modes for a remediation request. Audit-only and planning-
 separate request types. A committer may also name other checkpoints to retain (an advanced note,
 not a third mode). A `.zazzles/config.json` setting may default the mode to "just do it" or make a
 run more cautious; the request for this run overrides it, and no setting grants publication.
-Record in the plan's Run table which mode the request selected and whether the draft grant was
-given, quoting the committer's words.
+Record in the plan's `Request mode and publication` row of `## Run` which mode the request selected
+and whether the draft grant was given, quoting the committer's words.
 
 | Request | Default action |
 | --- | --- |
@@ -40,8 +40,8 @@ Under this authority the Lead settles decisions after the prescribed reviews and
 `Lead (delegated)` with the evidence and scope. Ordinary remediation includes a published,
 supported exact-pin or major upgrade that the tested route needs, compatibility work necessary
 to retain application behavior, and retirement of in-scope teaching fixtures according to
-`playbooks/teaching-scenario-retirement.md`. Prefer the lowest supported release that clears
-the affected graph on the planned base. Record why a lower option failed or left a copy affected.
+`playbooks/teaching-scenario-retirement.md`. Use the digest's target; a lower `minimum` alternative is taken only when the row's own target is blocked
+(`guides/audit-digest-detail.md`).
 Questions a planner would once have queued for Plan approval get a recorded default and
 reason from the Lead, unless they are exceptions below.
 
@@ -51,8 +51,8 @@ The Lead stops for the committer only for an exception outside ordinary authorit
 answer in the same request settles an exception within its stated limits. Otherwise hold the
 affected item with its question and keep independent items moving.
 
-- Prereleases, package-manager overrides or resolutions, patched vendored code, and changes to
-  registry, release-age or lifecycle-script policy.
+- Prereleases, patched vendored code, and changes to registry, release-age or lifecycle-script
+  policy. An override entry is the planner's decision under `process/03-plan.md`, not a stop.
 - Runtime or service changes outside the stated objective, unrelated application edits, risk
   acceptance, scope deferrals, and accepting a newly introduced check failure.
 - Removing, skipping or weakening an unrelated check. A reviewed retirement spec can replace

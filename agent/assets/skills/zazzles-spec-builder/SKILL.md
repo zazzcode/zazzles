@@ -38,13 +38,12 @@ units and recorded decisions in `.zazzles/runs/<run-id>/plan.md`, and the suppor
    record their dates, sources and verification impact in the change log. Never implement a
    specification as the Lead.
 
-## Track documents
+## Phase documents
 
-When the plan set needs a track document, write it from `templates/track.md` as an ordered slice of the run's
-sequence. Fill it from the overview's track map, the ledger rows of its items and the chained
-previews. Track documents are reviewed with the plan
-overview. For in-range and lockfile-only tracks the track document gets the deep review, and its
-item specifications, generated from its table and the previews, are spot-checked.
+A phase document is the work order for a mechanical change; write a specification only for a phase
+whose refactor a person sized or that the plan marks as needing one. Fill the specification from the
+phase document's steps, audit rows and dry-run evidence. The phase document is reviewed with the plan;
+a specification generated from it is spot-checked against it.
 
 ## Review mode
 

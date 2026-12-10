@@ -9,6 +9,9 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
+// noAdvisoryLookups is the status of every advisory source of an audited project with no advisory.
+const noAdvisoryLookups = "none to look up: no advisories found"
+
 func recordCandidateSources(record *facts.ProjectCandidates, project model.Project, run *model.RunRecord) {
 	record.Tool = project.Tool.Name
 	switch record.Tool {
@@ -57,6 +60,11 @@ func recordCandidateSources(record *facts.ProjectCandidates, project model.Proje
 		value := strings.Join(keys, ", ")
 		if value == "" {
 			value = "no captured advisory lookups"
+			// Rule: enrichment sends the identifiers of the advisories the detection tool found, so
+			// an audited project that found none sent nothing; say so rather than imply a skipped source.
+			if project.Status == "audited" && len(project.Libraries) == 0 {
+				value = noAdvisoryLookups
+			}
 		}
 		name := map[string]string{"osv": "OSV", "nvd": "NVD", "kev": "CISA KEV", "epss": "FIRST EPSS"}[source]
 		record.AdvisorySources = append(record.AdvisorySources, model.CandidateSourceSummary{Name: name, Status: value})

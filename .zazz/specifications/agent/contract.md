@@ -523,7 +523,7 @@ fixed by moving content to its point of use, not by raising the number.
 
 **Round-3 planning rules.** The integration branch starts from the checkout's current head when it differs from the audited revision only in files that are not dependency inputs (the planner records the dependency-input diff as empty); an older commit that would swap installed tooling is wrong, and intake freshness covers a moved target revision. Every item that changes a lockfile or a file read by a repository-required generated-file check carries an acceptance row for that check on its real start. Evidence for a checkpoint decision is a named step `<item-id>-E<n>` in the phase brief and the item's Depends on, never only question text. Under the serial model an item owns every statement of its own pin or scenario, including lines in files other items also edit; the closing grep is a floor and the acceptance row is that every owned hit is changed or marked verify-no-change.
 
-**Plan format rules.** An end-of-life release line is never an eligible target; its item is standalone and routes to a supported line, a maintained alternative or application code. A test carrying an attack payload is commented out, not deleted, in its item's test PR (`disable (comment out)`), while `retire (delete)` is only for files that cannot stay. Each fact has one owner: the phase brief owns checks and acceptance rows, the ledger's Depends on column owns prerequisites, a track owns base, order and lock rule, and prompts link.
+**Plan format rules.** An end-of-life release line is never an eligible target; its item is standalone and routes to a supported line, a maintained alternative or application code. A test carrying an attack payload is commented out, not deleted, in its item's test PR (`disable (comment out)`), while `retire (delete)` is only for files that cannot stay. Each fact has one owner: the phase document owns checks and acceptance rows and its `## Depends on` owns prerequisites, and prompts link. [Framework 08](08-digest-first-phased-plans.md) replaced the overview, track and integration documents with phase documents in serial order.
 
 ### 10.2 Installed in the target repository
 
@@ -569,8 +569,10 @@ symbolic link to the primary gets nothing. Inspection, the proposal and the choi
 ```text
 .zazzles/runs/<YYYY-MM-DD>-<n>/
 ├── findings.json          copy of the input, or the run's own audit output
-├── plan.md                backlog, work items, Decisions, open questions
-├── plan-first.md          the plan exactly as first presented at C2, never edited
+├── plan.md                summary, run facts, decisions taken on a default, copy ledger, revisions
+├── plan/phases/<nn>-<slug>.md   one work order per phase, numbered in apply order
+├── evidence/              dry-run output and planner checks, linked from the plan
+├── checkpoints/<nn>-<slug>.md   one checkpoint description per phase
 ├── baseline/              regression baseline record, frozen harness and checksums
 ├── investigations/<group-id>/   candidate ledger and lockfile previews per parent group
 ├── stack.md               stack map, when any item is stacked

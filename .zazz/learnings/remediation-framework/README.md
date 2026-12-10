@@ -31,6 +31,7 @@ and `cr0hn/vulnerable-node`), planner and reviewer on `gpt-6.2-astra`, rule edit
   instead, so the earlier resolution is kept.
 
 - **Plan-shape experiment (2026-12-07):** per-item work orders against the phased plan set, scored by lower-tier readers; nothing executed. [Record](plan-shape-experiment.md).
+- **End-to-end test (2026-12-10):** NodeGoat and Juice Shop partial pass, vuln-nextjs on next 16 pass; every prediction held; every lint-clean first plan drew `revise`. Owner decisions on the plan review process, the next 16 comparison, scale and gaps by cause. [Record](end-to-end-2026-12-10.md).
 
 ## Rules that needed the second target
 

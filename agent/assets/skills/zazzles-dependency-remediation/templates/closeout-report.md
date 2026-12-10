@@ -82,7 +82,8 @@ the verified clearance milestone has been reached independently of the closeout 
 
 ## Decisions and authority
 
-List who decided each checkpoint, the delegation grant if any, and every plan change decision.
+List who decided each checkpoint, the delegation grant if any, and every plan change decision. List every
+decision that starts `Later line not taken:` with its measured size.
 
 ## Review
 

@@ -199,6 +199,27 @@ or a dated maintainer statement for support on the candidate release line. See
 [Dependency Audit maintenance rules](../audit/rules.md#dependency-maintenance) and
 [package freshness reporting](../audit/README.md#runtime-and-dependency-maintenance).
 
+### Which line a major upgrade targets
+
+When a fix needs a breaking upgrade, the agent does not stop at the first release line that clears
+the finding. Fixes are backported only to supported lines, and the cost of crossing a major is paid
+either way, so a maintained application is better served by the later line. For each crossing the
+agent compares two candidates in the disposable clone: `smallest`, the first line that clears, and
+`latest`, the newest line that is not a prerelease, not deprecated, past the release-age floor and
+not a first release (`x.0.0`). It plans `latest` when it clears at least every copy `smallest`
+clears, the project's checks pass and its refactor is not large; otherwise it plans `smallest`. It
+decides and records the choice; it does not ask. A person is asked only when `latest` needs a large
+refactor and the run reviews the plan first. In a just-do-it run `smallest` is executed and the
+later line is recorded as a `Later line not taken:` decision, which the closeout report lists.
+
+Set `upgrades.posture` in `.zazzles/config.json` to `living` (the default; an absent key means
+`living`) or `frozen`. `frozen` plans the smallest move that clears, as in earlier revisions. The
+plan's Run table shows the posture and where it came from, and the `### Target line` section of the
+summary shows one row per candidate with its target, copies cleared, overrides and deprecated
+packages left, refactor size, end-of-support date and whether it was chosen. When no phase crosses a
+major it says so. The plan lint checks the section, and the plan review checks the evidence kept
+under `evidence/target-line/`.
+
 The plan's commit on the run's branch keeps the plan as it was approved, so you can later compare what
 was planned with what was done.
 

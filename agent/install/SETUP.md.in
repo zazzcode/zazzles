@@ -208,6 +208,7 @@ Implementation approval for yourself.
 | `tests.max_per_unit` | `5` | Set the maximum number of new tests to propose per unit. |
 | `spec_review.tier1_separate` | `false` | Use a separate reviewer for Tier 1 batch specifications. |
 | `pull_requests.stacking` | `null` | How a stacked pull request is built: `gh-stack`, `explicit-bases` or `off`. `null` uses the GitHub CLI stack extension when it is installed and explicit base branches otherwise. |
+| `upgrades.posture` | `"living"` | Which line a plan targets when a major must be crossed: `living` plans the newest supported line when it clears at least as much and its refactor is not large, `frozen` plans the smallest move that clears. An absent key means `living`. |
 
 On an existing installation, read `checkpoints.c1_scope` as an alias for `checkpoints.scope`
 and `checkpoints.c2_grouping` as an alias for `checkpoints.plan_grouping`. Use the new key

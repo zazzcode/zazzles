@@ -694,7 +694,7 @@ func TestKeptConfigNote(t *testing.T) {
 	old := `{ "commands": {"build": null}, "checkpoints": {"c1_scope": "production", "c2_grouping": "per-library"} }` + "\n"
 	put(t, target, ".zazzles/config.json", old)
 	out = install(t, target, assets, "--harness", "agents")
-	contains(t, out, "the kept .zazzles/config.json lacks these default keys", "run.mode", "An absent key means its default")
+	contains(t, out, "the kept .zazzles/config.json lacks these default keys", "run.mode", "upgrades.posture", "An absent key means its default")
 	if strings.Contains(out, "checkpoints.scope") || strings.Contains(out, "checkpoints.plan_grouping") {
 		t.Errorf("installer reported configured legacy presets as missing: %s", out)
 	}

@@ -25,6 +25,12 @@ Affected copies: <n>. Cleared by this plan: <n>. Left open: <n>.
 | --- | ---: | --- | --- | --- |
 | <group id> | <n> | <severity> | <reason code> | <route or condition> |
 
+### Target line
+
+| Package | Candidate | Target | Copies cleared | Overrides left | Deprecated left | Refactor size | Support end | Chosen |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| <package> | <candidate> | <version> | <n> | <n> | <n> | <size> | <date> | <yes or no> |
+
 ### Phases
 
 | # | Phase | What it does | Audit rows | Clears | Open after | Depends on | Delivery |
@@ -55,6 +61,7 @@ Base branch: <base>. Branch names: <rule>. Shared files: <pairs of parallel phas
 | Audit command | <command, with the NVD key read from the environment> |
 | Tool and runtime versions | <package manager, node, versions used> |
 | Release-age policy | <effective minimum and source> |
+| Upgrade posture | <living or frozen; config or default> |
 | Installed framework revision | <revision; the SHA-256 of each rule file used when rules are read from elsewhere; a planner that finds a rule file changed since it started finishes on the revision it started with and says so> |
 | Request mode and publication | <just do it or review the plan first; draft grant given or not, quoting the request> |
 | Writes outside the checkout | <caches, images, temporary files, and what teardown leaves> |

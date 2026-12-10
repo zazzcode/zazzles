@@ -57,6 +57,9 @@ the items' **Incidental security effects** and the code-level exploit-positive t
 dependency routes already fixed. List every container, network and volume the run created and
 confirm each was removed.
 
+Every decision row that starts `Later line not taken:` is listed in the report with its measured size, so
+the person can ask for that line in a later run.
+
 ## Give three separate results
 
 Put these on the first page of the report, in this order, and never merge them:

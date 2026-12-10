@@ -23,6 +23,12 @@ Affected copies: 12. Cleared by this plan: 11. Left open: 1.
 | --- | ---: | --- | --- | --- |
 | `res:.:shared:glob` | 1 | moderate | no_clearing_release | Route `none`. Dev only, reached by the `lint` script alone (record usage `script`); re-check when `rimraf` publishes a release that drops `glob` 7 |
 
+### Target line
+
+| Package | Candidate | Target | Copies cleared | Overrides left | Deprecated left | Refactor size | Support end | Chosen |
+| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |
+| `marked` | `latest` | 14.1.0 | 2 | 0 | 0 | small (2 files, 4 edits) | not published | yes |
+
 ### Phases
 
 | # | Phase | What it does | Audit rows | Clears | Open after | Depends on | Delivery |
@@ -67,6 +73,7 @@ Shared files: 01, 02, 04 and 05 all change `package-lock.json`, and 01, 04 and 0
 | Audit command | `"$ZAZZLES_AUDIT" run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-start`, with `NVD_API_KEY` read from the environment and checked by `test -n "$NVD_API_KEY"` |
 | Tool and runtime versions | npm 12.2.0, node 22.11.0 (the project's `.nvmrc`) |
 | Release-age policy | Effective 1440 minutes (`zazzles-floor`); declared none |
+| Upgrade posture | `living` (default; the config has no `upgrades` key) |
 | Installed framework revision | `0.1.0-dev` at `8fe211a` |
 | Request mode and publication | Just do it; no draft grant ("plan only, change nothing") |
 | Writes outside the checkout | The npm cache under `~/.npm`, the audit cache under `~/.cache/zazzles`, temporary files under `/tmp/zazzles-2026-12-09-1`; teardown removes the temporary folder and leaves the caches |
@@ -79,6 +86,7 @@ Decided by the Lead on 2026-12-09 unless a row names the committer.
 | Decision | Default taken | Reason |
 | --- | --- | --- |
 | Remove `left-pad` | Applied without asking | Unreferenced dependency (digest row 1, `Used` is `no`); the search in [evidence](evidence/search-left-pad.txt) found only the declaration |
+| `marked` target line | `latest`, the same line as `smallest` | Digest row 5 names 14.1.0, the newest line that is not a prerelease, passes the release-age policy and is not a first release; one candidate, no comparison (derived by planner from `audit query release`) |
 | `marked` refactor size | Small, proceeds | Two files, four edits, no new module and no public interface change; listed in phase 04 |
 | Override of `tough-cookie` and `word-wrap` | Applied without asking | Reviewed override (digest row 6); both parents are dev-only |
 | `glob` copy left open | Left open | Moderate, dev only, route `none`, reached by one script (record `usage`) |

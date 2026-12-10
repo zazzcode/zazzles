@@ -89,6 +89,9 @@ authorizes ordinary decisions within the requested scope. Ordinary work includes
 exact-pin or major upgrades needed for clearance and the associated behavior-preserving changes.
 Retiring a teaching scenario includes updating its own expectations, fixtures and checks. The
 `run.mode` setting in `.zazzles/config.json` sets the default way to run (`just-do-it` or
-`review-plan-first`); your request overrides it, and no setting grants publication.
+`review-plan-first`); your request overrides it, and no setting grants publication. The
+`upgrades.posture` setting (`living` or `frozen`) decides whether a plan that must cross a major
+targets the newest supported line or the smallest move that clears; see
+[which line a major upgrade targets](running-a-remediation.md#which-line-a-major-upgrade-targets).
 
 See the [worked local run](running-a-remediation.md#worked-local-run-for-a-known-vulnerable-lab).

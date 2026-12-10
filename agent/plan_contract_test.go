@@ -61,7 +61,7 @@ func TestPlanOutputContract(t *testing.T) {
 	plan := readAsset(t, leadSkill, "templates/plan.md")
 	checkHeadings(t, plan, []string{"Summary", "Run", "Decisions taken on a default", "Copy ledger", "Revisions"})
 	summary := section(plan, "## Summary")
-	if got, want := subheadings(summary), []string{"Owner or committer input needed", "Counts", "Left open", "Phases", "Pull requests"}; !slices.Equal(got, want) {
+	if got, want := subheadings(summary), []string{"Owner or committer input needed", "Counts", "Left open", "Target line", "Phases", "Pull requests"}; !slices.Equal(got, want) {
 		t.Errorf("summary subsections = %q, want %q", got, want)
 	}
 	for heading, columns := range map[string]string{
@@ -1620,4 +1620,176 @@ func TestSelfContainedBlocksAndAdvisories(t *testing.T) {
 		"an unchanged copy set with a changed advisory count is reported as drift")
 	mustState(t, "zazzles-remediation-plan-review", "SKILL.md", "no phase's deciding comparison includes forward recommendations",
 		"each resolving command has the early hash line", "drift is written by a command")
+}
+
+// The tests below pin the owner directive "target line when a major is crossed" (T1 to T13 of 08).
+
+const targetLineGuide = "guides/target-line.md"
+
+func TestTargetLineGuide(t *testing.T) {
+	if size := len(readAsset(t, leadSkill, targetLineGuide)); size > 4500 {
+		t.Errorf("target-line guide is %d bytes, cap 4500", size)
+	}
+	text := normalized(t, leadSkill, targetLineGuide)
+	if !strings.HasPrefix(text, "# ") || !strings.Contains(strings.SplitN(text, "## ", 2)[0], "Load this from") {
+		t.Error("the guide must open with a one-line Load this from sentence")
+	}
+	mustState(t, leadSkill, targetLineGuide,
+		// T1
+		"`\"upgrades\": {\"posture\": \"living\"}`", "`living` and `frozen`", "An absent key means `living`",
+		"`Upgrade posture` row", "its source",
+		// T2
+		"the smallest move that clears is the route", "`Cheapest route first` is asked before any major",
+		"a `major` row, a runtime move across a major, or a parent-led move whose parent crosses a major",
+		// T3
+		"`latest`", "`smallest`", "is not a prerelease, is not deprecated, passes the plan's release-age policy and is not the line's first release (`x.0.0`)",
+		"For a runtime, the newest line in active long-term support", "the first line that clears",
+		"released and moved together", "are one crossing", "one candidate and no comparison", "derived by planner",
+		// T4
+		"`evidence/target-line/<package>/<candidate>/`", "the copies cleared", "the override entries left",
+		"the deprecated packages left", "the refactor size by `guides/refactor-size.md`", "`not published`",
+		// T5
+		"Choose `latest` when it clears at least every copy `smallest` clears, the project's checks pass and its refactor is not sized large",
+		"Otherwise choose `smallest`", "a row under `## Decisions taken on a default`",
+		// T6
+		"the owner question, with both sizes, `smallest` as the recommended fallback, and only the phases that depend on the answer blocked",
+		"nothing waits", "`Later line not taken:`", "closeout report lists it", "The executor never carries out a refactor sized large",
+		// T7
+		"`frozen`: one candidate, `smallest`",
+		// T8
+		"The smallest in-range peer move still wins when no major is crossed or the posture is `frozen`",
+		"the `latest` candidate takes the peer to its supported line together with the package that admits it")
+	mustNotState(t, leadSkill, targetLineGuide, "—", "Next.js", "nextjs")
+}
+
+func TestTargetLinePointers(t *testing.T) {
+	mustState(t, leadSkill, "guides/audit-digest.md", "`guides/target-line.md`")
+	if size := len(readAsset(t, leadSkill, "guides/audit-digest.md")); size > 9500 {
+		t.Errorf("digest guide is %d bytes, cap 9500", size)
+	}
+	mustState(t, leadSkill, "process/03-plan.md", "`guides/target-line.md`", "`### Target line`")
+	mustState(t, leadSkill, "guides/audit-digest-detail.md",
+		"only when no major is crossed or the posture is `frozen`", "`guides/target-line.md`")
+	mustState(t, leadSkill, "guides/refactor-size.md", "A `latest` candidate is sized the same way and is never assumed large")
+}
+
+func TestTargetLineSummarySection(t *testing.T) {
+	plan := readAsset(t, leadSkill, "templates/plan.md")
+	if got, want := subheadings(section(plan, "## Summary")), []string{"Owner or committer input needed", "Counts", "Left open", "Target line", "Phases", "Pull requests"}; !slices.Equal(got, want) {
+		t.Errorf("summary subsections = %q, want %q", got, want)
+	}
+	if got, want := tableHeader(section(plan, "### Target line")), "| Package | Candidate | Target | Copies cleared | Overrides left | Deprecated left | Refactor size | Support end | Chosen |"; got != want {
+		t.Errorf("target line columns = %q, want %q", got, want)
+	}
+	if !strings.Contains(plan, "| Upgrade posture |") {
+		t.Error("the plan skeleton needs the Upgrade posture row in the Run table")
+	}
+	mustState(t, leadSkill, "process/03-plan.md", "`No phase crosses a major.`", "`Posture frozen: smallest clearing move.`", "Target line")
+	example, err := os.ReadFile("testdata/plan-example/plan.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := section(string(example), "### Target line")
+	if !strings.Contains(body, "| `marked` | `latest` |") || !strings.Contains(body, "| yes |") {
+		t.Errorf("the example must carry its Target line section:\n%s", body)
+	}
+	if !regexp.MustCompile(`(?m)^\| Upgrade posture \| .*(config|default)`).Match(example) {
+		t.Error("the example Run table needs an Upgrade posture row with its source")
+	}
+}
+
+func TestTargetLineLint(t *testing.T) {
+	row := func(pkg, cand, chosen string) string {
+		return "| `" + pkg + "` | `" + cand + "` | 1.0.0 | 2 | 0 | 0 | small | not published | " + chosen + " |\n"
+	}
+	header := "| Package | Candidate | Target | Copies cleared | Overrides left | Deprecated left | Refactor size | Support end | Chosen |\n| --- | --- | --- | ---: | ---: | ---: | --- | --- | --- |\n"
+	setTable := func(rows string) func(*testing.T, string) {
+		return func(t *testing.T, dir string) {
+			edit(t, dir, "plan.md", func(text string) string {
+				return regexp.MustCompile(`(?s)### Target line\n.*?\n### Phases`).ReplaceAllString(text, "### Target line\n\n"+header+rows+"\n### Phases")
+			})
+		}
+	}
+	setText := func(sentence string) func(*testing.T, string) {
+		return func(t *testing.T, dir string) {
+			edit(t, dir, "plan.md", func(text string) string {
+				return regexp.MustCompile(`(?s)### Target line\n.*?\n### Phases`).ReplaceAllString(text, "### Target line\n\n"+sentence+"\n\n### Phases")
+			})
+		}
+	}
+	pass := []struct {
+		name   string
+		mutate func(*testing.T, string)
+	}{
+		{"no crossing", setText("No phase crosses a major.")},
+		{"frozen", setText("Posture frozen: smallest clearing move.")},
+		{"two candidates", setTable(row("a", "latest", "yes") + row("a", "smallest", "no") + row("b", "latest", "yes"))},
+	}
+	for _, test := range pass {
+		dir := copyExample(t)
+		test.mutate(t, dir)
+		if out, code := lintRun(t, dir); code != 0 {
+			t.Errorf("%s must pass, exit %d:\n%s", test.name, code, out)
+		}
+	}
+	fail := []struct {
+		name   string
+		mutate func(*testing.T, string)
+	}{
+		{"section missing", func(t *testing.T, dir string) {
+			edit(t, dir, "plan.md", func(text string) string {
+				return regexp.MustCompile(`(?s)### Target line\n.*?\n### Phases`).ReplaceAllString(text, "### Phases")
+			})
+		}},
+		{"two yes", setTable(row("a", "latest", "yes") + row("a", "smallest", "yes"))},
+		{"no yes", setTable(row("a", "latest", "no") + row("a", "smallest", "no"))},
+		{"one row not yes", setTable(row("a", "latest", "no"))},
+		{"two rows not latest and smallest", setTable(row("a", "latest", "yes") + row("a", "newest", "no"))},
+		{"two latest rows", setTable(row("a", "latest", "yes") + row("a", "latest", "no"))},
+		{"loose sentence", setText("The plan crosses a major.")},
+	}
+	for _, test := range fail {
+		dir := copyExample(t)
+		test.mutate(t, dir)
+		if out, code := lintRun(t, dir); code == 0 || !strings.Contains(out, "target-line") {
+			t.Errorf("%s must fail the target-line check, exit %d:\n%s", test.name, code, out)
+		}
+	}
+	mustState(t, leadSkill, "scripts/plan-lint.sh", "target-line")
+}
+
+func TestTargetLineReviewAndCloseout(t *testing.T) {
+	mustState(t, "zazzles-remediation-plan-review", "SKILL.md", "| Target line |", "folders exist", "the choice follows the target-line rule")
+	mustState(t, leadSkill, "templates/closeout-report.md", "`Later line not taken:`")
+	mustState(t, leadSkill, "process/09-closeout.md", "`Later line not taken:`")
+}
+
+func TestUpgradePostureConfig(t *testing.T) {
+	raw, err := os.ReadFile("assets/zazzles/config.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var config struct {
+		Upgrades struct {
+			Posture string `json:"posture"`
+		} `json:"upgrades"`
+	}
+	if err := json.Unmarshal(raw, &config); err != nil {
+		t.Fatal(err)
+	}
+	if config.Upgrades.Posture != "living" {
+		t.Errorf("the installed config must carry upgrades.posture \"living\", got %q", config.Upgrades.Posture)
+	}
+	if !strings.Contains(string(raw), `"upgrades": {"posture": "living"}`) {
+		t.Error("the key must be on one line so the installer's missing-key note reads it")
+	}
+	docs, err := os.ReadFile("../docs/agent/running-a-remediation.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"upgrades.posture", "`living`", "`frozen`", "### Target line", "Later line not taken:"} {
+		if !strings.Contains(string(docs), want) {
+			t.Errorf("docs/agent/running-a-remediation.md must document %q", want)
+		}
+	}
 }

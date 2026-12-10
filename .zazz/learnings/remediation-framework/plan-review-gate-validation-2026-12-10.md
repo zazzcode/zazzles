@@ -179,8 +179,9 @@ New from this run:
   records.
 - State in the template that `### Target line` is table-only, or relax the lint.
 - Say whether a waiting phase's preview figures are predictions under the `text` rule.
-- The context budgets are nearly full after Framework 10 (3 bytes in the every-session set, 34
-  in the plan row); the next rule needs room made first.
+- The context budgets are nearly full after Framework 10 and its review fixes (3 bytes in the
+  every-session set, 4 in the plan row; the plan row had 34 before the review fixes); the next
+  rule needs room made first.
 
 ## Decisions taken on a default
 

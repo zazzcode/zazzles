@@ -47,6 +47,7 @@ digests in the plan's `## Run` match the bundle files. Then check:
 | Push gate | Every push is the tail of a gate that fails closed (a failed scrub cannot be followed by the push), and the gate covers the pull request body, the commit messages and the added lines of the diff |
 | Retirement search | A phase that retires a teaching scenario has its `Retirement search` table, the hits are the search's own (rerun the terms on the pinned target), and a retired scenario's own test is a hit with a disposition, not left active |
 | Size | When reviewing, report phase document sizes; flag a phase above 12,000 bytes whose bulk is a sequence repeated in other phases (a run-local script under `evidence/harness/` with its SHA-256 checked in phase 00 keeps the executor's path short). This is a note, not a lint failure |
+| Code weaknesses | Every phase that edits application source has rows or a `none` you can stand behind (read its edits); no step fixes a code weakness without a `fix in this phase` row and the committer's choice; every row is under the plan's input-needed heading. A weakness you see in a rewritten statement with no row is a material finding, fix class `text` |
 | Secrets | No key, `.env` value or raw audit cache appears in the plan or its evidence; the NVD key is read from the environment |
 
 Read each phase as a lower-cost executor would: any analysis, version choice or interpretation left to

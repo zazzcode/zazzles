@@ -14,7 +14,7 @@
 #
 # Checks: summary-input, plan-sections, phase-sections, phase-link, phase-unlisted, ledger-sum,
 # ledger-disposition, placeholder, step-command, undo-empty, phase-order, verify-dry-run, run-dry-run-audit, blocks-depends, precondition-step, delivery-column, delivery-value, alone-evidence, stacked-evidence, pr-table, pr-body-check, branch-check, copies-check, target-line,
-# deciding-line, push-gate, retirement-hits.
+# deciding-line, push-gate, retirement-hits, touched-code.
 
 if [ "$#" -ne 1 ] || [ ! -d "$1" ]; then
     echo 'Usage: plan-lint.sh <run directory>' >&2
@@ -78,6 +78,16 @@ Verify
 If a step fails
 Undo
 Checkpoint'
+
+# The sections a phase document has: every phase after 00 also has the touched-code section.
+phase_sections() {
+    base=${1##*/}
+    if [ "${base%%-*}" = 00 ]; then
+        printf '%s\n' "$PHASE_SECTIONS"
+    else
+        printf '%s\n' "$PHASE_SECTIONS" | awk '{ print } /^Audit rows and copies$/ { print "Code weaknesses in touched code" }'
+    fi
+}
 
 plan="$dir/plan.md"
 if [ ! -f "$plan" ]; then
@@ -366,8 +376,8 @@ done
 # phase-sections, step-command and undo-empty
 for file in $phase_files; do
     path="$dir/$file"
-    if [ "$(h2 "$path")" != "$PHASE_SECTIONS" ]; then
-        fail phase-sections "$file" 'want the sections Goal, Depends on, Audit rows and copies, Steps, Verify, If a step fails, Undo, Checkpoint, in that order'
+    if [ "$(h2 "$path")" != "$(phase_sections "$file")" ]; then
+        fail phase-sections "$file" 'want the sections Goal, Depends on, Audit rows and copies, Code weaknesses in touched code (every phase after 00), Steps, Verify, If a step fails, Undo, Checkpoint, in that order'
     fi
     commands=$(body "$path" Steps | awk "$FENCE_AWK"'
         isfence($0) { f = infence; next }
@@ -461,6 +471,62 @@ for file in $phase_files; do
     if [ -n "$hits" ]; then
         while IFS= read -r line; do
             fail retirement-hits "$file" "$line"
+        done <<ENDHITS
+$hits
+ENDHITS
+    fi
+done
+
+# touched-code: every phase after 00 has the section "Code weaknesses in touched code", holding the word
+# none or a table with the columns Location, Weakness, Known from, Fix size and Disposition, whose
+# every Disposition cell is "defer to code scan" or "fix in this phase". Whether none is true is for
+# the plan review.
+for file in $phase_files; do
+    base=${file##*/}
+    [ "${base%%-*}" != 00 ] || continue
+    path="$dir/$file"
+    if ! h2 "$path" | grep -qx 'Code weaknesses in touched code'; then
+        fail touched-code "$file" 'the phase has no "## Code weaknesses in touched code" section'
+        continue
+    fi
+    hits=$(body "$path" 'Code weaknesses in touched code' | awk -F'|' "$FENCE_AWK"'
+        function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+        function protect(s,   out, i, c, n, span) {
+            out = ""; n = length(s)
+            for (i = 1; i <= n; i++) {
+                c = substr(s, i, 1)
+                if (c == "\\" && substr(s, i + 1, 1) == "|") { out = out "\001"; i++; continue }
+                if (c == "`") span = !span
+                if (c == "|" && span) { out = out "\001"; continue }
+                out = out c
+            }
+            return out
+        }
+        isfence($0) { f = infence; next }
+        f { next }
+        /^[ \t]*\|/ {
+            $0 = protect($0); rows++
+            if (rows == 1) {
+                for (i = 2; i < NF; i++) col[trim($i)] = i
+                n = split("Location|Weakness|Known from|Fix size|Disposition", want, "|")
+                for (i = 1; i <= n; i++) if (!(want[i] in col)) print "the table has no " want[i] " column"
+                disp = col["Disposition"]
+                next
+            }
+            if (rows == 2 || !disp) next
+            d = trim($disp); gsub(/`/, "", d)
+            if (d != "defer to code scan" && d != "fix in this phase") print "row " rows - 2 " has the disposition \"" d "\"; want defer to code scan or fix in this phase"
+            next
+        }
+        { t = trim($0); gsub(/`/, "", t) }
+        t == "none" { none = 1 }
+        END {
+            if (!none && !rows) print "the section holds neither none nor a table"
+            else if (rows && rows < 3) print "the table has no rows; write none instead"
+        }')
+    if [ -n "$hits" ]; then
+        while IFS= read -r line; do
+            fail touched-code "$file" "$line"
         done <<ENDHITS
 $hits
 ENDHITS

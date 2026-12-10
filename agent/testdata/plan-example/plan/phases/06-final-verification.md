@@ -14,6 +14,10 @@ Phases 01 to 05.
 | --- | ---: | --- | --- |
 | All rows | 12 | none | 11 cleared, 1 open |
 
+## Code weaknesses in touched code
+
+none
+
 ## Steps
 
 ### Step 1: Check the preconditions

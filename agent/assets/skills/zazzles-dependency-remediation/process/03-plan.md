@@ -88,7 +88,8 @@ the defaults of `process/01-intake.md` and recorded under `## Decisions taken on
   is large. The executor does not carry out a refactor sized large. A phase that waits for a person
   blocks only the phases that list it. The Blocks cell lists exactly the phases whose `## Depends on`
   reaches the blocked phase.
-- Anything else listed under owner input is a defect the plan review reports.
+- Anything else listed under owner input is a defect the plan review reports, except the code weakness
+  options of `guides/phase-writing.md`.
 
 ## Pull request delivery
 

@@ -34,6 +34,29 @@ output. A step's heading says what the step does, not why it is believed safe.
 - A phase edits documentation only where a statement would become false by the phase's change, and
   lists those edits.
 
+## Code weaknesses in touched code
+
+A dependency phase changes application code only as far as its dependency change requires. It fixes no
+code weakness unless its row says `fix in this phase` and the committer's answer or the start request
+chose it; the Lead never chooses it on a default. Every phase after `00` has
+`## Code weaknesses in touched code` after `## Audit rows and copies`, holding `none` or a table with
+the columns `Location`, `Weakness`, `Known from`, `Fix size` and `Disposition` (the lint's `touched-code`).
+
+- A row is owed for each known code-level weakness in a statement the phase rewrites, and in the
+  statements left behind where it deletes code around them (a branch collapsed to one arm, a wrapper
+  removed). `none` means the phase edits no application source, or the planner looked and found none.
+- `Location` is the file and the statement, quoted. `Known from` is `alert` (a code-scanning alert open at
+  the base commit, with its rule name), `target` (the target's own documentation or scenario metadata) or
+  `reading` (the planner's own reading). `Fix size` is the lines and files the fix would need.
+- `Disposition` is exactly `defer to code scan` or `fix in this phase`.
+- Known is established so: read the open code-scanning alerts of the base commit when the repository has
+  code scanning and the planner's tools can read it, and record in the plan's run evidence that it did or
+  why it could not; add what the planner sees in the statements it rewrites. Run no scanner and search
+  nowhere else.
+- Each row is an option under `### Owner or committer input needed` with its fix size. An unanswered option
+  stays `defer to code scan`. A row marked `fix in this phase` has its edit as steps, with a check that
+  fails before the edit and passes after it, and appears under `Incidental security effects` once fixed.
+
 ## Preconditions, commit and checkpoint
 
 - Every phase starts with a precondition step that changes nothing: the branch, a clean tree, the

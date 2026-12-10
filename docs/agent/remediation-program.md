@@ -40,7 +40,10 @@ while continuing independent work.
 Use a dedicated retirement item to preserve historical IDs, update active metadata and
 generated expectations, and replace insecurity-only checks with defensive and ordinary
 behavior checks. Preserve unrelated assertions. In the dependency phase, incidental code
-improvements go on the carry-forward list for verification during Code Scan.
+improvements go on the carry-forward list for verification during Code Scan. A dependency phase
+changes application code only as far as its dependency change requires. Each phase after `00` lists the
+known code weaknesses in the code it rewrites and defers them to the code scan, which starts from
+them as known points to confirm; the committer can choose to fix one in that phase instead.
 
 ## Code Scan and code remediation
 
@@ -97,7 +100,7 @@ evidence table:
 | Summary | Two to four sentences: what was cleared, the route and the outcome |
 | What was done | Every change: manifest edits, exact commands, lockfile effect, and code, configuration, test, CI and documentation edits by file |
 | Why (justification) | For each change: the finding it clears, why this route, rejected alternatives with evidence, behavior risk, the training-app decision and the approval behind it |
-| Incidental security effects | Code-level effects for the carry-forward list, or `none` |
+| Incidental security effects | Code-level effects for the carry-forward list, or `none`; under `Left for the code scan`, the code weaknesses the pull request's phases left |
 
 Evidence follows: audit delta, residual copies with their controllers, lockfile changes, the
 sequence it starts from, verification, rollback and the decision trail to the specification. A

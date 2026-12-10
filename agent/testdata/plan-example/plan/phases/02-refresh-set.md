@@ -15,6 +15,10 @@ Phase 00.
 | `set:.:refresh` (#2) | 3 | `refresh-in-range` | cleared |
 | `dep:package.json:express` (#3) | 0 | `refresh-in-range` | cleared by #2 |
 
+## Code weaknesses in touched code
+
+none
+
 ## Steps
 
 ### Step 1: Check the preconditions

@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"slices"
 	"strconv"
+
+	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
 // List caps: every list in a record is cut and carries a sibling count of what was cut.
@@ -19,8 +21,8 @@ const (
 	capAlternatives = 3
 	capDetail       = 20
 	capMoves        = 20
-	// RecordLimit is the most bytes one record line may hold.
-	RecordLimit = 4096
+	// RecordLimit is the base allowance for record data other than workspace member lists.
+	RecordLimit = schema.RecordLimit
 )
 
 // capList keeps the first n entries and returns the count of the rest.
@@ -126,7 +128,7 @@ func (b *projectBuilder) advisories(copies []*copyInfo) *AdvisoryRefs {
 
 func recordFits(r Record) bool {
 	line, err := EncodeRecord(r)
-	return err == nil && len(line) <= RecordLimit
+	return err == nil && !schema.DependencyRecordOverCap(line)
 }
 
 // fitRecord is the last encode step. Only for a record still over RecordLimit after the list

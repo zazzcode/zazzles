@@ -326,8 +326,9 @@ run manifest stores one selection entry per selected project. The requested memb
 which copies enter the view and their scope. The link closure determines exclusivity. A
 residual with a controller whose action did not enter the view is grouped by package in the
 selected digest. The pnpm workspace golden covers the CLI selection and the selected facts
-and counts. A digest fixture exercises joint members and a runtime prerequisite in canonical
-order, including retained zero-clear rows and a remaining copy.
+and counts. The additional whole and selected plan goldens exercise joint members and a
+runtime prerequisite through the digest builder, including retained zero-clear rows and a
+remaining copy.
 
 **Live check, 2026-12-10.** The full and accounts runs at VCX-nestjs
 `f661719c0a844ed4e36de7d8ba8811e38eadefa7` exited 0. Both audited one pnpm project with 11
@@ -343,3 +344,12 @@ captured registry releases and candidate evidence. Candidate coverage was partia
 The NVD key was supplied only in the environment, with NVD as the selected enrichment source.
 Native pnpm returned no CVE IDs, so NVD was recorded as not applicable and no NVD requests were
 made. NVD connectivity and key validity were therefore unverified by this run.
+
+**PR 107 review.** Selected removal rows retain the earlier declarations required to clear a
+shared copy. The selected HTML uses the findings record key for aliases, preserves member
+scope from already-filtered facts and uses the selected decision tables for candidate actions.
+The summary keeps whole-project threshold counts and trims workspace rows when it reaches
+the summary cap. Dependency records preserve the original 4,096-byte base budget and allow
+up to 64 KiB when carrying complete member lists. Run and query share member path normalization.
+Offline checks cover a large workspace, shared removals, joint and runtime prerequisites,
+HTML and threshold scope, and a saved versioned exclusion that still obeys the Audit floor.

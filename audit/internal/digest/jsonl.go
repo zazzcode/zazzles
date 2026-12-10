@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+
+	"github.com/zazzcode/zazzles/audit/internal/schema"
 )
 
 // FileLimit bounds the bytes of dependencies.jsonl a reader accepts.
@@ -44,9 +46,12 @@ func Decode(data []byte) ([]Record, error) {
 	}
 	var records []Record
 	scanner := bufio.NewScanner(bytes.NewReader(data))
-	scanner.Buffer(make([]byte, 0, 64*1024), RecordLimit*4)
+	scanner.Buffer(make([]byte, 0, 64*1024), schema.MemberRecordLimit+1)
 	for n := 1; scanner.Scan(); n++ {
 		line := scanner.Bytes()
+		if schema.DependencyRecordOverCap(line) {
+			return nil, fmt.Errorf("dependencies.jsonl line %d exceeds the dependency record size limits", n)
+		}
 		decoder := json.NewDecoder(bytes.NewReader(line))
 		decoder.DisallowUnknownFields()
 		var r Record

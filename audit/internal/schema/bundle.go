@@ -125,9 +125,6 @@ type FileResult struct {
 	Err    error
 }
 
-// RecordLimit is the most bytes a dependencies.jsonl record line may hold.
-const RecordLimit = 4096
-
 // Reasons a dependencies.jsonl line breaks a rule the schema cannot express.
 const (
 	ReasonOverCap     = "record_over_cap"
@@ -144,7 +141,7 @@ func RecordLines(data []byte) [][]byte {
 }
 
 // RecordProblems names, by 1-based line, each record line that holds invalid UTF-8, exceeds
-// RecordLimit or repeats the ID of an earlier line.
+// the dependency record size limits or repeats the ID of an earlier line.
 func RecordProblems(lines [][]byte) map[int]string {
 	problems := map[int]string{}
 	seen := map[string]bool{}
@@ -155,7 +152,7 @@ func RecordProblems(lines [][]byte) map[int]string {
 		switch {
 		case !utf8.Valid(line):
 			problems[i+1] = ReasonInvalidUTF8
-		case len(line) > RecordLimit:
+		case DependencyRecordOverCap(line):
 			problems[i+1] = ReasonOverCap
 		case json.Unmarshal(line, &record) == nil && record.ID != "":
 			if seen[record.ID] {
@@ -171,7 +168,7 @@ func RecordProblems(lines [][]byte) map[int]string {
 func ProblemText(reason string) string {
 	switch reason {
 	case ReasonOverCap:
-		return "record exceeds 4096 bytes"
+		return "record exceeds the dependency record size limits"
 	case ReasonDuplicateID:
 		return "record repeats the ID of an earlier line"
 	}

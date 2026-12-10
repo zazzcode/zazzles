@@ -130,7 +130,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 {{with .CandidateReport}}{{if .Groups}}<details><summary>{{quantity (len .Groups) "exact-version candidate group"}}</summary>
 <div class="scroll"><table><thead><tr><th>Project</th><th>Action</th><th>Package</th><th>Version change</th><th>Size</th><th>Copy coverage</th></tr></thead>
 <tbody>{{range .Groups}}<tr><td>{{.Project}}</td><td>{{.Action}}{{if eq .Action "published-fix"}} <small>Parent and directness unknown</small>{{else if .Declared}} <small>Application-declared package</small>{{end}}</td><td><code>{{.Package}}</code></td><td><code>{{.Current}} → {{.Target}}</code></td><td>{{.ChangeSize}}</td><td>{{.Covered}} covered · {{.Uncovered}} uncovered</td></tr>{{end}}</tbody></table></div></details>{{end}}
-<p>{{pluralize .NoneAvailable "copy without an available candidate" "copies without an available candidate"}} · {{pluralize .Unknown "copy with unknown candidate coverage" "copies with unknown candidate coverage"}}</p>{{end}}
+<p>{{if $.SelectedProjects}}Whole-lockfile candidate coverage · {{end}}{{pluralize .NoneAvailable "copy without an available candidate" "copies without an available candidate"}} · {{pluralize .Unknown "copy with unknown candidate coverage" "copies with unknown candidate coverage"}}</p>{{end}}
 </section>
 <section class="scope" id="advisories" data-section="advisories"><h2>Advisories</h2>
 {{if eq .AdvisoryDetails "offline"}}<p>Advisory detail was not fetched (offline).</p>{{else if eq .AdvisoryDetails "enabled"}}<p>Findings are ordered by CVSS, with critical and high findings first, using NVD 3.1, NVD 4.0, OSV or tool CVSS, then the tool severity. KEV, EPSS and package name break ties.</p>{{end}}
@@ -144,7 +144,7 @@ footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 
 <p>Scope rule: {{$p.ScopeRule}}{{with $p.Markers}} · Python {{.Version}} · {{.Platform}}/{{.Machine}}{{end}}</p>{{end}}{{with $p.PythonInputs}}
 <ul>{{range $k, $in := .}}{{if eq $k listCap}}</ul><details><summary>{{sub (len $p.PythonInputs) listCap}} more</summary><ul>{{end}}<li><code>{{$in.Source}}</code> · {{$in.Scope}} · {{$in.Status}}{{if $in.Reason}} · {{$in.Reason}}{{end}}</li>{{end}}</ul>{{if gt (len .) listCap}}</details>{{end}}{{end}}
 {{if or (eq $p.Status "audited") $p.Libraries}}{{if $p.Tool.Pinned}}<p>Package manager pin: <code>{{$p.Tool.Pinned}}</code></p>{{end}}
-{{$groups := groups $p.Libraries $.Scope}}
+{{$scope := $.Scope}}{{if index $.SelectedProjects $i}}{{$scope = "all"}}{{end}}{{$groups := groups $p.Libraries $scope}}
 {{if gt (len $groups) 1}}<nav class="dependency-nav" aria-label="Dependency sections">{{range $groups}}<a href="#dependencies-{{$i}}-{{.Scope}}">{{.Title}}</a>{{end}}</nav>{{end}}
 {{range $groups}}
 <section class="dependency-group {{.Scope}}" aria-labelledby="dependencies-{{$i}}-{{.Scope}}">

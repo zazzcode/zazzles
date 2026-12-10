@@ -116,8 +116,9 @@ workspace. Audit uses target-relative directories and reports a usage error befo
 audit if a directory has no unique workspace owner or member attribution is unavailable.
 The selection includes copies reached by a requested member, including shared copies.
 Rows keep their whole-project order and numbers. Audit retains actions that clear selected
-copies, their prerequisites and their joint-group peers, and shows any members outside the
-closure those actions affect. Other projects retain their whole views. The native audit,
+copies, their prerequisites and their joint-group peers. If clearing a copy requires multiple
+removals, the credited row lists the earlier removals as prerequisites. Kept rows show
+any members outside the closure those actions affect. Other projects retain their whole views. The native audit,
 findings, companion and threshold result keep whole-lockfile coverage.
 
 ### What we recommend

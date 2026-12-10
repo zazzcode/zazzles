@@ -341,9 +341,11 @@ target root. For PHP, `runtime.current_source` reports `platform` or `require`.
 `digest.md` (format `zazzles.audit.digest/v1`) and `dependencies.jsonl` are built from
 `findings.json`, `remediation.json`, the saved lockfile and the saved candidate inputs, so
 `ingest --raw` reproduces both byte for byte. `dependencies.jsonl` holds one compact object
-per line, each at most 4,096 bytes and valid on its own against
-[`zazzles.audit.dependency.v1.schema.json`](schema/zazzles.audit.dependency.v1.schema.json),
-in this order: per project in directory order, the table rows by `order`, then `package`
+per line, each valid against
+[`zazzles.audit.dependency.v1.schema.json`](schema/zazzles.audit.dependency.v1.schema.json).
+A record has a 4,096-byte budget for fields other than the workspace member lists.
+`other_members`, `clears.members`, `leaves.members` and `group.members` can extend the
+whole line to 64 KiB. The file uses this order: per project in directory order, the table rows by `order`, then `package`
 records by ID, then `residual-group` records by ID.
 
 | Kind | ID | Kind-specific object |
@@ -352,7 +354,7 @@ records by ID, then `residual-group` records by ID.
 | `runtime` | `rt:<dir>:<runtime>` | `runtime`: `name`, `current`, `current_status`, `recommended`, `recommended_eol`, `impact`, `impact_more` |
 | `set` | `set:<dir>:refresh`, `:parent`, `:override` | `set`: `members`, `members_more`, `packages`, `locations` |
 | `package` | `pkg:<dir>:<set>:<name>` | `package`: `name`, `from`, `to` (the one target, when every location has it) or `moves` (`from`, `to`, `locations`, at most 20, `moves_more`), `locations`, `predicted_status`, `controllers`, `controllers_more`, `set_id` |
-| `residual-group` | `res:<dir>:shared:<package>`, `res:<dir>:vendored:<owner>`, `res:<dir>:unattributed` | `group`: `by`, `controllers`, `owner`, `packages`, `packages_more`, `by_reason`, `worst_band`, `route`, `refs`, `more` |
+| `residual-group` | `res:<dir>:shared:<package>`, `res:<dir>:vendored:<owner>`, `res:<dir>:unattributed`, `res:<dir>:selection:<package>` | `group`: `by`, `controllers`, `owner`, `packages`, `packages_more`, `by_reason`, `worst_band`, `route`, `refs`, `more` |
 
 No ID holds a version. The common fields are `schema`, `kind`, `id`, `order`, `project`
 (`dir`, `ecosystem`, `tool`, `manifest`), `scope`, `affected` (`copies`, `by_band`, `prod`,
@@ -363,13 +365,13 @@ No ID holds a version. The common fields are `schema`, `kind`, `id`, `order`, `p
 `refs`, `more`), `open_after`, `basis` (`plan`, `step`, `usage`), `notes` and
 `ecosystem_detail`; a `package` record has no `order`, `standalone_clears`, `leaves` or
 `open_after`, and a `residual-group` record no `action`, `clears`, `leaves` or `basis`. Each
-list is cut at its cap with a sibling count of what was cut. A set record's `action.commands`
-is cut only when the record would otherwise exceed 4,096 bytes: a refresh or parent set's
+bounded preview list carries a sibling count of what was cut. Workspace member lists remain complete. A set record's `action.commands`
+is cut only when the record would otherwise exceed its byte budget: a refresh or parent set's
 update command is first split into commands of at most 20 names in member order, then
 commands are dropped from the end, an override set keeping its closing lockfile command last,
 and `action.commands_more` counts what was dropped. Every member `package` record carries its
-own commands, and `digest.md` always prints the set's whole command. As the last step, a record still over 4,096
-bytes is cut one item at a time from the end of a list into its sibling count: a dependency
+own commands, and `digest.md` always prints the set's whole command. As the last step, a record still over its byte budget
+is cut one item at a time from the end of a list into its sibling count: a dependency
 record cuts `ecosystem_detail.vendored_owners`, then `residual[].packages` (the entry listing the most first), then `residual[].refs`
 (the same way), `leaves.refs`, `joint_clears.refs` and `clears.refs`, then folds its last `residual[]` entry into
 `other` as the eight-entry cap does; a package record cuts `clears.refs`,
@@ -673,7 +675,7 @@ the missing file. `reevaluated_from` and `evaluation_trace` appear only on bundl
 `digest` records `digest.md` as `path` and `sha256`, with `over_cap` when the file still
 exceeds 32 KB after the overflow rules and was written whole, and `dependencies` records
 `dependencies.jsonl`. Both are absent when a covered location or remaining entry could not be
-placed in any row, or when a record still exceeds 4,096 bytes after every cut: then neither
+placed in any row, or when a record still exceeds its byte budget after every cut: then neither
 file is written, `limits` gains `digest_unbalanced` or `digest_record_over_cap`, the console
 prints one line saying so, and the exit code is unchanged. Both codes describe the publish,
 not the evidence, and are dropped when a bundle is read again.

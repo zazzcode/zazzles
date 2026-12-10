@@ -81,7 +81,7 @@ func (b *projectBuilder) records() ([]Record, string) {
 	}
 	for i := range out {
 		if !fitRecord(&out[i]) {
-			return nil, "record " + out[i].ID + " exceeds 4,096 bytes after every cap"
+			return nil, "record " + out[i].ID + " exceeds the dependency record size limits after every cap"
 		}
 	}
 	return out, ""
@@ -143,7 +143,7 @@ func (b *projectBuilder) dependencyRecord(r *row) Record {
 		rec.InstalledDeprecated = boolp(*s.rec.InstalledDeprecated)
 	}
 	cc := b.commandContext()
-	action := &Action{Class: r.class, Cwd: b.dir()}
+	action := &Action{Class: r.class, Cwd: b.dir(), Requires: slices.Clone(r.orderRequires)}
 	switch {
 	case r.removed:
 		action.ManifestEdit = true
@@ -159,7 +159,7 @@ func (b *projectBuilder) dependencyRecord(r *row) Record {
 		}
 		rec.Target = b.targetFacts(r)
 		if rec.Target.RuntimeStatus == runtimeNeeds && b.runtime != nil {
-			action.Requires = []string{b.runtime.id}
+			action.Requires = append(action.Requires, b.runtime.id)
 		}
 		rec.CodeChange = b.codeChange(r, rec.Usage)
 		rec.Basis = basisPlan
@@ -279,8 +279,7 @@ const refreshChunk = 20
 // carries its own commands, so the whole sequence stays recoverable.
 func fitCommands(rec *Record, override bool, cc commandContext, names []string) {
 	fits := func() bool {
-		line, err := EncodeRecord(*rec)
-		return err == nil && len(line) <= RecordLimit
+		return recordFits(*rec)
 	}
 	a := rec.Action
 	if len(a.Commands) == 0 || fits() {

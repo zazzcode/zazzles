@@ -15,6 +15,7 @@ type queryMember struct {
 
 // resolveMember resolves a target-relative directory against the retained member evidence.
 func (q *queryBundle) resolveMember(dir, project string) (*queryMember, error) {
+	clean := cleanMemberDir(dir)
 	companion, err := q.loadCompanion()
 	if err != nil {
 		return nil, err
@@ -30,7 +31,7 @@ func (q *queryBundle) resolveMember(dir, project string) (*queryMember, error) {
 			for _, m := range p.MemberClosures {
 				name := path.Join(p.Dir, m.Dir)
 				known = append(known, name)
-				if name != dir {
+				if name != clean {
 					continue
 				}
 				if match != nil {
@@ -53,7 +54,7 @@ func (q *queryBundle) resolveMember(dir, project string) (*queryMember, error) {
 			continue
 		}
 		for _, member := range p.Workspaces {
-			if path.Join(p.Dir, member) == dir {
+			if path.Join(p.Dir, member) == clean {
 				message := "this bundle has no member attribution for " + dir
 				if companion != nil {
 					for _, pc := range companion.Projects {
@@ -115,10 +116,25 @@ func (q *queryBundle) memberSummary(o queryOptions) ([]outLine, error) {
 		dev += n
 		bands[band] += n
 	}
+	stats := q.summaryRecordStats(o.project, m)
+	leftLines := map[string]bool{}
+	for _, c := range states {
+		if c.ClearedBy == "" && c.Line != "" && facts.MemberScope(c.Members, m.dirs) != "" {
+			leftLines[c.Line] = true
+		}
+	}
+	result, err := q.build()
+	if err != nil {
+		return nil, err
+	}
 	out := object{{"unit", "affected_copies"}, {"member", o.member}, {"total", prod + dev}, {"prod", prod}, {"dev", dev},
 		{"by_band", bandObject(bands)}, {"prod_by_band", bandObject(totals.Prod)}, {"dev_by_band", bandObject(totals.Dev)},
 		{"exclusive", totals.Exclusive}, {"planned", planned}, {"planned_on_steps", onSteps}, {"left", prod + dev - planned},
-		{"order", "canonical"}, {"complete", m.project.Complete}}
+		{"rows", stats.rowCounts()}, {"residual_lines", len(leftLines)}, {"code_change_likely", stats.likely},
+		{"order", "canonical"}, {"complete", m.project.Complete}, {"limits", result.Header.Totals().Limits}}
+	if v := q.m.CandidateEvaluationVersion; v != nil {
+		out = append(out, entry{"evaluator", *v})
+	}
 	if o.units {
 		units, err := q.units(o.project)
 		if err != nil {

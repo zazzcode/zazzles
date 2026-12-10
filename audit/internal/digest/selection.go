@@ -76,7 +76,7 @@ func (b *projectBuilder) selectMembers(selection *ProjectSelection) []SelectedCo
 		selected[c.c.Location] = true
 		c.scope = scope
 		selection.Outside--
-		exclusive := len(facts.OutsideMembers(c.c.Members, selection.Closure)) == 0
+		exclusive := facts.ExclusiveTo(c.c.Members, closure)
 		counts.count(scope, c.band, exclusive)
 		label := "shared"
 		if exclusive {
@@ -110,6 +110,26 @@ func (b *projectBuilder) selectMembers(selection *ProjectSelection) []SelectedCo
 		}
 		if r.subject != nil && r.own != nil && b.runtime != nil && b.targetFacts(r).RuntimeStatus == runtimeNeeds {
 			keep(b.runtime)
+		}
+	}
+	for _, r := range pending {
+		if !r.removed {
+			continue
+		}
+		predecessors := map[*row]bool{}
+		for _, c := range r.claimed {
+			if !c.removal || !selected[c.c.Location] {
+				continue
+			}
+			for _, id := range c.subjects {
+				if earlier := b.deps[id]; earlier != nil && earlier.removed && earlier.position < r.position {
+					predecessors[earlier] = true
+					keep(earlier)
+				}
+			}
+		}
+		for _, earlier := range slices.SortedFunc(maps.Keys(predecessors), func(a, b *row) int { return a.position - b.position }) {
+			r.orderRequires = append(r.orderRequires, earlier.id)
 		}
 	}
 	b.rows = slices.DeleteFunc(b.rows, func(r *row) bool { return !kept[r] })

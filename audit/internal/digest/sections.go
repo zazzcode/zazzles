@@ -57,11 +57,13 @@ const (
 	CollapseCommands
 )
 
-// Cut is a summary-only cut applied after the collapse level: at most KeepRows table rows and
-// KeepLines Left open lines, in the digest's order; a negative value keeps all.
+// Cut is a summary-only cut applied after the collapse level. KeepRows and KeepLines
+// limit the action rows and Left open lines; a negative value keeps all. OmitMembers
+// cuts workspace member rows from the end in digest order.
 type Cut struct {
 	Level               int
 	KeepRows, KeepLines int
+	OmitMembers         int
 }
 
 // RenderSections renders the shared sections. At CollapseDigest they are digest.md's own; the
@@ -89,7 +91,11 @@ func RenderSectionsCut(h Header, records []Record, cut Cut) Sections {
 	out.Conditions = b.String()
 	out.Items = conditions(h, s.views)
 	b.Reset()
-	writeMemberTables(&b, h)
+	members := -1
+	if cut.OmitMembers > 0 {
+		members = max(0, h.MemberRows()-cut.OmitMembers)
+	}
+	writeMemberTables(&b, h, members)
 	out.MemberTables = b.String()
 	out.Order = orderLine() + "\n"
 	kept := 0

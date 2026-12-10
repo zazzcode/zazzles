@@ -151,8 +151,8 @@ One line per file: `file`, `schema`, `mode` (`current` or `legacy`) and `result`
 `valid-legacy`, `invalid` or `absent`), with `error` naming the JSON pointer of the first broken
 rule. It checks `raw/run.json`, `findings.json`, `remediation.json`, the decompressed candidate
 inputs, every `usage.json` and every line of `dependencies.jsonl`; an invalid record line also
-has `line`. Beyond the schema, a record line is invalid with a `reason` when it exceeds 4,096
-bytes (`record_over_cap`), repeats the ID of an earlier line (`duplicate_id`) or is not valid
+has `line`. Beyond the schema, a record line is invalid with a `reason` when it exceeds the
+4,096-byte base allowance or the 64 KiB limit for lines with complete workspace member lists (`record_over_cap`), repeats the ID of an earlier line (`duplicate_id`) or is not valid
 UTF-8 (`invalid_utf8`); `deps` and `dep` exit 3 on such a file. A file run.json records must match its recorded digest. When any file is invalid the
 command exits 3 and prints its report on standard error instead of standard output, so a CI
 step can run it before uploading a run folder.

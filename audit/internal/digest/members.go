@@ -37,16 +37,17 @@ func (b *projectBuilder) memberTotals() []MemberTotals {
 		return nil
 	}
 	byDir := make(map[string]int)
+	closures := make([]map[string]bool, 0, len(b.copies.MemberClosures))
 	var out []MemberTotals
 	for _, member := range b.copies.MemberClosures {
 		byDir[member.Dir] = len(out)
 		out = append(out, newMemberTotals(member.Dir))
+		closures = append(closures, memberSet(member.Closure))
 	}
 	for _, copy := range b.ordered {
 		for _, reach := range copy.c.Members {
 			if i, known := byDir[reach.Dir]; known {
-				closure := b.copies.MemberClosures[i].Closure
-				out[i].count(reach.Scope, copy.band, len(facts.OutsideMembers(copy.c.Members, closure)) == 0)
+				out[i].count(reach.Scope, copy.band, facts.ExclusiveTo(copy.c.Members, closures[i]))
 			}
 		}
 	}
@@ -56,13 +57,14 @@ func (b *projectBuilder) memberTotals() []MemberTotals {
 // MemberSummary counts one requested member view from the complete copy dispositions.
 func MemberSummary(copies []CopyState, dirs, closure []string) (MemberTotals, int, int) {
 	total := newMemberTotals(strings.Join(dirs, ", "))
+	idx := memberSet(closure)
 	planned, onSteps := 0, 0
 	for _, c := range copies {
 		scope := facts.MemberScope(c.Members, dirs)
 		if scope == "" {
 			continue
 		}
-		total.count(scope, c.Band, len(facts.OutsideMembers(c.Members, closure)) == 0)
+		total.count(scope, c.Band, facts.ExclusiveTo(c.Members, idx))
 		if c.ClearedBy != "" {
 			planned++
 			if c.Step {
@@ -71,6 +73,14 @@ func MemberSummary(copies []CopyState, dirs, closure []string) (MemberTotals, in
 		}
 	}
 	return total, planned, onSteps
+}
+
+func memberSet(dirs []string) map[string]bool {
+	out := make(map[string]bool, len(dirs))
+	for _, dir := range dirs {
+		out[dir] = true
+	}
+	return out
 }
 
 func copyMembers(copies []*copyInfo) []string {
@@ -83,14 +93,31 @@ func copyMembers(copies []*copyInfo) []string {
 	return slices.Sorted(maps.Keys(members))
 }
 
-func writeMemberTables(b *strings.Builder, h Header) {
+// MemberRows is the total number of rows in the workspace member tables.
+func (h Header) MemberRows() int {
+	total := 0
+	for _, p := range h.Projects {
+		total += len(p.Members)
+	}
+	return total
+}
+
+func writeMemberTables(b *strings.Builder, h Header, keep int) {
 	for _, p := range h.Projects {
 		if len(p.Members) == 0 {
 			continue
 		}
+		if keep == 0 {
+			return
+		}
+		members := p.Members
+		if keep > 0 {
+			members = members[:min(len(members), keep)]
+			keep -= len(members)
+		}
 		fmt.Fprintf(b, "## Workspace members of %s (%s)\n\n", span(p.Dir), codeText(p.Ecosystem))
 		b.WriteString("| Member | Prod C/H/M/L/U | Dev C/H/M/L/U | Exclusive |\n| --- | --- | --- | ---: |\n")
-		for _, member := range p.Members {
+		for _, member := range members {
 			fmt.Fprintf(b, "| %s | %s | %s | %d |\n", cell(member.Dir), bandCell(member.Prod), bandCell(member.Dev), member.Exclusive)
 		}
 		b.WriteString("\n")

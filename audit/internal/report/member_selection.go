@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/zazzcode/zazzles/audit/internal/digest"
+	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 )
 
@@ -32,6 +33,12 @@ func selectedFindings(f model.Findings, d *Digest) model.Findings {
 	}
 	if f.CandidateReport != nil {
 		c := *f.CandidateReport
+		c.Plans = slices.DeleteFunc(slices.Clone(c.Plans), func(p model.CandidatePlanSummary) bool {
+			return d.Header.Selection.For(p.Project, p.Ecosystem) != nil
+		})
+		c.Groups = slices.DeleteFunc(slices.Clone(c.Groups), func(g model.CandidateGroupSummary) bool {
+			return d.Header.Selection.For(g.Project, g.Ecosystem) != nil
+		})
 		c.Recommendations = slices.DeleteFunc(slices.Clone(c.Recommendations), func(r model.CandidateRecommendationSummary) bool {
 			if d.Header.Selection.For(r.Project, r.Ecosystem) == nil {
 				return false
@@ -68,14 +75,13 @@ func selectedFindings(f model.Findings, d *Digest) model.Findings {
 }
 
 func selectedLibraries(libraries []model.Library, copies []digest.CopyState, selection *digest.ProjectSelection) []model.Library {
-	byLibrary := map[[2]string][]digest.CopyState{}
+	byLibrary := map[facts.RecordKey][]digest.CopyState{}
 	for _, c := range copies {
-		key := [2]string{c.Name, c.Version}
-		byLibrary[key] = append(byLibrary[key], c)
+		byLibrary[c.Record] = append(byLibrary[c.Record], c)
 	}
 	var out []model.Library
 	for _, l := range libraries {
-		copies := byLibrary[[2]string{l.Name, l.Version}]
+		copies := byLibrary[facts.RecordKey{Name: l.Name, Version: l.Version}]
 		if len(copies) == 0 {
 			continue
 		}

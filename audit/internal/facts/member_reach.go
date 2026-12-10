@@ -33,16 +33,11 @@ func MemberScope(reach []MemberReach, dirs []string) string {
 	return scope
 }
 
-// OutsideMembers lists members outside a closure that reach the copy. The root contributes
-// to reach but is excluded from sharing when it is outside the closure.
-func OutsideMembers(reach []MemberReach, closure []string) []string {
-	var outside []string
-	for _, member := range reach {
-		if member.Dir != "." && !slices.Contains(closure, member.Dir) {
-			outside = append(outside, member.Dir)
-		}
-	}
-	return outside
+// ExclusiveTo reports whether every non-root member reaching a copy is in the closure.
+func ExclusiveTo(reach []MemberReach, closure map[string]bool) bool {
+	return !slices.ContainsFunc(reach, func(member MemberReach) bool {
+		return member.Dir != "." && !closure[member.Dir]
+	})
 }
 
 // MemberAttributionReason identifies lockfiles whose root edges cannot support a member view.
@@ -57,19 +52,6 @@ func MemberAttributionReason(graph Graph) string {
 		}
 	}
 	return ""
-}
-
-// WorkspaceClosure gives the union of the selected members' local workspace closures.
-func WorkspaceClosure(graph Graph, dirs []string) []string {
-	_, closures, _ := indexGraph(graph).memberReach(graph, nil)
-	var result []string
-	for _, closure := range closures {
-		if slices.Contains(dirs, closure.Dir) {
-			result = append(result, closure.Closure...)
-		}
-	}
-	slices.Sort(result)
-	return slices.Compact(result)
 }
 
 // WorkspaceReach attributes changed locations to members, even when no advisory flags them.

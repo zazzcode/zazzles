@@ -44,7 +44,7 @@ func (b *bundle) selectWorkspaceMembers(target string, requested []string) error
 	}
 	members := map[int][]string{}
 	for _, dir := range requested {
-		clean := path.Clean(filepath.ToSlash(dir))
+		clean := cleanMemberDir(dir)
 		hits := owners[clean]
 		if dir == "" || len(hits) != 1 {
 			return fmt.Errorf("--member %q must identify exactly one workspace project. Discovered members: %s", dir, list)
@@ -79,9 +79,11 @@ func (b *bundle) selectWorkspaceMembers(target string, requested []string) error
 		slices.Sort(dirs)
 		dirs = slices.Compact(dirs)
 		selection.Projects = append(selection.Projects, depdigest.ProjectSelection{
-			Dir: p.Project.Dir, Ecosystem: p.Project.Ecosystem, Members: dirs, Closure: facts.WorkspaceClosure(graph, dirs),
+			Dir: p.Project.Dir, Ecosystem: p.Project.Ecosystem, Members: dirs, Closure: []string{},
 		})
 	}
 	b.Manifest.Selection = selection
 	return nil
 }
+
+func cleanMemberDir(dir string) string { return path.Clean(filepath.ToSlash(dir)) }

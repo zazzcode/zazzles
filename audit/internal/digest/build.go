@@ -70,7 +70,6 @@ func Build(in Input) Result {
 				return Result{Header: header, Unbalanced: "member attribution unavailable for " + p.Dir, Limit: LimitUnbalanced}
 			}
 			ph.SelectedCopies = b.selectMembers(ph.Selection)
-			ph.Members = nil
 		}
 		built, failure := b.records()
 		if failure != "" {

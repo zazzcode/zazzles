@@ -29,8 +29,8 @@ func WriteSummaryDigest(w io.Writer, f model.Findings, d *Digest) error {
 }
 
 // Rule: when the summary exceeds its cap, development rows collapse by the digest's overflow
-// rules 1 and 2, then development rows with commands collapse, then rows are cut from the end
-// of the digest's order, production rows last, then Left open lines from the end.
+// rules 1 and 2, then development rows with commands collapse. Workspace member rows are cut
+// before action rows in digest order, then Left open lines from the end.
 func fittedSummary(f model.Findings, d *Digest) string {
 	none := digest.Cut{KeepRows: -1, KeepLines: -1}
 	for level := digest.CollapseDigest; level <= digest.CollapseCommands; level++ {
@@ -40,17 +40,22 @@ func fittedSummary(f model.Findings, d *Digest) string {
 			return text
 		}
 	}
-	cut := digest.Cut{Level: digest.CollapseCommands, KeepRows: -1, KeepLines: -1}
-	rows := 0
-	for _, p := range digest.RenderSectionsCut(d.Header, d.Records, cut).Projects {
-		rows += len(p.Rows)
-	}
+	members := d.Header.MemberRows()
+	cut := digest.Cut{Level: digest.CollapseCommands, KeepRows: -1, KeepLines: -1, OmitMembers: members}
 	fits := func(c digest.Cut) bool { return len(summaryText(f, d, c)) <= SummaryLimit }
-	cut.KeepRows = largest(rows, func(n int) bool { c := cut; c.KeepRows = n; return fits(c) })
 	if !fits(cut) {
-		lines := len(digest.RenderSectionsCut(d.Header, d.Records, cut).Left)
-		cut.KeepLines = largest(lines, func(n int) bool { c := cut; c.KeepLines = n; return fits(c) })
+		sections := digest.RenderSectionsCut(d.Header, d.Records, cut)
+		rows := 0
+		for _, p := range sections.Projects {
+			rows += len(p.Rows)
+		}
+		cut.KeepRows = largest(rows, func(n int) bool { c := cut; c.KeepRows = n; return fits(c) })
+		if !fits(cut) {
+			cut.KeepLines = largest(len(sections.Left), func(n int) bool { c := cut; c.KeepLines = n; return fits(c) })
+		}
 	}
+	keptMembers := largest(members, func(n int) bool { c := cut; c.OmitMembers = members - n; return fits(c) })
+	cut.OmitMembers = members - keptMembers
 	return summaryText(f, d, cut)
 }
 
@@ -95,7 +100,8 @@ func summaryText(f model.Findings, d *Digest, cut digest.Cut) string {
 	for _, part := range []struct {
 		n    int
 		noun string
-	}{{s.OmittedDev, "development row"}, {s.OmittedProd, "production row"}, {s.OmittedUnknown, "row of unknown scope"}, {s.OmittedLines, "Left open line"}} {
+	}{{s.OmittedDev, "development row"}, {s.OmittedProd, "production row"}, {s.OmittedUnknown, "row of unknown scope"},
+		{s.OmittedLines, "Left open line"}, {cut.OmitMembers, "workspace member row"}} {
 		if part.n > 0 {
 			omitted = append(omitted, digest.Quantity(part.n, part.noun))
 		}
@@ -105,6 +111,9 @@ func summaryText(f model.Findings, d *Digest, cut digest.Cut) string {
 		b.WriteString("Omitted to fit 60,000 bytes: none.")
 	} else {
 		b.WriteString("Omitted to fit 60,000 bytes: " + strings.Join(omitted, ", ") + "; they are in `digest.md`.")
+	}
+	if cut.OmitMembers > 0 {
+		b.WriteString(" Full member tables are in `digest.md` and `report.html`.")
 	}
 	if s.DigestHidden > 0 {
 		b.WriteString(" The digest's overflow rules hid " + digest.Quantity(s.DigestHidden, "more row or line") + "; its `## Not shown` names the query that lists them.")
@@ -164,17 +173,33 @@ func summaryThreshold(b *strings.Builder, f model.Findings, d *Digest) {
 		result = fmt.Sprintf("reached (exit code %d)", f.ExitCode())
 	}
 	fmt.Fprintf(b, "Threshold %s: %s.\n", digest.CodeSpan(f.FailOn), result)
-	if d == nil || len(d.Copies) == 0 {
-		b.WriteString("Affected copies at or above it: copies not computed.\n\n")
-		return
-	}
 	scopes := map[string]int{}
-	for _, c := range d.Copies {
-		if model.SeverityRank(c.Band) >= model.SeverityRank(f.FailOn) {
-			scopes[c.Scope]++
+	available := d != nil && len(d.Copies) > 0
+	label := "Affected copies at or above it"
+	if d != nil && d.Header.Selection != nil {
+		label = "Whole-project affected copies at or above it"
+		for _, project := range d.Header.Projects {
+			available = available || project.CopiesComputed
+			for scope, bands := range project.Table {
+				for band, count := range bands {
+					if model.SeverityRank(band) >= model.SeverityRank(f.FailOn) {
+						scopes[scope] += count
+					}
+				}
+			}
+		}
+	} else if d != nil {
+		for _, copy := range d.Copies {
+			if model.SeverityRank(copy.Band) >= model.SeverityRank(f.FailOn) {
+				scopes[copy.Scope]++
+			}
 		}
 	}
-	line := fmt.Sprintf("Affected copies at or above it: %d production, %d development", scopes["prod"], scopes["dev"])
+	if !available {
+		b.WriteString(label + ": copies not computed.\n\n")
+		return
+	}
+	line := fmt.Sprintf("%s: %d production, %d development", label, scopes["prod"], scopes["dev"])
 	if scopes["unknown"] > 0 {
 		line += fmt.Sprintf(", %d of unknown scope", scopes["unknown"])
 	}

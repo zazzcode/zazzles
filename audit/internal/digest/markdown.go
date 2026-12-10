@@ -136,7 +136,7 @@ func render(h Header, views []view, c collapse, applied []string) []byte {
 	w("Detail: `dependencies.jsonl`, one record per ID. Evidence: `audit query <subcommand> --bundle <this folder>`.\n\n")
 	writeVerdict(&b, h, views)
 	writeConditions(&b, h, views)
-	writeMemberTables(&b, h)
+	writeMemberTables(&b, h, -1)
 	writeSelectionCopies(&b, h, 24)
 	for _, v := range views {
 		writeActionTable(&b, v, c)

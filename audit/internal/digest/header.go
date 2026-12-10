@@ -170,7 +170,9 @@ func codeWord(s string) string {
 
 // fillHeader records the project's totals and run conditions once its rows are placed.
 func (b *projectBuilder) fillHeader(ph *ProjectHeader) {
-	ph.Members = b.memberTotals()
+	if ph.Selection == nil {
+		ph.Members = b.memberTotals()
+	}
 	ph.CopiesComputed = true
 	ph.Affected, ph.AffectedKnown = len(b.ordered), true
 	for _, c := range b.ordered {

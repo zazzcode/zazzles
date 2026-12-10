@@ -354,7 +354,8 @@ would, development rows collapse first, then rows are cut from the end of the ac
 production rows last, and the closing line states how many rows of which kind were omitted;
 every omitted row is in `digest.md`. It no longer lists advisories, EPSS or known-exploited entries, or per-controller
 detail; a job that searched the summary for those lines should read `findings.json` or use
-`audit query advisories`.
+`audit query advisories`. Member rows can be omitted to fit this limit. The complete tables remain in
+`digest.md` and `report.html`.
 
 | Code | Meaning |
 |---:|---|

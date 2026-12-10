@@ -304,3 +304,68 @@ func TestNPMReleaseAgeConfigAndPolicy(t *testing.T) {
 		})
 	}
 }
+
+// TestPNPMVersionedReleaseAgeExclusion checks the saved declaration and the release
+// evaluator used by Audit 14 AC6.
+func TestPNPMVersionedReleaseAgeExclusion(t *testing.T) {
+	exclusion := recommendationDirect + "@1.1.0||1.2.0"
+	tc := releaseAgeCase{
+		tool: "pnpm", pnpmVersion: "11.25.0",
+		files: map[string]string{
+			"pnpm-workspace.yaml": "minimumReleaseAge: 4320\nminimumReleaseAgeExclude:\n  - '" +
+				recommendationDirect + "@1.1.0 || 1.2.0'\n",
+		},
+		args: []string{"--min-release-age=24h", "--no-cache"},
+	}
+	target, _, _, env := releaseAgeEnv(t, tc)
+	aboveFloor := fixedTime.Add(-36 * time.Hour)
+	belowFloor := fixedTime.Add(-12 * time.Hour)
+	env.packageTransport = adviceTransport(agedRecommendationResponse(map[string]time.Time{
+		recommendationDirect + "@1.1.0": aboveFloor,
+		recommendationDirect + "@1.2.0": belowFloor,
+		recommendationDirect + "@1.3.0": aboveFloor,
+	}))
+	out := filepath.Join(t.TempDir(), "out")
+	if result := releaseAgeRun(t, tc, env, target, out); result.code != 0 {
+		t.Fatalf("exit %d: %s", result.code, result.stderr)
+	}
+
+	m := runManifest(t, out)
+	ref := m.Projects[0].CopyDeclarations
+	if ref == nil {
+		t.Fatal("the run manifest did not record copy declarations")
+	}
+	declarations, valid := loadCopyDeclarations(get(t, filepath.Join(out, filepath.FromSlash(ref.Path))))
+	if age := declarations.ReleaseAge; !valid || age == nil || !reflect.DeepEqual(age.Exclude, []string{exclusion}) {
+		t.Fatalf("persisted version exclusions: %+v", age)
+	}
+	policy := findings(t, out).Projects[0].ReleaseAgePolicy
+	if policy == nil || policy.Effective.Minutes == nil || *policy.Effective.Minutes != 4320 ||
+		policy.FloorMinutes == nil || *policy.FloorMinutes != 1440 {
+		t.Fatalf("release-age policy: %+v", policy)
+	}
+
+	offline := testEnv()
+	offline.packageTransport, offline.advisoryTransport = failingTransport(t), failingTransport(t)
+	for _, check := range []struct {
+		name, version, result, reason string
+	}{
+		{"excluded and older than the floor", "1.1.0", "clears", ""},
+		{"excluded and younger than the floor", "1.2.0", "rejected", "release_too_new"},
+		{"same age as an excluded version without its exclusion", "1.3.0", "rejected", "release_too_new"},
+	} {
+		t.Run(check.name, func(t *testing.T) {
+			query := expect(t, 0, offline, "query", "release", recommendationDirect, check.version, "--bundle", out)
+			for _, line := range strings.Split(strings.TrimSpace(query.stdout), "\n") {
+				var got struct{ Package, Result, Reason string }
+				if err := json.Unmarshal([]byte(line), &got); err != nil {
+					t.Fatal(err)
+				}
+				if got.Package == recommendationDirect && got.Result == check.result && got.Reason == check.reason {
+					return
+				}
+			}
+			t.Fatalf("expected result %q and reason %q for %s, got %s", check.result, check.reason, check.version, query.stdout)
+		})
+	}
+}

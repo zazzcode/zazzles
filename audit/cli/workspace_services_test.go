@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -105,6 +106,10 @@ func TestQueryMember(t *testing.T) {
 		t.Helper()
 		args := append([]string{"query", sub, "--bundle", out, "--member", "apps/a"}, extra...)
 		return expect(t, 0, env, args...).stdout
+	}
+	normalized := expect(t, 0, env, "query", "deps", "--bundle", out, "--member", "./apps/a/")
+	if normalized.stdout != getQuery("deps") {
+		t.Fatal("equivalent workspace paths select different records")
 	}
 	summary := getQuery("summary")
 	for _, part := range []string{`"total":2`, `"prod":1`, `"dev":1`, `"exclusive":1`} {
@@ -280,6 +285,13 @@ func TestMemberSelection(t *testing.T) {
 	if !strings.Contains(summary.stdout, `"total":2`) || !strings.Contains(summary.stdout, `"affected_outside":1`) {
 		t.Fatal(summary.stdout)
 	}
+	otherMember := filepath.Join(t.TempDir(), "other-member")
+	expect(t, 1, env, append(slices.Clone(args), "--out", otherMember, "--member", "apps/b")...)
+	threshold := string(get(t, filepath.Join(otherMember, "summary.md")))
+	if !strings.Contains(threshold, "Threshold `high`: reached (exit code 1)") ||
+		!strings.Contains(threshold, "Whole-project affected copies at or above it: 1 production, 0 development") {
+		t.Fatal("summary threshold did not use the whole-project evidence")
+	}
 	advisories := expect(t, 0, env, "query", "advisories", "--bundle", selected)
 	if strings.Contains(advisories.stdout, "zz-dev") || !strings.Contains(advisories.stdout, "zz-shared") {
 		t.Fatal(advisories.stdout)
@@ -308,4 +320,54 @@ func TestMemberSelection(t *testing.T) {
 			t.Fatal("different decision records for the other project")
 		}
 	})
+}
+
+func TestMemberSelectionReportRetainsAliasAndMemberScope(t *testing.T) {
+	fakeTools(t, "pnpm")
+	target := cloneFixture(t, t.TempDir(), workspaceServices)
+	lock := filepath.Join(target, "pnpm-lock.yaml")
+	data := get(t, lock)
+	data = bytes.Replace(data, []byte("zz-shared: {specifier: 1.0.0, version: 1.0.0}"),
+		[]byte("zz-alias: {specifier: 'npm:zz-shared@1.0.0', version: 'zz-shared@1.0.0'}"), 1)
+	put(t, lock, data)
+	for _, name := range []string{"all.json", "prod.json"} {
+		file := filepath.Join(target, name)
+		put(t, file, bytes.ReplaceAll(get(t, file), []byte("zz-shared"), []byte("zz-alias")))
+	}
+	manifest := filepath.Join(target, "libs", "common", "package.json")
+	put(t, manifest, bytes.ReplaceAll(get(t, manifest), []byte(`"zz-shared": "1.0.0"`), []byte(`"zz-alias": "npm:zz-shared@1.0.0"`)))
+	for _, tc := range []struct{ scope string }{{"all"}, {"prod"}} {
+		t.Run(tc.scope, func(t *testing.T) {
+			out := runWorkspaceServices(t, testEnv(), target, "--scope", tc.scope, "--member", "apps/a")
+			body := string(get(t, filepath.Join(out, "report.html")))
+			for _, text := range []string{"zz-alias advisory", `data-name="zz-alias"`, "Development and test dependencies"} {
+				if !strings.Contains(body, text) {
+					t.Errorf("selected HTML under --scope %s does not show %s", tc.scope, text)
+				}
+			}
+		})
+	}
+}
+
+func TestLargeWorkspaceMemberRecordsRemainQueryable(t *testing.T) {
+	fakeTools(t, "pnpm")
+	target := cloneFixture(t, t.TempDir(), workspaceServices)
+	const memberCount = 120
+	var importers strings.Builder
+	var last string
+	for i := range memberCount {
+		last = fmt.Sprintf("apps/independently-deployable-shared-service-%03d", i)
+		fmt.Fprintf(&importers, "  %s:\n    dependencies:\n      common: {specifier: workspace:*, version: link:../../libs/common}\n", last)
+		put(t, filepath.Join(target, last, "package.json"), []byte(`{"name":"service"}`))
+	}
+	lock := filepath.Join(target, "pnpm-lock.yaml")
+	data := strings.Replace(string(get(t, lock)), "  libs/common:", importers.String()+"  libs/common:", 1)
+	put(t, lock, []byte(data))
+	out := runWorkspaceServices(t, testEnv(), target)
+	get(t, filepath.Join(out, "digest.md"))
+	expect(t, 0, testEnv(), "query", "validate", "--bundle", out)
+	got := expect(t, 0, testEnv(), "query", "deps", "--bundle", out, "--kind", "residual-group", "--member", last)
+	if !strings.Contains(got.stdout, last) || !strings.Contains(got.stdout, "zz-shared") || strings.Contains(got.stdout, "zz-private") {
+		t.Fatalf("large member query lost exact membership: %s", got.stdout)
+	}
 }

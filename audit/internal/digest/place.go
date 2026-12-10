@@ -10,6 +10,7 @@ import (
 // row is one action-table row (dependency, runtime or set) or one set member package.
 type row struct {
 	outsideMembers []string
+	orderRequires  []string
 	kind           string
 	id             string
 	name           string

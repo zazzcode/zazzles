@@ -22,32 +22,7 @@ func (q *queryBundle) summary(o queryOptions) ([]outLine, error) {
 	if err != nil {
 		return nil, err
 	}
-	planned, onSteps, likely, lines := 0, 0, 0, 0
-	rows := map[string]int{depdigest.KindDependency: 0, depdigest.KindRuntime: 0, depdigest.KindSet: 0, depdigest.KindPackage: 0}
-	for _, r := range q.records {
-		if o.project != "" && r.Project.Dir != o.project {
-			continue
-		}
-		if _, counted := rows[r.Kind]; counted {
-			rows[r.Kind]++
-		}
-		if r.Kind == depdigest.KindResidual {
-			lines++
-		}
-		if r.Order == nil {
-			continue
-		}
-		lines += len(r.Residual)
-		if r.Clears != nil {
-			planned += r.Clears.Copies
-			if r.Basis == "step" {
-				onSteps += r.Clears.Copies
-			}
-		}
-		if r.CodeChange != nil && r.CodeChange.Hint == "likely" {
-			likely++
-		}
-	}
+	stats := q.summaryRecordStats(o.project, nil)
 	total := 0
 	for _, n := range totals.ByScope {
 		total += n
@@ -60,9 +35,9 @@ func (q *queryBundle) summary(o queryOptions) ([]outLine, error) {
 	if limits == nil {
 		limits = []string{}
 	}
-	out = append(out, entry{"by_band", bandObject(totals.ByBand)}, entry{"planned", planned}, entry{"planned_on_steps", onSteps},
-		entry{"left", total - planned}, entry{"rows", object{{"dependency", rows["dependency"]}, {"runtime", rows["runtime"]}, {"set", rows["set"]}, {"package", rows["package"]}}},
-		entry{"residual_lines", lines}, entry{"code_change_likely", likely}, entry{"order", "canonical"},
+	out = append(out, entry{"by_band", bandObject(totals.ByBand)}, entry{"planned", stats.planned}, entry{"planned_on_steps", stats.onSteps},
+		entry{"left", total - stats.planned}, entry{"rows", stats.rowCounts()},
+		entry{"residual_lines", stats.lines}, entry{"code_change_likely", stats.likely}, entry{"order", "canonical"},
 		entry{"complete", totals.UnknownStatus == 0 && !totals.Partial && totals.NotComputed == 0}, entry{"limits", limits})
 	if v := q.m.CandidateEvaluationVersion; v != nil {
 		out = append(out, entry{"evaluator", *v})
@@ -83,6 +58,45 @@ func (q *queryBundle) summary(o queryOptions) ([]outLine, error) {
 		out = append(out, entry{"units", units})
 	}
 	return []outLine{{obj: out}}, nil
+}
+
+type summaryRecordStats struct {
+	rows                            map[string]int
+	planned, onSteps, likely, lines int
+}
+
+func (s summaryRecordStats) rowCounts() object {
+	return object{{"dependency", s.rows["dependency"]}, {"runtime", s.rows["runtime"]},
+		{"set", s.rows["set"]}, {"package", s.rows["package"]}}
+}
+
+func (q *queryBundle) summaryRecordStats(project string, member *queryMember) summaryRecordStats {
+	s := summaryRecordStats{rows: map[string]int{depdigest.KindDependency: 0, depdigest.KindRuntime: 0, depdigest.KindSet: 0, depdigest.KindPackage: 0}}
+	for _, r := range q.records {
+		if project != "" && r.Project.Dir != project || !member.allowsRecord(r) {
+			continue
+		}
+		if _, counted := s.rows[r.Kind]; counted {
+			s.rows[r.Kind]++
+		}
+		if r.Kind == depdigest.KindResidual {
+			s.lines++
+		}
+		if r.Order == nil {
+			continue
+		}
+		s.lines += len(r.Residual)
+		if r.Clears != nil {
+			s.planned += r.Clears.Copies
+			if r.Basis == "step" {
+				s.onSteps += r.Clears.Copies
+			}
+		}
+		if r.CodeChange != nil && r.CodeChange.Hint == "likely" {
+			s.likely++
+		}
+	}
+	return s
 }
 
 // totals are the verdict's copy counts: read from the stored digest.md when the bundle

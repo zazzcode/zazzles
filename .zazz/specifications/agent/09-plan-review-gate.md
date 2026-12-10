@@ -1,7 +1,8 @@
 # Remediation Framework 09 — Plan review gate
 
-**Drafted:** 2026-12-10, for owner critique. Nothing here is implemented. **Review shape:** one
-feature branch and one draft pull request against `stage`, opened once the implementation is pushed.
+**Drafted:** 2026-12-10, for owner critique; no owner question is open. Nothing here is
+implemented. **Review shape:** one feature branch and one draft pull request against `stage`,
+opened once the implementation is pushed.
 
 ## Capability
 
@@ -146,14 +147,12 @@ measured by the next end-to-end run and recorded in the learnings page, not gate
 6. **No double review of an unrevised plan.** Because one case does not show a second
    independent first review finds more than a lint check would. Listed as not measured in the
    learnings record.
-
-## Open for the owner
-
-One choice in Rules, 5 and 6 has more than one valid answer. The draft carries the recommended one.
-
-| Question | Draft (recommended) | Alternatives |
-| --- | --- | --- |
-| How is a second revision bounded? | Three rounds at most; the second revision only when every material finding is `text`, as classed by the reviewer; otherwise stop to the committer | (a) Two rounds only, as in the test: simplest, and two of three runs ended blocked. (b) No class, a count instead ("at most two material findings"): easy to check, but lets a finding that changes predictions through without a dry run |
+7. **A second revision is bounded by rounds and by class.** Owner decision, 2026-12-10: at most
+   three review rounds, and the second revision only when the reviewer classes every material
+   finding `text`; otherwise the run stops to the committer. Rejected: two rounds only, as in the
+   test, which is simplest but left two of three runs blocked; and a count of material findings
+   in place of the class, which is easy to check but lets a finding that changes predictions
+   through without a dry run.
 
 ## Record
 

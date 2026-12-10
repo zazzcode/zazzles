@@ -14,6 +14,10 @@ Phase 00.
 | --- | ---: | --- | --- |
 | `dep:package.json:marked` (#5) | 2 | `major` | cleared |
 
+## Code weaknesses in touched code
+
+none
+
 ## Steps
 
 ### Step 1: Check the preconditions

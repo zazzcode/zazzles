@@ -62,7 +62,7 @@ These defaults replace scope questions. Record each used default once in the pla
 | Code scan | None follows; dependency phases do not fix or preserve application code beyond their route |
 | Publication | Local commits only; a push or draft pull request needs the request's grant (`guides/run-authority.md`) |
 
-The refactor size is the only decision that may reach a person (`process/03-plan.md`).
+Only a refactor size or a code weakness option may reach a person (`process/03-plan.md`).
 
 ## Start the run
 

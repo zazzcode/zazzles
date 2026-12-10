@@ -8,7 +8,7 @@ Run `<run-id>`. Write every cell; rules for each section are in `process/03-plan
 
 | # | Question | Options | Recommended | Blocks |
 | --- | --- | --- | --- | --- |
-| <n> | <refactor size question> | <options with sizes> | <recommended option> | <phase numbers> |
+| <n> | <refactor size or code weakness?> | <options with sizes> | <recommended> | <phase numbers> |
 
 ### Counts
 

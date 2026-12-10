@@ -14,6 +14,10 @@ Phase 02.
 | --- | ---: | --- | --- |
 | `dep:package.json:axios` (#4) | 2 | `bump` | cleared |
 
+## Code weaknesses in touched code
+
+none
+
 ## Steps
 
 ### Step 1: Check the preconditions

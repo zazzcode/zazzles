@@ -30,6 +30,7 @@ own judgment.
   retirement spec can replace its own insecurity-only check under `guides/run-authority.md`.
 - Execute a major, a `0.x` minor, a runtime or service change, or an application code change when
   the objective holds breaking changes.
+- Fix a code weakness only under a plan row `fix in this phase` the committer chose (`guides/phase-writing.md`).
 - Publish a machine-local path, user name or credential-file location in a pull request body, commit
   message or committed file; assume the repository is public (`guides/phase-writing.md`).
 - Edit files a finding does not require. A phase edits documentation only where a statement would become false by its change, and lists those edits. Files an approved item lists by path are in
@@ -37,9 +38,8 @@ own judgment.
 
 ## Use the audit's facts, spend effort on the application
 
-Dependency Audit is deterministic, fast and costs nothing to rerun. The remediating agent is the
-slowest and most expensive part of a run. Do each piece of work at the cheapest level that can do
-it correctly.
+Dependency Audit is deterministic, fast and free to rerun. The agent is the slowest and costliest
+part of a run. Do each piece of work at the cheapest level that can do it correctly.
 
 **Take from the audit, after verifying a sample:** what is vulnerable and how severe, every
 installed copy and the package the application controls, how each copy can be cleared, the first
@@ -63,8 +63,8 @@ verification evidence. Record any evidence that changes an audit fact.
 
 ## Where judgment is expected
 
-The process files state goals and the evidence required. They do not script every case. Decide
-for yourself, and record the decision, when:
+The process files state goals and the required evidence, not every case. Decide for yourself, and
+record the decision, when:
 
 - A step names a tool or helper that the environment lacks. Write a small read-only helper in
   your own run directory, or use another means that produces the same evidence.

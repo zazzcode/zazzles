@@ -54,7 +54,7 @@ Held items are their own category in the report, with their prerequisites. Super
 what superseded them. Write `.zazzles/runs/<run-id>/carry-forward.md` from
 the items' **Incidental security effects** and the code-level exploit-positive tests left as
 `keep (code phase)` (file and scenario), so the code-scan phase verifies and skips what the
-dependency routes already fixed. List every container, network and volume the run created and
+dependency routes already fixed. Add the `defer to code scan` rows of every phase, as their own table apart from the fixed weaknesses; the code scan confirms them as known starting points, not as findings already triaged. List every container, network and volume the run created and
 confirm each was removed.
 
 Every decision row that starts `Later line not taken:` is listed in the report with its measured size, so

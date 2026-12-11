@@ -428,11 +428,31 @@ check_pin() {
 # path, or "descriptive" for comparisons without one. Ignore shell comments and prose.
 objectives() {
     awk "$FENCE_AWK"'
+        # The helper consumes the original approved file and checks its digest itself.
+        # Keep this evidence distinct from a direct compare, especially the final threshold.
+        function batch(n,a,    i,key,val,args) {
+            if (n != 16 || a[2] !~ /^\/.*\/compare-batches\.py$/) return 0
+            for (i=3;i<n;i+=2) {
+                key=a[i]; val=a[i+1]
+                if (key !~ /^--(audit|before|after|objective|objective-sha256|before-id|out)$/ ||
+                    key in args || val == "" || val ~ /^--/) return 0
+                args[key]=val
+            }
+            if (args["--audit"] !~ /^\// && args["--audit"] != "$ZAZZLES_AUDIT") return 0
+            print "batch",args["--objective"],args["--objective-sha256"]
+            return 1
+        }
         function command(s,    n,a,i,obj) {
             sub(/#.*/, "", s); gsub(/["\047]/, "", s)
             gsub(/\$\{ZAZZLES_AUDIT\}/, "$ZAZZLES_AUDIT", s)
-            if (s !~ /^[[:space:]]*([^[:space:]]*\/audit|audit|\$ZAZZLES_AUDIT)[[:space:]]+compare[[:space:]]/) return
-            n=split(s,a,/[[:space:]]+/); obj="descriptive"
+            sub(/^[[:space:]]+/, "", s); sub(/[[:space:]]+$/, "", s)
+            n=split(s,a,/[[:space:]]+/)
+            if (a[1]=="python3" && a[2] ~ /(^|\/)compare-batches\.py$/) {
+                if (!batch(n,a)) print "invalid-batch"
+                return
+            }
+            if (s !~ /^([^[:space:]]*\/audit|audit|\$ZAZZLES_AUDIT)[[:space:]]+compare[[:space:]]/) return
+            obj="descriptive"
             for (i=1;i<=n;i++) if (a[i]=="--objective") obj=a[i+1]
             print obj
         }
@@ -441,11 +461,26 @@ objectives() {
         /^\|/ {n=split($0,cells,/`/); if(n>=3) command(cells[2])}'
 }
 
+# Check extra serial or standalone-model objectives as well as the deciding phase objective.
+batch_pins() {
+    printf '%s\n' "$paths" | while read -r type path approved; do
+        case "$type" in
+            invalid-batch) return 1 ;;
+            batch)
+                name=${path##*/}
+                [ "$path" = "$run_prefix/plan/phases/$name" ] || return 1
+                printf '%s\n' "$name" | grep -Eq "^$number-([a-z0-9]+-)*objective\.json$" || return 1
+                check_pin "$name" && [ "$approved" = "${hash%% *}" ] || return 1 ;;
+        esac
+    done
+}
+
 has_objective() {
     obj="$number-$1.json"
     check_pin "$obj" || return 1
     printf '%s\n' "$paths" | awk -v reviewed="$run_prefix/plan/phases/$obj" \
-        -v prefix="$run_prefix/evidence/run/phase-$number/" -v obj="$obj" '
+        -v prefix="$run_prefix/evidence/run/phase-$number/" -v obj="$obj" -v kind="$1" '
+        $1=="batch" && kind=="objective" && $2==reviewed {found=1}
         $0==reviewed {found=1}
         index($0,prefix)==1 {
             n=split(substr($0,length(prefix)+1),a,"/")
@@ -459,6 +494,7 @@ for file in $phase_files; do
     [ "$number" != 00 ] || continue
     verify=$(body "$dir/$file" Verify)
     paths=$(printf '%s\n' "$verify" | objectives)
+    batch_pins || fail effect-check "$file" 'batch Verify needs a complete command and the approved phase objective path and digest'
     if [ -n "$native_only" ]; then
         if [ -n "$paths" ] || ! printf '%s\n' "$verify" | grep -Fq 'Not verified: audit compare unavailable'; then
             fail effect-check "$file" 'record the native-only hold in Verify without running Audit compare'

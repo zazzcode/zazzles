@@ -376,6 +376,13 @@ Without Audit, save the native result and record `Not verified: audit compare un
 and test commands come from, in order: `.zazzles/config.json`, the target's agent rules, the manifest's
 scripts, and the committer at C2.
 
+For an oversized bounded ledger, the installed `compare-batches.py` retains the full
+pinned objective and the descriptive whole-project comparison. A split requires Audit’s
+specific 16 KiB summary-cap error. Every child uses the same saved pair, projects and
+scope. The completion receipt binds the disjoint cleared target union and each public
+comparison ID. Final threshold, install-model, reproduction and native checks still
+apply. [Verification guide](../../../agent/assets/skills/zazzles-dependency-remediation/guides/phase-writing.md)
+
 ## 9. Checkpoints
 
 | # | When | The skill shows | The committer decides |

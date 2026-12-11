@@ -260,3 +260,14 @@ preimages and identity against the approved dry run before rebinding. Rebind onl
 
 Changes include the installed verifier, verification instructions, example invocation and
 plan-lint recognition of the complete pinned bounded objective. No change to Audit.
+
+### Batching acceptance record
+
+The helper and plan lint both have recorded failing tests from before implementation.
+The actual public CLI compared the saved Board phase objectives of 90 and 74 targets
+in two parts each. The 167-target final used four parts of 41, 42, 42 and 42. Their
+single whole-project summary reported 167 cleared advisory transitions, zero new and
+zero inconclusive. The two-target control completed in one comparison. The first
+executed serial parent and result reproduced the 90-target clear. Fresh live-feed
+and discovery limitations are visible in their original summaries. These outcomes
+describe the compared bundles; final application and native checks are separate.

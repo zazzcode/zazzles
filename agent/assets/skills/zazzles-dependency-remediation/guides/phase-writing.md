@@ -128,13 +128,44 @@ remain affected after one of its advisories clears. Label `before_predicate_clea
 live-feed `+before_predicate` basis. Without Audit, retain native output and record
 `Not verified: audit compare unavailable`.
 
+### Large bounded objectives
+
+When a phase promises many clears, put the complete reviewed objective in the plan and pin its
+SHA-256 in the Run table. Use the installed `scripts/compare-batches.py` with Python 3.
+In this template, replace the installed skill variable with the actual absolute directory
+when rendering the Verify command on one line.
+
+```sh
+python3 "$INSTALLED_SKILL/scripts/compare-batches.py" --audit "$ZAZZLES_AUDIT" --before "$BEFORE" --after "$AFTER" --objective .zazzles/runs/2026-12-09-1/plan/phases/06-objective.json --objective-sha256 d076ce30d9bda365d3a73d09a2195946d1b51e679a28d574d3a67dfd46cd23ea --before-id "$BEFORE_ID" --out "$NEW_DIR"
+```
+
+Render the actual installed helper path, operator-pinned Audit executable, reviewed run-relative
+objective path and literal approved digest. Verify the Git parent, preimages and target identities
+against the approved dry run. Supply the resulting saved Audit parent side ID and the exact
+executed before/after bundle paths. Allocate a fresh private output directory for each run.
+
+The verifier tries the full bounded objective first. Only Audit's exit 3 for the reconciled
+summary exceeding 16 KiB permits splitting. Every child must resolve on the same pair, projects
+and scope, with complete deciding coverage, a met verdict and zero regressions. Every approved
+target must appear once with its cleared row ID. Take whole-project counts once from the
+descriptive comparison. A new or inconclusive advisory anywhere stops verification. Preserve
+scope limits and weaker live-feed reasons, even when all promised targets cleared. A failing
+singleton or other error holds the phase.
+
+Cite the completed receipt and its Audit comparison IDs. For independent verification rerun the
+command on the same inputs and pinned executable into a new directory. Compare the objective
+hash, pair IDs, partition, child identities and summary digests to the first receipt. A partial
+directory or a collection of individually successful comparisons cannot establish the union.
+
 ### Final objectives
 
 The last phase runs the recorded capture command into a fresh folder. Compare the starting audit
 with this final audit under separate `bounded` and `threshold` objectives. The bounded objective
 contains every promised ledger target mapped to the original baseline and must be met. Omit it
 when the plan promises no clears. The threshold objective lists every audited project and member,
-with scope `all` and a `severity_floor` of `high`. Apply the phase's binding, coverage, regression
+with scope `all` and a `severity_floor` of `high`. Run the final threshold directly even when the bounded check uses batches. Verify each independent
+install model and the package manager cross-check, reproduction and branch checks as planned.
+Apply the phase's binding, coverage, regression
 and undecided-row checks to both. Require the threshold to be met unless every qualifying
 high/critical affected unit exactly matches a named, approved left-open route. For an open
 threshold, inspect the complete advisory detail stream, after-side band and affected units;

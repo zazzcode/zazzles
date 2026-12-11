@@ -172,3 +172,27 @@ The contract binds successful detector responses to its frozen corpus, distingui
 fresh captures from replay, and gives a narrower phase a met actual-parent objective.
 It specifies record holds and live-copy precedence, the observed Python marker constraint,
 the producer-owned requirements path and the installed known-exploited routing rule.
+
+### Implementation checkpoint, 2026-12-11
+
+[Draft PR #113](https://github.com/zazzcode/zazzles/pull/113) contains a partial implementation.
+The public Audit CLI consumer reproduced unchanged, cleared-with-regression and feed-omission
+outcomes. A local unprivileged OCI canary checked write and network boundaries and exposed
+an output-budget bypass, which has a passing regression check. Recorded tests also cover
+strict request decoding, bounded deterministic ordering, input preimages and capture binding.
+No recipe has a pin qualification. The promotion and definition-of-done checks remain open.
+
+The cached neutral Node image reported Node 24.23.0 and npm 11.21.3. The npm/pnpm positives
+require Node 24.21.0, npm 12.2.0 and pnpm 12.23.0 in isolation with frozen metadata.
+Python requires a matching isolated interpreter and wheel corpus, pip-audit 2.10.1 and a
+qualified producer for the lock or generated-pin case. The Composer 2.11.4 PHAR passed
+Audit’s bound detector qualification. The native PHP update still requires a pinned PHP
+and extension image, a frozen repository, a named update and a comparison of actual output.
+
+**Lessons for remediation.** Keep the standalone install model of an independently locked
+workspace member separate. Tie phase credit to observed locks and deciding tests. The
+historical Board phase went from 45 to 34 affected copies and cleared 53 advisory targets.
+Scope coverage and a fixed assessment time matter when comparing plans. The refreshed
+sample gallery gained one projected clear for Symfony, while Juice Shop now holds an
+additional nested copy at the root. Compare implementation effort and residuals only
+after a matched new run. The hypothesized 30% input saving remains unmeasured.

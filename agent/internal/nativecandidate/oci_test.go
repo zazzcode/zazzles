@@ -51,3 +51,50 @@ func TestCandidateOCICanary(t *testing.T) {
 		t.Fatal("host sentinel changed")
 	}
 }
+
+func TestOCIInputTransfer(t *testing.T) {
+	image := os.Getenv("ZAZZLES_NATIVE_TEST_IMAGE")
+	if image == "" {
+		t.Skip("set ZAZZLES_NATIVE_TEST_IMAGE to the local neutral Node image ID")
+	}
+	docker, err := exec.LookPath("docker")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	r := fixtureRequest()
+	for i, in := range r.Inputs {
+		data := []byte(in.Path)
+		if err := os.WriteFile(filepath.Join(dir, in.Path), data, 0600); err != nil {
+			t.Fatal(err)
+		}
+		r.Inputs[i].SHA256 = digest(data)
+	}
+	x := ociExecutor{docker: docker, image: image, budget: r.Budget}
+	for _, tc := range []struct {
+		name, path string
+		good       bool
+	}{
+		{"permitted replacement", "/trial/input/package-lock.json", true},
+		{"undeclared file", "/trial/input/unexpected", false},
+		{"file outside input and caches", "/trial/unexpected", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			changes, err := x.transferTrial(context.Background(), r, dir, func(ctx context.Context, id string) error {
+				_, err := x.command(ctx, id, []string{"node", "-e", "require('node:fs').writeFileSync(process.argv[1],'replacement')", tc.path})
+				return err
+			})
+			if tc.good {
+				if err != nil || string(changes["package-lock.json"]) != "replacement" {
+					t.Fatalf("changes: %v, %v", changes, err)
+				}
+			} else if err == nil {
+				t.Fatal("accepted unauthorized trial write")
+			}
+			got, err := os.ReadFile(filepath.Join(dir, "package-lock.json"))
+			if err != nil || string(got) != "package-lock.json" {
+				t.Fatal("fixture source changed")
+			}
+		})
+	}
+}

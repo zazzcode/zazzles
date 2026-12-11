@@ -59,8 +59,9 @@ Base branch: <base>. Branch names: <rule>. Shared files: <pairs of parallel phas
 | Audited revision | <commit> |
 | Starting commit and base branch | <commit and branch> |
 | Audit binary | <path, version and SHA-256> |
-| Coverage and run conditions | <skipped sources, partial copies, usage scan, vendored contents, uncovered projects> |
-| Comparison context | <run declaration path or Audit unavailable reason> |
+| Coverage and run conditions | <coverage, gaps, run conditions> |
+| Comparison context | <path or unavailable reason> |
+| Objective <filename> | `<SHA-256>` |
 | Audit command | <command, with the NVD key read from the environment> |
 | Tool and runtime versions | <resolver and runtime versions> |
 | Release-age policy | <effective minimum and source> |

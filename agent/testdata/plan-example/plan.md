@@ -71,6 +71,13 @@ Shared files: 01, 02, 04 and 05 all change `package-lock.json`, and 01, 04 and 0
 | Audit binary | `/opt/zazzles/bin/audit`, audit `0.1.0-dev`, sha256 `d41f0c9a77e2` (first 12 hex digits) |
 | Coverage and run conditions | Advisory sources: all selected; usage scan complete; vendored contents not inspected; no project is left out |
 | Comparison context | `.zazzles/ephemeral/2026-12-09-1/comparison-context.json` copied from [the declaration](evidence/comparison-context.json) before capture |
+| Objective 01-objective.json | `8afffadeb12563d0550b68b3690e18943807c51242084e04338804fba48e9f96` |
+| Objective 02-objective.json | `8fb197dce176540658ef043fb8c8f9274cd60aa4443ac822e34060e44539f36e` |
+| Objective 03-objective.json | `cd3b24fec2980f43238e81ae182f63e4eab6f2e983b853ccdaeef5b41320e468` |
+| Objective 04-objective.json | `e8fe079a9ce7cc3d928fc181653c2f621ff03d859aa75f808cd41b22cbd3df7d` |
+| Objective 05-objective.json | `8e7c90b2753328294b3f8cccab59d2f9508e71b0177578038a02ce6fb56b7ae3` |
+| Objective 06-objective.json | `d076ce30d9bda365d3a73d09a2195946d1b51e679a28d574d3a67dfd46cd23ea` |
+| Objective 06-threshold.json | `a26e264c03fb300b8c0f8b8b16ca4009d4ed0b37081b40e29c780df420bd604f` |
 | Audit command | `"$ZAZZLES_AUDIT" run --comparison-context .zazzles/ephemeral/2026-12-09-1/comparison-context.json --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-start`, with `NVD_API_KEY` read from the environment and checked by `test -n "$NVD_API_KEY"` |
 | Tool and runtime versions | npm 12.2.0, node 22.11.0 (the project's `.nvmrc`) |
 | Release-age policy | Effective 1440 minutes (`zazzles-floor`); declared none |

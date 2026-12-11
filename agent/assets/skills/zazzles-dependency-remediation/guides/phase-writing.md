@@ -94,7 +94,7 @@ the commit step, and its tag still marks the checkpoint.
 
 ### Effect check
 
-Review the intended targets beside the phase in plan/phases/<nn>-objective.json. Use a bounded
+Pin each objective SHA-256 in an `Objective <filename>` row in the approved Run table, including both final objectives. Check those exact bytes before binding each serial, parallel or stacked attempt. Use a fresh attempt directory on every retry. Review the intended targets beside the phase in plan/phases/<nn>-objective.json. Use a bounded
 objective for every promised clear. Each target fixes the project directory, ecosystem, unit
 (copy or record), baseline ID and advisory key. Obtain these from the parent audit's query and
 descriptive self-comparison. Verify the actual parent revision, lockfiles, capture lineage,
@@ -111,7 +111,7 @@ complete deciding coverage, `objective_result.result` equal to `met_in_compared_
 `objective_result.regressions` and zero `counts.advisory_transitions.whole.inconclusive`.
 An open objective or new advisory stops execution. A no-clear dependency change states why it
 has no objective and runs a descriptive comparison with complete status, bound evidence and
-zero whole new and inconclusive transitions. A test-only phase names its deciding tests.
+zero whole new and inconclusive transitions. A test-only phase names its deciding tests. Begin the explanation with `No objective:`. For native-only runs use the literal Comparison context value `Not verified: audit compare unavailable`, report this disposition in each phase and claim no clears.
 
 An inconclusive verdict, incomparable sides, incomplete deciding coverage or any undecided row
 holds the phase. Report `Not verified` with Audit's reason and row IDs to the Lead. This includes

@@ -53,9 +53,9 @@ Use this when no verified starting audit exists, before the scope questions are 
    [Start the run](#start-the-run)) and a fresh output directory,
    `.zazzles/ephemeral/<run-id>/audit-start/`.
 3. Record the target revision, a clean `git status`, and the SHA-256 of each manifest and
-   lockfile. Write the capture declaration above and set `comparison_context` to its path. Then run from the target root with `audit_output` set to that directory:
+   lockfile. Write the capture declaration above. Substitute the literal run ID in the following path before executing and recording the command. Then run from the target root with `audit_output` set to that directory:
 
-   `audit run --comparison-context "$comparison_context" --target . --scope all --package-freshness --remediation-facts --no-input --out "$audit_output"`
+   `audit run --comparison-context .zazzles/ephemeral/<run-id>/comparison-context.json --target . --scope all --package-freshness --remediation-facts --no-input --out "$audit_output"`
 
    The NVD key is read from the environment (`NVD_API_KEY`); check it with `test -n "$NVD_API_KEY"`,
    never print it, and copy the operator's wrapper exactly when the request supplied one.

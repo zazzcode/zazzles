@@ -212,7 +212,7 @@ run (no network, no key), say so in that row; predictions stay those of the star
 
 ## Write the phase documents
 
-Record the starting audit's `--comparison-context` path in `## Run`; reuse it for every capture.
+Record and reuse the `--comparison-context` path from `## Run`.
 
 Write each phase by `guides/phase-writing.md` and `templates/plan-phase.md`. `## Run` records the plan
 time. Each expected result that depends on the registry or on advisory data on the day is the dry run's

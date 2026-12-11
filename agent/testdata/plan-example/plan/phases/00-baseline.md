@@ -40,7 +40,7 @@ test -n "$NVD_API_KEY" && echo set
 ```
 
 Expected result, one per line: no output, `4be1f20`, no output from the branch and tag lists (the run's names are free; no remote is used), nothing from the export and `test -x`, `d41f0c9a77e2`,
-`2`, `6ae644b04db3`, `950fc3647ff0`, `e42af33f62ec` and `e014ff8010bb` (the harness scripts), `12.2.0`, `v22.11.0` and `set`. Accepted: npm with the same major and minor (`12.2.*`), node exactly
+`2`, `6ae644b04db3`, `950fc3647ff0`, `0e01ce808153` and `e014ff8010bb` (the harness scripts), `12.2.0`, `v22.11.0` and `set`. Accepted: npm with the same major and minor (`12.2.*`), node exactly
 `v22.11.0`, the audit binary exactly the recorded SHA-256; otherwise stop and report, never Undo. The
 executor exports the `ZAZZLES_AUDIT` line above in every later session; its value is recorded in `context.md` and `## Run`. This step changes nothing.
 Evidence: planner check, [dry run](../../evidence/dry-run/dry-run-00.txt).

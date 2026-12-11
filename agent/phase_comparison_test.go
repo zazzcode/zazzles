@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -202,5 +203,90 @@ func TestPhaseNoClearLint(t *testing.T) {
 	edit(t, dir, "plan/phases/01-removals.md", replaceOnce("No objective:", "Omitted:"))
 	if out, code := lintRun(t, dir); code == 0 || !strings.Contains(out, "effect-check") {
 		t.Fatalf("missing no-clear reason: %d %s", code, out)
+	}
+}
+
+func TestReviewedPhaseExecution(t *testing.T) {
+	for _, file := range []string{"01-removals.md", "02-refresh-set.md", "03-bumps.md", "04-marked-major.md", "05-overrides.md"} {
+		text := examplePhase(t, file)
+		pre := section(text, "### Step 1: Check the preconditions")
+		if !strings.Contains(pre, "bind-objective.sh") {
+			t.Errorf("%s binds after changing parent", file)
+		}
+		cut := section(text, "## Checkpoint")
+		start := strings.Index(cut, "git switch -c")
+		end := strings.Index(cut[start:], "\ngit switch zazzles")
+		if end < 0 {
+			t.Fatal("missing return from cut")
+		}
+		branch := cut[start : start+end]
+		for _, token := range []string{"bind-objective.sh", "check-effect.sh", "--comparison-context", "--objective", "cut-attempt-1"} {
+			if !strings.Contains(branch, token) {
+				t.Errorf("%s cut omits %s", file, token)
+			}
+		}
+	}
+	for _, token := range []string{"06-objective.json", "06-threshold.json", "npm audit --json", "--omit=dev"} {
+		if !strings.Contains(examplePhase(t, "06-final-verification.md"), token) {
+			t.Errorf("final example omits %s", token)
+		}
+	}
+}
+
+func TestObjectiveSubstitution(t *testing.T) {
+	const phase = "plan/phases/02-refresh-set.md"
+	for _, test := range []string{"same-name", "alter-targets"} {
+		t.Run(test, func(t *testing.T) {
+			dir := copyExample(t)
+			if test == "same-name" {
+				edit(t, dir, phase, func(s string) string {
+					return regexp.MustCompile(`--objective [^ ]*/02-objective.json`).ReplaceAllString(s, "--objective /missing/phases/02-objective.json")
+				})
+			} else {
+				edit(t, dir, "plan/phases/02-objective.json", replaceOnce("c-", "c-substituted-"))
+			}
+			if out, code := lintRun(t, dir); code == 0 || !strings.Contains(out, "effect-check") {
+				t.Errorf("exit %d: %s", code, out)
+			}
+		})
+	}
+}
+
+func TestPlanLintNativeOnlyContext(t *testing.T) {
+	dir := copyExample(t)
+	const unavailable = "Not verified: audit compare unavailable"
+	files, _ := filepath.Glob(filepath.Join(dir, "plan/phases/*.md"))
+	for _, p := range append(files, filepath.Join(dir, "plan.md")) {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var kept []string
+		for _, line := range strings.Split(string(b), "\n") {
+			if strings.HasPrefix(line, "| Comparison context |") {
+				line = "| Comparison context | " + unavailable + " |"
+			}
+			if strings.TrimSpace(line) == "## Verify" {
+				line += "\n\n" + unavailable
+			}
+			if strings.Contains(line, "| dependency |") || strings.Contains(line, "| set |") {
+				line = regexp.MustCompile(`\| 0[1-5] \|$`).ReplaceAllString(line, "| left open |")
+			}
+			if strings.Contains(line, "run --comparison-context") {
+				continue
+			}
+			kept = append(kept, line)
+		}
+		if err := os.WriteFile(p, []byte(strings.Join(kept, "\n")), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out, nativeExit := lintRun(t, dir)
+	if nativeExit != 0 {
+		t.Fatal(out)
+	}
+	edit(t, dir, "plan.md", replaceOnce("## Run\n", "## Run\n\naudit run --target .\n"))
+	if out, code := lintRun(t, dir); code == 0 || !strings.Contains(out, "context-flag") {
+		t.Fatalf("unbound capture: %s", out)
 	}
 }

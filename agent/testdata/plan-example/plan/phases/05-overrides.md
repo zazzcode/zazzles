@@ -33,6 +33,8 @@ test -x "$ZAZZLES_AUDIT"
 git rev-parse --abbrev-ref HEAD
 git status --short
 git log -1 --format=%h
+test "$(git rev-parse HEAD)" = "$(git rev-parse zazzles/2026-12-09-1/04^{commit})" || exit 1
+sh .zazzles/runs/2026-12-09-1/evidence/harness/bind-objective.sh .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1 .zazzles/runs/2026-12-09-1/plan/phases/05-objective.json .zazzles/runs/2026-12-09-1/evidence/run/phase-05/attempt-1/05-objective.json || exit 1
 ```
 
 Expected result: `zazzles/2026-12-09-1`, no output, and `7d3e6c8`. The export and `test -x` print nothing, and the tools pass phase 00's tool check (the same commands and rule). Expected results assume phases 00 to 04 applied. This step changes nothing.
@@ -83,9 +85,8 @@ Dry run: passed, see [output](../../evidence/dry-run/dry-run-05.txt).
 | Audit run | `"$ZAZZLES_AUDIT" run --comparison-context .zazzles/ephemeral/2026-12-09-1/comparison-context.json --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-05-attempt-1` | exit 0 |
 | Keyed audit | `grep -c '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/audit-05-attempt-1/raw/run.json` | `1` |
 | Audit of this commit | `ZAZZLES_AUDIT=/opt/zazzles/bin/audit sh .zazzles/runs/2026-12-09-1/evidence/harness/compare.sh .zazzles/ephemeral/2026-12-09-1/audit-05-attempt-1 .zazzles/runs/2026-12-09-1/evidence/dry-run/copies-05.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest-05.md .zazzles/runs/2026-12-09-1/evidence/run/phase-05/notes.txt` | three lines: `copies 1`, `copy set matches`, `recommendation drift: none`; the saved list is `copies-05.txt` |
-| Bind objective | `sh .zazzles/runs/2026-12-09-1/evidence/harness/bind-objective.sh .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1 .zazzles/runs/2026-12-09-1/plan/phases/05-objective.json .zazzles/runs/2026-12-09-1/evidence/run/phase-05/05-objective.json` | exit 0 on the verified parent |
-| Effect objective | `"$ZAZZLES_AUDIT" compare --before .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1 --after .zazzles/ephemeral/2026-12-09-1/audit-05-attempt-1 --objective .zazzles/runs/2026-12-09-1/evidence/run/phase-05/05-objective.json --format summary > .zazzles/runs/2026-12-09-1/evidence/run/phase-05/objective-summary.json` | exit 0, then check the saved summary |
-| Decide objective | `sh .zazzles/runs/2026-12-09-1/evidence/harness/check-effect.sh .zazzles/runs/2026-12-09-1/evidence/run/phase-05/objective-summary.json` | `met_in_compared_state`, zero regressions and zero inconclusive transitions |
+| Effect objective | `"$ZAZZLES_AUDIT" compare --before .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1 --after .zazzles/ephemeral/2026-12-09-1/audit-05-attempt-1 --objective .zazzles/runs/2026-12-09-1/evidence/run/phase-05/attempt-1/05-objective.json --format summary > .zazzles/runs/2026-12-09-1/evidence/run/phase-05/attempt-1/objective-summary.json` | exit 0, then check the saved summary |
+| Decide objective | `sh .zazzles/runs/2026-12-09-1/evidence/harness/check-effect.sh .zazzles/runs/2026-12-09-1/evidence/run/phase-05/attempt-1/objective-summary.json` | `met_in_compared_state`, zero regressions and zero inconclusive transitions |
 
 Audit result after this phase: Worked synthetic comparison_id `x-0e089a982cae168e5237c16aa0d819c943fd26c304bf4edba93df91944f491b0`, complete and met; copies cleared 2, remaining 1, new 0. No record units. Save the execution's own IDs.
 
@@ -133,14 +134,28 @@ a freshly bound objective and the branch-specific expectations; retain separate 
 Tag: `zazzles/2026-12-09-1/05`. Pull request branch `zazzles/2026-12-09-1-05-overrides`, base `main`; expectations: the alone-run, `evidence/dry-run/alone-05/`. After the serial commit, Verify and tag, cut the branch, apply the phase there, verify with those expectations, and return to the serial run branch:
 
 ```text
+set -e
 git rev-parse main > .zazzles/ephemeral/2026-12-09-1/cut-05.start
 git switch -c zazzles/2026-12-09-1-05-overrides main
+test "$(git rev-parse HEAD)" = "$(cat .zazzles/ephemeral/2026-12-09-1/cut-05.start)" || exit 1
+test -n "$NVD_API_KEY" || exit 1
+"$ZAZZLES_AUDIT" run --comparison-context .zazzles/ephemeral/2026-12-09-1/comparison-context.json --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/cut-05-attempt-1-before || exit 1
+grep -Eq '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/cut-05-attempt-1-before/raw/run.json || exit 1
+sh .zazzles/runs/2026-12-09-1/evidence/harness/bind-objective.sh .zazzles/ephemeral/2026-12-09-1/cut-05-attempt-1-before .zazzles/runs/2026-12-09-1/plan/phases/05-objective.json .zazzles/runs/2026-12-09-1/evidence/run/phase-05/cut-attempt-1/05-objective.json || exit 1
 npm pkg set 'overrides[tough-cookie@4.0.0]=4.1.4'
 npm pkg set 'overrides[word-wrap@1.2.3]=1.2.5'
 npm install --package-lock-only
 git add package.json package-lock.json
 git commit -m "Pin tough-cookie and word-wrap past their dev-tool parents"
 git log -1 --format=%s
+npm ci && npm run build && npm test || exit 1
+test -n "$NVD_API_KEY" || exit 1
+"$ZAZZLES_AUDIT" run --comparison-context .zazzles/ephemeral/2026-12-09-1/comparison-context.json --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/cut-05-attempt-1-after || exit 1
+grep -Eq '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/cut-05-attempt-1-after/raw/run.json || exit 1
+"$ZAZZLES_AUDIT" compare --before .zazzles/ephemeral/2026-12-09-1/cut-05-attempt-1-before --after .zazzles/ephemeral/2026-12-09-1/cut-05-attempt-1-after --objective .zazzles/runs/2026-12-09-1/evidence/run/phase-05/cut-attempt-1/05-objective.json --format summary > .zazzles/runs/2026-12-09-1/evidence/run/phase-05/cut-attempt-1/summary.json || exit 1
+sh .zazzles/runs/2026-12-09-1/evidence/harness/check-effect.sh .zazzles/runs/2026-12-09-1/evidence/run/phase-05/cut-attempt-1/summary.json || exit 1
+sh .zazzles/runs/2026-12-09-1/evidence/harness/copies.sh .zazzles/ephemeral/2026-12-09-1/cut-05-attempt-1-after > .zazzles/runs/2026-12-09-1/evidence/run/phase-05/cut-attempt-1/copies.txt || exit 1
+diff -u .zazzles/runs/2026-12-09-1/evidence/dry-run/alone-05/copies.txt .zazzles/runs/2026-12-09-1/evidence/run/phase-05/cut-attempt-1/copies.txt || exit 1
 git switch zazzles/2026-12-09-1
 npm ci
 git status --short

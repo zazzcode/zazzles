@@ -215,3 +215,8 @@ and extended scope to installed execution, verification and closeout instruction
 
 2026-12-10 — Implemented phase and final comparison evidence, updated series contract §8,
 retained native and reproduction checks, and bumped the installed asset version to 0.2.0-dev.
+
+2026-12-10 — Correctness review of PR #111 found seven gaps. The approved plan now pins
+objective bytes, preconditions bind before writes, branch cuts have their own captures and
+checks, and the example runs both native audit scopes. Lint checks exact phase paths and the
+native-only fallback. The playbook records the concrete declaration used.

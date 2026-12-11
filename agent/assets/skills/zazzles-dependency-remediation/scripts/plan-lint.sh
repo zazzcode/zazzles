@@ -206,8 +206,13 @@ fi
 # Compare each capture with the literal declaration path in the Run table. Join continued
 # commands first, then isolate each command from chains and Markdown table cells.
 context=$(body "$plan" Run | awk -F'`' '/^\| Comparison context \|/ {print $2; exit}')
-case "$context" in
-    .zazzles/ephemeral/*/comparison-context.json) ;;
+native_only=
+if body "$plan" Run | grep -Fqx '| Comparison context | Not verified: audit compare unavailable |'; then
+    native_only=1
+fi
+case "$native_only:$context" in
+    1:) ;;
+    :.zazzles/ephemeral/*/comparison-context.json) ;;
     *) fail context-flag plan.md 'the Run table must name the run comparison-context.json in backticks' ;;
 esac
 for file in plan.md $phase_files; do
@@ -219,6 +224,7 @@ for file in plan.md $phase_files; do
                 if (parts[j] !~ /(^|[[:space:]\/])(audit|\$ZAZZLES_AUDIT)[[:space:]]+run([[:space:]]|$)/) continue
                 sub(/^.*(audit|\$ZAZZLES_AUDIT)[[:space:]]+run[[:space:]]*/, "", parts[j])
                 if (parts[j] ~ /^(-h|--help)([[:space:]]|$)/) continue
+                if (!context) bad = 1
                 m = split(parts[j], words, /[[:space:]]+/); seen = 0
                 for (k = 1; k <= m; k++) {
                     if (words[k] == "--comparison-context" && words[k+1] == context) seen++
@@ -327,7 +333,7 @@ else
     while IFS="$tab" read -r number value; do
         if [ "$value" != none ]; then
             copies_doc=$(ls "$dir"/plan/phases/"$number"-*.md 2>/dev/null | sed -n 1p)
-            if [ -n "$copies_doc" ] && ! body "$copies_doc" Verify | grep -q 'copies[^ |`]*\.txt'; then
+            if [ -z "$native_only" ] && [ -n "$copies_doc" ] && ! body "$copies_doc" Verify | grep -q 'copies[^ |`]*\.txt'; then
                 fail copies-check "plan/phases/${copies_doc##*/}" 'the Verify section of a change phase must name its copies.txt expectation'
             fi
             pr_doc=$(ls "$dir"/plan/phases/"$number"-*.md 2>/dev/null | sed -n 1p)
@@ -406,22 +412,47 @@ for file in plan.md $phase_files; do
     fi
 done
 
+# Rendered plans use literal run-relative paths. The approved plan pins the bytes used
+# before rebinding; a digest row for another file cannot vouch for this objective.
+run_id=${context%/comparison-context.json}
+run_prefix=".zazzles/runs/${run_id##*/}"
+check_pin() {
+    obj=$1
+    [ -f "$dir/plan/phases/$obj" ] || return 1
+    hash=$(if command -v sha256sum >/dev/null; then sha256sum < "$dir/plan/phases/$obj"; else shasum -a 256 < "$dir/plan/phases/$obj"; fi) || return 1
+    body "$plan" Run | grep -Fqx "| Objective $obj | \`${hash%% *}\` |"
+}
+
 # A positive-copy ledger disposition requires its own reviewed objective. Each rendered
 # Verify command uses the reviewed file or a parent-bound copy in the phase attempt.
 for file in $phase_files; do
     base=${file##*/}; number=${base%%-*}
+    if [ -n "$native_only" ]; then
+        if [ "$number" != 00 ] && ! body "$dir/$file" Verify | grep -Fq 'Not verified: audit compare unavailable'; then
+            fail effect-check "$file" 'a native-only phase must report its unverified effect'
+        fi
+        if printf '%s\n' "$ledger" | grep -q "^effect[[:space:]]$number$"; then
+            fail effect-check "$file" 'a native-only phase cannot claim a ledger clear'
+        fi
+        continue
+    fi
     [ "$number" != 00 ] && [ "$file" != "$last_file" ] || continue
     verify=$(body "$dir/$file" Verify)
     if printf '%s\n' "$ledger" | awk -F'\t' -v n="$number" '$1 == "effect" && $2 == n {found=1} END {exit !found}'; then
         objective="$number-objective.json"
-        if [ ! -f "$dir/plan/phases/$objective" ] || ! printf '%s\n' "$verify" | awk -v obj="$objective" '
+        if ! check_pin "$objective" || ! printf '%s\n' "$verify" | awk -v obj="$objective" -v root="$run_prefix" -v num="$number" '
             {gsub(/["\047]/, ""); n=split($0, cells, /[`;&|]/)
              for (i=1; i<=n; i++) {
                  if (cells[i] !~ /(^|[[:space:]\/])(audit|\$ZAZZLES_AUDIT) compare /) continue
                  m=split(cells[i], words, /[[:space:]]+/)
                  for (k=1; k<m; k++) if (words[k]=="--objective") {
-                     depth=split(words[k+1], path, "/")
-                     if (path[depth]==obj && path[depth-1] ~ /^(phases|phase-[0-9][0-9])$/) found=1
+                     arg=words[k+1]
+                     if (arg==root "/plan/phases/" obj) found=1
+                     dir=root "/evidence/run/phase-" num "/"
+                     if (index(arg,dir)==1) {
+                         tail=substr(arg,length(dir)+1); nseg=split(tail,seg,"/")
+                         if (nseg==2 && seg[1] ~ /^attempt-[1-9][0-9]*$/ && seg[2]==obj) found=1
+                     }
                  }
              }}
             END {exit !found}'; then

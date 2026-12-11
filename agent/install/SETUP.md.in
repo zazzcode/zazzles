@@ -257,12 +257,12 @@ pull request should instead wait for its predecessor to merge.
   remaining package path, the parent that controls it and the next step.
 - **You need findings.** Make sure the repository's root `.gitignore` ignores
   `.zazzles/ephemeral/` and that change is committed. Then, from the project root, run this with
-  Dependency Audit installed, choosing a folder that does not exist yet:
+  Dependency Audit installed. Prepare the run comparison-context declaration as described in the installed audit-evidence playbook, using the same run ID below:
 
   ```sh
   audit_output=".zazzles/ephemeral/$(date +%Y-%m-%d)-1/audit-start"
   audit run --target . --scope all --package-freshness --remediation-facts --no-input \
-    --out "$audit_output"
+    --comparison-context "${audit_output%/*}/comparison-context.json" --out "$audit_output"
   ```
 
   Give the agent the resulting `findings.json` path in `"$audit_output"`. Keep the referenced

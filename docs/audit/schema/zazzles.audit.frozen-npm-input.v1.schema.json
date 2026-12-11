@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zazzles.dev/schemas/zazzles.audit.frozen-npm-input.v1.schema.json",
+  "title": "Frozen npm Audit input",
+  "type": "object",
+  "required": ["schema", "start_bundle_id", "start_run_sha256", "start_evidence",
+    "start_capture", "projects", "catalog_sha256", "catalog"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "zazzles.audit.frozen-npm-input/v1"},
+    "start_bundle_id": {"type": "string", "pattern": "^s-[0-9a-f]{64}$"},
+    "start_run_sha256": {"$ref": "#/$defs/SHA256"},
+    "start_evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "sha256"],
+        "additionalProperties": false,
+        "properties": {"path": {"type": "string"}, "sha256": {"$ref": "#/$defs/SHA256"}}
+      }
+    },
+    "start_capture": {"type": "object", "description": "Native start bundle comparison context capture."},
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["dir", "members"],
+        "additionalProperties": false,
+        "properties": {
+          "dir": {"type": "string"},
+          "members": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "catalog_sha256": {"$ref": "#/$defs/SHA256"},
+    "catalog": {"type": "string", "description": "Original approved npm catalog bytes in base64."}
+  },
+  "$defs": {"SHA256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+}

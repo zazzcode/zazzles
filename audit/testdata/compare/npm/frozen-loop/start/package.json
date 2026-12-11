@@ -1,0 +1,8 @@
+{
+  "name": "frozen-loop-app",
+  "version": "1.0.0",
+  "dependencies": {
+    "frozen-risk": "1.0.0",
+    "frozen-safe": "1.0.0"
+  }
+}

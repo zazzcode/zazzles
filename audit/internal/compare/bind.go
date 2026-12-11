@@ -199,7 +199,8 @@ func frozen(before, after *Side) bool {
 		}
 	}
 	digest := before.Capture.Declared.EvidenceOrigin.FeedFixtureSHA
-	if after.Capture.Declared.EvidenceOrigin.FeedFixtureSHA != digest {
+	if after.Capture.Declared.EvidenceOrigin.FeedFixtureSHA != digest ||
+		before.Capture.Observed.Profile != after.Capture.Observed.Profile {
 		return false
 	}
 	for _, side := range []*Side{before, after} {

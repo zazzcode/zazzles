@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "authority": "https://registry.npmjs.org",
+  "captured_at": "2026-11-29T00:00:00Z",
+  "predicate": "npm-semver-v1",
+  "packages": {
+    "frozen-risk": {
+      "coverage": "listed_versions",
+      "versions": [
+        "1.0.0",
+        "2.0.0"
+      ],
+      "advisories": [
+        {
+          "source": 91001,
+          "name": "frozen-risk",
+          "title": "Synthetic frozen advisory for frozen-risk",
+          "url": "https://github.com/advisories/GHSA-aaaa-aaaa-aaaa",
+          "severity": "high",
+          "range": "<2.0.0"
+        }
+      ]
+    },
+    "frozen-safe": {
+      "coverage": "listed_versions",
+      "versions": [
+        "1.0.0"
+      ],
+      "advisories": []
+    },
+    "frozen-unrelated": {
+      "coverage": "listed_versions",
+      "versions": [
+        "1.0.0"
+      ],
+      "advisories": [
+        {
+          "source": 91002,
+          "name": "frozen-unrelated",
+          "title": "Synthetic frozen advisory for frozen-unrelated",
+          "url": "https://github.com/advisories/GHSA-bbbb-bbbb-bbbb",
+          "severity": "high",
+          "range": "<2.0.0"
+        }
+      ]
+    }
+  }
+}

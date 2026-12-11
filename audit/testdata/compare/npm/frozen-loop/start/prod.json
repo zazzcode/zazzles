@@ -1,0 +1,33 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "frozen-risk": {
+      "name": "frozen-risk",
+      "severity": "high",
+      "isDirect": true,
+      "effects": [],
+      "range": "<2.0.0",
+      "nodes": [
+        "node_modules/frozen-risk"
+      ],
+      "via": [
+        {
+          "source": 91001,
+          "name": "frozen-risk",
+          "title": "Synthetic frozen advisory for frozen-risk",
+          "url": "https://github.com/advisories/GHSA-aaaa-aaaa-aaaa",
+          "severity": "high",
+          "range": "<2.0.0",
+          "dependency": "frozen-risk"
+        }
+      ],
+      "fixAvailable": true
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "high": 1,
+      "total": 1
+    }
+  }
+}

@@ -341,6 +341,10 @@
                 "type": "string"
               }
             },
+            "profile": {
+              "description": "Observed local matching profile. Omitted for tool and external fixture passes.",
+              "const": "local_npm_snapshot_v1"
+            },
             "audit_build_sha256": {
               "description": "SHA-256 of the Audit executable observed for a frozen capture.",
               "type": "string",

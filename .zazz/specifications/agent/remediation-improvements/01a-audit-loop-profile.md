@@ -86,3 +86,8 @@ Append commands, exact revisions, outcomes and unresolved coverage to `.zazz/eph
 ## Implementation and review change log
 
 Initial contract separates A8 from native request construction and qualification.
+
+The start command pins a separately acquired, explicitly complete npm catalog with
+`--frozen-catalog` and `--frozen-catalog-sha256`. An ordinary npm audit report can
+reconcile the original lock. It cannot establish negative coverage for unseen versions.
+This profile holds any source that lacks affirmative package and version coverage.

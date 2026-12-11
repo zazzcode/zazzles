@@ -412,6 +412,12 @@ func populateFrozenProject(b *bundle, i int, target string, s frozenInputSnapsho
 	name := run.LockName("npm")
 	lock, err := run.ReadRegular(filepath.Join(target, p.Dir, name))
 	observed := pre[compare.ProjectKey(p.Dir, p.Ecosystem)]
+	for _, original := range s.StartCapture.Observed.Projects[i].Inputs {
+		if (original.Role == "registry_policy" || original.Role == "runtime_pin") &&
+			!slices.Contains(observed, original) {
+			return frozenError("input_inventory_changed", "npm registry or runtime policy changed")
+		}
+	}
 	if err != nil || !frozenObservedLock(observed, filepath.ToSlash(filepath.Join(p.Dir, name)), digest(lock)) {
 		return frozenError("input_inventory_changed", "authoritative npm lock unavailable at "+p.Dir)
 	}

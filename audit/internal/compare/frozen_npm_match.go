@@ -228,8 +228,12 @@ func ValidateFrozenNPMDeclarations(lock []byte, manifests map[string][]byte) err
 		data := manifests[member]
 		locked := body.Packages[location]
 		if RejectDuplicateKeys(data) != nil || json.Unmarshal(data, &manifest) != nil ||
-			manifest == nil || locked == nil || !frozenLockFields(manifest, sections) {
+			manifest == nil || locked == nil || !frozenLockFields(manifest, append(slices.Clone(sections), "overrides")) {
 			return errors.New("unproven npm workspace declaration")
+		}
+		overrides, valid := frozenDeclarationSection(manifest["overrides"])
+		if !valid || len(overrides) != 0 {
+			return errors.New("unsupported npm overrides in frozen inventory")
 		}
 		for _, section := range sections {
 			current, ok := frozenDeclarationSection(manifest[section])

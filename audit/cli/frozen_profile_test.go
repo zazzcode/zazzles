@@ -174,6 +174,15 @@ func TestFrozenProfilePublicRoundTrip(t *testing.T) {
 			{name: "alternative authoritative lock", reason: "input_inventory_changed", changeTree: func(tree string) {
 				put(t, filepath.Join(tree, "npm-shrinkwrap.json"), get(t, filepath.Join(tree, "package-lock.json")))
 			}},
+			{name: "unproven override", reason: "unsupported npm overrides", changeTree: func(tree string) {
+				path := filepath.Join(tree, "package.json")
+				var manifest map[string]any
+				if err := json.Unmarshal(get(t, path), &manifest); err != nil {
+					t.Fatal(err)
+				}
+				manifest["overrides"] = map[string]string{"frozen-safe": "2.0.0"}
+				writeJSON(t, path, manifest)
+			}},
 			{name: "unsupported ecosystem", reason: "unsupported ecosystem in whole-workspace capture", changeTree: func(tree string) {
 				put(t, filepath.Join(tree, "requirements.txt"), []byte("synthetic-package==1.0.0\n"))
 			}},

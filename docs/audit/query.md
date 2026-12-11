@@ -303,7 +303,8 @@ audit compare --before /path/to/local-base --after /path/to/local-trial --gate -
 
 Local replay reads npm v2 or v3 lockfiles and project declarations from the whole workspace. It
 requires the root and member manifests to agree with the lock's declarations and checks
-resolved versions against their selectors. A competing npm shrinkwrap file holds the run.
+resolved versions against their selectors. npm overrides and competing npm shrinkwrap files
+hold the run, as do changes to the captured registry configuration or runtime pins.
 The replay launches no detector and opens no advisory cache. The capture records
 `local_npm_snapshot_v1` as the observed profile and includes receipts for the locally derived
 passes. A `frozen_input_held` diagnostic means the local run could not establish its evidence.

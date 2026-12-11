@@ -17,6 +17,8 @@ def arg(name): return sys.argv[sys.argv.index(name)+1]
 mode=Path(__file__).with_name("mode").read_text()
 s="s-"+"1"*64
 a=s if arg("--before")==arg("--after") else "s-"+"2"*64
+if s!=a and "--gate" not in sys.argv:
+ print(json.dumps({"error":"gate_flag_missing"}),file=sys.stderr);sys.exit(2)
 ts={"new":int(mode=="global-new"),"inconclusive":int(mode=="global-inconclusive"),"cleared":12,"remaining":1}
 coverage=[{"project":"*","dimension":d,"status":"complete","reasons":[]} for d in ["detection","graph","member_reach"]]
 summary=dict(schema="zazzles.audit.comparison/v1",kind="summary",algorithm="audit-compare-1",status="partial",status_reasons=["discovery_incomplete"],binding={"status":"bound"},coverage=coverage,before_id=s,after_id=a,objective_id=None,objective_result=None,comparison_id="x-"+"3"*64,counts={"advisory_transitions":{"whole":ts},"copy":{"whole":None},"record":{"whole":None}},detail_sha256="0"*64)
@@ -37,6 +39,8 @@ if "--objective" in sys.argv:
  h=hashlib.sha256(json.dumps(obj).encode()).hexdigest()
  summary.update(objective_id="o-"+h,comparison_id="x-"+h,objective_result={"kind":"bounded","result":"open" if mode=="open" else "met_in_compared_state","reasons":["before_predicate_clears"],"regressions":int(mode=="regress"),"targets":out})
 print(json.dumps(summary))
+if s!=a and mode=="live":
+ print(json.dumps({"error":"promotion_held","reasons":["no_common_frozen_source"]}),file=sys.stderr);sys.exit(4)
 '''
 
 
@@ -66,6 +70,9 @@ class Batching(unittest.TestCase):
             if mode:
                 self.assertNotEqual(proc.returncode, 0, mode)
                 self.assertFalse(receipt.exists(), mode)
+                if mode=="live":
+                    self.assertIn(b"no_common_frozen_source", proc.stderr)
+                    self.assertTrue((out / "whole-summary.json").is_file())
             else:
                 self.assertEqual(proc.returncode, 0, proc.stderr)
                 result = json.loads(receipt.read_text())
@@ -80,7 +87,7 @@ class Batching(unittest.TestCase):
 
     def test_holds(self):
         for mode in ("global-new","global-inconclusive","omit","repeat","swap-key","remaining","pair","open",
-                     "regress","duplicate-input","pin","parent","singleton","other-limit"):
+                     "regress","duplicate-input","pin","parent","singleton","other-limit","live"):
             with self.subTest(mode=mode):
                 self.invoke(mode)
 

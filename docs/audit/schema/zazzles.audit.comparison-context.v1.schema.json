@@ -341,6 +341,11 @@
                 "type": "string"
               }
             },
+            "audit_build_sha256": {
+              "description": "SHA-256 of the Audit executable observed for a frozen capture.",
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
             "feed_fixture_sha256": {
               "description": "SHA-256 Audit computed itself from the declared feed fixture file.",
               "type": "string",

@@ -109,6 +109,15 @@ func (j *jointPass) trialOf(members []jointMember, union map[string]bool) jointT
 		}
 		trial.actions = append(trial.actions, actions)
 	}
+	for _, location := range slices.Sorted(maps.Keys(r.remaining)) {
+		if _, reason := r.retargetedMemberRisk(r.graph.nodes[location], r.proposed[location], r.routed, r.remaining[location].Becomes); reason != "" {
+			status := noneAvailable
+			if reason == projectionIncomplete || reason == projectionSelector {
+				status = unknown
+			}
+			return fail(stageIntroduces, status, reason)
+		}
+	}
 	trial = j.coverage(trial, r, union, j.source.misses > misses)
 	if trial.status == candidateFound {
 		trial = j.onlyTogether(trial)

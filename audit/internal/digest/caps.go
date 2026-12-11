@@ -156,6 +156,12 @@ func fitRecord(r *Record) bool {
 func fitStep(r *Record) bool {
 	switch {
 	case r.Kind == KindDependency:
+		for i := range r.Alternatives {
+			if blockers := r.Alternatives[i].Blockers; len(blockers) > 0 {
+				r.Alternatives[i].Blockers = trimLast(blockers)
+				return true
+			}
+		}
 		if fitVendoredOwners(r) {
 			return true
 		}

@@ -206,6 +206,10 @@ fi
 # Compare each capture with the literal declaration path in the Run table. Join continued
 # commands first, then isolate each command from chains and Markdown table cells.
 context=$(body "$plan" Run | awk -F'`' '/^\| Comparison context \|/ {print $2; exit}')
+resolved_gate=
+if body "$plan" Run | grep -Fqx '| Resolved lockfile gate | Required |'; then
+    resolved_gate=1
+fi
 native_only=
 if body "$plan" Run | grep -Fqx '| Comparison context | Not verified: audit compare unavailable |'; then
     native_only=1
@@ -468,8 +472,8 @@ else:
 # Extract Audit comparisons from command cells and fenced shell lines. Print their objective
 # path, or "descriptive" for comparisons without one. Ignore shell comments and prose.
 objectives() {
-    awk "$FENCE_AWK"'
-        function command(s,    n,a,i,obj) {
+    awk -v resolved_gate="$resolved_gate" "$FENCE_AWK"'
+        function command(s,    n,a,i,obj,gated,disabled) {
             if (s ~ /^[[:space:]]*python3[[:space:]]/ && s ~ /(compare-batches\.py|ZAZZLES_COMPARE_BATCHES)/) {
                 print "python-command " s
                 return
@@ -480,7 +484,13 @@ objectives() {
             n=split(s,a,/[[:space:]]+/)
             if (s !~ /^([^[:space:]]*\/audit|audit|\$ZAZZLES_AUDIT)[[:space:]]+compare[[:space:]]/) return
             obj="descriptive"
-            for (i=1;i<=n;i++) if (a[i]=="--objective") obj=a[i+1]
+            for (i=1;i<=n;i++) {
+                if (a[i]=="--objective") obj=a[i+1]
+                if (a[i]=="--gate") gated=1
+                if (a[i] ~ /^--gate=/) disabled=1
+                if (a[i] ~ /^--row(=|$)/) return
+            }
+            if (resolved_gate && (!gated || disabled)) print "missing-gate"
             print obj
         }
         isfence($0) {next}
@@ -527,6 +537,9 @@ for file in $phase_files; do
     [ "$number" != 00 ] || continue
     verify=$(body "$dir/$file" Verify)
     paths=$(printf '%s\n' "$verify" | objectives)
+    if printf '%s\n' "$paths" | grep -qx missing-gate; then
+        fail effect-check "$file" 'the resolved lockfile gate requires --gate in each Audit comparison in Verify'
+    fi
     batch_pins || fail effect-check "$file" 'batch Verify needs a complete command and the approved phase objective path and digest'
     if [ -n "$native_only" ]; then
         if [ -n "$paths" ] || ! printf '%s\n' "$verify" | grep -Fq 'Not verified: audit compare unavailable'; then

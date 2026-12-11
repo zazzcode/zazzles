@@ -131,7 +131,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		if err != nil {
 			return operational(stderr, err)
 		}
-		if err := b.recordCapture(declared, fixture, preInputs, postInputs, f); err != nil {
+		if err := b.recordCapture(declared, fixture, preInputs, postInputs, f, env.executable); err != nil {
 			return operational(stderr, err)
 		}
 	}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -197,8 +198,9 @@ func TestRecommendationCoverageAndMinimum(t *testing.T) {
 			Affected: []model.OSVAffected{{Ecosystem: "npm", Package: "two", Versions: []string{"1.1.0"}}},
 		}}
 		result := recommendFixture(graph, project, evidence)
-		if result.Coverage == "complete" && result.Status == candidateFound ||
-			!slices.ContainsFunc(result.Remaining, func(copy RecommendationCopy) bool { return copy.Name == "two" && copy.Reason == "affected_release" }) {
+		trial, ok := trialFor(result, "1.1.0")
+		if !ok || trial.Status == candidateFound || !slices.Contains(trial.Held, introducesAffected) ||
+			!slices.ContainsFunc(trial.Blockers, func(blocker string) bool { return strings.Contains(blocker, "two@1.1.0") }) {
 			t.Fatalf("supplemental captured advisory was ignored: %+v", result)
 		}
 	})

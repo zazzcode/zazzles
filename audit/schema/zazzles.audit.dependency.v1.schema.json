@@ -703,6 +703,11 @@
           "description": "The recommendation alternative's reason, cut at the first colon.",
           "type": "string",
           "pattern": "^[a-z0-9_]+$"
+        },
+        "blockers": {
+          "description": "Evidence for rejecting the alternative, including any newly affected package version and its advisory IDs.",
+          "type": "array",
+          "items": { "type": "string" }
         }
       },
       "required": [

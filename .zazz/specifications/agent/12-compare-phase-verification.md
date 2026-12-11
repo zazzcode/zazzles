@@ -163,6 +163,15 @@ the native candidate helper (Agent 11); live application runs, delivery reposito
 
 ## Test strategy
 
+The resolved lockfile promotion check uses `audit compare --gate` over manifest-backed,
+whole-workspace captures from the same executable and detector versions. Bind both captures to
+one observed frozen feed and retain the detector receipts. Keep the approved objective separate
+from the whole-workspace regression check. Exit 4 holds on missing evidence, open objectives, new
+or undecided transitions, affected production reach expansion, or a changed unaudited bootstrap
+lock document. Retain scope, copy and record identity on every report. Batching applies the
+same gate to the whole pair and each child. New plan templates mark it as required so lint
+catches a missing flag. Historical descriptive comparisons remain readable.
+
 Record red before changing assets. Test target rebinding, hold and no-target paths, scope and
 severity reconciliation, separately labelled copy/record/advisory counts, and missing/wrong
 objective or capture flags through the installed plan lint. Use offline fake package managers

@@ -21,8 +21,9 @@ var fixedTime = time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
 
 func testEnv() Env {
 	return Env{
-		Now:       func() time.Time { return fixedTime },
-		buildInfo: func() (*debug.BuildInfo, bool) { return nil, false },
+		Now:        func() time.Time { return fixedTime },
+		executable: func() (string, error) { return "../testdata/compare/frozen-build.txt", nil },
+		buildInfo:  func() (*debug.BuildInfo, bool) { return nil, false },
 	}
 }
 

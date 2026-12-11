@@ -183,6 +183,15 @@ A projection whose `advisory_scope` is `partial` is never selected and never cou
 cleared, because "introduces no affected version" cannot be known; it is recorded as an
 alternative with reason `advisory_scope_partial`.
 
+The coordinated non-projected search also MUST hold a changed-parent trial that leaves an
+affected child in place while its new selector resolves to a different affected version.
+For npm and pnpm, evaluate the replacement edge. For Python and Composer, evaluate the
+intersection of the selectors that must share one version. The held trial MUST name the
+affected version and available advisory IDs and MUST receive zero clearance credit.
+The digest MUST preserve the warning when a safe release is available or when another
+route lists the same target. Verify this behavior with the VCX Fastify and single-version
+regressions and by re-auditing a pnpm-resolved preview.
+
 ### New companion fields (`zazzles.audit.remediation/v1`, additive)
 
 | Field | Type | Meaning |

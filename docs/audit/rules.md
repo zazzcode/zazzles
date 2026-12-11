@@ -627,6 +627,13 @@ plugin and runtime conventions. [Rule layers](../dependency-remediation-flow.md#
   package. A selected projection is a forecast: it keeps `requires_resolution` and the
   package manager's preview remains the proof. Why: a later line that drops a deprecated
   package was reported `unknown`, although the captured metadata showed which copies leave.
+- **Changed selectors on affected children.** When a new parent release excludes the affected
+  copy it previously selected and the plan cannot refresh that copy, Audit checks the replacement
+  route before recommending the parent. npm and pnpm can install a separate copy. Python and
+  Composer resolve one shared version across the remaining selectors. Audit holds a release
+  that would introduce a version covered by captured advisories and shows the affected package,
+  version and advisory evidence. An unchanged affected route remains a residual. Verify the
+  complete resolved tree against a fresh Audit before accepting the package manager's result.
 - **Peers.** An optional peer the project does not install constrains nothing. An optional
   peer the dependent would resolve to an installed copy of must admit that copy. An installed
   peer stays in place while the new peer selector still admits it.

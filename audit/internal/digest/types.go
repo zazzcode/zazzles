@@ -186,14 +186,15 @@ type Left struct {
 
 // Alternative is another target for a decision-set row, counted as if applied alone.
 type Alternative struct {
-	Kind        string `json:"kind"`
-	Target      string `json:"target"`
-	Change      string `json:"change"`
-	Clears      int    `json:"clears"`
-	Leaves      *int   `json:"leaves,omitempty"`
-	LeavesWorst string `json:"leaves_worst,omitempty"`
-	Status      string `json:"status"`
-	Reason      string `json:"reason,omitempty"`
+	Kind        string   `json:"kind"`
+	Target      string   `json:"target"`
+	Change      string   `json:"change"`
+	Clears      int      `json:"clears"`
+	Leaves      *int     `json:"leaves,omitempty"`
+	LeavesWorst string   `json:"leaves_worst,omitempty"`
+	Status      string   `json:"status"`
+	Reason      string   `json:"reason,omitempty"`
+	Blockers    []string `json:"blockers,omitempty"`
 }
 
 // ResidualCause groups the left copies only one dependency reaches by reason.

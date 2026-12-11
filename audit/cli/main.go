@@ -43,6 +43,7 @@ type Env struct {
 	advisoryClock      func() time.Time
 	advisoryWait       func(context.Context, time.Duration) error
 	buildInfo          func() (*debug.BuildInfo, bool)
+	executable         func() (string, error)
 	// fetchWorkers bounds concurrent OSV, EPSS and registry fetches; zero means 4.
 	fetchWorkers int
 }
@@ -83,6 +84,9 @@ func Run(args []string, env Env, stdout, stderr io.Writer) int {
 	}
 	if env.Context == nil {
 		env.Context = context.Background()
+	}
+	if env.executable == nil {
+		env.executable = os.Executable
 	}
 	if env.buildInfo == nil {
 		env.buildInfo = debug.ReadBuildInfo

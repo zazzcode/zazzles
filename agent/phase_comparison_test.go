@@ -83,6 +83,34 @@ func TestBracedCaptureAndCommentedEffect(t *testing.T) {
 	}
 }
 
+func TestPlanLintResolvedLockfileGate(t *testing.T) {
+	dir := copyExample(t)
+	edit(t, dir, "plan.md", replaceOnce("| Comparison context |", "| Resolved lockfile gate | Required |\n| Comparison context |"))
+	phases, err := filepath.Glob(filepath.Join(dir, "plan/phases/*.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, phase := range phases {
+		content, readErr := os.ReadFile(phase)
+		if readErr != nil {
+			t.Fatal(readErr)
+		}
+		if !strings.Contains(string(content), " compare --before ") {
+			continue
+		}
+		edit(t, dir, "plan/phases/"+filepath.Base(phase), func(s string) string {
+			return strings.ReplaceAll(s, " compare --before ", " compare --gate --before ")
+		})
+	}
+	if out, code := lintRun(t, dir); code != 0 {
+		t.Fatalf("gated plan: %d %s", code, out)
+	}
+	edit(t, dir, "plan/phases/02-refresh-set.md", replaceOnce(" compare --gate --before ", " compare --before "))
+	if out, code := lintRun(t, dir); code == 0 || !strings.Contains(out, "the resolved lockfile gate requires --gate") {
+		t.Fatalf("plan accepted an ungated comparison: %d %s", code, out)
+	}
+}
+
 func TestPlanLintPhaseObjective(t *testing.T) {
 	for _, tc := range []string{"missing-file", "wrong-phase", "no-command"} {
 		t.Run(tc, func(t *testing.T) {

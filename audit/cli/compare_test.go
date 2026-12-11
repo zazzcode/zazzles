@@ -473,8 +473,8 @@ func TestCompareWorkspaceObjective(t *testing.T) {
 // upgrades past the affected range and the dev advisory stays.
 func TestCompareComposerRecord(t *testing.T) {
 	fakeTools(t)
-	before := composerBundle(t, "before", 1, 1, false)
-	after := composerBundle(t, "after", 1, 0, false)
+	before := composerBundle(t, "before", 1, 1, false, "--ecosystems", "php")
+	after := composerBundle(t, "after", 1, 0, false, "--ecosystems", "php")
 	s, rows, _ := compareStream(t, before, after)
 	checkTally(t, "record whole", s.Counts.Record.Whole, compare.Tally{BeforeAffected: 2, AfterAffected: 1, Cleared: 1, Remaining: 1, Survivors: 1})
 	if s.Counts.Copy.Whole != nil {
@@ -506,8 +506,8 @@ func TestCompareComposerRecord(t *testing.T) {
 // the row and a met objective both name.
 func TestCompareComposerRecordLive(t *testing.T) {
 	fakeTools(t)
-	before := composerBundle(t, "before", 1, 1, true)
-	after := composerBundle(t, "after", 1, 0, true)
+	before := composerBundle(t, "before", 1, 1, true, "--ecosystems", "php")
+	after := composerBundle(t, "after", 1, 0, true, "--ecosystems", "php")
 	_, rows, _ := compareStream(t, before, after)
 	for _, r := range rows {
 		if r.Kind == compare.KindAdvisory && r.Subject == "acme/lib" && (r.Outcome != "cleared" || r.MatchBasis != "replacement+before_predicate") {
@@ -519,7 +519,7 @@ func TestCompareComposerRecordLive(t *testing.T) {
 // composerBundle audits one side of the Composer record fixture, against a frozen feed fixture
 // unless live: a frozen pair clears the record upgrade on +frozen_source, a live pair only on the
 // weaker +before_predicate.
-func composerBundle(t *testing.T, side string, allExit, prodExit int, live bool) string {
+func composerBundle(t *testing.T, side string, allExit, prodExit int, live bool, flags ...string) string {
 	t.Helper()
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "compare/composer/record/"+side)
@@ -530,5 +530,5 @@ func composerBundle(t *testing.T, side string, allExit, prodExit int, live bool)
 	if !live {
 		context = frozenContext(t, t.TempDir(), "composer", "frozen", nil, all, prod)
 	}
-	return auditTarget(t, target, filepath.Join(dir, "bundle"), context, "--ecosystems", "php")
+	return auditTarget(t, target, filepath.Join(dir, "bundle"), context, flags...)
 }

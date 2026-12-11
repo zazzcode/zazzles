@@ -1,0 +1,1693 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-LdT5J/KJrRq2VKvCZX6OXIYSyE93SF4XiaHe7&#43;9K/5M='; base-uri 'none'; form-action 'none'">
+<title>audit · Dependency report</title>
+<style>
+:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,sans-serif}
+main{max-width:1440px;margin:auto;padding:38px 32px 80px}.brand{color:var(--green);font-size:18px;font-weight:800;letter-spacing:.08em}
+h1{font-size:38px;letter-spacing:-.04em;line-height:1.15;margin:12px 0}h2{font-size:22px}h3{font-size:18px}
+p{margin:8px 0}a{color:var(--green)}code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
+.sub,footer{color:var(--muted)}
+.scope{background:white;border:1px solid var(--line);border-radius:8px;padding:16px 22px;margin-top:24px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.dependency-nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0 20px;font-weight:600}
+.dependency-group{margin-top:24px}
+.maintenance-scroll{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.maintenance-table{min-width:61rem;table-layout:fixed;font-size:14px;line-height:1.45}
+.runtime-table{min-width:48rem}
+.maintenance-table th{background:#edf4f1;color:var(--ink);white-space:nowrap}
+.maintenance-table td{padding:10px 12px}
+.maintenance-table :is(th,td){overflow-wrap:normal}
+.maintenance-table tbody tr:nth-child(even){background:#f7faf9}
+.maintenance-table tbody tr:last-child td{border-bottom:0}
+.maintenance-table :is(.package-name,.maintenance-evidence){overflow-wrap:anywhere}
+.maintenance-table .compact-data{white-space:nowrap;font-variant-numeric:tabular-nums}
+.maintenance-table .package-name{font-weight:600}
+.maintenance-note{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.maintenance-disclosure{margin-top:14px}
+.maintenance-disclosure>summary{width:fit-content;color:var(--green);font-weight:650;padding:6px 0}
+.maintenance-flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:650;white-space:normal}
+.maintenance-evidence p{margin:4px 0 0}
+.maintenance-evidence p:first-child{margin-top:0}
+
+.dependency-heading{margin:0;scroll-margin-top:16px;padding:10px 12px;border-left:4px solid var(--green);border-radius:4px;background:#eaf4f0}
+.dependency-group.dev .dependency-heading{border-left-color:#546798;background:#edf0f7}
+.dependency-table{min-width:56rem}
+.dependency-scroll{container-type:inline-size}
+.dependency-table.row-toggle .library-row{cursor:pointer}
+@media(hover:hover){.dependency-table.row-toggle .library-row:hover{background:#f3f8f6}}
+.row-toggle .detail-row:has(>td>.library-details:not([open])){display:none}
+.row-toggle .library-details>summary{display:none}
+.detail-row>td{padding:0;background:#f5f9f8}
+.library-details{position:sticky;left:0;max-width:100cqw;padding:14px 22px 20px}
+.library-details h5{margin:0 0 8px;font-size:15px}
+.library-details ul{padding-inline-start:22px}
+.library-details .advisory-list{margin:0;padding:0;list-style:none}
+.advisory-list>li+li{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.library-details .dependency-paths{margin-top:20px}
+.advisory-severity{text-transform:capitalize}
+.fix-target{display:block;font-weight:600}
+.fix-note{display:block;color:var(--muted);font-size:13px}
+.details-toggle{color:var(--green);font-weight:600}
+.details-toggle::before{content:"▸";display:inline-block;margin-inline-end:.4em}
+.details-toggle[aria-expanded=true]::before{content:"▾"}
+.dependency-table .library-column{width:24%;min-width:13rem}
+.dependency-table .version-column{width:8rem}
+.dependency-table .scope-column{width:5.5rem}
+.dependency-table .severity-column{width:7rem}
+.dependency-table .fix-column{width:17%}
+.dependency-table :is(.version-column,.scope-column,.severity-column){white-space:nowrap;overflow-wrap:normal}
+.dependency-table .version-column{font-variant-numeric:tabular-nums}
+.dependency-kind{display:block;color:var(--muted);font-size:13px}
+summary,button{cursor:pointer}button{border:0;background:none;color:inherit;font:inherit;padding:0;text-align:left}
+button:disabled{cursor:default}summary:focus-visible,button:focus-visible{outline:3px solid #268476;outline-offset:3px}
+footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 16px}h1{font-size:30px}}
+.flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:0 6px;font-size:12px;font-weight:650}
+.conditions{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:8px 0}.conditions dt{font-weight:600}.conditions dd{margin:0}
+.actions-table,.left-table{font-size:13px;line-height:1.4}.actions-table .action-row,.left-row{font:12px/1.4 ui-monospace,monospace}.actions-table :is(th,td),.left-table :is(th,td){padding:5px 6px}
+.action-detail>td,.left-detail>td{padding:0 6px 6px;border-bottom:1px solid var(--line)}.action-detail details,.left-detail details{font-size:13px}
+.action-filter{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}
+.more-toggle{position:absolute;opacity:0;pointer-events:none}.more-toggle:not(:checked)+.scroll tbody.more{display:none}
+.more-label{display:inline-block;color:var(--green);font-weight:600;cursor:pointer;margin-top:4px}
+.index ul{columns:2}.advisory{margin:14px 0;padding-top:12px;border-top:1px solid var(--line)}.advisory h4{margin:0}
+.warning{color:#8c401d;font-weight:600}
+</style>
+<noscript><style>.action-filter{display:none}</style></noscript>
+</head>
+<body><main>
+<header>
+<div class="brand">audit / report</div>
+<h1>Dependency audit</h1>
+<p class="sub"><strong>vulnerable-symfony</strong> · generated <time>2026-12-11T11:37:30.479419Z</time> · audit ed240597c017</p>
+</header>
+<section class="scope" id="verdict" data-section="verdict"><h2>Verdict</h2>
+<p>0 affected copies in computed projects (0 production, 0 development); <code>.</code> not computed (no companion).</p><p>Planned: 0 cleared by 0 rows. Left: 0 in 0 lines. Code change likely: 0 rows.</p><p>Decision set: none.</p>
+<div class="scroll"><table><thead><tr><th>Scope</th><th>Critical</th><th>High</th><th>Moderate</th><th>Low</th><th>Total</th></tr></thead><tbody><tr><td>prod</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>dev</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr></tbody></table></div>
+</section>
+<section class="scope" id="run-conditions" data-section="run-conditions"><h2>Run conditions</h2>
+<dl class="conditions"><dt>Scope</dt><dd><code>all</code>.</dd><dt>Project <code>.</code> (php)</dt><dd><span class="flag">limits trust</span> tool <code>composer 2.11.4</code>, lockfile <code>composer.lock</code> <code>sha256:dd91aab5</code>; copies not computed (no companion).</dd><dt>Advisory sources</dt><dd><span class="flag">limits trust</span> <code>osv</code> not fetched, <code>nvd</code> not fetched, <code>kev</code> not fetched, <code>epss</code> not fetched.</dd><dt>Usage scan</dt><dd><span class="flag">limits trust</span> not assessed.</dd><dt>Vendored contents</dt><dd><span class="flag">limits trust</span> not inspected (<code>--inspect-artifacts</code> off).</dd><dt>Limits</dt><dd>none.</dd><dt>Other units, not used below</dt><dd>24 affected package versions; 73 advisories; 73 advisory ID sets; 73 occurrences.</dd><dt>Advisory detail</dt><dd><span class="flag">limits trust</span> not fetched (offline).</dd></dl>
+
+</section>
+<section class="scope" id="actions" data-section="actions"><h2>Actions</h2>
+<p>Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). <code>Clears</code> and <code>Open</code> hold only in this order; <code>Alone</code> holds in any order; <code>Leaves</code> is what stays open after every row.</p>
+<div class="action-filter" data-filters><label>Scope <select data-filter="scope"><option value="">all</option><option>prod</option><option>dev</option><option>unknown</option></select></label>
+<label>Action <select data-filter="class"><option value="">all</option><option>runtime-prerequisite</option><option>remove-unused</option><option>refresh-in-range</option><option>bump</option><option>major</option><option>parent-led</option><option>override</option><option>replace</option><option>none</option></select></label>
+<label>Text <input type="search" data-filter="text"></label></div>
+</section>
+<section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
+<p>Nothing is left open.</p></section>
+<nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
+<li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#maintenance">Maintenance and runtime lifecycle</a></li>
+<li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
+<section class="scope" id="dependency-detail" data-section="dependency-detail"><h2>Per-dependency detail</h2>
+
+
+
+
+</section>
+<section class="scope" id="advisories" data-section="advisories"><h2>Advisories</h2>
+<p>Advisory detail was not fetched (offline).</p>
+<h3>Repository overview</h3><p>Layout: single · Ecosystems: php · Scope: all</p>
+<div class="scroll"><table><thead><tr><th>Directory</th><th>Project</th><th>Language</th><th>Tool</th><th>Status</th><th>Advisories by severity</th><th>Fixes</th></tr></thead>
+<tbody><tr><td><a href="#project-0-php">.</a></td><td>.</td><td>PHP</td><td>composer 2.11.4</td><td>audited</td><td>1 critical · 24 high · 31 moderate · 17 low · 0 info · 0 unknown</td><td>0</td></tr></tbody></table></div>
+
+<section class="dependency-group" id="project-0-php">
+<h3>. <small>. · php</small></h3>
+<p>Members: . · Status: audited</p>
+
+
+<nav class="dependency-nav" aria-label="Dependency sections"><a href="#dependencies-0-prod">Production dependencies</a><a href="#dependencies-0-dev">Development and test dependencies</a></nav>
+
+<section class="dependency-group prod" aria-labelledby="dependencies-0-prod">
+<h4 class="dependency-heading" id="dependencies-0-prod">Production dependencies</h4>
+
+<p class="sub">Advisories by severity · 1 critical · 23 high · 31 moderate · 16 low · 0 info · 0 unknown</p>
+
+
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable data-cap="30" aria-labelledby="dependencies-0-prod">
+<thead><tr>
+<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
+<th class="version-column" scope="col">Version</th>
+<th class="scope-column" scope="col">Scope</th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
+<th class="fix-column" scope="col">Lowest fix</th><th scope="col">Advisories and paths</th>
+</tr></thead>
+<tbody>
+<tr class="library-row" id="lib-0-twig_2ftwig_40v3.21.1_40prod" data-name="twig/twig" data-severity="5">
+<td class="library-column"><code>twig/twig</code><span class="dependency-kind">Direct</span></td>
+<td class="version-column">v3.21.1</td>
+<td class="scope-column">prod</td><td class="severity-column">critical</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">22 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-0" hidden>22 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-0"><summary>22 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-5v5v-ww74-355v">GHSA-5v5v-ww74-355v</a> · <span class="advisory-severity">moderate</span> · Sandbox `__toString()` policy bypass via dynamic mapping keys</li><li><a href="#adv-GHSA-24x9-r6q4-q93w">GHSA-24x9-r6q4-q93w</a> · <span class="advisory-severity">moderate</span> · `template_from_string()` escapes a SourcePolicy-driven sandbox via synthesized template name</li><li><a href="#adv-GHSA-7fxw-r6jv-74c8">GHSA-7fxw-r6jv-74c8</a> · <span class="advisory-severity">moderate</span> · `{% sandbox %}{% include %}` skips checkSecurity() on cached templates (incomplete fix for CVE-2024-45411)</li><li><a href="#adv-GHSA-45vw-wh46-2vx8">GHSA-45vw-wh46-2vx8</a> · <span class="advisory-severity">high</span> · Arbitrary PHP code execution via `_self.(&lt;string&gt;)` macro-reference compilation</li><li><a href="#adv-GHSA-pr2w-4gpj-cpq4">GHSA-pr2w-4gpj-cpq4</a> · <span class="advisory-severity">high</span> · Sandbox: multiple `__toString()` policy bypasses via unguarded string coercion points</li><li><a href="#adv-GHSA-567w-cx2v-jc85">GHSA-567w-cx2v-jc85</a> · <span class="advisory-severity">moderate</span> · CVE-2026-133763: Sandbox `__toString()` policy bypass via the `is true` test</li><li><a href="#adv-GHSA-h8vq-8gpg-mhcg">GHSA-h8vq-8gpg-mhcg</a> · <span class="advisory-severity">moderate</span> · Sandbox property allowlist bypass via the `column` filter under `SourcePolicyInterface`</li><li><a href="#adv-GHSA-p42q-9prx-q5wq">GHSA-p42q-9prx-q5wq</a> · <span class="advisory-severity">low</span> · Sandbox state regression in deprecated internal wrappers in `src/Resources/core.php`</li><li><a href="#adv-GHSA-2q52-x2ff-qgfr">GHSA-2q52-x2ff-qgfr</a> · <span class="advisory-severity">high</span> · Possible sandbox bypass when using a source policy</li><li><a href="#adv-GHSA-7p85-w9px-jpjp">GHSA-7p85-w9px-jpjp</a> · <span class="advisory-severity">critical</span> · PHP code injection via `{% use %}` template name</li><li><a href="#adv-GHSA-fmp9-6wxr-cfmq">GHSA-fmp9-6wxr-cfmq</a> · <span class="advisory-severity">moderate</span> · CVE-2026-133767: Sandbox allow-list and `__toString()` bypass via a dynamic `embed` parent expression</li><li><a href="#adv-GHSA-63v2-9rx5-wjgr">GHSA-63v2-9rx5-wjgr</a> · <span class="advisory-severity">low</span> · CVE-2026-133771: Missing autoescaping for a variable named like a macro import alias of another scope</li><li><a href="#adv-GHSA-qr49-4294-4gmw">GHSA-qr49-4294-4gmw</a> · <span class="advisory-severity">low</span> · CVE-2026-133772: Sandbox Tag Allow-List Bypass via the Branch of a `guard` Tag That Isn&#39;t Selected</li><li><a href="#adv-GHSA-923g-j88x-j34q">GHSA-923g-j88x-j34q</a> · <span class="advisory-severity">moderate</span> · Sandbox does not protect against resource exhaustion</li><li><a href="#adv-GHSA-vcc8-phrv-43wj">GHSA-vcc8-phrv-43wj</a> · <span class="advisory-severity">low</span> · Sandbox property allowlist bypass via the `column` filter (array_column on objects)</li><li><a href="#adv-GHSA-4j38-f5cw-54h7">GHSA-4j38-f5cw-54h7</a> · <span class="advisory-severity">low</span> · The `spaceless` filter implicitly marks its output as safe</li><li><a href="#adv-GHSA-p2x6-ppf3-32r3">GHSA-p2x6-ppf3-32r3</a> · <span class="advisory-severity">moderate</span> · CVE-2026-133768: Sandbox property allow-list bypass via the `join` filter on non-iterable objects</li><li><a href="#adv-GHSA-rc9g-xwx4-rmfh">GHSA-rc9g-xwx4-rmfh</a> · <span class="advisory-severity">low</span> · CVE-2026-133764: Sandbox `__toString()` policy bypass via the input of custom tests</li><li><a href="#adv-GHSA-r34x-hh9h-9q9c">GHSA-r34x-hh9h-9q9c</a> · <span class="advisory-severity">low</span> · CVE-2026-133770: Sandboxed templates can rewrite application-owned `Markup` objects through their constructor</li><li><a href="#adv-GHSA-2g2g-8p8h-fgwm">GHSA-2g2g-8p8h-fgwm</a> · <span class="advisory-severity">low</span> · XSS in profiler HtmlDumper via unescaped template and profile names</li><li><a href="#adv-GHSA-8x9c-rmqh-456c">GHSA-8x9c-rmqh-456c</a> · <span class="advisory-severity">moderate</span> · Sandbox `__toString()` policy bypass via `Traversable` in `join`[local path] and `in`[local path] in` operators</li><li><a href="#adv-GHSA-529h-vh3j-85hq">GHSA-529h-vh3j-85hq</a> · <span class="advisory-severity">high</span> · Sandbox filter, tag and function allow-list bypass when sandbox state changes between renders</li></ul>
+
+<p>Unresolved: PKSA-1tmc-rt7x-12w6, PKSA-21g2-dzjv-sky5, PKSA-3mcc-k66d-pydb, PKSA-5k7f-wvjj-jrgw, PKSA-dpx1-78wg-1kqs, PKSA-dq27-x2jc-ksbp, PKSA-fbvq-z33h-r2np, PKSA-g9zw-qxh8-pq8w, PKSA-gw7n-z4yx-7xjt, PKSA-h8hf-ytnd-5t9q, PKSA-hjpc-r7p2-zyfx, PKSA-hs2m-ms65-2zgg, PKSA-k9x8-rxqp-rkb4, PKSA-kvv6-36cr-fkzb, PKSA-n14z-jjjg-g8vd, PKSA-sjvz-tbbr-vwth, PKSA-szz8-81wy-3x8z, PKSA-tfq6-ydd8-dhbf, PKSA-v6ry-d7gg-9dnc, PKSA-wwb1-81rc-pd65, PKSA-xx6c-6d96-db2w, PKSA-yd6k-t2gh-1m43</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2fexpression-language_40v6.4.13_40prod" data-name="symfony/expression-language" data-severity="4">
+<td class="library-column"><code>symfony/expression-language</code><span class="dependency-kind">Direct</span></td>
+<td class="version-column">v6.4.13</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-1" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-1"><summary>1 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-7rpj-w9pf-39rr">GHSA-7rpj-w9pf-39rr</a> · <span class="advisory-severity">high</span> · CVE-2026-109449: Unbounded Nesting in the Expression Parser Lets Untrusted Expressions Crash the Process</li></ul>
+
+<p>Unresolved: PKSA-vq1j-sc3k-jzzk</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2ffilesystem_40v6.4.13_40prod" data-name="symfony/filesystem" data-severity="4">
+<td class="library-column"><code>symfony/filesystem</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">v6.4.13</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-2" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-2"><summary>1 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-6prc-h956-hxjq">GHSA-6prc-h956-hxjq</a> · <span class="advisory-severity">high</span> · CVE-2026-135803: Filesystem Path Treats Any Prefix Before &#34;://&#34; as a Root, Letting Paths Escape Their Base Directory</li></ul>
+
+<p>Unresolved: PKSA-455j-x2ky-s2n8</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2fhttp-client_40v6.4.19_40prod" data-name="symfony/http-client" data-severity="4">
+<td class="library-column"><code>symfony/http-client</code><span class="dependency-kind">Direct</span></td>
+<td class="version-column">v6.4.19</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">5 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-3" hidden>5 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-3"><summary>5 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-v6qm-94rx-6x93">GHSA-v6qm-94rx-6x93</a> · <span class="advisory-severity">high</span> · CVE-2026-133757: NoPrivateNetworkHttpClient Sends the Default Credentials of the Client It Decorates to Other Origins on Redirects</li><li><a href="#adv-GHSA-c7hm-wqwp-f9v8">GHSA-c7hm-wqwp-f9v8</a> · <span class="advisory-severity">low</span> · NoPrivateNetworkHttpClient Does Not Pin the Checked IP of Cached Hosts, Letting DNS Rebinding Enumerate Internal Ports: Incomplete Fix for CVE-2024-50342</li><li><a href="#adv-GHSA-p5hc-hv32-fgxg">GHSA-p5hc-hv32-fgxg</a> · <span class="advisory-severity">moderate</span> · CVE-2026-133758: NoPrivateNetworkHttpClient Makes the Client It Decorates Ignore Its Own Default Options, Like Certificate Pinning</li><li><a href="#adv-GHSA-cjfx-x9pc-q4rx">GHSA-cjfx-x9pc-q4rx</a> · <span class="advisory-severity">high</span> · CVE-2026-134792: HttpClient Lets the Proxy Header of a Request Choose the Proxy of Outgoing Requests in HTTP Workers That Run Under the CLI SAPI</li><li><a href="#adv-GHSA-gq53-v8w2-gjhj">GHSA-gq53-v8w2-gjhj</a> · <span class="advisory-severity">high</span> · ScopingHttpClient Sends the Credentials of Its Default Scope to Other Origins Through Network-Path References</li></ul>
+
+<p>Unresolved: PKSA-g3m4-qj64-dvzh, PKSA-gfw6-4rnd-4533, PKSA-k2g9-z9qx-r1jw, PKSA-y31j-3k1p-67dc, PKSA-yd1s-kk7g-k2j3</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2fhttp-foundation_40v6.4.22_40prod" data-name="symfony/http-foundation" data-severity="4">
+<td class="library-column"><code>symfony/http-foundation</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">v6.4.22</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">6 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-4" hidden>6 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-4"><summary>6 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-jrf8-gvm4-7cgh">GHSA-jrf8-gvm4-7cgh</a> · <span class="advisory-severity">moderate</span> · CVE-2026-118514: HEAD Requests Bypass the methods Option of security.access_control Rules and Firewalls: Incomplete Fix for CVE-2026-45075</li><li><a href="#adv-GHSA-3rg7-wf37-54rm">GHSA-3rg7-wf37-54rm</a> · <span class="advisory-severity">high</span> · CVE-2025-64500: Incorrect parsing of PATH_INFO can lead to limited authorization bypass</li><li><a href="#adv-GHSA-4q4p-2q78-phfx">GHSA-4q4p-2q78-phfx</a> · <span class="advisory-severity">moderate</span> · CVE-2026-133748: NoPrivateNetworkHttpClient With Custom Subnets Lets IPv4-Mapped Addresses Through</li><li><a href="#adv-GHSA-5mx8-mwrp-5693">GHSA-5mx8-mwrp-5693</a> · <span class="advisory-severity">moderate</span> · CVE-2026-135802: Generated URLs Can Point to a Host Chosen by the Client</li><li><a href="#adv-GHSA-r925-mgvr-h9cc">GHSA-r925-mgvr-h9cc</a> · <span class="advisory-severity">high</span> · CVE-2026-108082: ReDoS in HeaderUtils::split() Reachable Through the Cache-Control Request Header</li><li><a href="#adv-GHSA-38cx-cq6f-5755">GHSA-38cx-cq6f-5755</a> · <span class="advisory-severity">moderate</span> · CVE-2026-48736: IpUtils::PRIVATE_SUBNETS Omits IPv6 Transition Forms (6to4, NAT64, Teredo, IPv4-compatible): SSRF Bypass in NoPrivateNetworkHttpClient</li></ul>
+
+<p>Unresolved: PKSA-24ph-xkrh-y79j, PKSA-365x-2zjk-pt47, PKSA-7b9s-mkdg-qfhs, PKSA-qgp8-6q73-5w6n, PKSA-xmwy-rmx5-m7h4, PKSA-y6py-qpv1-h52p</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2fhttp-kernel_40v6.4.22_40prod" data-name="symfony/http-kernel" data-severity="4">
+<td class="library-column"><code>symfony/http-kernel</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">v6.4.22</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">2 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-5" hidden>2 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-5"><summary>2 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-wg5q-m2ww-f3c9">GHSA-wg5q-m2ww-f3c9</a> · <span class="advisory-severity">low</span> · Inline Fragments Let Untrusted Forwarded Headers Set the Host, Scheme and Port of the URLs Generated for the Main Request</li><li><a href="#adv-GHSA-8cww-v5fg-2mf9">GHSA-8cww-v5fg-2mf9</a> · <span class="advisory-severity">high</span> · CVE-2026-133743: Inline Fragments Let Untrusted Forwarded Headers Change the URLs of asset() and absolute_url(): Incomplete Fix for CVE-2026-123339</li></ul>
+
+<p>Unresolved: PKSA-3gxv-7xhq-mgmz, PKSA-k1tg-4k6j-w4xf</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2fmime_40v6.4.21_40prod" data-name="symfony/mime" data-severity="4">
+<td class="library-column"><code>symfony/mime</code><span class="dependency-kind">Direct</span></td>
+<td class="version-column">v6.4.21</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">2 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-6" hidden>2 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-6"><summary>2 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-qpmx-3rfj-7rhv">GHSA-qpmx-3rfj-7rhv</a> · <span class="advisory-severity">high</span> · CVE-2026-45067: Email Header / SMTP Command Injection via CRLF in Symfony\Component\Mime\Address</li><li><a href="#adv-GHSA-vqc8-7275-q272">GHSA-vqc8-7275-q272</a> · <span class="advisory-severity">moderate</span> · CVE-2026-45070: Email Header Injection via Non-Token Characters in Mime Parameter Names</li></ul>
+
+<p>Unresolved: PKSA-2n2k-66v2-bwg3, PKSA-wtxr-p26d-nn42</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2fmonolog-bridge_40v6.4.13_40prod" data-name="symfony/monolog-bridge" data-severity="4">
+<td class="library-column"><code>symfony/monolog-bridge</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">v6.4.13</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-7" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-7"><summary>1 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-m7v2-7gxm-vc2v">GHSA-m7v2-7gxm-vc2v</a> · <span class="advisory-severity">high</span> · CVE-2026-45077: Unauthenticated PHP Object Deserialization in MonologBridge server:log Listener</li></ul>
+
+<p>Unresolved: PKSA-4wjj-gy1p-ft3r</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2fruntime_40v6.4.22_40prod" data-name="symfony/runtime" data-severity="4">
+<td class="library-column"><code>symfony/runtime</code><span class="dependency-kind">Direct</span></td>
+<td class="version-column">v6.4.22</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-8" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-8"><summary>1 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-fqc7-9xjw-jrh3">GHSA-fqc7-9xjw-jrh3</a> · <span class="advisory-severity">high</span> · CVE-2026-46626: SymfonyRuntime CVE-2024-50340 Patch Bypass: Web Requests Can Still Set APP_ENV/APP_DEBUG via parse_str/SAPI Argv Mismatch</li></ul>
+
+<p>Unresolved: PKSA-py8y-z9q7-q197</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2fsecurity-http_40v6.4.22_40prod" data-name="symfony/security-http" data-severity="4">
+<td class="library-column"><code>symfony/security-http</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">v6.4.22</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">6 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-9" hidden>6 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-9"><summary>6 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-6h46-9jf5-q59x">GHSA-6h46-9jf5-q59x</a> · <span class="advisory-severity">high</span> · CVE-2026-48489: Security Firewall Bypass via failure_forward Subrequest: Unauthenticated Access to access_control-Protected GET Routes</li><li><a href="#adv-GHSA-xf2q-gfhq-mv2q">GHSA-xf2q-gfhq-mv2q</a> · <span class="advisory-severity">moderate</span> · CVE-2026-134790: Login Redirects Can Still Reach Another Host When the Session Cookie Domain Is Set: Incomplete Fix for CVE-2017-16652</li><li><a href="#adv-GHSA-8f57-m8wj-x65w">GHSA-8f57-m8wj-x65w</a> · <span class="advisory-severity">low</span> · Programmatic Logins Skip the checkPostAuth() Method of User Checkers</li><li><a href="#adv-GHSA-29fc-p6c4-24cg">GHSA-29fc-p6c4-24cg</a> · <span class="advisory-severity">moderate</span> · CVE-2026-45069: OidcTokenHandler Accepts JWTs Missing aud/iss/exp Claims</li><li><a href="#adv-GHSA-5w3m-mfwg-9f8r">GHSA-5w3m-mfwg-9f8r</a> · <span class="advisory-severity">high</span> · CVE-2026-118513: X509Authenticator and X509AuthenticationListener Read Escaped RFC 2253 Commas and Bare Slashes Inside a DN Value as RDN Boundaries: Incomplete Fix for CVE-2026-45063</li><li><a href="#adv-GHSA-ph86-p8f6-f9r2">GHSA-ph86-p8f6-f9r2</a> · <span class="advisory-severity">high</span> · CVE-2026-45063: Identity Spoofing via Unanchored DN Regex in X509Authenticator</li></ul>
+
+<p>Unresolved: PKSA-c28x-6bj5-8spx, PKSA-df26-3374-7rf4, PKSA-jvjt-tspc-256s, PKSA-jzjr-4n2h-knvd, PKSA-k1xt-28gt-fw9y, PKSA-tbsf-h7vc-j7hn</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2fserializer_40v6.4.22_40prod" data-name="symfony/serializer" data-severity="4">
+<td class="library-column"><code>symfony/serializer</code><span class="dependency-kind">Direct</span></td>
+<td class="version-column">v6.4.22</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">5 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-10" hidden>5 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-10"><summary>5 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-4xg9-mw5c-qq5p">GHSA-4xg9-mw5c-qq5p</a> · <span class="advisory-severity">high</span> · CVE-2026-133761: CsvEncoder Nests Rows Once per Key Separator of a Header, Letting a Small CSV Payload Crash PHP</li><li><a href="#adv-GHSA-qv8q-hf5w-5gjf">GHSA-qv8q-hf5w-5gjf</a> · <span class="advisory-severity">moderate</span> · CVE-2026-133752: The Serializer Doesn&#39;t Enforce #[Ignore] on the Class Picked by a Discriminator Map or object_to_populate</li><li><a href="#adv-GHSA-h38r-xrmh-cwhr">GHSA-h38r-xrmh-cwhr</a> · <span class="advisory-severity">high</span> · CVE-2026-118515: The Serializer Builds UploadedFile Objects From Request Data, Letting a Client Point an Upload at Any Server File</li><li><a href="#adv-GHSA-pxj9-jh84-vhm5">GHSA-pxj9-jh84-vhm5</a> · <span class="advisory-severity">high</span> · DataUriNormalizer Opens Data URIs With a Non-Lowercase Scheme as Local Files, Letting a Client Read Any Server File</li><li><a href="#adv-GHSA-hqp2-7rr8-hf26">GHSA-hqp2-7rr8-hf26</a> · <span class="advisory-severity">moderate</span> · ObjectNormalizer Dotted-Key Property-Path Traversal Bypasses #[Ignore] on Nested Objects</li></ul>
+
+<p>Unresolved: PKSA-1b51-1qqv-synq, PKSA-8kyx-1yw4-pbyj, PKSA-grh8-hvfp-h9pf, PKSA-nyd8-k74r-fsf2, PKSA-y18k-qjc6-knrv</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2fyaml_40v6.4.21_40prod" data-name="symfony/yaml" data-severity="4">
+<td class="library-column"><code>symfony/yaml</code><span class="dependency-kind">Direct</span></td>
+<td class="version-column">v6.4.21</td>
+<td class="scope-column">prod</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">5 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-11" hidden>5 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-11"><summary>5 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-c2p3-7m5p-cv8x">GHSA-c2p3-7m5p-cv8x</a> · <span class="advisory-severity">low</span> · CVE-2026-45133: YAML Parser Stack Exhaustion via Unbounded Recursion in Nested Blocks, Sequences, and Mappings</li><li><a href="#adv-GHSA-9frc-8383-795m">GHSA-9frc-8383-795m</a> · <span class="advisory-severity">low</span> · CVE-2026-45305: YAML Parser ReDoS via Catastrophic Backtracking in Parser::cleanup() Regex</li><li><a href="#adv-GHSA-hwfg-qwvh-2wfx">GHSA-hwfg-qwvh-2wfx</a> · <span class="advisory-severity">high</span> · Exponential and Quadratic Parse Times in the YAML Parser Let a Single Document Hold a Process</li><li><a href="#adv-GHSA-4qpc-3hr4-r2p4">GHSA-4qpc-3hr4-r2p4</a> · <span class="advisory-severity">low</span> · CVE-2026-45304: YAML Parser Exponential Memory Allocation via Recursive Collection-Alias Expansion (&#34;Billion Laughs&#34;)</li><li><a href="#adv-GHSA-2v3c-qxhr-7vpv">GHSA-2v3c-qxhr-7vpv</a> · <span class="advisory-severity">high</span> · CVE-2026-109413: Unbounded Recursion in the YAML Inline Lexer Lets a Single Document Crash the Process</li></ul>
+
+<p>Unresolved: PKSA-b14r-zh1d-vdrc, PKSA-ft77-7h5f-p3r6, PKSA-nktx-f1n1-b4yd, PKSA-v5yj-8nmz-sk2q, PKSA-xz3r-9gp4-4m1z</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2fcache_40v6.4.21_40prod" data-name="symfony/cache" data-severity="3">
+<td class="library-column"><code>symfony/cache</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">v6.4.21</td>
+<td class="scope-column">prod</td><td class="severity-column">moderate</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-12" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-12"><summary>1 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-6qh9-h6wf-jgqc">GHSA-6qh9-h6wf-jgqc</a> · <span class="advisory-severity">moderate</span> · CVE-2026-45073: SQL Injection in PdoAdapter::doClear() via Unsanitized $prefix</li></ul>
+
+<p>Unresolved: PKSA-z7t6-zt6p-wtng</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2fdoctrine-bridge_40v6.4.22_40prod" data-name="symfony/doctrine-bridge" data-severity="3">
+<td class="library-column"><code>symfony/doctrine-bridge</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">v6.4.22</td>
+<td class="scope-column">prod</td><td class="severity-column">moderate</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-13" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-13"><summary>1 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-4q5m-f3jq-v37c">GHSA-4q5m-f3jq-v37c</a> · <span class="advisory-severity">moderate</span> · CVE-2026-133759: Doctrine Remember-Me Token Provider Accepts Outdated Tokens Under the Series of Their Copy, Also After Logout</li></ul>
+
+<p>Unresolved: PKSA-zyt8-ksth-zvwf</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2fframework-bundle_40v6.4.22_40prod" data-name="symfony/framework-bundle" data-severity="3">
+<td class="library-column"><code>symfony/framework-bundle</code><span class="dependency-kind">Direct</span></td>
+<td class="version-column">v6.4.22</td>
+<td class="scope-column">prod</td><td class="severity-column">moderate</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-14" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-14"><summary>1 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-q2qh-q4p8-qcmj">GHSA-q2qh-q4p8-qcmj</a> · <span class="advisory-severity">moderate</span> · CVE-2026-133745: Trailing-Slash and Scheme Redirects Send Paths Starting With // to Another Host</li></ul>
+
+<p>Unresolved: PKSA-6hr5-x8r3-djyd</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2fmailer_40v6.4.21_40prod" data-name="symfony/mailer" data-severity="3">
+<td class="library-column"><code>symfony/mailer</code><span class="dependency-kind">Direct</span></td>
+<td class="version-column">v6.4.21</td>
+<td class="scope-column">prod</td><td class="severity-column">moderate</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-15" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-15"><summary>1 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-xx3c-qf5g-hc39">GHSA-xx3c-qf5g-hc39</a> · <span class="advisory-severity">moderate</span> · CVE-2026-45068: Argument Injection in SendmailTransport via Dash-Prefixed Recipient Address</li></ul>
+
+<p>Unresolved: PKSA-28rh-rzzn-djk4</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2fprocess_40v6.4.20_40prod" data-name="symfony/process" data-severity="3">
+<td class="library-column"><code>symfony/process</code><span class="dependency-kind">Direct</span></td>
+<td class="version-column">v6.4.20</td>
+<td class="scope-column">prod</td><td class="severity-column">moderate</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-16" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-16"><summary>1 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-r39x-jcww-82v6">GHSA-r39x-jcww-82v6</a> · <span class="advisory-severity">moderate</span> · Incorrect argument escaping under MSYS2/Git Bash on Windows can lead to destructive file operations</li></ul>
+
+<p>Unresolved: PKSA-rkkf-636k-qjb3</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2frouting_40v6.4.22_40prod" data-name="symfony/routing" data-severity="3">
+<td class="library-column"><code>symfony/routing</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">v6.4.22</td>
+<td class="scope-column">prod</td><td class="severity-column">moderate</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">5 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-17" hidden>5 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-17"><summary>5 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-wgv4-frv7-c8c5">GHSA-wgv4-frv7-c8c5</a> · <span class="advisory-severity">moderate</span> · CVE-2026-133754: UrlGenerator Lets Host Placeholder Values Send Generated URLs to Another Host</li><li><a href="#adv-GHSA-h5x3-xfc9-m39h">GHSA-h5x3-xfc9-m39h</a> · <span class="advisory-severity">moderate</span> · CVE-2026-48784: UrlGenerator Dot-Segment Encoding Skips Every Other Chained `../` or `./` → Generated URL Collapses Off-Route Under RFC 3986 Normalization</li><li><a href="#adv-GHSA-cpx6-mpfq-c6cr">GHSA-cpx6-mpfq-c6cr</a> · <span class="advisory-severity">moderate</span> · CVE-2026-133746: UrlGenerator Can Still Generate URLs to Another Host: Incomplete Fix for CVE-2026-45065</li><li><a href="#adv-GHSA-xqw3-x93m-887x">GHSA-xqw3-x93m-887x</a> · <span class="advisory-severity">moderate</span> · CVE-2026-118516: Host Placeholders Can Match the Start of the Path in Compiled URL Matchers, Bypassing Path-Based Access Control</li><li><a href="#adv-GHSA-72xp-p242-47p9">GHSA-72xp-p242-47p9</a> · <span class="advisory-severity">moderate</span> · CVE-2026-45065: UrlGenerator Route-Requirement Bypass via Unanchored Regex Alternation → Off-Site //host URL Injection</li></ul>
+
+<p>Unresolved: PKSA-2vy6-qchn-f13r, PKSA-bf7t-jnpz-492k, PKSA-pbtx-4qgh-mmkh, PKSA-y8c5-1b7f-r1gj, PKSA-yc7t-91v9-99xs</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2fsecurity-core_40v6.4.22_40prod" data-name="symfony/security-core" data-severity="3">
+<td class="library-column"><code>symfony/security-core</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">v6.4.22</td>
+<td class="scope-column">prod</td><td class="severity-column">moderate</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-18" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-18"><summary>1 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-h32j-4qcq-hw69">GHSA-h32j-4qcq-hw69</a> · <span class="advisory-severity">moderate</span> · CVE-2026-133753: The Unanimous Strategy Grants access_control Rules When Only One of Their Roles Matches: Regression of CVE-2020-5275</li></ul>
+
+<p>Unresolved: PKSA-59pp-zpks-w3hf</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2fvalidator_40v6.4.22_40prod" data-name="symfony/validator" data-severity="3">
+<td class="library-column"><code>symfony/validator</code><span class="dependency-kind">Direct</span></td>
+<td class="version-column">v6.4.22</td>
+<td class="scope-column">prod</td><td class="severity-column">moderate</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-19" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-19"><summary>1 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-4qpf-57w4-m3wc">GHSA-4qpf-57w4-m3wc</a> · <span class="advisory-severity">moderate</span> · Ip Constraint public/private Modes Accept IPv4-Mapped and IPv4-Compatible IPv6 Addresses: SSRF Filter Bypass</li></ul>
+
+<p>Unresolved: PKSA-68kf-8d6f-hdsy</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2fconfig_40v6.4.22_40prod" data-name="symfony/config" data-severity="2">
+<td class="library-column"><code>symfony/config</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">v6.4.22</td>
+<td class="scope-column">prod</td><td class="severity-column">low</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-20" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-20"><summary>1 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-5jff-8h8q-r5qx">GHSA-5jff-8h8q-r5qx</a> · <span class="advisory-severity">low</span> · XXE (Local File Read) in Config XmlUtils::parse() via validateOnParse = true</li></ul>
+
+<p>Unresolved: PKSA-9myg-zzdn-22rg</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2fpolyfill-intl-idn_40v1.32.0_40prod" data-name="symfony/polyfill-intl-idn" data-severity="2">
+<td class="library-column"><code>symfony/polyfill-intl-idn</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">v1.32.0</td>
+<td class="scope-column">prod</td><td class="severity-column">low</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-21" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-21"><summary>1 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-2xf4-cg6j-vhgq">GHSA-2xf4-cg6j-vhgq</a> · <span class="advisory-severity">low</span> · CVE-2026-46644: symfony/polyfill-intl-idn accepts xn-- labels whose Punycode payload decodes to ASCII-only: insecure equivalence</li></ul>
+
+<p>Unresolved: PKSA-dwsq-ppd2-mb1x</p>
+</details></td></tr></tbody></table></div>
+
+
+
+</section>
+<section class="dependency-group dev" aria-labelledby="dependencies-0-dev">
+<h4 class="dependency-heading" id="dependencies-0-dev">Development and test dependencies</h4>
+
+<p class="sub">Advisories by severity · 0 critical · 1 high · 0 moderate · 1 low · 0 info · 0 unknown</p>
+
+
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable data-cap="30" aria-labelledby="dependencies-0-dev">
+<thead><tr>
+<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
+<th class="version-column" scope="col">Version</th>
+<th class="scope-column" scope="col">Scope</th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
+<th class="fix-column" scope="col">Lowest fix</th><th scope="col">Advisories and paths</th>
+</tr></thead>
+<tbody>
+<tr class="library-row" id="lib-0-phpunit_2fphpunit_409.6.23_40dev" data-name="phpunit/phpunit" data-severity="4">
+<td class="library-column"><code>phpunit/phpunit</code><span class="dependency-kind">Direct</span></td>
+<td class="version-column">9.6.23</td>
+<td class="scope-column">dev</td><td class="severity-column">high</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-0" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-0"><summary>1 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-vvj3-c3rp-c85p">GHSA-vvj3-c3rp-c85p</a> · <span class="advisory-severity">high</span> · Unsafe Deserialization in PHPT Code Coverage Handling</li></ul>
+
+<p>Unresolved: PKSA-z3gr-8qht-p93v</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-symfony_2fdom-crawler_40v6.4.19_40dev" data-name="symfony/dom-crawler" data-severity="2">
+<td class="library-column"><code>symfony/dom-crawler</code><span class="dependency-kind">Transitive</span></td>
+<td class="version-column">v6.4.19</td>
+<td class="scope-column">dev</td><td class="severity-column">low</td>
+<td class="fix-column">
+
+<span class="fix-note">No exact upgrade target</span>
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-dev-detail-1" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-dev-detail-1"><summary>1 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-x6g4-fwcc-jj8w">GHSA-x6g4-fwcc-jj8w</a> · <span class="advisory-severity">low</span> · CVE-2026-45071: XXE (Local File Disclosure) in DomCrawler::addXmlContent() via validateOnParse = true</li></ul>
+
+<p>Unresolved: PKSA-5r1g-c7b7-y1zg</p>
+</details></td></tr></tbody></table></div>
+
+
+
+</section>
+
+<section class="dependency-group" aria-labelledby="abandoned-0"><h4 class="dependency-heading" id="abandoned-0">Abandoned packages</h4>
+<div class="table-wrap"><table><thead><tr><th>Package</th><th>Version</th><th>Scope</th><th>Publisher status</th><th>Replacement</th></tr></thead>
+<tbody><tr><td><code>sensio/framework-extra-bundle</code></td><td>v6.2.10</td><td>prod</td><td>Abandoned</td><td>Symfony</td></tr></tbody></table></div></section>
+</section>
+<h3>No fix available</h3>
+
+<section class="dependency-group prod" aria-labelledby="no-fix-prod">
+<h4 class="dependency-heading" id="no-fix-prod">Production dependencies</h4>
+<ul><li><strong>critical</strong> · . · <code>twig/twig</code> v3.21.1</li><li><strong>high</strong> · . · <code>symfony/expression-language</code> v6.4.13</li><li><strong>high</strong> · . · <code>symfony/filesystem</code> v6.4.13</li><li><strong>high</strong> · . · <code>symfony/http-client</code> v6.4.19</li><li><strong>high</strong> · . · <code>symfony/http-foundation</code> v6.4.22</li><li><strong>high</strong> · . · <code>symfony/http-kernel</code> v6.4.22</li><li><strong>high</strong> · . · <code>symfony/mime</code> v6.4.21</li><li><strong>high</strong> · . · <code>symfony/monolog-bridge</code> v6.4.13</li><li><strong>high</strong> · . · <code>symfony/runtime</code> v6.4.22</li><li><strong>high</strong> · . · <code>symfony/security-http</code> v6.4.22</li><li><strong>high</strong> · . · <code>symfony/serializer</code> v6.4.22</li><li><strong>high</strong> · . · <code>symfony/yaml</code> v6.4.21</li><li><strong>moderate</strong> · . · <code>symfony/cache</code> v6.4.21</li><li><strong>moderate</strong> · . · <code>symfony/doctrine-bridge</code> v6.4.22</li><li><strong>moderate</strong> · . · <code>symfony/framework-bundle</code> v6.4.22</li><li><strong>moderate</strong> · . · <code>symfony/mailer</code> v6.4.21</li><li><strong>moderate</strong> · . · <code>symfony/process</code> v6.4.20</li><li><strong>moderate</strong> · . · <code>symfony/routing</code> v6.4.22</li><li><strong>moderate</strong> · . · <code>symfony/security-core</code> v6.4.22</li><li><strong>moderate</strong> · . · <code>symfony/validator</code> v6.4.22</li><li><strong>low</strong> · . · <code>symfony/config</code> v6.4.22</li><li><strong>low</strong> · . · <code>symfony/polyfill-intl-idn</code> v1.32.0</li></ul>
+
+
+</section>
+<section class="dependency-group dev" aria-labelledby="no-fix-dev">
+<h4 class="dependency-heading" id="no-fix-dev">Development and test dependencies</h4>
+<ul><li><strong>high</strong> · . · <code>phpunit/phpunit</code> 9.6.23</li><li><strong>low</strong> · . · <code>symfony/dom-crawler</code> v6.4.19</li></ul>
+
+
+</section>
+<h3>Advisory detail</h3>
+<article class="advisory" id="adv-GHSA-vvj3-c3rp-c85p" data-advisory="GHSA-vvj3-c3rp-c85p">
+<h4>GHSA-vvj3-c3rp-c85p</h4>
+<p class="sub">Aliases: PKSA-z3gr-8qht-p93v, CVE-2026-24765, phpunit/phpunit/CVE-2026-24765.yaml</p>
+<p><strong class="advisory-severity">high</strong> · Unsafe Deserialization in PHPT Code Coverage Handling</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>phpunit/phpunit</code>): affected <code>&gt;=0,&lt;8.5.52|&gt;=9.0.0,&lt;9.6.33|&gt;=10.0.0,&lt;10.5.62|&gt;=11.0.0,&lt;11.5.50|&gt;=12.0.0,&lt;12.5.8</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-phpunit_2fphpunit_409.6.23_40dev"><code>phpunit/phpunit 9.6.23</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-vvj3-c3rp-c85p">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-24765">NVD CVE-2026-24765</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-vvj3-c3rp-c85p</code></p></article>
+<article class="advisory" id="adv-GHSA-6qh9-h6wf-jgqc" data-advisory="GHSA-6qh9-h6wf-jgqc">
+<h4>GHSA-6qh9-h6wf-jgqc</h4>
+<p class="sub">Aliases: PKSA-z7t6-zt6p-wtng, CVE-2026-45073, symfony/cache/CVE-2026-45073.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-45073: SQL Injection in PdoAdapter::doClear() via Unsanitized $prefix</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/cache</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.52|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.40|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fcache_40v6.4.21_40prod"><code>symfony/cache v6.4.21</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-6qh9-h6wf-jgqc">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45073">NVD CVE-2026-45073</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-6qh9-h6wf-jgqc</code></p></article>
+<article class="advisory" id="adv-GHSA-5jff-8h8q-r5qx" data-advisory="GHSA-5jff-8h8q-r5qx">
+<h4>GHSA-5jff-8h8q-r5qx</h4>
+<p class="sub">Aliases: PKSA-9myg-zzdn-22rg, CVE-2026-123824, symfony/config/CVE-2026-123824.yaml</p>
+<p><strong class="advisory-severity">low</strong> · XXE (Local File Read) in Config XmlUtils::parse() via validateOnParse = true</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/config</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.56|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.50|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fconfig_40v6.4.22_40prod"><code>symfony/config v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-5jff-8h8q-r5qx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-123824">NVD CVE-2026-123824</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-5jff-8h8q-r5qx</code></p></article>
+<article class="advisory" id="adv-GHSA-4q5m-f3jq-v37c" data-advisory="GHSA-4q5m-f3jq-v37c">
+<h4>GHSA-4q5m-f3jq-v37c</h4>
+<p class="sub">Aliases: PKSA-zyt8-ksth-zvwf, CVE-2026-133759, symfony/doctrine-bridge/CVE-2026-133759.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-133759: Doctrine Remember-Me Token Provider Accepts Outdated Tokens Under the Series of Their Copy, Also After Logout</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/doctrine-bridge</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.57|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.51|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fdoctrine-bridge_40v6.4.22_40prod"><code>symfony/doctrine-bridge v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-4q5m-f3jq-v37c">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-133759">NVD CVE-2026-133759</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-4q5m-f3jq-v37c</code></p></article>
+<article class="advisory" id="adv-GHSA-x6g4-fwcc-jj8w" data-advisory="GHSA-x6g4-fwcc-jj8w">
+<h4>GHSA-x6g4-fwcc-jj8w</h4>
+<p class="sub">Aliases: PKSA-5r1g-c7b7-y1zg, CVE-2026-45071, symfony/dom-crawler/CVE-2026-45071.yaml</p>
+<p><strong class="advisory-severity">low</strong> · CVE-2026-45071: XXE (Local File Disclosure) in DomCrawler::addXmlContent() via validateOnParse = true</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/dom-crawler</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.52|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.40|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fdom-crawler_40v6.4.19_40dev"><code>symfony/dom-crawler v6.4.19</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-x6g4-fwcc-jj8w">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45071">NVD CVE-2026-45071</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-x6g4-fwcc-jj8w</code></p></article>
+<article class="advisory" id="adv-GHSA-7rpj-w9pf-39rr" data-advisory="GHSA-7rpj-w9pf-39rr">
+<h4>GHSA-7rpj-w9pf-39rr</h4>
+<p class="sub">Aliases: PKSA-vq1j-sc3k-jzzk, CVE-2026-109449, symfony/expression-language/CVE-2026-109449.yaml</p>
+<p><strong class="advisory-severity">high</strong> · CVE-2026-109449: Unbounded Nesting in the Expression Parser Lets Untrusted Expressions Crash the Process</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/expression-language</code>): affected <code>&gt;=2.4.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.54|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.48|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fexpression-language_40v6.4.13_40prod"><code>symfony/expression-language v6.4.13</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-7rpj-w9pf-39rr">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-109449">NVD CVE-2026-109449</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-7rpj-w9pf-39rr</code></p></article>
+<article class="advisory" id="adv-GHSA-6prc-h956-hxjq" data-advisory="GHSA-6prc-h956-hxjq">
+<h4>GHSA-6prc-h956-hxjq</h4>
+<p class="sub">Aliases: PKSA-455j-x2ky-s2n8, CVE-2026-135803, symfony/filesystem/CVE-2026-135803.yaml</p>
+<p><strong class="advisory-severity">high</strong> · CVE-2026-135803: Filesystem Path Treats Any Prefix Before &#34;://&#34; as a Root, Letting Paths Escape Their Base Directory</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/filesystem</code>): affected <code>&gt;=5.4.0,&lt;5.4.56|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.50|&gt;=7.0.0,&lt;7.1.0|&gt;=7.1.0,&lt;7.2.0|&gt;=7.2.0,&lt;7.3.0|&gt;=7.3.0,&lt;7.4.0|&gt;=7.4.0,&lt;7.4.23|&gt;=8.0.0,&lt;8.1.0|&gt;=8.1.0,&lt;8.1.11</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2ffilesystem_40v6.4.13_40prod"><code>symfony/filesystem v6.4.13</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-6prc-h956-hxjq">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-135803">NVD CVE-2026-135803</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-6prc-h956-hxjq</code></p></article>
+<article class="advisory" id="adv-GHSA-q2qh-q4p8-qcmj" data-advisory="GHSA-q2qh-q4p8-qcmj">
+<h4>GHSA-q2qh-q4p8-qcmj</h4>
+<p class="sub">Aliases: PKSA-6hr5-x8r3-djyd, CVE-2026-133745, symfony/framework-bundle/CVE-2026-133745.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-133745: Trailing-Slash and Scheme Redirects Send Paths Starting With // to Another Host</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/framework-bundle</code>): affected <code>&gt;=5.4.44,&lt;5.4.57|&gt;=6.4.12,&lt;6.4.51|&gt;=7.1.5,&lt;7.2.0|&gt;=7.2.0,&lt;7.3.0|&gt;=7.3.0,&lt;7.4.0|&gt;=7.4.0,&lt;7.4.24|&gt;=8.0.0,&lt;8.1.0|&gt;=8.1.0,&lt;8.1.12</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fframework-bundle_40v6.4.22_40prod"><code>symfony/framework-bundle v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-q2qh-q4p8-qcmj">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-133745">NVD CVE-2026-133745</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-q2qh-q4p8-qcmj</code></p></article>
+<article class="advisory" id="adv-GHSA-v6qm-94rx-6x93" data-advisory="GHSA-v6qm-94rx-6x93">
+<h4>GHSA-v6qm-94rx-6x93</h4>
+<p class="sub">Aliases: PKSA-g3m4-qj64-dvzh, CVE-2026-133757, symfony/http-client/CVE-2026-133757.yaml</p>
+<p><strong class="advisory-severity">high</strong> · CVE-2026-133757: NoPrivateNetworkHttpClient Sends the Default Credentials of the Client It Decorates to Other Origins on Redirects</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/http-client</code>): affected <code>&gt;=5.4.48,&lt;5.4.57|&gt;=6.4.16,&lt;6.4.51|&gt;=7.1.9,&lt;7.2.0|&gt;=7.2.0,&lt;7.3.0|&gt;=7.3.0,&lt;7.4.0|&gt;=7.4.0,&lt;7.4.24|&gt;=8.0.0,&lt;8.1.0|&gt;=8.1.0,&lt;8.1.12</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fhttp-client_40v6.4.19_40prod"><code>symfony/http-client v6.4.19</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-v6qm-94rx-6x93">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-133757">NVD CVE-2026-133757</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-v6qm-94rx-6x93</code></p></article>
+<article class="advisory" id="adv-GHSA-c7hm-wqwp-f9v8" data-advisory="GHSA-c7hm-wqwp-f9v8">
+<h4>GHSA-c7hm-wqwp-f9v8</h4>
+<p class="sub">Aliases: PKSA-gfw6-4rnd-4533, CVE-2026-123119, symfony/http-client/CVE-2026-123119.yaml</p>
+<p><strong class="advisory-severity">low</strong> · NoPrivateNetworkHttpClient Does Not Pin the Checked IP of Cached Hosts, Letting DNS Rebinding Enumerate Internal Ports: Incomplete Fix for CVE-2024-50342</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/http-client</code>): affected <code>&gt;=4.3.0,&lt;4.4.0|&gt;=4.4.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.56|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.50|&gt;=7.0.0,&lt;7.1.0|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fhttp-client_40v6.4.19_40prod"><code>symfony/http-client v6.4.19</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-c7hm-wqwp-f9v8">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-123119">NVD CVE-2026-123119</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-c7hm-wqwp-f9v8</code></p></article>
+<article class="advisory" id="adv-GHSA-p5hc-hv32-fgxg" data-advisory="GHSA-p5hc-hv32-fgxg">
+<h4>GHSA-p5hc-hv32-fgxg</h4>
+<p class="sub">Aliases: PKSA-k2g9-z9qx-r1jw, CVE-2026-133758, symfony/http-client/CVE-2026-133758.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-133758: NoPrivateNetworkHttpClient Makes the Client It Decorates Ignore Its Own Default Options, Like Certificate Pinning</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/http-client</code>): affected <code>&gt;=5.4.48,&lt;5.4.57|&gt;=6.4.16,&lt;6.4.51|&gt;=7.1.9,&lt;7.2.0|&gt;=7.2.0,&lt;7.3.0|&gt;=7.3.0,&lt;7.4.0|&gt;=7.4.0,&lt;7.4.24|&gt;=8.0.0,&lt;8.1.0|&gt;=8.1.0,&lt;8.1.12</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fhttp-client_40v6.4.19_40prod"><code>symfony/http-client v6.4.19</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-p5hc-hv32-fgxg">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-133758">NVD CVE-2026-133758</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-p5hc-hv32-fgxg</code></p></article>
+<article class="advisory" id="adv-GHSA-cjfx-x9pc-q4rx" data-advisory="GHSA-cjfx-x9pc-q4rx">
+<h4>GHSA-cjfx-x9pc-q4rx</h4>
+<p class="sub">Aliases: PKSA-y31j-3k1p-67dc, CVE-2026-134792, symfony/http-client/CVE-2026-134792.yaml</p>
+<p><strong class="advisory-severity">high</strong> · CVE-2026-134792: HttpClient Lets the Proxy Header of a Request Choose the Proxy of Outgoing Requests in HTTP Workers That Run Under the CLI SAPI</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/http-client</code>): affected <code>&gt;=4.3.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.57|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.51|&gt;=7.0.0,&lt;7.1.0|&gt;=7.1.0,&lt;7.2.0|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fhttp-client_40v6.4.19_40prod"><code>symfony/http-client v6.4.19</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-cjfx-x9pc-q4rx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-134792">NVD CVE-2026-134792</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-cjfx-x9pc-q4rx</code></p></article>
+<article class="advisory" id="adv-GHSA-gq53-v8w2-gjhj" data-advisory="GHSA-gq53-v8w2-gjhj">
+<h4>GHSA-gq53-v8w2-gjhj</h4>
+<p class="sub">Aliases: PKSA-yd1s-kk7g-k2j3, CVE-2026-121971, symfony/http-client/CVE-2026-121971.yaml</p>
+<p><strong class="advisory-severity">high</strong> · ScopingHttpClient Sends the Credentials of Its Default Scope to Other Origins Through Network-Path References</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/http-client</code>): affected <code>&gt;=4.3.0,&lt;4.4.0|&gt;=4.4.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.56|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.50|&gt;=7.0.0,&lt;7.1.0|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fhttp-client_40v6.4.19_40prod"><code>symfony/http-client v6.4.19</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-gq53-v8w2-gjhj">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-121971">NVD CVE-2026-121971</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-gq53-v8w2-gjhj</code></p></article>
+<article class="advisory" id="adv-GHSA-jrf8-gvm4-7cgh" data-advisory="GHSA-jrf8-gvm4-7cgh">
+<h4>GHSA-jrf8-gvm4-7cgh</h4>
+<p class="sub">Aliases: PKSA-24ph-xkrh-y79j, CVE-2026-118514, symfony/http-foundation/CVE-2026-118514.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-118514: HEAD Requests Bypass the methods Option of security.access_control Rules and Firewalls: Incomplete Fix for CVE-2026-45075</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/http-foundation</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.56|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.50|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fhttp-foundation_40v6.4.22_40prod"><code>symfony/http-foundation v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-jrf8-gvm4-7cgh">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-118514">NVD CVE-2026-118514</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-jrf8-gvm4-7cgh</code></p></article>
+<article class="advisory" id="adv-GHSA-3rg7-wf37-54rm" data-advisory="GHSA-3rg7-wf37-54rm">
+<h4>GHSA-3rg7-wf37-54rm</h4>
+<p class="sub">Aliases: PKSA-365x-2zjk-pt47, CVE-2025-64500, symfony/http-foundation/CVE-2025-64500.yaml</p>
+<p><strong class="advisory-severity">high</strong> · CVE-2025-64500: Incorrect parsing of PATH_INFO can lead to limited authorization bypass</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/http-foundation</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.50|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.29|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fhttp-foundation_40v6.4.22_40prod"><code>symfony/http-foundation v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-3rg7-wf37-54rm">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-64500">NVD CVE-2025-64500</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-3rg7-wf37-54rm</code></p></article>
+<article class="advisory" id="adv-GHSA-4q4p-2q78-phfx" data-advisory="GHSA-4q4p-2q78-phfx">
+<h4>GHSA-4q4p-2q78-phfx</h4>
+<p class="sub">Aliases: PKSA-7b9s-mkdg-qfhs, CVE-2026-133748, symfony/http-foundation/CVE-2026-133748.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-133748: NoPrivateNetworkHttpClient With Custom Subnets Lets IPv4-Mapped Addresses Through</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/http-foundation</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.57|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.50|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fhttp-foundation_40v6.4.22_40prod"><code>symfony/http-foundation v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-4q4p-2q78-phfx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-133748">NVD CVE-2026-133748</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-4q4p-2q78-phfx</code></p></article>
+<article class="advisory" id="adv-GHSA-5mx8-mwrp-5693" data-advisory="GHSA-5mx8-mwrp-5693">
+<h4>GHSA-5mx8-mwrp-5693</h4>
+<p class="sub">Aliases: PKSA-qgp8-6q73-5w6n, CVE-2026-135802, symfony/http-foundation/CVE-2026-135802.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-135802: Generated URLs Can Point to a Host Chosen by the Client</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/http-foundation</code>): affected <code>&gt;=2.0.0,&lt;2.1.0|&gt;=2.1.0,&lt;2.2.0|&gt;=2.2.0,&lt;2.3.0|&gt;=2.3.0,&lt;2.4.0|&gt;=2.4.0,&lt;2.5.0|&gt;=2.5.0,&lt;2.6.0|&gt;=2.6.0,&lt;2.7.0|&gt;=2.7.0,&lt;2.8.0|&gt;=2.8.0,&lt;3.0.0|&gt;=3.0.0,&lt;3.1.0|&gt;=3.1.0,&lt;3.2.0|&gt;=3.2.0,&lt;3.3.0|&gt;=3.3.0,&lt;3.4.0|&gt;=3.4</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fhttp-foundation_40v6.4.22_40prod"><code>symfony/http-foundation v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-5mx8-mwrp-5693">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-135802">NVD CVE-2026-135802</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-5mx8-mwrp-5693</code></p></article>
+<article class="advisory" id="adv-GHSA-r925-mgvr-h9cc" data-advisory="GHSA-r925-mgvr-h9cc">
+<h4>GHSA-r925-mgvr-h9cc</h4>
+<p class="sub">Aliases: PKSA-xmwy-rmx5-m7h4, CVE-2026-108082, symfony/http-foundation/CVE-2026-108082.yaml</p>
+<p><strong class="advisory-severity">high</strong> · CVE-2026-108082: ReDoS in HeaderUtils::split() Reachable Through the Cache-Control Request Header</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/http-foundation</code>): affected <code>&gt;=5.4.1,&lt;5.4.54|&gt;=6.0.1,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.46|&gt;=7.0.0,&lt;7.1.0|&gt;=7.1.0,&lt;7.2.0|&gt;=7.2.0,&lt;7.3.0|&gt;=7.3.0,&lt;7.4.0|&gt;=7.4.0,&lt;7.4.19|&gt;=8.0.0,&lt;8.1.0|&gt;=8.1.0,&lt;8.1.7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fhttp-foundation_40v6.4.22_40prod"><code>symfony/http-foundation v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-r925-mgvr-h9cc">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-108082">NVD CVE-2026-108082</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-r925-mgvr-h9cc</code></p></article>
+<article class="advisory" id="adv-GHSA-38cx-cq6f-5755" data-advisory="GHSA-38cx-cq6f-5755">
+<h4>GHSA-38cx-cq6f-5755</h4>
+<p class="sub">Aliases: PKSA-y6py-qpv1-h52p, CVE-2026-48736, symfony/http-foundation/CVE-2026-48736.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-48736: IpUtils::PRIVATE_SUBNETS Omits IPv6 Transition Forms (6to4, NAT64, Teredo, IPv4-compatible): SSRF Bypass in NoPrivateNetworkHttpClient</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/http-foundation</code>): affected <code>&gt;=6.4.0,&lt;6.4.41|&gt;=7.0.0,&lt;7.1.0|&gt;=7.1.0,&lt;7.2.0|&gt;=7.2.0,&lt;7.3.0|&gt;=7.3.0,&lt;7.4.0|&gt;=7.4.0,&lt;7.4.13|&gt;=8.0.0,&lt;8.0.13</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fhttp-foundation_40v6.4.22_40prod"><code>symfony/http-foundation v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-38cx-cq6f-5755">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48736">NVD CVE-2026-48736</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-38cx-cq6f-5755</code></p></article>
+<article class="advisory" id="adv-GHSA-wg5q-m2ww-f3c9" data-advisory="GHSA-wg5q-m2ww-f3c9">
+<h4>GHSA-wg5q-m2ww-f3c9</h4>
+<p class="sub">Aliases: PKSA-3gxv-7xhq-mgmz, CVE-2026-123339, symfony/http-kernel/CVE-2026-123339.yaml</p>
+<p><strong class="advisory-severity">low</strong> · Inline Fragments Let Untrusted Forwarded Headers Set the Host, Scheme and Port of the URLs Generated for the Main Request</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/http-kernel</code>): affected <code>&gt;=2.8.44,&lt;3.0.0|&gt;=3.4.14,&lt;4.0.0|&gt;=4.0.14,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.56|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.50|</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fhttp-kernel_40v6.4.22_40prod"><code>symfony/http-kernel v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-wg5q-m2ww-f3c9">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-123339">NVD CVE-2026-123339</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-wg5q-m2ww-f3c9</code></p></article>
+<article class="advisory" id="adv-GHSA-8cww-v5fg-2mf9" data-advisory="GHSA-8cww-v5fg-2mf9">
+<h4>GHSA-8cww-v5fg-2mf9</h4>
+<p class="sub">Aliases: PKSA-k1tg-4k6j-w4xf, CVE-2026-133743, symfony/http-kernel/CVE-2026-133743.yaml</p>
+<p><strong class="advisory-severity">high</strong> · CVE-2026-133743: Inline Fragments Let Untrusted Forwarded Headers Change the URLs of asset() and absolute_url(): Incomplete Fix for CVE-2026-123339</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/http-kernel</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.57|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.51|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fhttp-kernel_40v6.4.22_40prod"><code>symfony/http-kernel v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-8cww-v5fg-2mf9">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-133743">NVD CVE-2026-133743</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-8cww-v5fg-2mf9</code></p></article>
+<article class="advisory" id="adv-GHSA-xx3c-qf5g-hc39" data-advisory="GHSA-xx3c-qf5g-hc39">
+<h4>GHSA-xx3c-qf5g-hc39</h4>
+<p class="sub">Aliases: PKSA-28rh-rzzn-djk4, CVE-2026-45068, symfony/mailer/CVE-2026-45068.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-45068: Argument Injection in SendmailTransport via Dash-Prefixed Recipient Address</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/mailer</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.52|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.40|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fmailer_40v6.4.21_40prod"><code>symfony/mailer v6.4.21</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-xx3c-qf5g-hc39">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45068">NVD CVE-2026-45068</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-xx3c-qf5g-hc39</code></p></article>
+<article class="advisory" id="adv-GHSA-qpmx-3rfj-7rhv" data-advisory="GHSA-qpmx-3rfj-7rhv">
+<h4>GHSA-qpmx-3rfj-7rhv</h4>
+<p class="sub">Aliases: PKSA-2n2k-66v2-bwg3, CVE-2026-45067, symfony/mime/CVE-2026-45067.yaml</p>
+<p><strong class="advisory-severity">high</strong> · CVE-2026-45067: Email Header / SMTP Command Injection via CRLF in Symfony\Component\Mime\Address</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/mime</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.52|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.40|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fmime_40v6.4.21_40prod"><code>symfony/mime v6.4.21</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-qpmx-3rfj-7rhv">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45067">NVD CVE-2026-45067</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-qpmx-3rfj-7rhv</code></p></article>
+<article class="advisory" id="adv-GHSA-vqc8-7275-q272" data-advisory="GHSA-vqc8-7275-q272">
+<h4>GHSA-vqc8-7275-q272</h4>
+<p class="sub">Aliases: PKSA-wtxr-p26d-nn42, CVE-2026-45070, symfony/mime/CVE-2026-45070.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-45070: Email Header Injection via Non-Token Characters in Mime Parameter Names</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/mime</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.55|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.49|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fmime_40v6.4.21_40prod"><code>symfony/mime v6.4.21</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-vqc8-7275-q272">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45070">NVD CVE-2026-45070</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-vqc8-7275-q272</code></p></article>
+<article class="advisory" id="adv-GHSA-m7v2-7gxm-vc2v" data-advisory="GHSA-m7v2-7gxm-vc2v">
+<h4>GHSA-m7v2-7gxm-vc2v</h4>
+<p class="sub">Aliases: PKSA-4wjj-gy1p-ft3r, CVE-2026-45077, symfony/monolog-bridge/CVE-2026-45077.yaml</p>
+<p><strong class="advisory-severity">high</strong> · CVE-2026-45077: Unauthenticated PHP Object Deserialization in MonologBridge server:log Listener</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/monolog-bridge</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.52|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.40|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fmonolog-bridge_40v6.4.13_40prod"><code>symfony/monolog-bridge v6.4.13</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-m7v2-7gxm-vc2v">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45077">NVD CVE-2026-45077</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-m7v2-7gxm-vc2v</code></p></article>
+<article class="advisory" id="adv-GHSA-2xf4-cg6j-vhgq" data-advisory="GHSA-2xf4-cg6j-vhgq">
+<h4>GHSA-2xf4-cg6j-vhgq</h4>
+<p class="sub">Aliases: PKSA-dwsq-ppd2-mb1x, CVE-2026-46644, symfony/polyfill-intl-idn/CVE-2026-46644.yaml</p>
+<p><strong class="advisory-severity">low</strong> · CVE-2026-46644: symfony/polyfill-intl-idn accepts xn-- labels whose Punycode payload decodes to ASCII-only: insecure equivalence</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/polyfill-intl-idn</code>): affected <code>&gt;=1.17.1,&lt;1.38.1</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fpolyfill-intl-idn_40v1.32.0_40prod"><code>symfony/polyfill-intl-idn v1.32.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-2xf4-cg6j-vhgq">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-46644">NVD CVE-2026-46644</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-2xf4-cg6j-vhgq</code></p></article>
+<article class="advisory" id="adv-GHSA-r39x-jcww-82v6" data-advisory="GHSA-r39x-jcww-82v6">
+<h4>GHSA-r39x-jcww-82v6</h4>
+<p class="sub">Aliases: PKSA-rkkf-636k-qjb3, CVE-2026-24739</p>
+<p><strong class="advisory-severity">moderate</strong> · Incorrect argument escaping under MSYS2/Git Bash on Windows can lead to destructive file operations</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/process</code>): affected <code>&lt;5.4.51|&gt;=6.4,&lt;6.4.33|&gt;=7.3,&lt;7.3.11|&gt;=7.4,&lt;7.4.5|&gt;=8.0,&lt;8.0.5</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fprocess_40v6.4.20_40prod"><code>symfony/process v6.4.20</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-r39x-jcww-82v6">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-24739">NVD CVE-2026-24739</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-r39x-jcww-82v6</code></p></article>
+<article class="advisory" id="adv-GHSA-wgv4-frv7-c8c5" data-advisory="GHSA-wgv4-frv7-c8c5">
+<h4>GHSA-wgv4-frv7-c8c5</h4>
+<p class="sub">Aliases: PKSA-2vy6-qchn-f13r, CVE-2026-133754, symfony/routing/CVE-2026-133754.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-133754: UrlGenerator Lets Host Placeholder Values Send Generated URLs to Another Host</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/routing</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.57|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.51|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2frouting_40v6.4.22_40prod"><code>symfony/routing v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-wgv4-frv7-c8c5">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-133754">NVD CVE-2026-133754</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-wgv4-frv7-c8c5</code></p></article>
+<article class="advisory" id="adv-GHSA-h5x3-xfc9-m39h" data-advisory="GHSA-h5x3-xfc9-m39h">
+<h4>GHSA-h5x3-xfc9-m39h</h4>
+<p class="sub">Aliases: PKSA-bf7t-jnpz-492k, CVE-2026-48784, symfony/routing/CVE-2026-48784.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-48784: UrlGenerator Dot-Segment Encoding Skips Every Other Chained `../` or `./` → Generated URL Collapses Off-Route Under RFC 3986 Normalization</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/routing</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.53|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.41|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2frouting_40v6.4.22_40prod"><code>symfony/routing v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-h5x3-xfc9-m39h">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48784">NVD CVE-2026-48784</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-h5x3-xfc9-m39h</code></p></article>
+<article class="advisory" id="adv-GHSA-cpx6-mpfq-c6cr" data-advisory="GHSA-cpx6-mpfq-c6cr">
+<h4>GHSA-cpx6-mpfq-c6cr</h4>
+<p class="sub">Aliases: PKSA-pbtx-4qgh-mmkh, CVE-2026-133746, symfony/routing/CVE-2026-133746.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-133746: UrlGenerator Can Still Generate URLs to Another Host: Incomplete Fix for CVE-2026-45065</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/routing</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.57|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.51|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2frouting_40v6.4.22_40prod"><code>symfony/routing v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-cpx6-mpfq-c6cr">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-133746">NVD CVE-2026-133746</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-cpx6-mpfq-c6cr</code></p></article>
+<article class="advisory" id="adv-GHSA-xqw3-x93m-887x" data-advisory="GHSA-xqw3-x93m-887x">
+<h4>GHSA-xqw3-x93m-887x</h4>
+<p class="sub">Aliases: PKSA-y8c5-1b7f-r1gj, CVE-2026-118516, symfony/routing/CVE-2026-118516.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-118516: Host Placeholders Can Match the Start of the Path in Compiled URL Matchers, Bypassing Path-Based Access Control</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/routing</code>): affected <code>&gt;=4.1.0,&lt;4.2.0|&gt;=4.2.0,&lt;4.3.0|&gt;=4.3.0,&lt;4.4.0|&gt;=4.4.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.56|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2frouting_40v6.4.22_40prod"><code>symfony/routing v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-xqw3-x93m-887x">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-118516">NVD CVE-2026-118516</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-xqw3-x93m-887x</code></p></article>
+<article class="advisory" id="adv-GHSA-72xp-p242-47p9" data-advisory="GHSA-72xp-p242-47p9">
+<h4>GHSA-72xp-p242-47p9</h4>
+<p class="sub">Aliases: PKSA-yc7t-91v9-99xs, CVE-2026-45065, symfony/routing/CVE-2026-45065.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-45065: UrlGenerator Route-Requirement Bypass via Unanchored Regex Alternation → Off-Site //host URL Injection</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/routing</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.52|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.40|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2frouting_40v6.4.22_40prod"><code>symfony/routing v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-72xp-p242-47p9">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45065">NVD CVE-2026-45065</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-72xp-p242-47p9</code></p></article>
+<article class="advisory" id="adv-GHSA-fqc7-9xjw-jrh3" data-advisory="GHSA-fqc7-9xjw-jrh3">
+<h4>GHSA-fqc7-9xjw-jrh3</h4>
+<p class="sub">Aliases: PKSA-py8y-z9q7-q197, CVE-2026-46626, symfony/runtime/CVE-2026-46626.yaml</p>
+<p><strong class="advisory-severity">high</strong> · CVE-2026-46626: SymfonyRuntime CVE-2024-50340 Patch Bypass: Web Requests Can Still Set APP_ENV/APP_DEBUG via parse_str/SAPI Argv Mismatch</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/runtime</code>): affected <code>&gt;=5.4.46,&lt;5.4.52|&gt;=6.4.14,&lt;6.4.40|&gt;=7.1.7,&lt;7.2.0|&gt;=7.2.0,&lt;7.3.0|&gt;=7.3.0,&lt;7.4.0|&gt;=7.4.0,&lt;7.4.12|&gt;=8.0.0,&lt;8.0.12</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fruntime_40v6.4.22_40prod"><code>symfony/runtime v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-fqc7-9xjw-jrh3">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-46626">NVD CVE-2026-46626</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-fqc7-9xjw-jrh3</code></p></article>
+<article class="advisory" id="adv-GHSA-h32j-4qcq-hw69" data-advisory="GHSA-h32j-4qcq-hw69">
+<h4>GHSA-h32j-4qcq-hw69</h4>
+<p class="sub">Aliases: PKSA-59pp-zpks-w3hf, CVE-2026-133753, symfony/security-core/CVE-2026-133753.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-133753: The Unanimous Strategy Grants access_control Rules When Only One of Their Roles Matches: Regression of CVE-2020-5275</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/security-core</code>): affected <code>&gt;=5.4.0,&lt;5.4.57|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.51|&gt;=7.0.0,&lt;7.1.0|&gt;=7.1.0,&lt;7.2.0|&gt;=7.2.0,&lt;7.3.0|&gt;=7.3.0,&lt;7.4.0|&gt;=7.4.0,&lt;7.4.24|&gt;=8.0.0,&lt;8.1.0|&gt;=8.1.0,&lt;8.1.12</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fsecurity-core_40v6.4.22_40prod"><code>symfony/security-core v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-h32j-4qcq-hw69">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-133753">NVD CVE-2026-133753</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-h32j-4qcq-hw69</code></p></article>
+<article class="advisory" id="adv-GHSA-6h46-9jf5-q59x" data-advisory="GHSA-6h46-9jf5-q59x">
+<h4>GHSA-6h46-9jf5-q59x</h4>
+<p class="sub">Aliases: PKSA-c28x-6bj5-8spx, CVE-2026-48489, symfony/security-http/CVE-2026-48489.yaml</p>
+<p><strong class="advisory-severity">high</strong> · CVE-2026-48489: Security Firewall Bypass via failure_forward Subrequest: Unauthenticated Access to access_control-Protected GET Routes</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/security-http</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.53|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.41|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fsecurity-http_40v6.4.22_40prod"><code>symfony/security-http v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-6h46-9jf5-q59x">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48489">NVD CVE-2026-48489</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-6h46-9jf5-q59x</code></p></article>
+<article class="advisory" id="adv-GHSA-xf2q-gfhq-mv2q" data-advisory="GHSA-xf2q-gfhq-mv2q">
+<h4>GHSA-xf2q-gfhq-mv2q</h4>
+<p class="sub">Aliases: PKSA-df26-3374-7rf4, CVE-2026-134790, symfony/security-http/CVE-2026-134790.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-134790: Login Redirects Can Still Reach Another Host When the Session Cookie Domain Is Set: Incomplete Fix for CVE-2017-16652</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/security-http</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.57|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.51|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fsecurity-http_40v6.4.22_40prod"><code>symfony/security-http v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-xf2q-gfhq-mv2q">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-134790">NVD CVE-2026-134790</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-xf2q-gfhq-mv2q</code></p></article>
+<article class="advisory" id="adv-GHSA-8f57-m8wj-x65w" data-advisory="GHSA-8f57-m8wj-x65w">
+<h4>GHSA-8f57-m8wj-x65w</h4>
+<p class="sub">Aliases: PKSA-jvjt-tspc-256s, CVE-2026-123746, symfony/security-http/CVE-2026-123746.yaml</p>
+<p><strong class="advisory-severity">low</strong> · Programmatic Logins Skip the checkPostAuth() Method of User Checkers</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/security-http</code>): affected <code>&gt;=5.2.2,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.56|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.50|&gt;=7.0.0,&lt;7.1.0|&gt;=7.1.0,&lt;7.2.0|&gt;=7.2.0,&lt;7.3.0|&gt;=7.3.0,&lt;7.4.0|&gt;=7.4.0,&lt;7.4.23|&gt;=</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fsecurity-http_40v6.4.22_40prod"><code>symfony/security-http v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-8f57-m8wj-x65w">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-123746">NVD CVE-2026-123746</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-8f57-m8wj-x65w</code></p></article>
+<article class="advisory" id="adv-GHSA-29fc-p6c4-24cg" data-advisory="GHSA-29fc-p6c4-24cg">
+<h4>GHSA-29fc-p6c4-24cg</h4>
+<p class="sub">Aliases: PKSA-jzjr-4n2h-knvd, CVE-2026-45069, symfony/security-http/CVE-2026-45069.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-45069: OidcTokenHandler Accepts JWTs Missing aud/iss/exp Claims</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/security-http</code>): affected <code>&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.40|&gt;=7.4.0,&lt;7.4.12|&gt;=8.0.0,&lt;8.0.12</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fsecurity-http_40v6.4.22_40prod"><code>symfony/security-http v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-29fc-p6c4-24cg">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45069">NVD CVE-2026-45069</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-29fc-p6c4-24cg</code></p></article>
+<article class="advisory" id="adv-GHSA-5w3m-mfwg-9f8r" data-advisory="GHSA-5w3m-mfwg-9f8r">
+<h4>GHSA-5w3m-mfwg-9f8r</h4>
+<p class="sub">Aliases: PKSA-k1xt-28gt-fw9y, CVE-2026-118513, symfony/security-http/CVE-2026-118513.yaml</p>
+<p><strong class="advisory-severity">high</strong> · CVE-2026-118513: X509Authenticator and X509AuthenticationListener Read Escaped RFC 2253 Commas and Bare Slashes Inside a DN Value as RDN Boundaries: Incomplete Fix for CVE-2026-45063</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/security-http</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.56|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.50|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fsecurity-http_40v6.4.22_40prod"><code>symfony/security-http v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-5w3m-mfwg-9f8r">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-118513">NVD CVE-2026-118513</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-5w3m-mfwg-9f8r</code></p></article>
+<article class="advisory" id="adv-GHSA-ph86-p8f6-f9r2" data-advisory="GHSA-ph86-p8f6-f9r2">
+<h4>GHSA-ph86-p8f6-f9r2</h4>
+<p class="sub">Aliases: PKSA-tbsf-h7vc-j7hn, CVE-2026-45063, symfony/security-http/CVE-2026-45063.yaml</p>
+<p><strong class="advisory-severity">high</strong> · CVE-2026-45063: Identity Spoofing via Unanchored DN Regex in X509Authenticator</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/security-http</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.52|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.40|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fsecurity-http_40v6.4.22_40prod"><code>symfony/security-http v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-ph86-p8f6-f9r2">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45063">NVD CVE-2026-45063</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-ph86-p8f6-f9r2</code></p></article>
+<article class="advisory" id="adv-GHSA-4xg9-mw5c-qq5p" data-advisory="GHSA-4xg9-mw5c-qq5p">
+<h4>GHSA-4xg9-mw5c-qq5p</h4>
+<p class="sub">Aliases: PKSA-1b51-1qqv-synq, CVE-2026-133761, symfony/serializer/CVE-2026-133761.yaml</p>
+<p><strong class="advisory-severity">high</strong> · CVE-2026-133761: CsvEncoder Nests Rows Once per Key Separator of a Header, Letting a Small CSV Payload Crash PHP</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/serializer</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.57|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.51|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fserializer_40v6.4.22_40prod"><code>symfony/serializer v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-4xg9-mw5c-qq5p">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-133761">NVD CVE-2026-133761</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-4xg9-mw5c-qq5p</code></p></article>
+<article class="advisory" id="adv-GHSA-qv8q-hf5w-5gjf" data-advisory="GHSA-qv8q-hf5w-5gjf">
+<h4>GHSA-qv8q-hf5w-5gjf</h4>
+<p class="sub">Aliases: PKSA-8kyx-1yw4-pbyj, CVE-2026-133752, symfony/serializer/CVE-2026-133752.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-133752: The Serializer Doesn&#39;t Enforce #[Ignore] on the Class Picked by a Discriminator Map or object_to_populate</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/serializer</code>): affected <code>&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.57|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.51|&gt;=7.0.0,&lt;7.1.0|&gt;=7.1.0,&lt;7.2.0|&gt;=7.2.0,&lt;7.3.0|&gt;=7.3.0,&lt;7.4.0|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fserializer_40v6.4.22_40prod"><code>symfony/serializer v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-qv8q-hf5w-5gjf">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-133752">NVD CVE-2026-133752</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-qv8q-hf5w-5gjf</code></p></article>
+<article class="advisory" id="adv-GHSA-h38r-xrmh-cwhr" data-advisory="GHSA-h38r-xrmh-cwhr">
+<h4>GHSA-h38r-xrmh-cwhr</h4>
+<p class="sub">Aliases: PKSA-grh8-hvfp-h9pf, CVE-2026-118515, symfony/serializer/CVE-2026-118515.yaml</p>
+<p><strong class="advisory-severity">high</strong> · CVE-2026-118515: The Serializer Builds UploadedFile Objects From Request Data, Letting a Client Point an Upload at Any Server File</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/serializer</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.56|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.50|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fserializer_40v6.4.22_40prod"><code>symfony/serializer v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-h38r-xrmh-cwhr">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-118515">NVD CVE-2026-118515</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-h38r-xrmh-cwhr</code></p></article>
+<article class="advisory" id="adv-GHSA-pxj9-jh84-vhm5" data-advisory="GHSA-pxj9-jh84-vhm5">
+<h4>GHSA-pxj9-jh84-vhm5</h4>
+<p class="sub">Aliases: PKSA-nyd8-k74r-fsf2, CVE-2026-121623, symfony/serializer/CVE-2026-121623.yaml</p>
+<p><strong class="advisory-severity">high</strong> · DataUriNormalizer Opens Data URIs With a Non-Lowercase Scheme as Local Files, Letting a Client Read Any Server File</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/serializer</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.56|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.50|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fserializer_40v6.4.22_40prod"><code>symfony/serializer v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-pxj9-jh84-vhm5">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-121623">NVD CVE-2026-121623</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-pxj9-jh84-vhm5</code></p></article>
+<article class="advisory" id="adv-GHSA-hqp2-7rr8-hf26" data-advisory="GHSA-hqp2-7rr8-hf26">
+<h4>GHSA-hqp2-7rr8-hf26</h4>
+<p class="sub">Aliases: PKSA-y18k-qjc6-knrv, CVE-2026-122053, symfony/serializer/CVE-2026-122053.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · ObjectNormalizer Dotted-Key Property-Path Traversal Bypasses #[Ignore] on Nested Objects</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/serializer</code>): affected <code>&gt;=5.4.41,&lt;5.4.56|&gt;=6.4.9,&lt;6.4.50|&gt;=7.0.9,&lt;7.1.0|&gt;=7.1.2,&lt;7.2.0|&gt;=7.2.0,&lt;7.3.0|&gt;=7.3.0,&lt;7.4.0|&gt;=7.4.0,&lt;7.4.23|&gt;=8.0.0,&lt;8.1.0|&gt;=8.1.0,&lt;8.1.11</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fserializer_40v6.4.22_40prod"><code>symfony/serializer v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-hqp2-7rr8-hf26">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-122053">NVD CVE-2026-122053</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-hqp2-7rr8-hf26</code></p></article>
+<article class="advisory" id="adv-GHSA-4qpf-57w4-m3wc" data-advisory="GHSA-4qpf-57w4-m3wc">
+<h4>GHSA-4qpf-57w4-m3wc</h4>
+<p class="sub">Aliases: PKSA-68kf-8d6f-hdsy, CVE-2026-123125, symfony/validator/CVE-2026-123125.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · Ip Constraint public/private Modes Accept IPv4-Mapped and IPv4-Compatible IPv6 Addresses: SSRF Filter Bypass</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/validator</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.56|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.50|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fvalidator_40v6.4.22_40prod"><code>symfony/validator v6.4.22</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-4qpf-57w4-m3wc">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-123125">NVD CVE-2026-123125</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-4qpf-57w4-m3wc</code></p></article>
+<article class="advisory" id="adv-GHSA-c2p3-7m5p-cv8x" data-advisory="GHSA-c2p3-7m5p-cv8x">
+<h4>GHSA-c2p3-7m5p-cv8x</h4>
+<p class="sub">Aliases: PKSA-b14r-zh1d-vdrc, CVE-2026-45133, symfony/yaml/CVE-2026-45133.yaml</p>
+<p><strong class="advisory-severity">low</strong> · CVE-2026-45133: YAML Parser Stack Exhaustion via Unbounded Recursion in Nested Blocks, Sequences, and Mappings</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/yaml</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.52|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.40|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fyaml_40v6.4.21_40prod"><code>symfony/yaml v6.4.21</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-c2p3-7m5p-cv8x">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45133">NVD CVE-2026-45133</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-c2p3-7m5p-cv8x</code></p></article>
+<article class="advisory" id="adv-GHSA-9frc-8383-795m" data-advisory="GHSA-9frc-8383-795m">
+<h4>GHSA-9frc-8383-795m</h4>
+<p class="sub">Aliases: PKSA-ft77-7h5f-p3r6, CVE-2026-45305, symfony/yaml/CVE-2026-45305.yaml</p>
+<p><strong class="advisory-severity">low</strong> · CVE-2026-45305: YAML Parser ReDoS via Catastrophic Backtracking in Parser::cleanup() Regex</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/yaml</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.52|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.40|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fyaml_40v6.4.21_40prod"><code>symfony/yaml v6.4.21</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-9frc-8383-795m">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45305">NVD CVE-2026-45305</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-9frc-8383-795m</code></p></article>
+<article class="advisory" id="adv-GHSA-hwfg-qwvh-2wfx" data-advisory="GHSA-hwfg-qwvh-2wfx">
+<h4>GHSA-hwfg-qwvh-2wfx</h4>
+<p class="sub">Aliases: PKSA-nktx-f1n1-b4yd, CVE-2026-123792, symfony/yaml/CVE-2026-123792.yaml</p>
+<p><strong class="advisory-severity">high</strong> · Exponential and Quadratic Parse Times in the YAML Parser Let a Single Document Hold a Process</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/yaml</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.56|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.50|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fyaml_40v6.4.21_40prod"><code>symfony/yaml v6.4.21</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-hwfg-qwvh-2wfx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-123792">NVD CVE-2026-123792</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-hwfg-qwvh-2wfx</code></p></article>
+<article class="advisory" id="adv-GHSA-4qpc-3hr4-r2p4" data-advisory="GHSA-4qpc-3hr4-r2p4">
+<h4>GHSA-4qpc-3hr4-r2p4</h4>
+<p class="sub">Aliases: PKSA-v5yj-8nmz-sk2q, CVE-2026-45304, symfony/yaml/CVE-2026-45304.yaml</p>
+<p><strong class="advisory-severity">low</strong> · CVE-2026-45304: YAML Parser Exponential Memory Allocation via Recursive Collection-Alias Expansion (&#34;Billion Laughs&#34;)</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/yaml</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.52|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.40|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fyaml_40v6.4.21_40prod"><code>symfony/yaml v6.4.21</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-4qpc-3hr4-r2p4">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45304">NVD CVE-2026-45304</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-4qpc-3hr4-r2p4</code></p></article>
+<article class="advisory" id="adv-GHSA-2v3c-qxhr-7vpv" data-advisory="GHSA-2v3c-qxhr-7vpv">
+<h4>GHSA-2v3c-qxhr-7vpv</h4>
+<p class="sub">Aliases: PKSA-xz3r-9gp4-4m1z, CVE-2026-109413, symfony/yaml/CVE-2026-109413.yaml</p>
+<p><strong class="advisory-severity">high</strong> · CVE-2026-109413: Unbounded Recursion in the YAML Inline Lexer Lets a Single Document Crash the Process</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>symfony/yaml</code>): affected <code>&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;4.0.0|&gt;=4.0.0,&lt;5.0.0|&gt;=5.0.0,&lt;5.1.0|&gt;=5.1.0,&lt;5.2.0|&gt;=5.2.0,&lt;5.3.0|&gt;=5.3.0,&lt;5.4.0|&gt;=5.4.0,&lt;5.4.54|&gt;=6.0.0,&lt;6.1.0|&gt;=6.1.0,&lt;6.2.0|&gt;=6.2.0,&lt;6.3.0|&gt;=6.3.0,&lt;6.4.0|&gt;=6.4.0,&lt;6.4.45|&gt;=7</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-symfony_2fyaml_40v6.4.21_40prod"><code>symfony/yaml v6.4.21</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-2v3c-qxhr-7vpv">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-109413">NVD CVE-2026-109413</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-2v3c-qxhr-7vpv</code></p></article>
+<article class="advisory" id="adv-GHSA-5v5v-ww74-355v" data-advisory="GHSA-5v5v-ww74-355v">
+<h4>GHSA-5v5v-ww74-355v</h4>
+<p class="sub">Aliases: PKSA-1tmc-rt7x-12w6, CVE-2026-48806, twig/twig/CVE-2026-48806.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · Sandbox `__toString()` policy bypass via dynamic mapping keys</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=1.0.0,&lt;2.0.0|&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;3.27.0</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-5v5v-ww74-355v">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48806">NVD CVE-2026-48806</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-5v5v-ww74-355v</code></p></article>
+<article class="advisory" id="adv-GHSA-24x9-r6q4-q93w" data-advisory="GHSA-24x9-r6q4-q93w">
+<h4>GHSA-24x9-r6q4-q93w</h4>
+<p class="sub">Aliases: PKSA-21g2-dzjv-sky5, CVE-2026-46634, twig/twig/CVE-2026-46634.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · `template_from_string()` escapes a SourcePolicy-driven sandbox via synthesized template name</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=3.9.0,&lt;3.26.0</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-24x9-r6q4-q93w">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-46634">NVD CVE-2026-46634</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-24x9-r6q4-q93w</code></p></article>
+<article class="advisory" id="adv-GHSA-7fxw-r6jv-74c8" data-advisory="GHSA-7fxw-r6jv-74c8">
+<h4>GHSA-7fxw-r6jv-74c8</h4>
+<p class="sub">Aliases: PKSA-3mcc-k66d-pydb, CVE-2026-46638, twig/twig/CVE-2026-46638.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · `{% sandbox %}{% include %}` skips checkSecurity() on cached templates (incomplete fix for CVE-2024-45411)</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=1.0.0,&lt;2.0.0|&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;3.26.0</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-7fxw-r6jv-74c8">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-46638">NVD CVE-2026-46638</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-7fxw-r6jv-74c8</code></p></article>
+<article class="advisory" id="adv-GHSA-45vw-wh46-2vx8" data-advisory="GHSA-45vw-wh46-2vx8">
+<h4>GHSA-45vw-wh46-2vx8</h4>
+<p class="sub">Aliases: PKSA-5k7f-wvjj-jrgw, CVE-2026-46640, twig/twig/CVE-2026-46640.yaml</p>
+<p><strong class="advisory-severity">high</strong> · Arbitrary PHP code execution via `_self.(&lt;string&gt;)` macro-reference compilation</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=3.15.0,&lt;3.26.0</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-45vw-wh46-2vx8">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-46640">NVD CVE-2026-46640</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-45vw-wh46-2vx8</code></p></article>
+<article class="advisory" id="adv-GHSA-pr2w-4gpj-cpq4" data-advisory="GHSA-pr2w-4gpj-cpq4">
+<h4>GHSA-pr2w-4gpj-cpq4</h4>
+<p class="sub">Aliases: PKSA-dpx1-78wg-1kqs, CVE-2026-47732, twig/twig/CVE-2026-47732.yaml</p>
+<p><strong class="advisory-severity">high</strong> · Sandbox: multiple `__toString()` policy bypasses via unguarded string coercion points</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=1.0.0,&lt;2.0.0|&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;3.26.0</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-pr2w-4gpj-cpq4">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-47732">NVD CVE-2026-47732</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-pr2w-4gpj-cpq4</code></p></article>
+<article class="advisory" id="adv-GHSA-567w-cx2v-jc85" data-advisory="GHSA-567w-cx2v-jc85">
+<h4>GHSA-567w-cx2v-jc85</h4>
+<p class="sub">Aliases: PKSA-dq27-x2jc-ksbp, CVE-2026-133763, twig/twig/CVE-2026-133763.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-133763: Sandbox `__toString()` policy bypass via the `is true` test</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=3.21.0,&lt;3.31.1</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-567w-cx2v-jc85">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-133763">NVD CVE-2026-133763</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-567w-cx2v-jc85</code></p></article>
+<article class="advisory" id="adv-GHSA-h8vq-8gpg-mhcg" data-advisory="GHSA-h8vq-8gpg-mhcg">
+<h4>GHSA-h8vq-8gpg-mhcg</h4>
+<p class="sub">Aliases: PKSA-fbvq-z33h-r2np, CVE-2026-48808, twig/twig/CVE-2026-48808.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · Sandbox property allowlist bypass via the `column` filter under `SourcePolicyInterface`</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=1.0.0,&lt;2.0.0|&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;3.27.0</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-h8vq-8gpg-mhcg">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48808">NVD CVE-2026-48808</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-h8vq-8gpg-mhcg</code></p></article>
+<article class="advisory" id="adv-GHSA-p42q-9prx-q5wq" data-advisory="GHSA-p42q-9prx-q5wq">
+<h4>GHSA-p42q-9prx-q5wq</h4>
+<p class="sub">Aliases: PKSA-g9zw-qxh8-pq8w, CVE-2026-48805, twig/twig/CVE-2026-48805.yaml</p>
+<p><strong class="advisory-severity">low</strong> · Sandbox state regression in deprecated internal wrappers in `src/Resources/core.php`</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=1.0.0,&lt;2.0.0|&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;3.27.0</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-p42q-9prx-q5wq">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48805">NVD CVE-2026-48805</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-p42q-9prx-q5wq</code></p></article>
+<article class="advisory" id="adv-GHSA-2q52-x2ff-qgfr" data-advisory="GHSA-2q52-x2ff-qgfr">
+<h4>GHSA-2q52-x2ff-qgfr</h4>
+<p class="sub">Aliases: PKSA-gw7n-z4yx-7xjt, CVE-2026-24425, twig/twig/CVE-2026-24425.yaml</p>
+<p><strong class="advisory-severity">high</strong> · Possible sandbox bypass when using a source policy</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=2.16.0,&lt;3.0.0|&gt;=3.9.0,&lt;3.26.0</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-2q52-x2ff-qgfr">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-24425">NVD CVE-2026-24425</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-2q52-x2ff-qgfr</code></p></article>
+<article class="advisory" id="adv-GHSA-7p85-w9px-jpjp" data-advisory="GHSA-7p85-w9px-jpjp">
+<h4>GHSA-7p85-w9px-jpjp</h4>
+<p class="sub">Aliases: PKSA-h8hf-ytnd-5t9q, CVE-2026-46633, twig/twig/CVE-2026-46633.yaml</p>
+<p><strong class="advisory-severity">critical</strong> · PHP code injection via `{% use %}` template name</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=1.0.0,&lt;2.0.0|&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;3.26.0</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-7p85-w9px-jpjp">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-46633">NVD CVE-2026-46633</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-7p85-w9px-jpjp</code></p></article>
+<article class="advisory" id="adv-GHSA-fmp9-6wxr-cfmq" data-advisory="GHSA-fmp9-6wxr-cfmq">
+<h4>GHSA-fmp9-6wxr-cfmq</h4>
+<p class="sub">Aliases: PKSA-hjpc-r7p2-zyfx, CVE-2026-133767, twig/twig/CVE-2026-133767.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-133767: Sandbox allow-list and `__toString()` bypass via a dynamic `embed` parent expression</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=1.0.0,&lt;2.0.0|&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;3.31.1</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-fmp9-6wxr-cfmq">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-133767">NVD CVE-2026-133767</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-fmp9-6wxr-cfmq</code></p></article>
+<article class="advisory" id="adv-GHSA-63v2-9rx5-wjgr" data-advisory="GHSA-63v2-9rx5-wjgr">
+<h4>GHSA-63v2-9rx5-wjgr</h4>
+<p class="sub">Aliases: PKSA-hs2m-ms65-2zgg, CVE-2026-133771, twig/twig/CVE-2026-133771.yaml</p>
+<p><strong class="advisory-severity">low</strong> · CVE-2026-133771: Missing autoescaping for a variable named like a macro import alias of another scope</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=1.0.0,&lt;2.0.0|&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;3.31.0</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-63v2-9rx5-wjgr">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-133771">NVD CVE-2026-133771</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-63v2-9rx5-wjgr</code></p></article>
+<article class="advisory" id="adv-GHSA-qr49-4294-4gmw" data-advisory="GHSA-qr49-4294-4gmw">
+<h4>GHSA-qr49-4294-4gmw</h4>
+<p class="sub">Aliases: PKSA-k9x8-rxqp-rkb4, CVE-2026-133772, twig/twig/CVE-2026-133772.yaml</p>
+<p><strong class="advisory-severity">low</strong> · CVE-2026-133772: Sandbox Tag Allow-List Bypass via the Branch of a `guard` Tag That Isn&#39;t Selected</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=3.15.0,&lt;3.31.0</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-qr49-4294-4gmw">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-133772">NVD CVE-2026-133772</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-qr49-4294-4gmw</code></p></article>
+<article class="advisory" id="adv-GHSA-923g-j88x-j34q" data-advisory="GHSA-923g-j88x-j34q">
+<h4>GHSA-923g-j88x-j34q</h4>
+<p class="sub">Aliases: PKSA-kvv6-36cr-fkzb, CVE-2026-46627, twig/twig/CVE-2026-46627.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · Sandbox does not protect against resource exhaustion</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=1.0.0,&lt;2.0.0|&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;3.26.0</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-923g-j88x-j34q">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-46627">NVD CVE-2026-46627</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-923g-j88x-j34q</code></p></article>
+<article class="advisory" id="adv-GHSA-vcc8-phrv-43wj" data-advisory="GHSA-vcc8-phrv-43wj">
+<h4>GHSA-vcc8-phrv-43wj</h4>
+<p class="sub">Aliases: PKSA-n14z-jjjg-g8vd, CVE-2026-46635, twig/twig/CVE-2026-46635.yaml</p>
+<p><strong class="advisory-severity">low</strong> · Sandbox property allowlist bypass via the `column` filter (array_column on objects)</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=1.0.0,&lt;2.0.0|&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;3.26.0</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-vcc8-phrv-43wj">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-46635">NVD CVE-2026-46635</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-vcc8-phrv-43wj</code></p></article>
+<article class="advisory" id="adv-GHSA-4j38-f5cw-54h7" data-advisory="GHSA-4j38-f5cw-54h7">
+<h4>GHSA-4j38-f5cw-54h7</h4>
+<p class="sub">Aliases: PKSA-sjvz-tbbr-vwth, CVE-2026-46628, twig/twig/CVE-2026-46628.yaml</p>
+<p><strong class="advisory-severity">low</strong> · The `spaceless` filter implicitly marks its output as safe</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=1.0.0,&lt;2.0.0|&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;3.26.0</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-4j38-f5cw-54h7">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-46628">NVD CVE-2026-46628</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-4j38-f5cw-54h7</code></p></article>
+<article class="advisory" id="adv-GHSA-p2x6-ppf3-32r3" data-advisory="GHSA-p2x6-ppf3-32r3">
+<h4>GHSA-p2x6-ppf3-32r3</h4>
+<p class="sub">Aliases: PKSA-szz8-81wy-3x8z, CVE-2026-133768, twig/twig/CVE-2026-133768.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · CVE-2026-133768: Sandbox property allow-list bypass via the `join` filter on non-iterable objects</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=1.0.0,&lt;2.0.0|&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;3.31.1</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-p2x6-ppf3-32r3">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-133768">NVD CVE-2026-133768</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-p2x6-ppf3-32r3</code></p></article>
+<article class="advisory" id="adv-GHSA-rc9g-xwx4-rmfh" data-advisory="GHSA-rc9g-xwx4-rmfh">
+<h4>GHSA-rc9g-xwx4-rmfh</h4>
+<p class="sub">Aliases: PKSA-tfq6-ydd8-dhbf, CVE-2026-133764, twig/twig/CVE-2026-133764.yaml</p>
+<p><strong class="advisory-severity">low</strong> · CVE-2026-133764: Sandbox `__toString()` policy bypass via the input of custom tests</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=1.0.0,&lt;2.0.0|&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;3.31.1</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-rc9g-xwx4-rmfh">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-133764">NVD CVE-2026-133764</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-rc9g-xwx4-rmfh</code></p></article>
+<article class="advisory" id="adv-GHSA-r34x-hh9h-9q9c" data-advisory="GHSA-r34x-hh9h-9q9c">
+<h4>GHSA-r34x-hh9h-9q9c</h4>
+<p class="sub">Aliases: PKSA-v6ry-d7gg-9dnc, CVE-2026-133770, twig/twig/CVE-2026-133770.yaml</p>
+<p><strong class="advisory-severity">low</strong> · CVE-2026-133770: Sandboxed templates can rewrite application-owned `Markup` objects through their constructor</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=1.0.0,&lt;2.0.0|&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;3.31.1</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-r34x-hh9h-9q9c">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-133770">NVD CVE-2026-133770</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-r34x-hh9h-9q9c</code></p></article>
+<article class="advisory" id="adv-GHSA-2g2g-8p8h-fgwm" data-advisory="GHSA-2g2g-8p8h-fgwm">
+<h4>GHSA-2g2g-8p8h-fgwm</h4>
+<p class="sub">Aliases: PKSA-wwb1-81rc-pd65, CVE-2026-47730, twig/twig/CVE-2026-47730.yaml</p>
+<p><strong class="advisory-severity">low</strong> · XSS in profiler HtmlDumper via unescaped template and profile names</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=3.0.0,&lt;3.26.0</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-2g2g-8p8h-fgwm">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-47730">NVD CVE-2026-47730</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-2g2g-8p8h-fgwm</code></p></article>
+<article class="advisory" id="adv-GHSA-8x9c-rmqh-456c" data-advisory="GHSA-8x9c-rmqh-456c">
+<h4>GHSA-8x9c-rmqh-456c</h4>
+<p class="sub">Aliases: PKSA-xx6c-6d96-db2w, CVE-2026-48807, twig/twig/CVE-2026-48807.yaml</p>
+<p><strong class="advisory-severity">moderate</strong> · Sandbox `__toString()` policy bypass via `Traversable` in `join`[local path] and `in`[local path] in` operators</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=1.0.0,&lt;2.0.0|&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;3.27.0</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-8x9c-rmqh-456c">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48807">NVD CVE-2026-48807</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-8x9c-rmqh-456c</code></p></article>
+<article class="advisory" id="adv-GHSA-529h-vh3j-85hq" data-advisory="GHSA-529h-vh3j-85hq">
+<h4>GHSA-529h-vh3j-85hq</h4>
+<p class="sub">Aliases: PKSA-yd6k-t2gh-1m43, CVE-2026-46636, twig/twig/CVE-2026-46636.yaml</p>
+<p><strong class="advisory-severity">high</strong> · Sandbox filter, tag and function allow-list bypass when sandbox state changes between renders</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p><p>Audit tool (<code>twig/twig</code>): affected <code>&gt;=1.0.0,&lt;2.0.0|&gt;=2.0.0,&lt;3.0.0|&gt;=3.0.0,&lt;3.27.0</code></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-twig_2ftwig_40v3.21.1_40prod"><code>twig/twig v3.21.1</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-529h-vh3j-85hq">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-46636">NVD CVE-2026-46636</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-529h-vh3j-85hq</code></p></article>
+
+</section>
+<section class="scope" id="maintenance" data-section="maintenance"><h2>Maintenance and runtime lifecycle</h2>
+
+
+<p class="sub">No maintenance or runtime evidence was collected.</p>
+</section>
+<section class="scope" id="services" data-section="services"><h2>Services and images</h2>
+<p class="sub">No database or image declarations were assessed.</p>
+</section>
+<section class="scope" id="coverage" data-section="coverage"><h2>Coverage and limits</h2>
+<h3>Project status</h3><ul></ul>
+<h3>Scope and limits</h3><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul></ul>
+
+<p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p>
+</section>
+<section class="scope" id="units" data-section="units"><h2>Other counting units</h2>
+<p>These units are not used for clears or leaves; the first screen counts affected copies only.</p>
+<ul>
+<li><strong>73 distinct advisory IDs</strong> (advisory ID sets as the tools report them, by ordering band) · 1 critical · 24 high · 31 moderate · 17 low · 0 info · 0 unknown</li>
+<li>By tool severity · 1 critical · 24 high · 31 moderate · 17 low · 0 info · 0 unknown</li>
+<li>24 affected package-version records (distinct package name and version with an advisory)</li>
+<li>73 advisory occurrences (advisory and package-version pairs)</li>
+
+<li>Production records: 22 · 71 distinct advisory IDs · Development-only records: 2 · 2 distinct advisory IDs</li>
+<li>Records with a fix: 0 · Records without a fix: 24</li>
+</ul>
+<p>Native tool count, per project as the audit tool reports it:</p><ul><li>. (composer) · 1 critical · 24 high · 31 moderate · 17 low · 0 info · 0 unknown</li></ul>
+</section>
+<section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
+<p><strong>vulnerable-symfony</strong> · <a href="https://github.com/Secureaks/VulnerableSymfony/tree/086f81f941501bd1170b249e01107ba99beb2962">Source repository</a> · <time>2026-12-11T11:37:30.479419Z</time> · Scope: all</p>
+<p>Audit ed240597c017 · composer 2.11.4</p>
+
+
+
+</section>
+<footer>Generated by Zazzles Dependency Audit</footer>
+</main><script>// Stable in-place sorting and accessible sort state adapted from scan/internal/report/report-sort.js.
+(() => {
+  for (const table of document.querySelectorAll('[data-sortable]')) {
+    const rows = Array.from(table.tBodies, (group, index) => {
+      const row = group.querySelector('.library-row');
+      const detail = group.querySelector('.library-details');
+      const toggle = row.querySelector('.details-toggle');
+      const flip = () => {
+        detail.open = !detail.open;
+        toggle.setAttribute('aria-expanded', String(detail.open));
+      };
+      toggle.addEventListener('click', flip);
+      toggle.hidden = false;
+      row.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.target.closest('a, button, input, select, textarea, label')) return;
+        const selection = window.getSelection();
+        if (selection && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(row)) return;
+        flip();
+      });
+      return {group, element: row, index};
+    });
+    table.classList.add('row-toggle');
+    const buttons = Array.from(table.querySelectorAll('[data-sort]'));
+    let column = 'severity';
+    let descending = true;
+    for (const button of buttons) {
+      button.disabled = false;
+      button.addEventListener('click', () => {
+        const next = button.dataset.sort;
+        descending = next === column ? !descending : next === 'severity';
+        column = next;
+        rows.sort((a, b) => {
+          const x = a.element.dataset[column];
+          const y = b.element.dataset[column];
+          const diff = column === 'severity' ? Number(x) - Number(y) : (x < y ? -1 : x > y ? 1 : 0);
+          return diff * (descending ? -1 : 1) || a.index - b.index;
+        });
+        for (const row of rows) table.append(row.group);
+        // The collapsed remainder stays the rows beyond the cap in the new order.
+        const cap = Number(table.dataset.cap || rows.length);
+        rows.forEach((row, i) => row.group.classList.toggle('more', i >= cap));
+        for (const control of buttons) {
+          const active = control === button;
+          control.closest('th').setAttribute('aria-sort', active ? (descending ? 'descending' : 'ascending') : 'none');
+          control.querySelector('span').textContent = active ? (descending ? ' ↓' : ' ↑') : ' ↕';
+        }
+      });
+    }
+  }
+  // Filters for the action tables: scope, action class and text, read from the rows' data- attributes.
+  const filters = document.querySelector('[data-filters]');
+  if (filters) {
+    const scope = filters.querySelector('[data-filter="scope"]');
+    const action = filters.querySelector('[data-filter="class"]');
+    const words = filters.querySelector('[data-filter="text"]');
+    const apply = () => {
+      const needle = words.value.trim().toLowerCase();
+      // A filter shows its matches among the collapsed rows too.
+      if (scope.value || action.value || needle) {
+        for (const toggle of document.querySelectorAll('[id^="actions-"].more-toggle')) toggle.checked = true;
+      }
+      for (const row of document.querySelectorAll('[data-actions] tbody[data-id]')) {
+        const shown = (!scope.value || row.dataset.scope === scope.value) &&
+          (!action.value || row.dataset.class === action.value) &&
+          (!needle || (row.dataset.id + ' ' + (row.dataset.flags || '')).toLowerCase().includes(needle));
+        row.hidden = !shown;
+      }
+    };
+    for (const control of [scope, action, words]) control.addEventListener('input', apply);
+  }
+  for (const table of document.querySelectorAll('[data-maintenance]')) {
+    const button = table.querySelector('[data-release-age]');
+    const body = table.tBodies[0];
+    let descending = false;
+    button.disabled = false;
+    button.addEventListener('click', () => {
+      descending = !descending;
+      const rows = Array.from(body.rows);
+      rows.sort((a, b) => {
+        const x = a.dataset.age;
+        const y = b.dataset.age;
+        if (x === '' || y === '') return Number(x === '') - Number(y === '');
+        return (Number(x) - Number(y)) * (descending ? -1 : 1);
+      });
+      body.append(...rows);
+      button.closest('th').setAttribute('aria-sort', descending ? 'descending' : 'ascending');
+      button.querySelector('span').textContent = descending ? '↓' : '↑';
+    });
+  }
+})();
+</script></body>
+</html>

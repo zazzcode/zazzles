@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-LdT5J/KJrRq2VKvCZX6OXIYSyE93SF4XiaHe7&#43;9K/5M='; base-uri 'none'; form-action 'none'">
+<title>audit · Dependency report</title>
+<style>
+:root{color-scheme:light;--ink:#182d38;--muted:#536971;--line:#d5e0e4;--paper:#fff;--bg:#f1f5f4;--green:#165f52}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,sans-serif}
+main{max-width:1440px;margin:auto;padding:38px 32px 80px}.brand{color:var(--green);font-size:18px;font-weight:800;letter-spacing:.08em}
+h1{font-size:38px;letter-spacing:-.04em;line-height:1.15;margin:12px 0}h2{font-size:22px}h3{font-size:18px}
+p{margin:8px 0}a{color:var(--green)}code{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
+.sub,footer{color:var(--muted)}
+.scope{background:white;border:1px solid var(--line);border-radius:8px;padding:16px 22px;margin-top:24px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.dependency-nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0 20px;font-weight:600}
+.dependency-group{margin-top:24px}
+.maintenance-scroll{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.maintenance-table{min-width:61rem;table-layout:fixed;font-size:14px;line-height:1.45}
+.runtime-table{min-width:48rem}
+.maintenance-table th{background:#edf4f1;color:var(--ink);white-space:nowrap}
+.maintenance-table td{padding:10px 12px}
+.maintenance-table :is(th,td){overflow-wrap:normal}
+.maintenance-table tbody tr:nth-child(even){background:#f7faf9}
+.maintenance-table tbody tr:last-child td{border-bottom:0}
+.maintenance-table :is(.package-name,.maintenance-evidence){overflow-wrap:anywhere}
+.maintenance-table .compact-data{white-space:nowrap;font-variant-numeric:tabular-nums}
+.maintenance-table .package-name{font-weight:600}
+.maintenance-note{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.maintenance-disclosure{margin-top:14px}
+.maintenance-disclosure>summary{width:fit-content;color:var(--green);font-weight:650;padding:6px 0}
+.maintenance-flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:650;white-space:normal}
+.maintenance-evidence p{margin:4px 0 0}
+.maintenance-evidence p:first-child{margin-top:0}
+
+.dependency-heading{margin:0;scroll-margin-top:16px;padding:10px 12px;border-left:4px solid var(--green);border-radius:4px;background:#eaf4f0}
+.dependency-group.dev .dependency-heading{border-left-color:#546798;background:#edf0f7}
+.dependency-table{min-width:56rem}
+.dependency-scroll{container-type:inline-size}
+.dependency-table.row-toggle .library-row{cursor:pointer}
+@media(hover:hover){.dependency-table.row-toggle .library-row:hover{background:#f3f8f6}}
+.row-toggle .detail-row:has(>td>.library-details:not([open])){display:none}
+.row-toggle .library-details>summary{display:none}
+.detail-row>td{padding:0;background:#f5f9f8}
+.library-details{position:sticky;left:0;max-width:100cqw;padding:14px 22px 20px}
+.library-details h5{margin:0 0 8px;font-size:15px}
+.library-details ul{padding-inline-start:22px}
+.library-details .advisory-list{margin:0;padding:0;list-style:none}
+.advisory-list>li+li{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.library-details .dependency-paths{margin-top:20px}
+.advisory-severity{text-transform:capitalize}
+.fix-target{display:block;font-weight:600}
+.fix-note{display:block;color:var(--muted);font-size:13px}
+.details-toggle{color:var(--green);font-weight:600}
+.details-toggle::before{content:"▸";display:inline-block;margin-inline-end:.4em}
+.details-toggle[aria-expanded=true]::before{content:"▾"}
+.dependency-table .library-column{width:24%;min-width:13rem}
+.dependency-table .version-column{width:8rem}
+.dependency-table .scope-column{width:5.5rem}
+.dependency-table .severity-column{width:7rem}
+.dependency-table .fix-column{width:17%}
+.dependency-table :is(.version-column,.scope-column,.severity-column){white-space:nowrap;overflow-wrap:normal}
+.dependency-table .version-column{font-variant-numeric:tabular-nums}
+.dependency-kind{display:block;color:var(--muted);font-size:13px}
+summary,button{cursor:pointer}button{border:0;background:none;color:inherit;font:inherit;padding:0;text-align:left}
+button:disabled{cursor:default}summary:focus-visible,button:focus-visible{outline:3px solid #268476;outline-offset:3px}
+footer{margin-top:28px;font-size:12px}@media(max-width:720px){main{padding:24px 16px}h1{font-size:30px}}
+.flag{display:inline-block;color:#8c401d;background:#fff1e8;border-radius:4px;padding:0 6px;font-size:12px;font-weight:650}
+.conditions{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:8px 0}.conditions dt{font-weight:600}.conditions dd{margin:0}
+.actions-table,.left-table{font-size:13px;line-height:1.4}.actions-table .action-row,.left-row{font:12px/1.4 ui-monospace,monospace}.actions-table :is(th,td),.left-table :is(th,td){padding:5px 6px}
+.action-detail>td,.left-detail>td{padding:0 6px 6px;border-bottom:1px solid var(--line)}.action-detail details,.left-detail details{font-size:13px}
+.action-filter{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}
+.more-toggle{position:absolute;opacity:0;pointer-events:none}.more-toggle:not(:checked)+.scroll tbody.more{display:none}
+.more-label{display:inline-block;color:var(--green);font-weight:600;cursor:pointer;margin-top:4px}
+.index ul{columns:2}.advisory{margin:14px 0;padding-top:12px;border-top:1px solid var(--line)}.advisory h4{margin:0}
+.warning{color:#8c401d;font-weight:600}
+</style>
+<noscript><style>.action-filter{display:none}</style></noscript>
+</head>
+<body><main>
+<header>
+<div class="brand">audit / report</div>
+<h1>Dependency audit</h1>
+<p class="sub"><strong>threatbyte</strong> · generated <time>2026-12-11T11:37:30.676509Z</time> · audit ed240597c017</p>
+</header>
+<section class="scope" id="verdict" data-section="verdict"><h2>Verdict</h2>
+<p>0 affected copies in computed projects (0 production, 0 development); <code>.</code> not computed (no companion).</p><p>Planned: 0 cleared by 0 rows. Left: 0 in 0 lines. Code change likely: 0 rows.</p><p>Decision set: none.</p>
+<div class="scroll"><table><thead><tr><th>Scope</th><th>Critical</th><th>High</th><th>Moderate</th><th>Low</th><th>Total</th></tr></thead><tbody><tr><td>prod</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>dev</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr></tbody></table></div>
+</section>
+<section class="scope" id="run-conditions" data-section="run-conditions"><h2>Run conditions</h2>
+<dl class="conditions"><dt>Scope</dt><dd><code>all</code>.</dd><dt>Project <code>.</code> (python)</dt><dd><span class="flag">limits trust</span> tool <code>pip-audit 2.10.1</code>; copies not computed (no companion).</dd><dt>Advisory sources</dt><dd><span class="flag">limits trust</span> <code>osv</code> not fetched, <code>nvd</code> not fetched, <code>kev</code> not fetched, <code>epss</code> not fetched.</dd><dt>Usage scan</dt><dd><span class="flag">limits trust</span> not assessed.</dd><dt>Vendored contents</dt><dd><span class="flag">limits trust</span> not inspected (<code>--inspect-artifacts</code> off).</dd><dt>Limits</dt><dd><span class="flag">limits trust</span> <code>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</code>; <code>. (python): directness is unknown from flattened requirements pins</code>.</dd><dt>Other units, not used below</dt><dd>4 affected package versions; 22 advisories; 22 advisory ID sets; 22 occurrences.</dd><dt>Advisory detail</dt><dd><span class="flag">limits trust</span> not fetched (offline).</dd></dl>
+
+</section>
+<section class="scope" id="actions" data-section="actions"><h2>Actions</h2>
+<p>Order: canonical (runtime-prerequisite, remove-unused, refresh-in-range, bump, major, parent-led, override, replace, none). <code>Clears</code> and <code>Open</code> hold only in this order; <code>Alone</code> holds in any order; <code>Leaves</code> is what stays open after every row.</p>
+<div class="action-filter" data-filters><label>Scope <select data-filter="scope"><option value="">all</option><option>prod</option><option>dev</option><option>unknown</option></select></label>
+<label>Action <select data-filter="class"><option value="">all</option><option>runtime-prerequisite</option><option>remove-unused</option><option>refresh-in-range</option><option>bump</option><option>major</option><option>parent-led</option><option>override</option><option>replace</option><option>none</option></select></label>
+<label>Text <input type="search" data-filter="text"></label></div>
+</section>
+<section class="scope" id="left-open" data-section="left-open"><h2>Left open</h2>
+<p>Nothing is left open.</p></section>
+<nav class="scope index" id="index" data-section="index" aria-label="Sections"><h2>Sections</h2><ul>
+<li><a href="#dependency-detail">Per-dependency detail</a></li><li><a href="#advisories">Advisories</a></li><li><a href="#maintenance">Maintenance and runtime lifecycle</a></li>
+<li><a href="#services">Services and images</a></li><li><a href="#coverage">Coverage and limits</a></li><li><a href="#units">Other counting units</a></li><li><a href="#provenance">Run provenance</a></li></ul></nav>
+<section class="scope" id="dependency-detail" data-section="dependency-detail"><h2>Per-dependency detail</h2>
+
+
+
+
+</section>
+<section class="scope" id="advisories" data-section="advisories"><h2>Advisories</h2>
+<p>Advisory detail was not fetched (offline).</p>
+<h3>Repository overview</h3><p>Layout: single · Ecosystems: python · Scope: all</p>
+<div class="scroll"><table><thead><tr><th>Directory</th><th>Project</th><th>Language</th><th>Tool</th><th>Status</th><th>Advisories by severity</th><th>Fixes</th></tr></thead>
+<tbody><tr><td><a href="#project-0-python">.</a></td><td>.</td><td>Python</td><td>pip-audit 2.10.1</td><td>audited</td><td>0 critical · 0 high · 0 moderate · 0 low · 0 info · 22 unknown</td><td>4</td></tr></tbody></table></div>
+
+<section class="dependency-group" id="project-0-python">
+<h3>. <small>. · python</small></h3>
+<p>Members: . · Status: audited</p>
+<p>Scope rule: single file, all production · Python 3.12.16 · darwin/arm64</p>
+<ul><li><code>requirements.txt</code> · prod · audited</li></ul>
+
+
+<nav class="dependency-nav" aria-label="Dependency sections"><a href="#dependencies-0-prod">Production dependencies</a><a href="#dependencies-0-dev">Development and test dependencies</a></nav>
+
+<section class="dependency-group prod" aria-labelledby="dependencies-0-prod">
+<h4 class="dependency-heading" id="dependencies-0-prod">Production dependencies</h4>
+
+<p class="sub">Advisories by severity · 0 critical · 0 high · 0 moderate · 0 low · 0 info · 22 unknown</p>
+
+
+<div class="scroll dependency-scroll"><table class="dependency-table" data-sortable data-cap="30" aria-labelledby="dependencies-0-prod">
+<thead><tr>
+<th class="library-column" scope="col"><button data-sort="name" disabled>Library<span> ↕</span></button></th>
+<th class="version-column" scope="col">Version</th>
+<th class="scope-column" scope="col">Scope</th>
+<th class="severity-column" scope="col" aria-sort="descending"><button data-sort="severity" disabled>Severity<span> ↓</span></button></th>
+<th class="fix-column" scope="col">Lowest fix</th><th scope="col">Advisories and paths</th>
+</tr></thead>
+<tbody>
+<tr class="library-row" id="lib-0-flask_402.2.5_40prod" data-name="flask" data-severity="0">
+<td class="library-column"><code>flask</code><span class="dependency-kind">Directness unknown</span></td>
+<td class="version-column">2.2.5</td>
+<td class="scope-column">prod</td><td class="severity-column">unknown</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>flask 3.1.3</code></span>
+<span class="fix-note">major</span>
+
+
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-0" hidden>1 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-0"><summary>1 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-68rp-wp8r-4726">GHSA-68rp-wp8r-4726</a> · <span class="advisory-severity">unknown</span></li></ul>
+
+
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-pyjwt_402.8.0_40prod" data-name="pyjwt" data-severity="0">
+<td class="library-column"><code>pyjwt</code><span class="dependency-kind">Directness unknown</span></td>
+<td class="version-column">2.8.0</td>
+<td class="scope-column">prod</td><td class="severity-column">unknown</td>
+<td class="fix-column">
+
+<span class="fix-target">Candidate <code>pyjwt 2.15.0</code></span>
+<span class="fix-note">minor</span>
+
+<span class="fix-note">1 unresolved</span>
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-1" hidden>15 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-1"><summary>15 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-CVE-2025-45768">CVE-2025-45768</a> · <span class="advisory-severity">unknown</span></li><li><a href="#adv-GHSA-2gx3-rcp4-g85q">GHSA-2gx3-rcp4-g85q</a> · <span class="advisory-severity">unknown</span></li><li><a href="#adv-GHSA-42vr-xj54-vc7v">GHSA-42vr-xj54-vc7v</a> · <span class="advisory-severity">unknown</span></li><li><a href="#adv-GHSA-9v7f-9g4p-ffgj">GHSA-9v7f-9g4p-ffgj</a> · <span class="advisory-severity">unknown</span></li><li><a href="#adv-GHSA-ffc3-869f-jxw9">GHSA-ffc3-869f-jxw9</a> · <span class="advisory-severity">unknown</span></li><li><a href="#adv-GHSA-hxm8-2xgr-2p9m">GHSA-hxm8-2xgr-2p9m</a> · <span class="advisory-severity">unknown</span></li><li><a href="#adv-GHSA-jwrc-g2q2-pq5p">GHSA-jwrc-g2q2-pq5p</a> · <span class="advisory-severity">unknown</span></li><li><a href="#adv-GHSA-p4g4-x82p-q773">GHSA-p4g4-x82p-q773</a> · <span class="advisory-severity">unknown</span></li><li><a href="#adv-GHSA-x33g-cr3x-6449">GHSA-x33g-cr3x-6449</a> · <span class="advisory-severity">unknown</span></li><li><a href="#adv-GHSA-752w-5fwx-jx9f">GHSA-752w-5fwx-jx9f</a> · <span class="advisory-severity">unknown</span></li><li><a href="#adv-GHSA-993g-76c3-p5m4">GHSA-993g-76c3-p5m4</a> · <span class="advisory-severity">unknown</span></li><li><a href="#adv-GHSA-fhv5-28vv-h8m8">GHSA-fhv5-28vv-h8m8</a> · <span class="advisory-severity">unknown</span></li><li><a href="#adv-GHSA-w7vc-732c-9m39">GHSA-w7vc-732c-9m39</a> · <span class="advisory-severity">unknown</span></li><li><a href="#adv-GHSA-xgmm-8j9v-c9wx">GHSA-xgmm-8j9v-c9wx</a> · <span class="advisory-severity">unknown</span></li><li><a href="#adv-GHSA-pxh4-856f-4h89">GHSA-pxh4-856f-4h89</a> · <span class="advisory-severity">unknown</span></li></ul>
+
+<p>Unresolved: CVE-2025-45768</p>
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-requests_402.32.3_40prod" data-name="requests" data-severity="0">
+<td class="library-column"><code>requests</code><span class="dependency-kind">Directness unknown</span></td>
+<td class="version-column">2.32.3</td>
+<td class="scope-column">prod</td><td class="severity-column">unknown</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>requests 2.33.0</code></span>
+<span class="fix-note">minor</span>
+
+
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-2" hidden>2 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-2"><summary>2 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-9hjg-9r4m-mvj7">GHSA-9hjg-9r4m-mvj7</a> · <span class="advisory-severity">unknown</span></li><li><a href="#adv-GHSA-gc5v-m9x4-r6x2">GHSA-gc5v-m9x4-r6x2</a> · <span class="advisory-severity">unknown</span></li></ul>
+
+
+</details></td></tr></tbody><tbody>
+<tr class="library-row" id="lib-0-werkzeug_403.0.6_40prod" data-name="werkzeug" data-severity="0">
+<td class="library-column"><code>werkzeug</code><span class="dependency-kind">Directness unknown</span></td>
+<td class="version-column">3.0.6</td>
+<td class="scope-column">prod</td><td class="severity-column">unknown</td>
+<td class="fix-column">
+
+<span class="fix-target"><code>werkzeug 3.1.9</code></span>
+<span class="fix-note">minor</span>
+
+
+
+</td>
+<td><button type="button" class="details-toggle" aria-expanded="false" aria-controls="dependencies-0-prod-detail-3" hidden>4 advisories · 0 paths</button></td>
+</tr>
+<tr class="detail-row"><td colspan="6"><details class="library-details" id="dependencies-0-prod-detail-3"><summary>4 advisories · 0 paths</summary>
+<h5>Advisories</h5>
+<ul class="advisory-list"><li><a href="#adv-GHSA-hgf8-39gv-g3f2">GHSA-hgf8-39gv-g3f2</a> · <span class="advisory-severity">unknown</span></li><li><a href="#adv-GHSA-g6x2-hccm-hh4m">GHSA-g6x2-hccm-hh4m</a> · <span class="advisory-severity">unknown</span></li><li><a href="#adv-GHSA-87hc-h4r5-73f7">GHSA-87hc-h4r5-73f7</a> · <span class="advisory-severity">unknown</span></li><li><a href="#adv-GHSA-29vq-49wr-vm6x">GHSA-29vq-49wr-vm6x</a> · <span class="advisory-severity">unknown</span></li></ul>
+
+
+</details></td></tr></tbody></table></div>
+
+
+
+</section>
+<section class="dependency-group dev" aria-labelledby="dependencies-0-dev">
+<h4 class="dependency-heading" id="dependencies-0-dev">Development and test dependencies</h4>
+<p class="sub">No vulnerable dependencies found in this scope.</p>
+</section>
+</section>
+<h3>No fix available</h3>
+
+<section class="dependency-group prod" aria-labelledby="no-fix-prod">
+<h4 class="dependency-heading" id="no-fix-prod">Production dependencies</h4>
+<p class="sub">No entries without a fix in this scope.</p>
+</section>
+<section class="dependency-group dev" aria-labelledby="no-fix-dev">
+<h4 class="dependency-heading" id="no-fix-dev">Development and test dependencies</h4>
+<p class="sub">No entries without a fix in this scope.</p>
+</section>
+<h3>Advisory detail</h3>
+<article class="advisory" id="adv-GHSA-68rp-wp8r-4726" data-advisory="GHSA-68rp-wp8r-4726">
+<h4>GHSA-68rp-wp8r-4726</h4>
+<p class="sub">Aliases: CVE-2026-27205, PYSEC-2026-2151</p>
+<p><strong class="advisory-severity">unknown</strong> · GHSA-68rp-wp8r-4726</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-flask_402.2.5_40prod"><code>flask 2.2.5</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-68rp-wp8r-4726">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-27205">NVD CVE-2026-27205</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-68rp-wp8r-4726</code></p></article>
+<article class="advisory" id="adv-CVE-2025-45768" data-advisory="CVE-2025-45768">
+<h4>CVE-2025-45768</h4>
+<p class="sub">Aliases: PYSEC-2025-183</p>
+<p><strong class="advisory-severity">unknown</strong> · CVE-2025-45768</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.8.0_40prod"><code>pyjwt 2.8.0</code></a></p>
+<p class="advisory-links"><a href="https://nvd.nist.gov/vuln/detail/CVE-2025-45768">NVD CVE-2025-45768</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id CVE-2025-45768</code></p></article>
+<article class="advisory" id="adv-GHSA-2gx3-rcp4-g85q" data-advisory="GHSA-2gx3-rcp4-g85q">
+<h4>GHSA-2gx3-rcp4-g85q</h4>
+<p class="sub">Aliases: CVE-2026-101917, PYSEC-2026-4140</p>
+<p><strong class="advisory-severity">unknown</strong> · GHSA-2gx3-rcp4-g85q</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.8.0_40prod"><code>pyjwt 2.8.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-2gx3-rcp4-g85q">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-101917">NVD CVE-2026-101917</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-2gx3-rcp4-g85q</code></p></article>
+<article class="advisory" id="adv-GHSA-42vr-xj54-vc7v" data-advisory="GHSA-42vr-xj54-vc7v">
+<h4>GHSA-42vr-xj54-vc7v</h4>
+<p class="sub">Aliases: CVE-2026-101918, PYSEC-2026-4141</p>
+<p><strong class="advisory-severity">unknown</strong> · GHSA-42vr-xj54-vc7v</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.8.0_40prod"><code>pyjwt 2.8.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-42vr-xj54-vc7v">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-101918">NVD CVE-2026-101918</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-42vr-xj54-vc7v</code></p></article>
+<article class="advisory" id="adv-GHSA-9v7f-9g4p-ffgj" data-advisory="GHSA-9v7f-9g4p-ffgj">
+<h4>GHSA-9v7f-9g4p-ffgj</h4>
+<p class="sub">Aliases: CVE-2026-102267, PYSEC-2026-4144</p>
+<p><strong class="advisory-severity">unknown</strong> · GHSA-9v7f-9g4p-ffgj</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.8.0_40prod"><code>pyjwt 2.8.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-9v7f-9g4p-ffgj">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102267">NVD CVE-2026-102267</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-9v7f-9g4p-ffgj</code></p></article>
+<article class="advisory" id="adv-GHSA-ffc3-869f-jxw9" data-advisory="GHSA-ffc3-869f-jxw9">
+<h4>GHSA-ffc3-869f-jxw9</h4>
+<p class="sub">Aliases: CVE-2026-102268, PYSEC-2026-4145</p>
+<p><strong class="advisory-severity">unknown</strong> · GHSA-ffc3-869f-jxw9</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.8.0_40prod"><code>pyjwt 2.8.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-ffc3-869f-jxw9">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102268">NVD CVE-2026-102268</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-ffc3-869f-jxw9</code></p></article>
+<article class="advisory" id="adv-GHSA-hxm8-2xgr-2p9m" data-advisory="GHSA-hxm8-2xgr-2p9m">
+<h4>GHSA-hxm8-2xgr-2p9m</h4>
+<p class="sub">Aliases: CVE-2026-102269, PYSEC-2026-4147</p>
+<p><strong class="advisory-severity">unknown</strong> · GHSA-hxm8-2xgr-2p9m</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.8.0_40prod"><code>pyjwt 2.8.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-hxm8-2xgr-2p9m">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102269">NVD CVE-2026-102269</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-hxm8-2xgr-2p9m</code></p></article>
+<article class="advisory" id="adv-GHSA-jwrc-g2q2-pq5p" data-advisory="GHSA-jwrc-g2q2-pq5p">
+<h4>GHSA-jwrc-g2q2-pq5p</h4>
+<p class="sub">Aliases: CVE-2026-102270, PYSEC-2026-4148</p>
+<p><strong class="advisory-severity">unknown</strong> · GHSA-jwrc-g2q2-pq5p</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.8.0_40prod"><code>pyjwt 2.8.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-jwrc-g2q2-pq5p">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102270">NVD CVE-2026-102270</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-jwrc-g2q2-pq5p</code></p></article>
+<article class="advisory" id="adv-GHSA-p4g4-x82p-q773" data-advisory="GHSA-p4g4-x82p-q773">
+<h4>GHSA-p4g4-x82p-q773</h4>
+<p class="sub">Aliases: CVE-2026-102271, PYSEC-2026-4149</p>
+<p><strong class="advisory-severity">unknown</strong> · GHSA-p4g4-x82p-q773</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.8.0_40prod"><code>pyjwt 2.8.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-p4g4-x82p-q773">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102271">NVD CVE-2026-102271</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-p4g4-x82p-q773</code></p></article>
+<article class="advisory" id="adv-GHSA-x33g-cr3x-6449" data-advisory="GHSA-x33g-cr3x-6449">
+<h4>GHSA-x33g-cr3x-6449</h4>
+<p class="sub">Aliases: CVE-2026-102275, PYSEC-2026-4183</p>
+<p><strong class="advisory-severity">unknown</strong> · GHSA-x33g-cr3x-6449</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.8.0_40prod"><code>pyjwt 2.8.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-x33g-cr3x-6449">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102275">NVD CVE-2026-102275</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-x33g-cr3x-6449</code></p></article>
+<article class="advisory" id="adv-GHSA-752w-5fwx-jx9f" data-advisory="GHSA-752w-5fwx-jx9f">
+<h4>GHSA-752w-5fwx-jx9f</h4>
+<p class="sub">Aliases: CVE-2026-32597, PYSEC-2026-120</p>
+<p><strong class="advisory-severity">unknown</strong> · GHSA-752w-5fwx-jx9f</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.8.0_40prod"><code>pyjwt 2.8.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-752w-5fwx-jx9f">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-32597">NVD CVE-2026-32597</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-752w-5fwx-jx9f</code></p></article>
+<article class="advisory" id="adv-GHSA-993g-76c3-p5m4" data-advisory="GHSA-993g-76c3-p5m4">
+<h4>GHSA-993g-76c3-p5m4</h4>
+<p class="sub">Aliases: CVE-2026-48522, PYSEC-2026-175</p>
+<p><strong class="advisory-severity">unknown</strong> · GHSA-993g-76c3-p5m4</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.8.0_40prod"><code>pyjwt 2.8.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-993g-76c3-p5m4">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48522">NVD CVE-2026-48522</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-993g-76c3-p5m4</code></p></article>
+<article class="advisory" id="adv-GHSA-fhv5-28vv-h8m8" data-advisory="GHSA-fhv5-28vv-h8m8">
+<h4>GHSA-fhv5-28vv-h8m8</h4>
+<p class="sub">Aliases: CVE-2026-48524, PYSEC-2026-177</p>
+<p><strong class="advisory-severity">unknown</strong> · GHSA-fhv5-28vv-h8m8</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.8.0_40prod"><code>pyjwt 2.8.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-fhv5-28vv-h8m8">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48524">NVD CVE-2026-48524</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-fhv5-28vv-h8m8</code></p></article>
+<article class="advisory" id="adv-GHSA-w7vc-732c-9m39" data-advisory="GHSA-w7vc-732c-9m39">
+<h4>GHSA-w7vc-732c-9m39</h4>
+<p class="sub">Aliases: CVE-2026-48525, PYSEC-2026-178</p>
+<p><strong class="advisory-severity">unknown</strong> · GHSA-w7vc-732c-9m39</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.8.0_40prod"><code>pyjwt 2.8.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-w7vc-732c-9m39">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48525">NVD CVE-2026-48525</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-w7vc-732c-9m39</code></p></article>
+<article class="advisory" id="adv-GHSA-xgmm-8j9v-c9wx" data-advisory="GHSA-xgmm-8j9v-c9wx">
+<h4>GHSA-xgmm-8j9v-c9wx</h4>
+<p class="sub">Aliases: CVE-2026-48526, PYSEC-2026-179</p>
+<p><strong class="advisory-severity">unknown</strong> · GHSA-xgmm-8j9v-c9wx</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.8.0_40prod"><code>pyjwt 2.8.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-xgmm-8j9v-c9wx">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-48526">NVD CVE-2026-48526</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-xgmm-8j9v-c9wx</code></p></article>
+<article class="advisory" id="adv-GHSA-pxh4-856f-4h89" data-advisory="GHSA-pxh4-856f-4h89">
+<h4>GHSA-pxh4-856f-4h89</h4>
+
+<p><strong class="advisory-severity">unknown</strong> · GHSA-pxh4-856f-4h89</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-pyjwt_402.8.0_40prod"><code>pyjwt 2.8.0</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-pxh4-856f-4h89">Advisory database record</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-pxh4-856f-4h89</code></p></article>
+<article class="advisory" id="adv-GHSA-9hjg-9r4m-mvj7" data-advisory="GHSA-9hjg-9r4m-mvj7">
+<h4>GHSA-9hjg-9r4m-mvj7</h4>
+<p class="sub">Aliases: CVE-2024-47081, PYSEC-2026-1872</p>
+<p><strong class="advisory-severity">unknown</strong> · GHSA-9hjg-9r4m-mvj7</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-requests_402.32.3_40prod"><code>requests 2.32.3</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-9hjg-9r4m-mvj7">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2024-47081">NVD CVE-2024-47081</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-9hjg-9r4m-mvj7</code></p></article>
+<article class="advisory" id="adv-GHSA-gc5v-m9x4-r6x2" data-advisory="GHSA-gc5v-m9x4-r6x2">
+<h4>GHSA-gc5v-m9x4-r6x2</h4>
+<p class="sub">Aliases: CVE-2026-25645, PYSEC-2026-2275</p>
+<p><strong class="advisory-severity">unknown</strong> · GHSA-gc5v-m9x4-r6x2</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-requests_402.32.3_40prod"><code>requests 2.32.3</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-gc5v-m9x4-r6x2">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-25645">NVD CVE-2026-25645</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-gc5v-m9x4-r6x2</code></p></article>
+<article class="advisory" id="adv-GHSA-hgf8-39gv-g3f2" data-advisory="GHSA-hgf8-39gv-g3f2">
+<h4>GHSA-hgf8-39gv-g3f2</h4>
+<p class="sub">Aliases: CVE-2025-66221, PYSEC-2026-2046</p>
+<p><strong class="advisory-severity">unknown</strong> · GHSA-hgf8-39gv-g3f2</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-werkzeug_403.0.6_40prod"><code>werkzeug 3.0.6</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-hgf8-39gv-g3f2">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-66221">NVD CVE-2025-66221</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-hgf8-39gv-g3f2</code></p></article>
+<article class="advisory" id="adv-GHSA-g6x2-hccm-hh4m" data-advisory="GHSA-g6x2-hccm-hh4m">
+<h4>GHSA-g6x2-hccm-hh4m</h4>
+<p class="sub">Aliases: CVE-2026-102598, PYSEC-2026-4312</p>
+<p><strong class="advisory-severity">unknown</strong> · GHSA-g6x2-hccm-hh4m</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-werkzeug_403.0.6_40prod"><code>werkzeug 3.0.6</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-g6x2-hccm-hh4m">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-102598">NVD CVE-2026-102598</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-g6x2-hccm-hh4m</code></p></article>
+<article class="advisory" id="adv-GHSA-87hc-h4r5-73f7" data-advisory="GHSA-87hc-h4r5-73f7">
+<h4>GHSA-87hc-h4r5-73f7</h4>
+<p class="sub">Aliases: CVE-2026-21860, PYSEC-2026-2044</p>
+<p><strong class="advisory-severity">unknown</strong> · GHSA-87hc-h4r5-73f7</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-werkzeug_403.0.6_40prod"><code>werkzeug 3.0.6</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-87hc-h4r5-73f7">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-21860">NVD CVE-2026-21860</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-87hc-h4r5-73f7</code></p></article>
+<article class="advisory" id="adv-GHSA-29vq-49wr-vm6x" data-advisory="GHSA-29vq-49wr-vm6x">
+<h4>GHSA-29vq-49wr-vm6x</h4>
+<p class="sub">Aliases: CVE-2026-27199, PYSEC-2026-2320</p>
+<p><strong class="advisory-severity">unknown</strong> · GHSA-29vq-49wr-vm6x</p>
+
+
+<div class="advisory-patch"><p><strong>Version to patch</strong></p>
+
+</div>
+<p class="advisory-libraries">Affects: <a href="#lib-0-werkzeug_403.0.6_40prod"><code>werkzeug 3.0.6</code></a></p>
+<p class="advisory-links"><a href="https://github.com/advisories/GHSA-29vq-49wr-vm6x">Advisory database record</a> · <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-27199">NVD CVE-2026-27199</a></p>
+
+<p class="advisory-query"><code>audit query advisories --id GHSA-29vq-49wr-vm6x</code></p></article>
+
+</section>
+<section class="scope" id="maintenance" data-section="maintenance"><h2>Maintenance and runtime lifecycle</h2>
+
+
+<p class="sub">No maintenance or runtime evidence was collected.</p>
+</section>
+<section class="scope" id="services" data-section="services"><h2>Services and images</h2>
+<p class="sub">No database or image declarations were assessed.</p>
+</section>
+<section class="scope" id="coverage" data-section="coverage"><h2>Coverage and limits</h2>
+<h3>Project status</h3><ul></ul>
+<h3>Scope and limits</h3><p>Scope: all. Reachability was not assessed. An empty report is not a safety verdict.</p><ul><li>. (python): only listed packages were audited; transitive dependencies not listed are outside coverage</li><li>. (python): directness is unknown from flattened requirements pins</li></ul>
+
+<p><a href="https://github.com/zazzcode/zazzles/blob/stage/docs/audit/rules.md">Dependency Audit rules</a></p>
+</section>
+<section class="scope" id="units" data-section="units"><h2>Other counting units</h2>
+<p>These units are not used for clears or leaves; the first screen counts affected copies only.</p>
+<ul>
+<li><strong>22 distinct advisory IDs</strong> (advisory ID sets as the tools report them, by ordering band) · 0 critical · 0 high · 0 moderate · 0 low · 0 info · 22 unknown</li>
+<li>By tool severity · 0 critical · 0 high · 0 moderate · 0 low · 0 info · 22 unknown</li>
+<li>4 affected package-version records (distinct package name and version with an advisory)</li>
+<li>22 advisory occurrences (advisory and package-version pairs)</li>
+
+<li>Production records: 4 · 22 distinct advisory IDs · Development-only records: 0 · 0 distinct advisory IDs</li>
+<li>Records with a fix: 4 · Records without a fix: 0</li>
+</ul>
+<p>Native tool count, per project as the audit tool reports it:</p><ul><li>. (pip-audit) · 0 critical · 0 high · 0 moderate · 0 low · 0 info · 22 unknown</li></ul>
+</section>
+<section class="scope" id="provenance" data-section="provenance"><h2>Run provenance</h2>
+<p><strong>threatbyte</strong> · <a href="https://github.com/anotherik/ThreatByte/tree/ede28f27e7e5061866a67b19b6088df4dd11c569">Source repository</a> · <time>2026-12-11T11:37:30.676509Z</time> · Scope: all</p>
+<p>Audit ed240597c017 · pip-audit 2.10.1</p>
+
+
+
+</section>
+<footer>Generated by Zazzles Dependency Audit</footer>
+</main><script>// Stable in-place sorting and accessible sort state adapted from scan/internal/report/report-sort.js.
+(() => {
+  for (const table of document.querySelectorAll('[data-sortable]')) {
+    const rows = Array.from(table.tBodies, (group, index) => {
+      const row = group.querySelector('.library-row');
+      const detail = group.querySelector('.library-details');
+      const toggle = row.querySelector('.details-toggle');
+      const flip = () => {
+        detail.open = !detail.open;
+        toggle.setAttribute('aria-expanded', String(detail.open));
+      };
+      toggle.addEventListener('click', flip);
+      toggle.hidden = false;
+      row.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.target.closest('a, button, input, select, textarea, label')) return;
+        const selection = window.getSelection();
+        if (selection && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(row)) return;
+        flip();
+      });
+      return {group, element: row, index};
+    });
+    table.classList.add('row-toggle');
+    const buttons = Array.from(table.querySelectorAll('[data-sort]'));
+    let column = 'severity';
+    let descending = true;
+    for (const button of buttons) {
+      button.disabled = false;
+      button.addEventListener('click', () => {
+        const next = button.dataset.sort;
+        descending = next === column ? !descending : next === 'severity';
+        column = next;
+        rows.sort((a, b) => {
+          const x = a.element.dataset[column];
+          const y = b.element.dataset[column];
+          const diff = column === 'severity' ? Number(x) - Number(y) : (x < y ? -1 : x > y ? 1 : 0);
+          return diff * (descending ? -1 : 1) || a.index - b.index;
+        });
+        for (const row of rows) table.append(row.group);
+        // The collapsed remainder stays the rows beyond the cap in the new order.
+        const cap = Number(table.dataset.cap || rows.length);
+        rows.forEach((row, i) => row.group.classList.toggle('more', i >= cap));
+        for (const control of buttons) {
+          const active = control === button;
+          control.closest('th').setAttribute('aria-sort', active ? (descending ? 'descending' : 'ascending') : 'none');
+          control.querySelector('span').textContent = active ? (descending ? ' ↓' : ' ↑') : ' ↕';
+        }
+      });
+    }
+  }
+  // Filters for the action tables: scope, action class and text, read from the rows' data- attributes.
+  const filters = document.querySelector('[data-filters]');
+  if (filters) {
+    const scope = filters.querySelector('[data-filter="scope"]');
+    const action = filters.querySelector('[data-filter="class"]');
+    const words = filters.querySelector('[data-filter="text"]');
+    const apply = () => {
+      const needle = words.value.trim().toLowerCase();
+      // A filter shows its matches among the collapsed rows too.
+      if (scope.value || action.value || needle) {
+        for (const toggle of document.querySelectorAll('[id^="actions-"].more-toggle')) toggle.checked = true;
+      }
+      for (const row of document.querySelectorAll('[data-actions] tbody[data-id]')) {
+        const shown = (!scope.value || row.dataset.scope === scope.value) &&
+          (!action.value || row.dataset.class === action.value) &&
+          (!needle || (row.dataset.id + ' ' + (row.dataset.flags || '')).toLowerCase().includes(needle));
+        row.hidden = !shown;
+      }
+    };
+    for (const control of [scope, action, words]) control.addEventListener('input', apply);
+  }
+  for (const table of document.querySelectorAll('[data-maintenance]')) {
+    const button = table.querySelector('[data-release-age]');
+    const body = table.tBodies[0];
+    let descending = false;
+    button.disabled = false;
+    button.addEventListener('click', () => {
+      descending = !descending;
+      const rows = Array.from(body.rows);
+      rows.sort((a, b) => {
+        const x = a.dataset.age;
+        const y = b.dataset.age;
+        if (x === '' || y === '') return Number(x === '') - Number(y === '');
+        return (Number(x) - Number(y)) * (descending ? -1 : 1);
+      });
+      body.append(...rows);
+      button.closest('th').setAttribute('aria-sort', descending ? 'descending' : 'ascending');
+      button.querySelector('span').textContent = descending ? '↓' : '↑';
+    });
+  }
+})();
+</script></body>
+</html>

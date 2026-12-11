@@ -1,0 +1,8 @@
+{
+  "name": "compare-node",
+  "dependencies": {
+    "a": "1.0.0",
+    "b": "1.0.0",
+    "c": "1.0.0"
+  }
+}

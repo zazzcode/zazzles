@@ -1,0 +1,14 @@
+{
+  "advisories": {
+    "acme/devtool": [
+      {
+        "advisoryId": "PKSA-dddd-eeee-ffff",
+        "packageName": "acme/devtool",
+        "title": "Synthetic dev advisory",
+        "affectedVersions": "<2.1.0",
+        "severity": "low"
+      }
+    ]
+  },
+  "abandoned": []
+}

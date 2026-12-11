@@ -1,0 +1,64 @@
+---
+lockfileVersion: '9.0'
+overrides:
+  zz-boot: 1.0.0
+importers:
+  .:
+    configDependencies: {}
+    packageManagerDependencies:
+      zz-boot: {specifier: 1.0.0, version: 1.0.0}
+packages:
+  zz-boot@1.0.0: {resolution: {integrity: sha512-boot}, engines: {node: '>=24'}}
+snapshots:
+  zz-boot@1.0.0: {}
+---
+lockfileVersion: '9.0'
+settings:
+  autoInstallPeers: false
+overrides:
+  zz-private: 1.0.0
+importers:
+  .:
+    dependencies:
+      zz-private: {specifier: 1.0.0, version: 1.0.0}
+  apps/a:
+    dependencies:
+      zz-private: {specifier: 1.0.0, version: 1.0.0}
+      zz-dup: {specifier: 1.1.0, version: 1.1.0}
+  apps/b:
+    dependencies:
+      common: {specifier: workspace:*, version: link:../../libs/common}
+      zz-dup: {specifier: 1.0.1, version: 1.0.1}
+      zz-clean: {specifier: 2.0.0, version: 2.0.0}
+  apps/c:
+    dependencies:
+      zz-tidy: {specifier: 1.0.1, version: 1.0.1}
+  libs/common:
+    dependencies:
+      zz-shared: {specifier: 1.0.0, version: 1.0.0}
+      zz-host: {specifier: 1.0.1, version: 1.0.1}
+      zz-peer: {specifier: 1.0.0, version: 1.0.0(zz-host@1.0.1)}
+    devDependencies:
+      zz-dev: {specifier: 1.0.0, version: 1.0.0}
+packages:
+  zz-clean@2.0.0: {resolution: {integrity: sha512-zz-clean-2.0.0}}
+  zz-dev@1.0.0: {resolution: {integrity: sha512-zz-dev-1.0.0}}
+  zz-dup@1.0.1: {resolution: {integrity: sha512-zz-dup-1.0.1}}
+  zz-dup@1.1.0: {resolution: {integrity: sha512-zz-dup-1.1.0}}
+  zz-host@1.0.1: {resolution: {integrity: sha512-zz-host-1.0.1}}
+  zz-private@1.0.0: {resolution: {integrity: sha512-zz-private-1.0.0}}
+  zz-shared@1.0.0: {resolution: {integrity: sha512-zz-shared-1.0.0}}
+  zz-tidy@1.0.1: {resolution: {integrity: sha512-zz-tidy-1.0.1}}
+  zz-peer@1.0.0: {resolution: {integrity: sha512-peer}, peerDependencies: {zz-host: '*'}}
+snapshots:
+  zz-clean@2.0.0: {}
+  zz-dev@1.0.0: {}
+  zz-dup@1.0.1: {}
+  zz-dup@1.1.0: {}
+  zz-host@1.0.1: {}
+  zz-private@1.0.0: {}
+  zz-shared@1.0.0: {}
+  zz-tidy@1.0.1: {}
+  zz-peer@1.0.0(zz-host@1.0.1):
+    dependencies:
+      zz-host: 1.0.1

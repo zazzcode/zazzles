@@ -1,0 +1,10 @@
+{
+  "name": "compare/php",
+  "require": {
+    "php": ">=8.1",
+    "acme/lib": "^1.0"
+  },
+  "require-dev": {
+    "acme/devtool": "^2.0"
+  }
+}

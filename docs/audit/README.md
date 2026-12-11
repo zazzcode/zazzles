@@ -241,6 +241,18 @@ reads only that folder and never the network:
 
 [Query a saved audit](query.md) lists every subcommand.
 
+To check what a dependency change actually fixed, audit the baseline and the changed state with
+the same `--comparison-context <file>` declaration and compare the two run folders. The
+comparison is offline and deterministic, never treats an advisory that merely vanished from the
+feed as fixed, and reports each clear with its precision and evidence:
+
+```bash
+./bin/audit compare --before ./audit-before --after ./audit-after
+```
+
+[Compare two saved audits](query.md#compare-two-saved-audits) explains binding, objectives,
+output fields and exit codes.
+
 ### Usage scan
 
 `run` also reads the files of each npm and pnpm project with affected copies and reports, per
@@ -377,4 +389,4 @@ explain how to tell a completed report with incomplete coverage from a failed op
 | [Container OS package evidence](image-os-evidence.md) | Trivy report binding, OCI platform proof and coverage |
 | [Audit rules](rules.md) | How to interpret results, limits, paths and fixes |
 | [Findings schema](findings-schema.md) | Fields and provenance for CI and Remediation Skills consumers |
-| [Query a saved audit](query.md) | `audit query` subcommands, filters, outputs and exit codes |
+| [Query a saved audit](query.md) | `audit query` subcommands, filters, outputs and exit codes; `audit compare` |

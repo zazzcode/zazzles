@@ -1,0 +1,73 @@
+{
+  "note": "Independent vectors: SHA-256 over the domain tag and each part, each prefixed by its 8-byte big-endian length.",
+  "side": [
+    {
+      "provenance": "manifest",
+      "manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "evidence": [
+        {
+          "path": "raw/projects/1/package-lock.json",
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "path": "findings.json",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "path": "findings.json",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ],
+      "id": "s-84d6962adc0ea39e50688ef25afc46ace806fc203adf44d977fa9fa22fdb357d"
+    },
+    {
+      "provenance": "files",
+      "manifest_sha256": "",
+      "evidence": [
+        {
+          "path": "findings.json",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ],
+      "id": "s-7ef4d676656101a1a780a2f4f21514efbb367e2aa7151d30fae7a4b3ffdee7f4"
+    },
+    {
+      "provenance": "manifest",
+      "manifest_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "evidence": [
+        {
+          "path": "findings.json",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "id": "s-49dab7739d6ef027f2ce6a9f9d84d4641ab3d9dc11b3fb4919abee4e04cafc85"
+    }
+  ],
+  "row": {
+    "kind": "advisory",
+    "project": "npm:.",
+    "keys": [
+      "before|location:node_modules/a/node_modules/vuln",
+      "after|location:node_modules/a/node_modules/vuln",
+      "advisory|GHSA-aaaa-aaaa-aaaa@npm/vuln",
+      "after|location:node_modules/a/node_modules/vuln"
+    ],
+    "id": "r-016ff46d2232f381d94d47f58588fdb65b1419e651d0dff31946a2007aa62f03"
+  },
+  "objective": {
+    "text": "{ \"targets\": [ {\"advisory\": \"GHSA-aaaa-aaaa-aaaa@npm/vuln\", \"id\": \"c-b28e7c700a\", \"unit\": \"copy\", \"ecosystem\": \"npm\", \"dir\": \".\"} ], \"scope\": \"all\", \"projects\": [ {\"members\": [\".\"], \"ecosystem\": \"npm\", \"dir\": \".\"} ], \"before_id\": \"s-84d6962adc0ea39e50688ef25afc46ace806fc203adf44d977fa9fa22fdb357d\", \"kind\": \"bounded\", \"schema\": \"zazzles.audit.comparison-objective/v1\" }\n",
+    "canonical": "{\"schema\":\"zazzles.audit.comparison-objective/v1\",\"kind\":\"bounded\",\"before_id\":\"s-84d6962adc0ea39e50688ef25afc46ace806fc203adf44d977fa9fa22fdb357d\",\"projects\":[{\"dir\":\".\",\"ecosystem\":\"npm\",\"members\":[\".\"]}],\"scope\":\"all\",\"targets\":[{\"dir\":\".\",\"ecosystem\":\"npm\",\"unit\":\"copy\",\"id\":\"c-b28e7c700a\",\"advisory\":\"GHSA-aaaa-aaaa-aaaa@npm/vuln\"}]}",
+    "id": "o-c4397cf9822bea4ed9cc94405ea3b264cebb98175cffd0f60ae246fbe23682cd"
+  },
+  "comparison": {
+    "before_id": "s-84d6962adc0ea39e50688ef25afc46ace806fc203adf44d977fa9fa22fdb357d",
+    "after_id": "s-49dab7739d6ef027f2ce6a9f9d84d4641ab3d9dc11b3fb4919abee4e04cafc85",
+    "row_digests": [
+      "8214efe2305f12485ae11576a56512c8ffca3018c842a6378674aabb888b6a28",
+      "6ef20a03c2e6e16dfaacff82e0ba008587356d86911a2d17c2e594eefe11a38d",
+      "fb96b5e52e08cbcf0b7f41a0970b1b2cf8f017ef823f0af186a3df6584d30a1c"
+    ],
+    "objective_id": "x-6f5552f5b7e56a231c7f27368147c2569a7f488b74dc7c7a30cb4aaf49c2c00c",
+    "descriptive_id": "x-d18279f103654b2474a1bf93845f15e4fe6be6a5b3f9ad5cfa129e55dbb8033c"
+  }
+}

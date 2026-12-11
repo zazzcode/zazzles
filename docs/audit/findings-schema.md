@@ -42,6 +42,9 @@ Each JSON file of a bundle has a JSON Schema (draft 2020-12), published under
 | `raw/run.json` | [`zazzles.audit.run.v1.schema.json`](schema/zazzles.audit.run.v1.schema.json) |
 | `raw/remediation-inputs.json.gz`, decompressed | [`zazzles.audit.candidate-inputs.v1.schema.json`](schema/zazzles.audit.candidate-inputs.v1.schema.json) |
 | Each line of `dependencies.jsonl` | [`zazzles.audit.dependency.v1.schema.json`](schema/zazzles.audit.dependency.v1.schema.json) |
+| `raw/comparison-context.json`, and the `--comparison-context` declaration | [`zazzles.audit.comparison-context.v1.schema.json`](schema/zazzles.audit.comparison-context.v1.schema.json) |
+| Each line `audit compare` prints | [`zazzles.audit.comparison.v1.schema.json`](schema/zazzles.audit.comparison.v1.schema.json) |
+| The `audit compare --objective` file | [`zazzles.audit.comparison-objective.v1.schema.json`](schema/zazzles.audit.comparison-objective.v1.schema.json) |
 
 The schemas use only `$schema`, `$id`, `$defs`, local `$ref`, `type`, `properties`, `required`,
 `additionalProperties`, `items`, `enum`, `const`, `oneOf` discriminated by a `const` property,
@@ -679,6 +682,16 @@ placed in any row, or when a record still exceeds its byte budget after every cu
 file is written, `limits` gains `digest_unbalanced` or `digest_record_over_cap`, the console
 prints one line saying so, and the exit code is unchanged. Both codes describe the publish,
 not the evidence, and are dropped when a bundle is read again.
+
+`comparison_context` is present only on a run given `--comparison-context`. It records the path
+`raw/comparison-context.json` and its SHA-256. That file (`kind` `capture`) keeps the caller's
+`declared` context apart from what the audit `observed`: audit version and evaluator, assessment
+time, scope, threshold, ecosystem filter, release-age floor, discovery, each project's tool,
+version and pass results, and the inventory of regular inputs (`path`, `role`, `state`
+`present`, `absent` or `unsupported`, `size`, `sha256`) hashed before and after the audit, with
+`inputs_stable`. Validation, ingest and replay check the file against its digest; `audit
+compare` uses it to bind two run folders. See
+[Compare two saved audits](query.md#compare-two-saved-audits).
 
 `timings` and `cache` describe the run that wrote the manifest. They are not evidence: a raw
 replay writes its own `timings` and omits `cache`, because it consults no source.

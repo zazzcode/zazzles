@@ -26,6 +26,8 @@ const (
 	InputsLimit       = 256 << 20
 	DependenciesLimit = 16 << 20
 	UsageLimit        = 1 << 20
+	// ContextLimit bounds the saved comparison capture.
+	ContextLimit = 4 << 20
 )
 
 // Results of a file check.
@@ -284,6 +286,9 @@ func CheckBundle(files Files, evaluator int) (Mode, []FileResult, error) {
 		if p.UsageEvidence != nil {
 			readChecked(Usage, p.UsageEvidence.Path, UsageLimit)
 		}
+	}
+	if c := shape.ComparisonContext; c != nil {
+		readChecked(ComparisonContext, c.Path, ContextLimit)
 	}
 
 	records := "dependencies.jsonl"

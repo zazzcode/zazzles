@@ -1,0 +1,7 @@
+{
+  "name": "workspace-oracle",
+  "packageManager": "pnpm@11.25.0",
+  "dependencies": {
+    "zz-private": "1.0.0"
+  }
+}

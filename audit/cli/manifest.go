@@ -54,6 +54,8 @@ type manifest struct {
 	// reads nor reproduces it.
 	EvaluationTrace  *model.File `json:"evaluation_trace,omitempty"`
 	PlatformEvidence *model.File `json:"platform_evidence,omitempty"`
+	// ComparisonContext is the sanitized capture audit run --comparison-context saves.
+	ComparisonContext *model.File `json:"comparison_context,omitempty"`
 	// Digest and Dependencies are digest.md and dependencies.jsonl; both are absent when the
 	// digest was not written, and limits then holds digest_unbalanced.
 	Digest       *digestFile  `json:"digest,omitempty"`

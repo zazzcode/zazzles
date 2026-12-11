@@ -1,0 +1,6 @@
+{
+  "name": "c",
+  "dependencies": {
+    "zz-tidy": "1.0.1"
+  }
+}

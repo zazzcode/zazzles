@@ -1,0 +1,1828 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zazzles.dev/schema/zazzles.audit.comparison.v1.schema.json",
+  "description": "One record of audit compare output: the summary header, then ordered detail rows.",
+  "type": "object",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Summary"
+    },
+    {
+      "$ref": "#/$defs/AdvisoryRow"
+    },
+    {
+      "$ref": "#/$defs/MovementRow"
+    },
+    {
+      "$ref": "#/$defs/ScopeRow"
+    },
+    {
+      "$ref": "#/$defs/PolicyRow"
+    },
+    {
+      "$ref": "#/$defs/SourceRow"
+    },
+    {
+      "$ref": "#/$defs/CoverageRow"
+    }
+  ],
+  "$defs": {
+    "Summary": {
+      "description": "The header record: the compact default output and the first JSONL line.",
+      "type": "object",
+      "properties": {
+        "schema": {
+          "description": "Format identifier.",
+          "type": "string",
+          "const": "zazzles.audit.comparison/v1"
+        },
+        "kind": {
+          "description": "Record kind.",
+          "type": "string",
+          "const": "summary"
+        },
+        "algorithm": {
+          "description": "Comparison algorithm revision.",
+          "type": "string"
+        },
+        "before_id": {
+          "description": "Before side ID.",
+          "type": "string"
+        },
+        "after_id": {
+          "description": "After side ID.",
+          "type": "string"
+        },
+        "objective_id": {
+          "description": "Objective ID; null for a descriptive comparison.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "comparison_id": {
+          "description": "Comparison ID over schema major, algorithm, side IDs, objective and row digests.",
+          "type": "string"
+        },
+        "status": {
+          "description": "Comparison status; a consumer must also read precision and coverage.",
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "incomparable"
+          ]
+        },
+        "status_reasons": {
+          "description": "Sorted reasons the status is not complete.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "binding": {
+          "description": "Lineage binding.",
+          "$ref": "#/$defs/Binding"
+        },
+        "objective_result": {
+          "description": "Objective verdict; null for a descriptive comparison.",
+          "$ref": "#/$defs/ObjectiveResult"
+        },
+        "counts": {
+          "description": "Distinct counts.",
+          "$ref": "#/$defs/Counts"
+        },
+        "coverage": {
+          "description": "Per-dimension rollup over projects.",
+          "type": "array",
+          "items": {
+            "description": "A dimension status.",
+            "$ref": "#/$defs/Coverage"
+          }
+        },
+        "movement_counts": {
+          "description": "Movement counts.",
+          "$ref": "#/$defs/MovementCounts"
+        },
+        "example_row_ids": {
+          "description": "Example row IDs.",
+          "$ref": "#/$defs/Examples"
+        },
+        "projects": {
+          "description": "Per-project status lines; emptied when the summary would exceed its cap.",
+          "type": "array",
+          "items": {
+            "description": "A project.",
+            "$ref": "#/$defs/ProjectSummary"
+          }
+        },
+        "projects_omitted": {
+          "description": "Project lines omitted to keep the summary within 16 KiB.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "detail_count": {
+          "description": "Number of detail rows.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "detail_sha256": {
+          "description": "SHA-256 of the ordered detail stream, one LF per row.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "after_id",
+        "algorithm",
+        "before_id",
+        "binding",
+        "comparison_id",
+        "counts",
+        "coverage",
+        "detail_count",
+        "detail_sha256",
+        "example_row_ids",
+        "kind",
+        "movement_counts",
+        "objective_id",
+        "objective_result",
+        "projects",
+        "projects_omitted",
+        "schema",
+        "status",
+        "status_reasons"
+      ],
+      "additionalProperties": false
+    },
+    "AdvisoryRow": {
+      "description": "A advisory detail row.",
+      "type": "object",
+      "properties": {
+        "schema": {
+          "description": "Format identifier.",
+          "type": "string",
+          "const": "zazzles.audit.comparison/v1"
+        },
+        "kind": {
+          "description": "Row kind.",
+          "type": "string",
+          "const": "advisory"
+        },
+        "id": {
+          "description": "Row ID over kind, project and side-qualified evidence keys.",
+          "type": "string"
+        },
+        "project": {
+          "description": "Project of the row; empty strings for a target-wide row.",
+          "type": "object",
+          "properties": {
+            "dir": {
+              "description": "Project directory.",
+              "type": "string"
+            },
+            "ecosystem": {
+              "description": "Ecosystem.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "dir",
+            "ecosystem"
+          ],
+          "additionalProperties": false
+        },
+        "precision": {
+          "description": "Precision of the row's claim.",
+          "type": "string",
+          "enum": [
+            "copy",
+            "record",
+            "inconclusive"
+          ]
+        },
+        "association": {
+          "description": "Association with the objective.",
+          "type": "string",
+          "enum": [
+            "objective",
+            "collateral",
+            "unknown",
+            "descriptive",
+            "unattributed"
+          ]
+        },
+        "objective_keys": {
+          "description": "Qualified objective keys the row satisfies.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "subject": {
+          "description": "Package, setting or dimension.",
+          "type": "string"
+        },
+        "before": {
+          "description": "Before side.",
+          "$ref": "#/$defs/RowSide"
+        },
+        "after": {
+          "description": "After side.",
+          "$ref": "#/$defs/RowSide"
+        },
+        "reasons": {
+          "description": "Sorted reason codes.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "refs": {
+          "description": "Evidence references.",
+          "type": "array",
+          "items": {
+            "description": "A reference.",
+            "$ref": "#/$defs/Ref"
+          }
+        },
+        "outcome": {
+          "description": "Advisory transition.",
+          "type": "string",
+          "enum": [
+            "cleared",
+            "remaining",
+            "new",
+            "inconclusive"
+          ]
+        },
+        "match_basis": {
+          "description": "How the units correspond and the clear was proved.",
+          "type": "string"
+        },
+        "advisory": {
+          "description": "The advisory.",
+          "$ref": "#/$defs/RowAdvisory"
+        }
+      },
+      "required": [
+        "advisory",
+        "after",
+        "association",
+        "before",
+        "id",
+        "kind",
+        "match_basis",
+        "objective_keys",
+        "outcome",
+        "precision",
+        "project",
+        "reasons",
+        "refs",
+        "schema",
+        "subject"
+      ],
+      "additionalProperties": false
+    },
+    "MovementRow": {
+      "description": "A movement detail row.",
+      "type": "object",
+      "properties": {
+        "schema": {
+          "description": "Format identifier.",
+          "type": "string",
+          "const": "zazzles.audit.comparison/v1"
+        },
+        "kind": {
+          "description": "Row kind.",
+          "type": "string",
+          "const": "movement"
+        },
+        "id": {
+          "description": "Row ID over kind, project and side-qualified evidence keys.",
+          "type": "string"
+        },
+        "project": {
+          "description": "Project of the row; empty strings for a target-wide row.",
+          "type": "object",
+          "properties": {
+            "dir": {
+              "description": "Project directory.",
+              "type": "string"
+            },
+            "ecosystem": {
+              "description": "Ecosystem.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "dir",
+            "ecosystem"
+          ],
+          "additionalProperties": false
+        },
+        "precision": {
+          "description": "Precision of the row's claim.",
+          "type": "string",
+          "enum": [
+            "copy",
+            "record",
+            "inconclusive"
+          ]
+        },
+        "association": {
+          "description": "Association with the objective.",
+          "type": "string",
+          "enum": [
+            "objective",
+            "collateral",
+            "unknown",
+            "descriptive",
+            "unattributed"
+          ]
+        },
+        "objective_keys": {
+          "description": "Qualified objective keys the row satisfies.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "subject": {
+          "description": "Package, setting or dimension.",
+          "type": "string"
+        },
+        "before": {
+          "description": "Before side.",
+          "$ref": "#/$defs/RowSide"
+        },
+        "after": {
+          "description": "After side.",
+          "$ref": "#/$defs/RowSide"
+        },
+        "reasons": {
+          "description": "Sorted reason codes.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "refs": {
+          "description": "Evidence references.",
+          "type": "array",
+          "items": {
+            "description": "A reference.",
+            "$ref": "#/$defs/Ref"
+          }
+        },
+        "advisory": {
+          "description": "The advisory a source row describes.",
+          "$ref": "#/$defs/RowAdvisory"
+        }
+      },
+      "required": [
+        "after",
+        "association",
+        "before",
+        "id",
+        "kind",
+        "objective_keys",
+        "precision",
+        "project",
+        "reasons",
+        "refs",
+        "schema",
+        "subject"
+      ],
+      "additionalProperties": false
+    },
+    "ScopeRow": {
+      "description": "A scope detail row.",
+      "type": "object",
+      "properties": {
+        "schema": {
+          "description": "Format identifier.",
+          "type": "string",
+          "const": "zazzles.audit.comparison/v1"
+        },
+        "kind": {
+          "description": "Row kind.",
+          "type": "string",
+          "const": "scope"
+        },
+        "id": {
+          "description": "Row ID over kind, project and side-qualified evidence keys.",
+          "type": "string"
+        },
+        "project": {
+          "description": "Project of the row; empty strings for a target-wide row.",
+          "type": "object",
+          "properties": {
+            "dir": {
+              "description": "Project directory.",
+              "type": "string"
+            },
+            "ecosystem": {
+              "description": "Ecosystem.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "dir",
+            "ecosystem"
+          ],
+          "additionalProperties": false
+        },
+        "precision": {
+          "description": "Precision of the row's claim.",
+          "type": "string",
+          "enum": [
+            "copy",
+            "record",
+            "inconclusive"
+          ]
+        },
+        "association": {
+          "description": "Association with the objective.",
+          "type": "string",
+          "enum": [
+            "objective",
+            "collateral",
+            "unknown",
+            "descriptive",
+            "unattributed"
+          ]
+        },
+        "objective_keys": {
+          "description": "Qualified objective keys the row satisfies.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "subject": {
+          "description": "Package, setting or dimension.",
+          "type": "string"
+        },
+        "before": {
+          "description": "Before side.",
+          "$ref": "#/$defs/RowSide"
+        },
+        "after": {
+          "description": "After side.",
+          "$ref": "#/$defs/RowSide"
+        },
+        "reasons": {
+          "description": "Sorted reason codes.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "refs": {
+          "description": "Evidence references.",
+          "type": "array",
+          "items": {
+            "description": "A reference.",
+            "$ref": "#/$defs/Ref"
+          }
+        },
+        "advisory": {
+          "description": "The advisory a source row describes.",
+          "$ref": "#/$defs/RowAdvisory"
+        }
+      },
+      "required": [
+        "after",
+        "association",
+        "before",
+        "id",
+        "kind",
+        "objective_keys",
+        "precision",
+        "project",
+        "reasons",
+        "refs",
+        "schema",
+        "subject"
+      ],
+      "additionalProperties": false
+    },
+    "PolicyRow": {
+      "description": "A policy detail row.",
+      "type": "object",
+      "properties": {
+        "schema": {
+          "description": "Format identifier.",
+          "type": "string",
+          "const": "zazzles.audit.comparison/v1"
+        },
+        "kind": {
+          "description": "Row kind.",
+          "type": "string",
+          "const": "policy"
+        },
+        "id": {
+          "description": "Row ID over kind, project and side-qualified evidence keys.",
+          "type": "string"
+        },
+        "project": {
+          "description": "Project of the row; empty strings for a target-wide row.",
+          "type": "object",
+          "properties": {
+            "dir": {
+              "description": "Project directory.",
+              "type": "string"
+            },
+            "ecosystem": {
+              "description": "Ecosystem.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "dir",
+            "ecosystem"
+          ],
+          "additionalProperties": false
+        },
+        "precision": {
+          "description": "Precision of the row's claim.",
+          "type": "string",
+          "enum": [
+            "copy",
+            "record",
+            "inconclusive"
+          ]
+        },
+        "association": {
+          "description": "Association with the objective.",
+          "type": "string",
+          "enum": [
+            "objective",
+            "collateral",
+            "unknown",
+            "descriptive",
+            "unattributed"
+          ]
+        },
+        "objective_keys": {
+          "description": "Qualified objective keys the row satisfies.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "subject": {
+          "description": "Package, setting or dimension.",
+          "type": "string"
+        },
+        "before": {
+          "description": "Before side.",
+          "$ref": "#/$defs/RowSide"
+        },
+        "after": {
+          "description": "After side.",
+          "$ref": "#/$defs/RowSide"
+        },
+        "reasons": {
+          "description": "Sorted reason codes.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "refs": {
+          "description": "Evidence references.",
+          "type": "array",
+          "items": {
+            "description": "A reference.",
+            "$ref": "#/$defs/Ref"
+          }
+        },
+        "advisory": {
+          "description": "The advisory a source row describes.",
+          "$ref": "#/$defs/RowAdvisory"
+        }
+      },
+      "required": [
+        "after",
+        "association",
+        "before",
+        "id",
+        "kind",
+        "objective_keys",
+        "precision",
+        "project",
+        "reasons",
+        "refs",
+        "schema",
+        "subject"
+      ],
+      "additionalProperties": false
+    },
+    "SourceRow": {
+      "description": "A source detail row.",
+      "type": "object",
+      "properties": {
+        "schema": {
+          "description": "Format identifier.",
+          "type": "string",
+          "const": "zazzles.audit.comparison/v1"
+        },
+        "kind": {
+          "description": "Row kind.",
+          "type": "string",
+          "const": "source"
+        },
+        "id": {
+          "description": "Row ID over kind, project and side-qualified evidence keys.",
+          "type": "string"
+        },
+        "project": {
+          "description": "Project of the row; empty strings for a target-wide row.",
+          "type": "object",
+          "properties": {
+            "dir": {
+              "description": "Project directory.",
+              "type": "string"
+            },
+            "ecosystem": {
+              "description": "Ecosystem.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "dir",
+            "ecosystem"
+          ],
+          "additionalProperties": false
+        },
+        "precision": {
+          "description": "Precision of the row's claim.",
+          "type": "string",
+          "enum": [
+            "copy",
+            "record",
+            "inconclusive"
+          ]
+        },
+        "association": {
+          "description": "Association with the objective.",
+          "type": "string",
+          "enum": [
+            "objective",
+            "collateral",
+            "unknown",
+            "descriptive",
+            "unattributed"
+          ]
+        },
+        "objective_keys": {
+          "description": "Qualified objective keys the row satisfies.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "subject": {
+          "description": "Package, setting or dimension.",
+          "type": "string"
+        },
+        "before": {
+          "description": "Before side.",
+          "$ref": "#/$defs/RowSide"
+        },
+        "after": {
+          "description": "After side.",
+          "$ref": "#/$defs/RowSide"
+        },
+        "reasons": {
+          "description": "Sorted reason codes.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "refs": {
+          "description": "Evidence references.",
+          "type": "array",
+          "items": {
+            "description": "A reference.",
+            "$ref": "#/$defs/Ref"
+          }
+        },
+        "advisory": {
+          "description": "The advisory a source row describes.",
+          "$ref": "#/$defs/RowAdvisory"
+        }
+      },
+      "required": [
+        "after",
+        "association",
+        "before",
+        "id",
+        "kind",
+        "objective_keys",
+        "precision",
+        "project",
+        "reasons",
+        "refs",
+        "schema",
+        "subject"
+      ],
+      "additionalProperties": false
+    },
+    "CoverageRow": {
+      "description": "A coverage detail row.",
+      "type": "object",
+      "properties": {
+        "schema": {
+          "description": "Format identifier.",
+          "type": "string",
+          "const": "zazzles.audit.comparison/v1"
+        },
+        "kind": {
+          "description": "Row kind.",
+          "type": "string",
+          "const": "coverage"
+        },
+        "id": {
+          "description": "Row ID over kind, project and side-qualified evidence keys.",
+          "type": "string"
+        },
+        "project": {
+          "description": "Project of the row; empty strings for a target-wide row.",
+          "type": "object",
+          "properties": {
+            "dir": {
+              "description": "Project directory.",
+              "type": "string"
+            },
+            "ecosystem": {
+              "description": "Ecosystem.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "dir",
+            "ecosystem"
+          ],
+          "additionalProperties": false
+        },
+        "precision": {
+          "description": "Precision of the row's claim.",
+          "type": "string",
+          "enum": [
+            "copy",
+            "record",
+            "inconclusive"
+          ]
+        },
+        "association": {
+          "description": "Association with the objective.",
+          "type": "string",
+          "enum": [
+            "objective",
+            "collateral",
+            "unknown",
+            "descriptive",
+            "unattributed"
+          ]
+        },
+        "objective_keys": {
+          "description": "Qualified objective keys the row satisfies.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "subject": {
+          "description": "Package, setting or dimension.",
+          "type": "string"
+        },
+        "before": {
+          "description": "Before side.",
+          "$ref": "#/$defs/RowSide"
+        },
+        "after": {
+          "description": "After side.",
+          "$ref": "#/$defs/RowSide"
+        },
+        "reasons": {
+          "description": "Sorted reason codes.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "refs": {
+          "description": "Evidence references.",
+          "type": "array",
+          "items": {
+            "description": "A reference.",
+            "$ref": "#/$defs/Ref"
+          }
+        },
+        "advisory": {
+          "description": "The advisory a source row describes.",
+          "$ref": "#/$defs/RowAdvisory"
+        }
+      },
+      "required": [
+        "after",
+        "association",
+        "before",
+        "id",
+        "kind",
+        "objective_keys",
+        "precision",
+        "project",
+        "reasons",
+        "refs",
+        "schema",
+        "subject"
+      ],
+      "additionalProperties": false
+    },
+    "Binding": {
+      "description": "Whether the sides were proved to describe one project lineage.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "description": "Binding status.",
+          "type": "string",
+          "enum": [
+            "bound",
+            "bound_with_reasons",
+            "unbound",
+            "conflict"
+          ]
+        },
+        "reasons": {
+          "description": "Sorted binding reasons.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "before_provenance": {
+          "description": "How the before side ID was computed.",
+          "type": "string",
+          "enum": [
+            "manifest",
+            "files"
+          ]
+        },
+        "after_provenance": {
+          "description": "How the after side ID was computed.",
+          "type": "string",
+          "enum": [
+            "manifest",
+            "files"
+          ]
+        },
+        "before_downgrades": {
+          "description": "Legacy conditions of the before bundle.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "after_downgrades": {
+          "description": "Legacy conditions of the after bundle.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "after_downgrades",
+        "after_provenance",
+        "before_downgrades",
+        "before_provenance",
+        "reasons",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "ObjectiveResult": {
+      "description": "Verdict for a supplied objective in the compared state.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "kind": {
+          "description": "Objective kind.",
+          "type": "string",
+          "enum": [
+            "all",
+            "threshold",
+            "bounded"
+          ]
+        },
+        "result": {
+          "description": "Verdict.",
+          "type": "string",
+          "enum": [
+            "met_in_compared_state",
+            "open",
+            "inconclusive"
+          ]
+        },
+        "reasons": {
+          "description": "Sorted reasons for an open or inconclusive verdict.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "targets": {
+          "description": "Per-target outcomes of a bounded objective.",
+          "type": "array",
+          "items": {
+            "description": "A target outcome.",
+            "$ref": "#/$defs/Target"
+          }
+        },
+        "regressions": {
+          "description": "New advisory transitions over the whole scope.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "collateral": {
+          "description": "Movement rows outside the objective.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "collateral",
+        "kind",
+        "reasons",
+        "regressions",
+        "result",
+        "targets"
+      ],
+      "additionalProperties": false
+    },
+    "Target": {
+      "description": "One bounded target and its row.",
+      "type": "object",
+      "properties": {
+        "key": {
+          "description": "Qualified target key.",
+          "type": "string"
+        },
+        "outcome": {
+          "description": "Target outcome.",
+          "type": "string",
+          "enum": [
+            "cleared",
+            "remaining",
+            "new",
+            "inconclusive"
+          ]
+        },
+        "row_id": {
+          "description": "Row of the target; empty when none was found.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "outcome",
+        "row_id"
+      ],
+      "additionalProperties": false
+    },
+    "Counts": {
+      "description": "Distinct-unit counts; copy and record totals are never added.",
+      "type": "object",
+      "properties": {
+        "copy": {
+          "description": "Installed-copy counts.",
+          "$ref": "#/$defs/UnitCounts"
+        },
+        "record": {
+          "description": "Package-version record counts.",
+          "$ref": "#/$defs/UnitCounts"
+        },
+        "advisory_transitions": {
+          "description": "Advisory transitions whole and selected.",
+          "type": "object",
+          "properties": {
+            "whole": {
+              "description": "Every advisory row.",
+              "$ref": "#/$defs/Transitions"
+            },
+            "selected": {
+              "description": "Objective rows; null when descriptive or attribution is unavailable.",
+              "$ref": "#/$defs/NullableTransitions"
+            }
+          },
+          "required": [
+            "selected",
+            "whole"
+          ],
+          "additionalProperties": false
+        },
+        "by_ecosystem": {
+          "description": "Whole tallies per ecosystem and unit.",
+          "type": "array",
+          "items": {
+            "description": "One ecosystem tally.",
+            "type": "object",
+            "properties": {
+              "key": {
+                "description": "Ecosystem.",
+                "type": "string"
+              },
+              "unit": {
+                "description": "Unit kind.",
+                "type": "string",
+                "enum": [
+                  "copy",
+                  "record"
+                ]
+              },
+              "tally": {
+                "description": "The tally.",
+                "$ref": "#/$defs/Tally"
+              }
+            },
+            "required": [
+              "key",
+              "tally",
+              "unit"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "by_band": {
+          "description": "Transitions per severity band.",
+          "type": "array",
+          "items": {
+            "description": "One band.",
+            "type": "object",
+            "properties": {
+              "key": {
+                "description": "Band.",
+                "type": "string",
+                "enum": [
+                  "critical",
+                  "high",
+                  "moderate",
+                  "low",
+                  "info",
+                  "unknown"
+                ]
+              },
+              "transitions": {
+                "description": "The transitions.",
+                "$ref": "#/$defs/Transitions"
+              }
+            },
+            "required": [
+              "key",
+              "transitions"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "advisory_transitions",
+        "by_band",
+        "by_ecosystem",
+        "copy",
+        "record"
+      ],
+      "additionalProperties": false
+    },
+    "UnitCounts": {
+      "description": "Whole-scope and selected tallies of one unit kind; null is unknown, with its reason.",
+      "type": "object",
+      "properties": {
+        "whole": {
+          "description": "Whole-scope tally, null when no project of this precision was compared.",
+          "$ref": "#/$defs/NullableTally"
+        },
+        "whole_reason": {
+          "description": "Why whole is null.",
+          "type": "string"
+        },
+        "selected": {
+          "description": "Tally within the objective's requested members, null when descriptive or attribution is unavailable.",
+          "$ref": "#/$defs/NullableTally"
+        },
+        "selected_reason": {
+          "description": "Why selected is null.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "selected",
+        "whole"
+      ],
+      "additionalProperties": false
+    },
+    "Tally": {
+      "description": "Distinct units on each side. before_affected = cleared + remaining + inconclusive; after_affected = survivors + new + unresolved_after.",
+      "type": "object",
+      "properties": {
+        "before_affected": {
+          "description": "Distinct before units affected by at least one advisory.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "after_affected": {
+          "description": "Distinct after units affected by at least one advisory.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "before_unknown": {
+          "description": "Before units whose affected status is unknown.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "after_unknown": {
+          "description": "After units whose affected status is unknown.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "cleared": {
+          "description": "Before units with every advisory cleared.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "remaining": {
+          "description": "Before units with at least one advisory still affecting the successor.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "inconclusive": {
+          "description": "Before units without a proved outcome.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "survivors": {
+          "description": "After affected units whose matched predecessor was affected.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "new": {
+          "description": "After affected units with only new advisory transitions.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "unresolved_after": {
+          "description": "After affected units without a proved predecessor relation.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "ambiguous_before": {
+          "description": "Before affected units in ambiguous groups (included in inconclusive).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "ambiguous_after": {
+          "description": "After affected units in ambiguous groups (included in unresolved_after).",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "after_affected",
+        "after_unknown",
+        "ambiguous_after",
+        "ambiguous_before",
+        "before_affected",
+        "before_unknown",
+        "cleared",
+        "inconclusive",
+        "new",
+        "remaining",
+        "survivors",
+        "unresolved_after"
+      ],
+      "additionalProperties": false
+    },
+    "NullableTally": {
+      "description": "Distinct units on each side. before_affected = cleared + remaining + inconclusive; after_affected = survivors + new + unresolved_after.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "before_affected": {
+          "description": "Distinct before units affected by at least one advisory.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "after_affected": {
+          "description": "Distinct after units affected by at least one advisory.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "before_unknown": {
+          "description": "Before units whose affected status is unknown.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "after_unknown": {
+          "description": "After units whose affected status is unknown.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "cleared": {
+          "description": "Before units with every advisory cleared.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "remaining": {
+          "description": "Before units with at least one advisory still affecting the successor.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "inconclusive": {
+          "description": "Before units without a proved outcome.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "survivors": {
+          "description": "After affected units whose matched predecessor was affected.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "new": {
+          "description": "After affected units with only new advisory transitions.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "unresolved_after": {
+          "description": "After affected units without a proved predecessor relation.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "ambiguous_before": {
+          "description": "Before affected units in ambiguous groups (included in inconclusive).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "ambiguous_after": {
+          "description": "After affected units in ambiguous groups (included in unresolved_after).",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "after_affected",
+        "after_unknown",
+        "ambiguous_after",
+        "ambiguous_before",
+        "before_affected",
+        "before_unknown",
+        "cleared",
+        "inconclusive",
+        "new",
+        "remaining",
+        "survivors",
+        "unresolved_after"
+      ],
+      "additionalProperties": false
+    },
+    "Transitions": {
+      "description": "Advisory transition rows by outcome.",
+      "type": "object",
+      "properties": {
+        "cleared": {
+          "description": "Cleared transitions.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "remaining": {
+          "description": "Remaining transitions.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "new": {
+          "description": "New transitions.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "inconclusive": {
+          "description": "Inconclusive transitions.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "cleared",
+        "inconclusive",
+        "new",
+        "remaining"
+      ],
+      "additionalProperties": false
+    },
+    "NullableTransitions": {
+      "description": "Advisory transition rows by outcome.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "cleared": {
+          "description": "Cleared transitions.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "remaining": {
+          "description": "Remaining transitions.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "new": {
+          "description": "New transitions.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "inconclusive": {
+          "description": "Inconclusive transitions.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "cleared",
+        "inconclusive",
+        "new",
+        "remaining"
+      ],
+      "additionalProperties": false
+    },
+    "Coverage": {
+      "description": "Status of one evidence dimension.",
+      "type": "object",
+      "properties": {
+        "project": {
+          "description": "Project key, or * for the rollup over projects.",
+          "type": "string"
+        },
+        "dimension": {
+          "description": "Evidence dimension.",
+          "type": "string",
+          "enum": [
+            "detection",
+            "graph",
+            "member_reach",
+            "release_evidence",
+            "enrichment",
+            "candidate_evaluation",
+            "source"
+          ]
+        },
+        "status": {
+          "description": "Dimension status.",
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "unavailable",
+            "changed"
+          ]
+        },
+        "reasons": {
+          "description": "Sorted reason codes.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "dimension",
+        "project",
+        "reasons",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "MovementCounts": {
+      "description": "Inventory movement counts over every compared project.",
+      "type": "object",
+      "properties": {
+        "packages_added": {
+          "description": "Package names present only after.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "packages_removed": {
+          "description": "Package names present only before.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "versions_changed": {
+          "description": "Package names whose locked versions changed.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "placements_moved": {
+          "description": "Package names whose installed locations changed.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "edges_added": {
+          "description": "Resolved dependency edges added; null when edges are unavailable on a side.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "edges_removed": {
+          "description": "Resolved dependency edges removed; null when edges are unavailable on a side.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "byte_only_changes": {
+          "description": "Projects whose lockfile bytes changed without semantic movement.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "inputs_changed": {
+          "description": "Declarations and captured input files that changed.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "objective": {
+          "description": "Movement rows associated with the objective.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "collateral": {
+          "description": "Movement rows outside the objective.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "unattributed": {
+          "description": "Movement rows without member attribution.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "byte_only_changes",
+        "collateral",
+        "edges_added",
+        "edges_removed",
+        "inputs_changed",
+        "objective",
+        "packages_added",
+        "packages_removed",
+        "placements_moved",
+        "unattributed",
+        "versions_changed"
+      ],
+      "additionalProperties": false
+    },
+    "Examples": {
+      "description": "At most eight row IDs per category.",
+      "type": "object",
+      "properties": {
+        "cleared": {
+          "description": "Example row IDs of category cleared.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8
+        },
+        "remaining": {
+          "description": "Example row IDs of category remaining.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8
+        },
+        "new": {
+          "description": "Example row IDs of category new.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8
+        },
+        "inconclusive": {
+          "description": "Example row IDs of category inconclusive.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8
+        },
+        "movement": {
+          "description": "Example row IDs of category movement.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8
+        },
+        "scope": {
+          "description": "Example row IDs of category scope.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8
+        },
+        "policy": {
+          "description": "Example row IDs of category policy.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8
+        },
+        "source": {
+          "description": "Example row IDs of category source.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8
+        },
+        "coverage": {
+          "description": "Example row IDs of category coverage.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8
+        }
+      },
+      "required": [
+        "cleared",
+        "coverage",
+        "inconclusive",
+        "movement",
+        "new",
+        "policy",
+        "remaining",
+        "scope",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "ProjectSummary": {
+      "description": "One compared project.",
+      "type": "object",
+      "properties": {
+        "project": {
+          "description": "Project key, ecosystem:dir.",
+          "type": "string"
+        },
+        "status": {
+          "description": "Project status.",
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "absent"
+          ]
+        },
+        "reasons": {
+          "description": "Sorted reasons.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rows": {
+          "description": "Detail rows of the project.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "project",
+        "reasons",
+        "rows",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "RowSide": {
+      "description": "One side of a row.",
+      "type": "object",
+      "properties": {
+        "present": {
+          "description": "The side has this subject.",
+          "type": "boolean"
+        },
+        "units": {
+          "description": "Units of the side.",
+          "type": "array",
+          "items": {
+            "description": "A unit.",
+            "$ref": "#/$defs/RowUnit"
+          }
+        },
+        "affected": {
+          "description": "Advisory keys affecting the side's units.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "value": {
+          "description": "Observed value for policy, scope and coverage rows.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "affected",
+        "present",
+        "units"
+      ],
+      "additionalProperties": false
+    },
+    "RowUnit": {
+      "description": "One installed copy or record.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Copy ID or name@version.",
+          "type": "string"
+        },
+        "anchor": {
+          "description": "Copy anchor.",
+          "type": "string"
+        },
+        "anchor_fallback": {
+          "description": "The anchor includes the locator.",
+          "type": "boolean"
+        },
+        "location": {
+          "description": "Locked location.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Package name.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Version.",
+          "type": "string"
+        },
+        "scope": {
+          "description": "Reach scope.",
+          "type": "string"
+        },
+        "members": {
+          "description": "Reaching members as dir:scope.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "members",
+        "name",
+        "scope",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "RowAdvisory": {
+      "description": "The advisory with each side's facts.",
+      "type": "object",
+      "properties": {
+        "key": {
+          "description": "Joined advisory key: primary ID@ecosystem/package.",
+          "type": "string"
+        },
+        "ids": {
+          "description": "Sorted IDs of both sides.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "before": {
+          "description": "Before facts.",
+          "$ref": "#/$defs/AdvisoryFacts"
+        },
+        "after": {
+          "description": "After facts.",
+          "$ref": "#/$defs/AdvisoryFacts"
+        }
+      },
+      "required": [
+        "after",
+        "before",
+        "ids",
+        "key"
+      ],
+      "additionalProperties": false
+    },
+    "AdvisoryFacts": {
+      "description": "One side's facts for the advisory.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "ids": {
+          "description": "Sorted identifiers and aliases.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "severity": {
+          "description": "Reported severity.",
+          "type": "string"
+        },
+        "band": {
+          "description": "Severity band.",
+          "type": "string",
+          "enum": [
+            "critical",
+            "high",
+            "moderate",
+            "low",
+            "info",
+            "unknown"
+          ]
+        },
+        "affected": {
+          "description": "Affected range as reported.",
+          "type": "string"
+        },
+        "fix_versions": {
+          "description": "Reported fix versions.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "source": {
+          "description": "Reporting source.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "affected",
+        "band",
+        "fix_versions",
+        "ids",
+        "severity",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "Ref": {
+      "description": "A validated file of one side and a stable logical key.",
+      "type": "object",
+      "properties": {
+        "side": {
+          "description": "Side.",
+          "type": "string",
+          "enum": [
+            "before",
+            "after"
+          ]
+        },
+        "file": {
+          "description": "Bundle-relative file.",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "File SHA-256.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "key": {
+          "description": "Logical key.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "key",
+        "sha256",
+        "side"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "common",
+  "dependencies": {
+    "zz-shared": "1.0.0",
+    "zz-host": "1.0.1",
+    "zz-peer": "1.0.0"
+  },
+  "devDependencies": {
+    "zz-dev": "1.0.0"
+  }
+}

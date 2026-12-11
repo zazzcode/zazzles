@@ -1,0 +1,115 @@
+{
+  "advisories": {
+    "100": {
+      "id": 100,
+      "github_advisory_id": "GHSA-ws00-test-test",
+      "module_name": "zz-private",
+      "severity": "high",
+      "title": "zz-private advisory",
+      "vulnerable_versions": "<2.0.0",
+      "patched_versions": "",
+      "findings": [
+        {
+          "version": "1.0.0",
+          "paths": [
+            ".>zz-private",
+            "apps__a>zz-private"
+          ]
+        }
+      ]
+    },
+    "104": {
+      "id": 104,
+      "github_advisory_id": "GHSA-ws04-test-test",
+      "module_name": "zz-dup",
+      "severity": "high",
+      "title": "zz-dup advisory",
+      "vulnerable_versions": "<1.1.0",
+      "patched_versions": "",
+      "findings": [
+        {
+          "version": "1.0.1",
+          "paths": [
+            "apps__b>zz-dup"
+          ]
+        }
+      ]
+    },
+    "101": {
+      "id": 101,
+      "github_advisory_id": "GHSA-ws01-test-test",
+      "module_name": "zz-shared",
+      "severity": "moderate",
+      "title": "zz-shared advisory",
+      "vulnerable_versions": "<2.0.0",
+      "patched_versions": "",
+      "findings": [
+        {
+          "version": "1.0.0",
+          "paths": [
+            "apps__b>common>zz-shared",
+            "libs__common>zz-shared"
+          ]
+        }
+      ]
+    },
+    "106": {
+      "id": 106,
+      "github_advisory_id": "GHSA-ws06-test-test",
+      "module_name": "zz-peer",
+      "severity": "moderate",
+      "title": "zz-peer advisory",
+      "vulnerable_versions": "<1.0.5",
+      "patched_versions": "",
+      "findings": [
+        {
+          "version": "1.0.0",
+          "paths": [
+            "libs__common>zz-peer"
+          ]
+        }
+      ]
+    },
+    "105": {
+      "id": 105,
+      "github_advisory_id": "GHSA-ws05-test-test",
+      "module_name": "zz-clean",
+      "severity": "moderate",
+      "title": "zz-clean advisory",
+      "vulnerable_versions": ">=2.0.0",
+      "patched_versions": "",
+      "findings": [
+        {
+          "version": "2.0.0",
+          "paths": [
+            "apps__b>zz-clean"
+          ]
+        }
+      ]
+    },
+    "103": {
+      "id": 103,
+      "github_advisory_id": "GHSA-ws03-test-test",
+      "module_name": "zz-boot",
+      "severity": "critical",
+      "title": "zz-boot advisory",
+      "vulnerable_versions": "<2.0.0",
+      "patched_versions": "",
+      "findings": [
+        {
+          "version": "1.0.0",
+          "paths": [
+            ".>zz-boot"
+          ]
+        }
+      ]
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "high": 2,
+      "moderate": 3,
+      "critical": 1
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "vuln": {
+      "name": "vuln",
+      "severity": "high",
+      "isDirect": false,
+      "effects": [],
+      "range": "<1.1.0",
+      "nodes": [
+        "node_modules/a/node_modules/vuln",
+        "node_modules/b/node_modules/vuln"
+      ],
+      "via": [
+        {
+          "source": 1001,
+          "name": "vuln",
+          "dependency": "vuln",
+          "title": "Synthetic advisory A",
+          "url": "https://github.com/advisories/GHSA-aaaa-aaaa-aaaa",
+          "severity": "high",
+          "range": "<1.1.0"
+        }
+      ],
+      "fixAvailable": true
+    }
+  },
+  "metadata": {
+    "vulnerabilities": {
+      "high": 1
+    }
+  }
+}

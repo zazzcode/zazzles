@@ -276,3 +276,9 @@ The extension correctness review found that plan lint split quoted tool paths on
 spaces. It now reads batch commands without evaluating shell input, accepts the
 verified phase-00 helper variable, and preserves quoted absolute paths. Two positive
 fixtures failed before the fix and each rejected a deliberate parser regression.
+
+The standards review identified a false pass for single-quoted tool names and an optional
+Python prerequisite in the Go lint tests. The linter now distinguishes expanding phase-00
+variables from literal dollar-prefixed filenames. The negative cases failed before the
+fix and killed both regressions independently. The compiled Go test skips the optional
+batch suite when Python 3 is unavailable.

@@ -427,9 +427,19 @@ check_pin() {
 # Tokenize only optional Python batch commands. The plan is data, never shell input.
 batch_command() {
     python3 -I -c '
+import re
 import shlex
 import sys
 text = sys.stdin.read()
+# Mark only complete, expanding tool arguments before shlex removes quoting.
+# A shell cannot pass NUL as input, so a literal argument cannot forge this marker.
+if "\x00" in text:
+    print("invalid-batch")
+    sys.exit()
+for name in ("ZAZZLES_COMPARE_BATCHES", "ZAZZLES_AUDIT"):
+    variable = r"\$(?:" + name + r"|\{" + name + r"\})"
+    word = r"(?<!\S)(?:" + variable + r"|\"" + variable + r"\")(?!\S)"
+    text = re.sub(word, lambda match: "\x00" + name, text)
 try:
     args = shlex.split(text, comments=True)
 except ValueError:
@@ -441,13 +451,13 @@ if len(args) < 2 or args[0] != "python3":
 helper = args[1]
 flags = {"--audit", "--before", "--after", "--objective", "--objective-sha256", "--before-id", "--out"}
 values = dict(zip(args[2::2], args[3::2]))
-portable = helper in ("$ZAZZLES_COMPARE_BATCHES", "${ZAZZLES_COMPARE_BATCHES}")
+portable = helper == "\x00ZAZZLES_COMPARE_BATCHES"
 valid = (portable or helper.startswith("/") and helper.endswith("/compare-batches.py"))
 valid = valid and len(args) == 2 + 2 * len(flags) and values.keys() == flags
 if valid:
     valid = all(value and not value.startswith("--") for value in values.values())
     audit = values["--audit"]
-    valid = valid and (audit.startswith("/") or audit in ("$ZAZZLES_AUDIT", "${ZAZZLES_AUDIT}"))
+    valid = valid and (audit.startswith("/") or audit == "\x00ZAZZLES_AUDIT")
 if valid:
     print("batch", values["--objective"], values["--objective-sha256"])
 else:

@@ -1,11 +1,15 @@
 package agent
 
 import (
+	"os/exec"
 	"strings"
 	"testing"
 )
 
 func TestPlanLintBatchObjective(t *testing.T) {
+	if _, err := exec.LookPath("python3"); err != nil {
+		t.Skip("Python 3 is required by the optional bounded comparison verifier")
+	}
 	const doc = "plan/phases/06-final-verification.md"
 	const reviewed = ".zazzles/runs/2026-12-09-1/plan/phases/06-objective.json"
 	const pin = "d076ce30d9bda365d3a73d09a2195946d1b51e679a28d574d3a67dfd46cd23ea"
@@ -17,6 +21,9 @@ func TestPlanLintBatchObjective(t *testing.T) {
 		{"bounded", "Effect objective", command, true},
 		{"quoted paths", "Effect objective", strings.NewReplacer("/installed/scripts/compare-batches.py", `"/opt/Installed Skills/scripts/compare-batches.py"`, "/tools/audit", `"/trusted tools/audit"`).Replace(command), true},
 		{"portable helper", "Effect objective", strings.NewReplacer("/installed/scripts/compare-batches.py", `"$ZAZZLES_COMPARE_BATCHES"`, "/tools/audit", `"$ZAZZLES_AUDIT"`).Replace(command), true},
+		{"literal helper", "Effect objective", strings.Replace(command, "/installed/scripts/compare-batches.py", `'$ZAZZLES_COMPARE_BATCHES'`, 1), false},
+		{"literal audit", "Effect objective", strings.Replace(command, "/tools/audit", `'$ZAZZLES_AUDIT'`, 1), false},
+		{"escaped helper", "Effect objective", strings.Replace(command, "/installed/scripts/compare-batches.py", `"\$ZAZZLES_COMPARE_BATCHES"`, 1), false},
 		{"different pin", "Effect objective", strings.Replace(command, pin, strings.Repeat("0", 64), 1), false},
 		{"child objective", "Effect objective", strings.Replace(command, reviewed, "batch-1.json", 1), false},
 		{"missing parent", "Effect objective", strings.Replace(command, "--before-id \"$BEFORE_ID\"", "", 1), false},

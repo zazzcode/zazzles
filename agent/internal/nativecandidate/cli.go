@@ -65,7 +65,7 @@ func Run(ctx context.Context, client AuditClient, args []string, out io.Writer) 
 		if fs.Parse(args[1:]) != nil || fs.NArg() != 0 || *dir == "" {
 			return cliError(out, 2, "invalid_usage")
 		}
-		res, err := inspectHeldResult(*dir)
+		res, err := inspectProposal(ctx, client, *dir)
 		if err != nil {
 			return cliError(out, 3, "invalid_result")
 		}
@@ -118,7 +118,7 @@ func propose(ctx context.Context, client AuditClient, dir, dest string, req Requ
 	if err != nil {
 		return Result{}, err
 	}
-	dest, err = filepath.Abs(dest)
+	dest, err = outputPath(dest)
 	if err != nil {
 		return Result{}, err
 	}
@@ -147,6 +147,9 @@ func propose(ctx context.Context, client AuditClient, dir, dest string, req Requ
 	if err != nil || digest(obj) != req.ObjectiveSHA256 {
 		return Result{}, errors.New("objective changed")
 	}
+	if err := objectiveScope(obj, req); err != nil {
+		return Result{}, err
+	}
 	if err := writePrivate(work, "objective.json", obj); err != nil {
 		return Result{}, err
 	}
@@ -166,11 +169,22 @@ func propose(ctx context.Context, client AuditClient, dir, dest string, req Requ
 		return Result{}, errors.New("baseline parent does not match request")
 	}
 	pair := AuditPair{before, before, filepath.Join(work, "objective.json")}
+	client, err = client.trusted(src, before, dest, work)
+	if err != nil {
+		return Result{}, err
+	}
+	hash, err := client.binaryDigest()
+	if err != nil {
+		return Result{}, err
+	}
 	ref, err := client.Compare(ctx, pair, req.BeforeID)
-	if err != nil || ref.Binding != "bound" || ref.AfterID != req.BeforeID || ref.Result != "open" {
+	if err != nil || ref.AfterID != req.BeforeID || (ref.Result != "open" && ref.Result != "inconclusive") {
 		return Result{}, errors.New("unbound or inapplicable baseline objective")
 	}
 	for _, t := range req.Targets {
+		if ref.Result == "inconclusive" && len(ref.Rows) == 0 {
+			break
+		}
 		if !slices.Contains(ref.Rows, t.Row) {
 			return Result{}, errors.New("target outside bounded objective")
 		}
@@ -179,9 +193,23 @@ func propose(ctx context.Context, client AuditClient, dir, dest string, req Requ
 			return Result{}, errors.New("target identity differs from the baseline advisory row")
 		}
 	}
-	res, err := heldResult(req, PlanAttempts(req), "pin_unqualified")
+	res, err := expectedHeldResult(req, &ref, hash)
 	if err != nil {
 		return Result{}, err
 	}
-	return res, publishHeldResult(dest, req, res)
+	err = publishHeldResult(dest, req, res, func(tmp string) error {
+		store := filepath.Join(tmp, "evidence")
+		if err := copyBundle(before, filepath.Join(store, "before")); err != nil {
+			return err
+		}
+		if err := writePrivate(store, "objective.json", obj); err != nil {
+			return err
+		}
+		_, err := inspectProposal(ctx, client, tmp)
+		return err
+	})
+	if err != nil {
+		return Result{}, err
+	}
+	return inspectProposal(ctx, client, dest)
 }

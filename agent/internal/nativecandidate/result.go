@@ -13,10 +13,12 @@ import (
 // Result is the bounded, publishable index. The source request is retained
 // privately in the run directory for identity and policy verification.
 type Result struct {
-	Schema    string          `json:"schema"`
-	RequestID string          `json:"request_id"`
-	Attempts  []AttemptResult `json:"attempts"`
-	Ranked    []string        `json:"ranked_eligible_ids"`
+	AuditSHA256 string          `json:"audit_sha256,omitempty"`
+	Comparison  *ComparisonRef  `json:"baseline_comparison,omitempty"`
+	Schema      string          `json:"schema"`
+	RequestID   string          `json:"request_id"`
+	Attempts    []AttemptResult `json:"attempts"`
+	Ranked      []string        `json:"ranked_eligible_ids"`
 }
 
 type AttemptResult struct {
@@ -34,7 +36,7 @@ func heldResult(req Request, planned []Attempt, reason string) (Result, error) {
 	if err := req.validate(); err != nil {
 		return Result{}, err
 	}
-	if !slices.Equal(planned, PlanAttempts(req)) || reason != "pin_unqualified" {
+	if !slices.Equal(planned, PlanAttempts(req)) || !slices.Contains([]string{"pin_unqualified", "baseline_inconclusive"}, reason) {
 		return Result{}, errors.New("invalid held attempt plan")
 	}
 	b, err := json.Marshal(req)
@@ -46,6 +48,22 @@ func heldResult(req Request, planned []Attempt, reason string) (Result, error) {
 		res.Attempts = append(res.Attempts, AttemptResult{Recipe: attempt.Recipe, Revision: "1", Row: attempt.Row, Disposition: "held", Reason: reason})
 	}
 	return res, nil
+}
+
+func expectedHeldResult(req Request, ref *ComparisonRef, hash string) (Result, error) {
+	reason := "pin_unqualified"
+	if ref != nil && (ref.Result == "inconclusive" || ref.Inconclusive > 0 || ref.Binding != "bound") {
+		reason = "baseline_inconclusive"
+	}
+	res, err := heldResult(req, PlanAttempts(req), reason)
+	if ref != nil && len(ref.Rows) == 0 && reason == "baseline_inconclusive" {
+		for i := range res.Attempts {
+			res.Attempts[i].Row = ""
+		}
+	}
+	res.Comparison = ref
+	res.AuditSHA256 = hash
+	return res, err
 }
 
 func writePrivate(dir, name string, data []byte) error {
@@ -88,7 +106,7 @@ func inspectHeldResult(dir string) (Result, error) {
 	if err := decodeDocument(bytes.NewReader(raw), &res); err != nil {
 		return Result{}, err
 	}
-	want, err := heldResult(req, PlanAttempts(req), "pin_unqualified")
+	want, err := expectedHeldResult(req, res.Comparison, res.AuditSHA256)
 	if err != nil || !reflect.DeepEqual(res, want) {
 		return Result{}, errors.New("result does not match its request and qualification policy")
 	}
@@ -97,8 +115,8 @@ func inspectHeldResult(dir string) (Result, error) {
 
 // A successful rename exposes all files at once. A concurrent winner already
 // has a nonempty directory; verify its contents before treating it as a retry.
-func publishHeldResult(dir string, req Request, res Result) error {
-	want, err := heldResult(req, PlanAttempts(req), "pin_unqualified")
+func publishHeldResult(dir string, req Request, res Result, retain ...func(string) error) error {
+	want, err := expectedHeldResult(req, res.Comparison, res.AuditSHA256)
 	if err != nil || !reflect.DeepEqual(res, want) {
 		return errors.New("invalid proposed result")
 	}
@@ -128,6 +146,11 @@ func publishHeldResult(dir string, req Request, res Result) error {
 			return err
 		}
 		if err := writePrivate(tmp, file.name, data); err != nil {
+			return err
+		}
+	}
+	if len(retain) > 0 {
+		if err := retain[0](tmp); err != nil {
 			return err
 		}
 	}

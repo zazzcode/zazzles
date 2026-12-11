@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"slices"
 )
 
 // checkCapture reads the public comparison-context capture. Audit itself
@@ -32,7 +33,10 @@ func checkCapture(bundle string, req Request) error {
 			Stable   bool   `json:"inputs_stable"`
 			Projects []struct {
 				Dir, Ecosystem string
-				Inputs         []struct{ Path, State, SHA256 string }
+				Passes         []struct {
+					Scope string `json:"scope"`
+				} `json:"passes"`
+				Inputs []struct{ Path, State, SHA256 string }
 			} `json:"projects"`
 		} `json:"observed"`
 	}
@@ -65,6 +69,14 @@ func checkCapture(bundle string, req Request) error {
 	for _, p := range c.Observed.Projects {
 		if p.Dir == req.Project && p.Ecosystem == req.Ecosystem {
 			selected = true
+			groups := make([]string, 0, len(p.Passes))
+			for _, pass := range p.Passes {
+				groups = append(groups, pass.Scope)
+			}
+			slices.Sort(groups)
+			if !slices.Equal(slices.Compact(groups), slices.Sorted(slices.Values(req.Groups))) {
+				return errors.New("requested groups differ from captured detector scopes")
+			}
 		}
 		for _, in := range p.Inputs {
 			switch in.State {
@@ -76,7 +88,9 @@ func checkCapture(bundle string, req Request) error {
 				if inventory[in.Path] != in.SHA256 || !hasDigest(in.SHA256, "") {
 					return errors.New("captured input differs from snapshot")
 				}
-				observed[in.Path] = true
+				if p.Dir == req.Project && p.Ecosystem == req.Ecosystem {
+					observed[in.Path] = true
+				}
 			default:
 				return errors.New("capture contains unsupported inputs")
 			}

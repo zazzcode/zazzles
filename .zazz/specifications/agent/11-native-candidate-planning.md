@@ -204,3 +204,12 @@ paired with a valid row ID and a changed preimage on retry are both rejected. Th
 result schema covers held attempts; eligible result records and exact writes remain pending.
 The item codec checks the internal consistency of proposed changes and review references.
 A well-formed item alone confers no authority to modify a target.
+
+The first correctness review identified five issues in the partial implementation. Proposal
+now rejects target-controlled Audit executables and linked output directories, verifies
+selected project writes, objective members and captured groups, and preserves inconclusive
+results from a valid Audit comparison. It retains the approved objective and manifest-bound
+baseline files privately. Inspection reruns Audit from those files and verifies the original
+comparison reference. Tests exercise relocation, missing or substituted evidence, and a real
+lower-CLI self-comparison with conflicting advisory aliases. Registry and detector access
+are unnecessary for inspection.

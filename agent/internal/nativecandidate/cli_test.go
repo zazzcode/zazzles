@@ -38,7 +38,7 @@ func TestCandidateCLIRefusals(t *testing.T) {
 	if err := publishHeldResult(resultDir, req, res); err != nil {
 		t.Fatal(err)
 	}
-	call(0, "inspect", "--result", resultDir)
+	call(3, "inspect", "--result", resultDir)
 	call(3, "inspect", "--result", resultDir, "--candidate", "n-forged")
 	call(3, "apply", "--item", filepath.Join(dir, "invalid.json"), "--target", dir)
 }

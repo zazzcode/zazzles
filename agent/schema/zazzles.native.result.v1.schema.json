@@ -22,13 +22,22 @@
     "ranked_eligible_ids": {
       "type": "array",
       "maxItems": 0
+    },
+    "baseline_comparison": {
+      "$ref": "#/$defs/comparison"
+    },
+    "audit_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
     }
   },
   "required": [
     "schema",
     "request_id",
     "attempts",
-    "ranked_eligible_ids"
+    "ranked_eligible_ids",
+    "baseline_comparison",
+    "audit_sha256"
   ],
   "$defs": {
     "attempt": {
@@ -59,7 +68,10 @@
           "const": "held"
         },
         "reason": {
-          "const": "pin_unqualified"
+          "enum": [
+            "pin_unqualified",
+            "baseline_inconclusive"
+          ]
         },
         "invocations": {
           "const": 0
@@ -72,6 +84,92 @@
         "reason",
         "invocations"
       ]
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "algorithm",
+        "before_id",
+        "after_id",
+        "objective_id",
+        "comparison_id",
+        "summary_sha256",
+        "detail_sha256",
+        "status",
+        "binding",
+        "result",
+        "regressions",
+        "inconclusive",
+        "rows",
+        "reasons"
+      ],
+      "properties": {
+        "schema": {
+          "const": "zazzles.audit.comparison/v1"
+        },
+        "algorithm": {
+          "const": "audit-compare-1"
+        },
+        "before_id": {
+          "type": "string",
+          "pattern": "^s-[a-f0-9]{64}$"
+        },
+        "after_id": {
+          "type": "string",
+          "pattern": "^s-[a-f0-9]{64}$"
+        },
+        "objective_id": {
+          "type": "string",
+          "pattern": "^o-[a-f0-9]{64}$"
+        },
+        "comparison_id": {
+          "type": "string",
+          "pattern": "^x-[a-f0-9]{64}$"
+        },
+        "summary_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "detail_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "status": {
+          "type": "string"
+        },
+        "binding": {
+          "type": "string"
+        },
+        "result": {
+          "enum": [
+            "open",
+            "inconclusive"
+          ]
+        },
+        "regressions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inconclusive": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^r-[a-f0-9]{64}$"
+          }
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
     }
   }
 }

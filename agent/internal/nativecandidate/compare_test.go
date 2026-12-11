@@ -140,6 +140,148 @@ func TestCandidateAuditContract(t *testing.T) {
 				if err := json.Unmarshal(packet.Bytes(), &index); err != nil || len(index.Attempts) != 1 || len(index.Ranked) != 0 || index.Attempts[0].Reason != "pin_unqualified" {
 					t.Fatalf("unqualified fixture: %s", packet.String())
 				}
+				t.Run("reject target Audit executable", func(t *testing.T) {
+					program := filepath.Join(dir, req.InputRoot, "audit")
+					marker := filepath.Join(dir, "target-called")
+					write(program, []byte("#!/bin/sh\n: > '"+marker+"'\nexit 1\n"), 0700)
+					alias := filepath.Join(dir, "alias-audit")
+					if err := os.Symlink(program, alias); err != nil {
+						t.Fatal(err)
+					}
+					for _, p := range []string{program, alias} {
+						if code := Run(context.Background(), AuditClient{Binary: p}, []string{"propose", "--request", reqPath, "--out", output}, &packet); code != 3 {
+							t.Fatal("admitted target executable")
+						}
+						if _, err := os.Stat(marker); !os.IsNotExist(err) {
+							t.Fatal("invoked target-controlled Audit binary")
+						}
+					}
+				})
+				t.Run("reject linked output parent", func(t *testing.T) {
+					real := t.TempDir()
+					link := filepath.Join(dir, "output-link")
+					if err := os.Symlink(real, link); err != nil {
+						t.Fatal(err)
+					}
+					if code := Run(context.Background(), client, []string{"propose", "--request", reqPath, "--out", filepath.Join(link, "run")}, &packet); code != 3 {
+						t.Fatal("accepted redirected output")
+					}
+					entries, _ := os.ReadDir(real)
+					if len(entries) != 0 {
+						t.Fatal("wrote outside intended output parent")
+					}
+				})
+				t.Run("objective member binding", func(t *testing.T) {
+					bad := req
+					bad.Members = []string{"sibling"}
+					data, _ := json.Marshal(bad)
+					f := filepath.Join(dir, "member-request.json")
+					write(f, data, 0600)
+					if code := Run(context.Background(), client, []string{"propose", "--request", f, "--out", filepath.Join(dir, "wrong-member")}, &packet); code != 3 {
+						t.Fatal("accepted unrelated objective member")
+					}
+				})
+				t.Run("inspect retained Audit evidence", func(t *testing.T) {
+					relocated := filepath.Join(t.TempDir(), "relocated")
+					if err := os.CopyFS(relocated, os.DirFS(output)); err != nil {
+						t.Fatal(err)
+					}
+					if code := Run(context.Background(), client, []string{"inspect", "--result", relocated}, &packet); code != 0 {
+						t.Fatal("could not inspect relocated result")
+					}
+					program := filepath.Join(t.TempDir(), "audit")
+					marker := filepath.Join(t.TempDir(), "invoked")
+					write(program, []byte("#!/bin/sh\n: > '"+marker+"'\nexit 1\n"), 0700)
+					if code := Run(context.Background(), AuditClient{Binary: program}, []string{"inspect", "--result", relocated}, &packet); code != 3 {
+						t.Fatal("accepted replacement Audit program")
+					}
+					if _, err := os.Stat(marker); !os.IsNotExist(err) {
+						t.Fatal("invoked a substituted Audit binary on inspect")
+					}
+					evidence := filepath.Join(relocated, "evidence")
+					isInvalid := func() {
+						t.Helper()
+						if code := Run(context.Background(), client, []string{"inspect", "--result", relocated}, &packet); code != 3 {
+							t.Fatal("inspect accepted substituted evidence")
+						}
+					}
+					for _, name := range []string{"objective.json", "before/raw/projects/1/npm-prod.json"} {
+						path := filepath.Join(evidence, name)
+						original, err := os.ReadFile(path)
+						if err != nil {
+							t.Fatal(err)
+						}
+						write(path, []byte("{}"), 0600)
+						isInvalid()
+						write(path, original, 0600)
+					}
+					if err := os.RemoveAll(evidence); err != nil {
+						t.Fatal(err)
+					}
+					if code := Run(context.Background(), client, []string{"inspect", "--result", relocated}, &packet); code != 3 {
+						t.Fatal("inspect accepted missing deciding evidence")
+					}
+				})
+				t.Run("inconclusive objective retains lower reason", func(t *testing.T) {
+					bad := req
+					bad.InputRoot = "input-conflict"
+					bad.Baseline = "bundle-conflict"
+					src := filepath.Join(dir, bad.InputRoot)
+					if err := os.CopyFS(src, os.DirFS(filepath.Join(fixtures, "compare/npm/base"))); err != nil {
+						t.Fatal(err)
+					}
+					if err := os.Mkdir(filepath.Join(src, ".git"), 0700); err != nil {
+						t.Fatal(err)
+					}
+					write(filepath.Join(src, ".git/HEAD"), []byte(bad.Parent+"\n"), 0600)
+					for _, name := range []string{"all.json", "prod.json"} {
+						path := filepath.Join(src, name)
+						raw, err := os.ReadFile(path)
+						if err != nil {
+							t.Fatal(err)
+						}
+						var report map[string]any
+						if err := json.Unmarshal(raw, &report); err != nil {
+							t.Fatal(err)
+						}
+						v := report["vulnerabilities"].(map[string]any)["vuln"].(map[string]any)
+						via := v["via"].([]any)
+						second := map[string]any{}
+						for k, val := range via[0].(map[string]any) {
+							second[k] = val
+						}
+						second["url"] = "https://github.com/advisories/GHSA-bbbb-bbbb-bbbb"
+						v["via"] = append(via, second)
+						raw, _ = json.Marshal(report)
+						write(path, raw, 0600)
+					}
+					side := filepath.Join(dir, bad.Baseline)
+					run("run", "--offline", "--no-input", "--target", src, "--out", side, "--comparison-context", filepath.Join(fixtures, "compare/contexts/npm.json"))
+					var head struct {
+						BeforeID string `json:"before_id"`
+					}
+					if err := json.Unmarshal(run("compare", "--before", side, "--after", side), &head); err != nil {
+						t.Fatal(err)
+					}
+					bad.BeforeID = head.BeforeID
+					unknown := bytes.Replace(doc, []byte(header.BeforeID), []byte(head.BeforeID), 1)
+					bad.ObjectiveSHA256 = digest(unknown)
+					bad.Objective = "conflict-objective.json"
+					write(filepath.Join(dir, bad.Objective), unknown, 0600)
+					control, err := client.Compare(context.Background(), AuditPair{side, side, filepath.Join(dir, bad.Objective)}, head.BeforeID)
+					if err != nil || control.Result != "inconclusive" || len(control.Rows) == 0 {
+						t.Fatalf("bad control %+v: %v", control, err)
+					}
+					bad.Targets = slices.Clone(req.Targets)
+					bad.Targets[0].Row = control.Rows[0]
+					path := filepath.Join(dir, "uncertain-request.json")
+					data, _ := json.Marshal(bad)
+					write(path, data, 0600)
+					packet.Reset()
+					if code := Run(context.Background(), client, []string{"propose", "--request", path, "--out", filepath.Join(dir, "uncertain")}, &packet); code != 0 || !bytes.Contains(packet.Bytes(), []byte("target_inconclusive")) {
+						t.Fatalf("lost inconclusive evidence: %d %s", code, packet.String())
+					}
+				})
 				req.Targets[0].Name = "unrelated"
 				invalid, _ := json.Marshal(req)
 				write(reqPath, invalid, 0600)

@@ -22,7 +22,7 @@ func TestCaptureMatchesSealedInputs(t *testing.T) {
 	for _, in := range r.Inputs {
 		inputs = append(inputs, map[string]any{"path": in.Path, "state": "present", "sha256": in.SHA256})
 	}
-	project := map[string]any{"dir": ".", "ecosystem": "npm", "inputs": inputs}
+	project := map[string]any{"dir": ".", "ecosystem": "npm", "inputs": inputs, "passes": []map[string]string{{"scope": "all"}, {"scope": "prod"}}}
 	observed := map[string]any{"scope": "all", "inputs_stable": true, "projects": []map[string]any{project}}
 	capture := map[string]any{"schema": "zazzles.audit.comparison-context/v1", "kind": "capture", "declared": declared, "observed": observed}
 	save := func() {
@@ -39,6 +39,11 @@ func TestCaptureMatchesSealedInputs(t *testing.T) {
 	if err := checkCapture(root, r); err != nil {
 		t.Fatal(err)
 	}
+	wrongGroup := r
+	wrongGroup.Groups = []string{"unreviewed"}
+	if checkCapture(root, wrongGroup) == nil {
+		t.Error("accepted uncaptured groups")
+	}
 	inputs[0]["sha256"] = digest(nil)
 	save()
 	if checkCapture(root, r) == nil {
@@ -51,6 +56,16 @@ func TestCaptureMatchesSealedInputs(t *testing.T) {
 		t.Fatal("ignored unsealed registry policy")
 	}
 	project["inputs"] = inputs
+	other := map[string]any{"dir": "client", "ecosystem": "npm", "inputs": []map[string]any{{"path": "client/package-lock.json", "state": "present", "sha256": r.PolicyID}}}
+	observed["projects"] = []map[string]any{project, other}
+	bad := r
+	bad.Inputs = append(append([]Input(nil), r.Inputs...), Input{"client/package-lock.json", "lock", r.PolicyID})
+	bad.AllowedPaths = []string{"client/package-lock.json"}
+	save()
+	if checkCapture(root, bad) == nil {
+		t.Error("accepted sibling lock as selected project write")
+	}
+	observed["projects"] = []map[string]any{project}
 	declared["lineage"] = "another"
 	save()
 	if checkCapture(root, r) == nil {

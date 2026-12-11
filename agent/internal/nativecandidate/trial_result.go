@@ -328,6 +328,8 @@ func evaluateTrial(ctx context.Context, client AuditClient, root *os.Root, dir s
 		return observed, "comparison_held", nil
 	case errors.Is(err, errFlexEquivalence):
 		return observed, "flex_equivalence_unknown", nil
+	case errors.Is(err, errComposerPlugin):
+		return observed, "composer_plugin_unqualified", nil
 	case err != nil:
 		return rankEntry{}, "", err
 	case len(item.Changes) == 0:

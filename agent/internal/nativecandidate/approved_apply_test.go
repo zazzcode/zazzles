@@ -286,6 +286,9 @@ func issueFixtureCandidates(t *testing.T, client AuditClient, scratch string, fi
 		observed.Corpus != targetExecution.CorpusSHA {
 		t.Fatal("independent bulk attempt does not support the identical Audit pair")
 	}
+	if os.Getenv("ZAZZLES_NATIVE_WORKFLOW_VERIFY") == "1" && observed.Preview == nil {
+		t.Fatal("rebuilt npm bulk fixture omitted its independent preview")
+	}
 	bulk.Recipe, bulk.Target, bulk.Argv, bulk.Exit, bulk.Preview = "npm.bulk", "", observed.Argv, observed.Exit, observed.Preview
 
 	wanted := []string{review.CandidateID}

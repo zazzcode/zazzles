@@ -143,7 +143,7 @@ func verifyQualification(ctx context.Context, client AuditClient, root *os.Root,
 		return result, errCandidateIneligible
 	}
 	pair := AuditPair{Before: before, After: after, Objective: objective}
-	deciding, err := client.compare(ctx, pair, req.BeforeID, true)
+	deciding, details, err := client.readQualificationComparison(ctx, pair, req.BeforeID)
 	if err != nil {
 		if errors.Is(err, errAuditMovement) {
 			return result, errCandidateIneligible
@@ -163,7 +163,7 @@ func verifyQualification(ctx context.Context, client AuditClient, root *os.Root,
 			return result, err
 		}
 	}
-	result.Rows, err = client.checkQualificationDetails(ctx, pair, deciding, req, item.Changes)
+	result.Rows, err = checkPlannedMovement(details, deciding, req, item.Changes)
 	if err != nil {
 		return result, err
 	}

@@ -99,15 +99,11 @@ func digest(data []byte) string {
 }
 
 func (c AuditClient) Compare(ctx context.Context, pair AuditPair, beforeID string) (ComparisonRef, error) {
-	return c.compare(ctx, pair, beforeID, false)
-}
-
-func (c AuditClient) compare(ctx context.Context, pair AuditPair, beforeID string, requireZeroMovement bool) (ComparisonRef, error) {
 	data, err := c.output(ctx, pair, (16<<10)+1, "--format", "summary")
 	if err != nil {
 		return ComparisonRef{}, err
 	}
-	return decodeComparison(data, beforeID, requireZeroMovement)
+	return decodeComparison(data, beforeID, false)
 }
 
 func decodeComparison(data []byte, beforeID string, requireZeroMovement bool) (ComparisonRef, error) {

@@ -78,18 +78,19 @@ func TestNativeComposerPolicy(t *testing.T) {
 	t.Run("frozen OCI fixture", func(t *testing.T) {
 		qualifyFixture(t, "ZAZZLES_NATIVE_PHP_IMAGE", ociFixture{}, []string{"php", "/opt/fixture/qualify.php"}, "composer", "symfony")
 	})
-	t.Run("Flex dependency holds", func(t *testing.T) {
+	t.Run("Composer plugin policy", func(t *testing.T) {
 		for _, tc := range []struct {
 			name, manifest, lock string
-			held                 bool
+			hold                 error
 		}{
-			{"static maintained line", `{"require":{"symfony/http-foundation":"7.4.*"}}`, `{"packages":[]}`, false},
-			{"required Flex", `{"require":{"symfony/flex":"^2.0"}}`, `{"packages":[]}`, true},
-			{"locked Flex", `{}`, `{"packages-dev":[{"name":"symfony/flex","type":"composer-plugin"}]}`, true},
+			{"static maintained line", `{"require":{"symfony/http-foundation":"7.4.*"}}`, `{"packages":[]}`, nil},
+			{"required Flex", `{"require":{"symfony/flex":"^2.0"}}`, `{"packages":[]}`, errFlexEquivalence},
+			{"locked Flex", `{}`, `{"packages-dev":[{"name":"symfony/flex","type":"composer-plugin"}]}`, errFlexEquivalence},
+			{"other locked plugin", `{}`, `{"packages":[{"name":"fixture/plugin","type":"composer-plugin"}]}`, errComposerPlugin},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
 				err := composerPluginPolicy([]byte(tc.manifest), []byte(tc.lock))
-				if (tc.held && !errors.Is(err, errFlexEquivalence)) || (!tc.held && err != nil) {
+				if !errors.Is(err, tc.hold) {
 					t.Fatalf("unexpected policy: %v", err)
 				}
 			})

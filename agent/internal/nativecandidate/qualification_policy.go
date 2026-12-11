@@ -51,17 +51,24 @@ func checkQualifiedMemberScope(bundle string, req Request) error {
 // Verify the deciding movement from the public detail stream. Audit counts
 // report associations, so a collateral zero alone cannot rule out unrelated
 // package movement or effective policy drift.
-func (c AuditClient) checkQualificationDetails(ctx context.Context, pair AuditPair, ref ComparisonRef, req Request, changes []Change) ([]AuditRow, error) {
+func (c AuditClient) readQualificationComparison(ctx context.Context, pair AuditPair, beforeID string) (ComparisonRef, []byte, error) {
 	const detailBudget = 8 << 20
 	data, err := c.output(ctx, pair, detailBudget, "--format", "jsonl")
 	if err != nil {
-		return nil, err
+		return ComparisonRef{}, nil, err
 	}
 	first, details, ok := bytes.Cut(data, []byte{'\n'})
-	if !ok || digest(data[:len(first)+1]) != ref.SummarySHA256 || digest(details) != ref.DetailSHA256 {
-		return nil, errors.New("Audit detail stream differs from the deciding summary")
+	if !ok {
+		return ComparisonRef{}, nil, errors.New("Audit detail stream has no summary")
 	}
-	return checkPlannedMovement(details, ref, req, changes)
+	ref, err := decodeComparison(data[:len(first)+1], beforeID, true)
+	if err != nil {
+		return ComparisonRef{}, nil, err
+	}
+	if digest(details) != ref.DetailSHA256 {
+		return ComparisonRef{}, nil, errors.New("Audit detail stream differs from the deciding summary")
+	}
+	return ref, details, nil
 }
 
 func checkPlannedMovement(details []byte, ref ComparisonRef, req Request, changes []Change) ([]AuditRow, error) {

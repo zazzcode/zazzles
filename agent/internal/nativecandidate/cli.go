@@ -117,6 +117,9 @@ func Run(ctx context.Context, client AuditClient, args []string, out io.Writer) 
 			if errors.Is(err, errFlexEquivalence) {
 				return cliError(out, 3, "flex_equivalence_unknown")
 			}
+			if errors.Is(err, errComposerPlugin) {
+				return cliError(out, 3, "composer_plugin_unqualified")
+			}
 			return cliError(out, 3, "reviewed_apply_refused")
 		}
 		if err := json.NewEncoder(out).Encode(map[string]string{"status": "applied", "item_id": decoded.ID}); err != nil {

@@ -324,8 +324,11 @@ After exact apply, the test transfers the actual patched bytes to the isolated
 image, verifies fresh installation and the expected production and residual
 development package versions, and captures a new Audit. The installed Framework
 12 verifier accepts the bounded effect and whole-project check and refuses the
-unpatched control. This is installed post-apply verification. The independent
-C2/C3 approval and C5/C6 review remain unmeasured in this fixture.
+unpatched control. This is installed post-apply verification from a controlled
+test approval. A separate independent C2 exercise reached the three-round cap
+with a material shell precondition finding. A failed parent test inside an AND
+list can leave a prior empty status value in scope and print a passing line.
+That run stopped at C2 without independent C3 approval or C5/C6 closeout.
 
 The pinned Composer trial demonstrates Flex-dependent divergence with plugins
 disabled. A static named update stays on Symfony 7.4. The Flex fixture's weaker

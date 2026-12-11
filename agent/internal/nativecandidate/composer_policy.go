@@ -8,7 +8,10 @@ import (
 	"slices"
 )
 
-var errFlexEquivalence = errors.New("flex_equivalence_unknown")
+var (
+	errFlexEquivalence = errors.New("flex_equivalence_unknown")
+	errComposerPlugin  = errors.New("composer_plugin_unqualified")
+)
 
 // Validate the captured inputs rather than inferring the plugin boundary
 // from the candidate selector. Installed Flex and static root dependencies
@@ -75,7 +78,7 @@ func composerPluginPolicy(manifest, lock []byte) error {
 		return errFlexEquivalence
 	}
 	if slices.ContainsFunc(packages, func(p pkg) bool { return p.Type == "composer-plugin" }) {
-		return errors.New("composer_plugin_unqualified")
+		return errComposerPlugin
 	}
 	return nil
 }

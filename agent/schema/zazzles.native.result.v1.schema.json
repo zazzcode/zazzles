@@ -97,7 +97,8 @@
             "unchanged",
             "qualified",
             "preview_unobserved",
-            "resolver_failed"
+            "resolver_failed",
+            "composer_plugin_unqualified"
           ]
         },
         "invocations": {

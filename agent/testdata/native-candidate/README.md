@@ -41,6 +41,7 @@ export ZAZZLES_NATIVE_PYTHON_IMAGE="$(cat "$out/python-image-id")"
 export ZAZZLES_NATIVE_PHP_IMAGE="$(cat "$out/composer-image-id")"
 export ZAZZLES_NATIVE_NPM_IMAGE="$ZAZZLES_NATIVE_NODE_IMAGE"
 export ZAZZLES_NATIVE_NPM_EVIDENCE="$out/npm-capsule"
+export ZAZZLES_NATIVE_WORKFLOW_VERIFY=1
 go test -race ./agent/internal/nativecandidate ./agent/install \
   -run 'Test(Candidate|Native|OCI|InstalledCandidate|Python)' -count=1 -v
 ```
@@ -65,7 +66,9 @@ configuration to real Composer and its Audit scratch invocations.
 The scripts emit private Audit evidence and check the expected changes and
 retained findings. The Go tests check the returned comparison IDs through the
 OCI executor. The exact-apply fixture copies the matched npm target and evidence
-into fresh scratch for each run.
+into fresh scratch for each run. The installed verification flag runs a fresh
+offline install and Audit on the applied bytes, followed by the installed
+Framework 12 comparison and an unpatched negative control.
 
 ## Retained trial handoff
 

@@ -48,6 +48,7 @@ specification below.
 | 07 | [Implementer-ready plans](07-implementer-ready-plans/README.md) | Phased restructure of the installed skills: fixed plan file tree with one work order per item, pattern cards and router, ecosystem slot contract, app profiles, fix-first workflow from the Audit digest, plan-review rubric and lint, validation loop. Absorbs parts of 04, 05 and 06 | 03.9. Faster with the Audit agent-ready output initiative; no phase waits on it | Draft for critique; independent review applied 2026-12-08 |
 | 09 | [Plan review gate](09-plan-review-gate.md) | A `ready` review by a fresh reviewer as the condition of plan approval, the planner's self-check, review rounds with a cap, and three lint checks for mechanical defects found in the 2026-12-10 end-to-end test | [08](08-digest-first-phased-plans.md) (merged) | Implemented 2026-12-10, in review |
 | 10 | [Code weaknesses in touched code](10-code-weaknesses-in-touched-code.md) | A required plan section naming the known code weaknesses in code a dependency phase rewrites, each left for the code scan unless the committer chooses a fix; the rows travel to the pull request and the carry-forward list; one lint check | [09](09-plan-review-gate.md) | Implemented 2026-12-10, in review |
+| 12 | [Verify phases with `audit compare`](12-compare-phase-verification.md) | Each phase proves its clears and regressions with `audit compare` and a bounded objective; final verification compares baseline and result under the severity rule; undecided rows are holds; the dry-run copy list stays only as the reproduction check; contract §8 loses the hand comparison | 10, Audit 15–17 | Draft (ordered below 11) |
 
 ## Delivery
 
@@ -213,3 +214,11 @@ framework is general and modular by layer, a model tier is recommended per role,
 its own audit, majors are held until Dependency Audit reports what they depend on, and
 deterministic remediation facts move to Dependency Audit. Contract §2.10 is amended for transitive
 refreshes. The Lead skill gains `guides/guardrails.md`.
+
+### 2026-12-10 — Framework 12: phases verified with `audit compare`
+
+[Framework 12](12-compare-phase-verification.md) replaces the planner-made copy list as the proof
+of a phase's clears with `audit compare` under a bounded objective, after Audit 15 measured list
+subtraction at 2 false clears and 1 missed clear on its paired fixtures. Its implementation replaces
+contract §8's hand comparison under the change rule. It is ordered below Framework 11 because both
+edit the same installed skill files.

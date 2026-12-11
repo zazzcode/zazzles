@@ -10,7 +10,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"os/exec"
 	"path/filepath"
 	"reflect"
@@ -56,10 +55,13 @@ type auditSummary struct {
 	ObjectiveID  string `json:"objective_id"`
 	ComparisonID string `json:"comparison_id"`
 	DetailSHA256 string `json:"detail_sha256"`
+	DetailCount  *int   `json:"detail_count"`
 	Status       string `json:"status"`
 	Binding      struct {
-		Status  string   `json:"status"`
-		Reasons []string `json:"reasons"`
+		Status           string   `json:"status"`
+		Reasons          []string `json:"reasons"`
+		BeforeProvenance string   `json:"before_provenance"`
+		AfterProvenance  string   `json:"after_provenance"`
 	} `json:"binding"`
 	Verdict *struct {
 		Kind    string   `json:"kind"`
@@ -79,6 +81,9 @@ type auditSummary struct {
 		Transitions struct {
 			Whole struct {
 				Inconclusive *int `json:"inconclusive"`
+				New          *int `json:"new"`
+				Cleared      *int `json:"cleared"`
+				Remaining    *int `json:"remaining"`
 			} `json:"whole"`
 		} `json:"advisory_transitions"`
 	} `json:"counts"`
@@ -162,43 +167,72 @@ func (c AuditClient) Verify(ctx context.Context, pair AuditPair, saved Compariso
 // output discards diagnostic text, which may contain private target paths.
 // Limit both the bytes retained and the time spent in the external command.
 func (c AuditClient) output(parent context.Context, pair AuditPair, limit int64, extra ...string) ([]byte, error) {
-	if !filepath.IsAbs(c.Binary) {
-		return nil, errors.New("Audit binary must have a trusted absolute path")
-	}
-	ctx, cancel := context.WithTimeout(parent, 2*time.Minute)
-	defer cancel()
-	args := []string{"compare", "--before", pair.Before, "--after", pair.After, "--objective", pair.Objective}
-	cmd := exec.CommandContext(ctx, c.Binary, append(args, extra...)...)
-	cmd.Env = []string{}
-	stdout, err := cmd.StdoutPipe()
+	data, _, code, err := c.comparisonOutput(parent, pair, limit, 0, extra...)
 	if err != nil {
 		return nil, err
 	}
-	if err := cmd.Start(); err != nil {
-		return nil, errors.New("could not start Audit")
-	}
-	data, readErr := io.ReadAll(io.LimitReader(stdout, limit+1))
-	if readErr != nil || int64(len(data)) > limit {
-		cancel()
-	}
-	err = cmd.Wait()
-	if int64(len(data)) > limit {
-		return nil, errors.New("Audit response exceeds published limit")
-	}
-	if readErr != nil {
-		return nil, errors.New("could not read Audit response")
-	}
-	if err != nil {
-		var exit *exec.ExitError
-		if errors.As(err, &exit) {
-			return nil, fmt.Errorf("Audit compare exited %d", exit.ExitCode())
-		}
-		return nil, errors.New("Audit compare failed")
-	}
-	if len(bytes.TrimSpace(data)) == 0 {
-		return nil, errors.New("empty Audit response")
+	if code != 0 {
+		return nil, fmt.Errorf("Audit compare exited %d", code)
 	}
 	return data, nil
+}
+
+// comparisonOutput retains bounded streams and the actual exit code. Only the
+// gate interprets exit 4 and consumes the diagnostic.
+func (c AuditClient) comparisonOutput(parent context.Context, pair AuditPair, limit int64, diagnosticLimit int64, extra ...string) ([]byte, []byte, int, error) {
+	if !filepath.IsAbs(c.Binary) {
+		return nil, nil, 0, errors.New("Audit binary must have a trusted absolute path")
+	}
+	ctx, cancel := context.WithTimeout(parent, 2*time.Minute)
+	defer cancel()
+	args := []string{"compare", "--before", pair.Before, "--after", pair.After}
+	if pair.Objective != "" {
+		args = append(args, "--objective", pair.Objective)
+	}
+	cmd := exec.CommandContext(ctx, c.Binary, append(args, extra...)...)
+	cmd.Env = []string{}
+	cmd.WaitDelay = time.Second
+	stdout := auditOutputBuffer{limit: limit, cancel: cancel}
+	stderr := auditOutputBuffer{limit: diagnosticLimit, cancel: cancel}
+	cmd.Stdout = &stdout
+	if diagnosticLimit > 0 {
+		cmd.Stderr = &stderr
+	}
+	err := cmd.Run()
+	if stdout.exceeded || stderr.exceeded {
+		return nil, nil, 0, errors.New("Audit response exceeds published limit")
+	}
+	if ctx.Err() != nil {
+		return nil, nil, 0, ctx.Err()
+	}
+	var code int
+	if err != nil {
+		var exit *exec.ExitError
+		if !errors.As(err, &exit) {
+			return nil, nil, 0, errors.New("Audit compare failed")
+		}
+		code = exit.ExitCode()
+	}
+	if code == 0 && len(bytes.TrimSpace(stdout.buffer.Bytes())) == 0 {
+		return nil, nil, 0, errors.New("empty Audit response")
+	}
+	return stdout.buffer.Bytes(), stderr.buffer.Bytes(), code, nil
+}
+
+type auditOutputBuffer struct {
+	buffer   bytes.Buffer
+	limit    int64
+	cancel   context.CancelFunc
+	exceeded bool
+}
+
+func (b *auditOutputBuffer) Write(p []byte) (int, error) {
+	if int64(len(p)) > b.limit-int64(b.buffer.Len()) {
+		b.exceeded = true
+		b.cancel()
+		return 0, errors.New("Audit output limit exceeded")
+	}
+	return b.buffer.Write(p)
 }
 
 // AuditRow is the bounded subset of a detail row used in planning.

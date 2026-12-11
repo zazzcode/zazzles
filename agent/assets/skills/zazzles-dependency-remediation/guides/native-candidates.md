@@ -31,6 +31,26 @@ manifest digest into inspection. This route accepts only the frozen fixture
 inputs. Record `trial_write_rejected` as a hold when an attempt changes a
 protected file or writes outside its declared set.
 
+## Verify retained alternatives
+
+Use `solve --plan FILE --plan-sha256 SHA256 --out NEW_DIR` with the operator's
+approved plan and independent hash. Each approved alternative holds its own
+isolated resolution, bound Audit capture and observed deciding checks. Use a
+single verified baseline and frozen feed. Put the result in private evidence,
+outside the plan inputs and target.
+
+Read `result.json` and cite the deciding rows for each hold. A repair gate
+hold for a new advisory, expanded affected production reach or an open repair
+objective can advance to another approved slot. A failed candidate behavior
+check can also advance. Missing or incomparable evidence and an owner-required
+slot stop the run. Route remaining findings from the gate's detailed rows.
+
+When the repair and behavior checks pass, use the same pair for the production
+threshold. Report a verified bounded repair with an open threshold as held.
+A passed solve supplies evidence for ordinary independent review and exact
+apply. The solve command consumes saved trials and never dispatches or applies
+a recipe. Use a newly approved plan and output directory when re-pinning.
+
 ## Route holds
 
 An empty `ranked_eligible_ids` list, `pin_unqualified`, or any held or inconclusive attempt adds

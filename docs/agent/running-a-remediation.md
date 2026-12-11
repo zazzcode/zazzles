@@ -267,6 +267,53 @@ sealed inputs and checks the materialized Audit evidence. Set
 inspection. Use the clean synthetic Git parent from the request and put the
 result outside the target. The helper holds nonfixture inputs without running npm.
 
+### Verify a sequence of retained trials
+
+Use `solve` when a trusted operator has prepared and approved an ordered set of isolated
+trials from one baseline. Each trial supplies the resolved dependency inputs, a saved Audit
+capture made with the pinned binary and frozen feed, and comparable deciding-check receipts.
+The command evaluates those saved trials on demand. It does not resolve packages or apply
+the result to your checkout.
+
+```sh
+ZAZZLES_AUDIT_BIN="$trusted_audit" "$native_candidate" solve \
+  --plan "$approved_plan" --plan-sha256 "$approved_plan_sha256" --out "$new_result_dir"
+```
+
+Use the SHA-256 from the operator's approval record. Keep the Audit binary outside the
+plan and result directories. Put the inputs under the plan directory and place the result
+in a new, separate directory. Keep the entire result private.
+
+The plan schema is `zazzles.native.solve-plan/v1`. Use these fields.
+
+| Field | Value |
+| --- | --- |
+| `audit_sha256`, `feed_sha256` | SHA-256 of the trusted Audit executable and the capture's observed frozen feed |
+| `baseline` | Object with the Audit side `id`, relative `bundle` and `tree` directory handles, and an `inputs` object mapping each present captured path to its SHA-256 |
+| `repair_objective`, `production_objective` | Objects with relative `path` and `sha256`; the repair is bounded and the threshold covers every baseline project and member with `scope` set to `prod` |
+| `allowed_paths` | Exact captured paths approved to change; retain the lock or pins and every other present captured input in each tree |
+| `required_checks` | Objects with `id`, `definition_sha256`, and `selects_tests`; pin the deciding script or command definition for both sides |
+| `max_attempts`, `total_seconds` | Attempt limit from 1 to 3 and total time limit in seconds from 1 to 600 |
+| `slots` | Ordered objects with a unique `id` and approval of `approved` or `owner_required` |
+
+An approved slot also includes the original `before_id`, a `candidate` with the same
+fields as `baseline`, and its `behavior` observations. Each observation names the
+check `id` and `definition_sha256`, and has `baseline` and `candidate` objects.
+For each side, record `inputs_sha256` as the SHA-256 of the compact, key-sorted Go
+JSON serialization of its `inputs` object, plus `exit`, the individual `step_exits`, and
+the `executed` count. Record the underlying steps that determine success, including
+setup. For a test-selecting check, record a positive count on both sides. An
+`owner_required` slot carries its ID and approval status only.
+
+Read `result.json` for the stop reason, verified slots and residual comparison. Each
+started attempt has a private directory with its deciding reports where available,
+including the captured locks or pins, behavior observations, and Audit comparison rows.
+The retry stays on the original baseline and stops before a slot requiring approval.
+Exit 0 records both verification gates passing. Exit 4 records a held run, including
+a verified bounded repair with `production_threshold_open`. Exit 3 records an
+unverified input or operation. Use the existing review and exact-apply route when
+proposing a verified patch for implementation.
+
 A separately qualified exact item can be applied after review. The operator provides
 the trusted isolated execution receipt digest and the exact reviewed item digest in
 `ZAZZLES_NATIVE_EXECUTION_SHA256` and `ZAZZLES_NATIVE_APPROVED_ITEM_SHA256`.

@@ -44,6 +44,10 @@ comparison of the baseline with the remediated state reports `graph_partial` wit
 - The excluded edge stays in the graph with reason `optional_peer_absent` and
   `excluded_by: npm-optional-peer`, like Python's marker-excluded edges.
 - The skipped-edge limit counts distinct `(from, name)` edges and is absent when none remain.
+- Every graph consumer treats the excluded edge as an absent peer. A release explanation
+  (`audit query release`) keeps an uninstalled optional peer from holding a parent upgrade.
+- The excluded edge is listed in `edge_gaps` with `excluded_by: npm-optional-peer`, as excluded
+  evidence rather than an unresolved edge.
 - pnpm, Python and Composer graphs are unchanged.
 
 ## 3. Scope
@@ -51,12 +55,13 @@ comparison of the baseline with the remediated state reports `graph_partial` wit
 | Files | New or modified | Change |
 | --- | --- | --- |
 | `audit/internal/parse/npm/{lockfile,copy_graph}.go` and their tests | Modified | Read `peerDependenciesMeta`, exclude absent optional peers, count distinct missing edges |
-| `docs/audit/rules.md` | Modified | State the rule |
+| `audit/internal/facts/candidate_routes.go` and its tests | Modified | A release explanation treats an excluded or unresolved peer edge as an absent peer |
+| `docs/audit/{rules,findings-schema}.md` | Modified | State the rule; the excluded edge appears in `edge_gaps` with `excluded_by` |
 | This spec and the series index | New, modified | Contract and acceptance record |
 
-Out of scope: pnpm's lockfile peers (no gaps observed on the pnpm samples), and optional
-dependencies (npm lockfile v2 and v3 record every platform's optional packages, so they
-resolve).
+Out of scope: pnpm, whose graph builds edges only from snapshot dependencies, so an
+uninstalled peer never gets an edge; and npm optional dependencies, which lockfile v2 and v3
+normally record for every platform. An absent one stays a gap, the safe outcome.
 
 ## 4. Decisions
 
@@ -71,7 +76,9 @@ resolve).
    optional peer reaches its node.
 2. (`TestNPMSkippedEdges`) The skipped-edge limit counts each missing edge once, leaves absent
    optional peers out, and disappears when only optional peers are absent.
-3. (Owner-target run) On zazz-board the skipped-edge limits disappear and the baseline-to-
+3. (`TestExcludedOptionalPeerEdgeClears`) A parent upgrade whose target keeps an uninstalled
+   optional peer is `candidate-found`, not `changed_dependency_route`.
+4. (Owner-target run) On zazz-board the skipped-edge limits disappear and the baseline-to-
    remediated comparison no longer reports `graph_partial`; other owner pairs keep their results.
 
 ## 6. Test strategy
@@ -87,13 +94,22 @@ registry audits, enrichment offline, on the exported states used by Audit 15 and
 `unresolved_dependency` gap) and `TestNPMSkippedEdges` (counts 2 and 1, want 1 and 0). Goldens
 unchanged. `go vet`, `CGO_ENABLED=0 go build`, `go test -race ./audit/...` pass.
 
+2026-12-10 — Review 1 (specification and correctness): one should-fix and four nits, all
+resolved. The candidate-route check exempted an optional peer only when the graph had no edge
+for it, so `audit query release` held a parent upgrade on the new excluded edge; it now ignores
+excluded and unresolved peer edges (AC 3, mutation-checked). The exclusion tests the resolution
+(`target == ""`) instead of the node map. Tests now cover a peer also declared as a dependency,
+a nested host and a required peer beside an optional one. The `edge_gaps` output and the pnpm
+and optional-dependency scope reasons are stated precisely.
+
 ### Acceptance record
 
 | AC | Evidence | Result |
 | --- | --- | --- |
 | 1 | `TestCopyGraphOptionalPeers`: absent optional peer excluded with no gap; absent required peer and absent dependency stay gaps; installed optional peer reaches its node | Pass |
 | 2 | `TestNPMSkippedEdges`: one missing edge reached from two roots counts once; only optional peers absent counts zero | Pass |
-| 3 | Owner targets, live registry audit, enrichment offline | Pass |
+| 3 | `TestExcludedOptionalPeerEdgeClears`; fails with the route predicate change removed | Pass |
+| 4 | Owner targets, live registry audit, enrichment offline | Pass |
 
 | Target | Before | After |
 | --- | --- | --- |
@@ -103,4 +119,3 @@ unchanged. `go vet`, `CGO_ENABLED=0 go build`, `go test -race ./audit/...` pass.
 
 Clears, remaining copies and totals are unchanged on all four owner pairs; every summary now
 reports `complete: true` apart from zazz-board's member-lockfile limit.
-

@@ -207,6 +207,28 @@ func TestCopyGraphOptionalPeers(t *testing.T) {
 	if !slices.Equal(inv.Gaps, []string{"unresolved_dependency"}) {
 		t.Errorf("gaps %v, want only unresolved_dependency", inv.Gaps)
 	}
+	// A peer also declared as a dependency stays a dependency gap; a nested host resolves its
+	// optional peer from its parent, and an absent one there is still excluded.
+	mixed := []byte(`{"lockfileVersion":3,"packages":{
+		"": {"dependencies":{"outer":"^1.0.0"}},
+		"node_modules/outer":{"version":"1.0.0","dependencies":{"host":"^1.0.0"}},
+		"node_modules/outer/node_modules/host":{"version":"1.0.0","dependencies":{"both":"^1.0.0"},
+			"peerDependencies":{"both":"^1.0.0","maybe":"^1.0.0"},
+			"peerDependenciesMeta":{"both":{"optional":true},"maybe":{"optional":true}}}
+	}}`)
+	graph, err = CopyGraph(mixed, []string{"."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range graph.Edges {
+		if e.From != "node_modules/outer/node_modules/host" {
+			continue
+		}
+		if e.Name == "both" && (e.Reason != "unresolved_dependency" || e.ExcludedBy != "") ||
+			e.Name == "maybe" && e.ExcludedBy != "npm-optional-peer" {
+			t.Errorf("nested edge %+v", e)
+		}
+	}
 	only := []byte(`{"lockfileVersion":3,"packages":{
 		"": {"dependencies":{"host":"^1.0.0"}},
 		"node_modules/host":{"version":"1.0.0","peerDependencies":{"maybe":"^1.0.0"},"peerDependenciesMeta":{"maybe":{"optional":true}}}
@@ -230,6 +252,9 @@ func TestNPMSkippedEdges(t *testing.T) {
 			"": {"dependencies":{"a":"1.0.0","b":"1.0.0"}},
 			"node_modules/a":{"version":"1.0.0","dependencies":{"gone":"1.0.0"}},
 			"node_modules/b":{"version":"1.0.0","dependencies":{"a":"1.0.0"}}}}`, 1},
+		{"a required absent peer counts beside an optional one", `{"lockfileVersion":3,"packages":{
+			"": {"dependencies":{"a":"1.0.0"}},
+			"node_modules/a":{"version":"1.0.0","peerDependencies":{"maybe":"1.0.0","needed":"1.0.0"},"peerDependenciesMeta":{"maybe":{"optional":true}}}}}`, 1},
 		{"only absent optional peers", `{"lockfileVersion":3,"packages":{
 			"": {"dependencies":{"a":"1.0.0"}},
 			"node_modules/a":{"version":"1.0.0","peerDependencies":{"maybe":"1.0.0"},"peerDependenciesMeta":{"maybe":{"optional":true}}}}}`, 0},

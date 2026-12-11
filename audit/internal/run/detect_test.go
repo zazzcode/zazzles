@@ -42,15 +42,7 @@ func TestDetectProjects(t *testing.T) {
 	for _, name := range skippedDirs {
 		files[filepath.ToSlash(filepath.Join("ignored", name, "package-lock.json"))] = "{}"
 	}
-	for name, data := range files {
-		file := filepath.Join(root, name)
-		if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(file, []byte(data), 0644); err != nil {
-			t.Fatal(err)
-		}
-	}
+	writeTree(t, root, files)
 	if err := os.Symlink(filepath.Join(root, "svc"), filepath.Join(root, "link")); err != nil {
 		t.Fatal(err)
 	}
@@ -98,8 +90,9 @@ func TestInstallHints(t *testing.T) {
 	}
 }
 
-// A claimed workspace member that keeps its own lockfile no longer fails the owner: the owner is
-// audited from its own lockfile and the member lockfile is a named, unaudited limit.
+// A claimed workspace member that keeps its own lockfile leaves its owner audited from the
+// owner's lockfile, with the member lockfile as a named, unaudited limit; a root without a
+// lockfile of its own still fails.
 func TestDetectMemberLockfile(t *testing.T) {
 	root := t.TempDir()
 	files := map[string]string{
@@ -116,37 +109,34 @@ func TestDetectMemberLockfile(t *testing.T) {
 		"free/package-lock.json":         "{}",
 		"free/nested/package.json":       `{"dependencies":{"abc":"1.0.0"}}`,
 		"free/nested/package-lock.json":  "{}",
-		"twice/package.json":             `{"name":"twice"}`,
-		"twice/package-lock.json":        "{}",
-		"twice/pnpm-lock.yaml":           "",
 		"unlocked/package.json":          `{"workspaces":["api"]}`,
 		"unlocked/api/package.json":      `{"dependencies":{"abc":"1.0.0"}}`,
 		"unlocked/api/package-lock.json": "{}",
 	}
-	for name, data := range files {
-		file := filepath.Join(root, name)
-		if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(file, []byte(data), 0644); err != nil {
-			t.Fatal(err)
-		}
-	}
+	writeTree(t, root, files)
 	d := Detect(root, "")
 	keys := []string{}
 	for _, p := range d.Projects {
 		keys = append(keys, p.Dir+":"+p.Ecosystem+":"+p.Status)
 	}
 	// Key: npm and pnpm owners audited with their members; the free nested lock stays its own
-	// project; competing lockfiles in one directory still fail; a root without a lockfile whose
-	// member keeps one still fails, since the member lockfile is the only resolution.
-	want := []string{"free:npm:", "free/nested:npm:", "npm:npm:", "pnpm:pnpm:", "twice:npm:failed", "unlocked:npm:failed"}
+	// project; a root without a lockfile whose member keeps one still fails, since the member
+	// lockfile is the only resolution. Competing lockfiles stay covered by TestDetectProjects.
+	want := []string{"free:npm:", "free/nested:npm:", "npm:npm:", "pnpm:pnpm:", "unlocked:npm:failed"}
 	if !slices.Equal(keys, want) {
 		t.Fatalf("projects %v, want %v", keys, want)
 	}
 	for _, p := range d.Projects {
-		if (p.Dir == "npm" && !slices.Equal(p.Workspaces, []string{".", "api"})) || (p.Dir == "pnpm" && !slices.Equal(p.Workspaces, []string{".", "svc"})) {
-			t.Errorf("%s members %v: the member that keeps a lockfile is still a member", p.Dir, p.Workspaces)
+		switch p.Dir {
+		case "npm", "pnpm":
+			member := map[string]string{"npm": "api", "pnpm": "svc"}[p.Dir]
+			if !slices.Equal(p.Workspaces, []string{".", member}) {
+				t.Errorf("%s members %v: the member that keeps a lockfile is still a member", p.Dir, p.Workspaces)
+			}
+		case "unlocked":
+			if !strings.Contains(p.Reason, "workspace root has none") {
+				t.Errorf("unlocked root reason %q", p.Reason)
+			}
 		}
 	}
 	wantLimits := []string{
@@ -162,12 +152,21 @@ func TestDetectMemberLockfile(t *testing.T) {
 	if !slices.Equal(memberLimits, wantLimits) {
 		t.Errorf("member limits %q, want exactly %q", memberLimits, wantLimits)
 	}
-	for _, p := range d.Projects {
-		if p.Dir == "unlocked" && !strings.Contains(p.Reason, "workspace root has none") {
-			t.Errorf("unlocked root reason %q", p.Reason)
-		}
-	}
 	if !d.Partial {
 		t.Error("a member lockfile left unaudited must keep the run incomplete")
+	}
+}
+
+// writeTree writes files, keyed by slash-separated relative path, under root.
+func writeTree(t *testing.T, root string, files map[string]string) {
+	t.Helper()
+	for name, data := range files {
+		file := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(data), 0644); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

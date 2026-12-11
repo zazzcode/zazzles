@@ -21,7 +21,7 @@ does not affect the root resolution, and the rule is simpler to state.
 
 - [Projects and workspaces](../../../docs/audit/rules.md#projects-and-workspaces) and
   [Audit 01 D-6 and AC5](01-node.md).
-- Code to trace: `collect` and `hasNodeLock` in `audit/internal/run/detect.go`; `readEntry` and
+- Code to trace: `collect` and `nodeLocks` (formerly `hasNodeLock`) in `audit/internal/run/detect.go`; `readEntry` and
   `readReport` in `audit/internal/parse/npm/npm.go`; discovery limits in `Discovery.Limits`.
 
 **Cause.**
@@ -56,11 +56,17 @@ must stay visible as unaudited rather than be presumed covered.
 
 ## 3. Scope
 
-| Files | Change |
-| --- | --- |
-| `audit/internal/run/detect.go` and its tests | Replace the owner failure with a limit for the member lockfile |
-| `audit/internal/parse/npm/npm.go` and its tests | Accept an empty range on propagation-only entries |
-| `docs/audit/rules.md`, `.zazz/specifications/audit/01-node.md` (D-6 change note), this spec and the series index | State the new rule |
+| Files | New or modified | Change |
+| --- | --- | --- |
+| `audit/internal/run/detect.go` and its tests | Modified | Replace the owner failure with a limit for the member lockfile |
+| `audit/internal/parse/npm/npm.go` and its tests | Modified | Accept an empty range on propagation-only entries |
+| `docs/audit/rules.md`, `docs/audit/findings-schema.md` | Modified | State the new rule and what `discovery_incomplete` now covers |
+| `.zazz/specifications/audit/01-node.md` (D-6 change note), the series index | Modified | Record the change |
+| This spec | New | Contract and acceptance record |
+
+Out of scope: auditing a member lockfile as its own project (needs an isolated stage), and
+applying the ecosystem filter inside discovery (a filtered run still exits 3 on a member-lockfile
+limit).
 
 ## 4. Decisions
 
@@ -74,17 +80,18 @@ must stay visible as unaudited rather than be presumed covered.
 
 ## 5. Acceptance criteria
 
-1. npm and pnpm workspaces whose claimed member keeps a lockfile audit the owner; the owner lists
-   the member as a workspace member; a limit names `<member>/<lockfile>`; the run is incomplete.
-2. An unclaimed nested project with its own lockfile and competing lockfiles in one directory
-   behave as before, and a workspace root without a lockfile still fails when a claimed member
-   keeps one.
-3. A propagation-only npm entry with an empty range parses; an advisory object with an empty
-   range still fails.
-4. The zazz-board baseline audits `.` with members `.` and `api` and `api` dependencies such as
-   `fast-uri`, and reports `api/package-lock.json` as not audited. (`ajv` and the other
-   propagation-only entries add no record of their own: their copies are affected only through
-   `fast-uri`.)
+1. (`TestDetectMemberLockfile`) npm and pnpm workspaces whose claimed member keeps a lockfile audit
+   the owner; the owner lists the member as a workspace member; a limit names `<member>/<lockfile>`;
+   the run is incomplete.
+2. (`TestDetectMemberLockfile`, `TestDetectProjects`) An unclaimed nested project with its own
+   lockfile and competing lockfiles in one directory behave as before, and a workspace root without
+   a lockfile still fails when a claimed member keeps one.
+3. (`TestNPMPropagationOnlyEntry`) A propagation-only npm entry with an empty range parses; an
+   advisory object with an empty range still fails.
+4. (Owner-target run) The zazz-board baseline audits `.` with members `.` and `api` and `api`
+   dependencies such as `fast-uri`, and reports `api/package-lock.json` as not audited. (`ajv` and
+   the other propagation-only entries add no record of their own: their copies are affected only
+   through `fast-uri`.)
 
 ## 6. Test strategy
 
@@ -123,4 +130,10 @@ lockfile, since the member lockfile is then the only resolution; removed the SHA
 from the draft; made the limit assertion exact and added the parser rejection cases; aligned the
 rules body. A run filtered to another ecosystem still exits 3 on a member-lockfile limit, as it
 already does for incomplete workspace discovery; filtering inside discovery is a separate change.
+
+2026-12-10 — Standards review (PR #109): one home for the rule in `docs/audit/rules.md`, the
+`discovery_incomplete` description now covers unaudited inputs, the series index names the draft
+PR, the D-6 note states the no-lockfile exception, the member branch of `collect` is its own
+helper, the test shares a `writeTree` helper and drops a case `TestDetectProjects` already covers,
+and the scope table marks new and modified files with an out-of-scope list.
 

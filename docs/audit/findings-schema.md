@@ -17,7 +17,7 @@ project status and discovery coverage before interpreting counts.
 | `target_revision` | Checkout commit SHA, when available |
 | `scope` | Requested scope, `all`, `prod` or `dev` |
 | `fail_on` | Saved severity threshold, when configured |
-| `discovery_incomplete` | True when part of the repository could not be walked |
+| `discovery_incomplete` | True when discovery left part of the repository unwalked or unaudited; `limits` names what |
 | `layout` | `empty`, `single`, `workspace` or `monorepo` |
 | `ecosystems` | Sorted ecosystems detected, including excluded projects |
 | `limits` | Run and project limitations |

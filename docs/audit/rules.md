@@ -106,11 +106,14 @@ The overview makes mixed-language coverage visible. Discovery errors keep the re
 Each lockfile owns one project and its workspace members. Workspace claims come from npm's
 `workspaces` or pnpm's lockfile importers. Nested independently locked projects can be separate.
 Competing Node lockfiles in one directory or ambiguous membership fail the project. A claimed
-member's own lockfile is reported as not audited while its owner is audited; if the workspace
-root has no lockfile, the member's lockfile is the only resolution and the root fails. Discovery skips symlinked
-directories, marks relevant symlinked inputs unsupported, and ignores package markers without
-dependency fields and generated directories such as `.next` and `node_modules`. It also skips
-`.zazzles`, where Zazzles keeps its run records and previews.
+member that keeps a lockfile of its own is audited through its owner's lockfile, the one the
+package manager resolves it from; the member's own lockfile is not audited and the run
+conditions name it, for example `. (npm): workspace member api keeps its own lockfile
+api/package-lock.json; it is not audited`, so the run is incomplete. If the workspace root has
+no lockfile, the member's lockfile is the only resolution and the root fails. Discovery skips
+symlinked directories, marks relevant symlinked inputs unsupported, and ignores package markers
+without dependency fields and generated directories such as `.next` and `node_modules`. It also
+skips `.zazzles`, where Zazzles keeps its run records and previews.
 [Project fields](findings-schema.md#projects)
 
 A repeatable `--member <dir>` on `audit run` limits the decision view for each selected
@@ -137,12 +140,6 @@ The run conditions identify the package-manager document and count any advisorie
 its own packages. Non-empty `configDependencies` or ambiguous document structure fail project
 discovery. For a workspace member with no lockfile of its own, use the workspace root as
 `--target`. Audit reports the owning root before invoking the package manager.
-
-A claimed workspace member that keeps a lockfile of its own is still audited through its owner's
-lockfile, which is the one the package manager resolves it from. The member's own lockfile is not
-audited: the run conditions name it, for example `. (npm): workspace member api keeps its own
-lockfile api/package-lock.json; it is not audited`, and the run is incomplete. A workspace root
-without a lockfile of its own still fails when a claimed member keeps one.
 
 For supported npm and pnpm workspace graphs, the reports count affected copies by member,
 severity and scope. A member reaches dependencies through its own production, optional and

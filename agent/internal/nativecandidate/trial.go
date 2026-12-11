@@ -116,7 +116,7 @@ func (x ociExecutor) transferTrial(ctx context.Context, r Request, snapshot stri
 		if _, err := x.command(ctx, id, []string{"/bin/mkdir", "-m", "0700", "/trial/input", "/trial/.tmp", "/trial/.home"}); err != nil {
 			return err
 		}
-		if _, err := x.call(ctx, bytes.NewReader(input), x.budget.LogBytes, "exec", "-i", id, "/bin/tar", "-xf", "-", "-C", "/trial/input"); err != nil {
+		if _, err := x.runExec(ctx, id, bytes.NewReader(input), x.budget.LogBytes, []string{"/bin/tar", "-xf", "-", "-C", "/trial/input"}); err != nil {
 			return err
 		}
 		if err := run(ctx, id); err != nil {
@@ -127,7 +127,7 @@ func (x ociExecutor) transferTrial(ctx context.Context, r Request, snapshot stri
 		if err != nil || len(unexpected) != 0 {
 			return errors.New("unexpected trial storage outside input and private caches")
 		}
-		out, err := x.call(ctx, nil, min(maxTrialArchiveBytes, x.budget.ScratchMiB<<20), "exec", id, "/bin/tar", "-cf", "-", "-C", "/trial/input", ".")
+		out, err := x.runExec(ctx, id, nil, min(maxTrialArchiveBytes, x.budget.ScratchMiB<<20), []string{"/bin/tar", "-cf", "-", "-C", "/trial/input", "."})
 		if err != nil {
 			return err
 		}

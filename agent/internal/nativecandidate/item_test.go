@@ -7,15 +7,20 @@ import (
 	"testing"
 )
 
-func TestCandidateItemCodec(t *testing.T) {
+func fixtureItem() Item {
 	r := fixtureRequest()
 	h := strings.Repeat("a", 64)
 	post := digest([]byte("updated"))
-	item := Item{Schema: "zazzles.native.item/v1", Run: "fixture", ID: "one", RequestID: "q-" + h, CandidateID: "n-" + h,
+	return Item{Schema: "zazzles.native.item/v1", Run: "fixture", ID: "one", RequestID: "q-" + h, CandidateID: "n-" + h,
 		Parent: r.Parent, PolicyID: r.PolicyID, Plan: Receipt{"reviewed/plan.md", h}, Spec: Receipt{"reviewed/spec.md", h}, Approval: Receipt{"reviewed/approval.json", h},
 		Objective: Receipt{"objective.json", h}, BeforeID: r.BeforeID, AfterID: "s-" + post, ComparisonID: "x-" + h,
 		Inputs: r.Inputs, Changes: []Change{{"package-lock.json", "lock", h, post}},
 		Prerequisites: []Receipt{}, Checks: []string{"build"}, Rollback: Receipt{"reviewed/rollback.md", h}}
+}
+
+func TestCandidateItemCodec(t *testing.T) {
+	item := fixtureItem()
+	h, post := item.Changes[0].Before, item.Changes[0].After
 	encode := func(i Item) []byte {
 		b, e := json.Marshal(i)
 		if e != nil {

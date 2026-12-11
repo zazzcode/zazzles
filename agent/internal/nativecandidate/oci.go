@@ -23,6 +23,8 @@ type ociExecutor struct {
 	budget        Budget
 }
 
+var errContainerOutputLimit = errors.New("container output limit exceeded")
+
 type boundedBuffer struct {
 	buf       bytes.Buffer
 	remaining int
@@ -69,7 +71,7 @@ func (x ociExecutor) call(ctx context.Context, stdin io.Reader, limit int, args 
 	cmd.Stderr = diagnostic
 	err = cmd.Run()
 	if out.exceeded || diagnostic.exceeded {
-		return nil, errors.New("container output limit exceeded")
+		return nil, errContainerOutputLimit
 	}
 	if err != nil {
 		var exit *exec.ExitError
@@ -122,10 +124,36 @@ func (x ociExecutor) withTrial(parent context.Context, fn func(context.Context, 
 }
 
 func (x ociExecutor) command(parent context.Context, id string, argv []string) ([]byte, error) {
+	return x.runExec(parent, id, nil, x.budget.LogBytes, argv)
+}
+
+func (x ociExecutor) runExec(parent context.Context, id string, stdin io.Reader, limit int, argv []string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(parent, time.Duration(x.budget.CommandSeconds)*time.Second)
 	defer cancel()
 	if !hasDigest(id, "") || len(argv) == 0 {
 		return nil, errors.New("invalid isolated invocation")
 	}
-	return x.call(ctx, nil, x.budget.LogBytes, append([]string{"exec", id}, argv...)...)
+	args := []string{"exec"}
+	if stdin != nil {
+		args = append(args, "-i")
+	}
+	out, err := x.call(ctx, stdin, limit, append(append(args, id), argv...)...)
+	if err == nil {
+		return out, nil
+	}
+	budgetErr := ctx.Err()
+	if errors.Is(err, errContainerOutputLimit) {
+		budgetErr = err
+	}
+	if budgetErr == nil {
+		return out, err
+	}
+	// Canceling the Docker client leaves the exec process in the daemon.
+	// Stop the whole trial before the caller can attempt another operation.
+	stop, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	if _, stopErr := x.call(stop, nil, 256, "kill", id); stopErr != nil {
+		return nil, errors.Join(budgetErr, errors.New("could not stop interrupted trial"))
+	}
+	return nil, budgetErr
 }

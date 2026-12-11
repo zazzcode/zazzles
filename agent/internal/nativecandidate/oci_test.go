@@ -7,13 +7,15 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
-func TestCandidateOCICanary(t *testing.T) {
+func TestCandidateIsolationOCI(t *testing.T) {
 	image := os.Getenv("ZAZZLES_NATIVE_TEST_IMAGE")
 	if image == "" {
 		t.Skip("set ZAZZLES_NATIVE_TEST_IMAGE to a local neutral Node image ID")
 	}
+	t.Setenv("HOST_ONLY_CANARY", "ambient test sentinel")
 	docker, err := exec.LookPath("docker")
 	if err != nil {
 		t.Fatal(err)
@@ -47,6 +49,46 @@ func TestCandidateOCICanary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Run("timeout stops the whole trial", func(t *testing.T) {
+		timeout := executor
+		timeout.budget.CommandSeconds = 1
+		var container string
+		err := timeout.withTrial(ctx, func(ctx context.Context, id string) error {
+			container = id
+			if _, err := timeout.command(ctx, id, []string{"/bin/sh", "-c", "sleep 60 & wait"}); err == nil {
+				t.Fatal("long running process did not time out")
+			}
+			state, err := timeout.call(ctx, nil, 256, "inspect", "--format", "{{.State.Running}}", id)
+			if err != nil || strings.TrimSpace(string(state)) != "false" {
+				t.Fatalf("trial still active after command timeout: %q, %v", state, err)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		check, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		if _, err := timeout.call(check, nil, 256, "inspect", container); err == nil {
+			t.Fatal("timed-out trial was not removed")
+		}
+	})
+	t.Run("log overflow stops the whole trial", func(t *testing.T) {
+		err := executor.withTrial(ctx, func(ctx context.Context, id string) error {
+			js := "process.stdout.write('x'.repeat(2*1024*1024));setInterval(()=>{}, 1000)"
+			if _, err := executor.command(ctx, id, []string{"node", "-e", js}); err == nil {
+				t.Fatal("oversized log accepted")
+			}
+			state, err := executor.call(ctx, nil, 256, "inspect", "--format", "{{.State.Running}}", id)
+			if err != nil || strings.TrimSpace(string(state)) != "false" {
+				t.Fatalf("trial still active after overflowing log: %q, %v", state, err)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
 	if data, err := os.ReadFile(sentinel); err != nil || string(data) != "private test sentinel" {
 		t.Fatal("host sentinel changed")
 	}

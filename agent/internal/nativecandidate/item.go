@@ -3,6 +3,7 @@ package nativecandidate
 import (
 	"errors"
 	"io"
+	"os"
 	"path"
 	"slices"
 )
@@ -56,9 +57,8 @@ func DecodeItem(reader io.Reader) (Item, error) {
 	if len(i.Changes) == 0 || len(i.Changes) > len(i.Inputs) || len(i.Inputs) > 2048 || len(i.Checks) == 0 || i.Prerequisites == nil {
 		return Item{}, errors.New("incomplete item inventory")
 	}
-	artifacts := []Receipt{i.Plan, i.Spec, i.Approval, i.Objective, i.Rollback}
 	seen := map[string]bool{}
-	for _, receipt := range append(artifacts, i.Prerequisites...) {
+	for _, receipt := range i.receipts() {
 		if !validPath(receipt.Path) || receipt.Path == "." || !hasDigest(receipt.SHA256, "") || seen[receipt.Path] {
 			return Item{}, errors.New("invalid or repeated item receipt")
 		}
@@ -70,6 +70,24 @@ func DecodeItem(reader io.Reader) (Item, error) {
 		}
 	}
 	return i, i.checkChanges()
+}
+
+func (i Item) receipts() []Receipt {
+	return append([]Receipt{i.Plan, i.Spec, i.Approval, i.Objective, i.Rollback}, i.Prerequisites...)
+}
+
+// verifyReceipts checks artifact bytes only. Approval semantics and candidate
+// eligibility must still be verified before the target can be opened for writes.
+func (i Item) verifyReceipts(root *os.Root) error {
+	remaining := int64(maxTrialArchiveBytes)
+	for _, receipt := range i.receipts() {
+		data, err := readAt(root, receipt.Path, min(remaining, maxFileBytes))
+		if err != nil || digest(data) != receipt.SHA256 {
+			return errors.New("item receipt missing or changed")
+		}
+		remaining -= int64(len(data))
+	}
+	return nil
 }
 
 func (i Item) checkChanges() error {

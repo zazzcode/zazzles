@@ -9,7 +9,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"slices"
 	"time"
 )
 
@@ -81,8 +80,26 @@ func Run(ctx context.Context, client AuditClient, args []string, out io.Writer) 
 		if fs.Parse(args[1:]) != nil || fs.NArg() != 0 || *item == "" || *target == "" {
 			return cliError(out, 2, "invalid_usage")
 		}
-		// This increment can issue only held results. It cannot produce a
-		// qualified item that authorizes a write.
+		path, err := outputPath(*item)
+		if err != nil {
+			return cliError(out, 2, "invalid_item")
+		}
+		root, err := os.OpenRoot(filepath.Dir(path))
+		if err != nil {
+			return cliError(out, 2, "invalid_item")
+		}
+		defer root.Close()
+		data, err := readAt(root, filepath.Base(path), documentLimit)
+		if err != nil {
+			return cliError(out, 2, "invalid_item")
+		}
+		decoded, err := DecodeItem(bytes.NewReader(data))
+		if err != nil {
+			return cliError(out, 2, "invalid_item")
+		}
+		if err := decoded.verifyReceipts(root); err != nil {
+			return cliError(out, 3, "item_evidence_mismatch")
+		}
 		return cliError(out, 3, "qualified_item_unavailable")
 	default:
 		return cliError(out, 2, "invalid_usage")
@@ -153,20 +170,8 @@ func propose(ctx context.Context, client AuditClient, dir, dest string, req Requ
 	if err := writePrivate(work, "objective.json", obj); err != nil {
 		return Result{}, err
 	}
-	if err := checkCapture(before, req); err != nil {
+	if err := checkBaselineCapture(before, req); err != nil {
 		return Result{}, err
-	}
-	bundle, err := os.OpenRoot(before)
-	if err != nil {
-		return Result{}, err
-	}
-	defer bundle.Close()
-	manifest, err := readAt(bundle, "raw/run.json", 4<<20)
-	var meta struct {
-		Parent string `json:"target_revision"`
-	}
-	if err != nil || json.Unmarshal(manifest, &meta) != nil || meta.Parent != req.Parent {
-		return Result{}, errors.New("baseline parent does not match request")
 	}
 	pair := AuditPair{before, before, filepath.Join(work, "objective.json")}
 	client, err = client.trusted(src, before, dest, work)
@@ -180,18 +185,6 @@ func propose(ctx context.Context, client AuditClient, dir, dest string, req Requ
 	ref, err := client.Compare(ctx, pair, req.BeforeID)
 	if err != nil || ref.AfterID != req.BeforeID || (ref.Result != "open" && ref.Result != "inconclusive") {
 		return Result{}, errors.New("unbound or inapplicable baseline objective")
-	}
-	for _, t := range req.Targets {
-		if ref.Result == "inconclusive" && len(ref.Rows) == 0 {
-			break
-		}
-		if !slices.Contains(ref.Rows, t.Row) {
-			return Result{}, errors.New("target outside bounded objective")
-		}
-		row, err := client.Row(ctx, pair, t.Row)
-		if err != nil || row.Kind != "advisory" || row.Subject != t.Name || row.Project.Dir != req.Project || row.Project.Ecosystem != req.Ecosystem || row.Advisory.Before.Band != t.Band {
-			return Result{}, errors.New("target identity differs from the baseline advisory row")
-		}
 	}
 	res, err := expectedHeldResult(req, &ref, hash)
 	if err != nil {

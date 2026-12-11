@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 )
 
 // copyBundle retains only published artifacts and raw files named by the
@@ -175,6 +176,45 @@ func trustedSystemAlias(path string) string {
 	return ""
 }
 
+func checkBaselineCapture(dir string, req Request) error {
+	if err := checkCapture(dir, req); err != nil {
+		return err
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	data, err := readAt(root, "raw/run.json", 4<<20)
+	var run struct {
+		Parent string `json:"target_revision"`
+	}
+	if err != nil || json.Unmarshal(data, &run) != nil || run.Parent != req.Parent {
+		return errors.New("baseline parent does not match request")
+	}
+	return nil
+}
+
+func (c AuditClient) checkBaselineTargets(ctx context.Context, pair AuditPair, req Request, ref ComparisonRef) error {
+	if ref.BeforeID != req.BeforeID || ref.AfterID != req.BeforeID || (ref.Result != "open" && ref.Result != "inconclusive") {
+		return errors.New("unbound or inapplicable baseline objective")
+	}
+	if ref.Result == "inconclusive" && len(ref.Rows) == 0 {
+		return nil
+	}
+	for _, target := range req.Targets {
+		if !slices.Contains(ref.Rows, target.Row) {
+			return errors.New("target outside bounded objective")
+		}
+		row, err := c.Row(ctx, pair, target.Row)
+		if err != nil || row.Kind != "advisory" || row.Subject != target.Name ||
+			row.Project.Dir != req.Project || row.Project.Ecosystem != req.Ecosystem || row.Advisory.Before.Band != target.Band {
+			return errors.New("target identity differs from the baseline advisory row")
+		}
+	}
+	return nil
+}
+
 func inspectProposal(ctx context.Context, client AuditClient, dir string) (Result, error) {
 	dir, err := outputPath(dir)
 	if err != nil {
@@ -197,6 +237,8 @@ func inspectProposal(ctx context.Context, client AuditClient, dir string) (Resul
 	if err != nil {
 		return Result{}, err
 	}
+	ctx, cancel := context.WithTimeout(ctx, time.Duration(req.Budget.TotalSeconds)*time.Second)
+	defer cancel()
 	// Older held results predate private command manifests. They remain
 	// inspectable after the same baseline and objective replay.
 	if _, statErr := root.Lstat("evidence/attempts.json"); statErr == nil {
@@ -224,12 +266,15 @@ func inspectProposal(ctx context.Context, client AuditClient, dir string) (Resul
 	if err != nil || hash != res.AuditSHA256 {
 		return Result{}, errors.New("trusted Audit executable changed")
 	}
-	if err := checkCapture(base, req); err != nil {
+	if err := checkBaselineCapture(base, req); err != nil {
 		return Result{}, err
 	}
 	pair := AuditPair{base, base, filepath.Join(dir, "evidence/objective.json")}
 	if res.Comparison == nil || client.Verify(ctx, pair, *res.Comparison) != nil {
 		return Result{}, errors.New("retained baseline differs from deciding comparison")
+	}
+	if err := client.checkBaselineTargets(ctx, pair, req, *res.Comparison); err != nil {
+		return Result{}, err
 	}
 	return res, nil
 }

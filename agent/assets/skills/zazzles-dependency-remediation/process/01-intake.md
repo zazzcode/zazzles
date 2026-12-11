@@ -33,8 +33,8 @@ Choose audit, plan or remediate mode from the request using the session table in
 `guides/run-authority.md` for a remediation request, delegated authority or a teaching exception.
 Quote the request in `.zazzles/runs/<run-id>/context.md` with the delivery target, starting
 revision, objective and delivery authority, and append each later directive there with its time.
-Include every audited npm and pnpm workspace; report other ecosystems in the plan as outside this
-planner.
+Cover audited npm/pnpm workspaces. For opted-in planning see `guides/native-candidates.md`.
+Record other coverage gaps.
 
 ## Check for an intentionally vulnerable training app
 

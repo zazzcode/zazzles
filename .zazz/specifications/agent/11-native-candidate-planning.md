@@ -231,3 +231,41 @@ winner. Tests cover a real offline Audit Python requirements capture with a fixt
 detector, a missing manifest, a legacy result, and the exact replay count on publication
 and retry. These checks exercise held proposals. The positive resolver matrix, eligible
 items, exact application and paired evaluation remain pending.
+
+### Offline resume acceptance record, 2026-12-11
+
+Draft #113 began above Framework 12 tip `bda3327d376f2f74f63a7cdbc7ee780a719659e6`.
+When #111 merged, GitHub retargeted #113 to `stage`. Integration commit
+`b0c5de57a6fca246d859612443e4d7b751758ce8` contains identical Agent and Audit trees.
+The run checked the integrated batching and effect behavior before restacking.
+The assigned checkout, custody object and local proposal were preserved. The Audit CLI
+was built from the stacked source. Local receipts carry its SHA-256 and the tool,
+image, flag and fixture inventory.
+
+| Suite | Offline oracle and observed coverage | Pending |
+| --- | --- | --- |
+| `TestCandidateAuditContract` | Real CLI with fixture detector responses. An unchanged nested copy stays open. A met objective with an unrelated regression retains the regression. Feed omission stays inconclusive. Two-sided frozen receipts give a frozen copy clear. Omitting a distinct production-pass receipt leaves source coverage partial. The live-basis control reports the weaker basis. Replay refuses a rewritten parent, requested side or selector even when the result and manifest hashes agree with the rewritten request. | Full public CLI controls for ambiguous replacement, unknown severity, prerelease and detector drift, and member-lockfile holds. |
+| `TestCandidateIsolation` | Local Linux arm64 OCI canary and stub input/export checks. The unprivileged trial has a read-only root, only loopback networking, no host sentinel or ambient test variable, and bounded output. A deadline or log overflow stops the whole trial and cleanup removes it. Linked input paths and unauthorized output files fail. | Recipe-specific config, hook and private registry canaries on each qualified image. |
+| `TestNativeNodeRecipes` | Stub-tested argv and version refusal. The offline npm detector fixture exercises observed copy movement and source precision. | Pinned v2/v3 npm materialization, pnpm workspace document and peer/age policy matrix, bulk versus independent named trial, collateral and no double counting. |
+| `TestNativePythonRecipes` | Stub-tested arguments, producer-owned lock refusal and unqualified producer hold. The real Audit CLI consumes a synthetic requirements detector response. | Named pip-audit pin-file fix, skipped and appended pins, marker/hash matrix, generated hashed requirements and independent producer-retention proof. uv and Poetry have no qualification. |
+| `TestNativeComposerPolicy` | Stub-tested patched named argv, refusal of 2.11.3 and bad selector. Audit 17's retained PHAR receipt covers locked detection. | Isolated named update and independent locked re-audit with stable platform and dev split, static Symfony positive and executable Flex-dependent fixture hold. |
+| `TestCandidateBudgetAndReplay` | Stub-tested deterministic scheduling, concurrent result publication, conflict and incomplete-result refusal. Real Audit evidence replays on relocation, including the legacy held format. | Actual resolver conflict, unchanged, retry and per-attempt usage receipts. |
+| `TestCandidateExactApply` | Receipt preflight rejects stale plan, spec, approval, objective, rollback and prerequisite bytes, including linked files. Valid matching artifacts still receive `qualified_item_unavailable`. Refusals leave the synthetic target intact. | Candidate and approval semantics, ordered prerequisites, exact parent/tree, staged writes, transactional rollback, crash recovery and idempotent/concurrent apply. |
+| `TestInstalledCandidatePlanning` | Real installation and manifest verification confirm the opt-in guide, hold routing and digest-first path are installed. | A real reviewed candidate carried through C1–C6, exact write, behavior tests, re-audit and local PR review. |
+
+| Missing offline provision | Qualification it blocks |
+| --- | --- |
+| A pinned Linux Node 24.21.0 image containing npm 12.2.0 and pnpm 12.23.0, plus a frozen npm/pnpm package metadata, archive, release-date and advisory corpus with per-pass receipts. The local canary is Linux arm64 with Node 24.23.0 and npm 11.21.3 and has no pnpm. | npm lock v2/v3 and pnpm workspace, peer and release-age positives, bulk/targeted comparison and the first eligible-item round trip. |
+| A pinned Linux Python 3.12 patch image and platform, pip-audit 2.10.1, complete trusted wheels and dependency metadata, frozen advisories, plus the fixture's pinned pip-tools/Python/pip chain and original generation argv. | Handwritten requirements fix and producer-generated hashed requirements. Lock-only evidence with no observed interpreter remains held. uv 0.8.22 and Poetry 2.2.1 require separate receipts. |
+| A pinned Linux PHP image and extension/platform matrix with a frozen Composer repository, package metadata and pass receipts for a named update and locked re-audit. Composer 2.11.4 PHAR is already available. | Composer native candidate qualification and both real Symfony paths. |
+
+The resulting CLI still issues held proposals. The checkout has no eligible positive for an
+installed exact apply or a matched native-versus-digest evaluation. Sample size for completed
+promotion pairs is zero. Planning inputs, dispersion, implementation effort, retries and total
+time for such pairs remain unmeasured. The 30% median planning-input hypothesis remains open.
+
+**Change log.** Replay now rebinds the request to the retained parent, baseline side and requested
+advisory rows. Apply validates item and local receipt bytes before it reports an unavailable
+qualified item. The OCI backend stops an interrupted resource-bounded trial before reuse.
+Installed intake routes opted-in native holds through the digest-first planning path.
+Standalone inspection uses the retained request deadline for summary and row replay.

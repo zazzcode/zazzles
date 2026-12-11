@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // The synthetic nested copy stays vulnerable in base, upgrades in fix-one, and
@@ -47,20 +48,24 @@ func TestCandidateAuditContract(t *testing.T) {
 		}
 		return out
 	}
-	bundle := func(name string) string {
+	capture := func(name, target, contextFile string) string {
 		t.Helper()
-		target := filepath.Join(dir, "input-"+name)
-		if err := os.CopyFS(target, os.DirFS(filepath.Join(fixtures, "compare/npm", name))); err != nil {
-			t.Fatal(err)
-		}
 		// This synthetic detached HEAD lets the lower CLI record a parent revision.
 		if err := os.Mkdir(filepath.Join(target, ".git"), 0700); err != nil {
 			t.Fatal(err)
 		}
 		write(filepath.Join(target, ".git", "HEAD"), []byte(fixtureRequest().Parent+"\n"), 0600)
 		out := filepath.Join(dir, "bundle-"+name)
-		run("run", "--offline", "--no-input", "--target", target, "--out", out, "--comparison-context", filepath.Join(fixtures, "compare/contexts/npm.json"))
+		run("run", "--offline", "--no-input", "--target", target, "--out", out, "--comparison-context", contextFile)
 		return out
+	}
+	bundle := func(name string) string {
+		t.Helper()
+		target := filepath.Join(dir, "input-"+name)
+		if err := os.CopyFS(target, os.DirFS(filepath.Join(fixtures, "compare/npm", name))); err != nil {
+			t.Fatal(err)
+		}
+		return capture(name, target, filepath.Join(fixtures, "compare/contexts/npm.json"))
 	}
 	base := bundle("base")
 	var header struct {
@@ -80,6 +85,9 @@ func TestCandidateAuditContract(t *testing.T) {
 	}
 	write(objective, doc, 0600)
 	client := AuditClient{Binary: binary}
+	t.Run("source bases", func(t *testing.T) {
+		checkAuditSourceBases(t, client, filepath.Join(fixtures, "compare"), capture, run)
+	})
 	for _, tc := range []struct {
 		name, result           string
 		regressions, undecided int
@@ -178,6 +186,38 @@ func TestCandidateAuditContract(t *testing.T) {
 						if err != nil || strings.Count(string(calls), "--format summary") != 2 {
 							t.Fatal("duplicate publication replay")
 						}
+					}
+				})
+				t.Run("standalone replay respects retained budget", func(t *testing.T) {
+					w := t.TempDir()
+					wrapper := filepath.Join(w, "audit")
+					marker := filepath.Join(w, "delay")
+					sh := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "'\\''") + "'" }
+					script := "#!/bin/sh\ncase \"$*\" in *' --row '*) if [ -f " + sh(marker) +
+						" ]; then exec /bin/sleep 3; fi ;; esac\nexec " + sh(binary) + " \"$@\"\n"
+					write(wrapper, []byte(script), 0700)
+					client := AuditClient{Binary: wrapper}
+					bounded := req
+					bounded.Budget.TotalSeconds = 1
+					data, err := json.Marshal(bounded)
+					if err != nil {
+						t.Fatal(err)
+					}
+					request := filepath.Join(dir, "bounded-request.json")
+					write(request, data, 0600)
+					result := filepath.Join(w, "result")
+					packet.Reset()
+					if code := Run(t.Context(), client, []string{"propose", "--request", request, "--out", result}, &packet); code != 0 {
+						t.Fatalf("bounded proposal exited %d: %s", code, packet.String())
+					}
+					write(marker, nil, 0600)
+					packet.Reset()
+					start := time.Now()
+					if code := Run(t.Context(), client, []string{"inspect", "--result", result}, &packet); code != 3 {
+						t.Fatalf("inspect exited %d: %s", code, packet.String())
+					}
+					if elapsed := time.Since(start); elapsed >= 2500*time.Millisecond {
+						t.Fatalf("inspect exceeded retained one-second budget: %s", elapsed)
 					}
 				})
 				t.Run("missing current command manifest", func(t *testing.T) {
@@ -296,6 +336,48 @@ func TestCandidateAuditContract(t *testing.T) {
 					}
 					if code := Run(context.Background(), client, []string{"inspect", "--result", relocated}, &packet); code != 3 {
 						t.Fatal("inspect accepted missing deciding evidence")
+					}
+				})
+				t.Run("inspect rejects rewritten request identity", func(t *testing.T) {
+					for _, field := range []string{"parent", "selector", "before side"} {
+						t.Run(field, func(t *testing.T) {
+							result := filepath.Join(t.TempDir(), "result")
+							forged := req
+							forged.Targets = slices.Clone(req.Targets)
+							switch field {
+							case "parent":
+								forged.Parent = strings.Repeat("b", 40)
+							case "selector":
+								forged.Targets[0].Name = "unrelated"
+							case "before side":
+								forged.BeforeID = "s-" + strings.Repeat("b", 64)
+							}
+							rewritten, err := expectedHeldResult(forged, index.Comparison, index.AuditSHA256)
+							if err != nil {
+								t.Fatal(err)
+							}
+							_, err = publishHeldResult(result, forged, rewritten, func(tmp string) error {
+								store := filepath.Join(tmp, "evidence")
+								if err := os.CopyFS(store, os.DirFS(filepath.Join(output, "evidence"))); err != nil {
+									return err
+								}
+								data, err := json.Marshal(preparedAttempts(forged))
+								if err != nil {
+									return err
+								}
+								if err := os.Remove(filepath.Join(store, "attempts.json")); err != nil {
+									return err
+								}
+								return writePrivate(store, "attempts.json", data)
+							})
+							if err != nil {
+								t.Fatal(err)
+							}
+							packet.Reset()
+							if code := Run(context.Background(), client, []string{"inspect", "--result", result}, &packet); code != 3 {
+								t.Fatalf("accepted self-consistent rewritten %s: %s", field, packet.String())
+							}
+						})
 					}
 				})
 				t.Run("inconclusive objective retains lower reason", func(t *testing.T) {

@@ -40,5 +40,9 @@ func TestCandidateCLIRefusals(t *testing.T) {
 	}
 	call(3, "inspect", "--result", resultDir)
 	call(3, "inspect", "--result", resultDir, "--candidate", "n-forged")
-	call(3, "apply", "--item", filepath.Join(dir, "invalid.json"), "--target", dir)
+	call(2, "apply", "--item", filepath.Join(dir, "invalid.json"), "--target", dir)
+	if err := os.WriteFile(filepath.Join(dir, "invalid.json"), []byte("{}"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	call(2, "apply", "--item", filepath.Join(dir, "invalid.json"), "--target", dir)
 }

@@ -1,0 +1,106 @@
+# Audit 17 — Uninstalled optional npm peers are not graph gaps
+
+**Drafted:** 2026-12-10, from a read-only diagnosis of zazz-board's skipped-edge limits.
+**Branch:** `audit-17-optional-peers`, on `audit-16-member-lockfiles`. **Size:** small.
+**Evaluator change:** none.
+
+## 0. Capability
+
+npm does not install a peer dependency that the declaring package marks optional in
+`peerDependenciesMeta` unless something else requires it. Audit treats that absent peer as
+excluded, not as a missing edge. The npm copy graph no longer reports it as a gap, so a
+comparison of a complete lock is not marked `graph_partial`. The skipped-edge limit counts
+each missing edge once and leaves optional peers out.
+
+## 1. Required reading
+
+- [Projects and workspaces](../../../docs/audit/rules.md#projects-and-workspaces) and the
+  comparison rules in [query](../../../docs/audit/query.md).
+- Code to trace: `appendCopyEdges` in `audit/internal/parse/npm/copy_graph.go`; `findPaths` in
+  `audit/internal/parse/npm/lockfile.go`; `reachFrom` in `audit/internal/facts/graph.go`;
+  `ExcludedBy` in `audit/internal/parse/python/lock_edges.go` (the precedent).
+
+**Cause.**
+
+- **Copy graph.** `appendCopyEdges` emits every declared peer. An absent peer gets the reason
+  `unresolved_dependency`, and `reachFrom` records it as a gap. `audit compare` then marks the
+  graph partial: a removal cannot clear (`after_graph_incomplete`), and an unmatched new install
+  is `baseline_incomplete` instead of `new`.
+- **Skipped-edge limit.** `findPaths` counts a missing edge on every walk that reaches it,
+  because its seen-set restarts for each root dependency, and it counts absent optional peers.
+
+**Evidence.** On the zazz-board baseline the limits read 27 and 96 skipped edges for the root
+and 4 and 56 for `client`. They are 48 and 28 distinct edges, every one an optional peer such
+as drizzle-orm's database drivers, vite's style processors and vitest's browser runners. The
+comparison of the baseline with the remediated state reports `graph_partial` with
+`unresolved_dependency` gaps on both sides.
+
+## 2. Invariants
+
+- An absent peer is excluded only when the declaring entry's `peerDependenciesMeta` marks it
+  `optional: true`. A required peer that is absent, or any other unresolved dependency, stays a
+  gap with `unresolved_dependency`.
+- An installed optional peer is an ordinary edge that reaches its node, as before.
+- The excluded edge stays in the graph with reason `optional_peer_absent` and
+  `excluded_by: npm-optional-peer`, like Python's marker-excluded edges.
+- The skipped-edge limit counts distinct `(from, name)` edges and is absent when none remain.
+- pnpm, Python and Composer graphs are unchanged.
+
+## 3. Scope
+
+| Files | New or modified | Change |
+| --- | --- | --- |
+| `audit/internal/parse/npm/{lockfile,copy_graph}.go` and their tests | Modified | Read `peerDependenciesMeta`, exclude absent optional peers, count distinct missing edges |
+| `docs/audit/rules.md` | Modified | State the rule |
+| This spec and the series index | New, modified | Contract and acceptance record |
+
+Out of scope: pnpm's lockfile peers (no gaps observed on the pnpm samples), and optional
+dependencies (npm lockfile v2 and v3 record every platform's optional packages, so they
+resolve).
+
+## 4. Decisions
+
+- **Exclude, do not drop.** Keeping the edge with an exclusion reason preserves the evidence and
+  reuses the path every graph consumer already honours.
+- **Count distinct edges.** The limit describes the lockfile, not the walk.
+
+## 5. Acceptance criteria
+
+1. (`TestCopyGraphOptionalPeers`) An absent optional peer is an excluded edge and no gap; an
+   absent required peer and an absent dependency stay `unresolved_dependency` gaps; an installed
+   optional peer reaches its node.
+2. (`TestNPMSkippedEdges`) The skipped-edge limit counts each missing edge once, leaves absent
+   optional peers out, and disappears when only optional peers are absent.
+3. (Owner-target run) On zazz-board the skipped-edge limits disappear and the baseline-to-
+   remediated comparison no longer reports `graph_partial`; other owner pairs keep their results.
+
+## 6. Test strategy
+
+Unit tests on hand-written lockfiles in the npm parser; owner-target validation with live
+registry audits, enrichment offline, on the exported states used by Audit 15 and 16.
+
+## 7. Implementation and review change log
+
+2026-12-10 — Drafted from the skipped-edge diagnosis.
+
+2026-12-10 — Implemented. Red first: `TestCopyGraphOptionalPeers` (absent optional peer was an
+`unresolved_dependency` gap) and `TestNPMSkippedEdges` (counts 2 and 1, want 1 and 0). Goldens
+unchanged. `go vet`, `CGO_ENABLED=0 go build`, `go test -race ./audit/...` pass.
+
+### Acceptance record
+
+| AC | Evidence | Result |
+| --- | --- | --- |
+| 1 | `TestCopyGraphOptionalPeers`: absent optional peer excluded with no gap; absent required peer and absent dependency stay gaps; installed optional peer reaches its node | Pass |
+| 2 | `TestNPMSkippedEdges`: one missing edge reached from two roots counts once; only optional peers absent counts zero | Pass |
+| 3 | Owner targets, live registry audit, enrichment offline | Pass |
+
+| Target | Before | After |
+| --- | --- | --- |
+| zazz-board (3 states) | limits of 27 and 96 skipped edges (root), 4 and 56 (`client`); comparison `graph_partial` | no skipped-edge limits; graph complete, status partial only for the member-lockfile limit |
+| vulnerable-node (2 states) | limit of 8 skipped edges; comparison `partial` | no limit; comparison `complete` |
+| vuln-nextjs, VCX-nestjs (pnpm) | complete | unchanged |
+
+Clears, remaining copies and totals are unchanged on all four owner pairs; every summary now
+reports `complete: true` apart from zazz-board's member-lockfile limit.
+

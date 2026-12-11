@@ -171,3 +171,75 @@ func TestExactCopyAdvisoriesUsesCanonicalPackageName(t *testing.T) {
 		})
 	}
 }
+
+// npm does not install a peer the declaring package marks optional, so its absence is excluded,
+// not a gap; an absent required peer or dependency is still a gap.
+func TestCopyGraphOptionalPeers(t *testing.T) {
+	lock := []byte(`{"lockfileVersion":3,"packages":{
+		"": {"dependencies":{"host":"^1.0.0"}},
+		"node_modules/host":{"version":"1.0.0","dependencies":{"gone":"^1.0.0"},
+			"peerDependencies":{"maybe":"^1.0.0","needed":"^1.0.0","present":"^1.0.0"},
+			"peerDependenciesMeta":{"maybe":{"optional":true},"present":{"optional":true}}},
+		"node_modules/present":{"version":"1.0.0"}
+	}}`)
+	graph, err := CopyGraph(lock, []string{"."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, e := range graph.Edges {
+		if e.From == "node_modules/host" {
+			got[e.Name] = e.Reason + "|" + e.ExcludedBy + "|" + e.To
+		}
+	}
+	want := map[string]string{
+		"maybe":   "optional_peer_absent|npm-optional-peer|",
+		"needed":  "unresolved_dependency||",
+		"gone":    "unresolved_dependency||",
+		"present": "||node_modules/present",
+	}
+	for name, w := range want {
+		if got[name] != w {
+			t.Errorf("edge %s = %q, want %q", name, got[name], w)
+		}
+	}
+	inv := facts.Locate(graph, ".", "npm", nil)
+	if !slices.Equal(inv.Gaps, []string{"unresolved_dependency"}) {
+		t.Errorf("gaps %v, want only unresolved_dependency", inv.Gaps)
+	}
+	only := []byte(`{"lockfileVersion":3,"packages":{
+		"": {"dependencies":{"host":"^1.0.0"}},
+		"node_modules/host":{"version":"1.0.0","peerDependencies":{"maybe":"^1.0.0"},"peerDependenciesMeta":{"maybe":{"optional":true}}}
+	}}`)
+	graph, err = CopyGraph(only, []string{"."})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gaps := facts.Locate(graph, ".", "npm", nil).Gaps; len(gaps) != 0 {
+		t.Errorf("an absent optional peer left gaps %v", gaps)
+	}
+}
+
+// The skipped-edge count describes the lockfile: each missing edge once, optional peers left out.
+func TestNPMSkippedEdges(t *testing.T) {
+	for _, tc := range []struct {
+		name, lock string
+		want       int
+	}{
+		{"a missing edge reached from two roots counts once", `{"lockfileVersion":3,"packages":{
+			"": {"dependencies":{"a":"1.0.0","b":"1.0.0"}},
+			"node_modules/a":{"version":"1.0.0","dependencies":{"gone":"1.0.0"}},
+			"node_modules/b":{"version":"1.0.0","dependencies":{"a":"1.0.0"}}}}`, 1},
+		{"only absent optional peers", `{"lockfileVersion":3,"packages":{
+			"": {"dependencies":{"a":"1.0.0"}},
+			"node_modules/a":{"version":"1.0.0","peerDependencies":{"maybe":"1.0.0"},"peerDependenciesMeta":{"maybe":{"optional":true}}}}}`, 0},
+	} {
+		lock, err := readLockfile([]byte(tc.lock))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, missing := findPaths(lock, []string{"."}, map[string]bool{}, false); missing != tc.want {
+			t.Errorf("%s: missing %d, want %d", tc.name, missing, tc.want)
+		}
+	}
+}

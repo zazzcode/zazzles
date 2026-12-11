@@ -148,3 +148,11 @@ cleared the production record on `replacement+frozen_source`, retained the dev r
 and reported zero new or inconclusive transitions. The comparison ID was
 `x-879f2773a1bbee13272aeaabed3dc97b7640c686373093b1c052e22908290c5f`.
 Framework 11's isolated native-update and Symfony qualifications remain separate acceptance cases.
+
+### Historical npm graph limits in saved audits
+
+During explicit re-evaluation, verify enriched historical findings against the detector
+outputs and the captured lockfile, including the original per-traversal missing-edge count.
+Publish the current distinct required-edge count and retain enrichment-specific limits.
+`TestReevaluateLegacyNPMSkippedEdges` covers a genuine historical count, a forged
+count with an updated findings digest, and an ordinary replay of the migrated result.

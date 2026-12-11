@@ -255,7 +255,7 @@ func TestNPMSkippedEdges(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, missing := findPaths(lock, []string{"."}, map[string]bool{}, false); missing != tc.want {
+			if _, missing, _ := findPaths(lock, []string{"."}, map[string]bool{}, false); missing != tc.want {
 				t.Errorf("missing %d, want %d", missing, tc.want)
 			}
 		})

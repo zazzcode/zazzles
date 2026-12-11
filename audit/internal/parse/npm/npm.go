@@ -63,6 +63,16 @@ var githubAdvisory = regexp.MustCompile(`^https://github\.com/advisories/(GHSA-[
 
 // Read normalizes one npm pass using the captured lockfile and discovered members.
 func Read(data, lockBytes []byte, members []string, production bool) ([]model.Library, []string, error) {
+	return read(data, lockBytes, members, production, false)
+}
+
+// ReadLegacyGraphLimits reproduces historical traversal counts to authenticate
+// old enriched findings during explicit re-evaluation.
+func ReadLegacyGraphLimits(data, lockBytes []byte, members []string, production bool) ([]model.Library, []string, error) {
+	return read(data, lockBytes, members, production, true)
+}
+
+func read(data, lockBytes []byte, members []string, production, legacyLimits bool) ([]model.Library, []string, error) {
 	src, err := readReport(data)
 	if err != nil {
 		return nil, nil, err
@@ -82,7 +92,10 @@ func Read(data, lockBytes []byte, members []string, production bool) ([]model.Li
 	if len(members) == 0 {
 		members = []string{"."}
 	}
-	paths, missing := findPaths(lock, members, affected, production)
+	paths, missing, visits := findPaths(lock, members, affected, production)
+	if legacyLimits {
+		missing = visits
+	}
 	limits := map[string]bool{}
 	if missing > 0 && lock.Version > 1 {
 		limits[fmt.Sprintf("npm dependency graph skipped %d missing or unsupported edges", missing)] = true

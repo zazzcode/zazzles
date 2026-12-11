@@ -527,3 +527,57 @@ func TestLargeGraphBundleBudget(t *testing.T) {
 		t.Fatalf("remediation.json %d bytes (budget 2.0 MB), bundle %d bytes (budget 10 MB)", remediation, total)
 	}
 }
+
+// An old enriched bundle counted an absent optional peer along with a required
+// missing edge. Re-evaluation must prove that old count from the lock, and
+// write the current one for the next replay.
+func TestReevaluateLegacyNPMSkippedEdges(t *testing.T) {
+	dir := t.TempDir()
+	target, env := recommendationFixture(t, dir)
+	lockPath := filepath.Join(target, "package-lock.json")
+	var lock struct {
+		Name     string                    `json:"name"`
+		Version  int                       `json:"lockfileVersion"`
+		Packages map[string]map[string]any `json:"packages"`
+	}
+	if err := json.Unmarshal(get(t, lockPath), &lock); err != nil {
+		t.Fatal(err)
+	}
+	parent := lock.Packages["node_modules/"+recommendationParent]
+	parent["peerDependencies"] = map[string]string{"absent-optional": "*"}
+	parent["peerDependenciesMeta"] = map[string]any{"absent-optional": map[string]bool{"optional": true}}
+	writeJSON(t, lockPath, lock)
+	current := filepath.Join(dir, "current")
+	recommendationRun(t, env, target, current)
+	saved := evaluatorBundle(t, current, filepath.Join(dir, "old"), 5)
+	fpath := filepath.Join(saved, "findings.json")
+	currentText := get(t, fpath)
+	modern := []byte("npm dependency graph skipped 1 missing or unsupported edges")
+	historical := []byte("npm dependency graph skipped 2 missing or unsupported edges")
+	if !bytes.Contains(currentText, modern) {
+		t.Fatal("fixture lost its required missing edge")
+	}
+	writeOld := func(limit []byte) {
+		t.Helper()
+		data := bytes.Replace(currentText, modern, limit, 1)
+		put(t, fpath, data)
+		m := runManifest(t, saved)
+		m.AdvisoryEvidence.SHA256 = digest(data)
+		writeManifest(t, saved, m)
+	}
+	env.packageTransport, env.advisoryTransport = failingTransport(t), failingTransport(t)
+	writeOld([]byte("npm dependency graph skipped 999 missing or unsupported edges"))
+	expect(t, 3, env, "ingest", "--raw", saved, "--reevaluate", "--out", filepath.Join(dir, "forged"))
+	writeOld(historical)
+	out := filepath.Join(dir, "new")
+	expect(t, 0, env, "ingest", "--raw", saved, "--reevaluate", "--out", out)
+	data := get(t, filepath.Join(out, "findings.json"))
+	if !bytes.Contains(data, modern) || bytes.Contains(data, historical) {
+		t.Fatal("re-evaluation did not publish current graph limits")
+	}
+	replay := filepath.Join(dir, "replay")
+	expect(t, 0, env, "ingest", "--raw", out, "--out", replay)
+	if !bytes.Equal(data, get(t, filepath.Join(replay, "findings.json"))) {
+		t.Fatal("published bundle did not replay")
+	}
+}

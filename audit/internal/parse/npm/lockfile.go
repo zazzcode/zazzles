@@ -96,13 +96,16 @@ type route struct {
 	names     []string
 }
 
-func findPaths(lock lockfile, members []string, affected map[string]bool, production bool) (map[string][]route, int) {
+func findPaths(lock lockfile, members []string, affected map[string]bool, production bool) (map[string][]route, int, int) {
 	paths := make(map[string][]route)
 	// missing holds each unresolved edge once, however many walks reach it. An empty name marks a
 	// member whose own lockfile entry is absent.
 	type edgeKey struct{ from, name string }
 	missing := map[edgeKey]bool{}
+	// Older bundles counted every traversal, including absent optional peers.
+	legacyVisits := 0
 	noteMissing := func(entry *packageEntry, from, name string) {
+		legacyVisits++
 		if !entry.optionalPeerOnly(name) {
 			missing[edgeKey{from, name}] = true
 		}
@@ -114,7 +117,7 @@ func findPaths(lock lockfile, members []string, affected map[string]bool, produc
 		}
 		entry := lock.Packages[root]
 		if entry == nil {
-			missing[edgeKey{root, ""}] = true
+			noteMissing(nil, root, "")
 			continue
 		}
 		for _, name := range dependencyNames(entry, !production) {
@@ -152,7 +155,7 @@ func findPaths(lock lockfile, members []string, affected map[string]bool, produc
 			}
 		}
 	}
-	return paths, len(missing)
+	return paths, len(missing), legacyVisits
 }
 
 // optionalPeerOnly reports whether name is a peer the entry marks optional in

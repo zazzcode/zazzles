@@ -97,10 +97,11 @@ type passRun struct {
 }
 
 type bundle struct {
-	Manifest       manifest
-	Raw            map[string][]byte
-	candidates     *candidateEvidence
-	platformReplay bool
+	Manifest             manifest
+	Raw                  map[string][]byte
+	candidates           *candidateEvidence
+	platformReplay       bool
+	legacyNPMGraphLimits bool
 	// run measures the publishing command; nil measures nothing.
 	run *runContext
 	// reevaluate runs the current evaluator on saved inputs of another evaluator.
@@ -290,7 +291,11 @@ func (b bundle) parsePass(p projectRun, pass passRun) ([]model.Library, []string
 	raw := b.Raw[pass.Input.Path]
 	switch p.Project.Tool.Name {
 	case "npm":
-		libraries, limits, err = npm.Read(raw, b.Raw[p.Lock.Path], p.Project.Workspaces, pass.Scope == "prod")
+		read := npm.Read
+		if b.legacyNPMGraphLimits {
+			read = npm.ReadLegacyGraphLimits
+		}
+		libraries, limits, err = read(raw, b.Raw[p.Lock.Path], p.Project.Workspaces, pass.Scope == "prod")
 	case "pnpm":
 		libraries, limits, err = pnpm.Read(raw)
 	default:

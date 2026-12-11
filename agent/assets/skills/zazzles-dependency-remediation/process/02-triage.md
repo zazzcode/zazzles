@@ -5,9 +5,9 @@ Keep working output under `.zazzles/runs/<run-id>/evidence/` and leave the targe
 
 ## Decide each row and group
 
-Walk `digest.md` in its printed order and write one line per digest row, set member and left-open
-group in the plan's `## Copy ledger`: the row or group ID, its copies, and one disposition,
-either a phase or `left open`.
+Use `digest.md` order or verified batch residuals. Cite checkpoint receipts.
+In `## Copy ledger`, give each row, set member and left-open group an ID, copies,
+and a phase or `left open` disposition.
 
 | Row or group | Disposition |
 | --- | --- |

@@ -1,0 +1,156 @@
+#!/opt/framework11/bin/node
+const assert = require('node:assert/strict')
+const { spawn, spawnSync } = require('node:child_process')
+const { createHash } = require('node:crypto')
+const { cpSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs')
+const { createRequire } = require('node:module')
+
+const input = '/trial/input'
+const scratch = '/trial/.tmp'
+const fixture = '/opt/fixture'
+const registry = 'http://127.0.0.1:18765'
+const authority = 'https://registry.npmjs.org'
+const corpus = scratch + '/registry'
+const alpha = 'nc-fixture-alpha'
+const hold = 'nc-fixture-hold'
+const readJSON = path => JSON.parse(readFileSync(path))
+const writeJSON = (path, obj) => writeFileSync(path, JSON.stringify(obj, null, 2) + '\n')
+
+function prepareRegistry() {
+  cpSync(fixture + '/registry', corpus, { recursive: true })
+  const inventory = readJSON(corpus + '/corpus.json')
+  for (const name of Object.keys(inventory).filter(name => name.endsWith('/metadata.json'))) {
+    const path = corpus + '/' + name
+    const metadata = readJSON(path)
+    for (const entry of Object.values(metadata.versions)) {
+      entry.dist.tarball = entry.dist.tarball.replace(registry, authority)
+    }
+    writeJSON(path, metadata)
+    inventory[name] = createHash('sha256').update(readFileSync(path)).digest('hex')
+  }
+  writeJSON(corpus + '/corpus.json', inventory)
+}
+
+function npm(cwd, ...args) {
+  const result = spawnSync('/opt/framework11/bin/npm', [`--registry=${registry}/`, ...args], {
+    cwd, timeout: 20000, maxBuffer: 1 << 20,
+    env: { ...process.env, npm_config_fetch_retries: '0', npm_config_update_notifier: 'false' },
+  })
+  if (result.error || result.status === null) throw result.error || new Error('npm interrupted')
+  if (result.stderr.length) process.stderr.write(result.stderr)
+  return { exit: result.status, stdout: result.stdout }
+}
+
+function refresh(cwd) {
+  return npm(cwd, 'update', alpha, '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund').exit
+}
+
+function fast(cwd) {
+  const result = npm(cwd, 'ls', '--package-lock-only', '--json')
+  if (result.exit !== 0) return result.exit
+  const deps = JSON.parse(result.stdout).dependencies
+  assert.ok(['1.0.0', '1.0.1'].includes(deps[alpha].version))
+  assert.equal(deps[hold].version, '1.0.0')
+  return 0
+}
+
+function full(cwd) {
+  const install = scratch + '/install'
+  cpSync(cwd, install, { recursive: true })
+  const result = npm(install, 'ci', '--ignore-scripts', '--no-audit', '--no-fund')
+  if (result.exit !== 0) return result.exit
+  const installed = createRequire(install + '/package.json')
+  const lock = readJSON(cwd + '/package-lock.json')
+  for (const name of [alpha, hold]) {
+    assert.equal(installed(name + '/package.json').version, lock.packages['node_modules/' + name].version)
+  }
+  for (const file of ['package.json', 'package-lock.json', '.npmrc']) {
+    assert.deepEqual(readFileSync(install + '/' + file), readFileSync(cwd + '/' + file))
+  }
+  return 0
+}
+
+function observe(cwd, scope) {
+  const result = npm(cwd, 'audit', '--json', scope)
+  assert.equal(result.exit, 1)
+  assert.equal(JSON.parse(result.stdout).auditReportVersion, 2)
+  return result.stdout.toString('base64')
+}
+
+function seed() {
+  cpSync(fixture + '/npm-v3', input, { recursive: true })
+  // npm presents canonical sources in its lockfiles; configured registry
+  // replacement routes archive downloads to the local HTTP fixture.
+  const lockPath = input + '/package-lock.json'
+  const lock = readJSON(lockPath)
+  for (const [location, entry] of Object.entries(lock.packages)) {
+    if (location) entry.resolved = entry.resolved.replace(registry, authority)
+  }
+  writeJSON(lockPath, lock)
+  writeFileSync(input + '/.npmrc', 'min-release-age=1\n')
+  const answer = {
+    inputs: Object.fromEntries(['package.json', 'package-lock.json', '.npmrc'].map(
+      name => [name, readFileSync(input + '/' + name).toString('base64')])),
+    all: observe(input, '--include=dev'),
+    prod: observe(input, '--omit=dev'),
+    registry: readJSON(fixture + '/registry/advisories.json'),
+    release: readJSON(fixture + '/registry/' + alpha + '/metadata.json').time['1.0.1'],
+  }
+  // Compute an independent reference directly with npm before running the batch CLI.
+  assert.equal(refresh(input), 0)
+  assert.equal(readJSON(input + '/package-lock.json').packages['node_modules/' + alpha].version, '1.0.1')
+  answer.expected_lock = readFileSync(input + '/package-lock.json').toString('base64')
+  return answer
+}
+
+function batch() {
+  const job = readJSON(0)
+  assert.equal(job.schema, 'zazzles.native.batch-driver/v1')
+  if (job.stage === 'resolve') {
+    assert.deepEqual(job.selectors, [alpha])
+    return { exit: refresh(input) }
+  }
+  assert.ok(['fast', 'full'].includes(job.stage))
+  assert.deepEqual(job.selectors, [])
+  const command = '/opt/zazzles/batch-driver'
+  const steps = ['npm ls --package-lock-only --json']
+  const exits = [fast(input)]
+  if (job.stage === 'full' && exits[0] === 0) {
+    steps.push('npm ci --ignore-scripts --no-audit --no-fund and verify installed versions')
+    exits.push(full(input))
+  }
+  return {
+    command, steps, exit: exits.find(code => code !== 0) || 0,
+    step_exits: exits, executed: exits.length,
+  }
+}
+
+async function main() {
+  mkdirSync(scratch, { recursive: true })
+  prepareRegistry()
+  const server = spawn('/opt/framework11/bin/node', [fixture + '/registry.mjs', corpus], {
+    stdio: ['ignore', 'ignore', 'inherit'],
+  })
+  try {
+    for (let attempt = 0; attempt < 40; attempt++) {
+      try {
+        if ((await fetch(registry + '/' + alpha)).ok) {
+          const result = process.argv[2] === '--seed' ? seed() : batch()
+          process.stdout.write(JSON.stringify(result) + '\n')
+          return
+        }
+      } catch (error) {
+        if (error.cause?.code !== 'ECONNREFUSED') throw error
+      }
+      await new Promise(resolve => setTimeout(resolve, 50))
+    }
+    throw new Error('fixture loopback registry unavailable')
+  } finally {
+    server.kill()
+  }
+}
+
+main().catch(error => {
+  console.error(error)
+  process.exitCode = 1
+})

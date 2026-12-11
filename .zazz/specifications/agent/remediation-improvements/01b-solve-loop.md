@@ -178,4 +178,7 @@ in that record and attach only redacted summaries to the draft.
 
 ## Implementation and review change log
 
-No changes recorded.
+The initial operator entry point is `native-candidate batch` with a pinned
+`zazzles.native.batch-plan/v1` document. It uses a trusted offline OCI driver and
+explicit release approval for lock-only npm refreshes. The controller records other
+route dispositions until their isolated resolver profiles qualify.

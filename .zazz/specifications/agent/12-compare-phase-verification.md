@@ -226,3 +226,37 @@ native-only fallback. The playbook records the concrete declaration used.
 allocates fresh attempts, records each successful parent and reuses its audit. Real harness
 tests exercise a retry, a stale input and a met objective with a regression. Final and no-clear
 phase checks now require their own comparisons.
+
+## December 11 extension for large bounded objectives
+
+The owner approved complete batching on the reviewed ledger for an executed phase, cut
+or final comparison. Keep Audit's public limits. The installed skill provides a Python 3
+standard-library verifier. The external inputs are the pinned Audit executable, the actual
+saved pair, the full reviewed bounded objective and its approved SHA-256, the checked
+parent side ID and a fresh evidence directory. The caller still verifies the branch parent,
+preimages and identity against the approved dry run before rebinding. Rebind only the side ID.
+
+1. Check the exact reviewed bytes, the 1 MiB input cap and unique target keys. Retain a
+   descriptive self-comparison to check the parent, then a whole-pair descriptive summary.
+   It must be bound with zero whole new and inconclusive transitions. Preserve partial
+   scope and weaker live-feed evidence. Audit determines the deciding coverage for each
+   targeted verdict. Reject incomparable or contradictory evidence.
+2. Try the entire rebound objective first. Only exit 3 with the public reconciled-summary
+   limit of 16,384 bytes permits splitting. Preserve the diagnostic. Bisect sorted targets
+   deterministically and change only the target list. All other errors, a failing singleton
+   or a non-met verdict hold the operation. Require the same sides, complete deciding
+   coverage, zero regressions and every submitted key cleared with a public row ID.
+3. Reconcile the exact disjoint union to the reviewed target set. Retain the original pin,
+   rebound objective, whole summary, child objectives, full summaries and their digests and
+   IDs. Keep whole counts once. Write the completion receipt only after all checks pass.
+   Independent replay uses the reviewed inputs and the same binary in a new directory.
+4. The final all-project high threshold, approved residual routes, standalone install models,
+   native package manager cross-check, reproduction checks and actual branch verification
+   remain mandatory under their existing rules. The helper accepts bounded objectives only.
+5. Regression tests cover the recursive split, small fast path, wrong pin/parent/pair,
+   missing or repeated targets, non-clear outcomes, regressions, whole new/inconclusive,
+   unrelated limit failures and oversized singleton. The Board evidence includes 90, 74 and
+   167 targets plus a small objective and the independent final controls.
+
+Changes include the installed verifier, verification instructions, example invocation and
+plan-lint recognition of the complete pinned bounded objective. No change to Audit.

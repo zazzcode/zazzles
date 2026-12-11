@@ -34,6 +34,10 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	timeout := fs.Duration("timeout", defaultTimeout, "timeout per package-manager command")
 	usageScan := fs.String("usage-scan", "auto", "auto scans npm and pnpm project files for references to declared dependencies; off skips it")
 	contextFile := fs.String("comparison-context", "", "opt-in comparison context declaration to capture with the bundle")
+	frozenInput := fs.Bool("frozen-input", false, "audit npm locks using the pinned local snapshot in the comparison context")
+	frozenExport := fs.String("export-frozen-input", "", "export a reconciled snapshot for offline npm matching")
+	frozenCatalog := fs.String("frozen-catalog", "", "independently captured npm advisory catalog for snapshot export")
+	frozenCatalogSHA := fs.String("frozen-catalog-sha256", "", "approved SHA-256 of the npm advisory catalog")
 	var phpSources, imageReports []string
 	bindPHPRuntimes(fs, &phpSources)
 	bindImageReports(fs, &imageReports)
@@ -55,6 +59,23 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	if err := usageScanMode(*usageScan); err != nil {
 		return usage(stderr, err.Error())
 	}
+	if *frozenInput || *frozenExport != "" {
+		if *contextFile == "" || options.scope != "all" || len(options.selected) != 0 || len(members) != 0 {
+			return usage(stderr, "frozen input requires --comparison-context and the complete target scope")
+		}
+	}
+	if *frozenInput {
+		if *frozenExport != "" || *frozenCatalog != "" || *frozenCatalogSHA != "" || len(imageReports) != 0 ||
+			len(phpSources) != 0 || packageFreshness.enabled || detail.remediationFacts || detail.inspectArtifacts ||
+			detail.cacheDir != "" || explicitlySet(fs, "sources") || explicitlySet(fs, "usage-scan") && *usageScan != "off" {
+			return usage(stderr, "--frozen-input uses only local lockfiles and its pinned snapshot")
+		}
+		return runFrozenInput(options, *contextFile, env, stdout, stderr)
+	}
+	if (*frozenExport != "") != (*frozenCatalog != "" && *frozenCatalogSHA != "") ||
+		*frozenExport == "" && (*frozenCatalog != "" || *frozenCatalogSHA != "") {
+		return usage(stderr, "--export-frozen-input requires --frozen-catalog and --frozen-catalog-sha256")
+	}
 	var declared *compare.Context
 	var fixture string
 	if *contextFile != "" {
@@ -75,6 +96,13 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	out, err := destination(options.out, target, "", options.replace)
 	if err != nil {
 		return usage(stderr, err.Error())
+	}
+	var export *frozenExportPlan
+	if *frozenExport != "" {
+		export, err = prepareFrozenExport(*frozenExport, *frozenCatalog, *frozenCatalogSHA, target, out)
+		if err != nil {
+			return frozenProfileFailure(stderr, err)
+		}
 	}
 	if err := rc.openCache(detail, target, out, env); err != nil {
 		return usage(stderr, err.Error())
@@ -131,12 +159,17 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		if err != nil {
 			return operational(stderr, err)
 		}
-		if err := b.recordCapture(declared, fixture, preInputs, postInputs, f, env.executable); err != nil {
+		if err := b.recordCapture(declared, fixture, preInputs, postInputs, f, env.executable, export != nil); err != nil {
 			return operational(stderr, err)
 		}
 	}
 	if err := b.publish(out, f, options.replace, rc); err != nil {
 		return operational(stderr, err)
+	}
+	if export != nil {
+		if err := export.write(out, target, b); err != nil {
+			return frozenProfileFailure(stderr, err)
+		}
 	}
 	return finishRun(f, out, rc, stdout, stderr)
 }

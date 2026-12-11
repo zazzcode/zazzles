@@ -147,6 +147,7 @@ type Capture struct {
 
 // Observed is what Audit captured itself.
 type Observed struct {
+	Profile           string            `json:"profile,omitempty"`
 	AuditVersion      string            `json:"audit_version"`
 	Evaluator         int               `json:"evaluator"`
 	AssessedAt        string            `json:"assessed_at"`

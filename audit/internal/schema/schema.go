@@ -26,6 +26,7 @@ const (
 	Comparison          = "zazzles.audit.comparison.v1.schema.json"
 	ComparisonObjective = "zazzles.audit.comparison-objective.v1.schema.json"
 	ComparisonContext   = "zazzles.audit.comparison-context.v1.schema.json"
+	FrozenNPMInput      = "zazzles.audit.frozen-npm-input.v1.schema.json"
 )
 
 // identifiers maps each document's `schema` value to its schema file.
@@ -39,6 +40,7 @@ var identifiers = map[string]string{
 	"zazzles.audit.comparison/v1":           Comparison,
 	"zazzles.audit.comparison-objective/v1": ComparisonObjective,
 	"zazzles.audit.comparison-context/v1":   ComparisonContext,
+	"zazzles.audit.frozen-npm-input/v1":     FrozenNPMInput,
 }
 
 // ForIdentifier returns the schema file of a document's `schema` value.

@@ -1,0 +1,7 @@
+{
+  "name": "frozen-loop-tools",
+  "version": "1.0.0",
+  "devDependencies": {
+    "frozen-safe": "1.0.0"
+  }
+}

@@ -99,6 +99,7 @@ type passRun struct {
 type bundle struct {
 	Manifest             manifest
 	Raw                  map[string][]byte
+	captureProfile       string
 	candidates           *candidateEvidence
 	platformReplay       bool
 	legacyNPMGraphLimits bool

@@ -258,6 +258,58 @@ version. Otherwise the row is `inconclusive` with `detector_version_changed`,
 `successor_outside_before_predicate` reason. It would be wrong only if the feed stopped reporting
 the advisory while also widening its range.
 
+### Offline npm comparison profile
+
+Run the ordinary start Audit on the full workspace, with an npm comparison-context
+declaration, and export a snapshot of a separately captured and approved public npm
+catalog. Supply its exact SHA-256. This is a complete-range or exact-version catalog,
+with explicit negative coverage for packages that have no advisories. An ordinary npm
+audit report supplies the start reconciliation and cannot establish coverage for other
+versions.
+
+```sh
+audit run --target /path/to/base --out /path/to/start-audit \
+  --comparison-context start-context.json --export-frozen-input /path/to/new-snapshot \
+  --frozen-catalog npm-advisories.json --frozen-catalog-sha256 "$catalog_sha"
+```
+
+The npm catalog uses `schema_version: 1`, `authority: "https://registry.npmjs.org"`, a UTC
+`captured_at`, `predicate: "npm-semver-v1"`, and an object `packages` keyed by npm package
+name. Each entry uses `coverage: "listed_versions"` with a `versions` array, or
+`coverage: "all_versions"` when the authority captured all advisory ranges for the package.
+Each entry supplies an `advisories` array, including an empty array for a covered negative.
+Advisories give the npm numeric `source`, package `name`, `title`, `url`, `severity` and
+`range`. The matcher supports full semver operands, comparison operators, conjunctions,
+disjunctions and `*`. It holds unsupported ranges, unresolved package origins, unknown
+versions and incomplete graphs.
+
+The export directory must be new and separate from the workspace and start bundle. Export
+reconciles the catalog's local results with the recorded all and production passes. It writes
+`snapshot.json` with the start bundle ID, checked input and output hashes, and the catalog's
+original bytes. A hold leaves the ordinary start report available.
+
+For local replay, copy the start declaration and replace its evidence origin with
+`class: "frozen_fixture"`, a label in `feed_fixture`, the path to `snapshot.json` in
+`feed_fixture_file`, and the exact file SHA-256 in `feed_fixture_sha256`. Omit `receipts`.
+Replay both the original lock and each candidate with that declaration:
+
+```sh
+audit run --target /path/to/base --out /path/to/local-base \
+  --frozen-input --comparison-context replay-context.json
+audit run --target /path/to/trial --out /path/to/local-trial \
+  --frozen-input --comparison-context replay-context.json
+audit compare --before /path/to/local-base --after /path/to/local-trial --gate --format jsonl
+```
+
+Local replay reads npm v2 or v3 lockfiles and project declarations from the whole workspace. It
+requires the root and member manifests to agree with the lock's declarations and checks
+resolved versions against their selectors. npm overrides and competing npm shrinkwrap files
+hold the run, as do changes to the captured registry configuration or runtime pins.
+The replay launches no detector and opens no advisory cache. The capture records
+`local_npm_snapshot_v1` as the observed profile and includes receipts for the locally derived
+passes. A `frozen_input_held` diagnostic means the local run could not establish its evidence.
+Keep the independent fresh all-sources Audit for final clearance.
+
 ### Objective
 
 Without `--objective` every observed project is compared at whole scope, rows are `descriptive`

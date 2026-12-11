@@ -173,9 +173,10 @@ distinct from the excluded product capability of scanning target repositories fo
 
 ## Codex contribution credit
 
-Add `Co-authored-by: Codex <noreply@openai.com>` to commits with material Codex
-contributions and credit Codex in the PR description alongside any earlier
-agent attribution. Use the repository's normal Git author identity.
+Commits with material Codex contributions MUST carry
+`Co-authored-by: Codex <noreply@openai.com>`. The PR description MUST credit
+Codex alongside any earlier agent attribution. Use the repository's normal Git
+author identity.
 
 ## Related standards
 

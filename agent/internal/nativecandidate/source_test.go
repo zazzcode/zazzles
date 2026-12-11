@@ -10,41 +10,27 @@ import (
 	"testing"
 )
 
-func checkAuditSourceBases(t *testing.T, client AuditClient, fixtures string, capture func(string, string, string) string, run func(...string) []byte) {
+type sourceFixture struct {
+	dir, input, declaration, corpusFile, hash string
+	before, afterAll, afterProd               []byte
+}
+
+func checkAuditSourceBases(t *testing.T, client AuditClient, fixtures string, capture func(*testing.T, string, string, string) string, run func(*testing.T, ...string) []byte) {
 	t.Helper()
 	dir := t.TempDir()
-	read := func(p string) []byte {
-		t.Helper()
-		b, err := os.ReadFile(p)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return b
-	}
-	write := func(p string, data []byte) {
-		t.Helper()
-		if err := os.WriteFile(p, data, 0600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	encode := func(v any) []byte {
-		t.Helper()
-		b, err := json.Marshal(v)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return b
-	}
 	source := filepath.Join(fixtures, "npm/base")
-	beforeReport := read(filepath.Join(source, "all.json"))
+	beforeReport := readSourceFixture(t, filepath.Join(source, "all.json"))
 	afterAll := []byte(`{"auditReportVersion":2,"vulnerabilities":{},"metadata":{"vulnerabilities":{"high":0}}}`)
 	afterProd := append(slices.Clone(afterAll), '\n')
 	// Treat the exact stub detector responses as the fixture corpus. Extra
 	// provider/registry metadata would still be required for a native trial.
-	corpus := encode([][]byte{beforeReport, afterAll, afterProd})
+	corpus := encodeSourceFixture(t, [][]byte{beforeReport, afterAll, afterProd})
 	corpusFile := filepath.Join(dir, "corpus.json")
-	write(corpusFile, corpus)
-	hash := digest(corpus)
+	writeSourceFixture(t, corpusFile, corpus)
+	fixture := sourceFixture{
+		dir: dir, input: source, declaration: filepath.Join(fixtures, "contexts/npm.json"),
+		corpusFile: corpusFile, hash: digest(corpus), before: beforeReport, afterAll: afterAll, afterProd: afterProd,
+	}
 	for _, tc := range []struct {
 		name, class, source, basis string
 		passReceipts               [][]byte
@@ -54,71 +40,12 @@ func checkAuditSourceBases(t *testing.T, client AuditClient, fixtures string, ca
 		{"live-basis", "public_registry", "partial", "+before_predicate", nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			contextFile := filepath.Join(dir, tc.name+"-context.json")
-			var declaration map[string]any
-			raw := read(filepath.Join(fixtures, "contexts/npm.json"))
-			if err := json.Unmarshal(raw, &declaration); err != nil {
-				t.Fatal(err)
-			}
-			origin := map[string]any{"class": tc.class}
-			if tc.passReceipts != nil {
-				receipts := make([]map[string]string, 0, len(tc.passReceipts))
-				for _, pass := range tc.passReceipts {
-					receipts = append(receipts, map[string]string{
-						"request_sha256":  digest([]byte("synthetic-request:" + digest(pass))),
-						"response_sha256": digest(pass),
-						"fixture_sha256":  hash,
-					})
-				}
-				origin["feed_fixture"], origin["feed_fixture_file"], origin["feed_fixture_sha256"], origin["receipts"] = "synthetic-npm", corpusFile, hash, receipts
-			}
-			declaration["evidence_origin"] = origin
-			write(contextFile, encode(declaration))
-
-			before, after := "", ""
-			for _, side := range []string{"before", "after"} {
-				name := tc.name + "-" + side
-				target := filepath.Join(dir, name)
-				if err := os.CopyFS(target, os.DirFS(source)); err != nil {
-					t.Fatal(err)
-				}
-				lockPath := filepath.Join(target, "package-lock.json")
-				var lock map[string]json.RawMessage
-				if err := json.Unmarshal(read(lockPath), &lock); err != nil {
-					t.Fatal(err)
-				}
-				var packages map[string]map[string]any
-				if err := json.Unmarshal(lock["packages"], &packages); err != nil {
-					t.Fatal(err)
-				}
-				packages["node_modules/b"]["dependencies"] = map[string]string{"vuln": "^1.0.0"}
-				if side == "after" {
-					for _, prefix := range []string{"node_modules/a", "node_modules/b"} {
-						packages[prefix+"/node_modules/vuln"]["version"] = "1.1.0"
-					}
-				}
-				lock["packages"] = encode(packages)
-				write(lockPath, encode(lock))
-				if side == "before" {
-					// Use identical synthetic detector bytes for both baseline passes.
-					write(filepath.Join(target, "prod.json"), beforeReport)
-					before = capture(name, target, contextFile)
-					continue
-				}
-				for _, pass := range []struct {
-					name string
-					data []byte
-				}{{"all", afterAll}, {"prod", afterProd}} {
-					write(filepath.Join(target, pass.name+".json"), pass.data)
-					write(filepath.Join(target, pass.name+".exit"), []byte("0\n"))
-				}
-				after = capture(name, target, contextFile)
-			}
+			before, after := fixture.capturePair(t, tc.name, tc.class, tc.passReceipts, capture)
 			var header struct {
 				BeforeID string `json:"before_id"`
 				Coverage []struct{ Dimension, Status string }
 			}
-			raw = run("compare", "--before", before, "--after", after, "--format", "summary")
+			raw := run(t, "compare", "--before", before, "--after", after, "--format", "summary")
 			if err := json.Unmarshal(raw, &header); err != nil {
 				t.Fatal(err)
 			}
@@ -128,7 +55,7 @@ func checkAuditSourceBases(t *testing.T, client AuditClient, fixtures string, ca
 				t.Fatalf("source coverage = %+v, expected %s", header.Coverage, tc.source)
 			}
 			objective := filepath.Join(dir, tc.name+"-objective.json")
-			write(objective, encode(map[string]any{
+			writeSourceFixture(t, objective, encodeSourceFixture(t, map[string]any{
 				"schema": "zazzles.audit.comparison-objective/v1", "kind": "bounded", "scope": "all", "before_id": header.BeforeID,
 				"projects": []map[string]any{{"dir": ".", "ecosystem": "npm", "members": []string{"."}}},
 				"targets":  []map[string]string{{"dir": ".", "ecosystem": "npm", "unit": "copy", "id": "c-b28e7c700a", "advisory": "GHSA-aaaa-aaaa-aaaa"}},
@@ -147,4 +74,96 @@ func checkAuditSourceBases(t *testing.T, client AuditClient, fixtures string, ca
 			}
 		})
 	}
+}
+
+func (f sourceFixture) capturePair(t *testing.T, name, class string, passReceipts [][]byte,
+	capture func(*testing.T, string, string, string) string,
+) (string, string) {
+	t.Helper()
+	contextFile := filepath.Join(f.dir, name+"-context.json")
+	var declaration map[string]any
+	raw := readSourceFixture(t, f.declaration)
+	if err := json.Unmarshal(raw, &declaration); err != nil {
+		t.Fatal(err)
+	}
+	origin := map[string]any{"class": class}
+	if passReceipts != nil {
+		receipts := make([]map[string]string, 0, len(passReceipts))
+		for _, pass := range passReceipts {
+			receipts = append(receipts, map[string]string{
+				"request_sha256":  digest([]byte("synthetic-request:" + digest(pass))),
+				"response_sha256": digest(pass),
+				"fixture_sha256":  f.hash,
+			})
+		}
+		origin["feed_fixture"], origin["feed_fixture_file"], origin["feed_fixture_sha256"], origin["receipts"] = "synthetic-npm", f.corpusFile, f.hash, receipts
+	}
+	declaration["evidence_origin"] = origin
+	writeSourceFixture(t, contextFile, encodeSourceFixture(t, declaration))
+
+	before, after := "", ""
+	for _, side := range []string{"before", "after"} {
+		name := name + "-" + side
+		target := filepath.Join(f.dir, name)
+		if err := os.CopyFS(target, os.DirFS(f.input)); err != nil {
+			t.Fatal(err)
+		}
+		lockPath := filepath.Join(target, "package-lock.json")
+		var lock map[string]json.RawMessage
+		if err := json.Unmarshal(readSourceFixture(t, lockPath), &lock); err != nil {
+			t.Fatal(err)
+		}
+		var packages map[string]map[string]any
+		if err := json.Unmarshal(lock["packages"], &packages); err != nil {
+			t.Fatal(err)
+		}
+		packages["node_modules/b"]["dependencies"] = map[string]string{"vuln": "^1.0.0"}
+		if side == "after" {
+			for _, prefix := range []string{"node_modules/a", "node_modules/b"} {
+				packages[prefix+"/node_modules/vuln"]["version"] = "1.1.0"
+			}
+		}
+		lock["packages"] = encodeSourceFixture(t, packages)
+		writeSourceFixture(t, lockPath, encodeSourceFixture(t, lock))
+		if side == "before" {
+			// Use identical synthetic detector bytes for both baseline passes.
+			writeSourceFixture(t, filepath.Join(target, "prod.json"), f.before)
+			before = capture(t, name, target, contextFile)
+			continue
+		}
+		for _, pass := range []struct {
+			name string
+			data []byte
+		}{{"all", f.afterAll}, {"prod", f.afterProd}} {
+			writeSourceFixture(t, filepath.Join(target, pass.name+".json"), pass.data)
+			writeSourceFixture(t, filepath.Join(target, pass.name+".exit"), []byte("0\n"))
+		}
+		after = capture(t, name, target, contextFile)
+	}
+	return before, after
+}
+
+func readSourceFixture(t *testing.T, p string) []byte {
+	t.Helper()
+	b, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func writeSourceFixture(t *testing.T, p string, data []byte) {
+	t.Helper()
+	if err := os.WriteFile(p, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func encodeSourceFixture(t *testing.T, v any) []byte {
+	t.Helper()
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
 }

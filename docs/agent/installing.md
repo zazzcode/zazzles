@@ -100,6 +100,22 @@ skill when it reaches the corresponding step.
 | `zazzles-pr-review` | The independent reviewer uses it to review the draft, and the closeout reviewer to check the whole run. |
 | `zazzles-stacked-prs` | Optional. Used only when the plan stacks a pull request on an unmerged prerequisite. See [stacked pull requests](running-a-remediation.md#6-draft-pull-requests-and-stacks). |
 
+## Provision the optional native helper
+
+Use a trusted Zazzles checkout at the same revision for both binaries. Set
+`trusted_bin_dir` to an existing, operator-controlled absolute directory outside
+the application checkout, then build from the Zazzles checkout.
+
+```sh
+go build -o "$trusted_bin_dir/native-candidate" ./agent/cmd/native-candidate
+go build -o "$trusted_bin_dir/audit" ./audit/cmd/audit
+```
+
+Record both SHA-256 digests with the source revision. The skills installer copies the
+guides and discovers the coding agent's skill directories. For an opted-in run, give
+the agent the verified binary paths and follow the
+[optional native evidence workflow](running-a-remediation.md#optional-native-planning-evidence).
+
 ## Install a pinned revision
 
 To install an exact Zazzles revision without checking it out, export it and tell the installer

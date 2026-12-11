@@ -123,6 +123,8 @@ Zazzles for remediation.
 
 - [The remediation program: phases, training apps, plan set and PR bodies](remediation-program.md)
 - [Run a remediation from objective to closeout](running-a-remediation.md)
+- [Optional native planning evidence](running-a-remediation.md#optional-native-planning-evidence)
+- [Handoff to Code Scan](running-a-remediation.md#7-read-the-closeout)
 - [Remediation tiers, Tier 1 and parent-led upgrades](remediation-tiers.md)
 - [Review a remediation specification](remediation-specs.md)
 - [Checkpoints and what you decide](checkpoints.md)

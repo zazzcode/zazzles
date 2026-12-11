@@ -10,7 +10,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 )
 
 // The synthetic nested copy stays vulnerable in base, upgrades in fix-one, and
@@ -23,7 +22,7 @@ func TestCandidateAuditContract(t *testing.T) {
 	}
 	dir := t.TempDir()
 	fixtures := "../../../audit/testdata"
-	write := func(path string, data []byte, mode os.FileMode) {
+	write := func(t *testing.T, path string, data []byte, mode os.FileMode) {
 		t.Helper()
 		if err := os.WriteFile(path, data, mode); err != nil {
 			t.Fatal(err)
@@ -32,13 +31,13 @@ func TestCandidateAuditContract(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(dir, "bin"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	write(filepath.Join(dir, "bin/npm-cli.js"), nil, 0600)
+	write(t, filepath.Join(dir, "bin/npm-cli.js"), nil, 0600)
 	script, err := os.ReadFile(filepath.Join(fixtures, "fake-tools/tool.sh"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	write(filepath.Join(dir, "npm"), script, 0700)
-	run := func(args ...string) []byte {
+	write(t, filepath.Join(dir, "npm"), script, 0700)
+	run := func(t *testing.T, args ...string) []byte {
 		t.Helper()
 		cmd := exec.Command(binary, args...)
 		cmd.Env = []string{"PATH=" + dir, "HOME=" + dir, "FAKE_LOG=" + filepath.Join(dir, "calls")}
@@ -48,30 +47,30 @@ func TestCandidateAuditContract(t *testing.T) {
 		}
 		return out
 	}
-	capture := func(name, target, contextFile string) string {
+	capture := func(t *testing.T, name, target, contextFile string) string {
 		t.Helper()
 		// This synthetic detached HEAD lets the lower CLI record a parent revision.
 		if err := os.Mkdir(filepath.Join(target, ".git"), 0700); err != nil {
 			t.Fatal(err)
 		}
-		write(filepath.Join(target, ".git", "HEAD"), []byte(fixtureRequest().Parent+"\n"), 0600)
+		write(t, filepath.Join(target, ".git", "HEAD"), []byte(fixtureRequest().Parent+"\n"), 0600)
 		out := filepath.Join(dir, "bundle-"+name)
-		run("run", "--offline", "--no-input", "--target", target, "--out", out, "--comparison-context", contextFile)
+		run(t, "run", "--offline", "--no-input", "--target", target, "--out", out, "--comparison-context", contextFile)
 		return out
 	}
-	bundle := func(name string) string {
+	bundle := func(t *testing.T, name string) string {
 		t.Helper()
 		target := filepath.Join(dir, "input-"+name)
 		if err := os.CopyFS(target, os.DirFS(filepath.Join(fixtures, "compare/npm", name))); err != nil {
 			t.Fatal(err)
 		}
-		return capture(name, target, filepath.Join(fixtures, "compare/contexts/npm.json"))
+		return capture(t, name, target, filepath.Join(fixtures, "compare/contexts/npm.json"))
 	}
-	base := bundle("base")
+	base := bundle(t, "base")
 	var header struct {
 		BeforeID string `json:"before_id"`
 	}
-	if err := json.Unmarshal(run("compare", "--before", base, "--after", base), &header); err != nil {
+	if err := json.Unmarshal(run(t, "compare", "--before", base, "--after", base), &header); err != nil {
 		t.Fatal(err)
 	}
 	objective := filepath.Join(dir, "objective.json")
@@ -83,7 +82,7 @@ func TestCandidateAuditContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	write(objective, doc, 0600)
+	write(t, objective, doc, 0600)
 	client := AuditClient{Binary: binary}
 	t.Run("source bases", func(t *testing.T) {
 		checkAuditSourceBases(t, client, filepath.Join(fixtures, "compare"), capture, run)
@@ -97,7 +96,7 @@ func TestCandidateAuditContract(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			after := base
 			if tc.name != "base" {
-				after = bundle(tc.name)
+				after = bundle(t, tc.name)
 			}
 			pair := AuditPair{Before: base, After: after, Objective: objective}
 			ref, err := client.Compare(context.Background(), pair, header.BeforeID)
@@ -151,7 +150,7 @@ func TestCandidateAuditContract(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				write(reqPath, encoded, 0600)
+				write(t, reqPath, encoded, 0600)
 				output := filepath.Join(dir, "proposal")
 				var packet bytes.Buffer
 				for range 2 {
@@ -175,10 +174,10 @@ func TestCandidateAuditContract(t *testing.T) {
 					log := filepath.Join(w, "calls")
 					sh := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "'\"'\"'") + "'" }
 					wrapper := filepath.Join(w, "audit")
-					write(wrapper, []byte("#!/bin/sh\nprintf '%s\\n' \"$*\" >> "+sh(log)+"\nexec "+sh(binary)+" \"$@\"\n"), 0700)
+					write(t, wrapper, []byte("#!/bin/sh\nprintf '%s\\n' \"$*\" >> "+sh(log)+"\nexec "+sh(binary)+" \"$@\"\n"), 0700)
 					output := filepath.Join(w, "out")
 					for range 2 {
-						write(log, nil, 0600)
+						write(t, log, nil, 0600)
 						if code := Run(context.Background(), AuditClient{Binary: wrapper}, []string{"propose", "--request", reqPath, "--out", output}, &packet); code != 0 {
 							t.Fatal("publication failed")
 						}
@@ -189,36 +188,7 @@ func TestCandidateAuditContract(t *testing.T) {
 					}
 				})
 				t.Run("standalone replay respects retained budget", func(t *testing.T) {
-					w := t.TempDir()
-					wrapper := filepath.Join(w, "audit")
-					marker := filepath.Join(w, "delay")
-					sh := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "'\\''") + "'" }
-					script := "#!/bin/sh\ncase \"$*\" in *' --row '*) if [ -f " + sh(marker) +
-						" ]; then exec /bin/sleep 3; fi ;; esac\nexec " + sh(binary) + " \"$@\"\n"
-					write(wrapper, []byte(script), 0700)
-					client := AuditClient{Binary: wrapper}
-					bounded := req
-					bounded.Budget.TotalSeconds = 1
-					data, err := json.Marshal(bounded)
-					if err != nil {
-						t.Fatal(err)
-					}
-					request := filepath.Join(dir, "bounded-request.json")
-					write(request, data, 0600)
-					result := filepath.Join(w, "result")
-					packet.Reset()
-					if code := Run(t.Context(), client, []string{"propose", "--request", request, "--out", result}, &packet); code != 0 {
-						t.Fatalf("bounded proposal exited %d: %s", code, packet.String())
-					}
-					write(marker, nil, 0600)
-					packet.Reset()
-					start := time.Now()
-					if code := Run(t.Context(), client, []string{"inspect", "--result", result}, &packet); code != 3 {
-						t.Fatalf("inspect exited %d: %s", code, packet.String())
-					}
-					if elapsed := time.Since(start); elapsed >= 2500*time.Millisecond {
-						t.Fatalf("inspect exceeded retained one-second budget: %s", elapsed)
-					}
+					checkReplayDeadline(t, client, pair, req, index, output)
 				})
 				t.Run("missing current command manifest", func(t *testing.T) {
 					dir := filepath.Join(t.TempDir(), "result")
@@ -246,7 +216,7 @@ func TestCandidateAuditContract(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					write(filepath.Join(dir, "result.json"), b, 0600)
+					write(t, filepath.Join(dir, "result.json"), b, 0600)
 					if err := os.Remove(filepath.Join(dir, "evidence/attempts.json")); err != nil {
 						t.Fatal(err)
 					}
@@ -259,7 +229,7 @@ func TestCandidateAuditContract(t *testing.T) {
 				t.Run("reject target Audit executable", func(t *testing.T) {
 					program := filepath.Join(dir, req.InputRoot, "audit")
 					marker := filepath.Join(dir, "target-called")
-					write(program, []byte("#!/bin/sh\n: > '"+marker+"'\nexit 1\n"), 0700)
+					write(t, program, []byte("#!/bin/sh\n: > '"+marker+"'\nexit 1\n"), 0700)
 					alias := filepath.Join(dir, "alias-audit")
 					if err := os.Symlink(program, alias); err != nil {
 						t.Fatal(err)
@@ -292,7 +262,7 @@ func TestCandidateAuditContract(t *testing.T) {
 					bad.Members = []string{"sibling"}
 					data, _ := json.Marshal(bad)
 					f := filepath.Join(dir, "member-request.json")
-					write(f, data, 0600)
+					write(t, f, data, 0600)
 					if code := Run(context.Background(), client, []string{"propose", "--request", f, "--out", filepath.Join(dir, "wrong-member")}, &packet); code != 3 {
 						t.Fatal("accepted unrelated objective member")
 					}
@@ -307,7 +277,7 @@ func TestCandidateAuditContract(t *testing.T) {
 					}
 					program := filepath.Join(t.TempDir(), "audit")
 					marker := filepath.Join(t.TempDir(), "invoked")
-					write(program, []byte("#!/bin/sh\n: > '"+marker+"'\nexit 1\n"), 0700)
+					write(t, program, []byte("#!/bin/sh\n: > '"+marker+"'\nexit 1\n"), 0700)
 					if code := Run(context.Background(), AuditClient{Binary: program}, []string{"inspect", "--result", relocated}, &packet); code != 3 {
 						t.Fatal("accepted replacement Audit program")
 					}
@@ -327,9 +297,9 @@ func TestCandidateAuditContract(t *testing.T) {
 						if err != nil {
 							t.Fatal(err)
 						}
-						write(path, []byte("{}"), 0600)
+						write(t, path, []byte("{}"), 0600)
 						isInvalid()
-						write(path, original, 0600)
+						write(t, path, original, 0600)
 					}
 					if err := os.RemoveAll(evidence); err != nil {
 						t.Fatal(err)
@@ -391,7 +361,7 @@ func TestCandidateAuditContract(t *testing.T) {
 					if err := os.Mkdir(filepath.Join(src, ".git"), 0700); err != nil {
 						t.Fatal(err)
 					}
-					write(filepath.Join(src, ".git/HEAD"), []byte(bad.Parent+"\n"), 0600)
+					write(t, filepath.Join(src, ".git/HEAD"), []byte(bad.Parent+"\n"), 0600)
 					for _, name := range []string{"all.json", "prod.json"} {
 						path := filepath.Join(src, name)
 						raw, err := os.ReadFile(path)
@@ -411,14 +381,14 @@ func TestCandidateAuditContract(t *testing.T) {
 						second["url"] = "https://github.com/advisories/GHSA-bbbb-bbbb-bbbb"
 						v["via"] = append(via, second)
 						raw, _ = json.Marshal(report)
-						write(path, raw, 0600)
+						write(t, path, raw, 0600)
 					}
 					side := filepath.Join(dir, bad.Baseline)
-					run("run", "--offline", "--no-input", "--target", src, "--out", side, "--comparison-context", filepath.Join(fixtures, "compare/contexts/npm.json"))
+					run(t, "run", "--offline", "--no-input", "--target", src, "--out", side, "--comparison-context", filepath.Join(fixtures, "compare/contexts/npm.json"))
 					var head struct {
 						BeforeID string `json:"before_id"`
 					}
-					if err := json.Unmarshal(run("compare", "--before", side, "--after", side), &head); err != nil {
+					if err := json.Unmarshal(run(t, "compare", "--before", side, "--after", side), &head); err != nil {
 						t.Fatal(err)
 					}
 					bad.BeforeID = head.BeforeID
@@ -426,7 +396,7 @@ func TestCandidateAuditContract(t *testing.T) {
 					unknown := bytes.Replace(doc, []byte(header.BeforeID), []byte(head.BeforeID), 1)
 					bad.ObjectiveSHA256 = digest(unknown)
 					bad.Objective = "conflict-objective.json"
-					write(filepath.Join(dir, bad.Objective), unknown, 0600)
+					write(t, filepath.Join(dir, bad.Objective), unknown, 0600)
 					control, err := client.Compare(context.Background(), AuditPair{side, side, filepath.Join(dir, bad.Objective)}, head.BeforeID)
 					if err != nil || control.Result != "inconclusive" || len(control.Rows) == 0 {
 						t.Fatalf("bad control %+v: %v", control, err)
@@ -435,7 +405,7 @@ func TestCandidateAuditContract(t *testing.T) {
 					bad.Targets[0].Row = control.Rows[0]
 					path := filepath.Join(dir, "uncertain-request.json")
 					data, _ := json.Marshal(bad)
-					write(path, data, 0600)
+					write(t, path, data, 0600)
 					packet.Reset()
 					if code := Run(context.Background(), client, []string{"propose", "--request", path, "--out", filepath.Join(dir, "uncertain")}, &packet); code != 0 || !bytes.Contains(packet.Bytes(), []byte("target_inconclusive")) {
 						t.Fatalf("lost inconclusive evidence: %d %s", code, packet.String())
@@ -443,12 +413,12 @@ func TestCandidateAuditContract(t *testing.T) {
 				})
 				req.Targets[0].Name = "unrelated"
 				invalid, _ := json.Marshal(req)
-				write(reqPath, invalid, 0600)
+				write(t, reqPath, invalid, 0600)
 				if code := Run(context.Background(), client, []string{"propose", "--request", reqPath, "--out", filepath.Join(dir, "wrong-target")}, &packet); code != 3 {
 					t.Fatalf("accepted unrelated requested package for an objective row: %d", code)
 				}
-				write(reqPath, encoded, 0600)
-				write(filepath.Join(dir, req.InputRoot, "package-lock.json"), []byte("changed source"), 0600)
+				write(t, reqPath, encoded, 0600)
+				write(t, filepath.Join(dir, req.InputRoot, "package-lock.json"), []byte("changed source"), 0600)
 				if code := Run(context.Background(), client, []string{"propose", "--request", reqPath, "--out", output}, &packet); code != 3 {
 					t.Fatalf("accepted stale retry: %d", code)
 				}

@@ -7,10 +7,10 @@
 
 ## Runtime boundary
 
-The user's coding agent reads the installed Markdown skills in the target repository. The first
-increment reads Dependency Audit `zazzles.audit/v1` output for npm and pnpm. It has no separate
-runtime or model. Offline Go tests validate the assets without importing the scanner or audit
-packages. The target's rules take precedence throughout the workflow.
+The user's coding agent reads the installed Markdown skills in the target repository. The ordinary
+dependency workflow reads Dependency Audit `zazzles.audit/v1` output and uses the target's tools
+for execution. Offline Go tests validate the assets without importing the scanner or audit packages.
+The target's rules take precedence throughout the workflow.
 
 | Role | Shipped entry point | Responsibility |
 | --- | --- | --- |
@@ -31,6 +31,30 @@ Each skill's references resolve from its own skill directory or through an expli
 companion. Target rules, settings and run artifacts use target paths. The planning agent writes
 under `.zazzles/runs/`. It updates `.zazzles/config.json` only when the committer asks at C1 or C2
 to keep a setting for future runs.
+
+### Optional native candidate helper
+
+The installer ships the Markdown skills. Operators provision the standard-library Go
+`native-candidate` command and the matching Audit CLI separately, at pinned paths
+outside the target. The Lead opts into this path at C1 and records the scope and
+evidence authority.
+
+| Boundary | Inputs and checks | Retained evidence |
+| --- | --- | --- |
+| Proposal | A typed request binds the parent, objective, project and members, captured detector groups, assessment instant, policy, and allowed input paths. The helper copies and hashes regular inputs into a private snapshot. It calls the public Audit CLI for a baseline self-comparison and checks the requested advisory rows. | The canonical request, verified baseline bundle and objective, prepared recipe manifest, and a bounded held-result index. |
+| Trial isolation | The available OCI backend uses an immutable local Linux image with pulls disabled, a read-only root, container networking disabled, and an unprivileged user. It transfers sealed inputs without a host mount, bounds process and output resources, and stops the trial on a timeout or output overflow. | The isolated export admits only regular replacements to authorized existing inputs. The canary verifies isolation. Real resolver execution requires a recipe qualification receipt. |
+| Inspection | The helper replays the saved comparison in the retained request budget and verifies the parent, both baseline side IDs and target rows. | The same held result can be checked after relocation with its pinned Audit binary. |
+| Apply preflight | A strict item and its local plan, spec, approval, objective, prerequisite and rollback bytes must match the supplied digests. | The current result set contains only held candidates. Apply reports `qualified_item_unavailable` after preflight. |
+
+Audit owns comparison, source coverage, severity ordering and copy versus record precision.
+The optional helper consumes Audit outputs by CLI and keeps raw evidence in the private
+run directory. The Lead takes holds into digest-first triage. Every manual phase still
+checks actual effects against its saved parent and the final comparison evaluates the
+target union and high-severity threshold separately on the same pair.
+
+[Framework 11 contract](../specifications/agent/11-native-candidate-planning.md) ·
+[Framework 12 phase verification](../specifications/agent/12-compare-phase-verification.md) ·
+[User workflow](../../docs/agent/running-a-remediation.md#optional-native-planning-evidence)
 
 ## Installation
 

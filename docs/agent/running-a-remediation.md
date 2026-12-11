@@ -225,6 +225,33 @@ under `evidence/target-line/`.
 The plan's commit on the run's branch keeps the plan as it was approved, so you can later compare what
 was planned with what was done.
 
+### Optional native planning evidence
+
+The ordinary plan starts with the saved Audit digest. If you opt into native
+candidate planning, give the agent the trusted absolute paths and SHA-256 digests
+for `native-candidate` and its matching Audit binary. Provision these tools separately
+from the skill installer, outside the application checkout.
+
+The agent binds a [native request](../../agent/schema/zazzles.native.request.v1.schema.json)
+to the starting revision, captured Audit bundle, objective and allowed project paths.
+The paths in the request are relative to its directory. Keep the request, baseline
+and result in your private run evidence. Set `native_candidate` and `trusted_audit`
+to the verified executable paths, and `request_file` and `new_result_dir` to the
+request and a new result directory.
+
+```sh
+ZAZZLES_AUDIT_BIN="$trusted_audit" "$native_candidate" propose \
+  --request "$request_file" --out "$new_result_dir"
+ZAZZLES_AUDIT_BIN="$trusted_audit" "$native_candidate" inspect \
+  --result "$new_result_dir"
+```
+
+The current helper prepares recipe commands and publishes held results. A zero exit
+means the result was created or checked. An empty `ranked_eligible_ids` leaves the
+package changes in ordinary digest-first planning. Keep the hold reason and Audit IDs
+in the findings ledger. The agent still reviews the exact plan revision and verifies
+the actual changes with your behavior checks and a same-scope Audit comparison.
+
 ## 4. Capture the regression baseline
 
 Before any dependency changes, a separate agent installs from your unchanged lockfile, runs your
@@ -335,9 +362,14 @@ is missing. Findings that appeared during the run are listed as `newly introduce
 labeled with what they count, because the package manager's audit and Dependency Audit count
 different things.
 
-The closeout also lists held items, and the carry-forward list of code-level weaknesses the dependency changes already fixed,
-for the code scan that follows. The list has a second table: the code weaknesses in rewritten code that
-the phases left for the code scan, which it confirms as known starting points.
+The closeout lists held dependency items and references `carry-forward.md`. That
+file records code weaknesses already addressed by the dependency phases and code
+weaknesses in touched files deferred to Code Scan. The code team verifies the first
+set and uses the deferred entries as starting points. For the next phase, hand over
+the exact integrated revision, the reviewed closeout, the final saved Audit pair and
+objective, the regression results, and the carry-forward file.
+
+[Code Scan and code remediation](remediation-program.md#code-scan-and-code-remediation)
 
 The report also has a "Framework feedback" list: each material plan-review finding of the run, marked
 `mechanical` or `judgment`.

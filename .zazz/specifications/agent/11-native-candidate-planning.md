@@ -251,7 +251,7 @@ image, flag and fixture inventory.
 | `TestNativeComposerPolicy` | Stub-tested patched named argv, refusal of 2.11.3 and bad selector. Audit 17's retained PHAR receipt covers locked detection. | Isolated named update and independent locked re-audit with stable platform and dev split, static Symfony positive and executable Flex-dependent fixture hold. |
 | `TestCandidateBudgetAndReplay` | Stub-tested deterministic scheduling, concurrent result publication, conflict and incomplete-result refusal. Real Audit evidence replays on relocation, including the legacy held format. | Actual resolver conflict, unchanged, retry and per-attempt usage receipts. |
 | `TestCandidateExactApply` | Receipt preflight rejects stale plan, spec, approval, objective, rollback and prerequisite bytes, including linked files. Valid matching artifacts still receive `qualified_item_unavailable`. Refusals leave the synthetic target intact. | Candidate and approval semantics, ordered prerequisites, exact parent/tree, staged writes, transactional rollback, crash recovery and idempotent/concurrent apply. |
-| `TestInstalledCandidatePlanning` | Real installation and manifest verification confirm the opt-in guide, hold routing and digest-first path are installed. | A real reviewed candidate carried through C1–C6, exact write, behavior tests, re-audit and local PR review. |
+| `TestInstalledCandidatePlanning` | Real installation and manifest verification confirm the guide and manual path. A synthetic committed target runs the documented commands through both built executables, publishes zero native invocations and replays a byte-identical held index. | A real reviewed candidate carried through C1–C6, exact write, behavior tests, re-audit and local PR review. |
 
 | Missing offline provision | Qualification it blocks |
 | --- | --- |
@@ -269,3 +269,8 @@ advisory rows. Apply validates item and local receipt bytes before it reports an
 qualified item. The OCI backend stops an interrupted resource-bounded trial before reuse.
 Installed intake routes opted-in native holds through the digest-first planning path.
 Standalone inspection uses the retained request deadline for summary and row replay.
+
+The [architecture](../../architecture/remediation-skills.md#optional-native-candidate-helper)
+documents the installed skills and helper boundary. The
+[user workflow](../../../docs/agent/running-a-remediation.md#optional-native-planning-evidence)
+shows setup, proposal, inspection, hold routing and the handoff to Code Scan.

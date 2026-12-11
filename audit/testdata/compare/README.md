@@ -31,7 +31,7 @@ transitions count each advisory on each unit.
 | `workspace-oracle`, `all` objective on `apps/a` | Whole unchanged; selected `{4, 1, 1, 3, 1, 0}`: `open` (`zz-private` remains) |
 | `workspace-oracle`, `threshold` `critical` | `met_in_compared_state` (the only critical advisory is the excluded boot document) |
 | `workspace-oracle`, `bounded` on the `zz-dup` copy | `met_in_compared_state`, one regression; refused (exit 2) for an unknown copy, the after side's ID, an invented member, or a threshold without a floor |
-| `composer/record`, frozen fixture on both sides | Records `{2, 1, 1, 1, 1, 0}`: `acme/lib` cleared at record precision (`replacement+frozen_source`), `acme/devtool` remains; no copy totals. On a live feed the same upgrade is `inconclusive` |
+| `composer/record`, frozen fixture on both sides | Records `{2, 1, 1, 1, 1, 0}`: `acme/lib` cleared at record precision (`replacement+frozen_source`), `acme/devtool` remains; no copy totals. On a live feed the same upgrade clears on the weaker `replacement+before_predicate` |
 
 ## Reproduce
 

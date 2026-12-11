@@ -533,9 +533,17 @@ func verdict(d *Delta, s Summary) *ObjectiveResult {
 	unresolved := unresolvedObjectiveReasons(d)
 	if o.Kind == "bounded" {
 		boundedVerdict(d, res, unresolved)
-		return res
+	} else {
+		selectionVerdict(d, s, res, unresolved)
 	}
-	selectionVerdict(d, s, res, unresolved)
+	// A met objective that rests on a live-feed clear says so, since that basis is weaker than a
+	// frozen source or a two-sided predicate.
+	if res.Result == "met_in_compared_state" && slices.ContainsFunc(d.Rows, func(r *Row) bool {
+		return r.Kind == KindAdvisory && r.Association == AssocObjective && r.Outcome == OutcomeCleared &&
+			strings.HasSuffix(r.MatchBasis, "+before_predicate")
+	}) {
+		res.Reasons = sortedUnique(append(res.Reasons, "before_predicate_clears"))
+	}
 	return res
 }
 

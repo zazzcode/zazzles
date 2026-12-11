@@ -3,6 +3,7 @@ package compare
 import (
 	"cmp"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -82,6 +83,7 @@ func (b *builder) groupRows(g group) {
 	}
 	ambiguous := g.basis == "ambiguous"
 	predecessorAffected := len(g.before) == 1 && len(g.before[0].affected) != 0
+	successorAffected := len(g.after) == 1 && len(g.after[0].affected) != 0
 	for i, units := range [][]*unit{g.before, g.after} {
 		for _, u := range units {
 			if len(u.affected) == 0 && !u.unknown {
@@ -91,6 +93,11 @@ func (b *builder) groupRows(g group) {
 			lu.band = b.unitBand(u)
 			if lu.affected {
 				lu.class = classify(i, results[u], ambiguous, predecessorAffected && len(g.after) == 1)
+				// A matched successor that is still affected, by any advisory, keeps its
+				// predecessor remaining: clearing one advisory does not clear the copy.
+				if i == 0 && lu.class == OutcomeCleared && successorAffected {
+					lu.class = OutcomeRemaining
+				}
 			}
 			b.d.ledger = append(b.d.ledger, lu)
 		}
@@ -208,15 +215,14 @@ func (b *builder) decideBound(g group, e *entry, inBefore, inAfter bool) outcome
 	if len(g.before) != 0 && g.before[0].precision == PrecisionRecord || len(g.after) != 0 && g.after[0].precision == PrecisionRecord {
 		prec = PrecisionRecord
 	}
-	inconclusive := g.inconclusive
 	if g.reparented {
-		return inconclusive("ambiguous_lineage", "ambiguous_replacement")
+		return g.inconclusive("ambiguous_lineage", "ambiguous_replacement")
 	}
 	if g.basis == "ambiguous" || g.basis == "record_ambiguous" {
-		return inconclusive("ambiguous_lineage")
+		return g.inconclusive("ambiguous_lineage")
 	}
 	if e != nil && e.ambiguous != "" {
-		return inconclusive(e.ambiguous)
+		return g.inconclusive(e.ambiguous)
 	}
 	if !inBefore {
 		return b.decideAfterOnly(g, prec)
@@ -234,7 +240,6 @@ func (g group) inconclusive(reasons ...string) outcome {
 
 // decideAfterOnly decides an advisory that affects an after unit only: new, or inconclusive.
 func (b *builder) decideAfterOnly(g group, prec string) outcome {
-	inconclusive := g.inconclusive
 	// The advisory affects an after unit only.
 	var pred *unit
 	if len(g.before) == 1 {
@@ -242,19 +247,19 @@ func (b *builder) decideAfterOnly(g group, prec string) outcome {
 	}
 	switch {
 	case !b.comparable:
-		return inconclusive()
+		return g.inconclusive()
 	case pred == nil && (g.basis == "new_install" || g.basis == "same_version_new_report"):
 		if !b.pp.Before.complete {
-			return inconclusive("baseline_incomplete")
+			return g.inconclusive("baseline_incomplete")
 		}
 		if g.basis == "same_version_new_report" {
 			return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{"newly_reported"}}
 		}
 		return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{"remediation_regression", "new_install"}}
 	case pred == nil:
-		return inconclusive("baseline_incomplete")
+		return g.inconclusive("baseline_incomplete")
 	case pred.unknown:
-		return inconclusive("before_unit_unknown")
+		return g.inconclusive("before_unit_unknown")
 	case pred.version == g.after[0].version:
 		return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{"newly_reported"}}
 	default:
@@ -264,12 +269,11 @@ func (b *builder) decideAfterOnly(g group, prec string) outcome {
 
 // decideRemoved decides an advisory whose group has no after unit: a removed route or an incomplete after graph.
 func (b *builder) decideRemoved(g group, prec string) outcome {
-	inconclusive := g.inconclusive
 	switch {
 	case g.basis != "route_removed" && g.basis != "record_removed":
-		return inconclusive("after_graph_incomplete")
+		return g.inconclusive("after_graph_incomplete")
 	case !b.comparable:
-		return inconclusive()
+		return g.inconclusive()
 	default:
 		return outcome{result: OutcomeCleared, basis: g.basis, precision: prec, reasons: []string{"route_removed"}}
 	}
@@ -277,59 +281,86 @@ func (b *builder) decideRemoved(g group, prec string) outcome {
 
 // decideCopy decides an advisory present before with an after unit: remaining, or cleared by the before predicate.
 func (b *builder) decideCopy(g group, e *entry, inAfter bool, prec string) outcome {
-	inconclusive := g.inconclusive
 	a, before := g.after[0], g.before[0]
 	switch {
 	case inAfter:
 		return outcome{result: OutcomeRemaining, basis: g.basis, precision: prec}
 	case !b.comparable:
-		return inconclusive()
+		return g.inconclusive()
 	case a.unknown:
-		return inconclusive("after_unit_unknown")
+		return g.inconclusive("after_unit_unknown")
 	case a.version == before.version:
-		return inconclusive("feed_omission_same_version")
+		return g.inconclusive("feed_omission_same_version")
 	case prec == PrecisionRecord && b.pp.Before.p.Runtime != b.pp.After.p.Runtime:
-		return inconclusive("environment_changed")
+		return g.inconclusive("environment_changed")
 	case prec == PrecisionRecord && b.pp.Before.p.Runtime == "":
 		// No captured markers or platform on either side: equal emptiness proves no environment.
-		return inconclusive("environment_unobserved")
+		return g.inconclusive("environment_unobserved")
 	case prec == PrecisionRecord && slices.Contains(b.pp.After.p.Provided, a.name):
-		return inconclusive("replaced_or_provided")
+		return g.inconclusive("replaced_or_provided")
 	}
 	return b.decidePredicate(g, e, before.version, a.version, prec)
 }
 
 // decidePredicate evaluates the before predicate against the successor version and picks the clearing basis.
 func (b *builder) decidePredicate(g group, e *entry, beforeVersion, afterVersion string, prec string) outcome {
-	inconclusive := g.inconclusive
 	matcher := matcherFor(b.pp.Ecosystem)
 	var predicate *Advisory
 	if e != nil {
 		predicate = e.before
 	}
 	if predicate == nil {
-		return inconclusive("predicate_unavailable")
+		return g.inconclusive("predicate_unavailable")
 	}
 	verdict, supported := evaluate(matcher, b.pp.Ecosystem, predicate, beforeVersion, afterVersion)
 	switch {
 	case !supported:
-		return inconclusive("predicate_unsupported")
+		return g.inconclusive("predicate_unsupported")
 	case verdict:
-		return inconclusive("predicate_contradicts_detector")
+		return g.inconclusive("predicate_contradicts_detector")
 	case b.d.Pair.Frozen:
 		return outcome{result: OutcomeCleared, basis: g.basis + "+frozen_source", precision: prec}
 	case e.predicateEvidenced():
 		return outcome{result: OutcomeCleared, basis: g.basis + "+common_predicate", precision: prec}
+	case !b.sameDetector:
+		return g.inconclusive("detector_version_changed", "successor_outside_before_predicate")
+	case prerelease(b.pp.Ecosystem, afterVersion):
+		// The matchers exclude prereleases as declared ranges do, but audit tools match them;
+		// with nothing else evidencing the range, a prerelease successor stays undecided.
+		return g.inconclusive("prerelease_successor", "successor_outside_before_predicate")
+	case e.after != nil && !afterPredicateClears(matcher, b.pp.Ecosystem, e.after, beforeVersion, afterVersion):
+		// Another unit still reports the advisory with a different range that covers the
+		// successor, or that cannot be evaluated: the changed state contradicts the clear.
+		return g.inconclusive("predicate_changed")
 	default:
-		// Owner decision (2026-12-10): on a live feed a complete fix stops the advisory from being
-		// reported, so nothing evidences its range in the changed state. The successor is outside
-		// the range the baseline recorded, a complete comparable after pass no longer reports it,
-		// and the version changed (an unchanged version is feed_omission_same_version in
-		// decideCopy; an ambiguous advisory identity returned in decideBound). That clears on its
-		// own, weaker basis, so a reader can tell it from a frozen or two-sided clear. It is wrong
-		// only if the feed drops the advisory while widening its range.
+		// On a live feed a complete fix stops the advisory from being reported, so nothing
+		// evidences its range in the changed state. The version changed, the successor is outside
+		// the range the baseline recorded, the same detector version ran a complete comparable
+		// pass, and no other unit reports a contradicting range. That clears on its own, weaker
+		// basis, so a reader can tell it from a frozen or two-sided clear (see the Audit 15
+		// contract's change log for the owner's decision).
 		return outcome{result: OutcomeCleared, basis: g.basis + "+before_predicate", precision: prec,
 			reasons: []string{"successor_outside_before_predicate"}}
+	}
+}
+
+// afterPredicateClears reports whether the advisory as the changed state reports it also puts
+// the successor outside its predicate.
+func afterPredicateClears(match matcher, ecosystem string, after *Advisory, from, version string) bool {
+	affected, supported := evaluate(match, ecosystem, after, from, version)
+	return supported && !affected
+}
+
+var pythonPrerelease = regexp.MustCompile(`(?i)(a|b|c|rc|alpha|beta|pre|preview|dev)\.?[0-9]*$`)
+
+// prerelease reports whether version is a prerelease in its ecosystem's own notation.
+func prerelease(ecosystem, version string) bool {
+	v := strings.TrimPrefix(version, "v")
+	switch ecosystem {
+	case "npm", "pnpm", "composer":
+		return strings.Contains(v, "-")
+	default:
+		return pythonPrerelease.MatchString(strings.SplitN(v, "+", 2)[0])
 	}
 }
 

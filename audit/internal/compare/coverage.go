@@ -116,6 +116,7 @@ func (b *builder) detectionDim() coverageDim {
 		det.status, det.reasons = "changed", append(det.reasons, "detector_version_changed")
 	}
 	b.comparable = okB && okA && bp.Tool == ap.Tool
+	b.sameDetector = b.comparable && bp.ToolVersion == ap.ToolVersion
 	if !b.comparable {
 		b.why = append(b.why, "detection_not_comparable")
 	}

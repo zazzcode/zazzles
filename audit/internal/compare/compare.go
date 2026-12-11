@@ -60,7 +60,10 @@ type builder struct {
 	cat *catalog
 	// comparable is true when both sides' detection is complete with one detector.
 	comparable bool
-	why        []string
+	// sameDetector is true when both sides ran the same detector version; the weaker
+	// before_predicate basis needs it, since a new detector can stop reporting an advisory.
+	sameDetector bool
+	why          []string
 }
 
 // Compare computes the delta of a bound pair. It is deterministic and reads no file.

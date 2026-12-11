@@ -473,8 +473,8 @@ func TestCompareWorkspaceObjective(t *testing.T) {
 // upgrades past the affected range and the dev advisory stays.
 func TestCompareComposerRecord(t *testing.T) {
 	fakeTools(t)
-	before := composerBundle(t, "before", 1, 1)
-	after := composerBundle(t, "after", 1, 0)
+	before := composerBundle(t, "before", 1, 1, false)
+	after := composerBundle(t, "after", 1, 0, false)
 	s, rows, _ := compareStream(t, before, after)
 	checkTally(t, "record whole", s.Counts.Record.Whole, compare.Tally{BeforeAffected: 2, AfterAffected: 1, Cleared: 1, Remaining: 1, Survivors: 1})
 	if s.Counts.Copy.Whole != nil {
@@ -502,15 +502,33 @@ func TestCompareComposerRecord(t *testing.T) {
 	}
 }
 
-// composerBundle audits one side of the Composer record fixture against a frozen feed fixture:
-// a record clear needs a common frozen source.
-func composerBundle(t *testing.T, side string, allExit, prodExit int) string {
+// The same Composer upgrade audited against a live feed clears only on the weaker basis, which
+// the row and a met objective both name.
+func TestCompareComposerRecordLive(t *testing.T) {
+	fakeTools(t)
+	before := composerBundle(t, "before", 1, 1, true)
+	after := composerBundle(t, "after", 1, 0, true)
+	_, rows, _ := compareStream(t, before, after)
+	for _, r := range rows {
+		if r.Kind == compare.KindAdvisory && r.Subject == "acme/lib" && (r.Outcome != "cleared" || r.MatchBasis != "replacement+before_predicate") {
+			t.Errorf("acme/lib = %s %s %v, want a before_predicate clear", r.Outcome, r.MatchBasis, r.Reasons)
+		}
+	}
+}
+
+// composerBundle audits one side of the Composer record fixture, against a frozen feed fixture
+// unless live: a frozen pair clears the record upgrade on +frozen_source, a live pair only on the
+// weaker +before_predicate.
+func composerBundle(t *testing.T, side string, allExit, prodExit int, live bool) string {
 	t.Helper()
 	dir := t.TempDir()
 	target := cloneFixture(t, dir, "compare/composer/record/"+side)
 	all, prod := filepath.Join(target, "all.json"), filepath.Join(target, "prod.json")
 	installFakeComposer(t, target, "", target, composerFakePass{stdout: string(get(t, all)), exit: allExit},
 		composerFakePass{stdout: string(get(t, prod)), exit: prodExit})
-	context := frozenContext(t, t.TempDir(), "composer", "frozen", nil, all, prod)
+	context := "../testdata/compare/contexts/composer.json"
+	if !live {
+		context = frozenContext(t, t.TempDir(), "composer", "frozen", nil, all, prod)
+	}
 	return auditTarget(t, target, filepath.Join(dir, "bundle"), context, "--ecosystems", "php")
 }

@@ -247,8 +247,12 @@ each side, and every successful detector pass has a receipt for its saved respon
 themselves are declared; Audit checks that they name the saved responses and the observed fixture.
 On a live registry a complete fix stops the advisory from being reported, so neither applies;
 the third, weaker basis `+before_predicate` then clears the upgrade when the version changed, the
-new version lies outside the range the baseline recorded, detection on both sides is complete and
-comparable, and the changed state no longer reports the advisory. It carries the
+new version lies outside the range the baseline recorded, detection on both sides is complete,
+comparable and from the same detector version, the new version is not a prerelease, and the
+changed state no longer reports the advisory or reports it with a range that also excludes the new
+version. Otherwise the row is `inconclusive` with `detector_version_changed`,
+`prerelease_successor` or `predicate_changed`. An objective met with such a clear carries the
+`before_predicate_clears` reason. It carries the
 `successor_outside_before_predicate` reason. It would be wrong only if the feed stopped reporting
 the advisory while also widening its range.
 

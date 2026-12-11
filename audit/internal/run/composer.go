@@ -16,6 +16,7 @@ import (
 
 const Composer = "composer"
 const TestedComposer = "2.11.3"
+const PatchedComposer = "2.11.4"
 
 var composerGlobal = []string{"--no-interaction", "--no-plugins", "--no-scripts"}
 
@@ -95,7 +96,7 @@ func checkComposer(ctx context.Context, tool CheckedTool, target string) Checked
 		return tool
 	}
 	tool.Version = fields[2]
-	tool.Tested = tool.Version == TestedComposer
+	tool.Tested = tool.Version == TestedComposer || tool.Version == PatchedComposer
 	help := tool.composerInvoke(ctx, ComposerSnapshot{}, append([]string{"audit", "--help"}, composerGlobal...))
 	tool.Diagnostic, tool.Reason = help.Stderr, help.Reason
 	required := append([]string{"--locked", "--format", "--no-dev"}, composerGlobal...)

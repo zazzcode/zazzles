@@ -167,6 +167,8 @@ func appendCopyEdges(edges []facts.Edge, nodes map[string]facts.Node, lock lockf
 		}
 		target := resolve(lock, from, name)
 		switch {
+		case target == "" && edge.Kind == "peer" && entry.optionalPeerOnly(name):
+			edge.Reason, edge.ExcludedBy = "optional_peer_absent", "npm-optional-peer"
 		case nodes[target].Location == "":
 			edge.Reason = "unresolved_dependency"
 		case edge.Range == "":

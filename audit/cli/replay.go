@@ -6,6 +6,7 @@ import (
 	"errors"
 	"reflect"
 	"slices"
+	"strings"
 
 	"github.com/zazzcode/zazzles/audit/internal/enrich"
 	"github.com/zazzcode/zazzles/audit/internal/model"
@@ -63,12 +64,24 @@ func (b *bundle) replay() (model.Findings, error) {
 	}
 	want, _ := json.Marshal(f)
 	got, _ := json.Marshal(base)
-	if !bytes.Equal(want, got) {
-		return model.Findings{}, errors.New("enrichment replay evidence does not match the tool evidence")
+	migrateLimits := !bytes.Equal(want, got)
+	if migrateLimits {
+		if !b.reevaluate || !b.matchesLegacyNPMLimits(got) {
+			return model.Findings{}, errors.New("enrichment replay evidence does not match the tool evidence")
+		}
 	}
 	final, err := report.ReadFindings(data)
 	if err != nil {
 		return model.Findings{}, err
+	}
+	if migrateLimits {
+		limits := slices.Clone(f.Limits)
+		for _, limit := range final.Limits {
+			if strings.HasPrefix(limit, "advisory enrichment: ") {
+				limits = append(limits, limit)
+			}
+		}
+		final.Limits = limits
 	}
 	if !reflect.DeepEqual(final.Remediation, b.Manifest.Remediation) {
 		return model.Findings{}, errors.New("remediation references differ between the manifest and findings")
@@ -78,6 +91,13 @@ func (b *bundle) replay() (model.Findings, error) {
 		return model.Findings{}, err
 	}
 	return b.restoreCopies(final)
+}
+
+// Recompute the entire historical base from the saved tool and lockfile bytes.
+func (b bundle) matchesLegacyNPMLimits(got []byte) bool {
+	b.legacyNPMGraphLimits = true
+	historical, err := json.Marshal(b.normalize())
+	return err == nil && bytes.Equal(historical, got)
 }
 
 func hasMaintenance(f model.Findings) bool {

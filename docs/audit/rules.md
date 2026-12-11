@@ -218,6 +218,11 @@ location. Lockfile version 1 and missing entries use a fallback path with a limi
 own paths. The report retains the five shortest distinct candidates and the full
 [path candidate count](findings-schema.md#libraries-and-paths).
 
+A peer that the declaring package marks optional in `peerDependenciesMeta` and that nothing
+installs is excluded (`optional_peer_absent`), because npm installs it only on demand. Any other
+dependency the lockfile cannot resolve is a graph gap, and the run conditions count each such edge
+once: `npm dependency graph skipped N missing or unsupported edges`.
+
 ### What we recommend
 
 Read the first path as a starting point and check whether the fix names a top-level package.

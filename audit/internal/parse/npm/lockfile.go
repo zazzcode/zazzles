@@ -31,6 +31,9 @@ type packageEntry struct {
 	Development  map[string]string `json:"devDependencies"`
 	Optional     map[string]string `json:"optionalDependencies"`
 	Peer         map[string]string `json:"peerDependencies"`
+	PeerMeta     map[string]struct {
+		Optional bool `json:"optional"`
+	} `json:"peerDependenciesMeta"`
 	// Bin and HasInstallScript feed the usage scan's bin names and install-script guard.
 	Bin              json.RawMessage `json:"bin"`
 	HasInstallScript bool            `json:"hasInstallScript"`
@@ -93,9 +96,20 @@ type route struct {
 	names     []string
 }
 
-func findPaths(lock lockfile, members []string, affected map[string]bool, production bool) (map[string][]route, int) {
+func findPaths(lock lockfile, members []string, affected map[string]bool, production bool) (map[string][]route, int, int) {
 	paths := make(map[string][]route)
-	missing := 0
+	// missing holds each unresolved edge once, however many walks reach it. An empty name marks a
+	// member whose own lockfile entry is absent.
+	type edgeKey struct{ from, name string }
+	missing := map[edgeKey]bool{}
+	// Older bundles counted every traversal, including absent optional peers.
+	legacyVisits := 0
+	noteMissing := func(entry *packageEntry, from, name string) {
+		legacyVisits++
+		if !entry.optionalPeerOnly(name) {
+			missing[edgeKey{from, name}] = true
+		}
+	}
 	for _, member := range members {
 		root := member
 		if root == "." {
@@ -103,13 +117,13 @@ func findPaths(lock lockfile, members []string, affected map[string]bool, produc
 		}
 		entry := lock.Packages[root]
 		if entry == nil {
-			missing++
+			noteMissing(nil, root, "")
 			continue
 		}
 		for _, name := range dependencyNames(entry, !production) {
 			loc := resolve(lock, root, name)
 			if loc == "" {
-				missing++
+				noteMissing(entry, root, name)
 				continue
 			}
 			if production && lock.Packages[loc].Dev {
@@ -126,7 +140,7 @@ func findPaths(lock lockfile, members []string, affected map[string]bool, produc
 				for _, dep := range dependencyNames(lock.Packages[last], false) {
 					next := resolve(lock, last, dep)
 					if next == "" {
-						missing++
+						noteMissing(lock.Packages[last], last, dep)
 						continue
 					}
 					if production && lock.Packages[next].Dev {
@@ -141,7 +155,20 @@ func findPaths(lock lockfile, members []string, affected map[string]bool, produc
 			}
 		}
 	}
-	return paths, missing
+	return paths, len(missing), legacyVisits
+}
+
+// optionalPeerOnly reports whether name is a peer the entry marks optional in
+// peerDependenciesMeta and declares in no other section. npm installs such a peer only when
+// something else requires it, so its absence is not a missing edge.
+func (e *packageEntry) optionalPeerOnly(name string) bool {
+	if e == nil || !e.PeerMeta[name].Optional {
+		return false
+	}
+	_, dep := e.Dependencies[name]
+	_, opt := e.Optional[name]
+	_, dev := e.Development[name]
+	return !dep && !opt && !dev
 }
 
 func dependencyNames(entry *packageEntry, includeDev bool) []string {

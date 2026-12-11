@@ -163,7 +163,9 @@ reproduce it.
 Evaluator version 2 adds `edge_gaps` and `recommendations` to evaluated candidate sections.
 An absent field means the saved evaluator did not compute it. A gap identifies its
 declaration, scope, evidence reason, and next step. An optional edge with a proved platform
-or marker exclusion also carries `excluded_by`. Assessments and recommendations link
+or marker exclusion also carries `excluded_by`. An npm optional peer that nothing installs has
+reason `optional_peer_absent` and `excluded_by` `npm-optional-peer`; the edge is listed as
+excluded evidence, not as an unresolved edge. Assessments and recommendations link
 applicable gaps by ID.
 
 A recommendation identifies the controller and its manifest declaration. The ordered

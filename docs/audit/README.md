@@ -112,11 +112,11 @@ Use `--pip-all` for a saved requirements report from either scope and `--pip-pro
 production input. The `[dir=]file` shorthand works when only one matching input exists.
 Raw replay reconstructs the same coverage without running either tool.
 
-For PHP, select `--ecosystems php`. The [PHP setup](install-tools.md#php-and-composer) guide
+For a new PHP audit, provision PHP CLI and **Composer 2.11.4**, then select `--ecosystems php`. The [PHP setup](install-tools.md#php-and-composer) guide
 covers Composer and the [PHP audit workflow](how-it-works.md#php-audits) explains coverage and
 abandonment. To ingest saved Composer JSON, supply the matching `composer.json` and `composer.lock`
 under `--target`. Use `--composer-all [dir=]file` and `--composer-prod [dir=]file`, with
-`--tool-version composer=2.11.3` for captures from the tested release. A production-only ingest
+the actual detector version, such as `--tool-version composer=2.11.4`. A production-only ingest
 takes just `--composer-prod` and `--scope prod`.
 
 Composer audits cover public Packagist dependencies with plugins and scripts disabled. PHP runtime

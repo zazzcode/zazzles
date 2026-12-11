@@ -212,8 +212,8 @@ lockfile within existing constraints. Package publication checks apply to npm an
 ### PHP and Composer
 
 Install PHP CLI with the extensions required by Composer, including JSON, OpenSSL for HTTPS,
-and cURL for the tested transport. The audited release is **Composer 2.11.3**, tested with
-PHP 8.6.0 from Homebrew. Audit reports incomplete coverage for live runs with an unverified
+and cURL for the tested transport. Audit supports **Composer 2.11.4** and **2.11.3** with PHP 8.6.0.
+Bound capture was qualified with 2.11.4 on macOS arm64. Audit reports incomplete coverage for live runs with an unverified
 Composer version.
 
 - **macOS**. Run `brew install composer`. Homebrew supplies PHP as a dependency.
@@ -223,7 +223,7 @@ Composer version.
   and signature check. [Composer downloads](https://getcomposer.org/download/)
 - **GitHub Actions**. Add PHP and Composer setup before the Audit step. For example, use
   `shivammathur/setup-php` with `php-version: '8.5'`, `extensions: curl`, and
-  `tools: composer:2.11.3`. Use the action revision pinned by your repository.
+  `tools: composer:2.11.4`. Use the action revision pinned by your repository.
   [PHP setup action](https://github.com/shivammathur/setup-php)
 
 Check the CLI and Audit preflight from the shell that will run Audit.
@@ -242,6 +242,6 @@ export PATH="$(brew --prefix composer)/bin:$(brew --prefix php)/bin:$PATH"
 audit tools
 ```
 
-Look for `composer` with version `2.11.3`, `tested`, and `audit flags: supported`.
+Look for `composer` with version `2.11.4`, `tested`, and `audit flags: supported`.
 A PHP-only run needs PHP and Composer. The tools listing also checks other ecosystems.
 [How PHP audits work](how-it-works.md#php-audits) · [PHP audit rules](rules.md#php)

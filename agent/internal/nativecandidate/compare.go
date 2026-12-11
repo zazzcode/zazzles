@@ -185,6 +185,16 @@ func (c AuditClient) output(parent context.Context, pair AuditPair, limit int64,
 
 // AuditRow is the bounded subset of a detail row used in planning.
 type AuditRow struct {
+	Subject string `json:"subject"`
+	Project struct {
+		Dir       string `json:"dir"`
+		Ecosystem string `json:"ecosystem"`
+	} `json:"project"`
+	Advisory struct {
+		Before struct {
+			Band string `json:"band"`
+		} `json:"before"`
+	} `json:"advisory"`
 	ID          string   `json:"id"`
 	Schema      string   `json:"schema"`
 	Kind        string   `json:"kind"`

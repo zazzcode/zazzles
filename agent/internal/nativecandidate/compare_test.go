@@ -1,6 +1,7 @@
 package nativecandidate
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"os"
@@ -51,6 +52,11 @@ func TestCandidateAuditContract(t *testing.T) {
 		if err := os.CopyFS(target, os.DirFS(filepath.Join(fixtures, "compare/npm", name))); err != nil {
 			t.Fatal(err)
 		}
+		// This synthetic detached HEAD lets the lower CLI record a parent revision.
+		if err := os.Mkdir(filepath.Join(target, ".git"), 0700); err != nil {
+			t.Fatal(err)
+		}
+		write(filepath.Join(target, ".git", "HEAD"), []byte(fixtureRequest().Parent+"\n"), 0600)
 		out := filepath.Join(dir, "bundle-"+name)
 		run("run", "--offline", "--no-input", "--target", target, "--out", out, "--comparison-context", filepath.Join(fixtures, "compare/contexts/npm.json"))
 		return out
@@ -101,6 +107,50 @@ func TestCandidateAuditContract(t *testing.T) {
 			row, err := client.Row(context.Background(), pair, ref.Rows[0])
 			if err != nil || row.ID != ref.Rows[0] {
 				t.Fatalf("row with public Audit ID: %+v %v", row, err)
+			}
+			if tc.name == "base" {
+				req := fixtureRequest()
+				req.InputRoot, req.Baseline, req.Objective = "input-base", "bundle-base", "objective.json"
+				req.ObjectiveSHA256, req.BeforeID = digest(doc), header.BeforeID
+				req.Targets[0].Row, req.Targets[0].Name = row.ID, "vuln"
+				req.Runtime, req.Platform, req.Lineage = "node 24", "linux-x64", "lineage-compare-npm"
+				req.PolicyID = digest([]byte(`{"class":"saved_outputs"}`))
+				for i, in := range req.Inputs {
+					b, err := os.ReadFile(filepath.Join(dir, req.InputRoot, in.Path))
+					if err != nil {
+						t.Fatal(err)
+					}
+					req.Inputs[i].SHA256 = digest(b)
+				}
+				reqPath := filepath.Join(dir, "request.json")
+				encoded, err := json.Marshal(req)
+				if err != nil {
+					t.Fatal(err)
+				}
+				write(reqPath, encoded, 0600)
+				output := filepath.Join(dir, "proposal")
+				var packet bytes.Buffer
+				for range 2 {
+					packet.Reset()
+					if code := Run(context.Background(), client, []string{"propose", "--request", reqPath, "--out", output}, &packet); code != 0 {
+						t.Fatalf("propose exit %d: %s", code, packet.String())
+					}
+				}
+				var index Result
+				if err := json.Unmarshal(packet.Bytes(), &index); err != nil || len(index.Attempts) != 1 || len(index.Ranked) != 0 || index.Attempts[0].Reason != "pin_unqualified" {
+					t.Fatalf("unqualified fixture: %s", packet.String())
+				}
+				req.Targets[0].Name = "unrelated"
+				invalid, _ := json.Marshal(req)
+				write(reqPath, invalid, 0600)
+				if code := Run(context.Background(), client, []string{"propose", "--request", reqPath, "--out", filepath.Join(dir, "wrong-target")}, &packet); code != 3 {
+					t.Fatalf("accepted unrelated requested package for an objective row: %d", code)
+				}
+				write(reqPath, encoded, 0600)
+				write(filepath.Join(dir, req.InputRoot, "package-lock.json"), []byte("changed source"), 0600)
+				if code := Run(context.Background(), client, []string{"propose", "--request", reqPath, "--out", output}, &packet); code != 3 {
+					t.Fatalf("accepted stale retry: %d", code)
+				}
 			}
 			if tc.name == "feed-drop" && !slices.Contains(row.Reasons, "feed_omission_same_version") {
 				t.Fatalf("lost inherited hold: %+v", row)

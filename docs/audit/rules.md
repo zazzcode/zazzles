@@ -8,7 +8,7 @@
 |---|---|
 | [Where findings come from](#where-findings-come-from) | Audit uses installed npm, pnpm, Python and Composer tools; Yarn and Bun are planned. |
 | [Repository layout](#repository-layout) | Discovery lists projects by directory and ecosystem, including unsupported and excluded ones, and classifies the layout. |
-| [Projects and workspaces](#projects-and-workspaces) | Each lockfile owns one project and its workspace members; competing Node lockfiles or ambiguous membership fail the project. |
+| [Projects and workspaces](#projects-and-workspaces) | Each lockfile owns one project and its workspace members; competing Node lockfiles in one directory or ambiguous membership fail the project, and a lockfile a claimed member keeps for itself is named as not audited. |
 | [Projects and lockfiles](#projects-and-lockfiles) | A project missing an auditable input appears as `no_lockfile`; Node lockfile generation needs explicit approval. |
 | [Production and development](#production-and-development) | The `all` and `dev` scopes compare an all-dependencies pass against a production pass on the same lockfile. |
 | [One record per version](#one-record-per-version) | Audit shows one record per installed version, with advisories attached by affected range. |
@@ -135,6 +135,11 @@ The run conditions identify the package-manager document and count any advisorie
 its own packages. Non-empty `configDependencies` or ambiguous document structure fail project
 discovery. For a workspace member with no lockfile of its own, use the workspace root as
 `--target`. Audit reports the owning root before invoking the package manager.
+
+A claimed workspace member that keeps a lockfile of its own is still audited through its owner's
+lockfile, which is the one the package manager resolves it from. The member's own lockfile is not
+audited: the run conditions name it, for example `. (npm): workspace member api keeps its own
+lockfile api/package-lock.json; it is not audited`, and the run is incomplete.
 
 For supported npm and pnpm workspace graphs, the reports count affected copies by member,
 severity and scope. A member reaches dependencies through its own production, optional and

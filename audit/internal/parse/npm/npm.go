@@ -116,8 +116,8 @@ func readReport(data []byte) (report, error) {
 }
 
 func readEntry(name string, v *vulnerability, affected map[string]bool) ([]packageAdvisory, error) {
-	if v == nil || model.CleanText(name) == "" || v.Name != name || v.Direct == nil || v.Severity == "" || v.Range == "" ||
-		len(v.Nodes) == 0 || len(v.Via) == 0 || !validFix(v.Fix) {
+	if v == nil || model.CleanText(name) == "" || v.Name != name || v.Direct == nil || v.Severity == "" ||
+		len(v.Nodes) == 0 || len(v.Via) == 0 || !validFix(v.Fix) || (v.Range == "" && !propagationOnly(v.Via)) {
 		return nil, errors.New("invalid npm vulnerability entry")
 	}
 	for _, node := range v.Nodes {
@@ -151,6 +151,18 @@ func readEntry(name string, v *vulnerability, affected map[string]bool) ([]packa
 		normalized = append(normalized, packageAdvisory{name: a.Name, Advisory: ad})
 	}
 	return normalized, nil
+}
+
+// propagationOnly reports whether every via entry names a dependency rather than an advisory.
+// npm leaves the range empty on such an entry, which carries no advisory of its own.
+func propagationOnly(via []json.RawMessage) bool {
+	for _, raw := range via {
+		var parent string
+		if json.Unmarshal(raw, &parent) != nil || parent == "" {
+			return false
+		}
+	}
+	return true
 }
 
 func safeAdvisory(a advisory) bool {

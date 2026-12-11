@@ -97,3 +97,64 @@ func TestInstallHints(t *testing.T) {
 		}
 	}
 }
+
+// A claimed workspace member that keeps its own lockfile no longer fails the owner: the owner is
+// audited from its own lockfile and the member lockfile is a named, unaudited limit.
+func TestDetectMemberLockfile(t *testing.T) {
+	root := t.TempDir()
+	files := map[string]string{
+		"npm/package.json":              `{"workspaces":["api"]}`,
+		"npm/package-lock.json":         "{}",
+		"npm/api/package.json":          `{"dependencies":{"abc":"1.0.0"}}`,
+		"npm/api/package-lock.json":     "{}",
+		"pnpm/package.json":             `{"name":"p"}`,
+		"pnpm/pnpm-lock.yaml":           "lockfileVersion: 9\nimporters:\n  .: {}\n  svc: {}\npackages:\n",
+		"pnpm/pnpm-workspace.yaml":      "packages:\n  - svc\n",
+		"pnpm/svc/package.json":         `{"dependencies":{"abc":"1.0.0"}}`,
+		"pnpm/svc/pnpm-lock.yaml":       "lockfileVersion: 9\n",
+		"free/package.json":             `{"name":"free"}`,
+		"free/package-lock.json":        "{}",
+		"free/nested/package.json":      `{"dependencies":{"abc":"1.0.0"}}`,
+		"free/nested/package-lock.json": "{}",
+		"twice/package.json":            `{"name":"twice"}`,
+		"twice/package-lock.json":       "{}",
+		"twice/pnpm-lock.yaml":          "",
+	}
+	for name, data := range files {
+		file := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(data), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	d := Detect(root, "")
+	keys := []string{}
+	for _, p := range d.Projects {
+		keys = append(keys, p.Dir+":"+p.Ecosystem+":"+p.Status)
+	}
+	// Key: npm and pnpm owners audited with their members; the free nested lock stays its own
+	// project; competing lockfiles in one directory still fail.
+	want := []string{"free:npm:", "free/nested:npm:", "npm:npm:", "pnpm:pnpm:", "twice:npm:failed"}
+	if !slices.Equal(keys, want) {
+		t.Fatalf("projects %v, want %v", keys, want)
+	}
+	for _, p := range d.Projects {
+		if (p.Dir == "npm" && !slices.Equal(p.Workspaces, []string{".", "api"})) || (p.Dir == "pnpm" && !slices.Equal(p.Workspaces, []string{".", "svc"})) {
+			t.Errorf("%s members %v: the member that keeps a lockfile is still a member", p.Dir, p.Workspaces)
+		}
+	}
+	wantLimits := []string{
+		"npm (npm): workspace member api keeps its own lockfile api/package-lock.json; it is not audited",
+		"pnpm (pnpm): workspace member svc keeps its own lockfile svc/pnpm-lock.yaml; it is not audited",
+	}
+	for _, l := range wantLimits {
+		if !slices.Contains(d.Limits, l) {
+			t.Errorf("missing limit %q in %v", l, d.Limits)
+		}
+	}
+	if !d.Partial {
+		t.Error("a member lockfile left unaudited must keep the run incomplete")
+	}
+}

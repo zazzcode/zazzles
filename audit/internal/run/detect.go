@@ -3,6 +3,7 @@ package run
 
 import (
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"os"
 	"path"
@@ -153,8 +154,18 @@ func collect(root string, dirs map[string]*directory, order []string, result *Di
 		node, hasNode := detectNode(d)
 		if hasNode {
 			if owner, member := owners[rel]; member {
-				if d.hasNodeLock() {
-					fail(&projectList[owner], "workspace member has its own Node lockfile")
+				// The package manager resolves a claimed member through its owner's lockfile, so the
+				// owner is audited from that lockfile. A lockfile the member keeps for itself is not
+				// audited: name it and keep the run incomplete rather than fail the whole owner.
+				o := projectList[owner]
+				name := strings.TrimPrefix(strings.TrimPrefix(rel, o.Dir), "/")
+				if o.Dir == "." {
+					name = rel
+				}
+				for _, lock := range d.nodeLocks() {
+					result.Partial = true
+					result.Limits = append(result.Limits, fmt.Sprintf("%s (%s): workspace member %s keeps its own lockfile %s; it is not audited",
+						o.Dir, o.Ecosystem, name, path.Join(name, lock)))
 				}
 			} else {
 				members, err := workspaceMembers(root, d, candidates, node.Tool.Name)
@@ -199,13 +210,15 @@ func (d *directory) regular(name string) bool {
 	return file != nil && file.Type().IsRegular()
 }
 
-func (d *directory) hasNodeLock() bool {
+// nodeLocks lists the Node lockfiles present in the directory, in nodeLockNames order.
+func (d *directory) nodeLocks() []string {
+	var locks []string
 	for _, name := range nodeLockNames {
 		if d.files[name] != nil {
-			return true
+			locks = append(locks, name)
 		}
 	}
-	return false
+	return locks
 }
 
 var nodeLockNames = []string{"package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock"}

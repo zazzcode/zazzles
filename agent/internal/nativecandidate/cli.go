@@ -29,6 +29,27 @@ func Run(ctx context.Context, client AuditClient, args []string, out io.Writer) 
 	fs := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	switch args[0] {
+	case "batch":
+		plan := fs.String("plan", "", "")
+		pin := fs.String("plan-sha256", "", "")
+		dest := fs.String("out", "", "")
+		if fs.Parse(args[1:]) != nil || fs.NArg() != 0 || *plan == "" || *dest == "" || !hasDigest(*pin, "") {
+			return cliError(out, 2, "invalid_usage")
+		}
+		result, err := runBatchPlan(ctx, client, *plan, *pin, *dest)
+		if err != nil {
+			return cliError(out, 3, "batch_evidence_unverified")
+		}
+		response := struct {
+			Stop    string `json:"stop"`
+			Offered bool   `json:"offered"`
+		}{result.Stop, result.Selected != ""}
+		if err := json.NewEncoder(out).Encode(response); err != nil {
+			return 3
+		}
+		if result.Selected == "" {
+			return 4
+		}
 	case "solve":
 		plan := fs.String("plan", "", "")
 		pin := fs.String("plan-sha256", "", "")

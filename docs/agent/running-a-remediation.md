@@ -332,6 +332,47 @@ binary. Apply replays the evidence and verifies the Git parent and every input b
 installing the saved bytes. It journals changes for interruption recovery. Continue
 with the approved behavior checks and a fresh Audit comparison on the patched target.
 
+### Run the offline npm batch loop
+
+The batch loop consumes a [frozen npm Audit snapshot](../audit/query.md#offline-npm-comparison-profile),
+an approved action list and a locally provisioned OCI image. It starts from a sealed copy of
+the checkout's input inventory and uses the image's pinned driver for resolution and behavior
+checks. It keeps verified batches and splits a rejected batch into smaller trials. The first
+qualified route is a single npm root with a lockfile-only refresh. Parent upgrades and
+overrides are held for their own approved workflow.
+
+```sh
+ZAZZLES_AUDIT_BIN="$trusted_audit" ZAZZLES_BATCH_IMAGE_ID="$approved_image_id" \
+  "$native_candidate" batch --plan batch-plan.json --plan-sha256 "$approved_plan_sha" \
+  --out /path/to/new-private-batch-result
+```
+
+Use schema `zazzles.native.batch-plan/v1`. The pinned plan contains:
+
+| Input | Content |
+| --- | --- |
+| Start state | `tree` and `start_bundle` are directories relative to the plan. `baseline_revision` is the approved revision and `baseline_id` is the local frozen replay side ID. Prepare that replay on the same sealed files in a tree with the same basename and no `.git` directory. |
+| Evidence | `audit_sha256` pins the executable. `context` and `snapshot` are `{path, sha256}` receipts in the same directory. The context's snapshot path is the snapshot filename. An optional `prior_ledger` receipt pins a previous run's JSONL ledger. |
+| Source files and driver | `inputs` lists each private regular input with its `path`, `kind` and `sha256`. Use `allowed_paths: ["package-lock.json"]`. Pin the local `image` by its `sha256:` ID and `driver_sha256` for `/opt/zazzles/batch-driver` inside that image. Bake in the needed packages, vetted commands and checks without host mounts. |
+| Approved groups | A `groups` entry gives `id`, `route`, numeric `priority` (0 is highest), npm package-name `selectors` and exact Audit `targets`. Each target has `dir`, `ecosystem`, `unit_id` and `advisory` (the row's qualified advisory key). Keep indivisible actions in one group. |
+| Release policy and budgets | Each approved `releases` entry gives its `group`, `package`, stable `version` and observed `published_at`. `minimum_release_age_hours` is at least 24. Set `budget` with `attempts`, `total_seconds`, `full_seconds` reserved for combined checks and `batch_size`. |
+
+The image driver receives one JSON request on standard input with schema
+`zazzles.native.batch-driver/v1`, `stage` and `selectors`. It resolves only the approved
+names in `resolve` and exits with a structured `{"exit":0}` observation on success.
+For `fast` and `full`, run the pinned commands against a disposable copy of the input,
+write generated files in scratch, and report the deciding `command`, the ordered
+`steps` with their `step_exits`, the outer command's `exit`, and the positive `executed`
+check count. The helper pins each receipt to the full input inventory and holds masked
+failures and empty selections. It checks the driver hash in each network-disabled container.
+
+The output directory holds `baseline-checks.json`, Audit gate streams, checkpoint
+receipts and exact lock postimages, `ledger.jsonl`, and `result.json`. The result names
+the selected checkpoint only after combined checks pass and records the remaining
+affected units with reasons. Exit 4 means no checkpoint was offered. Use the ledger only
+to order compatible approved work. Route remaining decisions to ordinary planning and
+review, and run the fresh independent Audit on the exact final head before closeout.
+
 ## 4. Capture the regression baseline
 
 Before any dependency changes, a separate agent installs from your unchanged lockfile, runs your

@@ -1,0 +1,59 @@
+package nativecandidate
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestCaptureMatchesSealedInputs(t *testing.T) {
+	r := fixtureRequest()
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "raw"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	declared := map[string]any{"lineage": r.Lineage, "baseline_revision": r.Parent, "resolver": map[string]string{"executable": "npm", "version": "12.2.0"}, "runtime": []map[string]string{{"runtime": r.Runtime, "platform": r.Platform}}}
+	origin := map[string]string{"class": "public_registry"}
+	declared["evidence_origin"] = origin
+	policy, _ := json.Marshal(origin)
+	r.PolicyID = digest(policy)
+	inputs := []map[string]any{}
+	for _, in := range r.Inputs {
+		inputs = append(inputs, map[string]any{"path": in.Path, "state": "present", "sha256": in.SHA256})
+	}
+	project := map[string]any{"dir": ".", "ecosystem": "npm", "inputs": inputs}
+	observed := map[string]any{"scope": "all", "inputs_stable": true, "projects": []map[string]any{project}}
+	capture := map[string]any{"schema": "zazzles.audit.comparison-context/v1", "kind": "capture", "declared": declared, "observed": observed}
+	save := func() {
+		t.Helper()
+		data, err := json.Marshal(capture)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, "raw/comparison-context.json"), data, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save()
+	if err := checkCapture(root, r); err != nil {
+		t.Fatal(err)
+	}
+	inputs[0]["sha256"] = digest(nil)
+	save()
+	if checkCapture(root, r) == nil {
+		t.Fatal("accepted mismatched captured manifest")
+	}
+	inputs[0]["sha256"] = r.Inputs[0].SHA256
+	project["inputs"] = append(inputs, map[string]any{"path": ".npmrc", "state": "present", "sha256": digest(nil)})
+	save()
+	if checkCapture(root, r) == nil {
+		t.Fatal("ignored unsealed registry policy")
+	}
+	project["inputs"] = inputs
+	declared["lineage"] = "another"
+	save()
+	if checkCapture(root, r) == nil {
+		t.Fatal("accepted different lineage")
+	}
+}

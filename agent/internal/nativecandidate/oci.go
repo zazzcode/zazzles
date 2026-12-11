@@ -1,0 +1,131 @@
+package nativecandidate
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// ociExecutor talks only to a locally provisioned Unix-socket daemon. Trial
+// containers have no bind mounts, daemon socket, host network or persistent cache.
+type ociExecutor struct {
+	docker, image string
+	budget        Budget
+}
+
+type boundedBuffer struct {
+	buf       bytes.Buffer
+	remaining int
+	exceeded  bool
+	cancel    context.CancelFunc
+}
+
+func (w *boundedBuffer) Write(p []byte) (int, error) {
+	if len(p) > w.remaining {
+		w.exceeded = true
+		w.cancel()
+		return 0, errors.New("command output limit")
+	}
+	w.remaining -= len(p)
+	return w.buf.Write(p)
+}
+
+func localSocket() (string, error) {
+	home, _ := os.UserHomeDir()
+	for _, s := range []string{filepath.Join(home, ".docker/run/docker.sock"), "/var/run/docker.sock"} {
+		if st, err := os.Stat(s); err == nil && st.Mode()&os.ModeSocket != 0 {
+			return "unix://" + s, nil
+		}
+	}
+	return "", errors.New("local container runtime unavailable")
+}
+
+func (x ociExecutor) call(ctx context.Context, stdin io.Reader, limit int, args ...string) ([]byte, error) {
+	if !filepath.IsAbs(x.docker) {
+		return nil, errors.New("container runtime must be an absolute trusted path")
+	}
+	socket, err := localSocket()
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, x.docker, append([]string{"--host", socket}, args...)...)
+	cmd.Env = []string{"PATH=/usr/bin:/bin"}
+	cmd.Stdin = stdin
+	out := &boundedBuffer{remaining: limit, cancel: cancel}
+	diagnostic := &boundedBuffer{remaining: x.budget.LogBytes, cancel: cancel}
+	cmd.Stdout = out
+	cmd.Stderr = diagnostic
+	err = cmd.Run()
+	if out.exceeded || diagnostic.exceeded {
+		return nil, errors.New("container output limit exceeded")
+	}
+	if err != nil {
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			return out.buf.Bytes(), fmt.Errorf("container command exited %d", exit.ExitCode())
+		}
+		return nil, errors.New("container runtime unavailable")
+	}
+	return out.buf.Bytes(), nil
+}
+
+func (x ociExecutor) withTrial(parent context.Context, fn func(context.Context, string) error) (err error) {
+	if !hasDigest(x.image, "sha256:") {
+		return errors.New("image must be an immutable local digest")
+	}
+	ctx, cancel := context.WithTimeout(parent, time.Duration(x.budget.TotalSeconds)*time.Second)
+	defer cancel()
+	nonce := make([]byte, 16)
+	if _, err := rand.Read(nonce); err != nil {
+		return err
+	}
+	name := "zazzles-native-" + hex.EncodeToString(nonce)
+	// Reserve the container ID before starting any process. Remove this exact ID even
+	// after a timeout, cancellation or failed export.
+	data, err := x.call(ctx, nil, 256, "create", "--pull=never", "--name", name, "--network", "none", "--read-only",
+		"--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--user", "65534:65534", "--init",
+		"--cpus", strconv.Itoa(x.budget.CPUs), "--memory", fmt.Sprintf("%dm", x.budget.MemoryMiB),
+		"--memory-swap", fmt.Sprintf("%dm", x.budget.MemoryMiB), "--pids-limit", strconv.Itoa(x.budget.Processes),
+		"--tmpfs", fmt.Sprintf("/trial:rw,nosuid,nodev,noexec,mode=1777,size=%dm", x.budget.ScratchMiB),
+		"--workdir", "/trial", "--env", "HOME=/trial/.home", "--env", "TMPDIR=/trial/.tmp",
+		"--entrypoint", "/bin/sleep", x.image, strconv.Itoa(x.budget.TotalSeconds+5))
+	if err != nil {
+		return err
+	}
+	id := strings.TrimSpace(string(data))
+	if !hasDigest(id, "") {
+		return errors.New("invalid container identity")
+	}
+	defer func() {
+		cleanup, stop := context.WithTimeout(context.Background(), 20*time.Second)
+		defer stop()
+		if _, removeErr := x.call(cleanup, nil, 256, "rm", "--force", "--volumes", id); removeErr != nil {
+			err = errors.Join(err, errors.New("trial container cleanup failed"))
+		}
+	}()
+	if _, err = x.call(ctx, nil, 256, "start", id); err != nil {
+		return err
+	}
+	return fn(ctx, id)
+}
+
+func (x ociExecutor) command(parent context.Context, id string, argv []string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(parent, time.Duration(x.budget.CommandSeconds)*time.Second)
+	defer cancel()
+	if !hasDigest(id, "") || len(argv) == 0 {
+		return nil, errors.New("invalid isolated invocation")
+	}
+	return x.call(ctx, nil, x.budget.LogBytes, append([]string{"exec", id}, argv...)...)
+}

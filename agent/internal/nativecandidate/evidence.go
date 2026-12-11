@@ -202,10 +202,10 @@ func inspectProposal(ctx context.Context, client AuditClient, dir string) (Resul
 	if _, statErr := root.Lstat("evidence/attempts.json"); statErr == nil {
 		data, err := readAt(root, "evidence/attempts.json", documentLimit)
 		want, encodeErr := json.Marshal(preparedAttempts(req))
-		if err != nil || encodeErr != nil || !bytes.Equal(data, want) {
+		if err != nil || encodeErr != nil || !bytes.Equal(data, want) || (res.AttemptsSHA256 != "" && digest(data) != res.AttemptsSHA256) {
 			return Result{}, errors.New("private attempt manifest differs from identified recipes")
 		}
-	} else if !errors.Is(statErr, os.ErrNotExist) {
+	} else if res.AttemptsSHA256 != "" || !errors.Is(statErr, os.ErrNotExist) {
 		return Result{}, statErr
 	}
 	obj, err := readAt(root, "evidence/objective.json", documentLimit)

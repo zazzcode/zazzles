@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -115,6 +116,21 @@ func TestCandidateAuditContract(t *testing.T) {
 				req.Targets[0].Row, req.Targets[0].Name = row.ID, "vuln"
 				req.Runtime, req.Platform, req.Lineage = "node 24", "linux-x64", "lineage-compare-npm"
 				req.PolicyID = digest([]byte(`{"class":"saved_outputs"}`))
+				captureTime := func(folder string) string {
+					t.Helper()
+					b, err := os.ReadFile(filepath.Join(folder, "raw/comparison-context.json"))
+					var c struct {
+						Observed struct {
+							Time string `json:"assessed_at"`
+						} `json:"observed"`
+					}
+					if err != nil || json.Unmarshal(b, &c) != nil || c.Observed.Time == "" {
+						t.Fatal("missing capture time")
+					}
+					return c.Observed.Time
+				}
+				req.AssessmentTime = captureTime(base)
+
 				for i, in := range req.Inputs {
 					b, err := os.ReadFile(filepath.Join(dir, req.InputRoot, in.Path))
 					if err != nil {
@@ -145,6 +161,61 @@ func TestCandidateAuditContract(t *testing.T) {
 				if err != nil || json.Unmarshal(raw, &prepared) != nil || len(prepared) != 1 || prepared[0].Executed || prepared[0].Attempt.Recipe != "npm.target" || !slices.Contains(prepared[0].Commands.Materialize, "--ignore-scripts") {
 					t.Fatal("missing private held recipe manifest")
 				}
+				t.Run("one verification per publication", func(t *testing.T) {
+					// Only fixed test paths enter this operator-owned wrapper.
+					w := t.TempDir()
+					log := filepath.Join(w, "calls")
+					sh := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "'\"'\"'") + "'" }
+					wrapper := filepath.Join(w, "audit")
+					write(wrapper, []byte("#!/bin/sh\nprintf '%s\\n' \"$*\" >> "+sh(log)+"\nexec "+sh(binary)+" \"$@\"\n"), 0700)
+					output := filepath.Join(w, "out")
+					for range 2 {
+						write(log, nil, 0600)
+						if code := Run(context.Background(), AuditClient{Binary: wrapper}, []string{"propose", "--request", reqPath, "--out", output}, &packet); code != 0 {
+							t.Fatal("publication failed")
+						}
+						calls, err := os.ReadFile(log)
+						if err != nil || strings.Count(string(calls), "--format summary") != 2 {
+							t.Fatal("duplicate publication replay")
+						}
+					}
+				})
+				t.Run("missing current command manifest", func(t *testing.T) {
+					dir := filepath.Join(t.TempDir(), "result")
+					if err := os.CopyFS(dir, os.DirFS(output)); err != nil {
+						t.Fatal(err)
+					}
+					if err := os.Remove(filepath.Join(dir, "evidence/attempts.json")); err != nil {
+						t.Fatal(err)
+					}
+					if code := Run(context.Background(), client, []string{"inspect", "--result", dir}, &packet); code != 3 {
+						t.Fatal("accepted missing current manifest")
+					}
+					if code := Run(context.Background(), client, []string{"propose", "--request", reqPath, "--out", dir}, &packet); code != 3 {
+						t.Fatal("retried incomplete current manifest")
+					}
+				})
+				t.Run("legacy evidence without manifest", func(t *testing.T) {
+					dir := filepath.Join(t.TempDir(), "legacy")
+					if err := os.CopyFS(dir, os.DirFS(output)); err != nil {
+						t.Fatal(err)
+					}
+					legacy := index
+					legacy.AttemptsSHA256, legacy.EvidenceFormat = "", ""
+					b, err := json.Marshal(legacy)
+					if err != nil {
+						t.Fatal(err)
+					}
+					write(filepath.Join(dir, "result.json"), b, 0600)
+					if err := os.Remove(filepath.Join(dir, "evidence/attempts.json")); err != nil {
+						t.Fatal(err)
+					}
+					for _, args := range [][]string{{"inspect", "--result", dir}, {"propose", "--request", reqPath, "--out", dir}} {
+						if code := Run(context.Background(), client, args, &packet); code != 0 {
+							t.Fatalf("legacy %s failed", args[0])
+						}
+					}
+				})
 				t.Run("reject target Audit executable", func(t *testing.T) {
 					program := filepath.Join(dir, req.InputRoot, "audit")
 					marker := filepath.Join(dir, "target-called")
@@ -269,6 +340,7 @@ func TestCandidateAuditContract(t *testing.T) {
 						t.Fatal(err)
 					}
 					bad.BeforeID = head.BeforeID
+					bad.AssessmentTime = captureTime(side)
 					unknown := bytes.Replace(doc, []byte(header.BeforeID), []byte(head.BeforeID), 1)
 					bad.ObjectiveSHA256 = digest(unknown)
 					bad.Objective = "conflict-objective.json"

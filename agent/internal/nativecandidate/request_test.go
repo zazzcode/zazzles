@@ -36,6 +36,7 @@ func TestCandidateRequest(t *testing.T) {
 		mutate func(*Request)
 	}{
 		{"secret relabeled as manifest", func(r *Request) { r.Inputs = append(r.Inputs, Input{".env", "manifest", r.PolicyID}) }},
+		{"duplicate row", func(r *Request) { r.Targets = append(r.Targets, r.Targets[0]) }},
 		{"missing lineage", func(r *Request) { r.Lineage = "" }},
 		{"parent traversal", func(r *Request) { r.InputRoot = "../secret" }},
 		{"absolute handle", func(r *Request) { r.Objective = "/tmp/obj" }},
@@ -58,6 +59,23 @@ func TestCandidateRequest(t *testing.T) {
 	for _, s := range []string{data + "{}", strings.Replace(data, "{", `{"Schema":"duplicate",`, 1), strings.Replace(data, "{", `{"command":"custom",`, 1), strings.Replace(data, "{", `{"schema":"duplicate",`, 1)} {
 		if _, err := DecodeRequest(strings.NewReader(s)); err == nil {
 			t.Fatal("accepted ambiguous JSON")
+		}
+	}
+}
+
+func TestPythonPassScope(t *testing.T) {
+	r := fixtureRequest()
+	r.Ecosystem, r.Tool.Name, r.Recipes = "python", "pip-audit", []string{"python.pins"}
+	r.Inputs = []Input{{"requirements.txt", "pins", r.PolicyID}}
+	r.AllowedPaths = []string{"requirements.txt"}
+	r.Groups = []string{"prod:requirements.txt"}
+	if err := r.validate(); err != nil {
+		t.Fatalf("real Python scope: %v", err)
+	}
+	for _, g := range []string{"prod:../../requirements.txt", "prod:/root", "prod:"} {
+		r.Groups = []string{g}
+		if r.validate() == nil {
+			t.Fatalf("accepted invalid group %q", g)
 		}
 	}
 }

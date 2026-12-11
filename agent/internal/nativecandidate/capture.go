@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"slices"
+	"time"
 )
 
 // checkCapture reads the public comparison-context capture. Audit itself
@@ -29,9 +30,10 @@ func checkCapture(bundle string, req Request) error {
 			Runtime []struct{ Runtime, Platform string } `json:"runtime"`
 		} `json:"declared"`
 		Observed struct {
-			Scope    string `json:"scope"`
-			Stable   bool   `json:"inputs_stable"`
-			Projects []struct {
+			AssessedAt string `json:"assessed_at"`
+			Scope      string `json:"scope"`
+			Stable     bool   `json:"inputs_stable"`
+			Projects   []struct {
 				Dir, Ecosystem string
 				Passes         []struct {
 					Scope string `json:"scope"`
@@ -46,6 +48,11 @@ func checkCapture(bundle string, req Request) error {
 	if c.Schema != "zazzles.audit.comparison-context/v1" || c.Kind != "capture" || !c.Observed.Stable ||
 		c.Observed.Scope != "all" || c.Declared.Lineage != req.Lineage {
 		return errors.New("capture scope, lineage or stability mismatch")
+	}
+	assessed, err := time.Parse(time.RFC3339, c.Observed.AssessedAt)
+	requested, requestErr := time.Parse(time.RFC3339, req.AssessmentTime)
+	if err != nil || requestErr != nil || !assessed.Equal(requested) {
+		return errors.New("assessment instant differs from captured baseline")
 	}
 	policy, err := json.Marshal(c.Declared.Origin)
 	if err != nil || c.Declared.Origin == nil || digest(policy) != req.PolicyID {
@@ -67,16 +74,17 @@ func checkCapture(bundle string, req Request) error {
 	observed := make(map[string]bool)
 	selected := false
 	for _, p := range c.Observed.Projects {
-		if p.Dir == req.Project && p.Ecosystem == req.Ecosystem {
-			selected = true
-			groups := make([]string, 0, len(p.Passes))
-			for _, pass := range p.Passes {
-				groups = append(groups, pass.Scope)
-			}
-			slices.Sort(groups)
-			if !slices.Equal(slices.Compact(groups), slices.Sorted(slices.Values(req.Groups))) {
-				return errors.New("requested groups differ from captured detector scopes")
-			}
+		if p.Dir != req.Project || p.Ecosystem != req.Ecosystem {
+			continue
+		}
+		selected = true
+		groups := make([]string, 0, len(p.Passes))
+		for _, pass := range p.Passes {
+			groups = append(groups, pass.Scope)
+		}
+		slices.Sort(groups)
+		if !slices.Equal(slices.Compact(groups), slices.Sorted(slices.Values(req.Groups))) {
+			return errors.New("requested groups differ from captured detector scopes")
 		}
 		for _, in := range p.Inputs {
 			switch in.State {
@@ -88,9 +96,7 @@ func checkCapture(bundle string, req Request) error {
 				if inventory[in.Path] != in.SHA256 || !hasDigest(in.SHA256, "") {
 					return errors.New("captured input differs from snapshot")
 				}
-				if p.Dir == req.Project && p.Ecosystem == req.Ecosystem {
-					observed[in.Path] = true
-				}
+				observed[in.Path] = true
 			default:
 				return errors.New("capture contains unsupported inputs")
 			}

@@ -29,6 +29,14 @@
     "audit_sha256": {
       "type": "string",
       "pattern": "^[a-f0-9]{64}$"
+    },
+    "attempts_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "Digest of the canonical private command manifest for proposals issued with manifest binding."
+    },
+    "evidence_format": {
+      "const": "command-manifest/v1"
     }
   },
   "required": [
@@ -171,5 +179,13 @@
         }
       }
     }
+  },
+  "dependentRequired": {
+    "evidence_format": [
+      "attempts_sha256"
+    ],
+    "attempts_sha256": [
+      "evidence_format"
+    ]
   }
 }

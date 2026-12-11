@@ -35,7 +35,7 @@ func TestCandidateCLIRefusals(t *testing.T) {
 	call(3, "propose", "--request", path, "--out", filepath.Join(dir, "out"))
 	res, _ := heldResult(req, PlanAttempts(req), "pin_unqualified")
 	resultDir := filepath.Join(dir, "valid")
-	if err := publishHeldResult(resultDir, req, res); err != nil {
+	if _, err := publishHeldResult(resultDir, req, res); err != nil {
 		t.Fatal(err)
 	}
 	call(3, "inspect", "--result", resultDir)

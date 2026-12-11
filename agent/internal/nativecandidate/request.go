@@ -178,6 +178,12 @@ func (r Request) validate() error {
 		}
 	}
 	for _, g := range r.Groups {
+		if scope, source, qualified := strings.Cut(g, ":"); qualified && r.Ecosystem == "python" {
+			if !label.MatchString(scope) || !validPath(source) || source == "." {
+				return errors.New("invalid Python detector scope")
+			}
+			continue
+		}
 		if !label.MatchString(g) {
 			return errors.New("invalid group")
 		}
@@ -296,11 +302,13 @@ func (r Request) validateRecipes() error {
 	case "php":
 		pattern = composerName
 	}
+	seenRows := make(map[string]bool, len(r.Targets))
 	for _, t := range r.Targets {
-		if !hasDigest(t.Row, "r-") || len(t.Name) > 214 || !pattern.MatchString(t.Name) ||
+		if seenRows[t.Row] || !hasDigest(t.Row, "r-") || len(t.Name) > 214 || !pattern.MatchString(t.Name) ||
 			!slices.Contains([]string{"critical", "high", "moderate", "low", "info", "unknown"}, t.Band) {
 			return errors.New("invalid target")
 		}
+		seenRows[t.Row] = true
 	}
 	return nil
 }

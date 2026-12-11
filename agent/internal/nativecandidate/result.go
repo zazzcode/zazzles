@@ -13,12 +13,14 @@ import (
 // Result is the bounded, publishable index. The source request is retained
 // privately in the run directory for identity and policy verification.
 type Result struct {
-	AuditSHA256 string          `json:"audit_sha256,omitempty"`
-	Comparison  *ComparisonRef  `json:"baseline_comparison,omitempty"`
-	Schema      string          `json:"schema"`
-	RequestID   string          `json:"request_id"`
-	Attempts    []AttemptResult `json:"attempts"`
-	Ranked      []string        `json:"ranked_eligible_ids"`
+	EvidenceFormat string          `json:"evidence_format,omitempty"`
+	AttemptsSHA256 string          `json:"attempts_sha256,omitempty"`
+	AuditSHA256    string          `json:"audit_sha256,omitempty"`
+	Comparison     *ComparisonRef  `json:"baseline_comparison,omitempty"`
+	Schema         string          `json:"schema"`
+	RequestID      string          `json:"request_id"`
+	Attempts       []AttemptResult `json:"attempts"`
+	Ranked         []string        `json:"ranked_eligible_ids"`
 }
 
 type AttemptResult struct {
@@ -60,6 +62,14 @@ func expectedHeldResult(req Request, ref *ComparisonRef, hash string) (Result, e
 		for i := range res.Attempts {
 			res.Attempts[i].Row = ""
 		}
+	}
+	if ref != nil {
+		data, err := json.Marshal(preparedAttempts(req))
+		if err != nil {
+			return Result{}, err
+		}
+		res.EvidenceFormat = "command-manifest/v1"
+		res.AttemptsSHA256 = digest(data)
 	}
 	res.Comparison = ref
 	res.AuditSHA256 = hash
@@ -107,6 +117,12 @@ func inspectHeldResult(dir string) (Result, error) {
 		return Result{}, err
 	}
 	want, err := expectedHeldResult(req, res.Comparison, res.AuditSHA256)
+	// Results published before manifest binding have no digest. Inspection
+	// still replays their retained baseline and verifies any command file.
+	if res.EvidenceFormat == "" && res.AttemptsSHA256 == "" {
+		want.EvidenceFormat = ""
+		want.AttemptsSHA256 = ""
+	}
 	if err != nil || !reflect.DeepEqual(res, want) {
 		return Result{}, errors.New("result does not match its request and qualification policy")
 	}
@@ -115,26 +131,30 @@ func inspectHeldResult(dir string) (Result, error) {
 
 // A successful rename exposes all files at once. A concurrent winner already
 // has a nonempty directory; verify its contents before treating it as a retry.
-func publishHeldResult(dir string, req Request, res Result, retain ...func(string) error) error {
+func publishHeldResult(dir string, req Request, res Result, retain ...func(string) error) (created bool, err error) {
 	want, err := expectedHeldResult(req, res.Comparison, res.AuditSHA256)
 	if err != nil || !reflect.DeepEqual(res, want) {
-		return errors.New("invalid proposed result")
+		return false, errors.New("invalid proposed result")
 	}
 	validateExisting := func() error {
 		saved, err := inspectHeldResult(dir)
-		if err != nil || !reflect.DeepEqual(saved, res) {
+		expected := res
+		if saved.EvidenceFormat == "" && saved.AttemptsSHA256 == "" {
+			expected.EvidenceFormat, expected.AttemptsSHA256 = "", ""
+		}
+		if err != nil || !reflect.DeepEqual(saved, expected) {
 			return errors.New("existing result incomplete or conflicting")
 		}
 		return nil
 	}
 	if _, err := os.Lstat(dir); err == nil {
-		return validateExisting()
+		return false, validateExisting()
 	} else if !errors.Is(err, os.ErrNotExist) {
-		return err
+		return false, err
 	}
 	tmp, err := os.MkdirTemp(filepath.Dir(dir), ".native-result-")
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer os.RemoveAll(tmp)
 	for _, file := range []struct {
@@ -143,19 +163,19 @@ func publishHeldResult(dir string, req Request, res Result, retain ...func(strin
 	}{{"request.json", req}, {"result.json", res}} {
 		data, err := json.Marshal(file.document)
 		if err != nil {
-			return err
+			return false, err
 		}
 		if err := writePrivate(tmp, file.name, data); err != nil {
-			return err
+			return false, err
 		}
 	}
 	if len(retain) > 0 {
 		if err := retain[0](tmp); err != nil {
-			return err
+			return false, err
 		}
 	}
 	if err := os.Rename(tmp, dir); err != nil {
-		return validateExisting()
+		return false, validateExisting()
 	}
-	return nil
+	return true, nil
 }

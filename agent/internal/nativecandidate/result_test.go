@@ -23,7 +23,8 @@ func TestCandidateBudgetAndReplayPublication(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			errs <- publishHeldResult(dir, req, res)
+			_, err := publishHeldResult(dir, req, res)
+			errs <- err
 		}()
 	}
 	wg.Wait()
@@ -54,13 +55,13 @@ func TestCandidateBudgetAndReplayPublication(t *testing.T) {
 	if _, err := inspectHeldResult(dir); err == nil {
 		t.Fatal("accepted modified result")
 	}
-	if err := publishHeldResult(dir, req, res); err == nil {
+	if _, err := publishHeldResult(dir, req, res); err == nil {
 		t.Fatal("overwrote corrupt output")
 	}
 	if err := os.Remove(filepath.Join(dir, "result.json")); err != nil {
 		t.Fatal(err)
 	}
-	if err := publishHeldResult(dir, req, res); err == nil {
+	if _, err := publishHeldResult(dir, req, res); err == nil {
 		t.Fatal("overwrote partial output")
 	}
 }

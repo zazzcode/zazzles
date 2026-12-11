@@ -197,7 +197,7 @@ func propose(ctx context.Context, client AuditClient, dir, dest string, req Requ
 	if err != nil {
 		return Result{}, err
 	}
-	err = publishHeldResult(dest, req, res, func(tmp string) error {
+	created, err := publishHeldResult(dest, req, res, func(tmp string) error {
 		store := filepath.Join(tmp, "evidence")
 		if err := copyBundle(before, filepath.Join(store, "before")); err != nil {
 			return err
@@ -217,6 +217,9 @@ func propose(ctx context.Context, client AuditClient, dir, dest string, req Requ
 	})
 	if err != nil {
 		return Result{}, err
+	}
+	if created {
+		return res, nil
 	}
 	return inspectProposal(ctx, client, dest)
 }

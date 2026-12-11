@@ -220,3 +220,14 @@ flags; Python controls reject a direct pin fix on a producer lock and hold an un
 pip-tools chain. Composer tests reject the older pin and flag-shaped target. These are
 command construction checks. Frozen resolver behavior and PHP/Symfony policy qualifications
 remain pending.
+
+The second review found five correctness and publication issues and one redundant lookup.
+The request now accepts Python detector-qualified source scopes, binds the captured
+assessment instant and rejects duplicate row IDs. A mixed ecosystem capture binds the
+selected project's sealed inventory while Audit continues to compare the complete bundle.
+Current results identify and hash their private attempt manifest. The original publisher
+returns the verified result after its successful rename. A retry verifies the persisted
+winner. Tests cover a real offline Audit Python requirements capture with a fixture
+detector, a missing manifest, a legacy result, and the exact replay count on publication
+and retry. These checks exercise held proposals. The positive resolver matrix, eligible
+items, exact application and paired evaluation remain pending.

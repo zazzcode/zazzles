@@ -23,7 +23,7 @@ func TestCaptureMatchesSealedInputs(t *testing.T) {
 		inputs = append(inputs, map[string]any{"path": in.Path, "state": "present", "sha256": in.SHA256})
 	}
 	project := map[string]any{"dir": ".", "ecosystem": "npm", "inputs": inputs, "passes": []map[string]string{{"scope": "all"}, {"scope": "prod"}}}
-	observed := map[string]any{"scope": "all", "inputs_stable": true, "projects": []map[string]any{project}}
+	observed := map[string]any{"scope": "all", "inputs_stable": true, "assessed_at": r.AssessmentTime, "projects": []map[string]any{project}}
 	capture := map[string]any{"schema": "zazzles.audit.comparison-context/v1", "kind": "capture", "declared": declared, "observed": observed}
 	save := func() {
 		t.Helper()
@@ -38,6 +38,16 @@ func TestCaptureMatchesSealedInputs(t *testing.T) {
 	save()
 	if err := checkCapture(root, r); err != nil {
 		t.Fatal(err)
+	}
+	stale := r
+	stale.AssessmentTime = "2025-01-01T00:00:00Z"
+	if checkCapture(root, stale) == nil {
+		t.Error("accepted stale assessment time")
+	}
+	equivalent := r
+	equivalent.AssessmentTime = "2026-12-10T19:00:00-05:00"
+	if err := checkCapture(root, equivalent); err != nil {
+		t.Error(err)
 	}
 	wrongGroup := r
 	wrongGroup.Groups = []string{"unreviewed"}
@@ -57,6 +67,13 @@ func TestCaptureMatchesSealedInputs(t *testing.T) {
 	}
 	project["inputs"] = inputs
 	other := map[string]any{"dir": "client", "ecosystem": "npm", "inputs": []map[string]any{{"path": "client/package-lock.json", "state": "present", "sha256": r.PolicyID}}}
+	observed["projects"] = []map[string]any{project, other}
+	php := map[string]any{"dir": "backend", "ecosystem": "php", "inputs": []map[string]any{{"path": "backend/composer.lock", "state": "present", "sha256": r.PolicyID}}}
+	observed["projects"] = []map[string]any{project, php}
+	save()
+	if err := checkCapture(root, r); err != nil {
+		t.Errorf("mixed project: %v", err)
+	}
 	observed["projects"] = []map[string]any{project, other}
 	bad := r
 	bad.Inputs = append(append([]Input(nil), r.Inputs...), Input{"client/package-lock.json", "lock", r.PolicyID})

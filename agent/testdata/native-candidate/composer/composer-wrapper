@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+: "${COMPOSER_HOME:?Fixture requires a private Composer home}"
+cp /opt/fixture/config.json "$COMPOSER_HOME/config.json"
+export COMPOSER_DISABLE_NETWORK=1
+exec /usr/local/bin/php /usr/local/lib/zazzles-fixture-composer.phar "$@"

@@ -54,6 +54,14 @@ Dependency phases verify their effect with a saved Audit comparison against the 
 The final comparison checks promised clears and the high-severity threshold against the starting
 audit. A dry-run copy list checks reproduction. Each undecided result retains its reason.
 
+When C1 opts into native planning, follow the
+[native evidence card](assets/skills/zazzles-dependency-remediation/guides/native-candidates.md).
+It covers the trusted helper and Audit binary, retained holds, and digest-first
+routing. The [runtime design](../.zazz/architecture/remediation-skills.md#optional-native-candidate-helper)
+documents the isolation and replay boundaries. At closeout, pin the verified revision
+and hand off the reviewed Audit evidence and `carry-forward.md` to the subsequent
+[Code Scan phase](../docs/agent/remediation-program.md#code-scan-and-code-remediation).
+
 A remediation request lets the Lead settle the ordinary decisions itself. Opening draft pull requests needs your grant in the request; merging stays yours.
 After plan approval, a request to carry out the plan can continue with the
 [Tier 1 playbook](assets/skills/zazzles-dependency-remediation/playbooks/tier-1-minor-bump.md).

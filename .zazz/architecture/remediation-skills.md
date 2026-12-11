@@ -7,10 +7,10 @@
 
 ## Runtime boundary
 
-The user's coding agent reads the installed Markdown skills in the target repository. The first
-increment reads Dependency Audit `zazzles.audit/v1` output for npm and pnpm. It has no separate
-runtime or model. Offline Go tests validate the assets without importing the scanner or audit
-packages. The target's rules take precedence throughout the workflow.
+The user's coding agent reads the installed Markdown skills in the target repository. The ordinary
+dependency workflow reads Dependency Audit `zazzles.audit/v1` output and uses the target's tools
+for execution. Offline Go tests validate the assets without importing the scanner or audit packages.
+The target's rules take precedence throughout the workflow.
 
 | Role | Shipped entry point | Responsibility |
 | --- | --- | --- |
@@ -31,6 +31,41 @@ Each skill's references resolve from its own skill directory or through an expli
 companion. Target rules, settings and run artifacts use target paths. The planning agent writes
 under `.zazzles/runs/`. It updates `.zazzles/config.json` only when the committer asks at C1 or C2
 to keep a setting for future runs.
+
+### Optional native candidate helper
+
+The installer ships the Markdown skills. Operators provision the standard-library Go
+`native-candidate` command and the matching Audit CLI separately, at pinned paths
+outside the target. The Lead opts into this path at C1 and records the scope and
+evidence authority.
+
+| Boundary | Inputs and checks | Retained evidence |
+| --- | --- | --- |
+| Proposal | A typed request binds the parent, objective, project and members, detector groups, assessment instant, policy, and allowed input paths. The helper seals the inputs and calls the public Audit CLI to verify the baseline. It checks an optional supervisor trial manifest against the independently supplied digest before evaluating materialized candidates. | The canonical request, verified baseline bundle, objective, ordered attempts, evidence-bound candidate IDs and ranked eligible alternatives. |
+| Trial isolation | The available OCI backend uses an immutable local Linux image with pulls disabled, a read-only root, container networking disabled, and an unprivileged user. It transfers sealed inputs without a host mount, bounds process and output resources, and stops the trial on a timeout or output overflow. | The isolated export admits only regular replacements to authorized existing inputs. The canary verifies isolation. Real resolver execution requires a recipe qualification receipt. |
+| Inspection | The helper replays the saved comparisons in the retained request budget and verifies the exact evidence and rank. | Results remain verifiable after relocation with the pinned Audit binary and, for a qualified result, the trial manifest digest. Candidate retrieval returns one patch and its private receipt handles. |
+| Exact apply | An operator-approved item digest and independently trusted execution receipt bind the plan, spec, ordered prerequisites, Git parent and tree, recipe, image, tool, and before/after Audit evidence to the exact patch. | On Linux and macOS, the helper stages and verifies replacement bytes, journals originals under private Git metadata, and serializes the write. Recovery verifies each file against the approved images. A matching terminal receipt makes a retry idempotent. |
+
+A proposal without a trusted trial manifest or approved fixture dispatch publishes
+held attempts. To replay retained trials, set `ZAZZLES_NATIVE_TRIALS_SHA256`
+from the isolation supervisor's manifest. The qualified single-root npm fixture can run the
+supervisor directly when the operator pins its local image and supplies the
+clean materialization target. The dispatcher uses a fixed recipe and validates
+the full exported input inventory before issuing the manifest. A rejected write
+set holds that attempt while independent attempts continue. Exact apply requires
+`ZAZZLES_NATIVE_EXECUTION_SHA256` from the trusted trial and
+`ZAZZLES_NATIVE_APPROVED_ITEM_SHA256` from the exact reviewed item. The authority
+for proposals and the authority to write an approved patch remain separate.
+
+Audit owns comparison, source coverage, severity ordering and copy versus record precision.
+The optional helper consumes Audit outputs by CLI and keeps raw evidence in the private
+run directory. The Lead takes holds into digest-first triage. Every manual phase still
+checks actual effects against its saved parent and the final comparison evaluates the
+target union and high-severity threshold separately on the same pair.
+
+[Framework 11 contract](../specifications/agent/11-native-candidate-planning.md) ·
+[Framework 12 phase verification](../specifications/agent/12-compare-phase-verification.md) ·
+[User workflow](../../docs/agent/running-a-remediation.md#optional-native-planning-evidence)
 
 ## Installation
 

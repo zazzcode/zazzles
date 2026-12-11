@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:zazzles:native:item:v1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "zazzles.native.item/v1"
+    },
+    "run": {
+      "$ref": "#/$defs/label"
+    },
+    "item_id": {
+      "$ref": "#/$defs/label"
+    },
+    "request_id": {
+      "type": "string",
+      "pattern": "^q-[a-f0-9]{64}$"
+    },
+    "candidate_id": {
+      "type": "string",
+      "pattern": "^n-[a-f0-9]{64}$"
+    },
+    "parent": {
+      "$ref": "#/$defs/parent"
+    },
+    "policy_id": {
+      "$ref": "#/$defs/digest"
+    },
+    "plan": {
+      "$ref": "#/$defs/receipt"
+    },
+    "spec": {
+      "$ref": "#/$defs/receipt"
+    },
+    "approval": {
+      "$ref": "#/$defs/receipt"
+    },
+    "objective": {
+      "$ref": "#/$defs/receipt"
+    },
+    "before_id": {
+      "type": "string",
+      "pattern": "^s-[a-f0-9]{64}$"
+    },
+    "after_id": {
+      "type": "string",
+      "pattern": "^s-[a-f0-9]{64}$"
+    },
+    "comparison_id": {
+      "type": "string",
+      "pattern": "^x-[a-f0-9]{64}$"
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/input"
+      },
+      "minItems": 1,
+      "maxItems": 2048
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/change"
+      },
+      "minItems": 1,
+      "maxItems": 2048
+    },
+    "prerequisites": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/receipt"
+      },
+      "minItems": 0
+    },
+    "deciding_checks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/label"
+      },
+      "minItems": 1
+    },
+    "rollback": {
+      "$ref": "#/$defs/receipt"
+    },
+    "qualification": {
+      "$ref": "#/$defs/receipt"
+    }
+  },
+  "required": [
+    "schema",
+    "run",
+    "item_id",
+    "request_id",
+    "candidate_id",
+    "parent",
+    "policy_id",
+    "plan",
+    "spec",
+    "approval",
+    "objective",
+    "before_id",
+    "after_id",
+    "comparison_id",
+    "inputs",
+    "changes",
+    "prerequisites",
+    "deciding_checks",
+    "rollback"
+  ],
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "description": "Relative slash-separated path. The codec rejects traversal, .git components, backslashes and control separators."
+    },
+    "label": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._@+/-]{0,160}$"
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "kind": {
+          "enum": [
+            "manifest",
+            "lock",
+            "pins",
+            "producer",
+            "policy",
+            "runtime"
+          ]
+        },
+        "sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      },
+      "required": [
+        "path",
+        "kind",
+        "sha256"
+      ]
+    },
+    "parent": {
+      "type": "string",
+      "pattern": "^([a-f0-9]{40}|[a-f0-9]{64})$"
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ]
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "kind": {
+          "enum": [
+            "lock",
+            "pins"
+          ]
+        },
+        "before_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "after_sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      },
+      "required": [
+        "path",
+        "kind",
+        "before_sha256",
+        "after_sha256"
+      ]
+    }
+  }
+}

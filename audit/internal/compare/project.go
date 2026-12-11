@@ -192,7 +192,9 @@ func associate(pair *Pair, meta *rowMeta, r *Row) {
 			r.ObjectiveKeys = sortedUnique(r.ObjectiveKeys)
 			return
 		}
-		if pair.Objective.Kind == "threshold" && meta.entry != nil && severityRank[meta.entry.band()] < severityRank[pair.Objective.SeverityFloor] {
+		// An unknown band is not below the floor: it could lie at or above it.
+		unknownBand := pair.Objective.Kind == "threshold" && (meta.entry == nil || meta.entry.band() == "unknown")
+		if pair.Objective.Kind == "threshold" && !unknownBand && severityRank[meta.entry.band()] < severityRank[pair.Objective.SeverityFloor] {
 			r.Association = AssocCollateral
 			return
 		}
@@ -207,6 +209,9 @@ func associate(pair *Pair, meta *rowMeta, r *Row) {
 			}
 		}
 		switch {
+		case selected && unknownBand:
+			r.Association = AssocUnknown
+			r.Reasons = sortedUnique(append(r.Reasons, "severity_unknown"))
 		case selected:
 			r.Association = AssocObjective
 		case unknown:
@@ -526,14 +531,29 @@ func verdict(d *Delta, s Summary) *ObjectiveResult {
 		open := false
 		for _, t := range o.Targets {
 			tr := TargetResult{Key: t.Key(), Outcome: OutcomeInconclusive}
+			matched := false
 			for _, r := range d.Rows {
-				if r.Kind == KindAdvisory && slices.Contains(r.ObjectiveKeys, t.Key()) {
-					tr.Outcome, tr.RowID = r.Outcome, r.ID
-					if r.Outcome == OutcomeCleared && t.Unit == "copy" && r.Precision != PrecisionCopy {
-						tr.Outcome = OutcomeInconclusive
-						unresolved = append(unresolved, "copy_proof_required")
-					}
+				if r.Kind != KindAdvisory || !slices.Contains(r.ObjectiveKeys, t.Key()) {
+					continue
 				}
+				outcome := r.Outcome
+				if outcome == OutcomeCleared && t.Unit == "copy" && r.Precision != PrecisionCopy {
+					outcome = OutcomeInconclusive
+					unresolved = append(unresolved, "copy_proof_required")
+				}
+				// Rows of one target that disagree never resolve to the more favourable one: a
+				// remaining row keeps it open, any other disagreement leaves it inconclusive.
+				switch {
+				case !matched:
+					tr.Outcome, tr.RowID = outcome, r.ID
+				case outcome == tr.Outcome:
+				case outcome == OutcomeRemaining:
+					tr.Outcome, tr.RowID = outcome, r.ID
+				case tr.Outcome != OutcomeRemaining:
+					tr.Outcome = OutcomeInconclusive
+					unresolved = append(unresolved, "target_rows_disagree")
+				}
+				matched = true
 			}
 			switch tr.Outcome {
 			case OutcomeRemaining:
@@ -569,9 +589,14 @@ func verdict(d *Delta, s Summary) *ObjectiveResult {
 		unresolved = append(unresolved, "selected_units_unresolved")
 	}
 	for _, r := range d.Rows {
-		if r.Kind == KindAdvisory && r.Association == AssocObjective && r.Outcome == OutcomeInconclusive {
+		if r.Kind != KindAdvisory {
+			continue
+		}
+		if r.Association == AssocObjective && r.Outcome == OutcomeInconclusive {
 			unresolved = append(unresolved, "objective_rows_inconclusive")
-			break
+		}
+		if r.Outcome != OutcomeCleared && slices.Contains(r.Reasons, "severity_unknown") {
+			unresolved = append(unresolved, "severity_unknown")
 		}
 	}
 	switch {

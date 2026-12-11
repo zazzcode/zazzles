@@ -75,6 +75,7 @@ func freeze(sides ...*Side) {
 	fixture := strings.Repeat("f", 64)
 	for _, s := range sides {
 		s.Capture.Declared.EvidenceOrigin = ContextOrigin{Class: "frozen_fixture", FeedFixture: "feed-1", FeedFixtureSHA: fixture}
+		s.Capture.Observed.FeedFixtureSHA256 = fixture
 		for _, p := range s.Projects {
 			for _, pass := range p.Passes {
 				s.Capture.Declared.EvidenceOrigin.Receipts = append(s.Capture.Declared.EvidenceOrigin.Receipts,

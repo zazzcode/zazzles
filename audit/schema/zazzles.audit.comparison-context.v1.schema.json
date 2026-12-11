@@ -109,6 +109,10 @@
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
             },
+            "feed_fixture_file": {
+              "description": "Declaration only: the frozen feed fixture file, absolute or relative to the declaration. Audit hashes it at capture, refuses a digest mismatch and never saves the path.",
+              "type": "string"
+            },
             "receipts": {
               "description": "Fixture-service receipts linking each request and response to the fixture.",
               "type": "array",
@@ -336,6 +340,11 @@
               "items": {
                 "type": "string"
               }
+            },
+            "feed_fixture_sha256": {
+              "description": "SHA-256 Audit computed itself from the declared feed fixture file.",
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
             }
           },
           "required": [

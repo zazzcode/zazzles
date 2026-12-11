@@ -220,7 +220,10 @@ declaration with `kind` `declaration`: an opaque project `lineage`, an immutable
 `baseline_revision`, the expected `project_roots`, the `resolver` (executable and version or image
 digest), the `runtime` and platform matrix, and the `evidence_origin` (`public_registry`,
 `private_registry`, `frozen_fixture` or `saved_outputs`, with an optional frozen feed fixture
-digest and request/response receipts). It cannot supply counts, matches, aliases or coverage.
+digest, the fixture file and request/response receipts). It cannot supply counts, matches,
+aliases or coverage. When `feed_fixture_file` names the fixture (absolute, or relative to the
+declaration), the run hashes the file itself, refuses a digest that differs from
+`feed_fixture_sha256` (exit 2) and saves the digest it observed, never the path.
 The run saves it with what the audit observed itself (tool versions, pass results, scope,
 threshold, release-age settings, discovery) and a path/role/size/SHA-256 inventory of the
 regular input files, hashed before and after the audit, in `raw/comparison-context.json`, bound
@@ -228,13 +231,21 @@ by digest from `raw/run.json`. Credential-bearing files such as `auth.json` are 
 copied. Without the flag the run writes exactly what it wrote before.
 
 Two folders are **bound** when both captures name the same lineage and baseline revision, the
-same project roots were observed and the inputs did not change during either audit. A missing
-capture leaves the pair `unbound` (`capture_absent_before` or `capture_absent_after`); a
-different lineage is a `conflict` and the result is `incomparable`. Without a bound pair, lineage
-is unproven: a copy that is merely absent afterwards earns no clear, and a clear on a matched copy
-carries the `binding_unbound` reason. A frozen source, in which both captures name one feed
-fixture and every successful detector pass has a receipt for its saved response, is required
-before a clear can rest on an unchanged predicate alone.
+same project roots were observed and the inputs did not change during either audit. With the
+same lineage but a differing baseline revision, inputs that changed during a capture or a declared
+root that was not observed, the pair is `bound_with_reasons` and the verdict cannot be met. A
+missing capture leaves the pair `unbound` (`capture_absent_before` or `capture_absent_after`); a
+different lineage is a `conflict`, the result is `incomparable` and no row counts as cleared.
+Without a bound pair, lineage is unproven: a copy that is merely absent afterwards earns no clear,
+and a clear on a matched copy carries the `binding_unbound` reason.
+
+An upgrade clears an advisory, for copies and records alike, only when the predicate is evidenced
+on both sides (another unit still reports the advisory after) or both folders share a **frozen
+source**: both captures name one feed fixture, Audit observed that digest from the fixture file on
+each side, and every successful detector pass has a receipt for its saved response. The receipts
+themselves are declared; Audit checks that they name the saved responses and the observed fixture.
+On a live registry a complete fix stops the advisory from being reported, so such upgrades stay
+`inconclusive` with `source_not_comparable` and `successor_outside_before_predicate`.
 
 ### Objective
 
@@ -246,7 +257,7 @@ baseline `before_id`, the `projects` and requested workspace `members`, a `scope
 | Kind | Met when |
 | --- | --- |
 | `all` | No selected affected unit remains and the needed coverage is complete |
-| `threshold` | No selected unit at or above `severity_floor` is affected in the changed state, new rows included |
+| `threshold` | No selected unit at or above `severity_floor` is affected in the changed state, new rows included; an affected unit of unknown severity makes the result `inconclusive` (`severity_unknown`) |
 | `bounded` | Every listed `targets` entry (a baseline `copy` or `record` ID plus an advisory ID or the row's qualified advisory key) is cleared at the promised precision |
 
 ```json
@@ -257,7 +268,8 @@ baseline `before_id`, the `projects` and requested workspace `members`, a `scope
 
 A result that would be met is `inconclusive` instead when the pair is not bound or a coverage
 dimension it relies on is incomplete. Keys resolve once against the validated baseline. An unknown key, the wrong `before_id`, an
-unknown project or a member the project does not own exits 2. `objective_result.result` is
+unknown project or a member the project does not own exits 2; an objective written for another
+schema major exits 3 (`objective_schema_unsupported`). `objective_result.result` is
 `met_in_compared_state`, `open` or `inconclusive`, with each target's outcome and row ID and
 separate `regressions` and `collateral` counts. It states only what the compared folders show; it
 does not approve any changed file. Whole-scope totals are the same with or without an objective.
@@ -294,10 +306,10 @@ add `outcome` and `match_basis`:
 
 | Outcome | Meaning |
 | --- | --- |
-| `cleared` | The same copy or record was proved no longer affected: an upgrade outside the affected range on a predicate both sides evidence, a frozen source, or a removal from a complete graph of a bound pair |
+| `cleared` | The same copy or record was proved no longer affected: an upgrade outside the affected range on a predicate both sides evidence or a frozen source (`+common_predicate`, `+frozen_source`), or a removal from a complete graph of a bound pair (`route_removed`, `record_removed`) |
 | `remaining` | Still affected in the changed state |
 | `new` | Affected only in the changed state; `remediation_regression` when a version change caused it |
-| `inconclusive` | Not decidable; for example `feed_omission_same_version` when an advisory disappeared while the version did not change, `ambiguous_lineage`, or `binding_unbound` |
+| `inconclusive` | Not decidable; for example `feed_omission_same_version` when an advisory disappeared while the version did not change, `ambiguous_lineage`, `ambiguous_replacement` when a removed copy's package reappears under another parent, `environment_unobserved` for records with no captured environment, or `binding_unbound` |
 
 With a live registry, a complete fix usually removes the advisory from the changed state's
 report, so nothing in that state evidences the advisory's range. Such a row stays `inconclusive`

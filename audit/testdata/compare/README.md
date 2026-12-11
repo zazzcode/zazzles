@@ -26,12 +26,12 @@ transitions count each advisory on each unit.
 | --- | --- |
 | `npm/base` → `npm/feed-drop` | Zero clears. Copies `{2, 0, 0, 0, 0, 0}` with 2 inconclusive (`feed_omission_same_version`); transitions 2 inconclusive; no movement |
 | `npm/base` → `npm/fix-one` | `{2, 2, 1, 1, 1, 1}`: `a`'s copy cleared at copy precision, `b`'s remains, `clean@2.0.0` is new with `remediation_regression` |
-| Same pair, frozen receipts for both states | Same key; source coverage `complete`. Receipts for another state's responses leave it `partial` |
+| Same pair, frozen receipts for both states | Same key; source coverage `complete`. Receipts for another state's responses, or a declared fixture digest Audit did not observe from a fixture file, leave it `partial`; a fixture file that does not match its declared digest is refused at capture (exit 2) |
 | `workspace-oracle` descriptive | `{6, 6, 1, 5, 5, 1}`: `zz-dup@1.0.0` (apps/a) cleared, `zz-clean` new, five remain; `zz-shared` and `zz-peer` record `reach_lost:apps/a`; the boot document is never a project row |
 | `workspace-oracle`, `all` objective on `apps/a` | Whole unchanged; selected `{4, 1, 1, 3, 1, 0}`: `open` (`zz-private` remains) |
 | `workspace-oracle`, `threshold` `critical` | `met_in_compared_state` (the only critical advisory is the excluded boot document) |
 | `workspace-oracle`, `bounded` on the `zz-dup` copy | `met_in_compared_state`, one regression; refused (exit 2) for an unknown copy, the after side's ID, an invented member, or a threshold without a floor |
-| `composer/record` | Records `{2, 1, 1, 1, 1, 0}`: `acme/lib` cleared at record precision (safe replacement), `acme/devtool` remains; no copy totals |
+| `composer/record`, frozen fixture on both sides | Records `{2, 1, 1, 1, 1, 0}`: `acme/lib` cleared at record precision (`replacement+frozen_source`), `acme/devtool` remains; no copy totals. On a live feed the same upgrade is `inconclusive` |
 
 ## Reproduce
 

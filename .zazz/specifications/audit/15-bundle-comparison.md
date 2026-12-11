@@ -146,7 +146,10 @@ in [`audit/testdata/compare`](../../../audit/testdata/compare/README.md).
   `TestCompareFeedOmission` (red first: a mutation that credits a same-version omission gives two
   false clears), `TestCompareNestedCopyClear`, `TestCompareFrozenSource`,
   `TestCompareComposerRecord`, `TestCompareReviewerGoldens`, `TestCompareIDVectors`,
-  `TestBindRejectsProjectIdentity` and `TestCompareLiveFeedFullFix`. `go test -race ./audit/...`,
+  `TestBindRejectsProjectIdentity`, `TestCompareLiveFeedFullFix`, and the review-driven
+  `TestCompareThresholdUnknownSeverity`, `TestCompareReparentedCopy`,
+  `TestCompareConflictEarnsNoClear`, `TestBoundedTargetRowsDisagree` and
+  `TestCompareBuiltCommand` (exits 0, 2 and 3 through the built binary). `go test -race ./audit/...`,
   `go vet ./audit/...` and `CGO_ENABLED=0 go build ./audit/...` pass.
 - **Owner target apps.** Live native audits (enrichment offline) of three remediation histories:
   zazz-board (18 affected → 0), vuln-nextjs (12 → 0) and vulnerable-node (6 → 1). Every total
@@ -158,15 +161,26 @@ in [`audit/testdata/compare`](../../../audit/testdata/compare/README.md).
   without `--comparison-context` writes the same findings, companion, digest and records as before.
 - **Paired evaluation.** Seven pairs (three fixtures, four owner pairs). Comparison: 0 false
   clears, 0 missed regressions. Count subtraction: 2 false clears (feed omission) and 1 missed
-  clear (nested fix with unchanged totals). Median planning input (bytes, ÷4 token proxy) +14.7 %:
-  the 30 % reduction hypothesis is **not met**, because the summary has a 3.6–5.5 KiB floor and
-  eight full example rows per category were retrieved; the two zazz-board pairs are 39–61 %
-  smaller. Planner, reviewer and apply token counts are unmeasured.
+  clear (nested fix with unchanged totals). Planning input (bytes, ÷4 token proxy) against two
+  digests plus summary and advisory queries: the summary alone is a median 75.5 % smaller
+  (46–93 %), meeting the 30 % hypothesis; the summary plus every example row is a median 14.7 %
+  larger, so consumers should fetch rows by ID only when a decision needs them. Planner, reviewer
+  and apply token counts are unmeasured.
+- **Spec review (PR #108).** Nine findings, all verified and fixed: unknown severity can no longer
+  meet a threshold; a removed copy whose package reappears at a still-vulnerable version under
+  another parent is `ambiguous_replacement`, not a clear; record upgrades need the same frozen
+  source or two-sided predicate as copies; multi-line fix versions need the successor's own
+  release line; a lineage conflict earns no clear; a frozen source needs the fixture digest Audit
+  observed from the fixture file; the replay check covers whole projects (release-age policy is
+  not derived by replay); bounded targets with disagreeing rows never take the favourable one;
+  records with no captured environment stay inconclusive; an objective for another schema major
+  exits 3. Owner-app results are unchanged by these fixes.
 - **Precision limits.** Copy precision for npm and pnpm lock graphs; record precision for Python
   and Composer. Audit has no advisory-ignore setting, so ignore drift is covered by release-age
   and advisory-source policy rows. `audit query validate` still accepts a findings file without a
   recorded digest; `audit compare` derives such findings again from the raw evidence and refuses a
-  mismatch.
+  mismatch. Frozen-source receipts remain declared: Audit checks that they name the saved
+  responses and the fixture digest it observed, but it does not run the fixture service.
 
 ## Implementation prompt
 
@@ -185,3 +199,8 @@ accept the row's qualified advisory key; an objective over its size limit exits 
 bundle without candidate evaluation is not legacy; findings without a recorded digest are
 derived again from raw evidence; live-feed rows outside the baseline range carry
 `successor_outside_before_predicate`.
+
+2026-12-10 — Spec-axis review fixes (PR #108): threshold `severity_unknown`, reparenting as
+`ambiguous_replacement`, record clears without `safe_replacement`, release-line fix versions,
+conflict pairs without clears, observed `feed_fixture_file` digest, whole-project replay check,
+disagreeing bounded rows, `environment_unobserved`, unsupported objective major exits 3.

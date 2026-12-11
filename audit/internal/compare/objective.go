@@ -54,6 +54,9 @@ type ObjectiveError struct {
 
 func (e *ObjectiveError) Error() string { return e.Code + ": " + e.Message }
 
+// ObjectiveUnsupported is the code of an objective written for another schema major.
+const ObjectiveUnsupported = "objective_schema_unsupported"
+
 func objectiveError(code, format string, args ...any) error {
 	return &ObjectiveError{Code: code, Message: fmt.Sprintf(format, args...)}
 }
@@ -76,6 +79,10 @@ func ParseObjective(data []byte) (Objective, []byte, error) {
 		return o, nil, objectiveError("objective_syntax", "trailing data after the objective")
 	}
 	if o.Schema != ObjectiveSchema {
+		if strings.HasPrefix(o.Schema, strings.TrimSuffix(ObjectiveSchema, "1")) {
+			// A later major is an unsupported input schema, not malformed syntax: the CLI exits 3.
+			return o, nil, objectiveError(ObjectiveUnsupported, "objective schema %q is not supported; this build reads %s", o.Schema, ObjectiveSchema)
+		}
 		return o, nil, objectiveError("objective_schema", "schema must be %s", ObjectiveSchema)
 	}
 	switch o.Kind {

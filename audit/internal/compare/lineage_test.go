@@ -36,8 +36,10 @@ func TestCompareCopyLineage(t *testing.T) {
 			t.Fatalf("rows %v, want %v", got, want)
 		}
 		wantTally(t, "copy", res.Summary.Counts.Copy.Whole, Tally{BeforeAffected: 2, AfterAffected: 1, Cleared: 1, Remaining: 1, Survivors: 1})
-		if res.Summary.Status != "partial" || !slices.Contains(res.Summary.StatusReasons, "graph_complete") && false {
-			t.Logf("status %s %v", res.Summary.Status, res.Summary.StatusReasons)
+		// The surviving copy evidences the predicate after, so detection is complete without a
+		// frozen source; the source dimension still reports its own partial coverage.
+		if res.Summary.Status != "complete" {
+			t.Fatalf("status %s %v, want complete", res.Summary.Status, res.Summary.StatusReasons)
 		}
 	})
 	t.Run("alias selector resolves to the real package", func(t *testing.T) {
@@ -103,7 +105,7 @@ func TestCompareCopyLineage(t *testing.T) {
 		res = run(t, sideOf("split-before", npmProject(graphOf([]node{{"node_modules/a", "a", "1.0.0"}, {"x/node_modules/a", "a", "1.0.0"}, {"node_modules/vuln", "vuln", "1.0.0"}},
 			[]edge{{"", "a", "node_modules/a"}, {"", "a", "x/node_modules/a"},
 				{"node_modules/a", "vuln", "node_modules/vuln"}, {"x/node_modules/a", "vuln", "node_modules/vuln"}}, "."),
-			rec("vuln", "1.0.0", adv(advA, "high", "<1.1.0")))), before2(after), nil)
+			rec("vuln", "1.0.0", adv(advA, "high", "<1.1.0")))), splitAfter(), nil)
 		if got := advisoryRows(res, "vuln"); !slices.Equal(got, []string{"inconclusive/inconclusive/ambiguous"}) {
 			t.Fatalf("split rows %v", got)
 		}
@@ -184,13 +186,11 @@ func TestCompareCopyLineage(t *testing.T) {
 	})
 }
 
-// before2 returns the merge test's after side as the split test's after side with both
-// copies still affected.
-func before2(merge *Side) *Side {
+// splitAfter is the split test's after side: two copies of a, each with an affected vuln.
+func splitAfter() *Side {
 	g := graphOf([]node{{"node_modules/a", "a", "1.0.0"}, {"x/node_modules/a", "a", "1.0.0"},
 		{"node_modules/a/node_modules/vuln", "vuln", "1.0.0"}, {"x/node_modules/a/node_modules/vuln", "vuln", "1.0.0"}},
 		[]edge{{"", "a", "node_modules/a"}, {"", "a", "x/node_modules/a"},
 			{"node_modules/a", "vuln", "node_modules/a/node_modules/vuln"}, {"x/node_modules/a", "vuln", "x/node_modules/a/node_modules/vuln"}}, ".")
-	_ = merge
 	return sideOf("split-after", npmProject(g, rec("vuln", "1.0.0", adv(advA, "high", "<1.1.0"))))
 }

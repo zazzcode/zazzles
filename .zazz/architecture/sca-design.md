@@ -183,9 +183,11 @@ deterministic so that a planner, a reviewer and a verifier replay the same bytes
 - **Identity.** npm and pnpm copies match by non-fallback anchor plus peer and bundle context,
   then by a unique reciprocal declaring-edge lineage; Python and Composer compare at record
   precision. There is no nearest-version pairing and no count subtraction.
-- **Claims.** A clear needs a predicate evidenced on both sides, a frozen feed source, a safe
-  record replacement or a removal from a complete graph. An advisory absent at an unchanged
-  version is always inconclusive. Copy and record totals are never added, and advisory
+- **Claims.** An upgrade clears, for copies and records alike, only on a predicate evidenced on
+  both sides or a frozen feed source whose fixture digest Audit observed; a removal clears only
+  from a complete graph of a bound pair with no reappearance of the package under another parent.
+  An advisory absent at an unchanged version is always inconclusive, and a lineage conflict
+  earns no clear. Copy and record totals are never added, and advisory
   transitions are counted apart from distinct units.
 - **Projection.** Objectives (`all`, `threshold`, `bounded`) project the computed delta through
   Audit 14 member reach; whole totals do not change. Output is a capped summary plus addressable

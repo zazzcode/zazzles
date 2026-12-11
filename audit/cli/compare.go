@@ -162,7 +162,11 @@ func sideFailure(side string, err error) error {
 func objectiveFailure(err error) error {
 	var oe *compare.ObjectiveError
 	if errors.As(err, &oe) {
-		return &queryError{exit: exitUsage, object: object{{"error", oe.Code}, {"message", truncateText(oe.Message, 512)}}}
+		exit := exitUsage
+		if oe.Code == compare.ObjectiveUnsupported {
+			exit = exitNotClean
+		}
+		return &queryError{exit: exit, object: object{{"error", oe.Code}, {"message", truncateText(oe.Message, 512)}}}
 	}
 	return bundleFailure("unreadable", entry{"message", err.Error()})
 }
@@ -275,15 +279,6 @@ func loadSide(dir string) (*compare.Side, error) {
 	if err != nil {
 		return nil, err
 	}
-	if m.AdvisoryEvidence == nil {
-		// Without enrichment run.json records no findings.json digest, because the findings can be
-		// derived again from the digest-checked tool evidence. Derive them and refuse saved
-		// findings whose project facts differ, so an edited findings.json cannot fake a clear.
-		base, _ := schema.BundleBase(dir)
-		if err := checkReplayedFindings(filepath.Join(base, "raw"), f); err != nil {
-			return nil, err
-		}
-	}
 	if m.Remediation != nil && m.Remediation.Path != "" {
 		side.Evidence = append(side.Evidence, compare.Evidence{Path: m.Remediation.Path, SHA256: m.Remediation.SHA256})
 	}
@@ -299,6 +294,17 @@ func loadSide(dir string) (*compare.Side, error) {
 		side.Capture = capture
 		side.CaptureEvidence = &compare.Evidence{Path: ref.Path, SHA256: ref.SHA256}
 		side.Evidence = append(side.Evidence, *side.CaptureEvidence)
+	}
+	if m.AdvisoryEvidence == nil {
+		// Without enrichment run.json records no findings.json digest, because the findings can be
+		// derived again from the digest-checked tool evidence. Derive them and refuse saved
+		// findings whose project facts differ, so an edited findings.json cannot fake a clear.
+		// This runs after every referenced file passed its own digest check, so a tampered file
+		// is reported by name.
+		base, _ := schema.BundleBase(dir)
+		if err := checkReplayedFindings(filepath.Join(base, "raw"), f); err != nil {
+			return nil, err
+		}
 	}
 	for _, input := range sortedRaw(b.Raw) {
 		side.Evidence = append(side.Evidence, compare.Evidence{Path: input, SHA256: digest(b.Raw[input])})
@@ -465,27 +471,21 @@ type composerProvides struct {
 func checkReplayedFindings(raw string, saved model.Findings) error {
 	b, err := readBundle(raw)
 	if err != nil {
-		return bundleFailure("invalid", entry{"file", "raw/run.json"}, entry{"message", "the raw evidence cannot be read for replay"})
+		return bundleFailure("invalid", entry{"file", "raw/run.json"}, entry{"message", truncateText("the raw evidence cannot be read for replay: "+err.Error(), 512)})
 	}
 	replayed, err := b.replay()
 	if err != nil {
 		return bundleFailure("invalid", entry{"file", advisoryEvidencePath}, entry{"message", "the findings cannot be derived again from the raw evidence"})
 	}
-	type facts struct {
-		Dir, Ecosystem, Status, Reason string
-		Lockfile                       any
-		Inputs, Libraries              any
-	}
+	// Without a recorded digest the whole project list must be the one the raw evidence gives
+	// again: members, markers, inputs and counts included, not only the advisory facts. The
+	// release-age policy is not derived by replay, so it is the one field left out.
 	project := func(f model.Findings) ([]byte, error) {
-		out := make([]facts, 0, len(f.Projects))
-		for _, p := range f.Projects {
-			libraries := make([]model.Library, len(p.Libraries))
-			for i, l := range p.Libraries {
-				libraries[i] = model.Library{Name: l.Name, Version: l.Version, Scope: l.Scope, Advisories: l.Advisories}
-			}
-			out = append(out, facts{p.Dir, p.Ecosystem, p.Status, p.Reason, p.Lockfile, p.Inputs, libraries})
+		projects := slices.Clone(f.Projects)
+		for i := range projects {
+			projects[i].ReleaseAgePolicy = nil
 		}
-		return json.Marshal(out)
+		return json.Marshal(projects)
 	}
 	want, err1 := project(replayed)
 	got, err2 := project(saved)

@@ -56,12 +56,13 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		return usage(stderr, err.Error())
 	}
 	var declared *compare.Context
+	var fixture string
 	if *contextFile != "" {
-		read, readErr := readDeclaration(*contextFile)
+		read, observed, readErr := readDeclaration(*contextFile)
 		if readErr != nil {
 			return usage(stderr, readErr.Error())
 		}
-		declared = read
+		declared, fixture = read, observed
 	}
 	rc := newRunContext(env)
 	target, err := absDir(options.target)
@@ -122,7 +123,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	assessPlatform(&f, target, phpRuntimes, now)
 	collectImageReports(&f, imageReports, now)
 	if declared != nil {
-		if err := b.recordCapture(declared, preInputs, hashInputs(target, b.Manifest.Projects), f); err != nil {
+		if err := b.recordCapture(declared, fixture, preInputs, hashInputs(target, b.Manifest.Projects), f); err != nil {
 			return operational(stderr, err)
 		}
 	}

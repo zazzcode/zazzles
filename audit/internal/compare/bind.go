@@ -185,12 +185,14 @@ func sideLabel(side, before *Side) string {
 	return "after"
 }
 
-// frozen reports whether both captures name the same feed fixture digest and every detector
-// pass of every audited project on each side is linked to it by a receipt whose response
-// digest is the saved pass output. Supplied text alone never verifies a feed.
+// frozen reports whether both captures name the same feed fixture digest, Audit observed that
+// digest itself from the fixture bytes on each side, and every detector pass of every audited
+// project on each side is linked to it by a receipt whose response digest is the saved pass
+// output. Supplied text alone never verifies a feed.
 func frozen(before, after *Side) bool {
 	for _, side := range []*Side{before, after} {
-		if side.Capture == nil || side.Capture.Declared.EvidenceOrigin.FeedFixtureSHA == "" {
+		if side.Capture == nil || side.Capture.Declared.EvidenceOrigin.FeedFixtureSHA == "" ||
+			side.Capture.Observed.FeedFixtureSHA256 != side.Capture.Declared.EvidenceOrigin.FeedFixtureSHA {
 			return false
 		}
 	}

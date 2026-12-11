@@ -31,8 +31,51 @@ const (
 )
 
 // readDeclaration reads a strict comparison-context declaration: it must validate against
-// the published schema and decode without unknown fields or repeated keys.
-func readDeclaration(name string) (*compare.Context, error) {
+// the published schema and decode without unknown fields or repeated keys. A declared feed
+// fixture file is hashed here; its digest must equal the declared one, and the returned
+// declaration no longer names the file.
+func readDeclaration(name string) (*compare.Context, string, error) {
+	c, err := decodeDeclaration(name)
+	if err != nil || c.EvidenceOrigin.FeedFixtureFile == "" {
+		return c, "", err
+	}
+	file := c.EvidenceOrigin.FeedFixtureFile
+	if !filepath.IsAbs(file) {
+		file = filepath.Join(filepath.Dir(name), file)
+	}
+	observed, err := hashFixture(file)
+	if err != nil {
+		return nil, "", err
+	}
+	if observed != c.EvidenceOrigin.FeedFixtureSHA {
+		return nil, "", errors.New("--comparison-context feed fixture file does not match feed_fixture_sha256")
+	}
+	c.EvidenceOrigin.FeedFixtureFile = ""
+	return c, observed, nil
+}
+
+// hashFixture digests a regular, non-symlinked fixture file within the capture file limit.
+func hashFixture(name string) (string, error) {
+	info, err := os.Lstat(name)
+	if err != nil || !info.Mode().IsRegular() {
+		return "", errors.New("--comparison-context feed fixture file is not a regular file")
+	}
+	if info.Size() > captureFileLimit {
+		return "", fmt.Errorf("--comparison-context feed fixture file exceeds its %d-byte limit", captureFileLimit)
+	}
+	f, err := os.Open(name)
+	if err != nil {
+		return "", errors.New("--comparison-context feed fixture file cannot be opened")
+	}
+	defer f.Close()
+	h := sha256.New()
+	if n, err := io.Copy(h, io.LimitReader(f, captureFileLimit+1)); err != nil || n > captureFileLimit {
+		return "", errors.New("--comparison-context feed fixture file cannot be read")
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+func decodeDeclaration(name string) (*compare.Context, error) {
 	f, err := os.Open(name)
 	if err != nil {
 		return nil, errors.New("--comparison-context cannot be opened")
@@ -176,11 +219,12 @@ func hashInputs(target string, projects []projectRun) map[string][]compare.Obser
 }
 
 // recordCapture saves the sanitized capture and binds it in run.json.
-func (b *bundle) recordCapture(declared *compare.Context, pre, post map[string][]compare.ObservedInput, f model.Findings) error {
+func (b *bundle) recordCapture(declared *compare.Context, fixture string, pre, post map[string][]compare.ObservedInput, f model.Findings) error {
 	m := &b.Manifest
 	observed := compare.Observed{AuditVersion: m.AuditVersion, Evaluator: recommendationEvaluator, AssessedAt: m.GeneratedAt,
 		Scope: m.Scope, FailOn: m.FailOn, EcosystemFilter: append([]string{}, m.EcosystemFilter...), Discovery: "complete",
-		InputsStable: true, Projects: []compare.ObservedProject{}, SourceLimitations: append([]string{}, f.Limits...)}
+		InputsStable: true, Projects: []compare.ObservedProject{}, SourceLimitations: append([]string{}, f.Limits...),
+		FeedFixtureSHA256: fixture}
 	if m.DiscoveryIncomplete {
 		observed.Discovery = "partial"
 	}

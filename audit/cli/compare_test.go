@@ -5,7 +5,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -262,29 +264,48 @@ func compareRowsOf(t *testing.T, before, after string) []compare.Row {
 
 // TestCompareFrozenSource proves the exact frozen-source path end to end: receipts computed from
 // the saved feed responses make the source coverage complete without changing the answer key.
+// fixtureContent is the synthetic frozen feed fixture every frozen declaration names.
+const fixtureContent = "synthetic frozen feed fixture 1"
+
+// frozenContext writes a declaration of the ecosystem's saved context that names a frozen feed
+// fixture file beside it and links every report to it by a receipt. edit may change the
+// evidence origin before it is written.
+func frozenContext(t *testing.T, dir, ecosystem, name string, edit func(map[string]any), reports ...string) string {
+	t.Helper()
+	var d map[string]any
+	if err := json.Unmarshal(get(t, "../testdata/compare/contexts/"+ecosystem+".json"), &d); err != nil {
+		t.Fatal(err)
+	}
+	put(t, filepath.Join(dir, "fixture.bin"), []byte(fixtureContent))
+	fixture := digest([]byte(fixtureContent))
+	receipts := []map[string]string{}
+	for _, r := range reports {
+		receipts = append(receipts, map[string]string{"request_sha256": digest([]byte("request " + filepath.Base(r))),
+			"response_sha256": digest(get(t, r)), "fixture_sha256": fixture})
+	}
+	origin := map[string]any{"class": "frozen_fixture", "feed_fixture": "fixture-1", "feed_fixture_sha256": fixture,
+		"feed_fixture_file": "fixture.bin", "receipts": receipts}
+	if edit != nil {
+		edit(origin)
+	}
+	d["evidence_origin"] = origin
+	return writeJSON(t, filepath.Join(dir, name+".json"), d)
+}
+
 func TestCompareFrozenSource(t *testing.T) {
 	fakeTools(t, "npm", "pnpm")
 	dir := t.TempDir()
-	fixture := digest([]byte("synthetic frozen feed fixture 1"))
 	declare := func(name string, responses ...string) string {
-		var d map[string]any
-		if err := json.Unmarshal(get(t, "../testdata/compare/contexts/npm.json"), &d); err != nil {
-			t.Fatal(err)
-		}
-		receipts := []map[string]string{}
-		for _, r := range responses {
-			receipts = append(receipts, map[string]string{"request_sha256": digest([]byte("request " + r)),
-				"response_sha256": digest(get(t, r)), "fixture_sha256": fixture})
-		}
-		d["evidence_origin"] = map[string]any{"class": "frozen_fixture", "feed_fixture": "fixture-1",
-			"feed_fixture_sha256": fixture, "receipts": receipts}
-		return writeJSON(t, filepath.Join(dir, name+".json"), d)
+		return frozenContext(t, dir, "npm", name, nil, responses...)
 	}
 	reports := func(fixture string) []string {
 		return []string{"../testdata/compare/" + fixture + "/all.json", "../testdata/compare/" + fixture + "/prod.json"}
 	}
 	base := auditFixture(t, "npm/base", declare("base", reports("npm/base")...))
 	fix := auditFixture(t, "npm/fix-one", declare("fix", reports("npm/fix-one")...))
+	if strings.Contains(string(get(t, filepath.Join(fix, "raw", "comparison-context.json"))), "fixture.bin") {
+		t.Error("the capture saved the fixture file path")
+	}
 	s := compareSummary(t, base, fix)
 	for _, c := range s.Coverage {
 		if c.Dimension == "source" && (c.Status != "complete" || len(c.Reasons) != 0) {
@@ -293,12 +314,35 @@ func TestCompareFrozenSource(t *testing.T) {
 	}
 	checkTally(t, "copy whole", s.Counts.Copy.Whole, compare.Tally{BeforeAffected: 2, AfterAffected: 2, Cleared: 1, Remaining: 1, Survivors: 1, New: 1})
 
-	// Receipts for another state's responses do not match the saved passes: not a frozen source.
+	// Receipts for another state's responses do not match the saved passes, and a fixture
+	// digest Audit did not observe itself is only supplied text: neither is a frozen source.
 	partial := auditFixture(t, "npm/fix-one", declare("partial", reports("npm/base")...))
-	for _, c := range compareSummary(t, base, partial).Coverage {
-		if c.Dimension == "source" && c.Status != "partial" {
-			t.Errorf("unmatched pass treated as frozen: %+v", c)
+	unobserved := auditFixture(t, "npm/fix-one", frozenContext(t, dir, "npm", "unobserved", func(o map[string]any) {
+		delete(o, "feed_fixture_file")
+	}, reports("npm/fix-one")...))
+	for name, after := range map[string]string{"unmatched pass": partial, "unobserved fixture": unobserved} {
+		s := compareSummary(t, base, after)
+		for _, c := range s.Coverage {
+			if c.Dimension == "source" && c.Status != "partial" {
+				t.Errorf("%s treated as frozen: %+v", name, c)
+			}
 		}
+		// The nested clear still rests on the predicate the surviving copy evidences after.
+		_, rows, _ := compareStream(t, base, after)
+		for _, r := range rows {
+			if strings.Contains(r.MatchBasis, "frozen_source") {
+				t.Errorf("%s: row %s rests on a frozen source", name, r.ID)
+			}
+		}
+	}
+	// A fixture file whose bytes do not match the declared digest is refused at capture.
+	mismatch := frozenContext(t, dir, "npm", "mismatch", func(o map[string]any) {
+		o["feed_fixture_sha256"] = digest([]byte("another fixture"))
+	}, reports("npm/fix-one")...)
+	target := cloneFixture(t, t.TempDir(), "compare/npm/fix-one")
+	r := expect(t, 2, testEnv(), "run", "--target", target, "--out", filepath.Join(t.TempDir(), "bundle"), "--no-input", "--comparison-context", mismatch)
+	if !strings.Contains(r.stderr, "does not match feed_fixture_sha256") {
+		t.Errorf("mismatch stderr = %q", r.stderr)
 	}
 }
 
@@ -383,6 +427,12 @@ func TestCompareWorkspaceObjective(t *testing.T) {
 	if threshold.ObjectiveResult == nil || threshold.ObjectiveResult.Result != "met_in_compared_state" {
 		t.Errorf("threshold objective = %+v", threshold.ObjectiveResult)
 	}
+	// Key: apps/a keeps three affected high copies after, so a low floor stays open.
+	low := compareSummary(t, before, after, "--objective", workspaceObjective(t, d.BeforeID, "threshold", map[string]any{"severity_floor": "low"}))
+	checkTally(t, "low threshold whole", low.Counts.Copy.Whole, whole)
+	if low.ObjectiveResult == nil || low.ObjectiveResult.Result != "open" {
+		t.Errorf("low threshold objective = %+v", low.ObjectiveResult)
+	}
 
 	// A bounded target names the advisory by the qualified key a row publishes or by a bare ID.
 	for _, advisory := range []string{dupKey, strings.SplitN(dupKey, "@", 2)[0]} {
@@ -413,22 +463,22 @@ func TestCompareWorkspaceObjective(t *testing.T) {
 			}
 		})
 	}
+	// An objective written for a later schema major is an unsupported input schema: exit 3.
+	v2 := writeJSON(t, filepath.Join(t.TempDir(), "v2.json"), map[string]any{
+		"schema": "zazzles.audit.comparison-objective/v2", "kind": "all", "before_id": d.BeforeID, "scope": "all",
+		"projects": []map[string]any{{"dir": ".", "ecosystem": "pnpm", "members": []string{"apps/a"}}}})
+	if got := expect(t, 3, testEnv(), compareArgs(before, after, "--objective", v2)...); got.stdout != "" ||
+		!strings.Contains(got.stderr, compare.ObjectiveUnsupported) {
+		t.Errorf("v2 objective: stdout %q stderr %q", got.stdout, got.stderr)
+	}
 }
 
 // TestCompareComposerRecord checks a record-precision clear through the CLI: the production lock
 // upgrades past the affected range and the dev advisory stays.
 func TestCompareComposerRecord(t *testing.T) {
 	fakeTools(t)
-	bundle := func(side string, allExit, prodExit int) string {
-		dir := t.TempDir()
-		target := cloneFixture(t, dir, "compare/composer/record/"+side)
-		all := composerFakePass{stdout: string(get(t, filepath.Join(target, "all.json"))), exit: allExit}
-		prod := composerFakePass{stdout: string(get(t, filepath.Join(target, "prod.json"))), exit: prodExit}
-		installFakeComposer(t, target, "", target, all, prod)
-		return auditTarget(t, target, filepath.Join(dir, "bundle"), "composer", "--ecosystems", "php")
-	}
-	before := bundle("before", 1, 1)
-	after := bundle("after", 1, 0)
+	before := composerBundle(t, "before", 1, 1)
+	after := composerBundle(t, "after", 1, 0)
 	s, rows, _ := compareStream(t, before, after)
 	checkTally(t, "record whole", s.Counts.Record.Whole, compare.Tally{BeforeAffected: 2, AfterAffected: 1, Cleared: 1, Remaining: 1, Survivors: 1})
 	if s.Counts.Copy.Whole != nil {
@@ -548,18 +598,18 @@ func TestCompareLegacyAndIntegrity(t *testing.T) {
 		before     string
 		extra      []string
 	}{
-		{"swapped companion", "", tamper(t, current, func(dir string) {
+		{"swapped companion", `"file":"remediation.json"`, tamper(t, current, func(dir string) {
 			put(t, filepath.Join(dir, companionName), get(t, filepath.Join(fix, companionName)))
 		}), nil},
-		{"digest mismatch", "", tamper(t, current, appendTo("raw/projects/1/package-lock.json")), nil},
-		{"tampered capture", "", tamper(t, current, rewrite("raw/comparison-context.json", "lineage-compare-npm", "lineage-compare-xyz")), nil},
-		{"unknown major", "", tamper(t, current, rewrite("raw/run.json", manifestSchema, "zazzles.audit.run/v2")), nil},
-		{"truncated findings", "", tamper(t, current, func(dir string) {
+		{"digest mismatch", "digest_mismatch", tamper(t, current, appendTo("raw/projects/1/package-lock.json")), nil},
+		{"tampered capture", "comparison-context", tamper(t, current, rewrite("raw/comparison-context.json", "lineage-compare-npm", "lineage-compare-xyz")), nil},
+		{"unknown major", "unsupported run manifest", tamper(t, current, rewrite("raw/run.json", manifestSchema, "zazzles.audit.run/v2")), nil},
+		{"truncated findings", `"file":"findings.json"`, tamper(t, current, func(dir string) {
 			path := filepath.Join(dir, "findings.json")
 			body := get(t, path)
 			put(t, path, body[:len(body)/2])
 		}), nil},
-		{"symlink", "", tamper(t, current, func(dir string) {
+		{"symlink", `"file":"findings.json"`, tamper(t, current, func(dir string) {
 			path := filepath.Join(dir, "findings.json")
 			moved := filepath.Join(filepath.Dir(dir), "outside.json")
 			put(t, moved, get(t, path))
@@ -582,6 +632,9 @@ func TestCompareLegacyAndIntegrity(t *testing.T) {
 		// still exposes a findings.json edited to claim an upgraded version.
 		{"edited findings without digest", "does not match the findings derived", tamper(t, current, findingsOnlyWith(func(f *model.Findings) {
 			f.Projects[0].Libraries[0].Version = "1.1.0"
+		})), nil},
+		{"invented member without digest", "does not match the findings derived", tamper(t, current, findingsOnlyWith(func(f *model.Findings) {
+			f.Projects[0].Workspaces = append(f.Projects[0].Workspaces, "apps/invented")
 		})), nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -622,12 +675,58 @@ func TestCompareReviewerGoldens(t *testing.T) {
 	}
 	check("node-exact-clear", base, auditFixture(t, "npm/fix-one", "npm"))
 	check("node-feed-omission", base, auditFixture(t, "npm/feed-drop", "npm"))
-	composer := func(side string, allExit, prodExit int) string {
-		dir := t.TempDir()
-		target := cloneFixture(t, dir, "compare/composer/record/"+side)
-		installFakeComposer(t, target, "", target, composerFakePass{stdout: string(get(t, filepath.Join(target, "all.json"))), exit: allExit},
-			composerFakePass{stdout: string(get(t, filepath.Join(target, "prod.json"))), exit: prodExit})
-		return auditTarget(t, target, filepath.Join(dir, "bundle"), "composer", "--ecosystems", "php")
+	check("composer-record-clear", composerBundle(t, "before", 1, 1), composerBundle(t, "after", 1, 0))
+}
+
+// composerBundle audits one side of the Composer record fixture against a frozen feed fixture:
+// a record clear needs a common frozen source.
+func composerBundle(t *testing.T, side string, allExit, prodExit int) string {
+	t.Helper()
+	dir := t.TempDir()
+	target := cloneFixture(t, dir, "compare/composer/record/"+side)
+	all, prod := filepath.Join(target, "all.json"), filepath.Join(target, "prod.json")
+	installFakeComposer(t, target, "", target, composerFakePass{stdout: string(get(t, all)), exit: allExit},
+		composerFakePass{stdout: string(get(t, prod)), exit: prodExit})
+	context := frozenContext(t, t.TempDir(), "composer", "frozen", nil, all, prod)
+	return auditTarget(t, target, filepath.Join(dir, "bundle"), context, "--ecosystems", "php")
+}
+
+// TestCompareBuiltCommand drives one positive and each exit through the built binary, not the
+// in-process entry point: 0 for a computed result, 2 for usage, 3 for tampered input.
+func TestCompareBuiltCommand(t *testing.T) {
+	bin := filepath.Join(t.TempDir(), "audit")
+	// Build before the fake tools replace PATH.
+	if out, err := exec.Command("go", "build", "-o", bin, "../cmd/audit").CombinedOutput(); err != nil {
+		t.Fatalf("build: %v\n%s", err, out)
 	}
-	check("composer-record-clear", composer("before", 1, 1), composer("after", 1, 0))
+	fakeTools(t, "npm", "pnpm")
+	base, fix := auditFixture(t, "npm/base", "npm"), auditFixture(t, "npm/fix-one", "npm")
+	tampered := filepath.Join(t.TempDir(), "bundle")
+	copyTree(t, fix, tampered)
+	path := filepath.Join(tampered, "raw", "projects", "1", "package-lock.json")
+	put(t, path, append(get(t, path), ' '))
+	for _, tc := range []struct {
+		name string
+		args []string
+		exit int
+	}{
+		{"computed", compareArgs(base, fix), 0},
+		{"usage", compareArgs(base, fix, "--format", "xml"), 2},
+		{"tampered", compareArgs(base, tampered), 3},
+	} {
+		cmd := exec.Command(bin, tc.args...)
+		var stdout, stderr bytes.Buffer
+		cmd.Stdout, cmd.Stderr = &stdout, &stderr
+		err := cmd.Run()
+		code := 0
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			code = exit.ExitCode()
+		} else if err != nil {
+			t.Fatal(err)
+		}
+		if code != tc.exit || (code == 0) != (stdout.Len() > 0) || (code != 0) != (stderr.Len() > 0) {
+			t.Errorf("%s: exit %d stdout %d bytes stderr %q", tc.name, code, stdout.Len(), stderr.String())
+		}
+	}
 }

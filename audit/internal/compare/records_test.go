@@ -54,7 +54,7 @@ func TestCompareRecordPrecision(t *testing.T) {
 		{"fix preview alone leaves the pin affected", pythonProject("requests==2.32.3\nflask==3.1.3\n", markers, rec("requests", "2.32.3", reqAdvisory())),
 			[]string{"remaining/record/same_version"}, Tally{BeforeAffected: 1, AfterAffected: 1, Remaining: 1, Survivors: 1}},
 		{"actual pin change clears at record precision", pythonProject("requests==2.32.4\nflask==3.1.3\n", markers),
-			[]string{"cleared/record/replacement+safe_replacement"}, Tally{BeforeAffected: 1, Cleared: 1}},
+			[]string{"cleared/record/replacement+frozen_source"}, Tally{BeforeAffected: 1, Cleared: 1}},
 		{"generated pins with changed hashes only", pythonProject("requests==2.32.3 --hash=sha256:00\nflask==3.1.3 --hash=sha256:11\n", markers, rec("requests", "2.32.3", reqAdvisory())),
 			[]string{"remaining/record/same_version"}, Tally{BeforeAffected: 1, AfterAffected: 1, Remaining: 1, Survivors: 1}},
 		{"feed omission at the same pin", pythonProject("requests==2.32.3\nflask==3.1.3\n", markers),
@@ -69,6 +69,7 @@ func TestCompareRecordPrecision(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			before, after := sideOf("py-before", vulnerable), sideOf("py-after-"+tc.name, tc.after)
 			bound(before, after)
+			freeze(before, after)
 			res := run(t, before, after, nil)
 			if got := advisoryRows(res, "requests"); !slices.Equal(got, tc.want) {
 				t.Fatalf("rows %v, want %v", got, tc.want)
@@ -79,6 +80,54 @@ func TestCompareRecordPrecision(t *testing.T) {
 			}
 		})
 	}
+	t.Run("pin change on a live feed is not a clear", func(t *testing.T) {
+		// Key: nothing evidences the advisory in the changed state, so its absence after a pin
+		// bump cannot be told apart from a feed that stopped reporting it.
+		before, after := sideOf("py-before", vulnerable), sideOf("py-live", pythonProject("requests==2.32.4\nflask==3.1.3\n", markers))
+		bound(before, after)
+		res := run(t, before, after, nil)
+		if got := advisoryRows(res, "requests"); !slices.Equal(got, []string{"inconclusive/inconclusive/replacement"}) || clears(res) != 0 {
+			t.Fatalf("rows %v", got)
+		}
+		if r := rowsWith(res, KindAdvisory, "successor_outside_before_predicate"); len(r) != 1 {
+			t.Fatalf("missing live-feed reason: %v", advisoryRows(res, ""))
+		}
+	})
+	t.Run("unobserved environment on both sides", func(t *testing.T) {
+		// Key: neither side captured markers, so nothing shows the pins were evaluated for one
+		// environment: the pin bump stays inconclusive even on a frozen source.
+		before := sideOf("py-nomarkers", pythonProject("requests==2.32.3\nflask==3.1.3\n", nil, rec("requests", "2.32.3", reqAdvisory())))
+		after := sideOf("py-nomarkers-after", pythonProject("requests==2.32.4\nflask==3.1.3\n", nil))
+		bound(before, after)
+		freeze(before, after)
+		res := run(t, before, after, nil)
+		if got := advisoryRows(res, "requests"); !slices.Equal(got, []string{"inconclusive/inconclusive/replacement"}) ||
+			len(rowsWith(res, KindAdvisory, "environment_unobserved")) != 1 {
+			t.Fatalf("rows %v", got)
+		}
+	})
+	t.Run("several fix versions need the successor's own release line", func(t *testing.T) {
+		branches := func(name string, fixes ...string) Advisory {
+			return Advisory{IDs: []string{"PYSEC-2026-" + name}, FixVersions: fixes, Source: "pip-audit"}
+		}
+		for _, tc := range []struct {
+			from, to string
+			fixes    []string
+			affected bool
+			ok       bool
+		}{
+			{"3.2.24", "4.2.10", []string{"3.2.25", "4.2.11"}, false, false}, // lower line's fix only
+			{"3.2.24", "3.2.25", []string{"3.2.25", "4.2.11"}, false, true},  // own line's fix
+			{"3.2.24", "4.2.11", []string{"3.2.25", "4.2.11"}, false, true},  // highest fix
+			{"2.32.3", "2.32.4", []string{"2.32.4"}, false, true},            // single fix
+			{"2.32.3", "2.32.3.1", []string{"2.32.4"}, true, true},           // below the single fix
+		} {
+			affected, ok := evaluate(model.MatchPythonSpecifier, "python", &[]Advisory{branches(tc.to, tc.fixes...)}[0], tc.from, tc.to)
+			if affected != tc.affected || ok != tc.ok {
+				t.Errorf("%s -> %s with fixes %v: affected %v supported %v, want %v %v", tc.from, tc.to, tc.fixes, affected, ok, tc.affected, tc.ok)
+			}
+		}
+	})
 	t.Run("unsupported inventory stays inconclusive", func(t *testing.T) {
 		after := pythonProject("requests==2.32.4\n", markers)
 		after.Graph, after.GraphReason = nil, "pin_snapshot_unavailable"
@@ -101,8 +150,9 @@ func TestCompareRecordPrecision(t *testing.T) {
 		after := sideOf("php-after", composerProject(t, manifest, lock("1.2.0", "2.0.0", ""),
 			Record{Name: "acme/devtool", Version: "2.0.0", Scope: "dev", Advisories: []Advisory{devAdv}}))
 		bound(before, after)
+		freeze(before, after)
 		res := run(t, before, after, nil)
-		if got := advisoryRows(res, "acme/lib"); !slices.Equal(got, []string{"cleared/record/replacement+safe_replacement"}) {
+		if got := advisoryRows(res, "acme/lib"); !slices.Equal(got, []string{"cleared/record/replacement+frozen_source"}) {
 			t.Fatalf("lib rows %v", got)
 		}
 		if got := advisoryRows(res, "acme/devtool"); !slices.Equal(got, []string{"remaining/record/same_version"}) {

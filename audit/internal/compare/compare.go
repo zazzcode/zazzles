@@ -54,6 +54,9 @@ type ledgerUnit struct {
 type group struct {
 	before, after []*unit
 	basis         string
+	// reparented marks an ambiguous group built from a removed route and an unmatched new copy
+	// of the same package: the package may simply have moved under another parent.
+	reparented bool
 }
 
 type builder struct {
@@ -697,7 +700,7 @@ func (b *builder) transitions() {
 	for _, name := range sortedKeys(names) {
 		var groups []group
 		if pp.Before.p.Graph != nil && copyPrecision(pp.Before.p) && copyPrecision(pp.After.p) {
-			groups = matchCopies(bn[name], an[name], pp.After.complete)
+			groups = reparent(matchCopies(bn[name], an[name], pp.After.complete), b.atRisk)
 		} else {
 			groups = b.matchRecords(name, bn[name], an[name])
 		}
@@ -816,6 +819,68 @@ func matchCopies(before, after []*unit, afterComplete bool) []group {
 		groups = append(groups, *g)
 	}
 	return groups
+}
+
+// reparent folds removed routes and unmatched new copies of one package into one ambiguous
+// group when a new copy is not proved outside a removed copy's advisories: a copy that lost its
+// route while a still-vulnerable copy of the package appeared elsewhere may simply have moved,
+// so neither a clear nor a new install is proved. New copies proved clean stay new installs and
+// the removals beside them keep their clears.
+func reparent(groups []group, atRisk func(removed, added *unit) bool) []group {
+	var removed, added []group
+	var kept []group
+	for _, g := range groups {
+		switch g.basis {
+		case "route_removed":
+			removed = append(removed, g)
+		case "new_install":
+			added = append(added, g)
+		default:
+			kept = append(kept, g)
+		}
+	}
+	merged := group{basis: "ambiguous", reparented: true}
+	risky := map[int]bool{}
+	for i, a := range added {
+		for _, r := range removed {
+			if atRisk(r.before[0], a.after[0]) {
+				risky[i] = true
+			}
+		}
+	}
+	if len(risky) == 0 {
+		return groups
+	}
+	for _, r := range removed {
+		merged.before = append(merged.before, r.before...)
+	}
+	for i, a := range added {
+		if risky[i] {
+			merged.after = append(merged.after, a.after...)
+		} else {
+			kept = append(kept, a)
+		}
+	}
+	return append(kept, merged)
+}
+
+// atRisk reports whether a new copy could carry an advisory of a removed copy: it is reported
+// affected, has the removed copy's version, or is not proved outside one of its predicates.
+func (b *builder) atRisk(removed, added *unit) bool {
+	if added.unknown || len(added.affected) != 0 || added.version == removed.version {
+		return true
+	}
+	match := matcherFor(b.pp.Ecosystem)
+	for k := range removed.affected {
+		e := b.cat.entries[k]
+		if e == nil || e.before == nil {
+			return true
+		}
+		if affected, supported := evaluate(match, b.pp.Ecosystem, e.before, removed.version, added.version); affected || !supported {
+			return true
+		}
+	}
+	return false
 }
 
 // matchRecords pairs records of one package by version through the full inventory: an
@@ -1063,7 +1128,8 @@ func (b *builder) decide(g group, k string, e *entry, inBefore, inAfter bool) ou
 	if o.result != OutcomeCleared || b.d.Pair.Binding.Status == "bound" {
 		return o
 	}
-	if len(g.after) == 0 {
+	// A lineage conflict makes the pair incomparable: no row of it may count as cleared.
+	if len(g.after) == 0 || b.d.Pair.Binding.Status == "conflict" {
 		return outcome{result: OutcomeInconclusive, basis: g.basis, precision: PrecisionInconclusive, reasons: []string{"binding_" + b.d.Pair.Binding.Status}}
 	}
 	o.reasons = append(slices.Clone(o.reasons), "binding_"+b.d.Pair.Binding.Status)
@@ -1077,6 +1143,9 @@ func (b *builder) decideBound(g group, k string, e *entry, inBefore, inAfter boo
 	}
 	inconclusive := func(reasons ...string) outcome {
 		return outcome{result: OutcomeInconclusive, basis: g.basis, precision: PrecisionInconclusive, reasons: reasons}
+	}
+	if g.reparented {
+		return inconclusive("ambiguous_lineage", "ambiguous_replacement")
 	}
 	if g.basis == "ambiguous" || g.basis == "record_ambiguous" {
 		return inconclusive("ambiguous_lineage")
@@ -1133,6 +1202,9 @@ func (b *builder) decideBound(g group, k string, e *entry, inBefore, inAfter boo
 		return inconclusive("feed_omission_same_version")
 	case prec == PrecisionRecord && b.pp.Before.p.Runtime != b.pp.After.p.Runtime:
 		return inconclusive("environment_changed")
+	case prec == PrecisionRecord && b.pp.Before.p.Runtime == "":
+		// No captured markers or platform on either side: equal emptiness proves no environment.
+		return inconclusive("environment_unobserved")
 	case prec == PrecisionRecord && slices.Contains(b.pp.After.p.Provided, a.name):
 		return inconclusive("replaced_or_provided")
 	}
@@ -1154,8 +1226,6 @@ func (b *builder) decideBound(g group, k string, e *entry, inBefore, inAfter boo
 		return outcome{result: OutcomeCleared, basis: g.basis + "+frozen_source", precision: prec}
 	case e.predicateEvidenced():
 		return outcome{result: OutcomeCleared, basis: g.basis + "+common_predicate", precision: prec}
-	case prec == PrecisionRecord:
-		return outcome{result: OutcomeCleared, basis: g.basis + "+safe_replacement", precision: PrecisionRecord}
 	default:
 		// The successor lies outside the range the baseline observed, but nothing evidences that
 		// range in the changed state: a live feed that stopped reporting the advisory cannot be
@@ -1200,15 +1270,45 @@ func evaluate(match matcher, ecosystem string, a *Advisory, from, version string
 			return model.ComparePythonVersions(x, y)
 		}
 	}
+	// One fix version: the successor is fixed when it reaches a fix above the baseline. Several
+	// fix versions usually belong to separate release lines, so reaching a lower line's fix does
+	// not fix a version on a higher line: the successor must reach the highest fix, or a fix on
+	// its own major.minor line. Anything else is unsupported, never fixed.
+	highest, line, raised := true, false, false
 	for _, fix := range a.FixVersions {
 		up, ok1 := compare(fix, version)
 		above, ok2 := compare(fix, from)
 		if !ok1 || !ok2 {
 			return false, false
 		}
-		if up <= 0 && above > 0 {
-			return false, true
+		if up > 0 {
+			highest = false
+		}
+		raised = raised || above > 0
+		if up <= 0 && above > 0 && (len(a.FixVersions) == 1 || releaseLine(fix) != "" && releaseLine(fix) == releaseLine(version)) {
+			line = true
 		}
 	}
-	return true, true
+	switch {
+	case line || highest && raised && len(a.FixVersions) > 1:
+		return false, true
+	case len(a.FixVersions) > 1:
+		return false, false
+	default:
+		return true, true
+	}
+}
+
+// releaseLine is the major.minor prefix of a dotted numeric version, or "" when it has none.
+func releaseLine(version string) string {
+	parts := strings.SplitN(strings.TrimPrefix(version, "v"), ".", 3)
+	if len(parts) < 2 {
+		return ""
+	}
+	for _, p := range parts[:2] {
+		if p == "" || strings.Trim(p, "0123456789") != "" {
+			return ""
+		}
+	}
+	return parts[0] + "." + parts[1]
 }

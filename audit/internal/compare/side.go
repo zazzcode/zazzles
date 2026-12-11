@@ -115,10 +115,13 @@ type ContextTarget struct {
 // ContextOrigin names where advisory evidence came from, with any frozen feed fixture and the
 // receipts a read-only fixture service gave for each request.
 type ContextOrigin struct {
-	Class          string           `json:"class"`
-	FeedFixture    string           `json:"feed_fixture,omitempty"`
-	FeedFixtureSHA string           `json:"feed_fixture_sha256,omitempty"`
-	Receipts       []ContextReceipt `json:"receipts,omitempty"`
+	Class          string `json:"class"`
+	FeedFixture    string `json:"feed_fixture,omitempty"`
+	FeedFixtureSHA string `json:"feed_fixture_sha256,omitempty"`
+	// FeedFixtureFile names the fixture file in a declaration only. Audit hashes it at capture
+	// and saves the digest it observed, never the path.
+	FeedFixtureFile string           `json:"feed_fixture_file,omitempty"`
+	Receipts        []ContextReceipt `json:"receipts,omitempty"`
 }
 
 // ContextReceipt links one request and its response to the fixture that served it.
@@ -150,6 +153,8 @@ type Observed struct {
 	InputsStable      bool              `json:"inputs_stable"`
 	Projects          []ObservedProject `json:"projects"`
 	SourceLimitations []string          `json:"source_limitations"`
+	// FeedFixtureSHA256 is the digest Audit computed itself from the declared fixture file.
+	FeedFixtureSHA256 string `json:"feed_fixture_sha256,omitempty"`
 }
 
 // ObservedProject is one project's observed capture.

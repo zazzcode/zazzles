@@ -7,10 +7,12 @@ import (
 	"io"
 	"io/fs"
 	"path"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // Request handles are slash-separated paths relative to the request directory.
@@ -88,7 +90,7 @@ func validPath(s string) bool {
 
 func decodeDocument(r io.Reader, v any) error {
 	data, err := io.ReadAll(io.LimitReader(r, documentLimit+1))
-	if err != nil || len(data) > documentLimit {
+	if err != nil || len(data) > documentLimit || !utf8.Valid(data) {
 		return errors.New("unreadable or oversized document")
 	}
 	dec := json.NewDecoder(bytes.NewReader(data))
@@ -102,6 +104,17 @@ func decodeDocument(r io.Reader, v any) error {
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
 		return errors.New("document fields do not match schema")
+	}
+	// Go accepts null for scalar fields and supplies zero for a missing field.
+	// Compare JSON values after decoding so mandatory zeros, empty lists and
+	// nested inventories must be present. Object key order has no significance.
+	encoded, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	var supplied, decoded any
+	if json.Unmarshal(data, &supplied) != nil || json.Unmarshal(encoded, &decoded) != nil || !reflect.DeepEqual(supplied, decoded) {
+		return errors.New("omitted or noncanonical document field")
 	}
 	return nil
 }

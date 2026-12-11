@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:zazzles:native:result:v1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "zazzles.native.result/v1"
+    },
+    "request_id": {
+      "type": "string",
+      "pattern": "^q-[a-f0-9]{64}$"
+    },
+    "attempts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/attempt"
+      },
+      "minItems": 1,
+      "maxItems": 3
+    },
+    "ranked_eligible_ids": {
+      "type": "array",
+      "maxItems": 0
+    }
+  },
+  "required": [
+    "schema",
+    "request_id",
+    "attempts",
+    "ranked_eligible_ids"
+  ],
+  "$defs": {
+    "attempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "recipe": {
+          "enum": [
+            "npm.bulk",
+            "npm.target",
+            "pnpm.bulk",
+            "pnpm.target",
+            "python.pins",
+            "python.compiled",
+            "python.uv",
+            "python.poetry",
+            "composer.target"
+          ]
+        },
+        "recipe_revision": {
+          "const": "1"
+        },
+        "target_row": {
+          "type": "string",
+          "pattern": "^r-[a-f0-9]{64}$"
+        },
+        "disposition": {
+          "const": "held"
+        },
+        "reason": {
+          "const": "pin_unqualified"
+        },
+        "invocations": {
+          "const": 0
+        }
+      },
+      "required": [
+        "recipe",
+        "recipe_revision",
+        "disposition",
+        "reason",
+        "invocations"
+      ]
+    }
+  }
+}

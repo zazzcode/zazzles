@@ -196,3 +196,11 @@ Scope coverage and a fixed assessment time matter when comparing plans. The refr
 sample gallery gained one projected clear for Symfony, while Juice Shop now holds an
 additional nested copy at the root. Compare implementation effort and residuals only
 after a matched new run. The hypothesized 30% input saving remains unmeasured.
+
+The CLI now validates proposals and inspects held results. A proposal self-compares the
+captured baseline with the real Audit CLI, checks the parent and preimages, and retrieves
+each requested advisory row to bind its package, project and severity. An unrelated package
+paired with a valid row ID and a changed preimage on retry are both rejected. The current
+result schema covers held attempts; eligible result records and exact writes remain pending.
+The item codec checks the internal consistency of proposed changes and review references.
+A well-formed item alone confers no authority to modify a target.

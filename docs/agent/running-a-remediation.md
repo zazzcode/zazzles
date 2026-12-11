@@ -262,9 +262,10 @@ patch. Review that patch and its deciding checks at its exact parent.
 For the qualified single-root npm fixture, the operator can pin the provisioned
 local image in `ZAZZLES_NATIVE_OCI_IMAGE_ID` and add `--materialize-target DIR`.
 The helper runs the scheduled attempts in isolated trials on copies of the
-sealed inputs and checks the materialized Audit evidence. Keep the returned
-trial manifest digest for inspection. Use the clean synthetic Git parent from the request and put the result outside
-the target. The helper holds nonfixture inputs without running npm.
+sealed inputs and checks the materialized Audit evidence. Set
+`ZAZZLES_NATIVE_TRIALS_SHA256` to the proposal's `trials_sha256` value before
+inspection. Use the clean synthetic Git parent from the request and put the
+result outside the target. The helper holds nonfixture inputs without running npm.
 
 A separately qualified exact item can be applied after review. The operator provides
 the trusted isolated execution receipt digest and the exact reviewed item digest in

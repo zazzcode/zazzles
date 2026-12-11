@@ -87,7 +87,7 @@ func readTrialManifest(root *os.Root, name, requestID, pin string, req Request) 
 			if len(commands.Observe) != 0 {
 				expected++
 			}
-			if reason != "" || attempt.ExecutionSHA != "" || attempt.Assessed != "" || attempt.Invocations != expected {
+			if reason != "" || attempt.ExecutionSHA != "" || attempt.Assessed != "" || attempt.Invocations < 1 || attempt.Invocations > expected {
 				return manifest, nil, errors.New("invalid trial write hold")
 			}
 		} else if attempt.Hold != "" || attempt.Invocations != 0 || !hasDigest(attempt.ExecutionSHA, "") {
@@ -181,7 +181,7 @@ func readTrialExecution(root *os.Root, slot, hash string) (isolatedExecutionRece
 	return execution, data, nil
 }
 
-func proposeTrialResult(ctx context.Context, client AuditClient, src, before, dest, work, trialFile, trialPin string, req Request, held Result, retain func(string) error) (Result, error) {
+func proposeTrialResult(ctx context.Context, client AuditClient, src, before, dest, work, trialFile, trialPin string, req Request, held Result, retain func(string) error, comparisons map[string]qualificationComparison) (Result, error) {
 	file, err := outputPath(trialFile)
 	if err != nil {
 		return Result{}, err
@@ -227,7 +227,7 @@ func proposeTrialResult(ctx context.Context, client AuditClient, src, before, de
 	if err := client.checkBaselineTargets(ctx, pair, req, *held.Comparison); err != nil {
 		return Result{}, err
 	}
-	res, _, err := evaluateTrialResult(ctx, client, root, stage, req, held, manifest, true)
+	res, _, err := evaluateTrialResult(ctx, client, root, stage, req, held, manifest, true, comparisons)
 	if err != nil {
 		return Result{}, err
 	}
@@ -264,7 +264,7 @@ func inspectTrialResult(ctx context.Context, client AuditClient, root *os.Root, 
 	if err != nil {
 		return Result{}, err
 	}
-	res, candidates, err := evaluateTrialResult(ctx, client, root, dir, req, held, manifest, false)
+	res, candidates, err := evaluateTrialResult(ctx, client, root, dir, req, held, manifest, false, nil)
 	res.TrialsSHA256 = digest(raw)
 	if err != nil || !reflect.DeepEqual(res, saved) {
 		return Result{}, errors.New("saved trial result differs from verified evidence")
@@ -275,7 +275,7 @@ func inspectTrialResult(ctx context.Context, client AuditClient, root *os.Root, 
 	return res, nil
 }
 
-func evaluateTrialResult(ctx context.Context, client AuditClient, root *os.Root, dir string, req Request, result Result, manifest trialManifest, publish bool) (Result, []candidatePacket, error) {
+func evaluateTrialResult(ctx context.Context, client AuditClient, root *os.Root, dir string, req Request, result Result, manifest trialManifest, publish bool, comparisons map[string]qualificationComparison) (Result, []candidatePacket, error) {
 	attempts := PlanAttempts(req)
 	var eligible []rankEntry
 	for _, slot := range manifest.Attempts {
@@ -284,7 +284,11 @@ func evaluateTrialResult(ctx context.Context, client AuditClient, root *os.Root,
 			record.Invocations, record.Reason = slot.Invocations, slot.Hold
 			continue
 		}
-		entry, reason, err := evaluateTrial(ctx, client, root, dir, req, manifest, slot, attempts[slot.Slot], *result.Comparison, result.AuditSHA256, publish)
+		var replay *qualificationComparison
+		if captured, ok := comparisons[slot.ExecutionSHA]; ok {
+			replay = &captured
+		}
+		entry, reason, err := evaluateTrial(ctx, client, root, dir, req, manifest, slot, attempts[slot.Slot], *result.Comparison, result.AuditSHA256, publish, replay)
 		if err != nil {
 			return Result{}, nil, err
 		}
@@ -305,7 +309,7 @@ func evaluateTrialResult(ctx context.Context, client AuditClient, root *os.Root,
 	return result, packets, nil
 }
 
-func evaluateTrial(ctx context.Context, client AuditClient, root *os.Root, dir string, req Request, manifest trialManifest, slot trialSlot, attempt Attempt, baseline ComparisonRef, auditSHA string, publish bool) (rankEntry, string, error) {
+func evaluateTrial(ctx context.Context, client AuditClient, root *os.Root, dir string, req Request, manifest trialManifest, slot trialSlot, attempt Attempt, baseline ComparisonRef, auditSHA string, publish bool, comparison *qualificationComparison) (rankEntry, string, error) {
 	prefix := fmt.Sprintf("evidence/trial-%d", slot.Slot)
 	execution, _, err := readTrialExecution(root, prefix, slot.ExecutionSHA)
 	if err != nil {
@@ -344,7 +348,7 @@ func evaluateTrial(ctx context.Context, client AuditClient, root *os.Root, dir s
 		Recipe:    attempt.Recipe, Target: attempt.Target, ParentTree: manifest.ParentTree, AuditSHA256: auditSHA,
 		Before: "evidence/before", After: path.Join(prefix, "after"), AfterAssessed: slot.Assessed, Replacements: replacements,
 	}
-	verified, err := verifyQualification(ctx, client, root, dir, patch, req, item, slot.ExecutionSHA, &baseline)
+	verified, err := verifyQualification(ctx, client, root, dir, patch, req, item, slot.ExecutionSHA, &baseline, comparison)
 	switch {
 	case errors.Is(err, errCandidateIneligible):
 		if len(item.Changes) == 0 {

@@ -36,7 +36,7 @@ func applyReviewedCandidate(ctx context.Context, client AuditClient, root *os.Ro
 	}
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(req.Budget.TotalSeconds)*time.Second)
 	defer cancel()
-	verified, err := verifyQualification(ctx, client, root, evidenceDir, q, req, item, os.Getenv("ZAZZLES_NATIVE_EXECUTION_SHA256"), nil)
+	verified, err := verifyQualification(ctx, client, root, evidenceDir, q, req, item, os.Getenv("ZAZZLES_NATIVE_EXECUTION_SHA256"), nil, nil)
 	if err != nil {
 		return err
 	}

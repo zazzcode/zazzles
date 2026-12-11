@@ -230,17 +230,19 @@ func propose(ctx context.Context, client AuditClient, dir, dest, trials, target 
 		return retainProposalEvidence(tmp, before, obj, req)
 	}
 	trialPin := os.Getenv("ZAZZLES_NATIVE_TRIALS_SHA256")
+	var comparisons map[string]qualificationComparison
 	if target != "" {
+		comparisons = make(map[string]qualificationComparison)
 		trials, trialPin, err = materializeProposal(ctx, client, materialization{
 			target: target, snapshot: filepath.Join(work, "snapshot"), work: work,
-			before: before, objective: pair.Objective, dest: dest,
+			before: before, objective: pair.Objective, dest: dest, comparisons: comparisons,
 		}, req, res)
 		if err != nil {
 			return Result{}, err
 		}
 	}
 	if trials != "" {
-		return proposeTrialResult(ctx, client, src, before, dest, work, trials, trialPin, req, res, retain)
+		return proposeTrialResult(ctx, client, src, before, dest, work, trials, trialPin, req, res, retain, comparisons)
 	}
 	created, err := publishHeldResult(dest, req, res, func(tmp string) error {
 		if err := retain(tmp); err != nil {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
-import { cpSync, mkdirSync, openSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { cpSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const root = '/opt/fixture'
@@ -322,6 +322,15 @@ function checkDispatchInputs(cwd) {
   }
 }
 
+function matchesWriteSet(cwd, files, preimages, writable) {
+  const names = readdirSync(cwd).sort()
+  if (names.length !== files.length || names.some((name, index) => name !== files[index])) return false
+  return files.every(file => {
+    const path = join(cwd, file)
+    return lstatSync(path).isFile() && (file === writable || readFileSync(path).equals(preimages[file]))
+  })
+}
+
 function materializeNPM(serviceLog) {
   const cwd = '/trial/input'
   const job = JSON.parse(readFileSync(0))
@@ -335,17 +344,22 @@ function materializeNPM(serviceLog) {
   assert.equal(sha(readFileSync('/opt/framework11/npm/bin/npm-cli.js')), job.tool_sha256)
   assert.equal(command(['npm', '--version'], cwd).stdout.toString().trim(), '12.2.0')
   const report = {}
+  const terminalExits = Array.from({ length: 256 }, (_, index) => index)
   if (job.commands.observe) {
     const preview = join(run, 'preview')
     cpSync(cwd, preview, { recursive: true })
-    const observed = command(job.commands.observe, preview, [0, 1], job.log_bytes)
+    const observed = command(job.commands.observe, preview, terminalExits, job.log_bytes)
+    if (!matchesWriteSet(preview, files, preimages)) return { exit: observed.exit, write_rejected: 1 }
+    assert.ok(observed.exit === 0 || observed.exit === 1)
     assert.equal(JSON.parse(observed.stdout).audit.auditReportVersion, 2)
-    assert.deepEqual(readdirSync(preview).sort(), files)
-    for (const file of files) assert.deepEqual(readFileSync(join(preview, file)), preimages[file])
     report.preview = { argv: job.commands.observe, exit: observed.exit, stdout_sha256: sha(observed.stdout) }
   }
-  const changed = command(job.commands.materialize, cwd, Array.from({ length: 256 }, (_, index) => index), job.log_bytes)
+  const changed = command(job.commands.materialize, cwd, terminalExits, job.log_bytes)
   report.exit = changed.exit
+  const calls = job.commands.observe ? 2 : 1
+  if (!matchesWriteSet(cwd, files, preimages, 'package-lock.json')) {
+    return { ...report, write_rejected: calls }
+  }
   if (changed.exit !== 0 && !(job.commands.observe && changed.exit === 1)) return report
   if (job.commands.observe) assert.equal(JSON.parse(changed.stdout).audit.auditReportVersion, 2)
   checkDispatchInputs(cwd)

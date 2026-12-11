@@ -180,8 +180,17 @@ func TestCandidateExactApplyQualifiedNPM(t *testing.T) {
 			if _, err := checkMaterializationParent(t.Context(), ignored, wrongParent); err == nil {
 				t.Fatal("ignored lockfile was accepted as a tracked trial input")
 			}
+			calls := filepath.Join(scratch, "direct-audit-calls")
+			wrapper := filepath.Join(scratch, "direct-audit")
+			sh := func(path string) string { return "'" + strings.ReplaceAll(path, "'", "'\"'\"'") + "'" }
+			script := "#!/bin/sh\ncase \"$5\" in */after) printf '%s\\n' \"$9\" >> " + sh(calls) +
+				";; esac\nexec " + sh(binary) + " \"$@\"\n"
+			if err := os.WriteFile(wrapper, []byte(script), 0700); err != nil {
+				t.Fatal(err)
+			}
+			dispatch := AuditClient{Binary: wrapper}
 			packet.Reset()
-			if code := Run(t.Context(), client, args, &packet); code != 0 {
+			if code := Run(t.Context(), dispatch, args, &packet); code != 0 {
 				_, err := propose(t.Context(), client, root, issued, "", target, req)
 				t.Fatalf("native dispatch %d: %s (%v)", code, packet.String(), err)
 			}
@@ -190,15 +199,41 @@ func TestCandidateExactApplyQualifiedNPM(t *testing.T) {
 				!hasDigest(result.TrialsSHA256, "") || result.Attempts[0].Invocations != 2 || result.Attempts[1].Invocations != 1 {
 				t.Fatalf("native dispatch omitted a freshly qualified outcome: %s", packet.String())
 			}
+			if log := string((artifactStore{t, scratch}).read("direct-audit-calls")); log != "jsonl\njsonl\n" {
+				t.Fatalf("expected one deciding Audit comparison per slot, got %q", log)
+			}
 			t.Setenv("ZAZZLES_NATIVE_TRIALS_SHA256", result.TrialsSHA256)
 			packet.Reset()
-			if code := Run(t.Context(), client, []string{"inspect", "--result", issued, "--candidate", result.Ranked[0]}, &packet); code != 0 {
+			if code := Run(t.Context(), dispatch, []string{"inspect", "--result", issued, "--candidate", result.Ranked[0]}, &packet); code != 0 {
 				t.Fatalf("native dispatch replay %d: %s", code, packet.String())
 			}
 			var issuedCandidate candidatePacket
 			if err := json.Unmarshal(packet.Bytes(), &issuedCandidate); err != nil ||
 				!slices.Equal(issuedCandidate.Changes, review.Changes) {
 				t.Fatalf("native dispatch did not reproduce the exact lock postimage: %s", packet.String())
+			}
+			if log := string((artifactStore{t, scratch}).read("direct-audit-calls")); log != strings.Repeat("jsonl\n", 4) {
+				t.Fatalf("inspection did not independently replay both deciding comparisons: %q", log)
+			}
+		})
+	}
+	if faultImage := os.Getenv("ZAZZLES_NATIVE_REJECT_WRITE_IMAGE"); faultImage != "" {
+		t.Run("protected preview write holds only its slot", func(t *testing.T) {
+			faulted := req
+			faulted.Image = faultImage
+			t.Setenv("ZAZZLES_NATIVE_OCI_IMAGE_ID", faultImage)
+			request := files.write("preview-write-request.json", files.encode(faulted))
+			var packet bytes.Buffer
+			resultDir := filepath.Join(scratch, "preview-write-result")
+			args := []string{"propose", "--request", filepath.Join(root, request.Path), "--out", resultDir, "--materialize-target", target}
+			if code := Run(t.Context(), client, args, &packet); code != 0 {
+				t.Fatalf("protected preview write stopped independent slot: %d %s", code, packet.String())
+			}
+			var result Result
+			if err := json.Unmarshal(packet.Bytes(), &result); err != nil || len(result.Ranked) != 1 ||
+				result.Attempts[0].Reason != trialWriteHold || result.Attempts[0].Invocations != 1 ||
+				result.Attempts[1].Disposition != "eligible" {
+				t.Fatalf("protected preview write did not hold only its own slot: %s", packet.String())
 			}
 		})
 	}

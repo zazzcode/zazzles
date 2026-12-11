@@ -17,6 +17,7 @@ import (
 
 type materialization struct {
 	target, snapshot, work, before, objective, dest string
+	comparisons                                     map[string]qualificationComparison
 }
 
 type fixtureJob struct {
@@ -29,9 +30,10 @@ type fixtureJob struct {
 var errUnsupportedFixture = errors.New("inputs do not match the frozen fixture")
 
 type fixtureObservation struct {
-	Unsupported bool                `json:"unsupported,omitempty"`
-	Exit        int                 `json:"exit"`
-	Preview     *commandObservation `json:"preview,omitempty"`
+	WriteRejected int                 `json:"write_rejected,omitempty"`
+	Unsupported   bool                `json:"unsupported,omitempty"`
+	Exit          int                 `json:"exit"`
+	Preview       *commandObservation `json:"preview,omitempty"`
 }
 
 // Only the single-root npm fixture driver is connected to dispatch. Other
@@ -201,6 +203,9 @@ func executeFixtureSlot(ctx context.Context, executor ociExecutor, client AuditC
 			return errUnsupportedFixture
 		}
 		execution.Exit, execution.Preview = observed.Exit, observed.Preview
+		if observed.WriteRejected != 0 {
+			return errTrialOutput
+		}
 		if materialized(execution) {
 			bundle, err = executor.runExec(ctx, id, nil, min(maxTrialArchiveBytes, req.Budget.ScratchMiB<<20),
 				[]string{"/bin/tar", "-cf", "-", "-C", "/trial/.tmp/after", "."})
@@ -208,9 +213,12 @@ func executeFixtureSlot(ctx context.Context, executor ociExecutor, client AuditC
 		return err
 	})
 	if err == errTrialOutput || (err == nil && !materialized(execution) && len(changes) != 0) {
-		invocations := 1
-		if execution.Preview != nil {
-			invocations++
+		invocations := observed.WriteRejected
+		if invocations == 0 {
+			invocations = 1
+			if execution.Preview != nil {
+				invocations++
+			}
 		}
 		return trialSlot{Hold: trialWriteHold, Invocations: invocations}, nil
 	}
@@ -221,11 +229,13 @@ func executeFixtureSlot(ctx context.Context, executor ociExecutor, client AuditC
 		return trialSlot{}, err
 	}
 	slot := trialSlot{}
+	var comparison qualificationComparison
 	if materialized(execution) {
-		slot.Assessed, execution.AfterID, execution.Changes, err = saveMaterialization(ctx, client, job, dir, req, bundle, changes)
+		slot.Assessed, comparison, execution.Changes, err = saveMaterialization(ctx, client, job, dir, req, bundle, changes)
 		if err != nil {
 			return trialSlot{}, err
 		}
+		execution.AfterID = comparison.ref.AfterID
 	}
 	raw, err := json.Marshal(execution)
 	if err != nil {
@@ -235,17 +245,20 @@ func executeFixtureSlot(ctx context.Context, executor ociExecutor, client AuditC
 		return trialSlot{}, err
 	}
 	slot.ExecutionSHA = digest(raw)
+	if materialized(execution) {
+		job.comparisons[slot.ExecutionSHA] = comparison
+	}
 	return slot, nil
 }
 
-func saveMaterialization(ctx context.Context, client AuditClient, job materialization, dir string, req Request, bundle []byte, changes map[string][]byte) (string, string, []Change, error) {
+func saveMaterialization(ctx context.Context, client AuditClient, job materialization, dir string, req Request, bundle []byte, changes map[string][]byte) (string, qualificationComparison, []Change, error) {
 	after := filepath.Join(dir, "after")
 	if err := unpackMaterializedBundle(after, bundle); err != nil {
-		return "", "", nil, err
+		return "", qualificationComparison{}, nil, err
 	}
 	root, err := os.OpenRoot(after)
 	if err != nil {
-		return "", "", nil, err
+		return "", qualificationComparison{}, nil, err
 	}
 	defer root.Close()
 	data, err := readAt(root, "raw/comparison-context.json", 4<<20)
@@ -255,25 +268,26 @@ func saveMaterialization(ctx context.Context, client AuditClient, job materializ
 		}
 	}
 	if err != nil || json.Unmarshal(data, &capture) != nil {
-		return "", "", nil, errors.New("materialized Audit capture unavailable")
+		return "", qualificationComparison{}, nil, errors.New("materialized Audit capture unavailable")
 	}
-	ref, err := client.Compare(ctx, AuditPair{job.before, after, job.objective}, req.BeforeID)
-	if err != nil {
-		return "", "", nil, err
+	ref, details, err := client.readQualificationComparison(ctx, AuditPair{job.before, after, job.objective}, req.BeforeID)
+	if err != nil && !errors.Is(err, errAuditMovement) {
+		return "", qualificationComparison{}, nil, err
 	}
+	comparison := qualificationComparison{ref, details, err}
 	if err := os.Mkdir(filepath.Join(dir, "postimages"), 0700); err != nil {
-		return "", "", nil, err
+		return "", qualificationComparison{}, nil, err
 	}
 	ordered := make([]Change, 0, len(changes))
 	for _, in := range req.Inputs {
 		if replacement, ok := changes[in.Path]; ok {
 			if err := writePrivate(dir, fmt.Sprintf("postimages/%d", len(ordered)), replacement); err != nil {
-				return "", "", nil, err
+				return "", qualificationComparison{}, nil, err
 			}
 			ordered = append(ordered, Change{in.Path, in.Kind, in.SHA256, digest(replacement)})
 		}
 	}
-	return capture.Observed.Assessed, ref.AfterID, ordered, nil
+	return capture.Observed.Assessed, comparison, ordered, nil
 }
 
 func unpackMaterializedBundle(dir string, data []byte) error {

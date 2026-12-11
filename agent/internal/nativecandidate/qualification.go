@@ -88,7 +88,15 @@ type qualifiedObservation struct {
 	Replacements map[string][]byte
 }
 
-func verifyQualification(ctx context.Context, client AuditClient, root *os.Root, dir string, q qualifiedPatch, req Request, item Item, executionSHA string, baseline *ComparisonRef) (qualifiedObservation, error) {
+// A supervised proposal can reuse its deciding response while publishing the
+// same retained bytes. Inspection and apply always obtain fresh replay.
+type qualificationComparison struct {
+	ref     ComparisonRef
+	details []byte
+	err     error
+}
+
+func verifyQualification(ctx context.Context, client AuditClient, root *os.Root, dir string, q qualifiedPatch, req Request, item Item, executionSHA string, baseline *ComparisonRef, comparison *qualificationComparison) (qualifiedObservation, error) {
 	var result qualifiedObservation
 	before, err := checkedHandle(dir, q.Before)
 	if err != nil {
@@ -142,8 +150,12 @@ func verifyQualification(ctx context.Context, client AuditClient, root *os.Root,
 	if baseline.Result != "open" || baseline.Inconclusive != 0 || baseline.Binding != "bound" || baseline.Status != "complete" {
 		return result, errCandidateIneligible
 	}
-	pair := AuditPair{Before: before, After: after, Objective: objective}
-	deciding, details, err := client.readQualificationComparison(ctx, pair, req.BeforeID)
+	if comparison == nil {
+		pair := AuditPair{Before: before, After: after, Objective: objective}
+		ref, details, err := client.readQualificationComparison(ctx, pair, req.BeforeID)
+		comparison = &qualificationComparison{ref, details, err}
+	}
+	deciding, details, err := comparison.ref, comparison.details, comparison.err
 	if err != nil {
 		if errors.Is(err, errAuditMovement) {
 			return result, errCandidateIneligible

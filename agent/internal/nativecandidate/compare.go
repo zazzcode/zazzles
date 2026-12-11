@@ -122,13 +122,6 @@ func decodeComparison(data []byte, beforeID string, requireZeroMovement bool) (C
 		!slices.Contains([]string{"met_in_compared_state", "open", "inconclusive"}, v.Result) {
 		return ComparisonRef{}, errors.New("incomplete bounded Audit verdict")
 	}
-	if requireZeroMovement {
-		for _, count := range []*int{v.Collateral, s.Movement.Collateral, s.Movement.Unattributed} {
-			if count == nil || *count != 0 {
-				return ComparisonRef{}, errAuditMovement
-			}
-		}
-	}
 	ref := ComparisonRef{Schema: s.Schema, Algorithm: s.Algorithm, BeforeID: s.BeforeID, AfterID: s.AfterID, ObjectiveID: s.ObjectiveID,
 		ComparisonID: s.ComparisonID, SummarySHA256: digest(data), DetailSHA256: s.DetailSHA256, Status: s.Status, Binding: s.Binding.Status,
 		Result: v.Result, Regressions: *v.Regressions, Inconclusive: *undecided, Rows: []string{}, Reasons: append(slices.Clone(v.Reasons), s.Binding.Reasons...)}
@@ -143,6 +136,13 @@ func decodeComparison(data []byte, beforeID string, requireZeroMovement bool) (C
 		if !seen[t.RowID] {
 			ref.Rows = append(ref.Rows, t.RowID)
 			seen[t.RowID] = true
+		}
+	}
+	if requireZeroMovement {
+		for _, count := range []*int{v.Collateral, s.Movement.Collateral, s.Movement.Unattributed} {
+			if count == nil || *count != 0 {
+				return ref, errAuditMovement
+			}
 		}
 	}
 	return ref, nil

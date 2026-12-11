@@ -62,13 +62,13 @@ func (c AuditClient) readQualificationComparison(ctx context.Context, pair Audit
 		return ComparisonRef{}, nil, errors.New("Audit detail stream has no summary")
 	}
 	ref, err := decodeComparison(data[:len(first)+1], beforeID, true)
-	if err != nil {
+	if err != nil && !errors.Is(err, errAuditMovement) {
 		return ComparisonRef{}, nil, err
 	}
 	if digest(details) != ref.DetailSHA256 {
 		return ComparisonRef{}, nil, errors.New("Audit detail stream differs from the deciding summary")
 	}
-	return ref, details, nil
+	return ref, details, err
 }
 
 func checkPlannedMovement(details []byte, ref ComparisonRef, req Request, changes []Change) ([]AuditRow, error) {

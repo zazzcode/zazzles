@@ -41,16 +41,17 @@ evidence authority.
 
 | Boundary | Inputs and checks | Retained evidence |
 | --- | --- | --- |
-| Proposal | A typed request binds the parent, objective, project and members, captured detector groups, assessment instant, policy, and allowed input paths. The helper copies and hashes regular inputs into a private snapshot. It calls the public Audit CLI for a baseline self-comparison and checks the requested advisory rows. | The canonical request, verified baseline bundle and objective, prepared recipe manifest, and a bounded held-result index. |
+| Proposal | A typed request binds the parent, objective, project and members, detector groups, assessment instant, policy, and allowed input paths. The helper seals the inputs and calls the public Audit CLI to verify the baseline. It checks an optional supervisor trial manifest against the independently supplied digest before evaluating materialized candidates. | The canonical request, verified baseline bundle, objective, ordered attempts, evidence-bound candidate IDs and ranked eligible alternatives. |
 | Trial isolation | The available OCI backend uses an immutable local Linux image with pulls disabled, a read-only root, container networking disabled, and an unprivileged user. It transfers sealed inputs without a host mount, bounds process and output resources, and stops the trial on a timeout or output overflow. | The isolated export admits only regular replacements to authorized existing inputs. The canary verifies isolation. Real resolver execution requires a recipe qualification receipt. |
-| Inspection | The helper replays the saved comparison in the retained request budget and verifies the parent, both baseline side IDs and target rows. | The same held result can be checked after relocation with its pinned Audit binary. |
+| Inspection | The helper replays the saved comparisons in the retained request budget and verifies the exact evidence and rank. | Results remain verifiable after relocation with the pinned Audit binary and, for a qualified result, the trial manifest digest. Candidate retrieval returns one patch and its private receipt handles. |
 | Exact apply | An operator-approved item digest and independently trusted execution receipt bind the plan, spec, ordered prerequisites, Git parent and tree, recipe, image, tool, and before/after Audit evidence to the exact patch. | On Linux and macOS, the helper stages and verifies replacement bytes, journals originals under private Git metadata, and serializes the write. Recovery verifies each file against the approved images. A matching terminal receipt makes a retry idempotent. |
 
-The automatic proposal index still publishes held attempts. A separately qualified
-and reviewed exact item can be used for synthetic acceptance and replay. The
-operator sets `ZAZZLES_NATIVE_EXECUTION_SHA256` from the trusted isolation evidence
-and `ZAZZLES_NATIVE_APPROVED_ITEM_SHA256` from the exact reviewed item. The request
-and the target checkout cannot override either digest.
+With no trusted trial manifest, the proposal publishes held attempts. For replay
+of retained trials the operator sets `ZAZZLES_NATIVE_TRIALS_SHA256` from the isolation
+supervisor's manifest. Before exact apply the operator also supplies
+`ZAZZLES_NATIVE_EXECUTION_SHA256` from the trusted trial and
+`ZAZZLES_NATIVE_APPROVED_ITEM_SHA256` from the exact reviewed item. The authority
+for proposals and the authority to write an approved patch remain separate.
 
 Audit owns comparison, source coverage, severity ordering and copy versus record precision.
 The optional helper consumes Audit outputs by CLI and keeps raw evidence in the private

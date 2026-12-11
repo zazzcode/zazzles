@@ -5,9 +5,11 @@ package nativecandidate
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -51,6 +53,7 @@ func TestCandidateExactApplyQualifiedNPM(t *testing.T) {
 	req := fixtureRequest()
 	req.InputRoot, req.Baseline, req.Objective = "npm-v3-target-input-before", before, "review-objective.json"
 	req.Parent = parent
+	req.Recipes = []string{"npm.bulk", "npm.target"}
 	req.Image = os.Getenv("ZAZZLES_NATIVE_NPM_IMAGE")
 	req.Tool.SHA256 = "8e5f6f3429f8cdbe693cdc29904e9d5a7b127a494bd15c804bd54c7403bfcbe7"
 	req.Lineage, req.Runtime, req.Platform = "npm-v3-target", "node 24.21.0", "linux-arm64"
@@ -117,12 +120,17 @@ func TestCandidateExactApplyQualifiedNPM(t *testing.T) {
 		Replacements:  []Receipt{files.write("proof-replacement", patch)},
 	}
 	review.CandidateID = proof.candidateID(review, req)
-	qualification := files.write("proof-qualification.json", files.encode(proof))
-	review.Qualification = &qualification
-	itemFile := files.write("proof-item.json", files.encode(review))
+	resultDir, candidate := issueFixtureCandidates(t, client, scratch, files, req, review, proof, right, patch)
+	review.Qualification = &candidate.Qualification
+	review.Objective = candidate.Objective
+	resultFiles := artifactStore{t, resultDir}
+	for _, receipt := range []Receipt{review.Plan, review.Spec, review.Approval, review.Rollback} {
+		resultFiles.write(receipt.Path, files.read(receipt.Path))
+	}
+	itemFile := resultFiles.write("proof-item.json", resultFiles.encode(review))
 
 	var packet bytes.Buffer
-	args := []string{"apply", "--item", filepath.Join(root, itemFile.Path), "--target", target}
+	args := []string{"apply", "--item", filepath.Join(resultDir, itemFile.Path), "--target", target}
 	t.Setenv("ZAZZLES_NATIVE_APPROVED_ITEM_SHA256", strings.Repeat("0", 64))
 	if code := Run(t.Context(), client, args, &packet); code != 3 {
 		t.Fatalf("accepted unapproved item digest: %d", code)
@@ -132,7 +140,7 @@ func TestCandidateExactApplyQualifiedNPM(t *testing.T) {
 	if code := Run(t.Context(), client, args, &packet); code != 3 {
 		t.Fatalf("approved item sufficed without a trusted execution receipt: %d", code)
 	}
-	t.Setenv("ZAZZLES_NATIVE_EXECUTION_SHA256", execution.SHA256)
+	t.Setenv("ZAZZLES_NATIVE_EXECUTION_SHA256", candidate.ExecutionSHA)
 
 	// Test the Git gates before allowing the exact approved write.
 	command("git", "-C", target, "config", "filter.fixture.clean", "/bin/false")
@@ -162,6 +170,11 @@ func TestCandidateExactApplyQualifiedNPM(t *testing.T) {
 	}
 	if status := string(command("git", "-C", target, "status", "--porcelain")); status != " M package-lock.json\n" {
 		t.Fatalf("apply wrote outside the exact patch: %q", status)
+	}
+	if os.Getenv("ZAZZLES_NATIVE_WORKFLOW_VERIFY") == "1" {
+		t.Run("installed verification on applied bytes", func(t *testing.T) {
+			verifyInstalledNPMEffect(t, client, target, resultDir, req, review, files.read("npm-v3-target-declaration.json"))
+		})
 	}
 }
 
@@ -249,4 +262,141 @@ func npmFixtureObjective(t *testing.T, files artifactStore, jsonl []byte, path s
 	}
 	t.Fatal("missing deciding npm baseline row")
 	return "", nil, ""
+}
+
+func issueFixtureCandidates(t *testing.T, client AuditClient, scratch string, files artifactStore, req Request, review Item, proof qualifiedPatch, after string, patch []byte) (string, candidatePacket) {
+	t.Helper()
+	trials := filepath.Join(scratch, "retained-trials")
+	exact := artifactStore{t, trials}
+	var targetExecution isolatedExecutionReceipt
+	if err := json.Unmarshal(files.read(proof.Execution.Path), &targetExecution); err != nil {
+		t.Fatal(err)
+	}
+	bulk := targetExecution
+	var observed struct {
+		Argv    []string            `json:"recipe"`
+		Before  string              `json:"before"`
+		After   string              `json:"after"`
+		Corpus  string              `json:"corpus_sha256"`
+		Exit    int                 `json:"exit"`
+		Preview *commandObservation `json:"preview"`
+	}
+	if err := json.Unmarshal(files.read("npm-v3-bulk-receipt.json"), &observed); err != nil ||
+		observed.Before != review.Changes[0].Before || observed.After != review.Changes[0].After ||
+		observed.Corpus != targetExecution.CorpusSHA {
+		t.Fatal("independent bulk attempt does not support the identical Audit pair")
+	}
+	bulk.Recipe, bulk.Target, bulk.Argv, bulk.Exit, bulk.Preview = "npm.bulk", "", observed.Argv, observed.Exit, observed.Preview
+
+	wanted := []string{review.CandidateID}
+	manifest := trialManifest{Schema: "zazzles.native.trials/v1", RequestID: review.RequestID, ParentTree: proof.ParentTree}
+	for i, execution := range []isolatedExecutionReceipt{bulk, targetExecution} {
+		slot := fmt.Sprintf("trial-%d", i)
+		if err := os.MkdirAll(filepath.Join(trials, slot, "postimages"), 0700); err != nil {
+			t.Fatal(err)
+		}
+		receipt := exact.write(filepath.Join(slot, "execution.json"), exact.encode(execution))
+		exact.write(filepath.Join(slot, "postimages/0"), patch)
+		if err := copyBundle(after, filepath.Join(trials, slot, "after")); err != nil {
+			t.Fatal(err)
+		}
+		manifest.Attempts = append(manifest.Attempts, trialSlot{i, receipt.SHA256, proof.AfterAssessed})
+		if i == 0 && execution.Preview != nil {
+			bulkProof := proof
+			bulkProof.Recipe, bulkProof.Target, bulkProof.Execution = execution.Recipe, execution.Target, receipt
+			wanted = append(wanted, bulkProof.candidateID(review, req))
+		}
+	}
+	slices.Sort(wanted)
+	receipt := exact.write("trials.json", exact.encode(manifest))
+	result := filepath.Join(scratch, "result")
+	args := []string{"propose", "--request", filepath.Join(files.path, proof.Request.Path), "--out", result,
+		"--trials", filepath.Join(trials, receipt.Path)}
+	t.Setenv("ZAZZLES_NATIVE_TRIALS_SHA256", strings.Repeat("0", 64))
+	var packet bytes.Buffer
+	if code := Run(t.Context(), client, args, &packet); code != 3 {
+		t.Fatalf("proposal accepted a trial manifest without authority: %d %s", code, packet.String())
+	}
+	t.Setenv("ZAZZLES_NATIVE_TRIALS_SHA256", receipt.SHA256)
+	for range 2 {
+		packet.Reset()
+		if code := Run(t.Context(), client, args, &packet); code != 0 {
+			t.Fatalf("propose %d: %s", code, packet.String())
+		}
+		var indexed Result
+		if err := json.Unmarshal(packet.Bytes(), &indexed); err != nil || !slices.Equal(indexed.Ranked, wanted) {
+			t.Fatalf("proposal did not rank both independently observed alternatives: %s", packet.String())
+		}
+	}
+	moved := filepath.Join(scratch, "relocated-result")
+	if err := os.CopyFS(moved, os.DirFS(result)); err != nil {
+		t.Fatal(err)
+	}
+	var candidate candidatePacket
+	inspect := []string{"inspect", "--result", moved, "--candidate", review.CandidateID}
+	packet.Reset()
+	if code := Run(t.Context(), client, inspect, &packet); code != 0 {
+		t.Fatalf("candidate replay %d: %s", code, packet.String())
+	}
+	if err := json.Unmarshal(packet.Bytes(), &candidate); err != nil || candidate.ComparisonID != proof.Comparison.ComparisonID ||
+		candidate.Precision != "copy" || !slices.Equal(candidate.Changes, review.Changes) {
+		t.Fatalf("candidate replay did not return deciding evidence: %s", packet.String())
+	}
+	relocated := artifactStore{t, moved}
+	savedIndex := relocated.read("result.json")
+	_, saved, err := readResult(moved)
+	if err != nil {
+		t.Fatal(err)
+	}
+	downgrade, err := expectedHeldResult(req, saved.Comparison, saved.AuditSHA256)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(moved, "result.json"), relocated.encode(downgrade), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if code := Run(t.Context(), client, []string{"inspect", "--result", moved}, &packet); code != 3 {
+		t.Fatalf("held index concealed still-retained trial evidence: %d", code)
+	}
+	if err := os.WriteFile(filepath.Join(moved, "result.json"), savedIndex, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(moved, "evidence/trial-1/postimages/0"), []byte("tampered"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if code := Run(t.Context(), client, inspect, &packet); code != 3 {
+		t.Fatalf("accepted altered trial postimage: %d", code)
+	}
+	checkFailedSibling(t, client, files, proof, trials, manifest, bulk, review.CandidateID)
+	return result, candidate
+}
+
+func checkFailedSibling(t *testing.T, client AuditClient, requestFiles artifactStore, proof qualifiedPatch, trials string, manifest trialManifest, failed isolatedExecutionReceipt, eligible string) {
+	t.Helper()
+	scratch := t.TempDir()
+	origin := filepath.Join(scratch, "trials")
+	if err := os.MkdirAll(filepath.Join(origin, "trial-0"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.CopyFS(filepath.Join(origin, "trial-1"), os.DirFS(filepath.Join(trials, "trial-1"))); err != nil {
+		t.Fatal(err)
+	}
+	// A controlled solver-conflict receipt exercises scheduling without
+	// changing the real pinned targeted materialization.
+	failed.Exit, failed.AfterID, failed.Changes = 2, "", []Change{}
+	exact := artifactStore{t, origin}
+	execution := exact.write("trial-0/execution.json", exact.encode(failed))
+	manifest.Attempts[0].ExecutionSHA, manifest.Attempts[0].Assessed = execution.SHA256, ""
+	batch := exact.write("trials.json", exact.encode(manifest))
+	t.Setenv("ZAZZLES_NATIVE_TRIALS_SHA256", batch.SHA256)
+	var packet bytes.Buffer
+	if code := Run(t.Context(), client, []string{"propose", "--request", filepath.Join(requestFiles.path, proof.Request.Path),
+		"--out", filepath.Join(scratch, "result"), "--trials", filepath.Join(origin, batch.Path)}, &packet); code != 0 {
+		t.Fatalf("failed slot blocked its sibling: %d %s", code, packet.String())
+	}
+	var result Result
+	if err := json.Unmarshal(packet.Bytes(), &result); err != nil || !slices.Equal(result.Ranked, []string{eligible}) ||
+		len(result.Attempts) != 2 || result.Attempts[0].Reason != "resolver_failed" {
+		t.Fatalf("did not preserve the failed attempt and eligible sibling: %s", packet.String())
+	}
 }

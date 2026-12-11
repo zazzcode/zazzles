@@ -17,6 +17,7 @@ def make_repo(root):
         "acme/lib": ["1.1.0", "1.2.0"],
         "acme/devtool": ["2.0.0"],
         "symfony/http-foundation": ["7.4.0", "7.4.1", "8.0.0"],
+        "symfony/flex": ["2.8.0"],
     }
     save(repo / "packages.json", {
         "packages": {}, "available-packages": list(versions),
@@ -30,15 +31,19 @@ def make_repo(root):
             for version in releases
         ]
         advisory_id = f"PKSA-aaaa-aaaa-aaa{number}"
+        advisory = [{
+            "advisoryId": advisory_id, "packageName": name,
+            "affectedVersions": "<" + releases[1] if len(releases) > 1 else "*",
+            "title": "Synthetic Composer fixture advisory",
+            "sources": [{"name": "Fixture", "remoteId": advisory_id}],
+            "reportedAt": "2025-01-01T00:00:00Z", "severity": "high",
+        }]
+        if name == "symfony/flex":
+            packages[0].update(type="composer-plugin", extra={"class": "Fixture\\UnusedPlugin"})
+            advisory = []
         save(repo / "p2" / f"{name}.json", {
             "packages": {name: packages},
-            "security-advisories": [{
-                "advisoryId": advisory_id, "packageName": name,
-                "affectedVersions": "<" + releases[1] if len(releases) > 1 else "*",
-                "title": "Synthetic Composer fixture advisory",
-                "sources": [{"name": "Fixture", "remoteId": advisory_id}],
-                "reportedAt": "2025-01-01T00:00:00Z", "severity": "high",
-            }],
+            "security-advisories": advisory,
         })
         save(repo / "p2" / f"{name}~dev.json", {"packages": {name: []}})
     save(root / "config.json", {"repositories": [
@@ -71,11 +76,21 @@ def main():
         save(root / label / "composer.lock", {
             "packages": selected[:1],
             "packages-dev": selected[1:],
-            "stability-flags": [], "prefer-stable": False, "prefer-lowest": False,
+            "stability-flags": {}, "prefer-stable": False, "prefer-lowest": False,
             "minimum-stability": "stable", "aliases": [],
             "platform": {"php": ">=8.1", "ext-json": "*"}, "platform-dev": [],
         })
 
+    manifest = json.loads((root / "symfony/composer.json").read_bytes())
+    manifest["name"] = "nc-fixture/symfony-flex"
+    manifest["require"].update({"symfony/http-foundation": "*", "symfony/flex": "^2.0"})
+    manifest["extra"] = {"symfony": {"require": "7.4.*"}}
+    lock = json.loads((root / "symfony/composer.lock").read_bytes())
+    flex = json.loads((root / "repository/p2/symfony/flex.json").read_bytes())["packages"]["symfony/flex"][0]
+    del flex["version_normalized"]
+    lock["packages"].append(flex)
+    save(root / "symfony-flex/composer.json", manifest)
+    save(root / "symfony-flex/composer.lock", lock)
 
 
 if __name__ == "__main__":

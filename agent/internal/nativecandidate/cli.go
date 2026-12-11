@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 )
 
@@ -31,6 +32,7 @@ func Run(ctx context.Context, client AuditClient, args []string, out io.Writer) 
 	case "propose":
 		request := fs.String("request", "", "")
 		dest := fs.String("out", "", "")
+		trials := fs.String("trials", "", "")
 		if fs.Parse(args[1:]) != nil || fs.NArg() != 0 || *request == "" || *dest == "" {
 			return cliError(out, 2, "invalid_usage")
 		}
@@ -51,7 +53,7 @@ func Run(ctx context.Context, client AuditClient, args []string, out io.Writer) 
 		if err != nil {
 			return cliError(out, 2, "invalid_request")
 		}
-		res, err := propose(ctx, client, filepath.Dir(abs), *dest, req)
+		res, err := propose(ctx, client, filepath.Dir(abs), *dest, *trials, req)
 		if err != nil {
 			return cliError(out, 3, "proposal_integrity_or_capability_failure")
 		}
@@ -64,12 +66,20 @@ func Run(ctx context.Context, client AuditClient, args []string, out io.Writer) 
 		if fs.Parse(args[1:]) != nil || fs.NArg() != 0 || *dir == "" {
 			return cliError(out, 2, "invalid_usage")
 		}
-		res, err := inspectProposal(ctx, client, *dir)
+		var packets []candidatePacket
+		res, err := inspectProposal(ctx, client, *dir, &packets)
 		if err != nil {
 			return cliError(out, 3, "invalid_result")
 		}
 		if *id != "" {
-			return cliError(out, 3, "candidate_unavailable")
+			index := slices.IndexFunc(packets, func(packet candidatePacket) bool { return packet.ID == *id })
+			if index < 0 {
+				return cliError(out, 3, "candidate_unavailable")
+			}
+			if err := json.NewEncoder(out).Encode(packets[index]); err != nil {
+				return 3
+			}
+			return 0
 		}
 		if err := json.NewEncoder(out).Encode(res); err != nil {
 			return 3
@@ -131,7 +141,7 @@ func checkedHandle(dir, handle string) (string, error) {
 	return actual, nil
 }
 
-func propose(ctx context.Context, client AuditClient, dir, dest string, req Request) (Result, error) {
+func propose(ctx context.Context, client AuditClient, dir, dest, trials string, req Request) (Result, error) {
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(req.Budget.TotalSeconds)*time.Second)
 	defer cancel()
 	src, err := checkedHandle(dir, req.InputRoot)
@@ -201,22 +211,17 @@ func propose(ctx context.Context, client AuditClient, dir, dest string, req Requ
 	if err != nil {
 		return Result{}, err
 	}
+	retain := func(tmp string) error {
+		return retainProposalEvidence(tmp, before, obj, req)
+	}
+	if trials != "" {
+		return proposeTrialResult(ctx, client, src, before, dest, work, trials, req, res, retain)
+	}
 	created, err := publishHeldResult(dest, req, res, func(tmp string) error {
-		store := filepath.Join(tmp, "evidence")
-		if err := copyBundle(before, filepath.Join(store, "before")); err != nil {
+		if err := retain(tmp); err != nil {
 			return err
 		}
-		planned, err := json.Marshal(preparedAttempts(req))
-		if err != nil {
-			return err
-		}
-		if err := writePrivate(store, "attempts.json", planned); err != nil {
-			return err
-		}
-		if err := writePrivate(store, "objective.json", obj); err != nil {
-			return err
-		}
-		_, err = inspectProposal(ctx, client, tmp)
+		_, err = inspectProposal(ctx, client, tmp, nil)
 		return err
 	})
 	if err != nil {
@@ -225,5 +230,16 @@ func propose(ctx context.Context, client AuditClient, dir, dest string, req Requ
 	if created {
 		return res, nil
 	}
-	return inspectProposal(ctx, client, dest)
+	return inspectProposal(ctx, client, dest, nil)
+}
+
+func retainProposalEvidence(dir, before string, objective []byte, req Request) error {
+	store := filepath.Join(dir, "evidence")
+	if err := copyBundle(before, filepath.Join(store, "before")); err != nil {
+		return err
+	}
+	if err := writeDocument(store, "attempts.json", preparedAttempts(req)); err != nil {
+		return err
+	}
+	return writePrivate(store, "objective.json", objective)
 }

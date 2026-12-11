@@ -148,4 +148,15 @@ foreach (readJson(ROOT . '/corpus.json') as $path => $hash) {
 }
 qualify('composer', 'acme/lib');
 qualify('symfony', 'symfony/http-foundation');
+$flex = EVIDENCE . '/symfony-flex';
+setup($flex, ROOT . '/symfony-flex', str_repeat('8', 40));
+$argv = [...COMPOSER, 'update', 'symfony/http-foundation', '--no-install', '--minimal-changes', '--no-audit'];
+invoke($argv, $flex);
+$lock = readJson("$flex/composer.lock");
+$versions = array_column($lock['packages'], 'version', 'name');
+expect($versions['symfony/http-foundation'] === '8.0.0', 'Expected plugin-disabled line divergence');
+expect($versions['symfony/flex'] === '2.8.0', 'Expected retained Flex declaration');
+expect(readJson("$flex/composer.json")['extra']['symfony']['require'] === '7.4.*', 'Changed declared Symfony line');
+saveJson(EVIDENCE . '/symfony-flex-hold.json', ['disposition' => 'held', 'reason' => 'flex_equivalence_unknown',
+    'declared_line' => '7.4.*', 'plugins_disabled_version' => $versions['symfony/http-foundation'], 'recipe' => $argv]);
 fwrite(STDOUT, invoke(['tar', '-cf', '-', '-C', '/trial', 'evidence'], EVIDENCE));

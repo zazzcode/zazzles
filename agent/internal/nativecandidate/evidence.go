@@ -215,12 +215,12 @@ func (c AuditClient) checkBaselineTargets(ctx context.Context, pair AuditPair, r
 	return nil
 }
 
-func inspectProposal(ctx context.Context, client AuditClient, dir string) (Result, error) {
+func inspectProposal(ctx context.Context, client AuditClient, dir string, packets *[]candidatePacket) (Result, error) {
 	dir, err := outputPath(dir)
 	if err != nil {
 		return Result{}, err
 	}
-	res, err := inspectHeldResult(dir)
+	req, res, err := readResult(dir)
 	if err != nil {
 		return Result{}, err
 	}
@@ -229,13 +229,14 @@ func inspectProposal(ctx context.Context, client AuditClient, dir string) (Resul
 		return Result{}, err
 	}
 	defer root.Close()
-	data, err := readAt(root, "request.json", documentLimit)
-	if err != nil {
-		return Result{}, err
+	_, trialErr := root.Lstat(trialManifestPath)
+	if (res.TrialsSHA256 != "") != (trialErr == nil) || (trialErr != nil && !errors.Is(trialErr, os.ErrNotExist)) {
+		return Result{}, errors.New("result and retained trial evidence disagree")
 	}
-	req, err := DecodeRequest(bytes.NewReader(data))
-	if err != nil {
-		return Result{}, err
+	if res.TrialsSHA256 == "" {
+		if err := verifyHeldResult(req, res); err != nil {
+			return Result{}, err
+		}
 	}
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(req.Budget.TotalSeconds)*time.Second)
 	defer cancel()
@@ -275,6 +276,9 @@ func inspectProposal(ctx context.Context, client AuditClient, dir string) (Resul
 	}
 	if err := client.checkBaselineTargets(ctx, pair, req, *res.Comparison); err != nil {
 		return Result{}, err
+	}
+	if res.TrialsSHA256 != "" {
+		return inspectTrialResult(ctx, client, root, dir, req, res, packets)
 	}
 	return res, nil
 }

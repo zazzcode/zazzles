@@ -307,3 +307,40 @@ raw response drift.
 
 [Qualification fixture layout](../../../agent/testdata/native-candidate/README.md) ·
 [Exact apply architecture](../../architecture/remediation-skills.md#optional-native-candidate-helper)
+
+### Retained issuance and installed effect verification, 2026-12-11
+
+Proposal accepts a retained trial manifest independently pinned by the operator.
+It verifies exact preimages, materialized postimages, the frozen Audit pair and
+the deciding policy and movement rows. It preserves a failed resolver attempt
+while evaluating an independently materialized sibling. Inspection verifies the
+same result and exposes only the selected candidate's private receipt handles.
+The npm v3 fixture exercises distinct bulk and targeted attempts that reached
+identical bytes, a stable rank tie, relocation, downgrade and tamper rejection,
+and exact apply of the issued targeted candidate.
+
+The fresh npm checkout has its installed skills committed at the fixture parent.
+After exact apply, the test transfers the actual patched bytes to the isolated
+image, verifies fresh installation and the expected production and residual
+development package versions, and captures a new Audit. The installed Framework
+12 verifier accepts the bounded effect and whole-project check and refuses the
+unpatched control. This is installed post-apply verification. The independent
+C2/C3 approval and C5/C6 review remain unmeasured in this fixture.
+
+The pinned Composer trial demonstrates Flex-dependent divergence with plugins
+disabled. A static named update stays on Symfony 7.4. The Flex fixture's weaker
+root declaration permits Symfony 8.0.0 when the disabled plugin cannot enforce
+`extra.symfony.require`. The helper reports `flex_equivalence_unknown`.
+
+The comparison requires whole-owner member scope until selective/shared movement
+can be attributed independently. When the caller supplies no trusted trial
+manifest, proposal keeps the digest-first hold. The helper consumes supervisor
+output. Automatic native dispatch from a bare request still requires that
+supervisor to be connected for the chosen pin and source.
+
+In a scripted packet probe on seven matched frozen positives, the digest plus
+one baseline row had a median input of 3,276 bytes and the comparison summary
+plus its deciding row had a median of 4,793 bytes. The median within-pair
+reduction was −43.0% (range −49.7% to 1.6%). This probe uses saved Audit evidence
+and excludes independent review, plan revision, operator input, and application
+CI. It does not establish the promotion target. Keep the native path opt-in.

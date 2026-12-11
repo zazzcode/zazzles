@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { createRequire } from 'node:module'
 import { cpSync, mkdirSync, openSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const root = '/opt/fixture'
 const run = '/trial/evidence'
-const parent = process.env.ZAZZLES_NATIVE_FIXTURE_PARENT || '8'.repeat(40)
+const verifyApplied = process.argv[2] === '--verify-applied'
+const parent = verifyApplied ? process.argv[3] : process.env.ZAZZLES_NATIVE_FIXTURE_PARENT || '8'.repeat(40)
 assert.match(parent, /^[0-9a-f]{40}$/)
 const sha = data => createHash('sha256').update(data).digest('hex')
 const json = path => JSON.parse(readFileSync(path))
@@ -88,11 +90,25 @@ async function qualifyNPM(version, route, serviceLog) {
   const materialize = route === 'bulk'
     ? ['npm', 'audit', 'fix', '--package-lock-only', '--ignore-scripts', '--json']
     : ['npm', 'update', 'nc-fixture-alpha', '--package-lock-only', '--ignore-scripts']
+  let preview
   if (route === 'bulk') {
-    command(['npm', 'audit', 'fix', '--dry-run', '--json', '--package-lock-only', '--ignore-scripts'], after, [0, 1])
-    assert.deepEqual(readFileSync(join(before, 'package-lock.json')), readFileSync(join(after, 'package-lock.json')))
+    const observation = join(run, `${name}-preview`)
+    setup(observation, baseline)
+    const argv = ['npm', 'audit', 'fix', '--dry-run', '--json', '--package-lock-only', '--ignore-scripts']
+    const observed = command(argv, observation, [0, 1])
+    assert.equal(JSON.parse(observed.stdout).audit.auditReportVersion, 2)
+    assert.deepEqual(readdirSync(observation).sort(), readdirSync(before).sort())
+    for (const file of ['package-lock.json', 'package.json', '.npmrc']) {
+      assert.deepEqual(readFileSync(join(before, file)), readFileSync(join(observation, file)))
+    }
+    preview = { argv, exit: observed.exit, stdout_sha256: sha(observed.stdout) }
   }
   const invocation = command(materialize, after, [0, 1])
+  if (route === 'bulk') {
+    const report = JSON.parse(invocation.stdout).audit
+    assert.equal(report.auditReportVersion, 2)
+    assert.ok(report.vulnerabilities)
+  }
   assert.deepEqual(readdirSync(after).sort(), readdirSync(before).sort())
   for (const file of ['package.json', '.npmrc']) {
     assert.deepEqual(readFileSync(join(before, file)), readFileSync(join(after, file)))
@@ -133,7 +149,7 @@ async function qualifyNPM(version, route, serviceLog) {
   assert.equal(summary.counts.advisory_transitions.whole.inconclusive, 0)
   writeFileSync(join(run, `${name}-comparison.jsonl`), compare.stdout)
   save(join(run, `${name}-receipt.json`), {
-    recipe: materialize, exit: invocation.exit, corpus_sha256: corpusSHA, comparison_id: summary.comparison_id,
+    recipe: materialize, exit: invocation.exit, preview, corpus_sha256: corpusSHA, comparison_id: summary.comparison_id,
     before: sha(readFileSync(join(before, 'package-lock.json'))),
     after: sha(readFileSync(join(after, 'package-lock.json'))),
     cleared_row: alpha[0].id, residual_row: held[0].id,
@@ -254,6 +270,35 @@ function qualifyPNPM(serviceLog, peerFixture = false) {
   })
 }
 
+function verifyAppliedNPM(serviceLog) {
+  const cwd = '/trial/input'
+  const declaration = '/trial/declaration.json'
+  const context = json(declaration)
+  assert.equal(context.baseline_revision, parent)
+  const manifest = readFileSync(join(cwd, 'package.json'))
+  const lock = readFileSync(join(cwd, 'package-lock.json'))
+  command(['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'], cwd)
+  const installed = createRequire(join(cwd, 'package.json'))
+  assert.equal(installed('nc-fixture-alpha/package.json').version, '1.0.1')
+  assert.equal(installed('nc-fixture-hold/package.json').version, '1.0.0')
+  assert.deepEqual(readFileSync(join(cwd, 'package.json')), manifest)
+  assert.deepEqual(readFileSync(join(cwd, 'package-lock.json')), lock)
+
+  // The approved phase re-audits the imported postimages. Compare each live
+  // fixture response against the frozen pass receipts in the saved policy.
+  const receipts = ['--include=dev', '--omit=dev'].map(scope => nativeAudit(cwd, [scope], serviceLog))
+  for (const receipt of receipts) {
+    assert.ok(context.evidence_origin.receipts.some(original =>
+      original.response_sha256 === receipt.response_sha256 && original.fixture_sha256 === corpusSHA))
+  }
+  mkdirSync(join(cwd, '.git'))
+  writeFileSync(join(cwd, '.git/HEAD'), parent + '\n')
+  capture('installed-after', cwd, declaration, receipts, 0)
+  save(join(run, 'behavior.json'), {
+    install: 'passed', alpha: '1.0.1', dev: '1.0.0', lock_sha256: sha(lock),
+  })
+}
+
 mkdirSync(run, { recursive: true })
 mkdirSync('/trial/home')
 mkdirSync('/trial/tmp')
@@ -273,13 +318,17 @@ try {
     }
   }
   assert.ok(ready)
-  for (const [version, route] of [[2, 'bulk'], [3, 'bulk'], [3, 'target']]) {
-    await qualifyNPM(version, route, serviceLog)
+  if (verifyApplied) {
+    verifyAppliedNPM(serviceLog)
+  } else {
+    for (const [version, route] of [[2, 'bulk'], [3, 'bulk'], [3, 'target']]) {
+      await qualifyNPM(version, route, serviceLog)
+    }
+    assert.deepEqual(readFileSync(join(run, 'npm-v3-bulk-input-after/package-lock.json')),
+      readFileSync(join(run, 'npm-v3-target-input-after/package-lock.json')))
+    qualifyPNPM(serviceLog)
+    qualifyPNPM(serviceLog, true)
   }
-  assert.deepEqual(readFileSync(join(run, 'npm-v3-bulk-input-after/package-lock.json')),
-    readFileSync(join(run, 'npm-v3-target-input-after/package-lock.json')))
-  qualifyPNPM(serviceLog)
-  qualifyPNPM(serviceLog, true)
   command(['tar', '-cf', join('/trial', 'evidence.tar'), '-C', '/trial', 'evidence'], run)
   process.stdout.write(readFileSync('/trial/evidence.tar'))
 } finally {

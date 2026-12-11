@@ -21,7 +21,12 @@
     },
     "ranked_eligible_ids": {
       "type": "array",
-      "maxItems": 0
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^n-[a-f0-9]{64}$"
+      }
     },
     "baseline_comparison": {
       "$ref": "#/$defs/comparison"
@@ -37,6 +42,11 @@
     },
     "evidence_format": {
       "const": "command-manifest/v1"
+    },
+    "trials_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "SHA-256 of the independently pinned supervisor trial manifest."
     }
   },
   "required": [
@@ -73,16 +83,40 @@
           "pattern": "^r-[a-f0-9]{64}$"
         },
         "disposition": {
-          "const": "held"
+          "enum": [
+            "held",
+            "eligible"
+          ]
         },
         "reason": {
           "enum": [
             "pin_unqualified",
-            "baseline_inconclusive"
+            "baseline_inconclusive",
+            "comparison_held",
+            "flex_equivalence_unknown",
+            "unchanged",
+            "qualified",
+            "preview_unobserved",
+            "resolver_failed"
           ]
         },
         "invocations": {
-          "const": 0
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "candidate_id": {
+          "type": "string",
+          "pattern": "^n-[a-f0-9]{64}$"
+        },
+        "comparison_id": {
+          "type": "string",
+          "pattern": "^x-[a-f0-9]{64}$"
+        },
+        "changed_files": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2048
         }
       },
       "required": [
@@ -91,6 +125,60 @@
         "disposition",
         "reason",
         "invocations"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "disposition": {
+                "const": "eligible"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "candidate_id",
+              "comparison_id",
+              "changed_files"
+            ],
+            "properties": {
+              "reason": {
+                "const": "qualified"
+              },
+              "invocations": {
+                "minimum": 1
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "candidate_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "comparison_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "changed_files"
+                  ]
+                }
+              ]
+            },
+            "properties": {
+              "reason": {
+                "not": {
+                  "const": "qualified"
+                }
+              }
+            }
+          }
+        }
       ]
     },
     "comparison": {
@@ -186,6 +274,46 @@
     ],
     "attempts_sha256": [
       "evidence_format"
+    ],
+    "trials_sha256": [
+      "evidence_format",
+      "attempts_sha256"
     ]
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "not": {
+          "required": [
+            "trials_sha256"
+          ]
+        }
+      },
+      "then": {
+        "properties": {
+          "ranked_eligible_ids": {
+            "maxItems": 0
+          },
+          "attempts": {
+            "items": {
+              "properties": {
+                "disposition": {
+                  "const": "held"
+                },
+                "reason": {
+                  "enum": [
+                    "pin_unqualified",
+                    "baseline_inconclusive"
+                  ]
+                },
+                "invocations": {
+                  "const": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

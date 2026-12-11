@@ -246,15 +246,23 @@ ZAZZLES_AUDIT_BIN="$trusted_audit" "$native_candidate" inspect \
   --result "$new_result_dir"
 ```
 
-The automatic proposal path prepares recipe commands and publishes held results.
+Without trial evidence, proposal prepares recipe commands and publishes held results.
 A zero exit means the result was created or checked. An empty `ranked_eligible_ids` leaves the
 package changes in ordinary digest-first planning. Keep the hold reason and Audit IDs
 in the findings ledger. The agent still reviews the exact plan revision and verifies
 the actual changes with your behavior checks and a same-scope Audit comparison.
 
+A trusted isolation supervisor can provide a retained trial manifest and its independent
+SHA-256. Set `ZAZZLES_NATIVE_TRIALS_SHA256` to that digest and append
+`--trials "$trial_manifest"` to the proposal command. The helper verifies the
+materialized bytes and reruns the saved comparisons. Use the same manifest digest
+with `inspect --result "$new_result_dir" --candidate ID` to retrieve one eligible
+patch. Review that patch and its deciding checks at its exact parent.
+
 A separately qualified exact item can be applied after review. The operator provides
 the trusted isolated execution receipt digest and the exact reviewed item digest in
 `ZAZZLES_NATIVE_EXECUTION_SHA256` and `ZAZZLES_NATIVE_APPROVED_ITEM_SHA256`.
+Put the reviewed item at the result root to keep its private receipts resolvable.
 Run `native-candidate apply --item FILE --target DIR` with the trusted helper and Audit
 binary. Apply replays the evidence and verifies the Git parent and every input before
 installing the saved bytes. It journals changes for interruption recovery. Continue

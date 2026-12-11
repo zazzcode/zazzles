@@ -25,6 +25,8 @@ type AuditClient struct{ Binary string }
 
 type AuditPair struct{ Before, After, Objective string }
 
+var errAuditMovement = errors.New("bounded Audit verdict lacks explicit zero movement")
+
 // ComparisonRef binds a planning decision to the exact response of the public
 // Audit command. SummarySHA256 covers coverage and movement as well as counts.
 type ComparisonRef struct {
@@ -127,7 +129,7 @@ func decodeComparison(data []byte, beforeID string, requireZeroMovement bool) (C
 	if requireZeroMovement {
 		for _, count := range []*int{v.Collateral, s.Movement.Collateral, s.Movement.Unattributed} {
 			if count == nil || *count != 0 {
-				return ComparisonRef{}, errors.New("bounded Audit verdict lacks explicit zero movement")
+				return ComparisonRef{}, errAuditMovement
 			}
 		}
 	}
@@ -215,14 +217,29 @@ type AuditRow struct {
 			Band string `json:"band"`
 		} `json:"before"`
 	} `json:"advisory"`
-	ID          string   `json:"id"`
-	Schema      string   `json:"schema"`
-	Kind        string   `json:"kind"`
-	Precision   string   `json:"precision"`
-	Association string   `json:"association"`
-	Outcome     string   `json:"outcome"`
-	MatchBasis  string   `json:"match_basis"`
-	Reasons     []string `json:"reasons"`
+	ID          string        `json:"id"`
+	Schema      string        `json:"schema"`
+	Kind        string        `json:"kind"`
+	Precision   string        `json:"precision"`
+	Association string        `json:"association"`
+	Outcome     string        `json:"outcome"`
+	MatchBasis  string        `json:"match_basis"`
+	Reasons     []string      `json:"reasons"`
+	Before      auditRowState `json:"before"`
+	After       auditRowState `json:"after"`
+}
+
+type auditRowState struct {
+	Units []auditRowUnit `json:"units"`
+	Value string         `json:"value"`
+}
+
+type auditRowUnit struct {
+	Name     string   `json:"name"`
+	Version  string   `json:"version"`
+	Scope    string   `json:"scope"`
+	Location string   `json:"location"`
+	Members  []string `json:"members"`
 }
 
 func (c AuditClient) Row(ctx context.Context, pair AuditPair, id string) (AuditRow, error) {

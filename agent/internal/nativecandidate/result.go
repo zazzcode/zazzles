@@ -15,6 +15,7 @@ import (
 type Result struct {
 	EvidenceFormat string          `json:"evidence_format,omitempty"`
 	AttemptsSHA256 string          `json:"attempts_sha256,omitempty"`
+	TrialsSHA256   string          `json:"trials_sha256,omitempty"`
 	AuditSHA256    string          `json:"audit_sha256,omitempty"`
 	Comparison     *ComparisonRef  `json:"baseline_comparison,omitempty"`
 	Schema         string          `json:"schema"`
@@ -24,12 +25,15 @@ type Result struct {
 }
 
 type AttemptResult struct {
-	Recipe      string `json:"recipe"`
-	Revision    string `json:"recipe_revision"`
-	Row         string `json:"target_row,omitempty"`
-	Disposition string `json:"disposition"`
-	Reason      string `json:"reason"`
-	Invocations int    `json:"invocations"`
+	Recipe       string `json:"recipe"`
+	Revision     string `json:"recipe_revision"`
+	Row          string `json:"target_row,omitempty"`
+	Disposition  string `json:"disposition"`
+	Reason       string `json:"reason"`
+	Invocations  int    `json:"invocations"`
+	CandidateID  string `json:"candidate_id,omitempty"`
+	ComparisonID string `json:"comparison_id,omitempty"`
+	ChangedFiles int    `json:"changed_files,omitempty"`
 }
 
 // No native recipe can execute until its isolated pin has a qualification
@@ -86,36 +90,48 @@ func writePrivate(dir, name string, data []byte) error {
 	return errors.Join(writeErr, syncErr, f.Close())
 }
 
-func inspectHeldResult(dir string) (Result, error) {
+func readResult(dir string) (Request, Result, error) {
 	st, err := os.Lstat(dir)
 	if err != nil || !st.IsDir() {
-		return Result{}, errors.New("invalid result directory")
+		return Request{}, Result{}, errors.New("invalid result directory")
 	}
 	root, err := os.OpenRoot(dir)
 	if err != nil {
-		return Result{}, err
+		return Request{}, Result{}, err
 	}
 	defer root.Close()
 	actual, err := root.Stat(".")
 	if err != nil || !os.SameFile(actual, st) {
-		return Result{}, errors.New("result directory changed")
+		return Request{}, Result{}, errors.New("result directory changed")
 	}
 	raw, err := readAt(root, "request.json", documentLimit)
 	if err != nil {
-		return Result{}, err
+		return Request{}, Result{}, err
 	}
 	req, err := DecodeRequest(bytes.NewReader(raw))
 	if err != nil {
-		return Result{}, err
+		return Request{}, Result{}, err
 	}
 	raw, err = readAt(root, "result.json", documentLimit)
 	if err != nil {
-		return Result{}, err
+		return Request{}, Result{}, err
 	}
 	var res Result
 	if err := decodeDocument(bytes.NewReader(raw), &res); err != nil {
+		return Request{}, Result{}, err
+	}
+	return req, res, nil
+}
+
+func inspectHeldResult(dir string) (Result, error) {
+	req, res, err := readResult(dir)
+	if err != nil {
 		return Result{}, err
 	}
+	return res, verifyHeldResult(req, res)
+}
+
+func verifyHeldResult(req Request, res Result) error {
 	want, err := expectedHeldResult(req, res.Comparison, res.AuditSHA256)
 	// Results published before manifest binding have no digest. Inspection
 	// still replays their retained baseline and verifies any command file.
@@ -124,9 +140,9 @@ func inspectHeldResult(dir string) (Result, error) {
 		want.AttemptsSHA256 = ""
 	}
 	if err != nil || !reflect.DeepEqual(res, want) {
-		return Result{}, errors.New("result does not match its request and qualification policy")
+		return errors.New("result does not match its request and qualification policy")
 	}
-	return res, nil
+	return nil
 }
 
 // A successful rename exposes all files at once. A concurrent winner already

@@ -66,3 +66,28 @@ The scripts emit private Audit evidence and check the expected changes and
 retained findings. The Go tests check the returned comparison IDs through the
 OCI executor. The exact-apply fixture copies the matched npm target and evidence
 into fresh scratch for each run.
+
+## Retained trial handoff
+
+An isolation supervisor can hand verified trial output to
+`native-candidate propose --request FILE --out DIR --trials FILE`.
+Keep the trial file in a dedicated directory separate from the request's input
+snapshot, baseline bundle and result. Pass the independently trusted manifest
+digest in `ZAZZLES_NATIVE_TRIALS_SHA256` for proposal and inspection.
+
+The strict JSON manifest uses `schema: zazzles.native.trials/v1`, the canonical
+`request_id`, the exact Git `parent_tree`, and an `attempts` array in scheduled
+order. Each entry contains its zero-based `slot`, `execution_sha256` and
+`after_assessment_time`. For slot 0 the directory holds these files.
+
+- `trial-0/execution.json` carries the `zazzles.native.execution/v1` receipt with
+  the actual command, exit, corpus, image, pin, Audit sides and ordered changes.
+- `trial-0/after/` holds the complete Audit bundle for the materialized bytes.
+- `trial-0/postimages/0` holds the first exact replacement. Further slots and
+  replacements use their corresponding numeric indexes.
+
+The exact npm test uses the captured bulk and targeted invocations on the same
+preimage. Both produced the same postimage, so both cite the same after capture.
+The test checks stable rank, rejects a tampered relocated result, and applies one
+retrieved candidate. A result's rank supplies planning evidence. Exact apply
+also requires the independently approved item and trusted execution digests.

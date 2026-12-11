@@ -67,7 +67,9 @@ target="$out/npm-capsule/target"
 (
     export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
     git -C "$target" init -q --template=
-    git -C "$target" add -- .npmrc package.json package-lock.json
+    sh "$repo/agent/install/install.sh" --target "$target" --from "$repo/agent/assets" --harness agents --yes
+    sh "$repo/agent/install/install.sh" --target "$target" --verify
+    git -C "$target" add -- .
     git -C "$target" -c user.name='Synthetic fixture' -c user.email='fixture@example.invalid' \
         commit -qm 'Seal the npm v3 lock fixture'
 )

@@ -175,70 +175,61 @@ func TestExactCopyAdvisoriesUsesCanonicalPackageName(t *testing.T) {
 // npm does not install a peer the declaring package marks optional, so its absence is excluded,
 // not a gap; an absent required peer or dependency is still a gap.
 func TestCopyGraphOptionalPeers(t *testing.T) {
-	lock := []byte(`{"lockfileVersion":3,"packages":{
-		"": {"dependencies":{"host":"^1.0.0"}},
-		"node_modules/host":{"version":"1.0.0","dependencies":{"gone":"^1.0.0"},
-			"peerDependencies":{"maybe":"^1.0.0","needed":"^1.0.0","present":"^1.0.0"},
-			"peerDependenciesMeta":{"maybe":{"optional":true},"present":{"optional":true}}},
-		"node_modules/present":{"version":"1.0.0"}
-	}}`)
-	graph, err := CopyGraph(lock, []string{"."})
-	if err != nil {
-		t.Fatal(err)
-	}
-	got := map[string]string{}
-	for _, e := range graph.Edges {
-		if e.From == "node_modules/host" {
-			got[e.Name] = e.Reason + "|" + e.ExcludedBy + "|" + e.To
-		}
-	}
-	want := map[string]string{
-		"maybe":   "optional_peer_absent|npm-optional-peer|",
-		"needed":  "unresolved_dependency||",
-		"gone":    "unresolved_dependency||",
-		"present": "||node_modules/present",
-	}
-	for name, w := range want {
-		if got[name] != w {
-			t.Errorf("edge %s = %q, want %q", name, got[name], w)
-		}
-	}
-	inv := facts.Locate(graph, ".", "npm", nil)
-	if !slices.Equal(inv.Gaps, []string{"unresolved_dependency"}) {
-		t.Errorf("gaps %v, want only unresolved_dependency", inv.Gaps)
-	}
-	// A peer also declared as a dependency stays a dependency gap; a nested host resolves its
-	// optional peer from its parent, and an absent one there is still excluded.
-	mixed := []byte(`{"lockfileVersion":3,"packages":{
-		"": {"dependencies":{"outer":"^1.0.0"}},
-		"node_modules/outer":{"version":"1.0.0","dependencies":{"host":"^1.0.0"}},
-		"node_modules/outer/node_modules/host":{"version":"1.0.0","dependencies":{"both":"^1.0.0"},
-			"peerDependencies":{"both":"^1.0.0","maybe":"^1.0.0"},
-			"peerDependenciesMeta":{"both":{"optional":true},"maybe":{"optional":true}}}
-	}}`)
-	graph, err = CopyGraph(mixed, []string{"."})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, e := range graph.Edges {
-		if e.From != "node_modules/outer/node_modules/host" {
-			continue
-		}
-		if e.Name == "both" && (e.Reason != "unresolved_dependency" || e.ExcludedBy != "") ||
-			e.Name == "maybe" && e.ExcludedBy != "npm-optional-peer" {
-			t.Errorf("nested edge %+v", e)
-		}
-	}
-	only := []byte(`{"lockfileVersion":3,"packages":{
-		"": {"dependencies":{"host":"^1.0.0"}},
-		"node_modules/host":{"version":"1.0.0","peerDependencies":{"maybe":"^1.0.0"},"peerDependenciesMeta":{"maybe":{"optional":true}}}
-	}}`)
-	graph, err = CopyGraph(only, []string{"."})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if gaps := facts.Locate(graph, ".", "npm", nil).Gaps; len(gaps) != 0 {
-		t.Errorf("an absent optional peer left gaps %v", gaps)
+	const (
+		excluded   = "optional_peer_absent|npm-optional-peer|"
+		unresolved = "unresolved_dependency||"
+	)
+	for _, tc := range []struct {
+		name, lock, from string
+		want             map[string]string
+		gaps             []string
+	}{
+		{"absent optional, required and dependency edges", `{"lockfileVersion":3,"packages":{
+			"": {"dependencies":{"host":"^1.0.0"}},
+			"node_modules/host":{"version":"1.0.0","dependencies":{"gone":"^1.0.0"},
+				"peerDependencies":{"maybe":"^1.0.0","needed":"^1.0.0","present":"^1.0.0"},
+				"peerDependenciesMeta":{"maybe":{"optional":true},"present":{"optional":true}}},
+			"node_modules/present":{"version":"1.0.0"}}}`, "node_modules/host",
+			map[string]string{"maybe": excluded, "needed": unresolved, "gone": unresolved, "present": "||node_modules/present"},
+			[]string{"unresolved_dependency"}},
+		// A peer also declared as a dependency is a dependency gap; a nested host resolves its
+		// optional peer from its parent and an absent one is still excluded.
+		{"nested host and a peer also declared as a dependency", `{"lockfileVersion":3,"packages":{
+			"": {"dependencies":{"outer":"^1.0.0"}},
+			"node_modules/outer":{"version":"1.0.0","dependencies":{"host":"^1.0.0"}},
+			"node_modules/outer/node_modules/host":{"version":"1.0.0","dependencies":{"both":"^1.0.0"},
+				"peerDependencies":{"both":"^1.0.0","maybe":"^1.0.0"},
+				"peerDependenciesMeta":{"both":{"optional":true},"maybe":{"optional":true}}}}}`,
+			"node_modules/outer/node_modules/host",
+			map[string]string{"both": unresolved, "maybe": excluded},
+			[]string{"unresolved_dependency"}},
+		{"only an absent optional peer", `{"lockfileVersion":3,"packages":{
+			"": {"dependencies":{"host":"^1.0.0"}},
+			"node_modules/host":{"version":"1.0.0","peerDependencies":{"maybe":"^1.0.0"},"peerDependenciesMeta":{"maybe":{"optional":true}}}}}`,
+			"node_modules/host", map[string]string{"maybe": excluded}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			graph, err := CopyGraph([]byte(tc.lock), []string{"."})
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := map[string]string{}
+			for _, e := range graph.Edges {
+				if e.From == tc.from {
+					got[e.Name] = e.Reason + "|" + e.ExcludedBy + "|" + e.To
+				}
+			}
+			for name, want := range tc.want {
+				if edge, ok := got[name]; !ok {
+					t.Errorf("edge %s is missing", name)
+				} else if edge != want {
+					t.Errorf("edge %s = %q, want %q", name, edge, want)
+				}
+			}
+			if gaps := facts.Locate(graph, ".", "npm", nil).Gaps; !slices.Equal(gaps, tc.gaps) {
+				t.Errorf("gaps %v, want %v", gaps, tc.gaps)
+			}
+		})
 	}
 }
 
@@ -259,12 +250,14 @@ func TestNPMSkippedEdges(t *testing.T) {
 			"": {"dependencies":{"a":"1.0.0"}},
 			"node_modules/a":{"version":"1.0.0","peerDependencies":{"maybe":"1.0.0"},"peerDependenciesMeta":{"maybe":{"optional":true}}}}}`, 0},
 	} {
-		lock, err := readLockfile([]byte(tc.lock))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, missing := findPaths(lock, []string{"."}, map[string]bool{}, false); missing != tc.want {
-			t.Errorf("%s: missing %d, want %d", tc.name, missing, tc.want)
-		}
+		t.Run(tc.name, func(t *testing.T) {
+			lock, err := readLockfile([]byte(tc.lock))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, missing := findPaths(lock, []string{"."}, map[string]bool{}, false); missing != tc.want {
+				t.Errorf("missing %d, want %d", missing, tc.want)
+			}
+		})
 	}
 }

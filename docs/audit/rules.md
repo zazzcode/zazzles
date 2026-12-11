@@ -150,11 +150,6 @@ the workspace root when the root is outside that closure. The root remains liste
 copy it reaches. If the lockfile omits workspace links or the graph cannot identify a
 member's root edges, the run conditions explain why member attribution is unavailable.
 
-In an npm lockfile, a peer that the declaring package marks optional in `peerDependenciesMeta`
-and that nothing installs is excluded (`optional_peer_absent`), because npm installs it only on
-demand. Any other dependency the lockfile cannot resolve is a graph gap, and the run conditions
-count each such edge once: `npm dependency graph skipped N missing or unsupported edges`.
-
 ## Projects and lockfiles
 
 ### What audit does
@@ -222,6 +217,11 @@ resolution. The walk tracks one shortest candidate per member, first hop and aff
 location. Lockfile version 1 and missing entries use a fallback path with a limit. pnpm supplies its
 own paths. The report retains the five shortest distinct candidates and the full
 [path candidate count](findings-schema.md#libraries-and-paths).
+
+A peer that the declaring package marks optional in `peerDependenciesMeta` and that nothing
+installs is excluded (`optional_peer_absent`), because npm installs it only on demand. Any other
+dependency the lockfile cannot resolve is a graph gap, and the run conditions count each such edge
+once: `npm dependency graph skipped N missing or unsupported edges`.
 
 ### What we recommend
 

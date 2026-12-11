@@ -185,6 +185,29 @@ func TestPeerRouteHandling(t *testing.T) {
 			t.Fatalf("missing peer did not hold the plan: %+v", found)
 		}
 	})
+	// An npm graph keeps an uninstalled optional peer as an excluded edge. That edge records an
+	// absence, so a release explanation that keeps the peer optional still clears the upgrade.
+	t.Run("excluded optional peer edge clears", func(t *testing.T) {
+		graph, project, evidence := peerFixture(map[string]string{"react": "^18.0.0"}, []string{"react"})
+		graph.Edges = append(graph.Edges, Edge{From: "owner", Name: "react", Kind: "peer", Range: "^18.0.0",
+			Reason: "optional_peer_absent", ExcludedBy: "npm-optional-peer"})
+		var parents []CandidateResult
+		for _, a := range evaluateFixture(graph, project, evidence).Assessments {
+			for _, r := range a.Results {
+				if r.Action == parentUpgrade {
+					parents = append(parents, r)
+				}
+			}
+		}
+		if len(parents) == 0 {
+			t.Fatal("no parent upgrade evaluated")
+		}
+		for _, r := range parents {
+			if r.Status != candidateFound {
+				t.Errorf("parent upgrade %s (%s), want candidate-found", r.Status, r.Reason)
+			}
+		}
+	})
 	// A locked peer edge the install excludes cannot supply the peer, so the changed route is held.
 	t.Run("excluded peer edge is a changed route", func(t *testing.T) {
 		graph, project, evidence := peerFixture(map[string]string{"react": "^18.0.0"}, nil)
@@ -281,27 +304,4 @@ func TestRecoverPNPMSelectors(t *testing.T) {
 			t.Fatalf("%+v", edges)
 		}
 	})
-}
-
-// An npm graph keeps an uninstalled optional peer as an excluded edge. That edge records an
-// absence, so a target release that keeps the peer optional still clears the parent upgrade.
-func TestExcludedOptionalPeerEdgeClears(t *testing.T) {
-	graph, project, evidence := peerFixture(map[string]string{"react": "^18.0.0"}, []string{"react"})
-	graph.Edges = append(graph.Edges, Edge{From: "owner", Name: "react", Kind: "peer", Range: "^18.0.0",
-		Reason: "optional_peer_absent", ExcludedBy: "npm-optional-peer"})
-	found := 0
-	for _, a := range evaluateFixture(graph, project, evidence).Assessments {
-		for _, r := range a.Results {
-			if r.Action != parentUpgrade {
-				continue
-			}
-			found++
-			if r.Status != candidateFound || r.Reason == "changed_dependency_route" {
-				t.Errorf("parent upgrade %s %s, want candidate-found", r.Status, r.Reason)
-			}
-		}
-	}
-	if found == 0 {
-		t.Fatal("no parent upgrade evaluated")
-	}
 }

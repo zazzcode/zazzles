@@ -76,7 +76,7 @@ normally record for every platform. An absent one stays a gap, the safe outcome.
    optional peer reaches its node.
 2. (`TestNPMSkippedEdges`) The skipped-edge limit counts each missing edge once, leaves absent
    optional peers out, and disappears when only optional peers are absent.
-3. (`TestExcludedOptionalPeerEdgeClears`) A parent upgrade whose target keeps an uninstalled
+3. (`TestPeerRouteHandling/excluded optional peer edge clears`) A parent upgrade whose target keeps an uninstalled
    optional peer is `candidate-found`, not `changed_dependency_route`.
 4. (Owner-target run) On zazz-board the skipped-edge limits disappear and the baseline-to-
    remediated comparison no longer reports `graph_partial`; other owner pairs keep their results.
@@ -102,14 +102,21 @@ excluded and unresolved peer edges (AC 3, mutation-checked). The exclusion tests
 a nested host and a required peer beside an optional one. The `edge_gaps` output and the pnpm
 and optional-dependency scope reasons are stated precisely.
 
+2026-12-10 — Review 2 (standards): three should-fix items and nine nits, all resolved. The
+release-explanation test is a case of `TestPeerRouteHandling`; `TestCopyGraphOptionalPeers` and
+`TestNPMSkippedEdges` are `t.Run` tables that check each edge exists; the rule moved to "Dependency
+paths"; `optionalPeer` is `optionalPeerOnly` with the only copy of its explanation; the missing-edge
+key is named and its sentinel explained; the repeated block is one closure; the schema names both
+identifiers; AC 2 and AC 4 evidence is complete.
+
 ### Acceptance record
 
 | AC | Evidence | Result |
 | --- | --- | --- |
 | 1 | `TestCopyGraphOptionalPeers`: absent optional peer excluded with no gap; absent required peer and absent dependency stay gaps; installed optional peer reaches its node | Pass |
-| 2 | `TestNPMSkippedEdges`: one missing edge reached from two roots counts once; only optional peers absent counts zero | Pass |
-| 3 | `TestExcludedOptionalPeerEdgeClears`; fails with the route predicate change removed | Pass |
-| 4 | Owner targets, live registry audit, enrichment offline | Pass |
+| 2 | `TestNPMSkippedEdges`: one missing edge reached from two roots counts once; a required absent peer beside an optional one counts one; only optional peers absent counts zero | Pass |
+| 3 | `TestPeerRouteHandling/excluded optional peer edge clears`; fails with the route predicate change removed | Pass |
+| 4 | Owner targets: `audit run --target <state> --out <bundle> --no-input --offline --comparison-context <ctx>` on each exported state (live registry audit, enrichment offline), then `audit compare --before <baseline> --after <state>`; run folders recorded in the ignored run log | Pass |
 
 | Target | Before | After |
 | --- | --- | --- |

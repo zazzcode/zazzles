@@ -246,14 +246,13 @@ func (s *candidateSearch) checkChangedRoutes(copy Copy, changed string, release 
 			break
 		}
 		outcome, detail := s.checkChangedRoute(copy, changed, dependency, bundled, remaining)
-		if outcome != clears && dependency.kind == "peer" && slices.Contains(release.OptionalPeers, dependency.name) &&
-			!slices.ContainsFunc(s.graph.outgoing[changed], func(edge Edge) bool {
-				// An excluded or unresolved peer edge records an absent peer; only a resolved one
-				// is installed and must be routed.
-				return edge.Kind == "peer" && edge.Name == dependency.name && edge.ExcludedBy == "" && edge.To != ""
-			}) {
-			// An optional peer that the project does not install constrains nothing, but one the
-			// dependent resolves to an installed copy must admit the new selector.
+		// An optional peer that the project does not install constrains nothing; an excluded or
+		// unresolved peer edge records that absence. One the dependent resolves to an installed
+		// copy must admit the new selector.
+		installed := slices.ContainsFunc(s.graph.outgoing[changed], func(edge Edge) bool {
+			return edge.Kind == "peer" && edge.Name == dependency.name && edge.ExcludedBy == "" && edge.To != ""
+		})
+		if outcome != clears && dependency.kind == "peer" && slices.Contains(release.OptionalPeers, dependency.name) && !installed {
 			outcome, detail = clears, ""
 			if reason := s.installedPeerConflict(changed, dependency.name, dependency.selector); reason == "peer_incompatible" {
 				outcome, detail = rejected, reason

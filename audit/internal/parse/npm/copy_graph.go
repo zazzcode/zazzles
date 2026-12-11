@@ -167,8 +167,7 @@ func appendCopyEdges(edges []facts.Edge, nodes map[string]facts.Node, lock lockf
 		}
 		target := resolve(lock, from, name)
 		switch {
-		case target == "" && edge.Kind == "peer" && entry.optionalPeer(name):
-			// npm installs an optional peer only when something else requires it.
+		case target == "" && edge.Kind == "peer" && entry.optionalPeerOnly(name):
 			edge.Reason, edge.ExcludedBy = "optional_peer_absent", "npm-optional-peer"
 		case nodes[target].Location == "":
 			edge.Reason = "unresolved_dependency"

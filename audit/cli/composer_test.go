@@ -25,6 +25,11 @@ type composerFakePass struct {
 
 func installFakeComposer(t *testing.T, target, log, fixtures string, all, prod composerFakePass) string {
 	t.Helper()
+	return installFakeComposerVersion(t, run.TestedComposer, target, log, fixtures, all, prod)
+}
+
+func installFakeComposerVersion(t *testing.T, version, target, log, fixtures string, all, prod composerFakePass) string {
+	t.Helper()
 	tool := filepath.Join(strings.Split(os.Getenv("PATH"), string(os.PathListSeparator))[0], run.Composer)
 	script := fmt.Sprintf(`#!/bin/sh
 set -eu
@@ -51,7 +56,7 @@ set -- .[!.]* *; test "$*" = '.[!.]* composer.json composer.lock'
 /bin/cat "%s/$pass.stdout"
 /bin/cat "%s/$pass.stderr" >&2
 case "$pass" in all) exit %d;; prod) exit %d;; esac
-`, target, log, log, run.TestedComposer, fixtures, fixtures, fixtures, fixtures, all.exit, prod.exit)
+`, target, log, log, version, fixtures, fixtures, fixtures, fixtures, all.exit, prod.exit)
 	if fixtures != "" {
 		for _, tc := range []struct {
 			scope string
@@ -291,5 +296,53 @@ func TestComposerFindingsGolden(t *testing.T) {
 	f := findings(t, out)
 	if f.Projects[0].Counts.Advisories() != 75 {
 		t.Fatalf("unexpected advisory count: %+v", f.Projects[0].Counts)
+	}
+}
+
+func TestComposerPatchedBoundCapture(t *testing.T) {
+	for _, tc := range []struct {
+		version  string
+		wantExit int
+	}{{"2.11.4", 0}, {"2.11.5", 3}} {
+		t.Run(tc.version, func(t *testing.T) {
+			fakeTools(t)
+			dir := t.TempDir()
+			target := cloneFixture(t, dir, "compare/composer/record/before")
+			all := composerFakePass{stdout: string(get(t, filepath.Join(target, "all.json"))), exit: 1}
+			prod := composerFakePass{stdout: string(get(t, filepath.Join(target, "prod.json"))), exit: 1}
+			installFakeComposerVersion(t, tc.version, target, "", target, all, prod)
+			declaration := writeJSON(t, filepath.Join(dir, "context.json"), map[string]any{
+				"schema": "zazzles.audit.comparison-context/v1", "kind": "declaration",
+				"lineage": "composer-test", "baseline_revision": "fixture", "project_roots": []string{"."},
+				"resolver":        map[string]string{"executable": "composer", "version": tc.version},
+				"runtime":         []map[string]string{{"runtime": "php 8.3", "platform": "linux-x64"}},
+				"evidence_origin": map[string]string{"class": "saved_outputs"},
+			})
+			out := filepath.Join(dir, "bundle")
+			expect(t, tc.wantExit, testEnv(), "run", "--offline", "--no-input", "--target", target,
+				"--out", out, "--comparison-context", declaration)
+			b, err := readBundle(filepath.Join(out, "raw"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			p := b.Manifest.Projects[0]
+			if p.Project.Tool.Version != tc.version {
+				t.Fatalf("captured tool = %+v", p.Project.Tool)
+			}
+			if tc.wantExit != 0 {
+				if len(p.Passes) != 0 || !strings.Contains(p.Project.Reason, "unverified") {
+					t.Fatalf("unqualified version produced passes or unexpected reason: %+v", p)
+				}
+				return
+			}
+			if len(p.Passes) != 2 || p.Passes[0].Scope != "all" || p.Passes[1].Scope != "prod" ||
+				string(b.Raw[p.Passes[0].Input.Path]) != all.stdout || string(b.Raw[p.Passes[1].Input.Path]) != prod.stdout {
+				t.Fatal("missing all or production pass evidence")
+			}
+			s := compareSummary(t, out, out)
+			if s.Binding.Status != "bound" || s.Counts.Record.Whole == nil || s.Counts.Record.Whole.Remaining != 2 {
+				t.Fatalf("self comparison: binding=%+v records=%+v", s.Binding, s.Counts.Record)
+			}
+		})
 	}
 }

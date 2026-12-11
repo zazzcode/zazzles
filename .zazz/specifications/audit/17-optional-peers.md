@@ -126,3 +126,25 @@ identifiers; AC 2 and AC 4 evidence is complete.
 
 Clears, remaining copies and totals are unchanged on all four owner pairs; every summary now
 reports `complete: true` apart from zazz-board's member-lockfile limit.
+
+### Framework 11 consumer follow-up, 2026-12-11
+
+Qualify patched Composer **2.11.4** for the existing all/production bound capture.
+Preserve 2.11.3 capture compatibility and reject unqualified releases before a detector pass.
+The red `TestComposerPatchedBoundCapture/2.11.4` reproduced exit 3 on the lower tip. Both
+version controls now pass, including rejection of 2.11.5. The positive checks both saved
+report bodies and a manifest-bound self-comparison with two remaining affected records.
+
+The real qualification used the official 2.11.4 PHAR (verified SHA-256
+`564e8ef1c09f08d3e3244b652e61379ee5153a8ea014debce0490ac9f81ec8de`) and PHP 8.6.0
+on macOS arm64. An isolated Composer home selected a file-only metadata repository with
+the advisories in `audit/testdata/compare/composer/record/before/all.json`. Packagist was
+disabled. The two fixture states had an explicit root version and the same PHP platform.
+First capture the actual all and production detector outputs for each lock. Register those
+four response digests against the frozen corpus and repeat both captures with
+`audit run --offline --no-input --comparison-context`. The repeated pass hashes matched.
+`audit compare` bound the two sides, reported complete source and detection coverage,
+cleared the production record on `replacement+frozen_source`, retained the dev record,
+and reported zero new or inconclusive transitions. The comparison ID was
+`x-879f2773a1bbee13272aeaabed3dc97b7640c686373093b1c052e22908290c5f`.
+Framework 11's isolated native-update and Symfony qualifications remain separate acceptance cases.

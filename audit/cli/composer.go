@@ -35,7 +35,7 @@ func (b *bundle) runComposer(i int, target string, env Env, stderr io.Writer, ti
 		return
 	}
 	if !tool.Tested {
-		p.Status, p.Reason = "failed", "Composer audit behavior is unverified for this version; tested with "+run.TestedComposer
+		p.Status, p.Reason = "failed", "Composer audit behavior is unverified for this version; tested with "+run.TestedComposer+" and "+run.PatchedComposer
 		return
 	}
 	for _, scope := range scopes(b.Manifest.Scope) {

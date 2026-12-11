@@ -120,7 +120,7 @@ func TestRulesDocumented(t *testing.T) {
 			}
 		}
 	}
-	for _, version := range []string{"2.11.3", "12.2.0", "11.25.0", "12.23.0", "2.10.1", "2.7.1"} {
+	for _, version := range []string{"2.11.4", "2.11.3", "12.2.0", "11.25.0", "12.23.0", "2.10.1", "2.7.1"} {
 		if !strings.Contains(string(get(t, "../../docs/audit/install-tools.md")), version) {
 			t.Errorf("install guide omitted tested version %s", version)
 		}

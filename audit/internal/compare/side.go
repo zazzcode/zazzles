@@ -77,8 +77,11 @@ type Record struct {
 
 // Advisory is one advisory as reported on one side.
 type Advisory struct {
-	IDs         []string
-	Severity    string
+	IDs      []string
+	Severity string
+	// Band is the band Audit itself reports for the advisory (its ordering band, from CVSS when
+	// enrichment scored it); empty when Audit recorded none, and the tool severity is used.
+	Band        string
 	Affected    string
 	FixVersions []string
 	Source      string

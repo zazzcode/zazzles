@@ -6,12 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/zazzcode/zazzles/audit/internal/compare"
 	"github.com/zazzcode/zazzles/audit/internal/facts"
@@ -175,27 +177,26 @@ func truncateText(s string, n int) string {
 	if len(s) <= n {
 		return s
 	}
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
 	return s[:n] + "…"
 }
 
 var errObjectiveLimit = errors.New("the objective exceeds its byte limit")
 
 func readLimited(name string, limit int64) ([]byte, error) {
-	f, err := os.Open(name)
+	f, err := openRegular(os.Lstat, os.Open, name)
 	if err != nil {
-		return nil, errors.New("the objective file cannot be opened")
+		return nil, errors.New("the objective is not a readable regular file")
 	}
 	defer f.Close()
-	info, err := f.Stat()
-	if err != nil || !info.Mode().IsRegular() {
-		return nil, errors.New("the objective is not a regular file")
+	data, err := readBounded(f, limit)
+	if errors.Is(err, errFileLimit) {
+		return nil, errObjectiveLimit
 	}
-	data, err := io.ReadAll(io.LimitReader(f, limit+1))
 	if err != nil {
 		return nil, errors.New("the objective cannot be read")
-	}
-	if int64(len(data)) > limit {
-		return nil, errObjectiveLimit
 	}
 	return data, nil
 }
@@ -246,7 +247,7 @@ func loadSide(dir string) (*compare.Side, error) {
 			side.Evidence = append(side.Evidence, compare.Evidence{Path: companionName, SHA256: f.Remediation.SHA256})
 		}
 		for _, p := range f.Projects {
-			side.Projects = append(side.Projects, sideProject(p, findingsRef, nil, -1))
+			side.Projects = append(side.Projects, sideProject(p, findingsRef, nil))
 		}
 		side.ID = compare.SideID(side.Provenance, "", side.Evidence)
 		return side, nil
@@ -301,19 +302,22 @@ func loadSide(dir string) (*compare.Side, error) {
 		// findings whose project facts differ, so an edited findings.json cannot fake a clear.
 		// This runs after every referenced file passed its own digest check, so a tampered file
 		// is reported by name.
-		base, _ := schema.BundleBase(dir)
+		base, ok := schema.BundleBase(dir)
+		if !ok {
+			return nil, bundleFailure("unreadable", entry{"file", "."}, entry{"message", "the bundle base cannot be resolved"})
+		}
 		if err := checkReplayedFindings(filepath.Join(base, "raw"), f); err != nil {
 			return nil, err
 		}
 	}
-	for _, input := range sortedRaw(b.Raw) {
+	for _, input := range slices.Sorted(maps.Keys(b.Raw)) {
 		side.Evidence = append(side.Evidence, compare.Evidence{Path: input, SHA256: digest(b.Raw[input])})
 	}
 	for i, p := range f.Projects {
 		if i >= len(m.Projects) {
 			return nil, bundleFailure("invalid", entry{"file", "raw/run.json"}, entry{"message", "run.json lists fewer projects than findings.json"})
 		}
-		sp := sideProject(p, findingsRef, &m.Projects[i], i)
+		sp := sideProject(p, findingsRef, &m.Projects[i])
 		readGraph(b, i, p, f.Scope, &sp)
 		side.Projects = append(side.Projects, sp)
 	}
@@ -322,16 +326,7 @@ func loadSide(dir string) (*compare.Side, error) {
 	return side, nil
 }
 
-func sortedRaw(raw map[string][]byte) []string {
-	names := make([]string, 0, len(raw))
-	for name := range raw {
-		names = append(names, name)
-	}
-	slices.Sort(names)
-	return names
-}
-
-func sideProject(p model.Project, findingsRef compare.Evidence, pr *projectRun, index int) compare.Project {
+func sideProject(p model.Project, findingsRef compare.Evidence, pr *projectRun) compare.Project {
 	sp := compare.Project{Dir: p.Dir, Ecosystem: p.Ecosystem, Status: p.Status, Reason: p.Reason, Members: p.Workspaces,
 		Tool: p.Tool.Name, ToolVersion: p.Tool.Version, Findings: findingsRef, GraphReason: "raw_evidence_unavailable"}
 	if p.Lockfile != nil {
@@ -348,8 +343,12 @@ func sideProject(p model.Project, findingsRef compare.Evidence, pr *projectRun, 
 	for i, l := range p.Libraries {
 		r := compare.Record{Name: l.Name, Version: l.Version, Scope: l.Scope, Index: i}
 		for _, a := range l.Advisories {
-			r.Advisories = append(r.Advisories, compare.Advisory{IDs: a.IDs, Severity: a.Severity, Affected: a.Affected,
-				FixVersions: a.FixVersions, Source: a.Source, Title: a.Title, URL: a.URL})
+			adv := compare.Advisory{IDs: a.IDs, Severity: a.Severity, Affected: a.Affected,
+				FixVersions: a.FixVersions, Source: a.Source, Title: a.Title, URL: a.URL}
+			if a.Ordering != nil {
+				adv.Band = a.Ordering.Band
+			}
+			r.Advisories = append(r.Advisories, adv)
 		}
 		sp.Records = append(sp.Records, r)
 	}
@@ -391,8 +390,11 @@ func readGraph(b bundle, i int, p model.Project, scope string, sp *compare.Proje
 			sp.GraphReason = "declarations_unavailable"
 			return
 		}
-		php, _ := composer.DeclaredPHP(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path])
-		sp.Runtime = "php " + php
+		// An undeclared PHP platform leaves the runtime unobserved, so a record replacement
+		// cannot rest on it.
+		if php, _ := composer.DeclaredPHP(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path]); php != "" {
+			sp.Runtime = "php " + php
+		}
 		graph, err := composer.CopyGraphOn(b.Raw[pr.Composer.Path], b.Raw[pr.Lock.Path], "")
 		if err != nil {
 			sp.GraphReason = "lockfile_graph_unavailable"
@@ -403,7 +405,12 @@ func readGraph(b bundle, i int, p model.Project, scope string, sp *compare.Proje
 	case p.Ecosystem == "python":
 		var declarations pythonDeclarations
 		if ref := pr.PythonDeclarations; ref != nil {
-			declarations, _ = loadPythonDeclarations(b.Raw[ref.Path])
+			loaded, ok := loadPythonDeclarations(b.Raw[ref.Path])
+			if !ok {
+				sp.GraphReason = "declarations_unavailable"
+				return
+			}
+			declarations = loaded
 		}
 		merged := facts.Graph{Nodes: map[string]facts.Node{}}
 		read := 0

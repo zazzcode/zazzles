@@ -5,12 +5,11 @@ import (
 	"strings"
 )
 
-// Packet is the publishable form of a comparison: an allowlist of counts, precision, reason
+// packet is the publishable form of a comparison: an allowlist of counts, precision, reason
 // codes and hash identities. Package and member names, paths, versions, advisory text and
-// registry details never enter it.
-type Packet struct {
-	Schema          string         `json:"schema"`
-	Kind            string         `json:"kind"`
+// registry details never enter it. It has no published schema; a consumer that needs one
+// adds it with the output format that exposes the packet.
+type packet struct {
 	Algorithm       string         `json:"algorithm"`
 	BeforeID        string         `json:"before_id"`
 	AfterID         string         `json:"after_id"`
@@ -20,18 +19,18 @@ type Packet struct {
 	StatusReasons   []string       `json:"status_reasons"`
 	BindingStatus   string         `json:"binding_status"`
 	BindingReasons  []string       `json:"binding_reasons"`
-	ObjectiveResult *PacketVerdict `json:"objective_result"`
+	ObjectiveResult *packetVerdict `json:"objective_result"`
 	Counts          Counts         `json:"counts"`
-	Coverage        []PacketDim    `json:"coverage"`
+	Coverage        []packetDim    `json:"coverage"`
 	MovementCounts  MovementCounts `json:"movement_counts"`
 	DetailCount     int            `json:"detail_count"`
 	DetailSHA256    string         `json:"detail_sha256"`
-	Rows            []PacketRow    `json:"rows"`
+	Rows            []packetRow    `json:"rows"`
 	Retrieved       int            `json:"retrieved"`
 }
 
-// PacketVerdict is the allowlisted objective verdict.
-type PacketVerdict struct {
+// packetVerdict is the allowlisted objective verdict.
+type packetVerdict struct {
 	Kind        string   `json:"kind"`
 	Result      string   `json:"result"`
 	Reasons     []string `json:"reasons"`
@@ -40,15 +39,15 @@ type PacketVerdict struct {
 	Collateral  int      `json:"collateral"`
 }
 
-// PacketDim is the allowlisted coverage rollup of one dimension.
-type PacketDim struct {
+// packetDim is the allowlisted coverage rollup of one dimension.
+type packetDim struct {
 	Dimension string   `json:"dimension"`
 	Status    string   `json:"status"`
 	Reasons   []string `json:"reasons"`
 }
 
-// PacketRow is the allowlisted view of one retrieved detail row.
-type PacketRow struct {
+// packetRow is the allowlisted view of one retrieved detail row.
+type packetRow struct {
 	ID          string   `json:"id"`
 	Kind        string   `json:"kind"`
 	Precision   string   `json:"precision"`
@@ -73,18 +72,18 @@ func codes(reasons []string) []string {
 	return sortedUnique(out)
 }
 
-// Sanitize builds the publishable packet of a result with the rows a reader retrieved.
-func Sanitize(res *Result, retrieved []string) Packet {
+// sanitize builds the publishable packet of a result with the rows a reader retrieved.
+func sanitize(res *Result, retrieved []string) packet {
 	s := res.Summary
-	p := Packet{Schema: Schema, Kind: "packet", Algorithm: s.Algorithm, BeforeID: s.BeforeID, AfterID: s.AfterID,
+	p := packet{Algorithm: s.Algorithm, BeforeID: s.BeforeID, AfterID: s.AfterID,
 		ObjectiveID: s.ObjectiveID, ComparisonID: s.ComparisonID, Status: s.Status, StatusReasons: codes(s.StatusReasons),
 		BindingStatus: s.Binding.Status, BindingReasons: codes(s.Binding.Reasons), Counts: s.Counts, MovementCounts: s.MovementCounts,
-		DetailCount: s.DetailCount, DetailSHA256: s.DetailSHA256, Coverage: []PacketDim{}, Rows: []PacketRow{}}
+		DetailCount: s.DetailCount, DetailSHA256: s.DetailSHA256, Coverage: []packetDim{}, Rows: []packetRow{}}
 	for _, c := range s.Coverage {
-		p.Coverage = append(p.Coverage, PacketDim{Dimension: c.Dimension, Status: c.Status, Reasons: codes(c.Reasons)})
+		p.Coverage = append(p.Coverage, packetDim{Dimension: c.Dimension, Status: c.Status, Reasons: codes(c.Reasons)})
 	}
 	if v := s.ObjectiveResult; v != nil {
-		pv := &PacketVerdict{Kind: v.Kind, Result: v.Result, Reasons: codes(v.Reasons), Outcomes: []string{},
+		pv := &packetVerdict{Kind: v.Kind, Result: v.Result, Reasons: codes(v.Reasons), Outcomes: []string{},
 			Regressions: v.Regressions, Collateral: v.Collateral}
 		for _, t := range v.Targets {
 			pv.Outcomes = append(pv.Outcomes, t.Outcome)
@@ -99,7 +98,7 @@ func Sanitize(res *Result, retrieved []string) Packet {
 		if !want[r.ID] {
 			continue
 		}
-		p.Rows = append(p.Rows, PacketRow{ID: r.ID, Kind: r.Kind, Precision: r.Precision, Association: r.Association,
+		p.Rows = append(p.Rows, packetRow{ID: r.ID, Kind: r.Kind, Precision: r.Precision, Association: r.Association,
 			Outcome: r.Outcome, MatchBasis: codesOne(r.MatchBasis), Reasons: codes(r.Reasons)})
 	}
 	p.Retrieved = len(p.Rows)

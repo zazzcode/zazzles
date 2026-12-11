@@ -5,11 +5,13 @@ package compare
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"slices"
+	"strings"
 )
 
 // Wire identifiers and the algorithm revision of this comparator.
@@ -71,13 +73,7 @@ const (
 func SideID(provenance, manifestSHA256 string, evidence []Evidence) string {
 	sorted := slices.Clone(evidence)
 	slices.SortFunc(sorted, func(a, b Evidence) int {
-		if a.Path != b.Path {
-			if a.Path < b.Path {
-				return -1
-			}
-			return 1
-		}
-		return bytes.Compare([]byte(a.SHA256), []byte(b.SHA256))
+		return cmp.Or(strings.Compare(a.Path, b.Path), strings.Compare(a.SHA256, b.SHA256))
 	})
 	sorted = slices.Compact(sorted)
 	parts := [][]byte{[]byte(provenance), []byte(manifestSHA256)}

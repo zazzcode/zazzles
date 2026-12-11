@@ -8,8 +8,8 @@ import (
 	"testing"
 )
 
-// oracle builds the specification's example: two nested copies with A; the candidate fixes
-// one, leaves one affected and introduces B on a previously clean package.
+// oracle builds two nested copies with A; the candidate fixes one, leaves one affected and
+// introduces B on a previously clean package.
 func oracle(t *testing.T) (*Side, *Side) {
 	t.Helper()
 	mk := func(name, aVersion, cleanVersion string, records ...Record) *Side {
@@ -61,7 +61,7 @@ func TestComparePlannerPacket(t *testing.T) {
 		bound(before, after)
 		freeze(before, after)
 		res := run(t, before, after, nil)
-		if len(res.SummaryLine()) > SummaryCap || res.Summary.ProjectsOmitted != 400 {
+		if len(res.SummaryLine()) > summaryCap || res.Summary.ProjectsOmitted != 400 {
 			t.Fatalf("summary %d bytes, %d projects omitted", len(res.SummaryLine()), res.Summary.ProjectsOmitted)
 		}
 		wantTally(t, "large", res.Summary.Counts.Copy.Whole, Tally{BeforeAffected: 800, AfterAffected: 400, Cleared: 400, Remaining: 400, Survivors: 400})
@@ -69,17 +69,26 @@ func TestComparePlannerPacket(t *testing.T) {
 	})
 	t.Run("an exceeded detail limit publishes nothing", func(t *testing.T) {
 		before, after := oracle(t)
-		pair, _ := Bind(before, after, nil, nil)
-		d, _ := Compare(pair)
-		defer func(rows, row int) { MaxRows, MaxRowBytes = rows, row }(MaxRows, MaxRowBytes)
-		MaxRows = 2
+		pair, err := Bind(before, after, nil, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, err := Compare(pair)
+		if err != nil {
+			t.Fatal(err)
+		}
+		savedRows, savedRowBytes := maxRows, maxRowBytes
+		defer func() { maxRows, maxRowBytes = savedRows, savedRowBytes }()
+		maxRows = 2
 		res, err := Render(d)
 		var le *LimitError
 		if res != nil || !errors.As(err, &le) {
 			t.Fatalf("row limit: %v %v", res, err)
 		}
-		MaxRows, MaxRowBytes = 100_000, 64
-		d, _ = Compare(pair)
+		maxRows, maxRowBytes = savedRows, 64
+		if d, err = Compare(pair); err != nil {
+			t.Fatal(err)
+		}
 		if res, err := Render(d); res != nil || !errors.As(err, &le) {
 			t.Fatalf("row size limit: %v %v", res, err)
 		}
@@ -103,7 +112,7 @@ func TestComparePlannerPacket(t *testing.T) {
 		for _, r := range res.Rows {
 			ids = append(ids, r.ID)
 		}
-		data, err := Canonical(Sanitize(res, ids))
+		data, err := Canonical(sanitize(res, ids))
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -66,7 +66,7 @@ var severityRank = map[string]int{"unknown": 0, "info": 1, "low": 2, "moderate":
 // ParseObjective decodes a strict v1 objective: unknown fields, duplicate JSON keys, unknown
 // kinds and duplicate or conflicting entries are rejected.
 func ParseObjective(data []byte) (Objective, []byte, error) {
-	if err := rejectDuplicateKeys(data); err != nil {
+	if err := RejectDuplicateKeys(data); err != nil {
 		return Objective{}, nil, objectiveError("objective_syntax", "%v", err)
 	}
 	dec := json.NewDecoder(bytes.NewReader(data))
@@ -160,8 +160,9 @@ func safeRelative(p string) bool {
 	return clean == p && !path.IsAbs(p) && clean != ".." && !strings.HasPrefix(clean, "../")
 }
 
-// rejectDuplicateKeys walks a JSON document and fails on an object with a repeated key.
-func rejectDuplicateKeys(data []byte) error {
+// RejectDuplicateKeys walks a JSON document and fails on an object with a repeated key; the
+// CLI uses it for comparison-context declarations too.
+func RejectDuplicateKeys(data []byte) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	var walk func() error
 	walk = func() error {

@@ -80,3 +80,32 @@ func TestBoundedTargetRowsDisagree(t *testing.T) {
 		}
 	}
 }
+
+// The band follows Audit's ordering band, not the tool label: a "moderate" tool severity that
+// Audit orders as high counts at a high floor, as the digest shows it.
+func TestCompareBandFollowsOrdering(t *testing.T) {
+	g := func(extra bool) Project {
+		nodes := []node{{"node_modules/a", "a", "1.0.0"}}
+		edges := []edge{{"", "a", "node_modules/a"}}
+		if extra {
+			nodes = append(nodes, node{"node_modules/b", "b", "1.0.0"})
+			edges = append(edges, edge{"", "b", "node_modules/b"})
+		}
+		return npmProject(graphOf(nodes, edges))
+	}
+	for _, tc := range []struct{ ordering, want string }{{"high", "open"}, {"medium", "met_in_compared_state"}, {"", "met_in_compared_state"}} {
+		before := sideOf("band-before", g(false))
+		ap := g(true)
+		a := adv("GHSA-oooo-oooo-oooo", "moderate", "<2.0.0")
+		a.Band = tc.ordering
+		ap.Records = []Record{rec("b", "1.0.0", a)}
+		after := sideOf("band-after-"+tc.ordering, ap)
+		bound(before, after)
+		freeze(before, after)
+		res := run(t, before, after, &Objective{Schema: ObjectiveSchema, Kind: "threshold", BeforeID: before.ID, Scope: "all", SeverityFloor: "high",
+			Projects: []ObjectiveProject{{Dir: ".", Ecosystem: "npm", Members: []string{"."}}}})
+		if got := res.Summary.ObjectiveResult.Result; got != tc.want {
+			t.Errorf("ordering %q: verdict %s, want %s", tc.ordering, got, tc.want)
+		}
+	}
+}

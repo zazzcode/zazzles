@@ -3,16 +3,17 @@ package compare
 import (
 	"bytes"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 )
 
 // Limits of the v1 output. Tests lower them; the matching algorithm never reads them.
 var (
-	SummaryCap     = 16 << 10
-	MaxDetailBytes = 64 << 20
-	MaxRowBytes    = 1 << 20
-	MaxRows        = 100_000
+	summaryCap     = 16 << 10
+	maxDetailBytes = 64 << 20
+	maxRowBytes    = 1 << 20
+	maxRows        = 100_000
 	exampleLimit   = 8
 )
 
@@ -61,8 +62,8 @@ func Render(d *Delta) (*Result, error) {
 	res.Summary.ObjectiveResult = verdict(d, res.Summary)
 	res.Summary.ExampleRowIDs = examples(d.Rows)
 	res.Summary.Projects = projects(d)
-	if len(d.Rows) > MaxRows {
-		return nil, &LimitError{Message: fmt.Sprintf("%d detail rows exceed the %d-row limit", len(d.Rows), MaxRows)}
+	if len(d.Rows) > maxRows {
+		return nil, &LimitError{Message: fmt.Sprintf("%d detail rows exceed the %d-row limit", len(d.Rows), maxRows)}
 	}
 	total := 0
 	digests := make([]string, 0, len(d.Rows))
@@ -72,12 +73,12 @@ func Render(d *Delta) (*Result, error) {
 		if err != nil {
 			return nil, err
 		}
-		if len(line) > MaxRowBytes {
-			return nil, &LimitError{Message: fmt.Sprintf("row %s is %d bytes, over the %d-byte limit", r.ID, len(line), MaxRowBytes)}
+		if len(line) > maxRowBytes {
+			return nil, &LimitError{Message: fmt.Sprintf("row %s is %d bytes, over the %d-byte limit", r.ID, len(line), maxRowBytes)}
 		}
 		total += len(line) + 1
-		if total > MaxDetailBytes {
-			return nil, &LimitError{Message: fmt.Sprintf("the detail stream exceeds its %d-byte limit", MaxDetailBytes)}
+		if total > maxDetailBytes {
+			return nil, &LimitError{Message: fmt.Sprintf("the detail stream exceeds its %d-byte limit", maxDetailBytes)}
 		}
 		res.Lines = append(res.Lines, line)
 		digests = append(digests, Sum(line))
@@ -110,11 +111,11 @@ func (r *Result) Row(id string) ([]byte, bool) {
 
 func fitSummary(s *Summary) ([]byte, error) {
 	data, err := Canonical(s)
-	if err != nil || len(data) <= SummaryCap {
+	if err != nil || len(data) <= summaryCap {
 		return data, err
 	}
 	s.ProjectsOmitted, s.Projects = len(s.Projects), []ProjectSummary{}
-	if data, err = Canonical(s); err != nil || len(data) <= SummaryCap {
+	if data, err = Canonical(s); err != nil || len(data) <= summaryCap {
 		return data, err
 	}
 	for i := range s.Coverage {
@@ -122,10 +123,10 @@ func fitSummary(s *Summary) ([]byte, error) {
 			s.Coverage[i].Reasons = append(s.Coverage[i].Reasons[:2:2], fmt.Sprintf("+%d_more", len(s.Coverage[i].Reasons)-2))
 		}
 	}
-	if data, err = Canonical(s); err != nil || len(data) <= SummaryCap {
+	if data, err = Canonical(s); err != nil || len(data) <= summaryCap {
 		return data, err
 	}
-	return nil, &LimitError{Message: fmt.Sprintf("the reconciled summary is %d bytes, over its %d-byte cap", len(data), SummaryCap)}
+	return nil, &LimitError{Message: fmt.Sprintf("the reconciled summary is %d bytes, over its %d-byte cap", len(data), summaryCap)}
 }
 
 // selectedUnit reports whether a requested member reaches a unit on its own side within the
@@ -379,7 +380,7 @@ func count(d *Delta) Counts {
 			c.Record = uc
 		}
 	}
-	for _, k := range sortedKeys(byEco) {
+	for _, k := range slices.Sorted(maps.Keys(byEco)) {
 		parts := strings.SplitN(k, "|", 2)
 		c.ByEcosystem = append(c.ByEcosystem, KeyedTally{Key: parts[0], Unit: parts[1], Tally: *byEco[k]})
 	}

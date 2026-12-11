@@ -3,6 +3,7 @@ package compare
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -105,7 +106,7 @@ func Bind(before, after *Side, objective *Objective, canonical []byte) (*Pair, e
 	for k := range afterProjects {
 		keys[k] = true
 	}
-	for _, key := range sortedKeys(keys) {
+	for _, key := range slices.Sorted(maps.Keys(keys)) {
 		b, a := beforeProjects[key], afterProjects[key]
 		pp := &ProjectPair{Key: key}
 		if b != nil {
@@ -288,7 +289,7 @@ func newState(side *Side, label string, p *Project, names map[string]bool) *stat
 	}
 	if copyPrecision(p) {
 		for _, c := range s.inv.Copies {
-			u := &unit{key: "copy:" + c.ID, precision: PrecisionCopy, name: c.Name, version: c.Version, scope: c.ReachScope,
+			u := &unit{key: "copy:" + c.ID, precision: PrecisionCopy, name: c.Name, version: c.Version, scope: c.Scope,
 				location: c.Location, anchor: c.Anchor, fallback: c.AnchorFallback, parents: c.Parents,
 				peers: peerContext(p.Ecosystem, c.Location), bundled: c.Bundled != nil && *c.Bundled, members: c.Members,
 				affected: map[string]bool{}}
@@ -381,15 +382,6 @@ func recordHasAdvisory(r *Record, ecosystem, advisory string) bool {
 		}
 	}
 	return false
-}
-
-func sortedKeys[V any](m map[string]V) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-	return keys
 }
 
 // namesAdvisory reports whether a target advisory names one of ids, either as a bare advisory ID or

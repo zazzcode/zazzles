@@ -1,0 +1,381 @@
+package compare
+
+import (
+	"cmp"
+	"maps"
+	"slices"
+	"strings"
+
+	"github.com/zazzcode/zazzles/audit/internal/model"
+	"github.com/zazzcode/zazzles/audit/internal/parse/npm"
+)
+
+// outcome is one advisory transition decision.
+type outcome struct {
+	result    string
+	basis     string
+	precision string
+	reasons   []string
+}
+
+func (b *builder) groupRows(g group) {
+	pp := b.pp
+	keys := map[string]bool{}
+	for _, u := range g.before {
+		for k := range u.affected {
+			keys[k] = true
+		}
+	}
+	for _, u := range g.after {
+		for k := range u.affected {
+			keys[k] = true
+		}
+	}
+	rowsFor := map[*unit][]*Row{}
+	results := map[*unit][]string{}
+	for _, k := range slices.Sorted(maps.Keys(keys)) {
+		e := b.cat.entries[k]
+		inBefore, inAfter := false, false
+		for _, u := range g.before {
+			inBefore = inBefore || u.affected[k]
+		}
+		for _, u := range g.after {
+			inAfter = inAfter || u.affected[k]
+		}
+		o := b.decide(g, e, inBefore, inAfter)
+		row := Row{Outcome: o.result, MatchBasis: o.basis, Precision: o.precision, Reasons: append(o.reasons, b.whyFor(o)...)}
+		row.Reasons = append(row.Reasons, reachChanges(g)...)
+		if e != nil {
+			row.Advisory = &RowAdvisory{Key: k, IDs: entryIDs(e), Before: advisoryFacts(e.before), After: advisoryFacts(e.after)}
+		} else {
+			row.Advisory = &RowAdvisory{Key: k, IDs: []string{}}
+		}
+		evidence := []string{"advisory:" + k}
+		for _, u := range g.before {
+			row.Before.Units = append(row.Before.Units, rowUnit(u))
+			row.Before.Affected = append(row.Before.Affected, slices.Sorted(maps.Keys(u.affected))...)
+			row.Refs = append(row.Refs, findingRefs(pp.Before, u)...)
+			evidence = append(evidence, "before:"+u.key)
+		}
+		for _, u := range g.after {
+			row.After.Units = append(row.After.Units, rowUnit(u))
+			row.After.Affected = append(row.After.Affected, slices.Sorted(maps.Keys(u.affected))...)
+			row.Refs = append(row.Refs, findingRefs(pp.After, u)...)
+			evidence = append(evidence, "after:"+u.key)
+		}
+		row.Before.Present, row.After.Present = len(g.before) != 0, len(g.after) != 0
+		slices.SortFunc(row.Refs, func(x, y Ref) int { return cmp.Or(cmp.Compare(x.Side, y.Side), cmp.Compare(x.Key, y.Key)) })
+		row.Refs = slices.Compact(row.Refs)
+		r := b.d.addRow(pp, KindAdvisory, g.subject(), evidence, row, &rowMeta{before: g.before, after: g.after, entry: e})
+		for _, u := range g.before {
+			if u.affected[k] {
+				rowsFor[u] = append(rowsFor[u], r)
+				results[u] = append(results[u], o.result)
+			}
+		}
+		for _, u := range g.after {
+			if u.affected[k] {
+				rowsFor[u] = append(rowsFor[u], r)
+				results[u] = append(results[u], o.result)
+			}
+		}
+	}
+	ambiguous := g.basis == "ambiguous"
+	predecessorAffected := len(g.before) == 1 && len(g.before[0].affected) != 0
+	for i, units := range [][]*unit{g.before, g.after} {
+		for _, u := range units {
+			if len(u.affected) == 0 && !u.unknown {
+				continue
+			}
+			lu := &ledgerUnit{pp: pp, side: i, u: u, affected: len(u.affected) != 0, unknown: u.unknown, rows: rowsFor[u], ambiguous: ambiguous}
+			lu.band = b.unitBand(u)
+			if lu.affected {
+				lu.class = classify(i, results[u], ambiguous, predecessorAffected && len(g.after) == 1)
+			}
+			b.d.ledger = append(b.d.ledger, lu)
+		}
+	}
+}
+
+func (b *builder) unitBand(u *unit) string {
+	best := "unknown"
+	for k := range u.affected {
+		if e := b.cat.entries[k]; e != nil && severityRank[e.band()] > severityRank[best] {
+			best = e.band()
+		}
+	}
+	return best
+}
+
+// reachChanges lists the members a matched unit gained or lost.
+func reachChanges(g group) []string {
+	if len(g.before) != 1 || len(g.after) != 1 || g.before[0].precision != PrecisionCopy {
+		return nil
+	}
+	dirs := func(u *unit) map[string]bool {
+		out := map[string]bool{}
+		for _, m := range u.members {
+			out[m.Dir] = true
+		}
+		return out
+	}
+	before, after := dirs(g.before[0]), dirs(g.after[0])
+	var reasons []string
+	for _, d := range slices.Sorted(maps.Keys(after)) {
+		if !before[d] {
+			reasons = append(reasons, "reach_gained:"+d)
+		}
+	}
+	for _, d := range slices.Sorted(maps.Keys(before)) {
+		if !after[d] {
+			reasons = append(reasons, "reach_lost:"+d)
+		}
+	}
+	return reasons
+}
+
+// classify turns a unit's per-advisory outcomes into its distinct-unit class.
+func classify(side int, results []string, ambiguous, survivor bool) string {
+	if side == 0 {
+		switch {
+		case ambiguous:
+			return OutcomeInconclusive
+		case slices.Contains(results, OutcomeRemaining):
+			return OutcomeRemaining
+		case slices.Contains(results, OutcomeInconclusive) || len(results) == 0:
+			return OutcomeInconclusive
+		default:
+			return OutcomeCleared
+		}
+	}
+	switch {
+	case ambiguous:
+		return "unresolved"
+	case survivor:
+		return "survivor"
+	case len(results) != 0 && !slices.ContainsFunc(results, func(r string) bool { return r != OutcomeNew }):
+		return OutcomeNew
+	default:
+		return "unresolved"
+	}
+}
+
+func (g group) subject() string {
+	for _, u := range g.before {
+		return u.name
+	}
+	for _, u := range g.after {
+		return u.name
+	}
+	return ""
+}
+
+func rowUnit(u *unit) RowUnit {
+	members := []string{}
+	for _, m := range u.members {
+		members = append(members, m.Dir+":"+m.Scope)
+	}
+	id := strings.TrimPrefix(strings.TrimPrefix(u.key, "copy:"), "record:")
+	return RowUnit{ID: id, Anchor: u.anchor, AnchorFallback: u.fallback, Location: u.location, Name: u.name, Version: u.version,
+		Scope: u.scope, Members: sortedUnique(members)}
+}
+
+func (b *builder) whyFor(o outcome) []string {
+	if o.result == OutcomeInconclusive && !b.comparable {
+		return b.why
+	}
+	return nil
+}
+
+// decide applies the comparison rules to one advisory of one group. Without a bound pair the
+// project lineage is unproven: a unit that is merely absent after earns no clear, and a clear on a
+// matched unit carries the binding reason.
+func (b *builder) decide(g group, e *entry, inBefore, inAfter bool) outcome {
+	o := b.decideBound(g, e, inBefore, inAfter)
+	if o.result != OutcomeCleared || b.d.Pair.Binding.Status == "bound" {
+		return o
+	}
+	// A lineage conflict makes the pair incomparable: no row of it may count as cleared.
+	if len(g.after) == 0 || b.d.Pair.Binding.Status == "conflict" {
+		return outcome{result: OutcomeInconclusive, basis: g.basis, precision: PrecisionInconclusive, reasons: []string{"binding_" + b.d.Pair.Binding.Status}}
+	}
+	o.reasons = append(slices.Clone(o.reasons), "binding_"+b.d.Pair.Binding.Status)
+	return o
+}
+
+func (b *builder) decideBound(g group, e *entry, inBefore, inAfter bool) outcome {
+	prec := PrecisionCopy
+	if len(g.before) != 0 && g.before[0].precision == PrecisionRecord || len(g.after) != 0 && g.after[0].precision == PrecisionRecord {
+		prec = PrecisionRecord
+	}
+	inconclusive := func(reasons ...string) outcome {
+		return outcome{result: OutcomeInconclusive, basis: g.basis, precision: PrecisionInconclusive, reasons: reasons}
+	}
+	if g.reparented {
+		return inconclusive("ambiguous_lineage", "ambiguous_replacement")
+	}
+	if g.basis == "ambiguous" || g.basis == "record_ambiguous" {
+		return inconclusive("ambiguous_lineage")
+	}
+	if e != nil && e.ambiguous != "" {
+		return inconclusive(e.ambiguous)
+	}
+	if !inBefore {
+		// The advisory affects an after unit only.
+		var pred *unit
+		if len(g.before) == 1 {
+			pred = g.before[0]
+		}
+		switch {
+		case !b.comparable:
+			return inconclusive()
+		case pred == nil && (g.basis == "new_install" || g.basis == "same_version_new_report"):
+			if !b.pp.Before.complete {
+				return inconclusive("baseline_incomplete")
+			}
+			if g.basis == "same_version_new_report" {
+				return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{"newly_reported"}}
+			}
+			return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{"remediation_regression", "new_install"}}
+		case pred == nil:
+			return inconclusive("baseline_incomplete")
+		case pred.unknown:
+			return inconclusive("before_unit_unknown")
+		case pred.version == g.after[0].version:
+			return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{"newly_reported"}}
+		default:
+			return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{"remediation_regression"}}
+		}
+	}
+	if len(g.after) == 0 {
+		switch {
+		case g.basis != "route_removed" && g.basis != "record_removed":
+			return inconclusive("after_graph_incomplete")
+		case !b.comparable:
+			return inconclusive()
+		default:
+			return outcome{result: OutcomeCleared, basis: g.basis, precision: prec, reasons: []string{"route_removed"}}
+		}
+	}
+	a, before := g.after[0], g.before[0]
+	switch {
+	case inAfter:
+		return outcome{result: OutcomeRemaining, basis: g.basis, precision: prec}
+	case !b.comparable:
+		return inconclusive()
+	case a.unknown:
+		return inconclusive("after_unit_unknown")
+	case a.version == before.version:
+		return inconclusive("feed_omission_same_version")
+	case prec == PrecisionRecord && b.pp.Before.p.Runtime != b.pp.After.p.Runtime:
+		return inconclusive("environment_changed")
+	case prec == PrecisionRecord && b.pp.Before.p.Runtime == "":
+		// No captured markers or platform on either side: equal emptiness proves no environment.
+		return inconclusive("environment_unobserved")
+	case prec == PrecisionRecord && slices.Contains(b.pp.After.p.Provided, a.name):
+		return inconclusive("replaced_or_provided")
+	}
+	matcher := matcherFor(b.pp.Ecosystem)
+	var predicate *Advisory
+	if e != nil {
+		predicate = e.before
+	}
+	if predicate == nil {
+		return inconclusive("predicate_unavailable")
+	}
+	verdict, supported := evaluate(matcher, b.pp.Ecosystem, predicate, before.version, a.version)
+	switch {
+	case !supported:
+		return inconclusive("predicate_unsupported")
+	case verdict:
+		return inconclusive("predicate_contradicts_detector")
+	case b.d.Pair.Frozen:
+		return outcome{result: OutcomeCleared, basis: g.basis + "+frozen_source", precision: prec}
+	case e.predicateEvidenced():
+		return outcome{result: OutcomeCleared, basis: g.basis + "+common_predicate", precision: prec}
+	default:
+		// The successor lies outside the range the baseline observed, but nothing evidences that
+		// range in the changed state: a live feed that stopped reporting the advisory cannot be
+		// told apart from a fix. The reason tells a reviewer that a frozen-source rerun decides it.
+		return inconclusive("source_not_comparable", "successor_outside_before_predicate")
+	}
+}
+
+type matcher func(version, constraint string) (bool, bool)
+
+func matcherFor(ecosystem string) matcher {
+	switch ecosystem {
+	case "npm", "pnpm":
+		return npm.MatchRange
+	case "composer":
+		return model.MatchComposerConstraint
+	default:
+		return model.MatchPythonSpecifier
+	}
+}
+
+// evaluate reports whether version is still inside an advisory's predicate: its affected
+// range, or for fix-version evidence, whether no reported fix lies above from and at or below
+// version.
+func evaluate(match matcher, ecosystem string, a *Advisory, from, version string) (affected, supported bool) {
+	if a.Affected != "" {
+		return match(version, a.Affected)
+	}
+	if len(a.FixVersions) == 0 {
+		return false, false
+	}
+	compare := func(x, y string) (int, bool) {
+		switch ecosystem {
+		case "npm", "pnpm":
+			if !model.IsVersion(x) || !model.IsVersion(y) {
+				return 0, false
+			}
+			return model.CompareVersions(x, y), true
+		case "composer":
+			return model.CompareComposerVersions(x, y), true
+		default:
+			return model.ComparePythonVersions(x, y)
+		}
+	}
+	// One fix version: the successor is fixed when it reaches a fix above the baseline. Several
+	// fix versions usually belong to separate release lines, so reaching a lower line's fix does
+	// not fix a version on a higher line: the successor must reach the highest fix, or a fix on
+	// its own major.minor line. Anything else is unsupported, never fixed.
+	highest, line, raised := true, false, false
+	for _, fix := range a.FixVersions {
+		up, ok1 := compare(fix, version)
+		above, ok2 := compare(fix, from)
+		if !ok1 || !ok2 {
+			return false, false
+		}
+		if up > 0 {
+			highest = false
+		}
+		raised = raised || above > 0
+		if up <= 0 && above > 0 && (len(a.FixVersions) == 1 || releaseLine(fix) != "" && releaseLine(fix) == releaseLine(version)) {
+			line = true
+		}
+	}
+	switch {
+	case line || highest && raised && len(a.FixVersions) > 1:
+		return false, true
+	case len(a.FixVersions) > 1:
+		return false, false
+	default:
+		return true, true
+	}
+}
+
+// releaseLine is the major.minor prefix of a dotted numeric version, or "" when it has none.
+func releaseLine(version string) string {
+	parts := strings.SplitN(strings.TrimPrefix(version, "v"), ".", 3)
+	if len(parts) < 2 {
+		return ""
+	}
+	for _, p := range parts[:2] {
+		if p == "" || strings.Trim(p, "0123456789") != "" {
+			return ""
+		}
+	}
+	return parts[0] + "." + parts[1]
+}

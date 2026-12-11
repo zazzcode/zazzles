@@ -11,8 +11,6 @@ type Located struct {
 	// Parents lists the incoming declarations as "<parent package or manifest>>declared name",
 	// sorted and unique: the stable declaring-edge lineage of the location.
 	Parents []string
-	// Scope is the strongest scope at which any root reaches the location.
-	ReachScope string
 }
 
 // Inventory is the located view of a whole lockfile graph: every location of the named
@@ -21,9 +19,8 @@ type Inventory struct {
 	Copies []Located
 	// Reach maps every node location to the members that reach it; nil without member
 	// attribution, when MemberReason says why.
-	Reach          map[string][]MemberReach
-	MemberClosures []MemberClosure
-	MemberReason   string
+	Reach        map[string][]MemberReach
+	MemberReason string
 	// Gaps lists the sorted reasons a traversal could not resolve a declaration.
 	Gaps []string
 	// RoutesComplete is false when the route budget stopped a route description.
@@ -36,8 +33,8 @@ func Locate(graph Graph, dir, ecosystem string, names map[string]bool) Inventory
 	index := indexGraph(graph)
 	reached := index.reachability()
 	all := func(string, Node) bool { return true }
-	reach, closures, reason := index.memberReach(graph, all)
-	inv := Inventory{Reach: reach, MemberClosures: closures, MemberReason: reason, RoutesComplete: true}
+	reach, _, reason := index.memberReach(graph, all)
+	inv := Inventory{Reach: reach, MemberReason: reason, RoutesComplete: true}
 	inv.Gaps = slices.Sorted(maps.Keys(reached.gaps))
 	budget := graphRouteBudget
 	copies := []Copy{}
@@ -64,7 +61,7 @@ func Locate(graph Graph, dir, ecosystem string, names map[string]bool) Inventory
 			}
 			parents[from+">"+edge.Name] = true
 		}
-		inv.Copies = append(inv.Copies, Located{Copy: c, Parents: slices.Sorted(maps.Keys(parents)), ReachScope: c.Scope})
+		inv.Copies = append(inv.Copies, Located{Copy: c, Parents: slices.Sorted(maps.Keys(parents))})
 	}
 	return inv
 }

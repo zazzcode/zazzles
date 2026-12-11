@@ -204,3 +204,9 @@ derived again from raw evidence; live-feed rows outside the baseline range carry
 `ambiguous_replacement`, record clears without `safe_replacement`, release-line fix versions,
 conflict pairs without clears, observed `feed_fixture_file` digest, whole-project replay check,
 disagreeing bounded rows, `environment_unobserved`, unsupported objective major exits 3.
+
+2026-12-10 — Standards review fixes (PR #108): split the comparison package by concern, removed
+dead code and unused fields, kept the planner packet internal without a schema claim, shared one
+bounded regular-file reader with a same-file check, rejected repeated declaration keys, failed
+capture when the target cannot be opened, and banded advisories by Audit's ordering band so a
+threshold objective agrees with the digest (found on VCX-nestjs).

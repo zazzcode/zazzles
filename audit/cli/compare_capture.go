@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -56,38 +58,80 @@ func readDeclaration(name string) (*compare.Context, string, error) {
 
 // hashFixture digests a regular, non-symlinked fixture file within the capture file limit.
 func hashFixture(name string) (string, error) {
-	info, err := os.Lstat(name)
-	if err != nil || !info.Mode().IsRegular() {
+	f, err := openRegular(os.Lstat, os.Open, name)
+	if err != nil {
 		return "", errors.New("--comparison-context feed fixture file is not a regular file")
 	}
-	if info.Size() > captureFileLimit {
+	defer f.Close()
+	_, sum, err := hashBounded(f, captureFileLimit)
+	if errors.Is(err, errFileLimit) {
 		return "", fmt.Errorf("--comparison-context feed fixture file exceeds its %d-byte limit", captureFileLimit)
 	}
-	f, err := os.Open(name)
 	if err != nil {
-		return "", errors.New("--comparison-context feed fixture file cannot be opened")
-	}
-	defer f.Close()
-	h := sha256.New()
-	if n, err := io.Copy(h, io.LimitReader(f, captureFileLimit+1)); err != nil || n > captureFileLimit {
 		return "", errors.New("--comparison-context feed fixture file cannot be read")
 	}
-	return hex.EncodeToString(h.Sum(nil)), nil
+	return sum, nil
+}
+
+// errFileLimit is a file larger than the limit its reader allows.
+var errFileLimit = errors.New("the file exceeds its byte limit")
+
+// openRegular opens name only when it is a regular file, not a link, and still the file Lstat
+// saw when it is opened.
+func openRegular(lstat func(string) (fs.FileInfo, error), open func(string) (*os.File, error), name string) (*os.File, error) {
+	info, err := lstat(name)
+	if err != nil || !info.Mode().IsRegular() {
+		return nil, errors.New("not a regular file")
+	}
+	f, err := open(name)
+	if err != nil {
+		return nil, err
+	}
+	opened, err := f.Stat()
+	if err != nil || !opened.Mode().IsRegular() || !os.SameFile(info, opened) {
+		f.Close()
+		return nil, errors.New("the file changed while it was opened")
+	}
+	return f, nil
+}
+
+// readBounded reads at most limit bytes and fails with errFileLimit on more.
+func readBounded(f *os.File, limit int64) ([]byte, error) {
+	data, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > limit {
+		return nil, errFileLimit
+	}
+	return data, nil
+}
+
+// hashBounded digests at most limit bytes and fails with errFileLimit on more.
+func hashBounded(f *os.File, limit int64) (int64, string, error) {
+	h := sha256.New()
+	n, err := io.Copy(h, io.LimitReader(f, limit+1))
+	if err != nil {
+		return 0, "", err
+	}
+	if n > limit {
+		return 0, "", errFileLimit
+	}
+	return n, hex.EncodeToString(h.Sum(nil)), nil
 }
 
 func decodeDeclaration(name string) (*compare.Context, error) {
-	f, err := os.Open(name)
+	f, err := openRegular(os.Lstat, os.Open, name)
 	if err != nil {
-		return nil, errors.New("--comparison-context cannot be opened")
+		return nil, errors.New("--comparison-context is not a readable regular file")
 	}
 	defer f.Close()
-	info, err := f.Stat()
-	if err != nil || !info.Mode().IsRegular() {
-		return nil, errors.New("--comparison-context is not a regular file")
+	data, err := readBounded(f, declarationLimit)
+	if err != nil {
+		return nil, fmt.Errorf("--comparison-context exceeds its %d-byte limit or cannot be read", declarationLimit)
 	}
-	data, err := io.ReadAll(io.LimitReader(f, declarationLimit+1))
-	if err != nil || len(data) > declarationLimit {
-		return nil, fmt.Errorf("--comparison-context exceeds its %d-byte limit", declarationLimit)
+	if err := compare.RejectDuplicateKeys(data); err != nil {
+		return nil, fmt.Errorf("--comparison-context is invalid: %v", err)
 	}
 	var probe struct {
 		Kind string `json:"kind"`
@@ -145,7 +189,8 @@ type captureRole struct{ rel, role string }
 
 // captureRoles lists the regular inputs of a project: root and member manifests, the
 // authoritative lock or pins, workspace configuration, source and registry policy, and
-// runtime pins. Only digests are kept; a credential file is never read into the bundle.
+// runtime pins. Only path, size and digest are kept: no file content, credentials included,
+// enters the bundle. Composer's auth.json is not an input.
 func captureRoles(p projectRun) []captureRole {
 	dir := p.Project.Dir
 	at := func(name string) string { return path.Join(dir, name) }
@@ -180,11 +225,11 @@ func captureRoles(p projectRun) []captureRole {
 
 // hashInputs records path, role, state, size and SHA-256 of every input, read through the
 // target root so that no path or link leads outside it.
-func hashInputs(target string, projects []projectRun) map[string][]compare.ObservedInput {
+func hashInputs(target string, projects []projectRun) (map[string][]compare.ObservedInput, error) {
 	out := map[string][]compare.ObservedInput{}
 	root, err := os.OpenRoot(target)
 	if err != nil {
-		return out
+		return nil, fmt.Errorf("comparison capture: the target cannot be opened: %v", err)
 	}
 	defer root.Close()
 	for _, p := range projects {
@@ -192,30 +237,21 @@ func hashInputs(target string, projects []projectRun) map[string][]compare.Obser
 		inputs := []compare.ObservedInput{}
 		for _, r := range captureRoles(p) {
 			in := compare.ObservedInput{Path: r.rel, Role: r.role, State: "absent"}
-			info, err := root.Lstat(filepath.FromSlash(r.rel))
-			switch {
-			case err != nil:
-			case !info.Mode().IsRegular() || info.Size() > captureFileLimit:
+			name := filepath.FromSlash(r.rel)
+			if _, err := root.Lstat(name); err == nil {
 				in.State = "unsupported"
-			default:
-				if f, err := root.Open(filepath.FromSlash(r.rel)); err == nil {
-					h := sha256.New()
-					n, copyErr := io.Copy(h, io.LimitReader(f, captureFileLimit))
-					f.Close()
-					if copyErr == nil {
-						in.State, in.Size, in.SHA256 = "present", n, hex.EncodeToString(h.Sum(nil))
-					} else {
-						in.State = "unsupported"
+				if f, err := openRegular(root.Lstat, root.Open, name); err == nil {
+					if n, sum, err := hashBounded(f, captureFileLimit); err == nil {
+						in.State, in.Size, in.SHA256 = "present", n, sum
 					}
-				} else {
-					in.State = "unsupported"
+					f.Close()
 				}
 			}
 			inputs = append(inputs, in)
 		}
 		out[key] = inputs
 	}
-	return out
+	return out, nil
 }
 
 // recordCapture saves the sanitized capture and binds it in run.json.
@@ -252,7 +288,7 @@ func (b *bundle) recordCapture(declared *compare.Context, fixture string, pre, p
 			}
 			if entry.Snapshot != nil {
 				graph := python.CopyGraph(entry.Source, b.Raw[entry.Snapshot.Path], nil, nil, false, pr.Project.Markers, entry.Scope)
-				for _, location := range sortedNodes(graph.Nodes) {
+				for _, location := range slices.Sorted(maps.Keys(graph.Nodes)) {
 					node := graph.Nodes[location]
 					op.Pins = append(op.Pins, compare.ObservedPin{Name: node.Name, Version: node.Version, Scope: node.Scope})
 				}
@@ -271,13 +307,4 @@ func (b *bundle) recordCapture(declared *compare.Context, fixture string, pre, p
 	b.Raw[contextPath] = data
 	m.ComparisonContext = &model.File{Path: contextPath, SHA256: digest(data)}
 	return nil
-}
-
-func sortedNodes[V any](nodes map[string]V) []string {
-	names := make([]string, 0, len(nodes))
-	for name := range nodes {
-		names = append(names, name)
-	}
-	slices.Sort(names)
-	return names
 }

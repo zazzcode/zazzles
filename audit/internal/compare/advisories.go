@@ -1,6 +1,7 @@
 package compare
 
 import (
+	"maps"
 	"slices"
 	"strings"
 
@@ -23,13 +24,6 @@ type catalog struct {
 	ecosystem string
 	entries   map[string]*entry
 	keys      [2]map[string]string
-}
-
-func sideIndex(label string) int {
-	if label == "before" {
-		return 0
-	}
-	return 1
 }
 
 func advisoryKey(ecosystem, pkg, primary string) string {
@@ -63,13 +57,13 @@ func newCatalog(ecosystem string, before, after *state) *catalog {
 				merged[r.Name][primary] = &copied
 			}
 		}
-		for _, pkg := range sortedKeys(merged) {
-			for _, primary := range sortedKeys(merged[pkg]) {
+		for _, pkg := range slices.Sorted(maps.Keys(merged)) {
+			for _, primary := range slices.Sorted(maps.Keys(merged[pkg])) {
 				byPkg[pkg] = append(byPkg[pkg], node{i, *merged[pkg][primary]})
 			}
 		}
 	}
-	for _, pkg := range sortedKeys(byPkg) {
+	for _, pkg := range slices.Sorted(maps.Keys(byPkg)) {
 		nodes := byPkg[pkg]
 		parent := make([]int, len(nodes))
 		for i := range parent {
@@ -219,11 +213,15 @@ func advisoryFacts(a *Advisory) *AdvisoryFacts {
 	if a == nil {
 		return nil
 	}
-	severity := strings.ToLower(a.Severity)
-	if severity == "" {
-		severity = "unknown"
+	// The band follows Audit's own ordering, so a threshold objective agrees with the digest;
+	// Audit's ordering writes "medium" where the tools write "moderate".
+	band := strings.ToLower(a.Band)
+	if band == "" {
+		band = strings.ToLower(a.Severity)
 	}
-	band := severity
+	if band == "medium" {
+		band = "moderate"
+	}
 	if _, ok := severityRank[band]; !ok {
 		band = "unknown"
 	}

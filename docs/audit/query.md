@@ -227,8 +227,9 @@ declaration), the run hashes the file itself, refuses a digest that differs from
 The run saves it with what the audit observed itself (tool versions, pass results, scope,
 threshold, release-age settings, discovery) and a path/role/size/SHA-256 inventory of the
 regular input files, hashed before and after the audit, in `raw/comparison-context.json`, bound
-by digest from `raw/run.json`. Credential-bearing files such as `auth.json` are never hashed or
-copied. Without the flag the run writes exactly what it wrote before.
+by digest from `raw/run.json`. Only each input's path, size and SHA-256 are kept, never its
+content, so a registry token in `.npmrc` does not enter the folder; Composer's `auth.json` is not
+an input. Without the flag the run writes exactly what it wrote before.
 
 Two folders are **bound** when both captures name the same lineage and baseline revision, the
 same project roots were observed and the inputs did not change during either audit. With the

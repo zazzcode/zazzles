@@ -94,7 +94,11 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	}
 	var preInputs map[string][]compare.ObservedInput
 	if declared != nil {
-		preInputs = hashInputs(target, b.Manifest.Projects)
+		inputs, err := hashInputs(target, b.Manifest.Projects)
+		if err != nil {
+			return operational(stderr, err)
+		}
+		preInputs = inputs
 	}
 	rc.add("discover", rc.now().Sub(discoverStart))
 	nativeStart := rc.now()
@@ -123,7 +127,11 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 	assessPlatform(&f, target, phpRuntimes, now)
 	collectImageReports(&f, imageReports, now)
 	if declared != nil {
-		if err := b.recordCapture(declared, fixture, preInputs, hashInputs(target, b.Manifest.Projects), f); err != nil {
+		postInputs, err := hashInputs(target, b.Manifest.Projects)
+		if err != nil {
+			return operational(stderr, err)
+		}
+		if err := b.recordCapture(declared, fixture, preInputs, postInputs, f); err != nil {
 			return operational(stderr, err)
 		}
 	}

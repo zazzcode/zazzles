@@ -156,8 +156,9 @@ in [`audit/testdata/compare`](../../../audit/testdata/compare/README.md).
   equals `audit query summary`; seven route-removal clears were checked against the after lock;
   zero false clears; same-state controls give zero clears. On a live registry a complete fix
   removes the advisory from the after report, so 28 copies whose successors lie outside the
-  baseline range stay `inconclusive` (`source_not_comparable`,
-  `successor_outside_before_predicate`): exact clears for them need a frozen feed fixture. A run
+  baseline range were `inconclusive` (`source_not_comparable`,
+  `successor_outside_before_predicate`); after the owner's live-feed decision (change log) they
+  clear on `+before_predicate`, and a frozen feed fixture still gives the stronger basis. A run
   without `--comparison-context` writes the same findings, companion, digest and records as before.
 - **Paired evaluation.** Seven pairs (three fixtures, four owner pairs). Comparison: 0 false
   clears, 0 missed regressions. Count subtraction: 2 false clears (feed omission) and 1 missed
@@ -210,3 +211,13 @@ dead code and unused fields, kept the planner packet internal without a schema c
 bounded regular-file reader with a same-file check, rejected repeated declaration keys, failed
 capture when the target cannot be opened, and banded advisories by Audit's ordering band so a
 threshold objective agrees with the digest (found on VCX-nestjs).
+
+2026-12-10 — Owner decision: on a live feed an upgrade clears on a separate, weaker basis,
+`+before_predicate` (reason `successor_outside_before_predicate`), when the version changed, the
+successor is outside the range the baseline recorded, detection is complete and comparable on both
+sides, the advisory identity is not ambiguous, and the changed state no longer reports it. An
+unchanged version stays `feed_omission_same_version`. On the owner apps the 28 previously
+inconclusive copies clear (zazz-board 18, vuln-nextjs 5, vulnerable-node 5; 98 advisory rows);
+npm's own semver confirms every successor lies outside its recorded range, so no false clear. The
+paired feed-omission fixtures are unchanged.
+

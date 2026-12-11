@@ -294,10 +294,15 @@ func (b *builder) decideBound(g group, e *entry, inBefore, inAfter bool) outcome
 	case e.predicateEvidenced():
 		return outcome{result: OutcomeCleared, basis: g.basis + "+common_predicate", precision: prec}
 	default:
-		// The successor lies outside the range the baseline observed, but nothing evidences that
-		// range in the changed state: a live feed that stopped reporting the advisory cannot be
-		// told apart from a fix. The reason tells a reviewer that a frozen-source rerun decides it.
-		return inconclusive("source_not_comparable", "successor_outside_before_predicate")
+		// Owner decision (2026-12-10): on a live feed a complete fix stops the advisory from being
+		// reported, so nothing evidences its range in the changed state. The successor is outside
+		// the range the baseline recorded, a complete comparable after pass no longer reports it,
+		// and the version changed (an unchanged version is feed_omission_same_version above; an
+		// ambiguous advisory identity returned earlier). That
+		// clears on its own, weaker basis, so a reader can tell it from a frozen or two-sided
+		// clear. It is wrong only if the feed drops the advisory while widening its range.
+		return outcome{result: OutcomeCleared, basis: g.basis + "+before_predicate", precision: prec,
+			reasons: []string{"successor_outside_before_predicate"}}
 	}
 }
 

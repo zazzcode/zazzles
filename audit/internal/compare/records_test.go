@@ -80,13 +80,13 @@ func TestCompareRecordPrecision(t *testing.T) {
 			}
 		})
 	}
-	t.Run("pin change on a live feed is not a clear", func(t *testing.T) {
-		// Key: nothing evidences the advisory in the changed state, so its absence after a pin
-		// bump cannot be told apart from a feed that stopped reporting it.
+	t.Run("pin change on a live feed clears on the before predicate", func(t *testing.T) {
+		// Key: nothing evidences the advisory in the changed state, so a pin bump outside the
+		// baseline range clears only on the weaker before_predicate basis.
 		before, after := sideOf("py-before", vulnerable), sideOf("py-live", pythonProject("requests==2.32.4\nflask==3.1.3\n", markers))
 		bound(before, after)
 		res := run(t, before, after, nil)
-		if got := advisoryRows(res, "requests"); !slices.Equal(got, []string{"inconclusive/inconclusive/replacement"}) || clears(res) != 0 {
+		if got := advisoryRows(res, "requests"); !slices.Equal(got, []string{"cleared/record/replacement+before_predicate"}) {
 			t.Fatalf("rows %v", got)
 		}
 		if r := rowsWith(res, KindAdvisory, "successor_outside_before_predicate"); len(r) != 1 {

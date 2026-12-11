@@ -34,8 +34,8 @@ func TestBindRejectsProjectIdentity(t *testing.T) {
 
 // TestCompareLiveFeedFullFix: both nested copies move outside the affected range and the live
 // feed no longer reports the advisory at all. Nothing evidences the predicate after, so both
-// copies are inconclusive with the reason that a frozen source would decide them; with a common
-// frozen source the same pair clears both copies exactly.
+// copies clear on the weaker before_predicate basis; with a common frozen source the same pair
+// clears both copies on the frozen basis.
 func TestCompareLiveFeedFullFix(t *testing.T) {
 	after := func() *Side {
 		g := graphOf([]node{{"node_modules/a", "a", "1.0.0"}, {"node_modules/b", "b", "1.0.0"},
@@ -47,11 +47,11 @@ func TestCompareLiveFeedFullFix(t *testing.T) {
 	before, live := nestedBefore(), after()
 	bound(before, live)
 	res := run(t, before, live, nil)
-	if clears(res) != 0 || len(rowsWith(res, KindAdvisory, "successor_outside_before_predicate")) != 2 ||
-		len(rowsWith(res, KindAdvisory, "source_not_comparable")) != 2 {
-		t.Fatalf("live full fix rows %v", advisoryRows(res, ""))
+	if got, want := advisoryRows(res, "vuln"), []string{"cleared/copy/anchor+before_predicate", "cleared/copy/anchor+before_predicate"}; !slices.Equal(got, want) ||
+		len(rowsWith(res, KindAdvisory, "successor_outside_before_predicate")) != 2 {
+		t.Fatalf("live full fix rows %v, want %v", got, want)
 	}
-	wantTally(t, "live", res.Summary.Counts.Copy.Whole, Tally{BeforeAffected: 2, Inconclusive: 2})
+	wantTally(t, "live", res.Summary.Counts.Copy.Whole, Tally{BeforeAffected: 2, Cleared: 2})
 
 	before, frozen := nestedBefore(), after()
 	bound(before, frozen)

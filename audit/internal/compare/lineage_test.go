@@ -138,8 +138,9 @@ func TestCompareCopyLineage(t *testing.T) {
 	})
 	t.Run("one of two advisories fixed keeps the copy affected", func(t *testing.T) {
 		// Key: vuln@1.0.0 has A (<1.1.0) and B (<2.0.0); after 1.1.0 has B only. Without a
-		// common source A is inconclusive (A's predicate is not evidenced after); with a frozen
-		// source A clears exactly. Either way the copy unit remains (B).
+		// common source A clears on the before_predicate basis (A's predicate is not evidenced
+		// after); with a frozen source A clears on the frozen basis. Either way the copy unit
+		// remains (B).
 		mk := func(name, version string, records ...Record) *Side {
 			g := graphOf([]node{{"node_modules/vuln", "vuln", version}}, []edge{{"", "vuln", "node_modules/vuln"}}, ".")
 			return sideOf(name, npmProject(g, records...))
@@ -148,7 +149,7 @@ func TestCompareCopyLineage(t *testing.T) {
 		after := mk("two-after", "1.1.0", rec("vuln", "1.1.0", adv(advB, "moderate", "<2.0.0")))
 		bound(before, after)
 		res := run(t, before, after, nil)
-		if got, want := advisoryRows(res, "vuln"), []string{"inconclusive/inconclusive/anchor", "remaining/copy/anchor"}; !slices.Equal(got, want) {
+		if got, want := advisoryRows(res, "vuln"), []string{"cleared/copy/anchor+before_predicate", "remaining/copy/anchor"}; !slices.Equal(got, want) {
 			t.Fatalf("unfrozen rows %v, want %v", got, want)
 		}
 		wantTally(t, "unfrozen", res.Summary.Counts.Copy.Whole, Tally{BeforeAffected: 1, AfterAffected: 1, Remaining: 1, Survivors: 1})

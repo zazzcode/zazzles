@@ -94,6 +94,23 @@ func TestCompareCoverageAndDrift(t *testing.T) {
 				t.Fatalf("identity rows: %v", advisoryRows(res, ""))
 			}
 		}},
+		{"an ambiguous identity earns no live-feed clear after an upgrade", func() *Side {
+			a := adv(advA, "high", "<1.1.0")
+			a.Title = "Prototype pollution"
+			return single("upgrade-title-before", rec("vuln", "1.0.0", a))
+		}, func() *Side {
+			// Key: vuln moved outside A's baseline range, but B shares A's title, so A may have
+			// been renumbered as B: the before_predicate basis must not clear it.
+			b := adv(advB, "high", "<1.2.0")
+			b.Title = "Prototype pollution"
+			g := graphOf([]node{{"node_modules/vuln", "vuln", "1.1.0"}}, []edge{{"", "vuln", "node_modules/vuln"}}, ".")
+			return sideOf("upgrade-title-after", npmProject(g, rec("vuln", "1.1.0", b)))
+		}, func(t *testing.T, res *Result) {
+			noClear(t, res)
+			if len(rowsWith(res, KindAdvisory, "identity_ambiguous")) == 0 || len(rowsWith(res, KindAdvisory, "successor_outside_before_predicate")) != 0 {
+				t.Fatalf("ambiguous upgrade rows: %v", advisoryRows(res, ""))
+			}
+		}},
 		{"missing CVE/NVD enrichment changes enrichment, not the advisory", func() *Side {
 			s := base()
 			s.AdvisorySources = []string{"nvd", "osv"}

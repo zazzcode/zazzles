@@ -240,13 +240,17 @@ different lineage is a `conflict`, the result is `incomparable` and no row count
 Without a bound pair, lineage is unproven: a copy that is merely absent afterwards earns no clear,
 and a clear on a matched copy carries the `binding_unbound` reason.
 
-An upgrade clears an advisory, for copies and records alike, only when the predicate is evidenced
-on both sides (another unit still reports the advisory after) or both folders share a **frozen
-source**: both captures name one feed fixture, Audit observed that digest from the fixture file on
+An upgrade clears an advisory, for copies and records alike, on one of three bases, strongest
+first. The predicate is evidenced on both sides (another unit still reports the advisory after),
+or both folders share a **frozen source**: both captures name one feed fixture, Audit observed that digest from the fixture file on
 each side, and every successful detector pass has a receipt for its saved response. The receipts
 themselves are declared; Audit checks that they name the saved responses and the observed fixture.
-On a live registry a complete fix stops the advisory from being reported, so such upgrades stay
-`inconclusive` with `source_not_comparable` and `successor_outside_before_predicate`.
+On a live registry a complete fix stops the advisory from being reported, so neither applies;
+the third, weaker basis `+before_predicate` then clears the upgrade when the version changed, the
+new version lies outside the range the baseline recorded, detection on both sides is complete and
+comparable, and the changed state no longer reports the advisory. It carries the
+`successor_outside_before_predicate` reason. It would be wrong only if the feed stopped reporting
+the advisory while also widening its range.
 
 ### Objective
 
@@ -307,17 +311,18 @@ add `outcome` and `match_basis`:
 
 | Outcome | Meaning |
 | --- | --- |
-| `cleared` | The same copy or record was proved no longer affected: an upgrade outside the affected range on a predicate both sides evidence or a frozen source (`+common_predicate`, `+frozen_source`), or a removal from a complete graph of a bound pair (`route_removed`, `record_removed`) |
+| `cleared` | The same copy or record was proved no longer affected: an upgrade outside the affected range on a predicate both sides evidence, a frozen source or, on a live feed, the baseline's range alone (`+common_predicate`, `+frozen_source`, `+before_predicate`), or a removal from a complete graph of a bound pair (`route_removed`, `record_removed`) |
 | `remaining` | Still affected in the changed state |
 | `new` | Affected only in the changed state; `remediation_regression` when a version change caused it |
 | `inconclusive` | Not decidable; for example `feed_omission_same_version` when an advisory disappeared while the version did not change, `ambiguous_lineage`, `ambiguous_replacement` when a removed copy's package reappears under another parent, `environment_unobserved` for records with no captured environment, or `binding_unbound` |
 
 With a live registry, a complete fix usually removes the advisory from the changed state's
-report, so nothing in that state evidences the advisory's range. Such a row stays `inconclusive`
-with `source_not_comparable` and `successor_outside_before_predicate`: the new version lies
-outside the range the baseline observed, which a vanished advisory alone cannot prove. Audit both
-states against one frozen feed fixture (`evidence_origin.class` `frozen_fixture` with receipts) to
-turn these rows into exact clears, or while another affected copy keeps the advisory reported.
+report, so nothing in that state evidences the advisory's range. Such a row clears on
+`+before_predicate` with the `successor_outside_before_predicate` reason. A reader who needs the
+stronger evidence filters on the basis, and audits both states against one frozen feed fixture
+(`evidence_origin.class` `frozen_fixture` with receipts) to turn these rows into `+frozen_source`
+clears. An advisory that vanished while the version stayed the same remains
+`feed_omission_same_version`.
 
 Copies are matched by their anchor and peer context, then by a unique reciprocal declaring-edge
 lineage; nearest-version guesses and subtracted counts are never used. A copy affected by two

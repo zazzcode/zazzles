@@ -103,22 +103,25 @@ func TestInstallHints(t *testing.T) {
 func TestDetectMemberLockfile(t *testing.T) {
 	root := t.TempDir()
 	files := map[string]string{
-		"npm/package.json":              `{"workspaces":["api"]}`,
-		"npm/package-lock.json":         "{}",
-		"npm/api/package.json":          `{"dependencies":{"abc":"1.0.0"}}`,
-		"npm/api/package-lock.json":     "{}",
-		"pnpm/package.json":             `{"name":"p"}`,
-		"pnpm/pnpm-lock.yaml":           "lockfileVersion: 9\nimporters:\n  .: {}\n  svc: {}\npackages:\n",
-		"pnpm/pnpm-workspace.yaml":      "packages:\n  - svc\n",
-		"pnpm/svc/package.json":         `{"dependencies":{"abc":"1.0.0"}}`,
-		"pnpm/svc/pnpm-lock.yaml":       "lockfileVersion: 9\n",
-		"free/package.json":             `{"name":"free"}`,
-		"free/package-lock.json":        "{}",
-		"free/nested/package.json":      `{"dependencies":{"abc":"1.0.0"}}`,
-		"free/nested/package-lock.json": "{}",
-		"twice/package.json":            `{"name":"twice"}`,
-		"twice/package-lock.json":       "{}",
-		"twice/pnpm-lock.yaml":          "",
+		"npm/package.json":               `{"workspaces":["api"]}`,
+		"npm/package-lock.json":          "{}",
+		"npm/api/package.json":           `{"dependencies":{"abc":"1.0.0"}}`,
+		"npm/api/package-lock.json":      "{}",
+		"pnpm/package.json":              `{"name":"p"}`,
+		"pnpm/pnpm-lock.yaml":            "lockfileVersion: 9\nimporters:\n  .: {}\n  svc: {}\npackages:\n",
+		"pnpm/pnpm-workspace.yaml":       "packages:\n  - svc\n",
+		"pnpm/svc/package.json":          `{"dependencies":{"abc":"1.0.0"}}`,
+		"pnpm/svc/pnpm-lock.yaml":        "lockfileVersion: 9\n",
+		"free/package.json":              `{"name":"free"}`,
+		"free/package-lock.json":         "{}",
+		"free/nested/package.json":       `{"dependencies":{"abc":"1.0.0"}}`,
+		"free/nested/package-lock.json":  "{}",
+		"twice/package.json":             `{"name":"twice"}`,
+		"twice/package-lock.json":        "{}",
+		"twice/pnpm-lock.yaml":           "",
+		"unlocked/package.json":          `{"workspaces":["api"]}`,
+		"unlocked/api/package.json":      `{"dependencies":{"abc":"1.0.0"}}`,
+		"unlocked/api/package-lock.json": "{}",
 	}
 	for name, data := range files {
 		file := filepath.Join(root, name)
@@ -135,8 +138,9 @@ func TestDetectMemberLockfile(t *testing.T) {
 		keys = append(keys, p.Dir+":"+p.Ecosystem+":"+p.Status)
 	}
 	// Key: npm and pnpm owners audited with their members; the free nested lock stays its own
-	// project; competing lockfiles in one directory still fail.
-	want := []string{"free:npm:", "free/nested:npm:", "npm:npm:", "pnpm:pnpm:", "twice:npm:failed"}
+	// project; competing lockfiles in one directory still fail; a root without a lockfile whose
+	// member keeps one still fails, since the member lockfile is the only resolution.
+	want := []string{"free:npm:", "free/nested:npm:", "npm:npm:", "pnpm:pnpm:", "twice:npm:failed", "unlocked:npm:failed"}
 	if !slices.Equal(keys, want) {
 		t.Fatalf("projects %v, want %v", keys, want)
 	}
@@ -149,9 +153,18 @@ func TestDetectMemberLockfile(t *testing.T) {
 		"npm (npm): workspace member api keeps its own lockfile api/package-lock.json; it is not audited",
 		"pnpm (pnpm): workspace member svc keeps its own lockfile svc/pnpm-lock.yaml; it is not audited",
 	}
-	for _, l := range wantLimits {
-		if !slices.Contains(d.Limits, l) {
-			t.Errorf("missing limit %q in %v", l, d.Limits)
+	var memberLimits []string
+	for _, l := range d.Limits {
+		if strings.Contains(l, "keeps its own lockfile") {
+			memberLimits = append(memberLimits, l)
+		}
+	}
+	if !slices.Equal(memberLimits, wantLimits) {
+		t.Errorf("member limits %q, want exactly %q", memberLimits, wantLimits)
+	}
+	for _, p := range d.Projects {
+		if p.Dir == "unlocked" && !strings.Contains(p.Reason, "workspace root has none") {
+			t.Errorf("unlocked root reason %q", p.Reason)
 		}
 	}
 	if !d.Partial {

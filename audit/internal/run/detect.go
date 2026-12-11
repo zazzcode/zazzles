@@ -157,15 +157,22 @@ func collect(root string, dirs map[string]*directory, order []string, result *Di
 				// The package manager resolves a claimed member through its owner's lockfile, so the
 				// owner is audited from that lockfile. A lockfile the member keeps for itself is not
 				// audited: name it and keep the run incomplete rather than fail the whole owner.
+				// Without an owner lockfile there is nothing to resolve through, and the member's
+				// lockfile is the only resolution: ownership stays ambiguous and the owner fails.
 				o := projectList[owner]
+				locks := d.nodeLocks()
 				name := strings.TrimPrefix(strings.TrimPrefix(rel, o.Dir), "/")
 				if o.Dir == "." {
 					name = rel
 				}
-				for _, lock := range d.nodeLocks() {
-					result.Partial = true
-					result.Limits = append(result.Limits, fmt.Sprintf("%s (%s): workspace member %s keeps its own lockfile %s; it is not audited",
-						o.Dir, o.Ecosystem, name, path.Join(name, lock)))
+				if len(locks) > 0 && o.Status == "no_lockfile" {
+					fail(&projectList[owner], "workspace member has its own Node lockfile and the workspace root has none")
+				} else {
+					for _, lock := range locks {
+						result.Partial = true
+						result.Limits = append(result.Limits, fmt.Sprintf("%s (%s): workspace member %s keeps its own lockfile %s; it is not audited",
+							o.Dir, o.Ecosystem, name, path.Join(name, lock)))
+					}
 				}
 			} else {
 				members, err := workspaceMembers(root, d, candidates, node.Tool.Name)

@@ -134,6 +134,9 @@ func TestNPMPropagationOnlyEntry(t *testing.T) {
 		{"propagation only", []json.RawMessage{json.RawMessage(`"fast-uri"`)}, true},
 		{"own advisory", []json.RawMessage{advisory}, false},
 		{"mixed", []json.RawMessage{json.RawMessage(`"fast-uri"`), advisory}, false},
+		{"advisory with empty range", []json.RawMessage{json.RawMessage(`{"source":1,"name":"ajv","title":"t","severity":"high","range":""}`)}, false},
+		{"empty parent name", []json.RawMessage{json.RawMessage(`""`)}, false},
+		{"no via", nil, false},
 	} {
 		v := &vulnerability{Name: "ajv", Severity: "high", Direct: &direct, Nodes: []string{"node_modules/ajv"}, Via: tc.via, Fix: json.RawMessage("true")}
 		got, err := readEntry("ajv", v, nil)

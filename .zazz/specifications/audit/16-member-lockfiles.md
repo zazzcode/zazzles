@@ -8,8 +8,9 @@
 
 A workspace root whose claimed member keeps its own Node lockfile is audited from the root
 lockfile, as the package manager resolves the workspace, instead of failing as a whole. The
-member's own lockfile is reported as not audited, with its path and SHA-256, and the run stays
-incomplete. An npm audit entry that only propagates another package's advisory is accepted even
+member's own lockfile is reported as not audited, by its path, and the run stays incomplete. A
+root without a lockfile of its own still fails, because the member lockfile is then the only
+resolution. An npm audit entry that only propagates another package's advisory is accepted even
 when npm reports an empty `range` for it.
 
 Together these turn a project that Audit reported as failed, with no libraries at all, into an
@@ -44,8 +45,8 @@ must stay visible as unaudited rather than be presumed covered.
 
 - The root project is audited only from its own lockfile, with the package manager's own
   workspace resolution. Audit never merges, prefers or silently ignores the member lockfile.
-- The member lockfile is a recorded limit on the owner project and in the run's discovery
-  limits, naming the member-relative path and its SHA-256. The run is incomplete and exits 3
+- The member lockfile is one line in the run's discovery limits, prefixed with the owner and
+  naming the member-relative path. The run is incomplete and exits 3
   under the existing incomplete-coverage rule.
 - Ambiguous membership (more than one owner), competing lockfiles in one directory and
   unsupported workspace patterns still fail as today.
@@ -59,7 +60,7 @@ must stay visible as unaudited rather than be presumed covered.
 | --- | --- |
 | `audit/internal/run/detect.go` and its tests | Replace the owner failure with a limit for the member lockfile |
 | `audit/internal/parse/npm/npm.go` and its tests | Accept an empty range on propagation-only entries |
-| `docs/audit/rules.md`, `.zazz/specifications/audit/01-node.md` (D-6, AC5 change note), this spec and the series index | State the new rule |
+| `docs/audit/rules.md`, `.zazz/specifications/audit/01-node.md` (D-6 change note), this spec and the series index | State the new rule |
 
 ## 4. Decisions
 
@@ -76,7 +77,8 @@ must stay visible as unaudited rather than be presumed covered.
 1. npm and pnpm workspaces whose claimed member keeps a lockfile audit the owner; the owner lists
    the member as a workspace member; a limit names `<member>/<lockfile>`; the run is incomplete.
 2. An unclaimed nested project with its own lockfile and competing lockfiles in one directory
-   behave as before.
+   behave as before, and a workspace root without a lockfile still fails when a claimed member
+   keeps one.
 3. A propagation-only npm entry with an empty range parses; an advisory object with an empty
    range still fails.
 4. The zazz-board baseline audits `.` with members `.` and `api` and `api` dependencies such as
@@ -101,9 +103,9 @@ enrichment offline, on exported states.
 
 | AC | Evidence | Result |
 | --- | --- | --- |
-| 1 | `TestDetectMemberLockfile`: npm and pnpm owners audited, members kept, exact limit text, run incomplete | Pass |
-| 2 | Same test: unclaimed nested lock is its own project; competing lockfiles fail; `TestDetectProjects` unchanged | Pass |
-| 3 | `TestNPMPropagationOnlyEntry`: propagation-only parses with no advisories; own and mixed advisories with an empty range fail | Pass |
+| 1 | `TestDetectMemberLockfile`: npm and pnpm owners audited, members kept, exactly one limit per member lockfile with its text, run incomplete | Pass |
+| 2 | Same test: unclaimed nested lock is its own project; competing lockfiles fail; a root without a lockfile fails (red with the check disabled); `TestDetectProjects` unchanged | Pass |
+| 3 | `TestNPMPropagationOnlyEntry`: propagation-only parses with no advisories; an empty entry range with own or mixed advisories, an advisory with an empty range, an empty parent name and no via all fail | Pass |
 | 4 | zazz-board baseline (live npm audit, enrichment offline): `.` audited with members `.`, `api`; 25 records including `fast-uri`; root output carries four empty-range entries; limit names `api/package-lock.json` | Pass |
 
 Owner-target effect, measured with the same exported states as Audit 15:
@@ -115,4 +117,10 @@ Owner-target effect, measured with the same exported states as Audit 15:
 | vuln-nextjs | 12 → 0, 7 clears | Same | No member lockfile |
 | vulnerable-node | 6 → 1 | Same | No member lockfile |
 | VCX-nestjs | 23 copies | Same findings | No member lockfile; a later live run showed one newly published mongodb advisory, from the feed, not the code |
+
+2026-12-10 — Specification review (PR #109): kept the owner failure when the workspace root has no
+lockfile, since the member lockfile is then the only resolution; removed the SHA-256 wording left
+from the draft; made the limit assertion exact and added the parser rejection cases; aligned the
+rules body. A run filtered to another ecosystem still exits 3 on a member-lockfile limit, as it
+already does for incomplete workspace discovery; filtering inside discovery is a separate change.
 

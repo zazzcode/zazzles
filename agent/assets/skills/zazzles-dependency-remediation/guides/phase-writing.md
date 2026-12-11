@@ -132,15 +132,14 @@ live-feed `+before_predicate` basis. Without Audit, retain native output and rec
 
 When a phase promises many clears, put the complete reviewed objective in the plan and pin its
 SHA-256 in the Run table. Use the installed `scripts/compare-batches.py` with Python 3.
-In this template, replace the installed skill variable with the actual absolute directory
-when rendering the Verify command on one line.
+Phase 00 verifies the installed helper and exports its absolute path as
+`ZAZZLES_COMPARE_BATCHES`. Write the Verify command on one line.
 
 ```sh
-python3 "$INSTALLED_SKILL/scripts/compare-batches.py" --audit "$ZAZZLES_AUDIT" --before "$BEFORE" --after "$AFTER" --objective .zazzles/runs/2026-12-09-1/plan/phases/06-objective.json --objective-sha256 d076ce30d9bda365d3a73d09a2195946d1b51e679a28d574d3a67dfd46cd23ea --before-id "$BEFORE_ID" --out "$NEW_DIR"
+python3 "$ZAZZLES_COMPARE_BATCHES" --audit "$ZAZZLES_AUDIT" --before "$BEFORE" --after "$AFTER" --objective .zazzles/runs/2026-12-09-1/plan/phases/06-objective.json --objective-sha256 d076ce30d9bda365d3a73d09a2195946d1b51e679a28d574d3a67dfd46cd23ea --before-id "$BEFORE_ID" --out "$NEW_DIR"
 ```
 
-Render the actual installed helper path, operator-pinned Audit executable, reviewed run-relative
-objective path and literal approved digest. Verify the Git parent, preimages and target identities
+Use the phase-00 tool bindings, reviewed run-relative objective path and literal approved digest. Verify the Git parent, preimages and target identities
 against the approved dry run. Supply the resulting saved Audit parent side ID and the exact
 executed before/after bundle paths. Allocate a fresh private output directory for each run.
 

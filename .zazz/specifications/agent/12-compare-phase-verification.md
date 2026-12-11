@@ -271,3 +271,8 @@ zero inconclusive. The two-target control completed in one comparison. The first
 executed serial parent and result reproduced the 90-target clear. Fresh live-feed
 and discovery limitations are visible in their original summaries. These outcomes
 describe the compared bundles; final application and native checks are separate.
+
+The extension correctness review found that plan lint split quoted tool paths on
+spaces. It now reads batch commands without evaluating shell input, accepts the
+verified phase-00 helper variable, and preserves quoted absolute paths. Two positive
+fixtures failed before the fix and each rejected a deliberate parser regression.

@@ -424,33 +424,50 @@ check_pin() {
     body "$plan" Run | grep -Fqx "| Objective $obj | \`${hash%% *}\` |"
 }
 
+# Tokenize only optional Python batch commands. The plan is data, never shell input.
+batch_command() {
+    python3 -I -c '
+import shlex
+import sys
+text = sys.stdin.read()
+try:
+    args = shlex.split(text, comments=True)
+except ValueError:
+    print("invalid-batch")
+    sys.exit()
+if len(args) < 2 or args[0] != "python3":
+    print("invalid-batch")
+    sys.exit()
+helper = args[1]
+flags = {"--audit", "--before", "--after", "--objective", "--objective-sha256", "--before-id", "--out"}
+values = dict(zip(args[2::2], args[3::2]))
+portable = helper in ("$ZAZZLES_COMPARE_BATCHES", "${ZAZZLES_COMPARE_BATCHES}")
+valid = (portable or helper.startswith("/") and helper.endswith("/compare-batches.py"))
+valid = valid and len(args) == 2 + 2 * len(flags) and values.keys() == flags
+if valid:
+    valid = all(value and not value.startswith("--") for value in values.values())
+    audit = values["--audit"]
+    valid = valid and (audit.startswith("/") or audit in ("$ZAZZLES_AUDIT", "${ZAZZLES_AUDIT}"))
+if valid:
+    print("batch", values["--objective"], values["--objective-sha256"])
+else:
+    print("invalid-batch")
+'
+}
+
 # Extract Audit comparisons from command cells and fenced shell lines. Print their objective
 # path, or "descriptive" for comparisons without one. Ignore shell comments and prose.
 objectives() {
     awk "$FENCE_AWK"'
-        # The helper consumes the original approved file and checks its digest itself.
-        # Keep this evidence distinct from a direct compare, especially the final threshold.
-        function batch(n,a,    i,key,val,args) {
-            if (n != 16 || a[2] !~ /^\/.*\/compare-batches\.py$/) return 0
-            for (i=3;i<n;i+=2) {
-                key=a[i]; val=a[i+1]
-                if (key !~ /^--(audit|before|after|objective|objective-sha256|before-id|out)$/ ||
-                    key in args || val == "" || val ~ /^--/) return 0
-                args[key]=val
-            }
-            if (args["--audit"] !~ /^\// && args["--audit"] != "$ZAZZLES_AUDIT") return 0
-            print "batch",args["--objective"],args["--objective-sha256"]
-            return 1
-        }
         function command(s,    n,a,i,obj) {
+            if (s ~ /^[[:space:]]*python3[[:space:]]/ && s ~ /(compare-batches\.py|ZAZZLES_COMPARE_BATCHES)/) {
+                print "python-command " s
+                return
+            }
             sub(/#.*/, "", s); gsub(/["\047]/, "", s)
             gsub(/\$\{ZAZZLES_AUDIT\}/, "$ZAZZLES_AUDIT", s)
             sub(/^[[:space:]]+/, "", s); sub(/[[:space:]]+$/, "", s)
             n=split(s,a,/[[:space:]]+/)
-            if (a[1]=="python3" && a[2] ~ /(^|\/)compare-batches\.py$/) {
-                if (!batch(n,a)) print "invalid-batch"
-                return
-            }
             if (s !~ /^([^[:space:]]*\/audit|audit|\$ZAZZLES_AUDIT)[[:space:]]+compare[[:space:]]/) return
             obj="descriptive"
             for (i=1;i<=n;i++) if (a[i]=="--objective") obj=a[i+1]
@@ -458,7 +475,13 @@ objectives() {
         }
         isfence($0) {next}
         infence {command($0);next}
-        /^\|/ {n=split($0,cells,/`/); if(n>=3) command(cells[2])}'
+        /^\|/ {n=split($0,cells,/`/); if(n>=3) command(cells[2])}' |
+    while IFS= read -r line; do
+        case "$line" in
+            'python-command '*) printf '%s\n' "${line#python-command }" | batch_command || printf '%s\n' invalid-batch ;;
+            *) printf '%s\n' "$line" ;;
+        esac
+    done
 }
 
 # Check extra serial or standalone-model objectives as well as the deciding phase objective.

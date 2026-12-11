@@ -15,6 +15,8 @@ func TestPlanLintBatchObjective(t *testing.T) {
 		pass               bool
 	}{
 		{"bounded", "Effect objective", command, true},
+		{"quoted paths", "Effect objective", strings.NewReplacer("/installed/scripts/compare-batches.py", `"/opt/Installed Skills/scripts/compare-batches.py"`, "/tools/audit", `"/trusted tools/audit"`).Replace(command), true},
+		{"portable helper", "Effect objective", strings.NewReplacer("/installed/scripts/compare-batches.py", `"$ZAZZLES_COMPARE_BATCHES"`, "/tools/audit", `"$ZAZZLES_AUDIT"`).Replace(command), true},
 		{"different pin", "Effect objective", strings.Replace(command, pin, strings.Repeat("0", 64), 1), false},
 		{"child objective", "Effect objective", strings.Replace(command, reviewed, "batch-1.json", 1), false},
 		{"missing parent", "Effect objective", strings.Replace(command, "--before-id \"$BEFORE_ID\"", "", 1), false},

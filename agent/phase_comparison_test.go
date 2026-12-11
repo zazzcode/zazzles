@@ -1,7 +1,9 @@
 package agent
 
 import (
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -58,6 +60,26 @@ func TestCaptureContextEverywhere(t *testing.T) {
 				t.Errorf("exit %d: %s", code, out)
 			}
 		})
+	}
+}
+
+func TestBracedCaptureAndCommentedEffect(t *testing.T) {
+	for _, tc := range []struct{ old, new, check string }{
+		{"\"$ZAZZLES_AUDIT\" run --comparison-context .zazzles/ephemeral/2026-12-09-1/comparison-context.json", "\"${ZAZZLES_AUDIT}\" run", "context-flag"},
+		{"| Effect objective | `\"", "| Effect objective | `# \"", "effect-check"},
+	} {
+		dir := copyExample(t)
+		edit(t, dir, "plan/phases/02-refresh-set.md", replaceOnce(tc.old, tc.new))
+		if out, code := lintRun(t, dir); code == 0 || !strings.Contains(out, tc.check) {
+			t.Errorf("%s: %d %s", tc.check, code, out)
+		}
+	}
+	dir := copyExample(t)
+	if err := os.Remove(filepath.Join(dir, "plan/phases/06-threshold.json")); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := lintRun(t, dir); code == 0 || !strings.Contains(out, "effect-check") {
+		t.Fatalf("missing threshold: %d %s", code, out)
 	}
 }
 
@@ -172,7 +194,55 @@ func TestPhaseComparisonCLI(t *testing.T) {
 			t.Errorf("%s: %+v", tc.after, s)
 		}
 	}
+	exerciseBoundObjective(t, binary, scratch, bundles, data)
 	run(2, "compare", "--before", bundles["fix-one"], "--after", bundles["base"], "--objective", path)
+}
+
+// Replay the installed example harness on genuine public CLI output. A second attempt
+// retains the first receipt and rejects a stale target or altered objective.
+func exerciseBoundObjective(t *testing.T, binary, scratch string, bundles map[string]string, objective []byte) {
+	t.Helper()
+	dir := copyExample(t)
+	reviewed := filepath.Join(dir, "plan/phases/01-objective.json")
+	if err := os.WriteFile(reviewed, objective, 0600); err != nil {
+		t.Fatal(err)
+	}
+	edit(t, dir, "plan.md", func(s string) string {
+		return regexp.MustCompile(`(?m)^\| Objective 01-objective.json \|.*$`).ReplaceAllString(s, fmt.Sprintf("| Objective 01-objective.json | %c%x%c |", '`', sha256.Sum256(objective), '`'))
+	})
+	harness := func(ok bool, target, name string, args ...string) string {
+		t.Helper()
+		cmd := exec.Command("sh", append([]string{filepath.Join(dir, "evidence/harness", name)}, args...)...)
+		cmd.Env = append(os.Environ(), "ZAZZLES_AUDIT="+binary)
+		cmd.Dir = target
+		out, err := cmd.CombinedOutput()
+		if (err == nil) != ok {
+			t.Fatalf("%s: %v %s", name, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	parent := filepath.Join(scratch, "target-base")
+	for range 2 {
+		n := harness(true, parent, "attempt.sh", "begin", "01", "serial")
+		dest := filepath.Join(dir, "evidence/run/phase-01/attempt-"+n, "01-objective.json")
+		harness(true, parent, "bind-objective.sh", bundles["base"], reviewed, dest)
+		harness(false, parent, "bind-objective.sh", bundles["base"], reviewed, dest)
+		summary, err := exec.Command(binary, "compare", "--before", bundles["base"], "--after", bundles["fix-one"], "--objective", dest).Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		path := filepath.Join(filepath.Dir(dest), "effect.json")
+		if err := os.WriteFile(path, summary, 0600); err != nil {
+			t.Fatal(err)
+		}
+		harness(false, parent, "check-effect.sh", path) // met, but the fixture introduces a regression
+	}
+	dest := filepath.Join(scratch, "stale-bound.json")
+	harness(false, filepath.Join(scratch, "target-fix-one"), "bind-objective.sh", bundles["base"], reviewed, dest)
+	if err := os.WriteFile(reviewed, append(objective, ' '), 0600); err != nil {
+		t.Fatal(err)
+	}
+	harness(false, parent, "bind-objective.sh", bundles["base"], reviewed, dest)
 }
 
 func TestPhaseNoClearLint(t *testing.T) {
@@ -220,7 +290,7 @@ func TestReviewedPhaseExecution(t *testing.T) {
 			t.Fatal("missing return from cut")
 		}
 		branch := cut[start : start+end]
-		for _, token := range []string{"bind-objective.sh", "check-effect.sh", "--comparison-context", "--objective", "cut-attempt-1"} {
+		for _, token := range []string{"bind-objective.sh", "check-effect.sh", "--comparison-context", "--objective", "cut-attempt-"} {
 			if !strings.Contains(branch, token) {
 				t.Errorf("%s cut omits %s", file, token)
 			}
@@ -272,7 +342,9 @@ func TestPlanLintNativeOnlyContext(t *testing.T) {
 			if strings.Contains(line, "| dependency |") || strings.Contains(line, "| set |") {
 				line = regexp.MustCompile(`\| 0[1-5] \|$`).ReplaceAllString(line, "| left open |")
 			}
-			if strings.Contains(line, "run --comparison-context") {
+			if strings.Contains(line, "met_in_compared_state") || strings.Contains(line, "Audit result after this phase:") ||
+				strings.Contains(line, "$ZAZZLES_AUDIT") || strings.Contains(line, "bind-objective.sh") || strings.Contains(line, "check-effect.sh") ||
+				strings.HasPrefix(line, "| Objective ") || strings.Contains(line, "run --comparison-context") {
 				continue
 			}
 			kept = append(kept, line)
@@ -289,4 +361,43 @@ func TestPlanLintNativeOnlyContext(t *testing.T) {
 	if out, code := lintRun(t, dir); code == 0 || !strings.Contains(out, "context-flag") {
 		t.Fatalf("unbound capture: %s", out)
 	}
+}
+
+func TestAttemptReceipts(t *testing.T) {
+	dir := copyExample(t)
+	helper := filepath.Join(dir, "evidence/harness/attempt.sh")
+	call := func(ok bool, args ...string) string {
+		t.Helper()
+		cmd := exec.Command("sh", append([]string{helper}, args...)...)
+		cmd.Dir = dir
+		out, err := cmd.CombinedOutput()
+		if (err == nil) != ok {
+			t.Fatalf("%v: %v %s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	first := call(true, "begin", "02", "serial")
+	second := call(true, "begin", "02", "serial")
+	if first == second {
+		t.Fatal("retry reused attempt")
+	}
+	// This synthetic target has a real commit so parent checks use the same Git entry point.
+	for _, args := range [][]string{{"init", "-q"}, {"-c", "user.name=Test", "-c", "user.email=t@example.invalid", "commit", "--allow-empty", "-qm", "baseline"}} {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v %s", err, out)
+		}
+	}
+	call(false, "parent", "02", "serial")
+	call(true, "record", "02", "serial", second)
+	if got := call(true, "parent", "02", "serial"); !strings.HasSuffix(got, "audit-02-attempt-"+second) {
+		t.Fatal(got)
+	}
+	cmd := exec.Command("git", "-c", "user.name=Test", "-c", "user.email=t@example.invalid", "commit", "--allow-empty", "-qm", "advanced")
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	call(false, "parent", "02", "serial")
 }

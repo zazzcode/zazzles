@@ -218,9 +218,10 @@ esac
 for file in plan.md $phase_files; do
     if ! awk -v context="$context" '
         function check(line,    parts,n,j,words,m,k,seen) {
-            n = split(line, parts, /[;&|`#]/)
+            gsub(/\$\{ZAZZLES_AUDIT\}/, "$ZAZZLES_AUDIT", line)
+            n = split(line, parts, /[;&|`]/)
             for (j = 1; j <= n; j++) {
-                gsub(/["\047]/, "", parts[j])
+                sub(/[[:space:]]*#.*/, "", parts[j]); gsub(/["\047]/, "", parts[j])
                 if (parts[j] !~ /(^|[[:space:]\/])(audit|\$ZAZZLES_AUDIT)[[:space:]]+run([[:space:]]|$)/) continue
                 sub(/^.*(audit|\$ZAZZLES_AUDIT)[[:space:]]+run[[:space:]]*/, "", parts[j])
                 if (parts[j] ~ /^(-h|--help)([[:space:]]|$)/) continue
@@ -423,43 +424,60 @@ check_pin() {
     body "$plan" Run | grep -Fqx "| Objective $obj | \`${hash%% *}\` |"
 }
 
-# A positive-copy ledger disposition requires its own reviewed objective. Each rendered
-# Verify command uses the reviewed file or a parent-bound copy in the phase attempt.
+# Extract Audit comparisons from command cells and fenced shell lines. Print their objective
+# path, or "descriptive" for comparisons without one. Ignore shell comments and prose.
+objectives() {
+    awk "$FENCE_AWK"'
+        function command(s,    n,a,i,obj) {
+            sub(/#.*/, "", s); gsub(/["\047]/, "", s)
+            gsub(/\$\{ZAZZLES_AUDIT\}/, "$ZAZZLES_AUDIT", s)
+            if (s !~ /^[[:space:]]*([^[:space:]]*\/audit|audit|\$ZAZZLES_AUDIT)[[:space:]]+compare[[:space:]]/) return
+            n=split(s,a,/[[:space:]]+/); obj="descriptive"
+            for (i=1;i<=n;i++) if (a[i]=="--objective") obj=a[i+1]
+            print obj
+        }
+        isfence($0) {next}
+        infence {command($0);next}
+        /^\|/ {n=split($0,cells,/`/); if(n>=3) command(cells[2])}'
+}
+
+has_objective() {
+    obj="$number-$1.json"
+    check_pin "$obj" || return 1
+    printf '%s\n' "$paths" | awk -v reviewed="$run_prefix/plan/phases/$obj" \
+        -v prefix="$run_prefix/evidence/run/phase-$number/" -v obj="$obj" '
+        $0==reviewed {found=1}
+        index($0,prefix)==1 {
+            n=split(substr($0,length(prefix)+1),a,"/")
+            if (n==2 && (a[1] ~ /^attempt-[1-9][0-9]*$/ || a[1]=="attempt-$ATTEMPT") && a[2]==obj) found=1
+        }
+        END {exit !found}'
+}
+
 for file in $phase_files; do
     base=${file##*/}; number=${base%%-*}
+    [ "$number" != 00 ] || continue
+    verify=$(body "$dir/$file" Verify)
+    paths=$(printf '%s\n' "$verify" | objectives)
     if [ -n "$native_only" ]; then
-        if [ "$number" != 00 ] && ! body "$dir/$file" Verify | grep -Fq 'Not verified: audit compare unavailable'; then
-            fail effect-check "$file" 'a native-only phase must report its unverified effect'
+        if [ -n "$paths" ] || ! printf '%s\n' "$verify" | grep -Fq 'Not verified: audit compare unavailable'; then
+            fail effect-check "$file" 'record the native-only hold in Verify without running Audit compare'
         fi
         if printf '%s\n' "$ledger" | grep -q "^effect[[:space:]]$number$"; then
             fail effect-check "$file" 'a native-only phase cannot claim a ledger clear'
         fi
-        continue
-    fi
-    [ "$number" != 00 ] && [ "$file" != "$last_file" ] || continue
-    verify=$(body "$dir/$file" Verify)
-    if printf '%s\n' "$ledger" | awk -F'\t' -v n="$number" '$1 == "effect" && $2 == n {found=1} END {exit !found}'; then
-        objective="$number-objective.json"
-        if ! check_pin "$objective" || ! printf '%s\n' "$verify" | awk -v obj="$objective" -v root="$run_prefix" -v num="$number" '
-            {gsub(/["\047]/, ""); n=split($0, cells, /[`;&|]/)
-             for (i=1; i<=n; i++) {
-                 if (cells[i] !~ /(^|[[:space:]\/])(audit|\$ZAZZLES_AUDIT) compare /) continue
-                 m=split(cells[i], words, /[[:space:]]+/)
-                 for (k=1; k<m; k++) if (words[k]=="--objective") {
-                     arg=words[k+1]
-                     if (arg==root "/plan/phases/" obj) found=1
-                     dir=root "/evidence/run/phase-" num "/"
-                     if (index(arg,dir)==1) {
-                         tail=substr(arg,length(dir)+1); nseg=split(tail,seg,"/")
-                         if (nseg==2 && seg[1] ~ /^attempt-[1-9][0-9]*$/ && seg[2]==obj) found=1
-                     }
-                 }
-             }}
-            END {exit !found}'; then
-            fail effect-check "$file" 'Verify must compare with its phase objective, present beside the phase'
+    elif [ "$file" = "$last_file" ]; then
+        has_objective threshold || fail effect-check "$file" 'final Verify needs its pinned threshold objective'
+        if printf '%s\n' "$ledger" | grep -q '^effect[[:space:]]' && ! has_objective objective; then
+            fail effect-check "$file" 'final Verify needs its pinned bounded objective for the ledger clears'
         fi
+    elif printf '%s\n' "$ledger" | grep -q "^effect[[:space:]]$number$"; then
+        has_objective objective || fail effect-check "$file" 'Verify must compare with its own pinned phase objective'
     elif ! printf '%s\n' "$verify" | grep -Eq '^No objective: .+'; then
         fail effect-check "$file" 'state why this phase has no ledger clears in a No objective line'
+    elif ! printf '%s\n' "$paths" | grep -qx descriptive &&
+         ! printf '%s\n' "$verify" | grep -Eq '^No objective: test-only([ .]|$)'; then
+        fail effect-check "$file" 'a no-clear dependency change needs a descriptive comparison'
     fi
 done
 

@@ -847,7 +847,7 @@ func TestUndoReturnsToBeforeThePhase(t *testing.T) {
 			t.Errorf("%s: Undo must return to the branch's previous commit, got:\n%s", name, undo)
 		}
 	}
-	if undo := section(examplePhase(t, "06-final-verification.md"), "## Undo"); !strings.Contains(undo, "audit-final-attempt-1") {
+	if undo := section(examplePhase(t, "06-final-verification.md"), "## Undo"); !strings.Contains(undo, "Reapply allocates a fresh number") {
 		t.Error("the final verification Undo must move the output folder aside")
 	}
 	if !strings.Contains(examplePlan(t), "Proved on phase 02") {

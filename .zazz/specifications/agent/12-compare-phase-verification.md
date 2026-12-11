@@ -220,3 +220,9 @@ retained native and reproduction checks, and bumped the installed asset version 
 objective bytes, preconditions bind before writes, branch cuts have their own captures and
 checks, and the example runs both native audit scopes. Lint checks exact phase paths and the
 native-only fallback. The playbook records the concrete declaration used.
+
+2026-12-10 — Standards review of PR #111 identified stale cut parents, retries reusing attempt
+1, and braced shell substitutions bypassing capture lint. The example checks the approved cut,
+allocates fresh attempts, records each successful parent and reuses its audit. Real harness
+tests exercise a retry, a stale input and a met objective with a regression. Final and no-clear
+phase checks now require their own comparisons.

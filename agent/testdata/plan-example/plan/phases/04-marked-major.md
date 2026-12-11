@@ -33,7 +33,9 @@ git rev-parse --abbrev-ref HEAD
 git status --short
 git log -1 --format=%h
 test "$(git rev-parse HEAD)" = "$(git rev-parse zazzles/2026-12-09-1/03^{commit})" || exit 1
-sh .zazzles/runs/2026-12-09-1/evidence/harness/bind-objective.sh .zazzles/ephemeral/2026-12-09-1/audit-03-attempt-1 .zazzles/runs/2026-12-09-1/plan/phases/04-objective.json .zazzles/runs/2026-12-09-1/evidence/run/phase-04/attempt-1/04-objective.json || exit 1
+ATTEMPT=$(sh .zazzles/runs/2026-12-09-1/evidence/harness/attempt.sh begin 04 serial) || exit 1
+PARENT_AUDIT=$(sh .zazzles/runs/2026-12-09-1/evidence/harness/attempt.sh parent 03 serial) || exit 1
+sh .zazzles/runs/2026-12-09-1/evidence/harness/bind-objective.sh "$PARENT_AUDIT" .zazzles/runs/2026-12-09-1/plan/phases/04-objective.json .zazzles/runs/2026-12-09-1/evidence/run/phase-04/attempt-"$ATTEMPT"/04-objective.json || exit 1
 ```
 
 Expected result: `zazzles/2026-12-09-1`, no output, and `5f2a9b0`. The export and `test -x` print nothing, and the tools pass phase 00's tool check (the same commands and rule). Expected results assume phases 00 to 03 applied. This step changes nothing.
@@ -109,11 +111,11 @@ Dry run: passed, see [output](../../evidence/dry-run/dry-run-04.txt).
 | Unit tests | `npm test` | same as baseline: 148 passing |
 | Render test | `npm test -- --grep "render markdown"` | 6 passing |
 | Key present | `test -n "$NVD_API_KEY" && echo set` | `set` |
-| Audit run | `"$ZAZZLES_AUDIT" run --comparison-context .zazzles/ephemeral/2026-12-09-1/comparison-context.json --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1` | exit 0 |
-| Keyed audit | `grep -c '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1/raw/run.json` | `1` |
-| Audit of this commit | `ZAZZLES_AUDIT=/opt/zazzles/bin/audit sh .zazzles/runs/2026-12-09-1/evidence/harness/compare.sh .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1 .zazzles/runs/2026-12-09-1/evidence/dry-run/copies-04.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest-04.md .zazzles/runs/2026-12-09-1/evidence/run/phase-04/notes.txt` | three lines: `copies 3`, `copy set matches`, `recommendation drift: none`; the saved list is `copies-04.txt` |
-| Effect objective | `"$ZAZZLES_AUDIT" compare --before .zazzles/ephemeral/2026-12-09-1/audit-03-attempt-1 --after .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1 --objective .zazzles/runs/2026-12-09-1/evidence/run/phase-04/attempt-1/04-objective.json --format summary > .zazzles/runs/2026-12-09-1/evidence/run/phase-04/attempt-1/objective-summary.json` | exit 0, then check the saved summary |
-| Decide objective | `sh .zazzles/runs/2026-12-09-1/evidence/harness/check-effect.sh .zazzles/runs/2026-12-09-1/evidence/run/phase-04/attempt-1/objective-summary.json` | `met_in_compared_state`, zero regressions and zero inconclusive transitions |
+| Audit run | `"$ZAZZLES_AUDIT" run --comparison-context .zazzles/ephemeral/2026-12-09-1/comparison-context.json --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-"$ATTEMPT"` | exit 0 |
+| Keyed audit | `grep -c '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-"$ATTEMPT"/raw/run.json` | `1` |
+| Audit of this commit | `ZAZZLES_AUDIT=/opt/zazzles/bin/audit sh .zazzles/runs/2026-12-09-1/evidence/harness/compare.sh .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-"$ATTEMPT" .zazzles/runs/2026-12-09-1/evidence/dry-run/copies-04.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest-04.md .zazzles/runs/2026-12-09-1/evidence/run/phase-04/notes.txt` | three lines: `copies 3`, `copy set matches`, `recommendation drift: none`; the saved list is `copies-04.txt` |
+| Effect objective | `"$ZAZZLES_AUDIT" compare --before "$PARENT_AUDIT" --after .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-"$ATTEMPT" --objective .zazzles/runs/2026-12-09-1/evidence/run/phase-04/attempt-"$ATTEMPT"/04-objective.json --format summary > .zazzles/runs/2026-12-09-1/evidence/run/phase-04/attempt-"$ATTEMPT"/objective-summary.json` | exit 0, then check the saved summary |
+| Decide objective | `sh .zazzles/runs/2026-12-09-1/evidence/harness/check-effect.sh .zazzles/runs/2026-12-09-1/evidence/run/phase-04/attempt-"$ATTEMPT"/objective-summary.json` | `met_in_compared_state`, zero regressions and zero inconclusive transitions |
 
 Audit result after this phase: Worked synthetic comparison_id `x-7ee4ec7b2a05bf52fe701a498caaebdb1f7140bf77e8cf56b57fcfb295f0e10c`, complete and met; copies cleared 2, remaining 3, new 0. No record units. Save the execution's own IDs.
 
@@ -163,13 +165,15 @@ Tag: `zazzles/2026-12-09-1/04`. Pull request branch `zazzles/2026-12-09-1-04-mar
 
 ```text
 set -e
+sh .zazzles/runs/2026-12-09-1/evidence/harness/attempt.sh record 04 serial "$ATTEMPT" || exit 1
 git rev-parse main > .zazzles/ephemeral/2026-12-09-1/cut-04.start
 git switch -c zazzles/2026-12-09-1-04-marked-major main
-test "$(git rev-parse HEAD)" = "$(cat .zazzles/ephemeral/2026-12-09-1/cut-04.start)" || exit 1
+test "$(git rev-parse HEAD)" = "$(git rev-parse --verify 4be1f20^{commit})" || exit 1
+CUT_ATTEMPT=$(sh .zazzles/runs/2026-12-09-1/evidence/harness/attempt.sh begin 04 cut) || exit 1
 test -n "$NVD_API_KEY" || exit 1
-"$ZAZZLES_AUDIT" run --comparison-context .zazzles/ephemeral/2026-12-09-1/comparison-context.json --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/cut-04-attempt-1-before || exit 1
-grep -Eq '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/cut-04-attempt-1-before/raw/run.json || exit 1
-sh .zazzles/runs/2026-12-09-1/evidence/harness/bind-objective.sh .zazzles/ephemeral/2026-12-09-1/cut-04-attempt-1-before .zazzles/runs/2026-12-09-1/plan/phases/04-objective.json .zazzles/runs/2026-12-09-1/evidence/run/phase-04/cut-attempt-1/04-objective.json || exit 1
+"$ZAZZLES_AUDIT" run --comparison-context .zazzles/ephemeral/2026-12-09-1/comparison-context.json --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/cut-04-attempt-"$CUT_ATTEMPT"-before || exit 1
+grep -Eq '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/cut-04-attempt-"$CUT_ATTEMPT"-before/raw/run.json || exit 1
+sh .zazzles/runs/2026-12-09-1/evidence/harness/bind-objective.sh .zazzles/ephemeral/2026-12-09-1/cut-04-attempt-"$CUT_ATTEMPT"-before .zazzles/runs/2026-12-09-1/plan/phases/04-objective.json .zazzles/runs/2026-12-09-1/evidence/run/phase-04/cut-attempt-"$CUT_ATTEMPT"/04-objective.json || exit 1
 npm install marked@14.1.0
 true # repeat Steps 3 and 4 of this phase (the two call-site edits)
 git add package.json package-lock.json lib/render.js routes/preview.js
@@ -177,12 +181,13 @@ git commit -m "Move marked to 14.1.0 and adapt its two call sites"
 git log -1 --format=%s
 npm ci && npm run build && npm test || exit 1
 test -n "$NVD_API_KEY" || exit 1
-"$ZAZZLES_AUDIT" run --comparison-context .zazzles/ephemeral/2026-12-09-1/comparison-context.json --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/cut-04-attempt-1-after || exit 1
-grep -Eq '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/cut-04-attempt-1-after/raw/run.json || exit 1
-"$ZAZZLES_AUDIT" compare --before .zazzles/ephemeral/2026-12-09-1/cut-04-attempt-1-before --after .zazzles/ephemeral/2026-12-09-1/cut-04-attempt-1-after --objective .zazzles/runs/2026-12-09-1/evidence/run/phase-04/cut-attempt-1/04-objective.json --format summary > .zazzles/runs/2026-12-09-1/evidence/run/phase-04/cut-attempt-1/summary.json || exit 1
-sh .zazzles/runs/2026-12-09-1/evidence/harness/check-effect.sh .zazzles/runs/2026-12-09-1/evidence/run/phase-04/cut-attempt-1/summary.json || exit 1
-sh .zazzles/runs/2026-12-09-1/evidence/harness/copies.sh .zazzles/ephemeral/2026-12-09-1/cut-04-attempt-1-after > .zazzles/runs/2026-12-09-1/evidence/run/phase-04/cut-attempt-1/copies.txt || exit 1
-diff -u .zazzles/runs/2026-12-09-1/evidence/dry-run/alone-04/copies.txt .zazzles/runs/2026-12-09-1/evidence/run/phase-04/cut-attempt-1/copies.txt || exit 1
+"$ZAZZLES_AUDIT" run --comparison-context .zazzles/ephemeral/2026-12-09-1/comparison-context.json --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/cut-04-attempt-"$CUT_ATTEMPT"-after || exit 1
+grep -Eq '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/cut-04-attempt-"$CUT_ATTEMPT"-after/raw/run.json || exit 1
+"$ZAZZLES_AUDIT" compare --before .zazzles/ephemeral/2026-12-09-1/cut-04-attempt-"$CUT_ATTEMPT"-before --after .zazzles/ephemeral/2026-12-09-1/cut-04-attempt-"$CUT_ATTEMPT"-after --objective .zazzles/runs/2026-12-09-1/evidence/run/phase-04/cut-attempt-"$CUT_ATTEMPT"/04-objective.json --format summary > .zazzles/runs/2026-12-09-1/evidence/run/phase-04/cut-attempt-"$CUT_ATTEMPT"/summary.json || exit 1
+sh .zazzles/runs/2026-12-09-1/evidence/harness/check-effect.sh .zazzles/runs/2026-12-09-1/evidence/run/phase-04/cut-attempt-"$CUT_ATTEMPT"/summary.json || exit 1
+sh .zazzles/runs/2026-12-09-1/evidence/harness/copies.sh .zazzles/ephemeral/2026-12-09-1/cut-04-attempt-"$CUT_ATTEMPT"-after > .zazzles/runs/2026-12-09-1/evidence/run/phase-04/cut-attempt-"$CUT_ATTEMPT"/copies.txt || exit 1
+diff -u .zazzles/runs/2026-12-09-1/evidence/dry-run/alone-04/copies.txt .zazzles/runs/2026-12-09-1/evidence/run/phase-04/cut-attempt-"$CUT_ATTEMPT"/copies.txt || exit 1
+sh .zazzles/runs/2026-12-09-1/evidence/harness/attempt.sh record 04 cut "$CUT_ATTEMPT" || exit 1
 git switch zazzles/2026-12-09-1
 npm ci
 git status --short

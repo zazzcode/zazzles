@@ -32,6 +32,7 @@ test -x "$ZAZZLES_AUDIT"
 git rev-parse --abbrev-ref HEAD
 git status --short
 git log -1 --format=%h
+ATTEMPT=$(sh .zazzles/runs/2026-12-09-1/evidence/harness/attempt.sh begin 06 serial) || exit 1
 ```
 
 Expected result: `zazzles/2026-12-09-1`, no output, and `e0a1b49`. The export and `test -x` print nothing, and the tools pass phase 00's tool check (the same commands and rule). Expected results assume phases 00 to 05 applied. This step changes nothing.
@@ -44,8 +45,8 @@ Working directory: `.`
 
 ```text
 test -n "$NVD_API_KEY" && echo set
-"$ZAZZLES_AUDIT" run --comparison-context .zazzles/ephemeral/2026-12-09-1/comparison-context.json --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-final
-"$ZAZZLES_AUDIT" query summary --bundle .zazzles/ephemeral/2026-12-09-1/audit-final
+"$ZAZZLES_AUDIT" run --comparison-context .zazzles/ephemeral/2026-12-09-1/comparison-context.json --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-final-"$ATTEMPT"
+"$ZAZZLES_AUDIT" query summary --bundle .zazzles/ephemeral/2026-12-09-1/audit-final-"$ATTEMPT"
 ```
 
 Expected result: `set`; the audit exits 0 with `NVD_API_KEY` read from the environment; the summary shows
@@ -58,10 +59,10 @@ Working directory: `.`
 
 ```text
 export ZAZZLES_AUDIT=/opt/zazzles/bin/audit
-sh .zazzles/runs/2026-12-09-1/evidence/harness/compare.sh .zazzles/ephemeral/2026-12-09-1/audit-final .zazzles/runs/2026-12-09-1/evidence/dry-run/copies-final.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest.md .zazzles/runs/2026-12-09-1/evidence/run/phase-06/notes.txt
+sh .zazzles/runs/2026-12-09-1/evidence/harness/compare.sh .zazzles/ephemeral/2026-12-09-1/audit-final-"$ATTEMPT" .zazzles/runs/2026-12-09-1/evidence/dry-run/copies-final.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest.md .zazzles/runs/2026-12-09-1/evidence/run/phase-06/notes.txt
 ```
 
-Expected result, three lines: `copies 1`, `copy set matches`, `recommendation drift: none`. A drift block is copied to the notes file by the script and never stops the phase; the deciding comparison is the copy set. The package manager's own audit is cross-checked below.
+Expected result, three lines: `copies 1`, `copy set matches`, `recommendation drift: none`. A drift block is copied to the notes file by the script and never stops the phase; this check establishes reproduction. The package manager's own audit is cross-checked below.
 Evidence: the saved copy list `copies-final.txt` beside the dry-run digest in the plan's Run section.
 
 ### Step 4: Compare with the baseline
@@ -86,20 +87,20 @@ Dry run: Not verified: the audit needs the network, which the dry run copy does 
 
 | Check | Command | Expected result |
 | --- | --- | --- |
-| Open copies | `"$ZAZZLES_AUDIT" query summary --bundle .zazzles/ephemeral/2026-12-09-1/audit-final` | `total` 1 |
+| Open copies | `"$ZAZZLES_AUDIT" query summary --bundle .zazzles/ephemeral/2026-12-09-1/audit-final-"$ATTEMPT"` | `total` 1 |
 | Default branch untouched | `git rev-parse --short main` | `4be1f20` |
 | Pull requests | `gh pr list --repo OWNER/REPO --state open --json number,isDraft,baseRefName,headRefName` | Not run: this example has no hosted repository; otherwise one open draft per phase with a pull request, with the base and head the Pull requests table names |
-| Keyed audit | `grep -c '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/audit-final/raw/run.json` | `1` |
-| Copy set | `sh .zazzles/runs/2026-12-09-1/evidence/harness/compare.sh .zazzles/ephemeral/2026-12-09-1/audit-final .zazzles/runs/2026-12-09-1/evidence/dry-run/copies-final.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest.md .zazzles/runs/2026-12-09-1/evidence/run/phase-06/notes.txt` | `copies 1`, `copy set matches`, `recommendation drift: none` |
-| Left-open line | `"$ZAZZLES_AUDIT" query residual --by owner --bundle .zazzles/ephemeral/2026-12-09-1/audit-final` | one line, `res:.:shared:glob` |
-| Bind objective | `sh .zazzles/runs/2026-12-09-1/evidence/harness/bind-objective.sh .zazzles/ephemeral/2026-12-09-1/audit-start .zazzles/runs/2026-12-09-1/plan/phases/06-objective.json .zazzles/runs/2026-12-09-1/evidence/run/phase-06/attempt-1/06-objective.json` | exit 0 on the verified parent |
-| Effect objective | `"$ZAZZLES_AUDIT" compare --before .zazzles/ephemeral/2026-12-09-1/audit-start --after .zazzles/ephemeral/2026-12-09-1/audit-final --objective .zazzles/runs/2026-12-09-1/evidence/run/phase-06/attempt-1/06-objective.json --format summary > .zazzles/runs/2026-12-09-1/evidence/run/phase-06/attempt-1/objective-summary.json` | exit 0, then check the saved summary |
-| Decide objective | `sh .zazzles/runs/2026-12-09-1/evidence/harness/check-effect.sh .zazzles/runs/2026-12-09-1/evidence/run/phase-06/attempt-1/objective-summary.json` | `met_in_compared_state`, zero regressions and zero inconclusive transitions |
-| Bind threshold | `sh .zazzles/runs/2026-12-09-1/evidence/harness/bind-objective.sh .zazzles/ephemeral/2026-12-09-1/audit-start .zazzles/runs/2026-12-09-1/plan/phases/06-threshold.json .zazzles/runs/2026-12-09-1/evidence/run/phase-06/attempt-1/06-threshold.json` | exit 0 on the verified parent |
-| Effect threshold | `"$ZAZZLES_AUDIT" compare --before .zazzles/ephemeral/2026-12-09-1/audit-start --after .zazzles/ephemeral/2026-12-09-1/audit-final --objective .zazzles/runs/2026-12-09-1/evidence/run/phase-06/attempt-1/06-threshold.json --format summary > .zazzles/runs/2026-12-09-1/evidence/run/phase-06/attempt-1/threshold-summary.json` | exit 0, then check the saved summary |
-| Decide threshold | `sh .zazzles/runs/2026-12-09-1/evidence/harness/check-effect.sh .zazzles/runs/2026-12-09-1/evidence/run/phase-06/attempt-1/threshold-summary.json` | `met_in_compared_state`, zero regressions and zero inconclusive transitions |
-| Native all | `npm audit --json --include=dev > .zazzles/runs/2026-12-09-1/evidence/run/phase-06/attempt-1/npm-all.json` | exit 1; valid report, one moderate glob advisory and no high/critical entry |
-| Native production | `npm audit --json --omit=dev > .zazzles/runs/2026-12-09-1/evidence/run/phase-06/attempt-1/npm-prod.json` | exit 0; valid report, zero vulnerabilities |
+| Keyed audit | `grep -c '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/audit-final-"$ATTEMPT"/raw/run.json` | `1` |
+| Copy set | `sh .zazzles/runs/2026-12-09-1/evidence/harness/compare.sh .zazzles/ephemeral/2026-12-09-1/audit-final-"$ATTEMPT" .zazzles/runs/2026-12-09-1/evidence/dry-run/copies-final.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest.md .zazzles/runs/2026-12-09-1/evidence/run/phase-06/notes.txt` | `copies 1`, `copy set matches`, `recommendation drift: none` |
+| Left-open line | `"$ZAZZLES_AUDIT" query residual --by owner --bundle .zazzles/ephemeral/2026-12-09-1/audit-final-"$ATTEMPT"` | one line, `res:.:shared:glob` |
+| Bind objective | `sh .zazzles/runs/2026-12-09-1/evidence/harness/bind-objective.sh .zazzles/ephemeral/2026-12-09-1/audit-start .zazzles/runs/2026-12-09-1/plan/phases/06-objective.json .zazzles/runs/2026-12-09-1/evidence/run/phase-06/attempt-"$ATTEMPT"/06-objective.json` | exit 0 on the verified parent |
+| Effect objective | `"$ZAZZLES_AUDIT" compare --before .zazzles/ephemeral/2026-12-09-1/audit-start --after .zazzles/ephemeral/2026-12-09-1/audit-final-"$ATTEMPT" --objective .zazzles/runs/2026-12-09-1/evidence/run/phase-06/attempt-"$ATTEMPT"/06-objective.json --format summary > .zazzles/runs/2026-12-09-1/evidence/run/phase-06/attempt-"$ATTEMPT"/objective-summary.json` | exit 0, then check the saved summary |
+| Decide objective | `sh .zazzles/runs/2026-12-09-1/evidence/harness/check-effect.sh .zazzles/runs/2026-12-09-1/evidence/run/phase-06/attempt-"$ATTEMPT"/objective-summary.json` | `met_in_compared_state`, zero regressions and zero inconclusive transitions |
+| Bind threshold | `sh .zazzles/runs/2026-12-09-1/evidence/harness/bind-objective.sh .zazzles/ephemeral/2026-12-09-1/audit-start .zazzles/runs/2026-12-09-1/plan/phases/06-threshold.json .zazzles/runs/2026-12-09-1/evidence/run/phase-06/attempt-"$ATTEMPT"/06-threshold.json` | exit 0 on the verified parent |
+| Effect threshold | `"$ZAZZLES_AUDIT" compare --before .zazzles/ephemeral/2026-12-09-1/audit-start --after .zazzles/ephemeral/2026-12-09-1/audit-final-"$ATTEMPT" --objective .zazzles/runs/2026-12-09-1/evidence/run/phase-06/attempt-"$ATTEMPT"/06-threshold.json --format summary > .zazzles/runs/2026-12-09-1/evidence/run/phase-06/attempt-"$ATTEMPT"/threshold-summary.json` | exit 0, then check the saved summary |
+| Decide threshold | `sh .zazzles/runs/2026-12-09-1/evidence/harness/check-effect.sh .zazzles/runs/2026-12-09-1/evidence/run/phase-06/attempt-"$ATTEMPT"/threshold-summary.json` | `met_in_compared_state`, zero regressions and zero inconclusive transitions |
+| Native all | `npm audit --json --include=dev > .zazzles/runs/2026-12-09-1/evidence/run/phase-06/attempt-"$ATTEMPT"/npm-all.json` | exit 1; valid report, one moderate glob advisory and no high/critical entry |
+| Native production | `npm audit --json --omit=dev > .zazzles/runs/2026-12-09-1/evidence/run/phase-06/attempt-"$ATTEMPT"/npm-prod.json` | exit 0; valid report, zero vulnerabilities |
 
 Read both native reports. A detector error, missing scope or unexpected advisory stops the phase.
 
@@ -113,11 +114,7 @@ never explain a difference away.
 
 ## Undo
 
-This phase changes no tracked file. Check first that `git status --short` prints nothing, otherwise stop and report. Move the output folder aside so the retry's audit starts fresh:
-
-```text
-mv .zazzles/ephemeral/2026-12-09-1/audit-final .zazzles/ephemeral/2026-12-09-1/audit-final-attempt-1
-```
+This phase changes no tracked file. Check first that `git status --short` prints nothing, otherwise stop and report. Keep every attempt's output. Reapply allocates a fresh number, so the earlier audit and receipts remain available.
 
 ## Checkpoint
 

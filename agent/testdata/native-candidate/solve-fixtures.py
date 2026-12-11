@@ -154,9 +154,15 @@ def check_fixture_inputs(plan, state):
             "step_exits": [0], "executed": executed}
 
 
-def objective_receipt(plan, name, objective):
+def objective_receipt(audit, before, plan, name, objective):
     path = put(plan / name, objective)
-    return {"path": path.name, "sha256": sha(path.read_bytes())}
+    run = subprocess.run(
+        [audit, "compare", "--before", before, "--after", before, "--objective", path,
+         "--format", "summary"],
+        capture_output=True, check=True,
+    )
+    return {"path": path.name, "sha256": sha(path.read_bytes()),
+            "objective_id": json.loads(run.stdout)["objective_id"]}
 
 
 def safe_npm_state(root):
@@ -222,8 +228,8 @@ def fixture_case(audit, helper, root, ecosystem):
     plan_path = put(plan / "plan.json", dict(
         schema="zazzles.native.solve-plan/v1", audit_sha256=sha(audit.read_bytes()),
         feed_sha256=sha((root / "feed").read_bytes()), baseline=baseline,
-        repair_objective=objective_receipt(plan, "repair.json", repair),
-        production_objective=objective_receipt(plan, "production.json", threshold),
+        repair_objective=objective_receipt(audit, before, plan, "repair.json", repair),
+        production_objective=objective_receipt(audit, before, plan, "production.json", threshold),
         allowed_paths=sorted(allowed), required_checks=[
             dict(id="fixture-check", definition_sha256=definition, selects_tests=True)],
         max_attempts=len(slots), total_seconds=30, slots=slots,
@@ -242,9 +248,17 @@ def fixture_case(audit, helper, root, ecosystem):
         assert "selected_slot" not in result, result
         unsafe, safe = result["attempts"]
         assert unsafe["id"] == "unsafe" and unsafe["disposition"] == "retry", unsafe
+        assert "new_advisories" in unsafe["repair"]["reasons"], unsafe
+        assert unsafe["before_inputs_sha256"] == safe["before_inputs_sha256"], result
         assert safe["id"] == "safe" and result["reason"] == "production_threshold_open", result
     else:
         assert result["selected_slot"] == "safe" and len(result["attempts"]) == 1, result
+    if ecosystem == "php":
+        residual = result["residuals"]
+        stream = (out / residual["path"]).read_bytes()
+        assert sha(stream) == residual["sha256"], residual
+        rows = (json.loads(line) for line in stream.splitlines()[1:])
+        assert any(row["kind"] == "advisory" and row["outcome"] == "remaining" for row in rows)
     print(f"{ecosystem}: {precision} precision, solve exit {expected}")
     return out
 

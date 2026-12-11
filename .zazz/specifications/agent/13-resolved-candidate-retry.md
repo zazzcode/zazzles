@@ -47,6 +47,7 @@ targets `stage`, which has merged PR #113.
 | `agent/internal/nativecandidate/solve*.go` | New | Plan validation, attempt selection, retained evidence and scoped verification |
 | `agent/internal/nativecandidate/compare_gate*.go` | New | Read-only Audit gate and its contract tests |
 | `agent/internal/nativecandidate/compare.go` | Modify if needed | Share the bounded Audit execution primitive |
+| `agent/internal/nativecandidate/evidence.go` | Modify | Observe the solve deadline between bounded copy operations |
 | `agent/assets/skills/zazzles-dependency-remediation/guides/native-candidates.md` and `docs/agent/running-a-remediation.md` | Modify | Describe invocation, receipt format, and routing |
 | `agent/testdata/native-candidate/` | Add synthetic fixtures if needed | Exercise the supported replay contract |
 
@@ -92,10 +93,11 @@ input handles beneath the plan directory using the existing bounded file readers
 symlinks and path traversal, disallow overlap with the output or Audit executable, and keep
 output private. Validate the plan before attempting a slot. Use the helper’s existing
 attempt and time ceilings. Count a started slot once and include the baseline and gate work
-in the total deadline.
+in the total deadline. Observe cancellation while copying multi-file evidence.
 
 The strict JSON plan uses schema `zazzles.native.solve-plan/v1`. It pins the Audit binary
-digest, baseline bundle identity and handle, the two objective files and their SHA-256 values,
+digest, baseline bundle identity and handle, the two objective files with their SHA-256 values
+and canonical Audit objective IDs from a baseline self-comparison,
 the baseline dependency input SHA-256s, the exact paths that may change, the required behavior
 check IDs, and a bounded ordered list of slots. Each slot has a unique ID and approval status.
 An approved slot identifies a baseline-derived isolated trial, its assessed capture, a complete
@@ -116,8 +118,10 @@ not count as a behavior receipt. The command reports what those receipts prove.
 Use `audit compare --gate --format jsonl`. Exit 0 means pass. Exit 4 is a hold only when its
 typed diagnostic accompanies a valid, identity-bound comparison. Retain the raw JSON lines
 and reason codes, and check IDs, status and expected gate semantics before using them.
-Other exit statuses, missing evidence, changed feed/build, policy or scope mismatches,
-inconclusive results, cancellation and invalid tool output stop without selecting a candidate.
+The response objective ID must equal the one approved in the plan. A diagnostic that conflicts
+with the saved rows cannot authorize retry. Other exit statuses, missing evidence, changed
+feed or build, scope or policy mismatches, inconclusive results, cancellation and invalid
+tool output stop without selecting a candidate.
 Never classify a malformed exit 4 as a known hold.
 
 | Outcome | Next action |
@@ -209,3 +213,5 @@ Append check results, deviations and reviewer findings to the ignored
 
 - 2026-12-11. Added the interim regression handoff boundaries for transient regressions,
   re-pinning, and deciding checks. Recorded follow-on Audit, Composer, workflow and CI scope.
+- 2026-12-11. PR review added canonical objective pins, consistency checks for gate holds
+  and cancellation during bounded bundle copying.

@@ -22,17 +22,17 @@ type gateEvidence struct {
 
 // gate separates a validated policy hold from an unavailable comparison. It
 // retains the same complete detail stream Audit uses for residual evidence.
-func (c AuditClient) gate(ctx context.Context, pair AuditPair, beforeID string) (gateEvidence, error) {
+func (c AuditClient) gate(ctx context.Context, pair AuditPair, beforeID, objectiveID string) (gateEvidence, error) {
 	const comparisonLimit = (64 << 20) + (16 << 10) + 1
 	const diagnosticLimit = 64 << 10
 	raw, diagnostic, exit, err := c.comparisonOutput(ctx, pair, comparisonLimit, diagnosticLimit, "--gate", "--format", "jsonl")
 	if err != nil {
 		return gateEvidence{}, err
 	}
-	return decodeGateEvidence(raw, diagnostic, exit, pair, beforeID)
+	return decodeGateEvidence(raw, diagnostic, exit, pair, beforeID, objectiveID)
 }
 
-func decodeGateEvidence(raw, diagnostic []byte, exit int, pair AuditPair, beforeID string) (gateEvidence, error) {
+func decodeGateEvidence(raw, diagnostic []byte, exit int, pair AuditPair, beforeID, objectiveID string) (gateEvidence, error) {
 	if exit != 0 && exit != 4 {
 		return gateEvidence{}, fmt.Errorf("Audit compare gate exited %d", exit)
 	}
@@ -40,7 +40,7 @@ func decodeGateEvidence(raw, diagnostic []byte, exit int, pair AuditPair, before
 	header, rows, hasHeader := bytes.Cut(raw, []byte{'\n'})
 	var summary auditSummary
 	if !hasHeader || !utf8.Valid(header) || uniqueKeys(json.NewDecoder(bytes.NewReader(header)), 0) != nil ||
-		json.Unmarshal(header, &summary) != nil || !validGateSummary(summary, pair, beforeID) {
+		json.Unmarshal(header, &summary) != nil || !validGateSummary(summary, pair, beforeID, objectiveID) {
 		return gateEvidence{}, errors.New("invalid Audit gate summary or identity")
 	}
 	if !validGateDetails(rows, summary) {
@@ -65,7 +65,7 @@ func decodeGateEvidence(raw, diagnostic []byte, exit int, pair AuditPair, before
 	return evidence, nil
 }
 
-func validGateSummary(summary auditSummary, pair AuditPair, beforeID string) bool {
+func validGateSummary(summary auditSummary, pair AuditPair, beforeID, objectiveID string) bool {
 	if summary.Schema != "zazzles.audit.comparison/v1" || summary.Kind != "summary" || summary.Algorithm != "audit-compare-1" ||
 		!hasDigest(summary.BeforeID, "s-") || !hasDigest(summary.AfterID, "s-") ||
 		!hasDigest(summary.ComparisonID, "x-") || !hasDigest(summary.DetailSHA256, "") ||
@@ -76,7 +76,7 @@ func validGateSummary(summary auditSummary, pair AuditPair, beforeID string) boo
 	}
 	if (beforeID != "" && beforeID != summary.BeforeID) ||
 		(pair.Before == pair.After && summary.BeforeID != summary.AfterID) ||
-		(beforeID == "" && pair.Before != pair.After) {
+		(beforeID == "" && pair.Before != pair.After) || summary.ObjectiveID != objectiveID {
 		return false
 	}
 	whole := summary.Counts.Transitions.Whole
@@ -158,9 +158,12 @@ func gateHoldReasons(diagnostic []byte, exit int) ([]string, error) {
 }
 
 // Validate the hold reasons that are directly observable in the summary.
-// Other reasons remain governed by the pinned Audit's gate.
+// Reject reach expansion when there is no remaining advisory to expand.
 func matchingGateReasons(summary auditSummary, reasons []string, objectiveResult string) bool {
 	whole := summary.Counts.Transitions.Whole
+	if *whole.Remaining == 0 && slices.Contains(reasons, "affected_production_reach_expanded") {
+		return false
+	}
 	for _, condition := range []struct {
 		reason string
 		holds  bool

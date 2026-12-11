@@ -38,7 +38,7 @@ type solveRun struct {
 	plan     solvePlan
 	planRoot string
 	out      string
-	audit    func(context.Context, AuditPair, string) (gateEvidence, error)
+	audit    func(context.Context, AuditPair, string, string) (gateEvidence, error)
 }
 
 type solveReference struct {
@@ -177,7 +177,7 @@ func (run solveRun) baseline(ctx context.Context, working string) (reference sol
 	if err != nil {
 		return reference, record, err
 	}
-	gate, err := run.audit(ctx, AuditPair{Before: reference.bundle, After: reference.bundle}, before.ID)
+	gate, err := run.audit(ctx, AuditPair{Before: reference.bundle, After: reference.bundle}, before.ID, "")
 	if err != nil {
 		return reference, record, err
 	}
@@ -205,7 +205,7 @@ func (run solveRun) retainObjectives(dir string, members map[string][]string) er
 	}
 	defer root.Close()
 	objectives := []struct {
-		receipt Receipt
+		receipt solveObjectiveReceipt
 		kind    string
 		name    string
 	}{
@@ -213,7 +213,7 @@ func (run solveRun) retainObjectives(dir string, members map[string][]string) er
 		{run.plan.ProductionObjective, "threshold", "production-objective.json"},
 	}
 	for _, objective := range objectives {
-		data, err := readReceipt(root, objective.receipt, documentLimit)
+		data, err := readReceipt(root, objective.receipt.Receipt, documentLimit)
 		if err != nil {
 			return err
 		}

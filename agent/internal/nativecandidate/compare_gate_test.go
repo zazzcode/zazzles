@@ -43,6 +43,10 @@ func TestAuditGateOutcome(t *testing.T) {
 			name: "exit four without the declared objective reason", exit: 4, objective: "open",
 			diagnostic: `{"error":"promotion_held","reasons":["new_advisories"]}`,
 		},
+		{
+			name: "production reach expansion without remaining advisories", exit: 4, objective: "met_in_compared_state",
+			diagnostic: `{"error":"promotion_held","reasons":["affected_production_reach_expanded"]}`,
+		},
 		{name: "pass with open objective", objective: "open"},
 		{
 			name: "wrong baseline", objective: "met_in_compared_state",
@@ -86,7 +90,7 @@ func TestAuditGateOutcome(t *testing.T) {
 			}
 
 			client := AuditClient{Binary: binary}
-			got, err := client.gate(context.Background(), AuditPair{"before", "after", "objective"}, beforeID)
+			got, err := client.gate(context.Background(), AuditPair{"before", "after", "objective"}, beforeID, "o-"+strings.Repeat("c", 64))
 			if (err == nil) != tc.valid {
 				t.Fatalf("valid=%v, gate error=%v", tc.valid, err)
 			}
@@ -114,7 +118,7 @@ func TestAuditGateRejectsInconsistentDetail(t *testing.T) {
 	}
 	raw := encodeSourceFixture(t, summary)
 	raw = append(append(raw, '\n'), line...)
-	if _, err := decodeGateEvidence(raw, nil, 0, AuditPair{"before", "before", ""}, beforeID); err == nil {
+	if _, err := decodeGateEvidence(raw, nil, 0, AuditPair{"before", "before", ""}, beforeID, ""); err == nil {
 		t.Fatal("gate passed with an introduced advisory omitted from its counts")
 	}
 }
@@ -160,7 +164,7 @@ func TestAuditGateFrozenFixture(t *testing.T) {
 	}
 	before, after := fixture.capturePair(t, "gate", "frozen_fixture", responses, capture)
 	client := AuditClient{Binary: binary}
-	self, err := client.gate(context.Background(), AuditPair{Before: before, After: before}, "")
+	self, err := client.gate(context.Background(), AuditPair{Before: before, After: before}, "", "")
 	if err != nil || len(self.Reasons) != 0 || self.BeforeID != self.AfterID {
 		t.Fatalf("descriptive baseline: reasons %v, err %v", self.Reasons, err)
 	}
@@ -171,6 +175,11 @@ func TestAuditGateFrozenFixture(t *testing.T) {
 		"kind": "threshold", "severity_floor": "high", "before_id": self.BeforeID,
 		"projects": []map[string]any{{"dir": ".", "ecosystem": "npm", "members": []string{"."}}},
 	}))
+	raw, err := client.output(context.Background(), AuditPair{before, before, objective}, 16<<10, "--format", "summary")
+	var approved auditSummary
+	if err != nil || json.Unmarshal(raw, &approved) != nil || !hasDigest(approved.ObjectiveID, "o-") {
+		t.Fatalf("could not obtain objective ID from public Audit summary: %v", err)
+	}
 	for _, tc := range []struct {
 		name, candidate, result string
 		reasons                 []string
@@ -179,7 +188,7 @@ func TestAuditGateFrozenFixture(t *testing.T) {
 		{name: "unchanged", candidate: before, result: "open", reasons: []string{"objective_open"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			evidence, err := client.gate(context.Background(), AuditPair{before, tc.candidate, objective}, self.BeforeID)
+			evidence, err := client.gate(context.Background(), AuditPair{before, tc.candidate, objective}, self.BeforeID, approved.ObjectiveID)
 			if err != nil || evidence.ObjectiveKind != "threshold" || evidence.ObjectiveResult != tc.result ||
 				!slices.Equal(evidence.Reasons, tc.reasons) {
 				t.Fatalf("gate result: %q, reasons %v, err %v", evidence.ObjectiveResult, evidence.Reasons, err)

@@ -290,11 +290,20 @@ The plan schema is `zazzles.native.solve-plan/v1`. Use these fields.
 | --- | --- |
 | `audit_sha256`, `feed_sha256` | SHA-256 of the trusted Audit executable and the capture's observed frozen feed |
 | `baseline` | Object with the Audit side `id`, relative `bundle` and `tree` directory handles, and an `inputs` object mapping each present captured path to its SHA-256 |
-| `repair_objective`, `production_objective` | Objects with relative `path` and `sha256`; the repair is bounded and the threshold covers every baseline project and member with `scope` set to `prod` |
+| `repair_objective`, `production_objective` | Objects with relative `path`, file `sha256`, and Audit `objective_id`. The repair is bounded and the threshold covers every baseline project and member with `scope` set to `prod` |
 | `allowed_paths` | Exact captured paths approved to change; retain the lock or pins and every other present captured input in each tree |
 | `required_checks` | Objects with `id`, `definition_sha256`, and `selects_tests`; pin the deciding script or command definition for both sides |
 | `max_attempts`, `total_seconds` | Attempt limit from 1 to 3 and total time limit in seconds from 1 to 600 |
 | `slots` | Ordered objects with a unique `id` and approval of `approved` or `owner_required` |
+
+For each objective, get `objective_id` from the trusted Audit summary using the saved
+baseline bundle on both sides. Record the returned ID and the file SHA-256 in the
+approved plan. Each deciding gate must return the same objective ID.
+
+```sh
+"$trusted_audit" compare --before "$baseline_bundle" --after "$baseline_bundle" \
+  --objective "$objective_file" --format summary
+```
 
 An approved slot also includes the original `before_id`, a `candidate` with the same
 fields as `baseline`, and its `behavior` observations. Each observation names the

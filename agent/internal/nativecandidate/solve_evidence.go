@@ -190,18 +190,18 @@ func retainSolveInputs(ctx context.Context, tree, dest string, inputs, roles map
 	return receipts, err
 }
 
-func copySolveBundle(rootPath, handle, scratch string, limitCtx context.Context) (string, error) {
-	if err := limitCtx.Err(); err != nil {
+func copySolveBundle(rootPath, handle, scratch string, ctx context.Context) (string, error) {
+	if err := ctx.Err(); err != nil {
 		return "", err
 	}
 	dir, err := checkedHandle(rootPath, handle)
 	if err != nil {
 		return "", err
 	}
-	if err := copyBundle(dir, scratch); err != nil {
+	if err := copyBundleContext(ctx, dir, scratch); err != nil {
 		return "", err
 	}
-	return scratch, limitCtx.Err()
+	return scratch, nil
 }
 
 type solveGateReceipt struct {

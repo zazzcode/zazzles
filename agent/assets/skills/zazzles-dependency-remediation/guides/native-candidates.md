@@ -39,6 +39,11 @@ isolated resolution, bound Audit capture and observed deciding checks. Use a
 single verified baseline and frozen feed. Put the result in private evidence,
 outside the plan inputs and target.
 
+Pin the relative `path`, file `sha256`, and `objective_id` for each approved
+objective. Get each ID from the trusted Audit `compare --format summary` with
+the saved baseline on both sides and that objective file. Verify the repair
+and production gates against their respective pinned IDs.
+
 Read `result.json` and cite the deciding rows for each hold. A repair gate
 hold for a new advisory, expanded affected production reach or an open repair
 objective can advance to another approved slot. A failed candidate behavior

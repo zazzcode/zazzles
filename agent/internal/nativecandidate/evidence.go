@@ -18,6 +18,13 @@ import (
 // copyBundle retains only published artifacts and raw files named by the
 // digest-checked run manifest. Do not copy unrelated files from the directory.
 func copyBundle(src, dest string) error {
+	return copyBundleContext(context.Background(), src, dest)
+}
+
+func copyBundleContext(ctx context.Context, src, dest string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	root, err := os.OpenRoot(src)
 	if err != nil {
 		return err
@@ -51,6 +58,9 @@ func copyBundle(src, dest string) error {
 		}
 	}
 	refs(manifest)
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if len(paths) > 8192 {
 		return errors.New("too many retained files")
 	}
@@ -62,9 +72,15 @@ func copyBundle(src, dest string) error {
 	}
 	remaining := int64(256 << 20)
 	for name, want := range paths {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		data, err := readAt(root, name, min(remaining, int64(64<<20)))
 		if err != nil || (want != "" && digest(data) != want) {
 			return errors.New("invalid retained evidence file")
+		}
+		if err := ctx.Err(); err != nil {
+			return err
 		}
 		remaining -= int64(len(data))
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(dest, name)), 0700); err != nil {
@@ -74,7 +90,7 @@ func copyBundle(src, dest string) error {
 			return err
 		}
 	}
-	return nil
+	return ctx.Err()
 }
 
 func objectiveScope(obj []byte, req Request) error {

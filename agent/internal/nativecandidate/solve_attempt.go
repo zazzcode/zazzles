@@ -90,7 +90,7 @@ func (run solveRun) attempt(ctx context.Context, working string, reference solve
 func (run solveRun) decide(ctx context.Context, dir string, reference solveReference, after string, slot solveSlot, record solveAttempt) (solveAttempt, error) {
 	record.Reason = "repair_gate_unverified"
 	pair := AuditPair{Before: reference.bundle, After: after, Objective: reference.repair}
-	gate, err := run.audit(ctx, pair, run.plan.Baseline.ID)
+	gate, err := run.audit(ctx, pair, run.plan.Baseline.ID, run.plan.RepairObjective.ObjectiveID)
 	if err != nil || gate.AfterID != record.AfterID {
 		return record, errors.Join(errors.New("repair gate side differs from approved trial"), err)
 	}
@@ -120,7 +120,7 @@ func (run solveRun) decide(ctx context.Context, dir string, reference solveRefer
 }
 
 func (run solveRun) verifyThreshold(ctx context.Context, dir string, pair AuditPair, record solveAttempt) (solveAttempt, error) {
-	gate, err := run.audit(ctx, pair, run.plan.Baseline.ID)
+	gate, err := run.audit(ctx, pair, run.plan.Baseline.ID, run.plan.ProductionObjective.ObjectiveID)
 	if err != nil || gate.AfterID != record.AfterID {
 		return record, errors.Join(errors.New("threshold gate side differs from approved trial"), err)
 	}

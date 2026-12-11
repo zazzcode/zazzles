@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -40,7 +41,7 @@ func TestSolveRetryAndStops(t *testing.T) {
 			}
 			var calls int
 			baselineRef := ""
-			audit := func(_ context.Context, pair AuditPair, beforeID string) (gateEvidence, error) {
+			audit := func(_ context.Context, pair AuditPair, beforeID, objectiveID string) (gateEvidence, error) {
 				calls++
 				if calls == 1 {
 					baselineRef = pair.Before
@@ -50,7 +51,17 @@ func TestSolveRetryAndStops(t *testing.T) {
 				}
 				gate := gateEvidence{Raw: []byte("gate"), Status: "complete", Binding: "bound", BeforeID: beforeID, AfterID: beforeID}
 				if pair.Objective == "" {
+					if objectiveID != "" {
+						t.Fatal("baseline gate received an objective ID")
+					}
 					return gate, nil
+				}
+				expected := f.plan.RepairObjective.ObjectiveID
+				if filepath.Base(pair.Objective) == "production-objective.json" {
+					expected = f.plan.ProductionObjective.ObjectiveID
+				}
+				if objectiveID != expected {
+					t.Fatalf("gate objective ID = %q, want %q", objectiveID, expected)
 				}
 				first := filepath.Base(pair.After) == "attempt-1"
 				if first {
@@ -95,6 +106,15 @@ func TestSolveEvidenceBinding(t *testing.T) {
 		change     func(*testing.T, *solveFixture)
 	}{
 		{name: "accepted", want: "objectives_verified"},
+		{name: "different bounded objective", want: "repair_gate_unverified", exit: 3,
+			change: func(t *testing.T, f *solveFixture) { f.replaceGateObjective(t, "bounded") }},
+		{name: "weaker production threshold", want: "threshold_gate_unverified", exit: 3,
+			change: func(t *testing.T, f *solveFixture) { f.replaceGateObjective(t, "threshold") }},
+
+		{name: "missing repair objective ID", exit: 3,
+			change: func(_ *testing.T, f *solveFixture) { f.plan.RepairObjective.ObjectiveID = "" }},
+		{name: "missing production objective ID", exit: 3,
+			change: func(_ *testing.T, f *solveFixture) { f.plan.ProductionObjective.ObjectiveID = "" }},
 		{name: "invalid plan pin", exit: 3, change: func(_ *testing.T, f *solveFixture) { f.planPin = digest([]byte("wrong")) }},
 		{name: "empty test selection", want: "behavior_evidence_unverified", exit: 3, change: func(_ *testing.T, f *solveFixture) {
 			f.plan.Slots[0].Behavior[0].Candidate.Executed = 0
@@ -233,6 +253,18 @@ func newSolveFixture(t *testing.T) *solveFixture {
 	return f
 }
 
+func (f *solveFixture) replaceGateObjective(t *testing.T, kind string) {
+	t.Helper()
+	raw := readSourceFixture(t, f.binary)
+	script := strings.Replace(string(raw), "o-"+digest([]byte(kind)), "o-"+digest([]byte("different "+kind)), 1)
+	if err := os.WriteFile(f.binary, []byte(script), 0700); err != nil {
+		t.Fatal(err)
+	}
+	f.plan.AuditSHA = digest([]byte(script))
+	f.capture(t, f.plan.Baseline, f.plan.FeedSHA)
+	f.capture(t, *f.plan.Slots[0].Candidate, f.plan.FeedSHA)
+}
+
 func (f *solveFixture) input(t *testing.T, side *solveSide, name, content string) {
 	t.Helper()
 	dir := filepath.Join(f.root, side.Tree)
@@ -267,13 +299,13 @@ func (f *solveFixture) capture(t *testing.T, side solveSide, feed string) {
 	writeSourceFixture(t, filepath.Join(bundle, "findings.json"), []byte(`{"projects":[{"dir":".","ecosystem":"npm","workspaces":["."]}]}`))
 }
 
-func (f *solveFixture) objective(t *testing.T, path, kind string) Receipt {
+func (f *solveFixture) objective(t *testing.T, path, kind string) solveObjectiveReceipt {
 	t.Helper()
 	raw := encodeSourceFixture(t, solveObjective{Kind: kind, BeforeID: f.plan.Baseline.ID, Scope: "prod",
 		Projects: []solveObjectiveProject{{".", "npm", []string{"."}}},
 	})
 	writeSourceFixture(t, filepath.Join(f.root, path), raw)
-	return Receipt{path, digest(raw)}
+	return solveObjectiveReceipt{Receipt{path, digest(raw)}, "o-" + digest([]byte(kind))}
 }
 
 func solveGateScript(t *testing.T, before, after string) []byte {
@@ -312,4 +344,35 @@ func solveGateScript(t *testing.T, before, after string) []byte {
 		script += "printf '%s\\n' '" + string(summary) + "' '" + string(row) + "'; exit 0;;\n"
 	}
 	return []byte(script + "esac\nexit 91\n")
+}
+
+// Cancel at the first context check after the run manifest is retained.
+type cancelAfterManifest struct {
+	context.Context
+	manifest string
+	cancel   context.CancelFunc
+}
+
+func (c cancelAfterManifest) Err() error {
+	if _, err := os.Stat(c.manifest); err == nil {
+		c.cancel()
+	}
+	return c.Context.Err()
+}
+
+func TestCopySolveBundleStopsBeforeNextMember(t *testing.T) {
+	f := newSolveFixture(t)
+	scratch := filepath.Join(t.TempDir(), "copy")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	limited := cancelAfterManifest{ctx, filepath.Join(scratch, "raw/run.json"), cancel}
+	if _, err := copySolveBundle(f.root, f.plan.Baseline.Bundle, scratch, limited); !errors.Is(err, context.Canceled) {
+		t.Fatalf("copy error = %v, want context.Canceled", err)
+	}
+	if _, err := os.Stat(filepath.Join(scratch, "findings.json")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("unexpected findings file after cancellation: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(scratch, "raw/comparison-context.json")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("unexpected capture file after cancellation: %v", err)
+	}
 }

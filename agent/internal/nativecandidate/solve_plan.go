@@ -13,17 +13,22 @@ import (
 const solvePlanSchema = "zazzles.native.solve-plan/v1"
 
 type solvePlan struct {
-	Schema              string       `json:"schema"`
-	AuditSHA            string       `json:"audit_sha256"`
-	FeedSHA             string       `json:"feed_sha256"`
-	Baseline            solveSide    `json:"baseline"`
-	RepairObjective     Receipt      `json:"repair_objective"`
-	ProductionObjective Receipt      `json:"production_objective"`
-	AllowedPaths        []string     `json:"allowed_paths"`
-	RequiredChecks      []solveCheck `json:"required_checks"`
-	MaxAttempts         int          `json:"max_attempts"`
-	TotalSeconds        int          `json:"total_seconds"`
-	Slots               []solveSlot  `json:"slots"`
+	Schema              string                `json:"schema"`
+	AuditSHA            string                `json:"audit_sha256"`
+	FeedSHA             string                `json:"feed_sha256"`
+	Baseline            solveSide             `json:"baseline"`
+	RepairObjective     solveObjectiveReceipt `json:"repair_objective"`
+	ProductionObjective solveObjectiveReceipt `json:"production_objective"`
+	AllowedPaths        []string              `json:"allowed_paths"`
+	RequiredChecks      []solveCheck          `json:"required_checks"`
+	MaxAttempts         int                   `json:"max_attempts"`
+	TotalSeconds        int                   `json:"total_seconds"`
+	Slots               []solveSlot           `json:"slots"`
+}
+
+type solveObjectiveReceipt struct {
+	Receipt
+	ObjectiveID string `json:"objective_id"`
 }
 
 type solveSide struct {
@@ -91,9 +96,9 @@ func (p solvePlan) validate() error {
 		len(p.Slots) == 0 || len(p.Slots) > 128 || !p.Baseline.valid() {
 		return errors.New("invalid solve plan")
 	}
-	receipts := []Receipt{p.RepairObjective, p.ProductionObjective}
+	receipts := []solveObjectiveReceipt{p.RepairObjective, p.ProductionObjective}
 	for _, receipt := range receipts {
-		if !solveHandle(receipt.Path) || !hasDigest(receipt.SHA256, "") {
+		if !solveHandle(receipt.Path) || !hasDigest(receipt.SHA256, "") || !hasDigest(receipt.ObjectiveID, "o-") {
 			return errors.New("invalid objective receipt")
 		}
 	}

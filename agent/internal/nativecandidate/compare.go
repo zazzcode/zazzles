@@ -41,6 +41,8 @@ type ComparisonRef struct {
 	Result        string   `json:"result"`
 	Regressions   int      `json:"regressions"`
 	Inconclusive  int      `json:"inconclusive"`
+	Collateral    int      `json:"collateral,omitempty"`
+	Unattributed  int      `json:"unattributed,omitempty"`
 	Rows          []string `json:"rows"`
 	Reasons       []string `json:"reasons"`
 }
@@ -67,7 +69,12 @@ type auditSummary struct {
 			RowID string `json:"row_id"`
 		} `json:"targets"`
 		Regressions *int `json:"regressions"`
+		Collateral  *int `json:"collateral"`
 	} `json:"objective_result"`
+	Movement struct {
+		Collateral   *int `json:"collateral"`
+		Unattributed *int `json:"unattributed"`
+	} `json:"movement_counts"`
 	Counts struct {
 		Transitions struct {
 			Whole struct {
@@ -114,6 +121,15 @@ func (c AuditClient) Compare(ctx context.Context, pair AuditPair, beforeID strin
 	ref := ComparisonRef{Schema: s.Schema, Algorithm: s.Algorithm, BeforeID: s.BeforeID, AfterID: s.AfterID, ObjectiveID: s.ObjectiveID,
 		ComparisonID: s.ComparisonID, SummarySHA256: digest(data), DetailSHA256: s.DetailSHA256, Status: s.Status, Binding: s.Binding.Status,
 		Result: v.Result, Regressions: *v.Regressions, Inconclusive: *undecided, Rows: []string{}, Reasons: append(slices.Clone(v.Reasons), s.Binding.Reasons...)}
+	if v.Collateral != nil {
+		ref.Collateral = *v.Collateral
+	}
+	if s.Movement.Collateral != nil {
+		ref.Collateral = max(ref.Collateral, *s.Movement.Collateral)
+	}
+	if s.Movement.Unattributed != nil {
+		ref.Unattributed = *s.Movement.Unattributed
+	}
 	seen := make(map[string]bool)
 	for _, t := range v.Targets {
 		if t.RowID == "" && v.Result == "inconclusive" {

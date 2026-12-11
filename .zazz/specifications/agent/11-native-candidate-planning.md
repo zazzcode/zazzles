@@ -274,3 +274,29 @@ The [architecture](../../architecture/remediation-skills.md#optional-native-cand
 documents the installed skills and helper boundary. The
 [user workflow](../../../docs/agent/running-a-remediation.md#optional-native-planning-evidence)
 shows setup, proposal, inspection, hold routing and the handoff to Code Scan.
+
+### Provisioned offline verification, 2026-12-11
+
+The owner authorized acquisition of the required pins. Provisioning used the
+official Node release archives, npm package integrity metadata, immutable
+linux/arm64 Python and PHP images, and hash-checked binary PyPI wheels.
+The PHP fixture uses the verified 2.11.4 PHAR. After acquisition the fixture
+images build with networking disabled, and the trials run with pull disabled,
+an unprivileged user, a read-only root and no external network. No application
+checkout or credential supplied the fixture inputs.
+
+| Fixture | Observed outcome | Remaining coverage |
+| --- | --- | --- |
+| npm 12.2.0 and Node 24.21.0 | Real lock-only preview, bulk changes on v2 and v3, and independent targeted update on v3. Both v3 routes reached the same bytes. Independent frozen all/prod captures show one copy clear, one retained critical dev finding and zero new or inconclusive transitions. | Nested, wider collateral, force-required and conflicting cases. |
+| pnpm 12.23.0 and Node 24.21.0 | Named update on a two-document workspace lock. The boot document and release-age policy are byte-identical, and a separate dev finding remains open. The peer fixture changes the annotated peer snapshot as expected. Repeated detector passes on the sealed peer case produced different raw bytes, so the peer case stays held. The bulk probe installed packages into the project and failed the lock-only policy. | Stable, frozen pass binding for the annotated peer graph and the outside-member matrix. |
+| Python 3.12.12 and pip-audit 2.10.1 | Real handwritten preview and fix, and a producer-owned hashed requirements fix using pip 25.3 and pip-tools 7.5.2. Both retained saved Audit comparisons verify record precision and frozen-source evidence. The generated fixture uses `pins.in`. The name `requirements.in` was discovered as a second, unpinned Audit input and produced incomplete coverage. | Full generated/marker/hash refusal matrix. uv and Poetry remain opt-in pending their own receipts. |
+| PHP 8.6.0 and Composer 2.11.4 | Real named partial update and static Symfony 7.4 update. Independent locked all/prod re-audits show one frozen record clear, one remaining dev advisory and no new or inconclusive transitions. Manifest, PHP/extension constraints and dev versions are preserved. The guarded apply path holds Flex-declared and Flex-locked inputs. | Full Symfony Flex disabled-plugin fixture and provider/platform negative matrices. |
+| Reviewed exact apply | The public CLI applied a real npm v3 postimage on a fresh synthetic Git parent and verified the matching repeat. Tests cover rollback after the first write, child-process termination and recovery, concurrent callers, conflicting edits and sibling items. The correctness review added independent execution receipt trust, refusal of Git filters and hidden index entries, and retirement of restored journals. | Automated eligible issuance and ranking, installed C1–C6 application closeout, and paired planning/review/apply measurement. |
+
+The automatic proposal path still publishes held attempts. The reviewed apply path
+requires separate trusted SHA-256 anchors for isolation execution and the approved
+item. Promotion remains pending. The owner-requested VCX comparison follows
+Framework 11 acceptance.
+
+[Qualification fixture layout](../../../agent/testdata/native-candidate/README.md) ·
+[Exact apply architecture](../../architecture/remediation-skills.md#optional-native-candidate-helper)

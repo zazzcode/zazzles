@@ -42,6 +42,7 @@ type Item struct {
 	Prerequisites []Receipt `json:"prerequisites"`
 	Checks        []string  `json:"deciding_checks"`
 	Rollback      Receipt   `json:"rollback"`
+	Qualification *Receipt  `json:"qualification,omitempty"`
 }
 
 // DecodeItem checks document consistency. A decoded item alone has no write
@@ -73,7 +74,11 @@ func DecodeItem(reader io.Reader) (Item, error) {
 }
 
 func (i Item) receipts() []Receipt {
-	return append([]Receipt{i.Plan, i.Spec, i.Approval, i.Objective, i.Rollback}, i.Prerequisites...)
+	refs := []Receipt{i.Plan, i.Spec, i.Approval, i.Objective, i.Rollback}
+	if i.Qualification != nil {
+		refs = append(refs, *i.Qualification)
+	}
+	return append(refs, i.Prerequisites...)
 }
 
 // verifyReceipts checks artifact bytes only. Approval semantics and candidate
@@ -109,4 +114,12 @@ func (i Item) checkChanges() error {
 		delete(pre, c.Path)
 	}
 	return nil
+}
+
+func readReceipt(root *os.Root, receipt Receipt, limit int64) ([]byte, error) {
+	data, err := readAt(root, receipt.Path, limit)
+	if err != nil || digest(data) != receipt.SHA256 {
+		return nil, errors.New("receipt bytes differ from the reviewed digest")
+	}
+	return data, nil
 }

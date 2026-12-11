@@ -246,11 +246,19 @@ ZAZZLES_AUDIT_BIN="$trusted_audit" "$native_candidate" inspect \
   --result "$new_result_dir"
 ```
 
-The current helper prepares recipe commands and publishes held results. A zero exit
-means the result was created or checked. An empty `ranked_eligible_ids` leaves the
+The automatic proposal path prepares recipe commands and publishes held results.
+A zero exit means the result was created or checked. An empty `ranked_eligible_ids` leaves the
 package changes in ordinary digest-first planning. Keep the hold reason and Audit IDs
 in the findings ledger. The agent still reviews the exact plan revision and verifies
 the actual changes with your behavior checks and a same-scope Audit comparison.
+
+A separately qualified exact item can be applied after review. The operator provides
+the trusted isolated execution receipt digest and the exact reviewed item digest in
+`ZAZZLES_NATIVE_EXECUTION_SHA256` and `ZAZZLES_NATIVE_APPROVED_ITEM_SHA256`.
+Run `native-candidate apply --item FILE --target DIR` with the trusted helper and Audit
+binary. Apply replays the evidence and verifies the Git parent and every input before
+installing the saved bytes. It journals changes for interruption recovery. Continue
+with the approved behavior checks and a fresh Audit comparison on the patched target.
 
 ## 4. Capture the regression baseline
 

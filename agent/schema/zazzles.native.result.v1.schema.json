@@ -164,6 +164,14 @@
           "type": "integer",
           "minimum": 0
         },
+        "collateral": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unattributed": {
+          "type": "integer",
+          "minimum": 0
+        },
         "rows": {
           "type": "array",
           "items": {

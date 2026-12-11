@@ -100,7 +100,18 @@ func Run(ctx context.Context, client AuditClient, args []string, out io.Writer) 
 		if err := decoded.verifyReceipts(root); err != nil {
 			return cliError(out, 3, "item_evidence_mismatch")
 		}
-		return cliError(out, 3, "qualified_item_unavailable")
+		if decoded.Qualification == nil {
+			return cliError(out, 3, "qualified_item_unavailable")
+		}
+		if err := applyReviewedCandidate(ctx, client, root, filepath.Dir(path), *target, decoded, digest(data)); err != nil {
+			if errors.Is(err, errFlexEquivalence) {
+				return cliError(out, 3, "flex_equivalence_unknown")
+			}
+			return cliError(out, 3, "reviewed_apply_refused")
+		}
+		if err := json.NewEncoder(out).Encode(map[string]string{"status": "applied", "item_id": decoded.ID}); err != nil {
+			return 3
+		}
 	default:
 		return cliError(out, 2, "invalid_usage")
 	}

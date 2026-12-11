@@ -21,6 +21,13 @@ import (
 type ociExecutor struct {
 	docker, image string
 	budget        Budget
+	fixture       ociFixture
+}
+
+// Only synthetic fixture images opt into this hostname. Both the fixture
+// service and the detector remain inside the network-disabled namespace.
+type ociFixture struct {
+	loopbackPyPI bool
 }
 
 var errContainerOutputLimit = errors.New("container output limit exceeded")
@@ -96,13 +103,17 @@ func (x ociExecutor) withTrial(parent context.Context, fn func(context.Context, 
 	name := "zazzles-native-" + hex.EncodeToString(nonce)
 	// Reserve the container ID before starting any process. Remove this exact ID even
 	// after a timeout, cancellation or failed export.
-	data, err := x.call(ctx, nil, 256, "create", "--pull=never", "--name", name, "--network", "none", "--read-only",
+	args := []string{"create", "--pull=never", "--name", name, "--network", "none", "--read-only",
 		"--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--user", "65534:65534", "--init",
 		"--cpus", strconv.Itoa(x.budget.CPUs), "--memory", fmt.Sprintf("%dm", x.budget.MemoryMiB),
 		"--memory-swap", fmt.Sprintf("%dm", x.budget.MemoryMiB), "--pids-limit", strconv.Itoa(x.budget.Processes),
 		"--tmpfs", fmt.Sprintf("/trial:rw,nosuid,nodev,noexec,mode=1777,size=%dm", x.budget.ScratchMiB),
-		"--workdir", "/trial", "--env", "HOME=/trial/.home", "--env", "TMPDIR=/trial/.tmp",
-		"--entrypoint", "/bin/sleep", x.image, strconv.Itoa(x.budget.TotalSeconds+5))
+		"--workdir", "/trial", "--env", "HOME=/trial/.home", "--env", "TMPDIR=/trial/.tmp"}
+	if x.fixture.loopbackPyPI {
+		args = append(args, "--add-host", "pypi.org:127.0.0.1")
+	}
+	args = append(args, "--entrypoint", "/bin/sleep", x.image, strconv.Itoa(x.budget.TotalSeconds+5))
+	data, err := x.call(ctx, nil, 256, args...)
 	if err != nil {
 		return err
 	}

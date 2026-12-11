@@ -83,6 +83,9 @@
     },
     "rollback": {
       "$ref": "#/$defs/receipt"
+    },
+    "qualification": {
+      "$ref": "#/$defs/receipt"
     }
   },
   "required": [

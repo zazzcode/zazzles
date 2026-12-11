@@ -1,11 +1,15 @@
 package nativecandidate
 
 import (
+	"errors"
 	"slices"
 	"testing"
 )
 
 func TestNativeNodeRecipes(t *testing.T) {
+	t.Run("frozen OCI fixture", func(t *testing.T) {
+		qualifyFixture(t, "ZAZZLES_NATIVE_NODE_IMAGE", ociFixture{}, []string{"node", "/opt/fixture/qualify.mjs"}, "npm-v2-bulk", "npm-v3-bulk", "npm-v3-target", "pnpm-workspace-target")
+	})
 	r := fixtureRequest()
 	for _, tc := range []struct {
 		id, tool, ver string
@@ -36,6 +40,9 @@ func TestNativeNodeRecipes(t *testing.T) {
 }
 
 func TestNativePythonRecipes(t *testing.T) {
+	t.Run("frozen OCI fixture", func(t *testing.T) {
+		qualifyFixture(t, "ZAZZLES_NATIVE_PYTHON_IMAGE", ociFixture{loopbackPyPI: true}, []string{"python", "/opt/fixture/qualify.py"}, "python-hand", "python-compiled")
+	})
 	r := fixtureRequest()
 	r.Ecosystem = "python"
 	r.Tool.Name, r.Tool.Version = "pip-audit", "2.10.1"
@@ -68,6 +75,26 @@ func TestNativePythonRecipes(t *testing.T) {
 }
 
 func TestNativeComposerPolicy(t *testing.T) {
+	t.Run("frozen OCI fixture", func(t *testing.T) {
+		qualifyFixture(t, "ZAZZLES_NATIVE_PHP_IMAGE", ociFixture{}, []string{"php", "/opt/fixture/qualify.php"}, "composer", "symfony")
+	})
+	t.Run("Flex dependency holds", func(t *testing.T) {
+		for _, tc := range []struct {
+			name, manifest, lock string
+			held                 bool
+		}{
+			{"static maintained line", `{"require":{"symfony/http-foundation":"7.4.*"}}`, `{"packages":[]}`, false},
+			{"required Flex", `{"require":{"symfony/flex":"^2.0"}}`, `{"packages":[]}`, true},
+			{"locked Flex", `{}`, `{"packages-dev":[{"name":"symfony/flex","type":"composer-plugin"}]}`, true},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				err := composerPluginPolicy([]byte(tc.manifest), []byte(tc.lock))
+				if (tc.held && !errors.Is(err, errFlexEquivalence)) || (!tc.held && err != nil) {
+					t.Fatalf("unexpected policy: %v", err)
+				}
+			})
+		}
+	})
 	r := fixtureRequest()
 	r.Ecosystem, r.Tool.Name, r.Tool.Version = "php", "composer", "2.11.4"
 	a := Attempt{Recipe: "composer.target", Target: "vendor/pkg"}

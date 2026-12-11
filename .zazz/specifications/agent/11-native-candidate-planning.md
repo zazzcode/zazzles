@@ -213,3 +213,10 @@ baseline files privately. Inspection reruns Audit from those files and verifies 
 comparison reference. Tests exercise relocation, missing or substituted evidence, and a real
 lower-CLI self-comparison with conflicting advisory aliases. Registry and detector access
 are unnecessary for inspection.
+
+Private preparation manifests now record the considered npm, pnpm, pip-audit, uv, Poetry
+and Composer argument vectors with `executed: false`. The Node tests check targeted and bulk
+flags; Python controls reject a direct pin fix on a producer lock and hold an unqualified
+pip-tools chain. Composer tests reject the older pin and flag-shaped target. These are
+command construction checks. Frozen resolver behavior and PHP/Symfony policy qualifications
+remain pending.

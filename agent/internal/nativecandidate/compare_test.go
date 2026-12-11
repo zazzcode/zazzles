@@ -140,6 +140,11 @@ func TestCandidateAuditContract(t *testing.T) {
 				if err := json.Unmarshal(packet.Bytes(), &index); err != nil || len(index.Attempts) != 1 || len(index.Ranked) != 0 || index.Attempts[0].Reason != "pin_unqualified" {
 					t.Fatalf("unqualified fixture: %s", packet.String())
 				}
+				var prepared []PreparedAttempt
+				raw, err := os.ReadFile(filepath.Join(output, "evidence", "attempts.json"))
+				if err != nil || json.Unmarshal(raw, &prepared) != nil || len(prepared) != 1 || prepared[0].Executed || prepared[0].Attempt.Recipe != "npm.target" || !slices.Contains(prepared[0].Commands.Materialize, "--ignore-scripts") {
+					t.Fatal("missing private held recipe manifest")
+				}
 				t.Run("reject target Audit executable", func(t *testing.T) {
 					program := filepath.Join(dir, req.InputRoot, "audit")
 					marker := filepath.Join(dir, "target-called")

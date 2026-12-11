@@ -202,10 +202,17 @@ func propose(ctx context.Context, client AuditClient, dir, dest string, req Requ
 		if err := copyBundle(before, filepath.Join(store, "before")); err != nil {
 			return err
 		}
+		planned, err := json.Marshal(preparedAttempts(req))
+		if err != nil {
+			return err
+		}
+		if err := writePrivate(store, "attempts.json", planned); err != nil {
+			return err
+		}
 		if err := writePrivate(store, "objective.json", obj); err != nil {
 			return err
 		}
-		_, err := inspectProposal(ctx, client, tmp)
+		_, err = inspectProposal(ctx, client, tmp)
 		return err
 	})
 	if err != nil {

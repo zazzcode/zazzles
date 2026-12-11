@@ -197,6 +197,17 @@ func inspectProposal(ctx context.Context, client AuditClient, dir string) (Resul
 	if err != nil {
 		return Result{}, err
 	}
+	// Older held results predate private command manifests. They remain
+	// inspectable after the same baseline and objective replay.
+	if _, statErr := root.Lstat("evidence/attempts.json"); statErr == nil {
+		data, err := readAt(root, "evidence/attempts.json", documentLimit)
+		want, encodeErr := json.Marshal(preparedAttempts(req))
+		if err != nil || encodeErr != nil || !bytes.Equal(data, want) {
+			return Result{}, errors.New("private attempt manifest differs from identified recipes")
+		}
+	} else if !errors.Is(statErr, os.ErrNotExist) {
+		return Result{}, statErr
+	}
 	obj, err := readAt(root, "evidence/objective.json", documentLimit)
 	if err != nil || digest(obj) != req.ObjectiveSHA256 || objectiveScope(obj, req) != nil {
 		return Result{}, errors.New("retained objective changed")

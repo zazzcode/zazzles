@@ -22,6 +22,18 @@ Read [Before a run](#before-a-run) to select a clean input and a fresh output di
 Use [After a run](#after-a-run) to qualify the results and distinguish lockfile coverage
 from packaged artifacts.
 
+## Capture comparable audits
+
+Before the starting audit, save a declaration under .zazzles/ephemeral/<run-id>/comparison-context.json.
+Use schema `zazzles.audit.comparison-context/v1`, kind `declaration`, the run ID as lineage,
+the immutable starting commit as baseline_revision and all expected project_roots. Record the
+resolver executable and its version or image digest, runtime/platform matrix, and the actual
+evidence_origin class (public_registry, private_registry, saved_outputs or frozen_fixture with
+its verified receipts). For npm and pnpm name the selected manager and Node; for Python name
+the lock producer or pip and Python, and for Composer name Composer and the PHP platform.
+Keep credentials out. Pass the same declaration via `--comparison-context` on every Audit
+capture, including dry runs. An existing bundle without compatible capture cannot prove a clear.
+
 ## Run the starting audit
 
 Use this when no verified starting audit exists, before the scope questions are sent:
@@ -41,9 +53,9 @@ Use this when no verified starting audit exists, before the scope questions are 
    [Start the run](#start-the-run)) and a fresh output directory,
    `.zazzles/ephemeral/<run-id>/audit-start/`.
 3. Record the target revision, a clean `git status`, and the SHA-256 of each manifest and
-   lockfile. Then run from the target root with `audit_output` set to that directory:
+   lockfile. Write the capture declaration above. Substitute the literal run ID in the following path before executing and recording the command. Then run from the target root with `audit_output` set to that directory:
 
-   `audit run --target . --scope all --package-freshness --remediation-facts --no-input --out "$audit_output"`
+   `audit run --comparison-context .zazzles/ephemeral/<run-id>/comparison-context.json --target . --scope all --package-freshness --remediation-facts --no-input --out "$audit_output"`
 
    The NVD key is read from the environment (`NVD_API_KEY`); check it with `test -n "$NVD_API_KEY"`,
    never print it, and copy the operator's wrapper exactly when the request supplied one.

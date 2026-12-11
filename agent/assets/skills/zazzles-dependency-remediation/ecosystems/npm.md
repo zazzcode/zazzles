@@ -103,8 +103,7 @@ for both scopes: `npm audit --package-lock-only --include=dev --json` and
 findings were reported. The native report counts vulnerable package names and includes packages
 affected through their dependencies, so its totals are not comparable with record or advisory
 counts. A native fallback is
-`npm audit --json` with `--omit=dev` for production. Retain the raw output in the run and compare
-advisory IDs and aliases for equivalent coverage. Report any unmatched scope or failed tool run.
+`npm audit --json` with `--omit=dev` for production. Save native evidence. The recorded command passes `--comparison-context` with npm and Node identities. Without Audit the effect remains unverified.
 
 ## Pitfalls
 

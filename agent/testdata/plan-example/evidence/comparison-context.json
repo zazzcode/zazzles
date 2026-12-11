@@ -1,0 +1,22 @@
+{
+  "schema": "zazzles.audit.comparison-context/v1",
+  "kind": "declaration",
+  "lineage": "2026-12-09-1",
+  "baseline_revision": "4be1f20",
+  "project_roots": [
+    "."
+  ],
+  "resolver": {
+    "executable": "npm",
+    "version": "12.2.0"
+  },
+  "runtime": [
+    {
+      "runtime": "node 22.11.0",
+      "platform": "linux-x64"
+    }
+  ],
+  "evidence_origin": {
+    "class": "saved_outputs"
+  }
+}

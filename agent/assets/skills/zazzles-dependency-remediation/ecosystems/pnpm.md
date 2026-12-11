@@ -79,8 +79,7 @@ Rerun the starting audit's recorded command, written in the phase exactly as it 
 (`process/03-plan.md`), as `process/01-intake.md` and `process/06-verify.md` describe, with `--out .zazzles/ephemeral/<run-id>/<item-id>/audit-after`. To refresh stale input
 after scope authorization, use a fresh directory under `.zazzles/ephemeral/` and preserve the audit
 selection and scope, as `playbooks/audit-evidence.md` describes. A native fallback is
-`pnpm audit --json` with `--prod` for production or `--dev` for development. Retain output in the
-run. Compare IDs and aliases on the same scope and report any missing coverage or tool failure.
+`pnpm audit --json` with `--prod` for production or `--dev` for development. Save native evidence. The recorded command passes `--comparison-context` with pnpm and Node identities. Without Audit the effect remains unverified.
 
 ## Pitfalls
 

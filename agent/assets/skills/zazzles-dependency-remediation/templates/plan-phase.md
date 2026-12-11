@@ -55,9 +55,10 @@ Dry run: <passed with a link to the saved output, or Not verified: reason>
 | Check | Command | Expected result |
 | --- | --- | --- |
 | <name> | `<command>` | <output, or the saved output file plus the deciding line> |
+| Effect check | `audit compare --before BEFORE --after AFTER --objective OBJECTIVE --format summary` | <met_in_compared_state, bound, zero regressions and zero whole undecided; otherwise hold, or descriptive for no-clear changes> |
 | Audit of this commit | `<compare command>` | <copy count, copy set matches, recommendation drift line; the saved copies.txt> |
 
-Audit result after this phase: rows cleared <row numbers>; copies open <n>.
+Audit result after this phase: <comparison_id, status, verdict, cleared/remaining/new by precision, weaker basis and any hold IDs>.
 
 ## If a step fails
 

@@ -347,7 +347,7 @@ func TestManifest(t *testing.T) {
 	}
 	install(t, target, fixtureAssets(t), "--harness", "agents,claude")
 	got := readManifest(t, target)
-	if got.Schema != "zazzles.agent.manifest/v1" || got.Version != "0.1.0-dev" ||
+	if got.Schema != "zazzles.agent.manifest/v1" || got.Version != "0.2.0-dev" ||
 		got.SourceCommit == "" || !slices.Equal(got.Harnesses, []string{"agents", "claude"}) {
 		t.Fatalf("unexpected manifest: %+v", got)
 	}
@@ -871,7 +871,7 @@ func TestSourceCommitFlag(t *testing.T) {
 	}
 	readme := tree(t, target)[".zazzles/README.md"]
 	contains(t, readme, "source commit `"+commit+"`")
-	contains(t, invokeScript(t, script, target, "", 0, "--verify"), "Installed: 0.1.0-dev from "+commit)
+	contains(t, invokeScript(t, script, target, "", 0, "--verify"), "Installed: 0.2.0-dev from "+commit)
 
 	// An update replaces the recorded commit.
 	installFrom(t, script, target, assets, 0, "--detected", "--source-commit", "abcdef1")
@@ -879,7 +879,7 @@ func TestSourceCommitFlag(t *testing.T) {
 		t.Fatalf("update kept %q", got)
 	}
 	contains(t, tree(t, target)[".zazzles/README.md"], "source commit `abcdef1`")
-	contains(t, invokeScript(t, script, target, "", 0, "--verify"), "Installed: 0.1.0-dev from abcdef1")
+	contains(t, invokeScript(t, script, target, "", 0, "--verify"), "Installed: 0.2.0-dev from abcdef1")
 }
 
 func TestSourceCommitRejected(t *testing.T) {

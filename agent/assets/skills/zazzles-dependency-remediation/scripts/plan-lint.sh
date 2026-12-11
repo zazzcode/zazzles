@@ -3,7 +3,7 @@
 #
 # Usage: plan-lint.sh <run directory>
 #
-# The run directory holds plan.md and plan/phases/<nn>-<slug>.md. The lint reads only those files.
+# The run directory holds plan.md and plan/phases/<nn>-<slug>.md. It also checks referenced phase objectives.
 # It checks structure, never content: the plan review owns content. Exit 0 when every check passes.
 # Otherwise it exits 1 and prints one line per failed check:
 #
@@ -14,7 +14,7 @@
 #
 # Checks: summary-input, plan-sections, phase-sections, phase-link, phase-unlisted, ledger-sum,
 # ledger-disposition, placeholder, step-command, undo-empty, phase-order, verify-dry-run, run-dry-run-audit, blocks-depends, precondition-step, delivery-column, delivery-value, alone-evidence, stacked-evidence, pr-table, pr-body-check, branch-check, copies-check, target-line,
-# deciding-line, push-gate, retirement-hits, touched-code.
+# deciding-line, push-gate, retirement-hits, touched-code, context-flag, effect-check.
 
 if [ "$#" -ne 1 ] || [ ! -d "$1" ]; then
     echo 'Usage: plan-lint.sh <run directory>' >&2
@@ -182,6 +182,7 @@ ledger=$(body "$plan" 'Copy ledger' | awk -F'|' -v phases="$phase_numbers" "$FEN
             next
         }
         if (disp !~ /^[0-9][0-9]$/) { print "disposition\t" line "\twant one phase number, left open or not applied: cleared by row <n>, got: " disp; next }
+        if ((disp in known) && copies > 0) print "effect\t" disp
         if (!(disp in known)) print "disposition\t" line "\tphase " disp " has no document"
     }
     END { print "total\t" total + 0; print "rows\t" (rows > 2 ? rows - 2 : 0) }')
@@ -201,6 +202,45 @@ elif [ -z "$affected" ]; then
 elif [ "$total" != "$affected" ]; then
     fail ledger-sum plan.md "ledger copies sum to $total, the Summary says $affected"
 fi
+
+# Compare each capture with the literal declaration path in the Run table. Join continued
+# commands first, then isolate each command from chains and Markdown table cells.
+context=$(body "$plan" Run | awk -F'`' '/^\| Comparison context \|/ {print $2; exit}')
+native_only=
+if body "$plan" Run | grep -Fqx '| Comparison context | Not verified: audit compare unavailable |'; then
+    native_only=1
+fi
+case "$native_only:$context" in
+    1:) ;;
+    :.zazzles/ephemeral/*/comparison-context.json) ;;
+    *) fail context-flag plan.md 'the Run table must name the run comparison-context.json in backticks' ;;
+esac
+for file in plan.md $phase_files; do
+    if ! awk -v context="$context" '
+        function check(line,    parts,n,j,words,m,k,seen) {
+            gsub(/\$\{ZAZZLES_AUDIT\}/, "$ZAZZLES_AUDIT", line)
+            n = split(line, parts, /[;&|`]/)
+            for (j = 1; j <= n; j++) {
+                sub(/[[:space:]]*#.*/, "", parts[j]); gsub(/["\047]/, "", parts[j])
+                if (parts[j] !~ /(^|[[:space:]\/])(audit|\$ZAZZLES_AUDIT)[[:space:]]+run([[:space:]]|$)/) continue
+                sub(/^.*(audit|\$ZAZZLES_AUDIT)[[:space:]]+run[[:space:]]*/, "", parts[j])
+                if (parts[j] ~ /^(-h|--help)([[:space:]]|$)/) continue
+                if (!context) bad = 1
+                m = split(parts[j], words, /[[:space:]]+/); seen = 0
+                for (k = 1; k <= m; k++) {
+                    if (words[k] == "--comparison-context" && words[k+1] == context) seen++
+                    else if (words[k] == "--comparison-context=" context) seen++
+                    else if (words[k] ~ /^--comparison-context(=|$)/) bad = 1
+                }
+                if (seen != 1) bad = 1
+            }
+        }
+        /\\[[:space:]]*$/ { sub(/\\[[:space:]]*$/, " "); prefix = prefix $0; next }
+        {check(prefix $0); prefix = ""}
+        END {check(prefix); exit bad}' "$dir/$file"; then
+        fail context-flag "$file" 'each audit capture must use the declaration recorded in Run'
+    fi
+done
 
 # run-dry-run-audit: the Run table has the Dry-run audit row.
 if ! body "$plan" Run | grep -q '^| Dry-run audit |'; then
@@ -294,7 +334,7 @@ else
     while IFS="$tab" read -r number value; do
         if [ "$value" != none ]; then
             copies_doc=$(ls "$dir"/plan/phases/"$number"-*.md 2>/dev/null | sed -n 1p)
-            if [ -n "$copies_doc" ] && ! body "$copies_doc" Verify | grep -q 'copies[^ |`]*\.txt'; then
+            if [ -z "$native_only" ] && [ -n "$copies_doc" ] && ! body "$copies_doc" Verify | grep -q 'copies[^ |`]*\.txt'; then
                 fail copies-check "plan/phases/${copies_doc##*/}" 'the Verify section of a change phase must name its copies.txt expectation'
             fi
             pr_doc=$(ls "$dir"/plan/phases/"$number"-*.md 2>/dev/null | sed -n 1p)
@@ -370,6 +410,143 @@ for file in plan.md $phase_files; do
         grep -E '(^|[^A-Za-z0-9_])<[A-Za-z][A-Za-z0-9 _./:-]*>' | grep -v '<https\{0,1\}:' | sed -n 1p)
     if [ -n "$hit" ]; then
         fail placeholder "$file" "unfilled placeholder at line ${hit%%:*}: ${hit#*:}"
+    fi
+done
+
+# Rendered plans use literal run-relative paths. The approved plan pins the bytes used
+# before rebinding; a digest row for another file cannot vouch for this objective.
+run_id=${context%/comparison-context.json}
+run_prefix=".zazzles/runs/${run_id##*/}"
+check_pin() {
+    obj=$1
+    [ -f "$dir/plan/phases/$obj" ] || return 1
+    hash=$(if command -v sha256sum >/dev/null; then sha256sum < "$dir/plan/phases/$obj"; else shasum -a 256 < "$dir/plan/phases/$obj"; fi) || return 1
+    body "$plan" Run | grep -Fqx "| Objective $obj | \`${hash%% *}\` |"
+}
+
+# Tokenize only optional Python batch commands. The plan is data, never shell input.
+batch_command() {
+    python3 -I -c '
+import re
+import shlex
+import sys
+text = sys.stdin.read()
+# Mark only complete, expanding tool arguments before shlex removes quoting.
+# A shell cannot pass NUL as input, so a literal argument cannot forge this marker.
+if "\x00" in text:
+    print("invalid-batch")
+    sys.exit()
+for name in ("ZAZZLES_COMPARE_BATCHES", "ZAZZLES_AUDIT"):
+    variable = r"\$(?:" + name + r"|\{" + name + r"\})"
+    word = r"(?<!\S)(?:" + variable + r"|\"" + variable + r"\")(?!\S)"
+    text = re.sub(word, lambda match: "\x00" + name, text)
+try:
+    args = shlex.split(text, comments=True)
+except ValueError:
+    print("invalid-batch")
+    sys.exit()
+if len(args) < 2 or args[0] != "python3":
+    print("invalid-batch")
+    sys.exit()
+helper = args[1]
+flags = {"--audit", "--before", "--after", "--objective", "--objective-sha256", "--before-id", "--out"}
+values = dict(zip(args[2::2], args[3::2]))
+portable = helper == "\x00ZAZZLES_COMPARE_BATCHES"
+valid = (portable or helper.startswith("/") and helper.endswith("/compare-batches.py"))
+valid = valid and len(args) == 2 + 2 * len(flags) and values.keys() == flags
+if valid:
+    valid = all(value and not value.startswith("--") for value in values.values())
+    audit = values["--audit"]
+    valid = valid and (audit.startswith("/") or audit == "\x00ZAZZLES_AUDIT")
+if valid:
+    print("batch", values["--objective"], values["--objective-sha256"])
+else:
+    print("invalid-batch")
+'
+}
+
+# Extract Audit comparisons from command cells and fenced shell lines. Print their objective
+# path, or "descriptive" for comparisons without one. Ignore shell comments and prose.
+objectives() {
+    awk "$FENCE_AWK"'
+        function command(s,    n,a,i,obj) {
+            if (s ~ /^[[:space:]]*python3[[:space:]]/ && s ~ /(compare-batches\.py|ZAZZLES_COMPARE_BATCHES)/) {
+                print "python-command " s
+                return
+            }
+            sub(/#.*/, "", s); gsub(/["\047]/, "", s)
+            gsub(/\$\{ZAZZLES_AUDIT\}/, "$ZAZZLES_AUDIT", s)
+            sub(/^[[:space:]]+/, "", s); sub(/[[:space:]]+$/, "", s)
+            n=split(s,a,/[[:space:]]+/)
+            if (s !~ /^([^[:space:]]*\/audit|audit|\$ZAZZLES_AUDIT)[[:space:]]+compare[[:space:]]/) return
+            obj="descriptive"
+            for (i=1;i<=n;i++) if (a[i]=="--objective") obj=a[i+1]
+            print obj
+        }
+        isfence($0) {next}
+        infence {command($0);next}
+        /^\|/ {n=split($0,cells,/`/); if(n>=3) command(cells[2])}' |
+    while IFS= read -r line; do
+        case "$line" in
+            'python-command '*) printf '%s\n' "${line#python-command }" | batch_command || printf '%s\n' invalid-batch ;;
+            *) printf '%s\n' "$line" ;;
+        esac
+    done
+}
+
+# Check extra serial or standalone-model objectives as well as the deciding phase objective.
+batch_pins() {
+    printf '%s\n' "$paths" | while read -r type path approved; do
+        case "$type" in
+            invalid-batch) return 1 ;;
+            batch)
+                name=${path##*/}
+                [ "$path" = "$run_prefix/plan/phases/$name" ] || return 1
+                printf '%s\n' "$name" | grep -Eq "^$number-([a-z0-9]+-)*objective\.json$" || return 1
+                check_pin "$name" && [ "$approved" = "${hash%% *}" ] || return 1 ;;
+        esac
+    done
+}
+
+has_objective() {
+    obj="$number-$1.json"
+    check_pin "$obj" || return 1
+    printf '%s\n' "$paths" | awk -v reviewed="$run_prefix/plan/phases/$obj" \
+        -v prefix="$run_prefix/evidence/run/phase-$number/" -v obj="$obj" -v kind="$1" '
+        $1=="batch" && kind=="objective" && $2==reviewed {found=1}
+        $0==reviewed {found=1}
+        index($0,prefix)==1 {
+            n=split(substr($0,length(prefix)+1),a,"/")
+            if (n==2 && (a[1] ~ /^attempt-[1-9][0-9]*$/ || a[1]=="attempt-$ATTEMPT") && a[2]==obj) found=1
+        }
+        END {exit !found}'
+}
+
+for file in $phase_files; do
+    base=${file##*/}; number=${base%%-*}
+    [ "$number" != 00 ] || continue
+    verify=$(body "$dir/$file" Verify)
+    paths=$(printf '%s\n' "$verify" | objectives)
+    batch_pins || fail effect-check "$file" 'batch Verify needs a complete command and the approved phase objective path and digest'
+    if [ -n "$native_only" ]; then
+        if [ -n "$paths" ] || ! printf '%s\n' "$verify" | grep -Fq 'Not verified: audit compare unavailable'; then
+            fail effect-check "$file" 'record the native-only hold in Verify without running Audit compare'
+        fi
+        if printf '%s\n' "$ledger" | grep -q "^effect[[:space:]]$number$"; then
+            fail effect-check "$file" 'a native-only phase cannot claim a ledger clear'
+        fi
+    elif [ "$file" = "$last_file" ]; then
+        has_objective threshold || fail effect-check "$file" 'final Verify needs its pinned threshold objective'
+        if printf '%s\n' "$ledger" | grep -q '^effect[[:space:]]' && ! has_objective objective; then
+            fail effect-check "$file" 'final Verify needs its pinned bounded objective for the ledger clears'
+        fi
+    elif printf '%s\n' "$ledger" | grep -q "^effect[[:space:]]$number$"; then
+        has_objective objective || fail effect-check "$file" 'Verify must compare with its own pinned phase objective'
+    elif ! printf '%s\n' "$verify" | grep -Eq '^No objective: .+'; then
+        fail effect-check "$file" 'state why this phase has no ledger clears in a No objective line'
+    elif ! printf '%s\n' "$paths" | grep -qx descriptive &&
+         ! printf '%s\n' "$verify" | grep -Eq '^No objective: test-only([ .]|$)'; then
+        fail effect-check "$file" 'a no-clear dependency change needs a descriptive comparison'
     fi
 done
 

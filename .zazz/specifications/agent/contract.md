@@ -367,13 +367,21 @@ and its PR targets that branch, unless the committer chose at C2 to wait for the
 
 ## 8. Verification commands
 
-The implementer re-audits with
-`audit run --target <repo> --out .zazzles/ephemeral/<run-id>/<item-id>/audit-after` when the `audit`
-command is installed, with the same project and scope as the original run. Without it, the
-ecosystem file gives the native command (`npm audit --json`, `pnpm audit --json`, `pip-audit -f json`,
-`composer audit --format=json`) and the skill compares advisory IDs and aliases by hand. The build
+Capture the baseline and each candidate with the run's `--comparison-context` declaration.
+Verify a dependency phase with `audit compare` against its executed parent under its approved
+objective. Require a met objective, zero regressions and no undecided rows; retain weaker bases
+and evidence IDs. The final verification compares the starting and final audits under the run's
+bounded promises and threshold-high severity rule. See [phase verification](12-compare-phase-verification.md).
+Without Audit, save the native result and record `Not verified: audit compare unavailable`. The build
 and test commands come from, in order: `.zazzles/config.json`, the target's agent rules, the manifest's
 scripts, and the committer at C2.
+
+For an oversized bounded ledger, the installed `compare-batches.py` retains the full
+pinned objective and the descriptive whole-project comparison. A split requires Audit’s
+specific 16 KiB summary-cap error. Every child uses the same saved pair, projects and
+scope. The completion receipt binds the disjoint cleared target union and each public
+comparison ID. Final threshold, install-model, reproduction and native checks still
+apply. [Verification guide](../../../agent/assets/skills/zazzles-dependency-remediation/guides/phase-writing.md)
 
 ## 9. Checkpoints
 

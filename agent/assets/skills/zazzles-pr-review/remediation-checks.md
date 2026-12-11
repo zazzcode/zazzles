@@ -1,7 +1,7 @@
 # Remediation checks
 
-- Verify every targeted advisory ID and alias against the original and same-scope re-audit. Check
-  audited status and coverage, and report any new advisory or claimed clearance without evidence.
+- Verify the actual parent and objective, comparison ID, row precision, weaker live-feed clears,
+  whole-scope regressions and undecided rows against the saved Audit comparisons.
 - Search the reviewed lockfile yourself for every installed copy of each targeted package,
   including nested and bundled copies and packages published under an alias. A copy still at an
   affected version that the PR does not report is `blocking`. A PR that says fixed while a copy

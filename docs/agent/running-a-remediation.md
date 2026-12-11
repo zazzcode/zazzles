@@ -45,21 +45,23 @@ clean-commit and ignore-rule setup in [Audit the checkout](#1-audit-the-checkout
 ```text
 Run a Zazzles Dependency Audit on zazzcode/vuln-nextjs-fixed, the delivery fork. Check that
 .zazzles/ephemeral/ is ignored by the committed root .gitignore. Use production and development
-scope across all workspaces. Save the output, audit command, input revision and lockfile digests
+scope across all workspaces. Capture a comparison context for the run. Save the output, audit command, input revision and lockfile digests
 under .zazzles/ephemeral/. Report the findings.json path and any coverage gaps. Stop after audit.
 ```
 
-From the target checkout, use the Zazzles `audit` on your PATH:
+Prepare the run's declaration with its actual resolver, runtime, roots and evidence origin.
+Save it as comparison-context.json in the ignored run directory named below. Use the Zazzles
+`audit` on your PATH. [Capture context](../audit/query.md#capture-context)
 
 ```sh
 (
   audit_run=".zazzles/ephemeral/$(date +%Y-%m-%d)-1"   # the run ID; tell the agent to use it
   mkdir -p "$audit_run" || exit
-  printf 'audit run --target . --scope all --package-freshness --remediation-facts --no-input --out "%s"\n' \
-    "$audit_run/audit-start" > "$audit_run/command.txt"
+  printf 'audit run --target . --scope all --package-freshness --remediation-facts --no-input --comparison-context "%s" --out "%s"\n' \
+    "$audit_run/comparison-context.json" "$audit_run/audit-start" > "$audit_run/command.txt"
   audit_status=0
   audit run --target . --scope all --package-freshness --remediation-facts --no-input \
-    --out "$audit_run/audit-start" > "$audit_run/audit-start.log" 2>&1 || audit_status=$?
+    --comparison-context "$audit_run/comparison-context.json" --out "$audit_run/audit-start" > "$audit_run/audit-start.log" 2>&1 || audit_status=$?
   printf '%s\n' "$audit_status" > "$audit_run/audit-exit.txt"
   if [ "$audit_status" -ne 0 ]; then
     printf 'Audit exited %s. Read %s\n' "$audit_status" "$audit_run/audit-start.log" >&2
@@ -277,6 +279,11 @@ package manager, repeats the approved checks, re-audits, and later applies revie
 branches from the local integration branch's head and, once reviewed, the Lead fast-forwards that
 branch to it. Browser and integration suites take turns. A separate reviewer checks each result.
 See [tiers](remediation-tiers.md) for Tier 1 batches and parent-led upgrades.
+
+Each change phase compares the audit of its actual parent with the audit of its commit. Read the
+comparison ID, objective verdict, regressions and any holds in Verify. Final verification checks
+the promised targets and the high-severity floor separately against the starting audit. The dry-run
+copy list remains the reproduction check. [Audit comparison output](../audit/query.md#compare-two-saved-audits)
 
 If an independent item advances integration while another is held, the Lead resolves the hold
 and resumes from the current reviewed head. The Lead recomputes the preview and gates there

@@ -347,3 +347,40 @@ plus its deciding row had a median of 4,793 bytes. The median within-pair
 reduction was −43.0% (range −49.7% to 1.6%). This probe uses saved Audit evidence
 and excludes independent review, plan revision, operator input, and application
 CI. It does not establish the promotion target. Keep the native path opt-in.
+
+### Fresh installed review and isolated fixture dispatch, 2026-12-11
+
+A fresh synthetic cycle rejects the wrong parent even when the caller starts
+with an empty status variable. Independent C2 approved plan SHA-256
+`ec4b913577651c3da145cb27abce63135457f2b9c9ad1afbea16b532f05e9fcf`.
+Independent C3 approved specification SHA-256
+`a0145c8ccb384e46729908b503fc6161e2a8f23f9212fb7bd3a300f81d3ccc16`.
+The explicit synthetic approval bound both. The helper installed only the
+approved lockfile bytes. The isolated npm install resolved the targeted
+production copy to 1.0.1 and preserved the development copy at 1.0.0.
+A new frozen Audit reported one exact production clear, one known critical
+development residual, zero new findings and zero inconclusive transitions.
+The unchanged control stayed open. C4 corrected a receipt readback field
+after verification. The approved text, exact patch and two deciding results
+kept their identities. Independent C5 and C6 passed for the local draft
+packet and closeout. The packet assigns the development residual to the
+fixture owner when a clearing release becomes available. Runtime, service,
+image and OS package coverage is unknown.
+
+The optional public proposal can now supervise an explicitly pinned local
+npm 12.2.0 fixture image on a matching clean SHA-1 Git parent. It confirms the
+original Git tree and sealed inputs, matches their bytes to the frozen
+fixture and launches each attempt in its own isolated container. It records
+a held attempt for a rejected write set and evaluates the other attempt
+independently. The retained manifest and the public Audit comparisons support
+replay and candidate inspection. Other pins and project layouts continue
+through independently retained trials or digest-first planning.
+
+A digest-first control repeated the single npm fix on the same synthetic
+parent with the same image, corpus and objective. It materialized an identical
+lockfile. A separate installation and fresh Audit gave the same exact
+production clear, known development residual and zero new or inconclusive
+findings. The production threshold passed in both arms. The earlier
+seven-pair planning-input proxy missed the 30% hypothesis. Independent
+review, revision, PR review, elapsed end-to-end time and token use are
+unmeasured for the paired workflow. Keep candidate planning opt-in.

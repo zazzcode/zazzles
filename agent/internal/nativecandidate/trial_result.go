@@ -17,7 +17,10 @@ import (
 	"time"
 )
 
-const trialManifestPath = "evidence/trials.json"
+const (
+	trialManifestPath = "evidence/trials.json"
+	trialWriteHold    = "trial_write_rejected"
+)
 
 type trialManifest struct {
 	Schema     string      `json:"schema"`
@@ -30,6 +33,8 @@ type trialSlot struct {
 	Slot         int    `json:"slot"`
 	ExecutionSHA string `json:"execution_sha256"`
 	Assessed     string `json:"after_assessment_time"`
+	Hold         string `json:"hold,omitempty"`
+	Invocations  int    `json:"invocations,omitempty"`
 }
 
 type candidatePacket struct {
@@ -60,10 +65,10 @@ func writeDocument(dir, name string, v any) error {
 	return writePrivate(dir, name, data)
 }
 
-func readTrialManifest(root *os.Root, name, requestID string, req Request) (trialManifest, []byte, error) {
+func readTrialManifest(root *os.Root, name, requestID, pin string, req Request) (trialManifest, []byte, error) {
 	var manifest trialManifest
 	raw, err := readAt(root, name, documentLimit)
-	if err != nil || digest(raw) != os.Getenv("ZAZZLES_NATIVE_TRIALS_SHA256") ||
+	if err != nil || digest(raw) != pin ||
 		decodeDocument(bytes.NewReader(raw), &manifest) != nil ||
 		manifest.Schema != "zazzles.native.trials/v1" || manifest.RequestID != requestID ||
 		!parentID.MatchString(manifest.ParentTree) || len(manifest.ParentTree) != len(req.Parent) ||
@@ -71,9 +76,22 @@ func readTrialManifest(root *os.Root, name, requestID string, req Request) (tria
 		return manifest, nil, errors.New("trusted trial manifest does not match request")
 	}
 	previous := -1
+	planned := PlanAttempts(req)
 	for _, attempt := range manifest.Attempts {
-		if attempt.Slot <= previous || attempt.Slot >= len(PlanAttempts(req)) || !hasDigest(attempt.ExecutionSHA, "") {
+		if attempt.Slot <= previous || attempt.Slot >= len(planned) {
 			return manifest, nil, errors.New("trial manifest does not follow the planned attempt order")
+		}
+		if attempt.Hold == trialWriteHold {
+			commands, reason := recipeCommands(req, planned[attempt.Slot])
+			expected := 1
+			if len(commands.Observe) != 0 {
+				expected++
+			}
+			if reason != "" || attempt.ExecutionSHA != "" || attempt.Assessed != "" || attempt.Invocations != expected {
+				return manifest, nil, errors.New("invalid trial write hold")
+			}
+		} else if attempt.Hold != "" || attempt.Invocations != 0 || !hasDigest(attempt.ExecutionSHA, "") {
+			return manifest, nil, errors.New("invalid trial observation")
 		}
 		if attempt.Assessed != "" {
 			if _, err := time.Parse(time.RFC3339, attempt.Assessed); err != nil {
@@ -92,6 +110,9 @@ func retainTrials(source *os.Root, sourceDir, result string, manifest trialManif
 		return err
 	}
 	for _, slot := range manifest.Attempts {
+		if slot.Hold == trialWriteHold {
+			continue
+		}
 		src := fmt.Sprintf("trial-%d", slot.Slot)
 		dst := path.Join("evidence", src)
 		local := filepath.Join(result, dst)
@@ -160,7 +181,7 @@ func readTrialExecution(root *os.Root, slot, hash string) (isolatedExecutionRece
 	return execution, data, nil
 }
 
-func proposeTrialResult(ctx context.Context, client AuditClient, src, before, dest, work, trialFile string, req Request, held Result, retain func(string) error) (Result, error) {
+func proposeTrialResult(ctx context.Context, client AuditClient, src, before, dest, work, trialFile, trialPin string, req Request, held Result, retain func(string) error) (Result, error) {
 	file, err := outputPath(trialFile)
 	if err != nil {
 		return Result{}, err
@@ -179,7 +200,7 @@ func proposeTrialResult(ctx context.Context, client AuditClient, src, before, de
 		return Result{}, err
 	}
 	defer origin.Close()
-	manifest, raw, err := readTrialManifest(origin, filepath.Base(file), held.RequestID, req)
+	manifest, raw, err := readTrialManifest(origin, filepath.Base(file), held.RequestID, trialPin, req)
 	if err != nil {
 		return Result{}, err
 	}
@@ -239,7 +260,7 @@ func inspectTrialResult(ctx context.Context, client AuditClient, root *os.Root, 
 	if err != nil {
 		return Result{}, err
 	}
-	manifest, raw, err := readTrialManifest(root, trialManifestPath, held.RequestID, req)
+	manifest, raw, err := readTrialManifest(root, trialManifestPath, held.RequestID, os.Getenv("ZAZZLES_NATIVE_TRIALS_SHA256"), req)
 	if err != nil {
 		return Result{}, err
 	}
@@ -259,6 +280,10 @@ func evaluateTrialResult(ctx context.Context, client AuditClient, root *os.Root,
 	var eligible []rankEntry
 	for _, slot := range manifest.Attempts {
 		record := &result.Attempts[slot.Slot]
+		if slot.Hold == trialWriteHold {
+			record.Invocations, record.Reason = slot.Invocations, slot.Hold
+			continue
+		}
 		entry, reason, err := evaluateTrial(ctx, client, root, dir, req, manifest, slot, attempts[slot.Slot], *result.Comparison, result.AuditSHA256, publish)
 		if err != nil {
 			return Result{}, nil, err

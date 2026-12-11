@@ -6,9 +6,10 @@ import { cpSync, mkdirSync, openSync, readFileSync, readdirSync, writeFileSync }
 import { join } from 'node:path'
 
 const root = '/opt/fixture'
-const run = '/trial/evidence'
 const verifyApplied = process.argv[2] === '--verify-applied'
-const parent = verifyApplied ? process.argv[3] : process.env.ZAZZLES_NATIVE_FIXTURE_PARENT || '8'.repeat(40)
+const dispatch = process.argv[2] === '--materialize'
+const run = dispatch ? '/trial/.tmp' : '/trial/evidence'
+const parent = verifyApplied || dispatch ? process.argv[3] : process.env.ZAZZLES_NATIVE_FIXTURE_PARENT || '8'.repeat(40)
 assert.match(parent, /^[0-9a-f]{40}$/)
 const sha = data => createHash('sha256').update(data).digest('hex')
 const json = path => JSON.parse(readFileSync(path))
@@ -16,17 +17,17 @@ const save = (path, data) => writeFileSync(path, JSON.stringify(data, null, 2) +
 const corpusPath = join(root, 'registry/corpus.json')
 const corpusSHA = sha(readFileSync(corpusPath))
 
-function command(argv, cwd, accepted = [0]) {
+function command(argv, cwd, accepted = [0], maxBuffer = 1 << 20) {
   const [file, ...args] = argv
-  const result = spawnSync(file, args, { cwd, timeout: 30000, maxBuffer: 1 << 20 })
+  const result = spawnSync(file, args, { cwd, timeout: 30000, maxBuffer })
   if (result.error || !accepted.includes(result.status)) {
     throw new Error(`${argv.join(' ')}: ${result.error || result.status}\n${result.stderr}`)
   }
   return { stdout: result.stdout, stderr: result.stderr, exit: result.status }
 }
 
-function nativeAudit(cwd, scope, serviceLog) {
-  const result = command(['npm', 'audit', '--json', ...scope], cwd, [0, 1])
+function nativeAudit(cwd, scope, serviceLog, maxBuffer) {
+  const result = command(['npm', 'audit', '--json', ...scope], cwd, [0, 1], maxBuffer)
   const report = JSON.parse(result.stdout)
   assert.ok(report.auditReportVersion === 2 && report.vulnerabilities, JSON.stringify(report))
   const calls = readFileSync(serviceLog, 'utf8').trim().split('\n').map(line => JSON.parse(line))
@@ -35,10 +36,10 @@ function nativeAudit(cwd, scope, serviceLog) {
   return { request_sha256: call.request_sha256, response_sha256: sha(result.stdout), fixture_sha256: corpusSHA }
 }
 
-function capture(name, cwd, ctx, receipts, scope, version = '12.2.0') {
+function capture(name, cwd, ctx, receipts, scope, version = '12.2.0', maxBuffer) {
   const bundle = join(run, name)
   command(['audit', 'run', '--offline', '--no-cache', '--no-input', '--usage-scan', 'off',
-    '--target', cwd, '--out', bundle, '--comparison-context', ctx], cwd)
+    '--target', cwd, '--out', bundle, '--comparison-context', ctx], cwd, [0], maxBuffer)
   const evidence = json(join(bundle, 'raw/comparison-context.json'))
   assert.equal(evidence.observed.feed_fixture_sha256, corpusSHA)
   const projects = evidence.observed.projects
@@ -299,10 +300,82 @@ function verifyAppliedNPM(serviceLog) {
   })
 }
 
+function checkDispatchInputs(cwd) {
+  const npmrc = readFileSync(join(cwd, '.npmrc'), 'utf8').trim().split('\n')
+  assert.deepEqual(npmrc.filter(line => line.startsWith('registry=')), ['registry=http://127.0.0.1:18765/'])
+  assert.ok(npmrc.every(line => /^registry=http:\/\/127\.0\.0\.1:18765\/$|^min-release-age=[1-9][0-9]*$/.test(line)))
+  const manifest = json(join(cwd, 'package.json'))
+  assert.ok(Object.keys(manifest).every(key => ['name', 'version', 'private', 'dependencies', 'devDependencies'].includes(key)))
+  const declarations = { ...manifest.dependencies, ...manifest.devDependencies }
+  for (const [name, range] of Object.entries(declarations)) {
+    assert.match(name, /^nc-fixture-[a-z0-9-]+$/)
+    assert.match(range, /^[~^]?[0-9]+\.[0-9]+\.[0-9]+$/)
+  }
+  const lock = json(join(cwd, 'package-lock.json'))
+  assert.ok([2, 3].includes(lock.lockfileVersion))
+  for (const [location, installed] of Object.entries(lock.packages)) {
+    if (location === '') continue
+    assert.match(location, /^node_modules\/nc-fixture-[a-z0-9-]+$/)
+    assert.match(installed.resolved, /^http:\/\/127\.0\.0\.1:18765\/nc-fixture-[a-z0-9-]+\/-\/nc-fixture-[a-z0-9.-]+\.tgz$/)
+    assert.match(installed.integrity, /^sha512-[A-Za-z0-9+/]+=*$/)
+    assert.ok(!installed.link && !installed.hasInstallScript)
+  }
+}
+
+function materializeNPM(serviceLog) {
+  const cwd = '/trial/input'
+  const job = JSON.parse(readFileSync(0))
+  assert.ok(Number.isInteger(job.log_bytes) && job.log_bytes > 0 && job.log_bytes <= 1 << 20)
+  const files = ['.npmrc', 'package-lock.json', 'package.json']
+  const preimages = Object.fromEntries(files.map(file => [file, readFileSync(join(cwd, file))]))
+  const frozen = ['npm-v2', 'npm-v3'].some(fixture =>
+    files.every(file => preimages[file].equals(readFileSync(join(root, fixture, file)))))
+  if (!frozen) return { exit: 0, unsupported: true }
+  assert.equal(process.version, 'v24.21.0')
+  assert.equal(sha(readFileSync('/opt/framework11/npm/bin/npm-cli.js')), job.tool_sha256)
+  assert.equal(command(['npm', '--version'], cwd).stdout.toString().trim(), '12.2.0')
+  const report = {}
+  if (job.commands.observe) {
+    const preview = join(run, 'preview')
+    cpSync(cwd, preview, { recursive: true })
+    const observed = command(job.commands.observe, preview, [0, 1], job.log_bytes)
+    assert.equal(JSON.parse(observed.stdout).audit.auditReportVersion, 2)
+    assert.deepEqual(readdirSync(preview).sort(), files)
+    for (const file of files) assert.deepEqual(readFileSync(join(preview, file)), preimages[file])
+    report.preview = { argv: job.commands.observe, exit: observed.exit, stdout_sha256: sha(observed.stdout) }
+  }
+  const changed = command(job.commands.materialize, cwd, Array.from({ length: 256 }, (_, index) => index), job.log_bytes)
+  report.exit = changed.exit
+  if (changed.exit !== 0 && !(job.commands.observe && changed.exit === 1)) return report
+  if (job.commands.observe) assert.equal(JSON.parse(changed.stdout).audit.auditReportVersion, 2)
+  checkDispatchInputs(cwd)
+
+  // Audit a private copy of the materialized inputs. The resolver's project
+  // directory is exported separately so the host can check its entire diff.
+  const project = join(run, 'audit-input')
+  setup(project, cwd)
+  const declaration = job.declaration
+  assert.equal(declaration.baseline_revision, parent)
+  assert.equal(declaration.evidence_origin.feed_fixture_sha256, corpusSHA)
+  declaration.evidence_origin.feed_fixture_file = corpusPath
+  const declarationFile = join(run, 'declaration.json')
+  save(declarationFile, declaration)
+  const receipts = ['--include=dev', '--omit=dev'].map(scope => nativeAudit(project, [scope], serviceLog, job.log_bytes))
+  for (const receipt of receipts) {
+    assert.ok(declaration.evidence_origin.receipts.some(saved =>
+      saved.response_sha256 === receipt.response_sha256 && saved.fixture_sha256 === corpusSHA))
+  }
+  capture('after', project, declarationFile, receipts, 0, '12.2.0', job.log_bytes)
+  return report
+}
+
 mkdirSync(run, { recursive: true })
-mkdirSync('/trial/home')
-mkdirSync('/trial/tmp')
-Object.assign(process.env, { HOME: '/trial/home', TMPDIR: '/trial/tmp', npm_config_fetch_retries: '0' })
+if (!dispatch) {
+  mkdirSync('/trial/home')
+  mkdirSync('/trial/tmp')
+  Object.assign(process.env, { HOME: '/trial/home', TMPDIR: '/trial/tmp' })
+}
+process.env.npm_config_fetch_retries = '0'
 const serviceLog = join(run, 'registry.log')
 const server = spawn('node', [join(root, 'registry.mjs'), join(root, 'registry')], {
   stdio: ['ignore', openSync(serviceLog, 'w'), 'inherit'],
@@ -318,7 +391,9 @@ try {
     }
   }
   assert.ok(ready)
-  if (verifyApplied) {
+  if (dispatch) {
+    process.stdout.write(JSON.stringify(materializeNPM(serviceLog)))
+  } else if (verifyApplied) {
     verifyAppliedNPM(serviceLog)
   } else {
     for (const [version, route] of [[2, 'bulk'], [3, 'bulk'], [3, 'target']]) {
@@ -329,8 +404,10 @@ try {
     qualifyPNPM(serviceLog)
     qualifyPNPM(serviceLog, true)
   }
-  command(['tar', '-cf', join('/trial', 'evidence.tar'), '-C', '/trial', 'evidence'], run)
-  process.stdout.write(readFileSync('/trial/evidence.tar'))
+  if (!dispatch) {
+    command(['tar', '-cf', join('/trial', 'evidence.tar'), '-C', '/trial', 'evidence'], run)
+    process.stdout.write(readFileSync('/trial/evidence.tar'))
+  }
 } finally {
   server.kill()
 }

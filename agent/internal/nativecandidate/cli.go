@@ -33,7 +33,8 @@ func Run(ctx context.Context, client AuditClient, args []string, out io.Writer) 
 		request := fs.String("request", "", "")
 		dest := fs.String("out", "", "")
 		trials := fs.String("trials", "", "")
-		if fs.Parse(args[1:]) != nil || fs.NArg() != 0 || *request == "" || *dest == "" {
+		target := fs.String("materialize-target", "", "")
+		if fs.Parse(args[1:]) != nil || fs.NArg() != 0 || *request == "" || *dest == "" || (*trials != "" && *target != "") {
 			return cliError(out, 2, "invalid_usage")
 		}
 		abs, err := filepath.Abs(*request)
@@ -53,7 +54,7 @@ func Run(ctx context.Context, client AuditClient, args []string, out io.Writer) 
 		if err != nil {
 			return cliError(out, 2, "invalid_request")
 		}
-		res, err := propose(ctx, client, filepath.Dir(abs), *dest, *trials, req)
+		res, err := propose(ctx, client, filepath.Dir(abs), *dest, *trials, *target, req)
 		if err != nil {
 			return cliError(out, 3, "proposal_integrity_or_capability_failure")
 		}
@@ -144,7 +145,7 @@ func checkedHandle(dir, handle string) (string, error) {
 	return actual, nil
 }
 
-func propose(ctx context.Context, client AuditClient, dir, dest, trials string, req Request) (Result, error) {
+func propose(ctx context.Context, client AuditClient, dir, dest, trials, target string, req Request) (Result, error) {
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(req.Budget.TotalSeconds)*time.Second)
 	defer cancel()
 	src, err := checkedHandle(dir, req.InputRoot)
@@ -170,6 +171,17 @@ func propose(ctx context.Context, client AuditClient, dir, dest, trials string, 
 	dest = filepath.Join(parent, filepath.Base(dest))
 	if inside(src, before) || inside(before, src) || inside(src, objective) || inside(before, objective) || inside(src, dest) || inside(dest, src) || inside(before, dest) || inside(dest, before) || inside(dest, objective) {
 		return Result{}, errors.New("overlapping proposal handles")
+	}
+	trustRoots := []string{src, before, dest}
+	if target != "" {
+		target, err = filepath.EvalSymlinks(target)
+		if err == nil {
+			target, err = filepath.Abs(target)
+		}
+		if err != nil || inside(target, parent) || inside(dest, target) {
+			return Result{}, errors.New("proposal output must be separate from the target")
+		}
+		trustRoots = append(trustRoots, target)
 	}
 	work, err := os.MkdirTemp(parent, ".native-preflight-")
 	if err != nil {
@@ -198,7 +210,7 @@ func propose(ctx context.Context, client AuditClient, dir, dest, trials string, 
 		return Result{}, err
 	}
 	pair := AuditPair{before, before, filepath.Join(work, "objective.json")}
-	client, err = client.trusted(src, before, dest, work)
+	client, err = client.trusted(append(trustRoots, work)...)
 	if err != nil {
 		return Result{}, err
 	}
@@ -217,8 +229,18 @@ func propose(ctx context.Context, client AuditClient, dir, dest, trials string, 
 	retain := func(tmp string) error {
 		return retainProposalEvidence(tmp, before, obj, req)
 	}
+	trialPin := os.Getenv("ZAZZLES_NATIVE_TRIALS_SHA256")
+	if target != "" {
+		trials, trialPin, err = materializeProposal(ctx, client, materialization{
+			target: target, snapshot: filepath.Join(work, "snapshot"), work: work,
+			before: before, objective: pair.Objective, dest: dest,
+		}, req, res)
+		if err != nil {
+			return Result{}, err
+		}
+	}
 	if trials != "" {
-		return proposeTrialResult(ctx, client, src, before, dest, work, trials, req, res, retain)
+		return proposeTrialResult(ctx, client, src, before, dest, work, trials, trialPin, req, res, retain)
 	}
 	created, err := publishHeldResult(dest, req, res, func(tmp string) error {
 		if err := retain(tmp); err != nil {

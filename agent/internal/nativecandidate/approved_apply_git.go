@@ -5,44 +5,16 @@ package nativecandidate
 import (
 	"context"
 	"errors"
-	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 )
 
 func runApprovedTransaction(ctx context.Context, target, hash, tree string, item Item, replacements map[string][]byte) error {
-	git, err := exec.LookPath("git")
+	runGit, err := newGitCommand(ctx, target)
 	if err != nil {
 		return err
-	}
-	exe, err := (AuditClient{Binary: git}).trusted(target)
-	if err != nil {
-		return err
-	}
-	runGit := func(args ...string) (string, error) {
-		opts := []string{"-C", target, "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"}
-		call, cancel := context.WithCancel(ctx)
-		defer cancel()
-		proc := exec.CommandContext(call, exe.Binary, append(opts, args...)...)
-		proc.Env = []string{"PATH=/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_OPTIONAL_LOCKS=0"}
-		stdout, err := proc.StdoutPipe()
-		if err != nil {
-			return "", err
-		}
-		if err := proc.Start(); err != nil {
-			return "", err
-		}
-		out, readErr := io.ReadAll(io.LimitReader(stdout, documentLimit+1))
-		if readErr != nil || len(out) > documentLimit {
-			cancel()
-		}
-		if err := proc.Wait(); err != nil || readErr != nil || len(out) > documentLimit {
-			return "", errors.New("could not verify target Git state")
-		}
-		return string(out), nil
 	}
 	repo, err := runGit("rev-parse", "--show-toplevel")
 	if err != nil || strings.TrimSuffix(repo, "\n") != target {
@@ -83,15 +55,14 @@ func runApprovedTransaction(ctx context.Context, target, hash, tree string, item
 		if err != nil || strings.TrimSuffix(actualTree, "\n") != tree {
 			return errors.New("reviewed Git tree differs")
 		}
-		config, err := runGit("config", "--includes", "--null", "--list")
-		if err != nil || checkGitConversionConfig(config) != nil {
-			return errors.New("Git conversion filters prevent exact worktree verification")
+		names := make([]string, len(item.Changes))
+		for i, change := range item.Changes {
+			names[i] = change.Path
 		}
-		index, err := runGit("ls-files", "-v", "-z")
-		if err != nil || checkVisibleIndex(index) != nil {
-			return errors.New("Git index flags prevent exact worktree verification")
+		if _, err := trackedGitInputs(runGit, tree, names); err != nil {
+			return err
 		}
-		status, err := runGit("status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames")
+		status, err := safeGitStatus(runGit)
 		if err != nil {
 			return err
 		}
@@ -128,28 +99,6 @@ func checkReviewedStatus(status, state, hash string, item Item, recovery bool) e
 			continue
 		}
 		return errors.New("working tree contains unrelated changes")
-	}
-	return nil
-}
-
-func checkGitConversionConfig(list string) error {
-	for _, field := range strings.Split(list, "\x00") {
-		key, _, _ := strings.Cut(field, "\n")
-		if strings.HasPrefix(strings.ToLower(key), "filter.") {
-			return errors.New("Git configuration contains a conversion filter")
-		}
-	}
-	return nil
-}
-
-func checkVisibleIndex(list string) error {
-	for _, line := range strings.Split(strings.TrimSuffix(list, "\x00"), "\x00") {
-		if line == "" && list == "" {
-			continue
-		}
-		if len(line) < 3 || line[1] != ' ' || line[0] == 'S' || (line[0] >= 'a' && line[0] <= 'z') {
-			return errors.New("Git index suppresses worktree inspection")
-		}
 	}
 	return nil
 }

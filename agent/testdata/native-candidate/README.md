@@ -42,6 +42,7 @@ export ZAZZLES_NATIVE_PHP_IMAGE="$(cat "$out/composer-image-id")"
 export ZAZZLES_NATIVE_NPM_IMAGE="$ZAZZLES_NATIVE_NODE_IMAGE"
 export ZAZZLES_NATIVE_NPM_EVIDENCE="$out/npm-capsule"
 export ZAZZLES_NATIVE_WORKFLOW_VERIFY=1
+export ZAZZLES_NATIVE_DISPATCH_VERIFY=1
 go test -race ./agent/internal/nativecandidate ./agent/install \
   -run 'Test(Candidate|Native|OCI|InstalledCandidate|Python)' -count=1 -v
 ```
@@ -69,6 +70,9 @@ OCI executor. The exact-apply fixture copies the matched npm target and evidence
 into fresh scratch for each run. The installed verification flag runs a fresh
 offline install and Audit on the applied bytes, followed by the installed
 Framework 12 comparison and an unpatched negative control.
+The dispatch flag runs both npm attempts through `propose --materialize-target`
+and checks the fresh result and its replay. Use the freshly built Node image for
+this test because it contains the fixed supervisor entry point.
 
 ## Retained trial handoff
 
@@ -94,3 +98,21 @@ preimage. Both produced the same postimage, so both cite the same after capture.
 The test checks stable rank, rejects a tampered relocated result, and applies one
 retrieved candidate. A result's rank supplies planning evidence. Exact apply
 also requires the independently approved item and trusted execution digests.
+
+## Run the pinned npm fixture from a request
+
+With the single-root synthetic npm request and its frozen Audit baseline, set
+`ZAZZLES_NATIVE_OCI_IMAGE_ID` to the approved Node image ID. The clean fixture
+checkout must match the request's Git parent and preimages. Run the public
+helper with the trusted Audit path.
+
+```sh
+native-candidate propose --request "$request" --out "$result" --materialize-target "$target"
+```
+
+The supervisor executes scheduled attempts in independent local OCI trials,
+captures Audit against the actual postimages, and exports only declared changes.
+The frozen declaration for this profile already carries the corresponding
+response receipts. Record the returned `trials_sha256` as the operator's
+manifest anchor for later inspection. Other package-manager profiles use the
+retained trial handoff until their drivers are connected.

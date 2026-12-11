@@ -121,6 +121,87 @@ func TestCandidateExactApplyQualifiedNPM(t *testing.T) {
 	}
 	review.CandidateID = proof.candidateID(review, req)
 	resultDir, candidate := issueFixtureCandidates(t, client, scratch, files, req, review, proof, right, patch)
+	if os.Getenv("ZAZZLES_NATIVE_DISPATCH_VERIFY") == "1" {
+		t.Run("public proposal runs pinned trials", func(t *testing.T) {
+			issued := filepath.Join(scratch, "materialized-result")
+			args := []string{"propose", "--request", filepath.Join(root, proof.Request.Path), "--out", issued, "--materialize-target", target}
+			var packet bytes.Buffer
+			t.Setenv("ZAZZLES_NATIVE_OCI_IMAGE_ID", "")
+			if code := Run(t.Context(), client, args, &packet); code != 3 {
+				t.Fatalf("materialization accepted an unapproved image: %d %s", code, packet.String())
+			}
+			t.Setenv("ZAZZLES_NATIVE_OCI_IMAGE_ID", req.Image)
+			wrongParent, err := filepath.EvalSymlinks(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.CopyFS(wrongParent, os.DirFS(target)); err != nil {
+				t.Fatal(err)
+			}
+			command("git", "-C", wrongParent, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+				"-c", "core.hooksPath=/dev/null", "commit", "--allow-empty", "-qm", "Different synthetic parent")
+			wrongArgs := slices.Clone(args)
+			wrongArgs[len(wrongArgs)-1] = wrongParent
+			packet.Reset()
+			if code := Run(t.Context(), client, wrongArgs, &packet); code != 3 {
+				t.Fatalf("native dispatch accepted a different Git parent: %d %s", code, packet.String())
+			}
+			overlap := slices.Clone(args)
+			overlap[4] = filepath.Join(target, "bad-output")
+			packet.Reset()
+			if code := Run(t.Context(), client, overlap, &packet); code != 3 {
+				t.Fatalf("native dispatch accepted output in the target: %d %s", code, packet.String())
+			}
+			replacementFile := filepath.Join(wrongParent, "replacement")
+			if err := os.WriteFile(replacementFile, []byte("Synthetic replacement tree"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			command("git", "-C", wrongParent, "add", "--", "replacement")
+			command("git", "-C", wrongParent, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+				"-c", "core.hooksPath=/dev/null", "commit", "-qm", "Synthetic replacement tree")
+			replacement := strings.TrimSpace(string(command("git", "-C", wrongParent, "rev-parse", "HEAD")))
+			command("git", "-C", wrongParent, "reset", "--hard", parent)
+			command("git", "-C", wrongParent, "replace", parent, replacement)
+			if observed, err := checkMaterializationParent(t.Context(), req, wrongParent); err != nil || observed != tree {
+				t.Fatalf("local replacement changed native parent binding: %q %v", observed, err)
+			}
+			command("git", "-C", wrongParent, "replace", "-d", parent)
+			command("git", "-C", wrongParent, "rm", "--cached", "--", "package-lock.json")
+			command("git", "-C", wrongParent, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+				"-c", "core.hooksPath=/dev/null", "commit", "-qm", "Synthetic missing tracked lock")
+			if err := os.MkdirAll(filepath.Join(wrongParent, ".git/info"), 0700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(wrongParent, ".git/info/exclude"), []byte("package-lock.json\n"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			ignored := req
+			ignored.Parent = strings.TrimSpace(string(command("git", "-C", wrongParent, "rev-parse", "HEAD")))
+			if _, err := checkMaterializationParent(t.Context(), ignored, wrongParent); err == nil {
+				t.Fatal("ignored lockfile was accepted as a tracked trial input")
+			}
+			packet.Reset()
+			if code := Run(t.Context(), client, args, &packet); code != 0 {
+				_, err := propose(t.Context(), client, root, issued, "", target, req)
+				t.Fatalf("native dispatch %d: %s (%v)", code, packet.String(), err)
+			}
+			var result Result
+			if err := json.Unmarshal(packet.Bytes(), &result); err != nil || len(result.Ranked) != 2 ||
+				!hasDigest(result.TrialsSHA256, "") || result.Attempts[0].Invocations != 2 || result.Attempts[1].Invocations != 1 {
+				t.Fatalf("native dispatch omitted a freshly qualified outcome: %s", packet.String())
+			}
+			t.Setenv("ZAZZLES_NATIVE_TRIALS_SHA256", result.TrialsSHA256)
+			packet.Reset()
+			if code := Run(t.Context(), client, []string{"inspect", "--result", issued, "--candidate", result.Ranked[0]}, &packet); code != 0 {
+				t.Fatalf("native dispatch replay %d: %s", code, packet.String())
+			}
+			var issuedCandidate candidatePacket
+			if err := json.Unmarshal(packet.Bytes(), &issuedCandidate); err != nil ||
+				!slices.Equal(issuedCandidate.Changes, review.Changes) {
+				t.Fatalf("native dispatch did not reproduce the exact lock postimage: %s", packet.String())
+			}
+		})
+	}
 	review.Qualification = &candidate.Qualification
 	review.Objective = candidate.Objective
 	resultFiles := artifactStore{t, resultDir}
@@ -303,7 +384,7 @@ func issueFixtureCandidates(t *testing.T, client AuditClient, scratch string, fi
 		if err := copyBundle(after, filepath.Join(trials, slot, "after")); err != nil {
 			t.Fatal(err)
 		}
-		manifest.Attempts = append(manifest.Attempts, trialSlot{i, receipt.SHA256, proof.AfterAssessed})
+		manifest.Attempts = append(manifest.Attempts, trialSlot{Slot: i, ExecutionSHA: receipt.SHA256, Assessed: proof.AfterAssessed})
 		if i == 0 && execution.Preview != nil {
 			bulkProof := proof
 			bulkProof.Recipe, bulkProof.Target, bulkProof.Execution = execution.Recipe, execution.Target, receipt
@@ -402,4 +483,22 @@ func checkFailedSibling(t *testing.T, client AuditClient, requestFiles artifactS
 		len(result.Attempts) != 2 || result.Attempts[0].Reason != "resolver_failed" {
 		t.Fatalf("did not preserve the failed attempt and eligible sibling: %s", packet.String())
 	}
+	manifest.Attempts[0] = trialSlot{Slot: 0, Hold: trialWriteHold, Invocations: 2}
+	batch = exact.write("write-hold.json", exact.encode(manifest))
+	t.Setenv("ZAZZLES_NATIVE_TRIALS_SHA256", batch.SHA256)
+	holdResult := filepath.Join(scratch, "write-hold")
+	packet.Reset()
+	if code := Run(t.Context(), client, []string{"propose", "--request", filepath.Join(requestFiles.path, proof.Request.Path),
+		"--out", holdResult, "--trials", filepath.Join(origin, batch.Path)}, &packet); code != 0 {
+		t.Fatalf("write hold blocked its sibling: %d %s", code, packet.String())
+	}
+	if err := json.Unmarshal(packet.Bytes(), &result); err != nil || !slices.Equal(result.Ranked, []string{eligible}) ||
+		result.Attempts[0].Reason != trialWriteHold || result.Attempts[0].Invocations != 2 {
+		t.Fatalf("did not retain rejected output alongside its eligible sibling: %s", packet.String())
+	}
+	packet.Reset()
+	if code := Run(t.Context(), client, []string{"inspect", "--result", holdResult}, &packet); code != 0 {
+		t.Fatalf("write hold replay failed: %d %s", code, packet.String())
+	}
+
 }

@@ -16,6 +16,8 @@ import (
 // limit. Larger projects need a streaming resolver profile.
 const maxTrialArchiveBytes = 64 << 20
 
+var errTrialOutput = errors.New("trial output violated the declared write set")
+
 func packTrialInputs(dir string, r Request) ([]byte, error) {
 	root, err := os.OpenRoot(dir)
 	if err != nil {
@@ -76,7 +78,7 @@ func readTrialChanges(archive []byte, r Request) (map[string][]byte, error) {
 			name = "."
 		}
 		if !validPath(name) || seen[name] {
-			return nil, errors.New("unsafe or duplicate trial output")
+			return nil, errTrialOutput
 		}
 		seen[name] = true
 		if h.Typeflag == tar.TypeDir && dirs[name] {
@@ -84,7 +86,7 @@ func readTrialChanges(archive []byte, r Request) (map[string][]byte, error) {
 		}
 		in, ok := expected[name]
 		if !ok || h.Typeflag != tar.TypeReg || h.Size < 0 || h.Size > maxFileBytes {
-			return nil, errors.New("unexpected trial output")
+			return nil, errTrialOutput
 		}
 		data, err := io.ReadAll(io.LimitReader(tr, h.Size))
 		if err != nil || int64(len(data)) != h.Size {
@@ -92,14 +94,14 @@ func readTrialChanges(archive []byte, r Request) (map[string][]byte, error) {
 		}
 		if digest(data) != in.SHA256 {
 			if !slices.Contains(r.AllowedPaths, name) {
-				return nil, errors.New("trial changed a protected input")
+				return nil, errTrialOutput
 			}
 			changes[name] = data
 		}
 		delete(expected, name)
 	}
 	if len(expected) != 0 {
-		return nil, errors.New("trial removed a declared input")
+		return nil, errTrialOutput
 	}
 	return changes, nil
 }
@@ -124,8 +126,11 @@ func (x ociExecutor) transferTrial(ctx context.Context, r Request, snapshot stri
 		}
 		unexpected, err := x.command(ctx, id, []string{"/usr/bin/find", "/trial", "-mindepth", "1", "-maxdepth", "1",
 			"!", "(", "-type", "d", "(", "-name", "input", "-o", "-name", ".home", "-o", "-name", ".tmp", ")", ")", "-print0"})
-		if err != nil || len(unexpected) != 0 {
-			return errors.New("unexpected trial storage outside input and private caches")
+		if err != nil {
+			return err
+		}
+		if len(unexpected) != 0 {
+			return errTrialOutput
 		}
 		out, err := x.runExec(ctx, id, nil, min(maxTrialArchiveBytes, x.budget.ScratchMiB<<20), []string{"/bin/tar", "-cf", "-", "-C", "/trial/input", "."})
 		if err != nil {

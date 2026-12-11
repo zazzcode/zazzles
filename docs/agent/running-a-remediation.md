@@ -259,6 +259,13 @@ materialized bytes and reruns the saved comparisons. Use the same manifest diges
 with `inspect --result "$new_result_dir" --candidate ID` to retrieve one eligible
 patch. Review that patch and its deciding checks at its exact parent.
 
+For the qualified single-root npm fixture, the operator can pin the provisioned
+local image in `ZAZZLES_NATIVE_OCI_IMAGE_ID` and add `--materialize-target DIR`.
+The helper runs the scheduled attempts in isolated trials on copies of the
+sealed inputs and checks the materialized Audit evidence. Keep the returned
+trial manifest digest for inspection. Use the clean synthetic Git parent from the request and put the result outside
+the target. The helper holds nonfixture inputs without running npm.
+
 A separately qualified exact item can be applied after review. The operator provides
 the trusted isolated execution receipt digest and the exact reviewed item digest in
 `ZAZZLES_NATIVE_EXECUTION_SHA256` and `ZAZZLES_NATIVE_APPROVED_ITEM_SHA256`.

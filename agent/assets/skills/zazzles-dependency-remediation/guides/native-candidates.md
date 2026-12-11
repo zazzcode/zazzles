@@ -23,6 +23,14 @@ and receipt handles with `inspect --result DIR --candidate ID`. Treat alternativ
 separate patches on the same parent. If a phase changes that parent, qualify a fresh
 candidate. Record the comparison ID, deciding rows, precision and residual routes in C2.
 
+For the provisioned single-root npm fixture, the operator may pin
+`ZAZZLES_NATIVE_OCI_IMAGE_ID` and use `propose --materialize-target DIR` to run the
+scheduled trials and issue their evidence. Keep the target on the request's clean
+Git parent. Place the result outside the target, and carry the returned trial
+manifest digest into inspection. This route accepts only the frozen fixture
+inputs. Record `trial_write_rejected` as a hold when an attempt changes a
+protected file or writes outside its declared set.
+
 ## Route holds
 
 An empty `ranked_eligible_ids` list, `pin_unqualified`, or any held or inconclusive attempt adds

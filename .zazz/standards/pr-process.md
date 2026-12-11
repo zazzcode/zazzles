@@ -171,6 +171,12 @@ distinct from the excluded product capability of scanning target repositories fo
 - Do not merge locally into `stage`; the PR is the integration path.
 - Release promotion (`stage` → `main` plus a version tag) is human-operated.
 
+## Codex contribution credit
+
+Add `Co-authored-by: Codex <noreply@openai.com>` to commits with material Codex
+contributions and credit Codex in the PR description alongside any earlier
+agent attribution. Use the repository's normal Git author identity.
+
 ## Related standards
 
 - [`code-structure.md`](code-structure.md) — the package layout the scope labels map to.

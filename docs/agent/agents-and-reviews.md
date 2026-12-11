@@ -28,8 +28,10 @@ specification can usually go to a lower-cost model such as Claude Sonnet or Grok
 specification already names the commands, files, checks and stop conditions. Move an implementer
 up a tier for migrations, application code changes, or an item it could not resolve. A lower-cost
 implementer that meets something the specification does not cover stops and asks. The Lead
-records which model each agent used. If your tool cannot pick a model per agent, start the
-sessions yourself with the models you prefer. Your instruction wins.
+records which model each agent used and shows it to you: each agent is started with an explicit
+model, its name begins with that model (for example `[opus] plan review r1`), and every report lists
+each agent with its role and model, so you can override a choice early. If your tool cannot pick a
+model per agent, start the sessions yourself with the models you prefer. Your instruction wins.
 
 The Lead stays out of implementation. The implementer stays out of specification and PR review.
 Reviewers write their own report and preserve the project files and specification. A Tier 1 batch

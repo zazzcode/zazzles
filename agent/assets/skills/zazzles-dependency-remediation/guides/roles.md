@@ -50,6 +50,13 @@ committer starts sessions by hand, show this table's recommendation with the pro
 model each agent used in the plan's **Agents** table. The committer's own instruction about models
 takes precedence.
 
+Keep the model visible to the committer. Name a model explicitly every time an agent is started,
+because an agent started without one can inherit the Lead's model. Begin the agent's name or
+description with its model, for example `[opus] plan review r1`. When starting agents and in every
+report to the committer, show each agent with its role and model, so the committer can override a
+choice early. An agent that may start its own agents gets the same rule in its prompt and reports the
+models it used.
+
 Render the role's section of `templates/handoff-prompt.md`. Save each numbered prompt in
 `.zazzles/runs/<run-id>/items/<item-id>/prompts/` with the role and round. Roles without an item
 keep their prompts beside their results: `.zazzles/runs/<run-id>/evidence/investigations/prompts/` for

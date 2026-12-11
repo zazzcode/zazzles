@@ -8,7 +8,7 @@
 |---|---|
 | [Where findings come from](#where-findings-come-from) | Audit uses installed npm, pnpm, Python and Composer tools; Yarn and Bun are planned. |
 | [Repository layout](#repository-layout) | Discovery lists projects by directory and ecosystem, including unsupported and excluded ones, and classifies the layout. |
-| [Projects and workspaces](#projects-and-workspaces) | Each lockfile owns one project and its workspace members; competing Node lockfiles or ambiguous membership fail the project. |
+| [Projects and workspaces](#projects-and-workspaces) | Each lockfile owns one project and its workspace members; competing Node lockfiles in one directory or ambiguous membership fail the project, and a lockfile a claimed member keeps for itself is named as not audited. |
 | [Projects and lockfiles](#projects-and-lockfiles) | A project missing an auditable input appears as `no_lockfile`; Node lockfile generation needs explicit approval. |
 | [Production and development](#production-and-development) | The `all` and `dev` scopes compare an all-dependencies pass against a production pass on the same lockfile. |
 | [One record per version](#one-record-per-version) | Audit shows one record per installed version, with advisories attached by affected range. |
@@ -105,10 +105,15 @@ The overview makes mixed-language coverage visible. Discovery errors keep the re
 
 Each lockfile owns one project and its workspace members. Workspace claims come from npm's
 `workspaces` or pnpm's lockfile importers. Nested independently locked projects can be separate.
-A competing Node lockfile or ambiguous membership fails the project. Discovery skips symlinked
-directories, marks relevant symlinked inputs unsupported, and ignores package markers without
-dependency fields and generated directories such as `.next` and `node_modules`. It also skips
-`.zazzles`, where Zazzles keeps its run records and previews.
+Competing Node lockfiles in one directory or ambiguous membership fail the project. A claimed
+member that keeps a lockfile of its own is audited through its owner's lockfile, the one the
+package manager resolves it from; the member's own lockfile is not audited and the run
+conditions name it, for example `. (npm): workspace member api keeps its own lockfile
+api/package-lock.json; it is not audited`, so the run is incomplete. If the workspace root has
+no lockfile, the member's lockfile is the only resolution and the root fails. Discovery skips
+symlinked directories, marks relevant symlinked inputs unsupported, and ignores package markers
+without dependency fields and generated directories such as `.next` and `node_modules`. It also
+skips `.zazzles`, where Zazzles keeps its run records and previews.
 [Project fields](findings-schema.md#projects)
 
 A repeatable `--member <dir>` on `audit run` limits the decision view for each selected

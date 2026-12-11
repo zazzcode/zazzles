@@ -3,6 +3,7 @@ package run
 
 import (
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"os"
 	"path"
@@ -153,9 +154,7 @@ func collect(root string, dirs map[string]*directory, order []string, result *Di
 		node, hasNode := detectNode(d)
 		if hasNode {
 			if owner, member := owners[rel]; member {
-				if d.hasNodeLock() {
-					fail(&projectList[owner], "workspace member has its own Node lockfile")
-				}
+				memberLockfile(result, &projectList[owner], rel, d)
 			} else {
 				members, err := workspaceMembers(root, d, candidates, node.Tool.Name)
 				if err != nil {
@@ -199,13 +198,36 @@ func (d *directory) regular(name string) bool {
 	return file != nil && file.Type().IsRegular()
 }
 
-func (d *directory) hasNodeLock() bool {
+// memberLockfile handles a claimed workspace member that keeps Node lockfiles of its own. The
+// package manager resolves the member through its owner's lockfile, so the owner stays audited
+// and each member lockfile becomes a named, unaudited limit that keeps the run incomplete.
+// Without an owner lockfile the member's lockfile is the only resolution: the owner fails.
+func memberLockfile(result *Discovery, owner *model.Project, rel string, d *directory) {
+	locks := d.nodeLocks()
+	if len(locks) > 0 && owner.Status == "no_lockfile" {
+		fail(owner, "workspace member has its own Node lockfile and the workspace root has none")
+		return
+	}
+	name := rel
+	if owner.Dir != "." {
+		name = strings.TrimPrefix(rel, owner.Dir+"/")
+	}
+	for _, lock := range locks {
+		result.Partial = true
+		result.Limits = append(result.Limits, fmt.Sprintf("%s (%s): workspace member %s keeps its own lockfile %s; it is not audited",
+			owner.Dir, owner.Ecosystem, name, path.Join(name, lock)))
+	}
+}
+
+// nodeLocks lists the Node lockfiles present in the directory, in nodeLockNames order.
+func (d *directory) nodeLocks() []string {
+	var locks []string
 	for _, name := range nodeLockNames {
 		if d.files[name] != nil {
-			return true
+			locks = append(locks, name)
 		}
 	}
-	return false
+	return locks
 }
 
 var nodeLockNames = []string{"package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock"}

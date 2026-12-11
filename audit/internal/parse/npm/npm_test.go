@@ -1,6 +1,7 @@
 package npm
 
 import (
+	"encoding/json"
 	"flag"
 	"os"
 	"path/filepath"
@@ -115,6 +116,35 @@ func TestNPMRanges(t *testing.T) {
 	} {
 		if match, known := matchRange(tc.version, tc.affected); match != tc.match || known != tc.known {
 			t.Errorf("%s %s = %v, %v", tc.version, tc.affected, match, known)
+		}
+	}
+}
+
+// npm leaves range empty on an entry that is affected only through a dependency. Such an entry
+// carries no advisory of its own, so the empty range is accepted; an entry with its own advisory
+// still needs one.
+func TestNPMPropagationOnlyEntry(t *testing.T) {
+	direct := false
+	advisory := json.RawMessage(`{"source":1,"name":"ajv","title":"t","severity":"high","range":"<2.0.0","url":"https://github.com/advisories/GHSA-aaaa-bbbb-cccc"}`)
+	for _, tc := range []struct {
+		name string
+		via  []json.RawMessage
+		ok   bool
+	}{
+		{"propagation only", []json.RawMessage{json.RawMessage(`"fast-uri"`)}, true},
+		{"own advisory", []json.RawMessage{advisory}, false},
+		{"mixed", []json.RawMessage{json.RawMessage(`"fast-uri"`), advisory}, false},
+		{"advisory with empty range", []json.RawMessage{json.RawMessage(`{"source":1,"name":"ajv","title":"t","severity":"high","range":""}`)}, false},
+		{"empty parent name", []json.RawMessage{json.RawMessage(`""`)}, false},
+		{"no via", nil, false},
+	} {
+		v := &vulnerability{Name: "ajv", Severity: "high", Direct: &direct, Nodes: []string{"node_modules/ajv"}, Via: tc.via, Fix: json.RawMessage("true")}
+		got, err := readEntry("ajv", v, nil)
+		if (err == nil) != tc.ok {
+			t.Errorf("%s: err %v, want ok=%v", tc.name, err, tc.ok)
+		}
+		if tc.ok && len(got) != 0 {
+			t.Errorf("%s: a propagation-only entry produced advisories %v", tc.name, got)
 		}
 	}
 }

@@ -407,7 +407,10 @@ workspace members are covered by its lockfile, not separate projects:
 
 An independently locked nested directory is a separate project unless explicitly claimed as a
 workspace member. A claimed member with its own competing lockfile makes ownership ambiguous
-and fails the owning workspace. Without a lockfile, an npm workspace root is recognized by
+and fails the owning workspace. *(Changed by
+[Audit 16](16-member-lockfiles.md): the owner is audited from its own lockfile and the member's
+lockfile is named as an unaudited limit, unless the workspace root has no lockfile, which still
+fails.)* Without a lockfile, an npm workspace root is recognized by
 `workspaces` and a pnpm root by `pnpm-workspace.yaml`. Record the missing lockfile for the root
 and suppress only members whose ownership can be established.
 

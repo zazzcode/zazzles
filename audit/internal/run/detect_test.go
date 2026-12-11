@@ -42,15 +42,7 @@ func TestDetectProjects(t *testing.T) {
 	for _, name := range skippedDirs {
 		files[filepath.ToSlash(filepath.Join("ignored", name, "package-lock.json"))] = "{}"
 	}
-	for name, data := range files {
-		file := filepath.Join(root, name)
-		if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(file, []byte(data), 0644); err != nil {
-			t.Fatal(err)
-		}
-	}
+	writeTree(t, root, files)
 	if err := os.Symlink(filepath.Join(root, "svc"), filepath.Join(root, "link")); err != nil {
 		t.Fatal(err)
 	}
@@ -94,6 +86,87 @@ func TestInstallHints(t *testing.T) {
 		hint := InstallHint(tc.tool, tc.goos)
 		if !strings.Contains(hint, tc.want) || !strings.HasSuffix(hint, installGuide) || strings.Contains(hint, "|") {
 			t.Errorf("%s/%s: %s", tc.tool, tc.goos, hint)
+		}
+	}
+}
+
+// A claimed workspace member that keeps its own lockfile leaves its owner audited from the
+// owner's lockfile, with the member lockfile as a named, unaudited limit; a root without a
+// lockfile of its own still fails.
+func TestDetectMemberLockfile(t *testing.T) {
+	root := t.TempDir()
+	files := map[string]string{
+		"npm/package.json":               `{"workspaces":["api"]}`,
+		"npm/package-lock.json":          "{}",
+		"npm/api/package.json":           `{"dependencies":{"abc":"1.0.0"}}`,
+		"npm/api/package-lock.json":      "{}",
+		"pnpm/package.json":              `{"name":"p"}`,
+		"pnpm/pnpm-lock.yaml":            "lockfileVersion: 9\nimporters:\n  .: {}\n  svc: {}\npackages:\n",
+		"pnpm/pnpm-workspace.yaml":       "packages:\n  - svc\n",
+		"pnpm/svc/package.json":          `{"dependencies":{"abc":"1.0.0"}}`,
+		"pnpm/svc/pnpm-lock.yaml":        "lockfileVersion: 9\n",
+		"free/package.json":              `{"name":"free"}`,
+		"free/package-lock.json":         "{}",
+		"free/nested/package.json":       `{"dependencies":{"abc":"1.0.0"}}`,
+		"free/nested/package-lock.json":  "{}",
+		"unlocked/package.json":          `{"workspaces":["api"]}`,
+		"unlocked/api/package.json":      `{"dependencies":{"abc":"1.0.0"}}`,
+		"unlocked/api/package-lock.json": "{}",
+	}
+	writeTree(t, root, files)
+	d := Detect(root, "")
+	keys := []string{}
+	for _, p := range d.Projects {
+		keys = append(keys, p.Dir+":"+p.Ecosystem+":"+p.Status)
+	}
+	// Key: npm and pnpm owners audited with their members; the free nested lock stays its own
+	// project; a root without a lockfile whose member keeps one still fails, since the member
+	// lockfile is the only resolution. Competing lockfiles stay covered by TestDetectProjects.
+	want := []string{"free:npm:", "free/nested:npm:", "npm:npm:", "pnpm:pnpm:", "unlocked:npm:failed"}
+	if !slices.Equal(keys, want) {
+		t.Fatalf("projects %v, want %v", keys, want)
+	}
+	for _, p := range d.Projects {
+		switch p.Dir {
+		case "npm", "pnpm":
+			member := map[string]string{"npm": "api", "pnpm": "svc"}[p.Dir]
+			if !slices.Equal(p.Workspaces, []string{".", member}) {
+				t.Errorf("%s members %v: the member that keeps a lockfile is still a member", p.Dir, p.Workspaces)
+			}
+		case "unlocked":
+			if !strings.Contains(p.Reason, "workspace root has none") {
+				t.Errorf("unlocked root reason %q", p.Reason)
+			}
+		}
+	}
+	wantLimits := []string{
+		"npm (npm): workspace member api keeps its own lockfile api/package-lock.json; it is not audited",
+		"pnpm (pnpm): workspace member svc keeps its own lockfile svc/pnpm-lock.yaml; it is not audited",
+	}
+	var memberLimits []string
+	for _, l := range d.Limits {
+		if strings.Contains(l, "keeps its own lockfile") {
+			memberLimits = append(memberLimits, l)
+		}
+	}
+	if !slices.Equal(memberLimits, wantLimits) {
+		t.Errorf("member limits %q, want exactly %q", memberLimits, wantLimits)
+	}
+	if !d.Partial {
+		t.Error("a member lockfile left unaudited must keep the run incomplete")
+	}
+}
+
+// writeTree writes files, keyed by slash-separated relative path, under root.
+func writeTree(t *testing.T, root string, files map[string]string) {
+	t.Helper()
+	for name, data := range files {
+		file := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte(data), 0644); err != nil {
+			t.Fatal(err)
 		}
 	}
 }

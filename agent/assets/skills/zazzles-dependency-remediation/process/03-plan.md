@@ -4,6 +4,7 @@ A planning run writes these under `.zazzles/runs/<run-id>/`, from the skeletons 
 and `templates/plan-phase.md`, and nothing else:
 
 ```text
+plan/phases/<nn>-objective.json   reviewed comparison objective when the phase promises clears
 plan.md                      the top-level plan
 plan/phases/<nn>-<slug>.md   one document per phase, numbered in apply order
 evidence/                    what the planner keeps, linked from the plan, never pasted
@@ -57,7 +58,11 @@ cleared by row n`; the last applies to a row whose `Clears` is `0` (a number, no
 the dry-run audit after row n's phase shows its copies gone (`guides/audit-digest.md`). A left-open
 group whose copy changes identity (`becomes_locked_copy`) is ledgered as the detail guide says.
 
-Every phase names what it clears, from the digest's `Clears` and `Open`, confirmed by the dry run; a
+Ledger each unaudited member lockfile by path, with zero copies. Remove a stale lock only if the
+owner lock covers the member, else mark `left open` with reason `member_lockfile_unaudited` and route.
+
+Every phase predicts what it clears from the digest and checks the prediction with the dry-run
+comparison under its own objective (see `guides/phase-writing.md`); a
 phase that only prepares says "clears 0".
 
 ## Decision policy
@@ -160,12 +165,10 @@ of the phase's commit. A teaching or exploit test kept for a code phase is liste
 
 ## Final verification phase
 
-The last phase runs the audit command recorded in `## Run` on the result into a fresh folder under
-`.zazzles/ephemeral/<run-id>/`. The prediction is the saved dry-run digest, so the final verification
-phase compares against this dry-run digest's copy list (`copies.txt`, the starting digest when no
-dry-run audit ran) and compares the copy set (expected empty or the left-open lines) and the package
-manager's own audit; a digest of zero copies needs no row comparison. A clean digest may still print a
-`Copies: partial (<reason>)` run condition: the phase cross-checks a zero result with the package
+Compare the baseline and final audit with `bounded` and `threshold` objectives, a
+`severity_floor` of `high` and all projects/members. Reconcile approved deferrals using
+Final objectives in `guides/phase-writing.md`. The reproduction check uses the dry-run digest's
+copy list. For `Copies: partial (<reason>)` the phase cross-checks a zero result with the package
 manager's own audit in the scopes audited and records the run condition. The phase also reruns the
 baseline checks and compares them with phase `00`. A difference stops the phase and is reported with
 both numbers; it is never explained away.
@@ -186,11 +189,8 @@ teardown leaves. Save the output under `evidence/dry-run/`, linked from the step
 command is fixed in the plan; every phase's `## Undo` is run once, and at least one phase's `## Undo` is followed by a second apply (the retry proof), and say which phase proved the retry path. Nothing is applied to the target while planning:
 the dry run in a disposable copy is planning, the baseline on the target is execution.
 
-The deciding comparison after a phase, on any branch, and in the final verification, is the set of
-affected copies (package, version, scope and worst severity of each) in the audit of that commit
-against the list the dry run saved for the same state (`copies.txt` beside the saved digest;
-`guides/phase-writing.md` gives the method). `Clears` and `Open` stay the plan's prediction and follow
-from the copy set.
+The reproduction check compares the affected copy set with the saved dry-run list on each branch.
+The effect check in `guides/phase-writing.md` owns every claim of clearance.
 
 When any phase waits for an answer, the dry run is run in the order the plan will really execute, with
 the recommended answer applied (the waiting phase skipped when the recommended answer is "large,
@@ -212,6 +212,8 @@ run (no network, no key), say so in that row; predictions stay those of the star
 
 ## Write the phase documents
 
+Record the starting audit's `--comparison-context` path in `## Run`; reuse it for every capture.
+
 Write each phase by `guides/phase-writing.md` and `templates/plan-phase.md`. `## Run` records the plan
 time. Each expected result that depends on the registry or on advisory data on the day is the dry run's
 (which release an in-range refresh selects, the count of affected copies). An executor that sees a
@@ -226,8 +228,8 @@ the tool version.
 - [ ] Every critical, high and known-exploited copy is cleared or has a named route; owner input lists
   only refactor sizes and weakness options, and each default taken is under decisions.
 - [ ] Every command was run in the dry run, or its phase says `Not verified` with the reason; each
-  phase states copies cleared and open after, and the final phase compares them with the saved
-  dry-run digest, or `## Run` says why it could not run.
+  phase cites the comparison objective, actual parent and comparison ID or its hold. Final
+  bounded and threshold results reconcile to the ledger, including unaudited member lockfiles.
 - [ ] Each crossed major has its `### Target line` rows and evidence, or the section says why none.
 - [ ] No secret, `.env` value, raw audit cache or unfilled hint is in any plan document.
 - [ ] Self-check: the planner opens the check table of the `zazzles-remediation-plan-review` skill (now,

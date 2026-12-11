@@ -1,7 +1,7 @@
 # Read the audit digest
 
-Every planning session reads this guide. The audit has already done the path walking, target
-research and routing; the planner turns its rows into phases and re-derives none of it. Without a
+Every planning session reads this guide. Audit owns path walking, research and routing. Capture with `--comparison-context` per
+`playbooks/audit-evidence.md`. Without a
 `digest.md` in the bundle, use the fallback in `process/02-triage.md`.
 
 ## Open the bundle

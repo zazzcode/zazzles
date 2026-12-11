@@ -58,8 +58,7 @@ unapproved version or scope change. Preserve unexpected diffs and command result
 ## Verification
 
 Review the manifest and lockfile before running the declared build and checks on the batch. Inventory
-additional packages or state `none`. Then follow `process/06-verify.md` to compare advisory IDs and
-aliases on a complete same-scope re-audit. Require clearing all target advisories and adding none.
+additional packages or state `none`. Then follow `process/06-verify.md` to verify the approved objective on a complete same-scope re-audit. Require clearing all target advisories and adding none.
 Repeat the approved item checks with the same Node.js and package-manager versions, services and
 fixtures. Preserve all assertions. If the batch needs a different runtime, return a question about changing the plan
 through the Lead for the owner to approve the runtime prerequisite as a separate change. Once it

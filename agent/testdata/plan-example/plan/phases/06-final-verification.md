@@ -44,7 +44,7 @@ Working directory: `.`
 
 ```text
 test -n "$NVD_API_KEY" && echo set
-"$ZAZZLES_AUDIT" run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-final
+"$ZAZZLES_AUDIT" run --comparison-context .zazzles/ephemeral/2026-12-09-1/comparison-context.json --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-final
 "$ZAZZLES_AUDIT" query summary --bundle .zazzles/ephemeral/2026-12-09-1/audit-final
 ```
 
@@ -92,8 +92,15 @@ Dry run: Not verified: the audit needs the network, which the dry run copy does 
 | Keyed audit | `grep -c '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/audit-final/raw/run.json` | `1` |
 | Copy set | `sh .zazzles/runs/2026-12-09-1/evidence/harness/compare.sh .zazzles/ephemeral/2026-12-09-1/audit-final .zazzles/runs/2026-12-09-1/evidence/dry-run/copies-final.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest.md .zazzles/runs/2026-12-09-1/evidence/run/phase-06/notes.txt` | `copies 1`, `copy set matches`, `recommendation drift: none` |
 | Left-open line | `"$ZAZZLES_AUDIT" query residual --by owner --bundle .zazzles/ephemeral/2026-12-09-1/audit-final` | one line, `res:.:shared:glob` |
+| Bind objective | `sh .zazzles/runs/2026-12-09-1/evidence/harness/bind-objective.sh .zazzles/ephemeral/2026-12-09-1/audit-start .zazzles/runs/2026-12-09-1/plan/phases/06-objective.json .zazzles/runs/2026-12-09-1/evidence/run/phase-06/06-objective.json` | exit 0 on the verified parent |
+| Effect objective | `"$ZAZZLES_AUDIT" compare --before .zazzles/ephemeral/2026-12-09-1/audit-start --after .zazzles/ephemeral/2026-12-09-1/audit-final --objective .zazzles/runs/2026-12-09-1/evidence/run/phase-06/06-objective.json --format summary > .zazzles/runs/2026-12-09-1/evidence/run/phase-06/objective-summary.json` | exit 0, then check the saved summary |
+| Decide objective | `sh .zazzles/runs/2026-12-09-1/evidence/harness/check-effect.sh .zazzles/runs/2026-12-09-1/evidence/run/phase-06/objective-summary.json` | `met_in_compared_state`, zero regressions and zero inconclusive transitions |
+| Bind threshold | `sh .zazzles/runs/2026-12-09-1/evidence/harness/bind-objective.sh .zazzles/ephemeral/2026-12-09-1/audit-start .zazzles/runs/2026-12-09-1/plan/phases/06-threshold.json .zazzles/runs/2026-12-09-1/evidence/run/phase-06/06-threshold.json` | exit 0 on the verified parent |
+| Effect threshold | `"$ZAZZLES_AUDIT" compare --before .zazzles/ephemeral/2026-12-09-1/audit-start --after .zazzles/ephemeral/2026-12-09-1/audit-final --objective .zazzles/runs/2026-12-09-1/evidence/run/phase-06/06-threshold.json --format summary > .zazzles/runs/2026-12-09-1/evidence/run/phase-06/threshold-summary.json` | exit 0, then check the saved summary |
+| Decide threshold | `sh .zazzles/runs/2026-12-09-1/evidence/harness/check-effect.sh .zazzles/runs/2026-12-09-1/evidence/run/phase-06/threshold-summary.json` | `met_in_compared_state`, zero regressions and zero inconclusive transitions |
 
-Audit result after this phase: rows cleared none; copies open 1.
+Audit result after this phase: Worked synthetic comparison_id `x-20530194bf9bfefe14f17550ab34fddb9c88a95878d952f20ecd896dff3e558f`, complete and met; copies cleared 11, remaining 1, new 0. No record units. Threshold comparison_id `x-d7e9f94d0bea0c62baf2a85528eaca4e544e1492f5ebd89254ecacba20b0b95e` is met. The moderate glob copy remains with its ledger reason. Save the execution's own IDs.
+
 
 ## If a step fails
 

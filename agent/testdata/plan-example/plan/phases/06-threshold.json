@@ -1,0 +1,16 @@
+{
+  "schema": "zazzles.audit.comparison-objective/v1",
+  "kind": "threshold",
+  "before_id": "s-0010f1a94292dfe3118cbfa0e52f467712728b3613a582004ea2e0e3085527f6",
+  "projects": [
+    {
+      "dir": ".",
+      "ecosystem": "npm",
+      "members": [
+        "."
+      ]
+    }
+  ],
+  "scope": "all",
+  "severity_floor": "high"
+}

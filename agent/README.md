@@ -50,6 +50,10 @@ Terms are defined in the [glossary](../docs/agent/README.md#glossary).
    original finding an outcome and checks the objective, which is every finding in production and
    development scope unless you choose otherwise. An independent reviewer checks the closeout.
 
+Dependency phases verify their effect with a saved Audit comparison against the executed parent.
+The final comparison checks promised clears and the high-severity threshold against the starting
+audit. A dry-run copy list checks reproduction. Each undecided result retains its reason.
+
 A remediation request lets the Lead settle the ordinary decisions itself. Opening draft pull requests needs your grant in the request; merging stays yours.
 After plan approval, a request to carry out the plan can continue with the
 [Tier 1 playbook](assets/skills/zazzles-dependency-remediation/playbooks/tier-1-minor-bump.md).

@@ -3,7 +3,7 @@
 #
 # Usage: plan-lint.sh <run directory>
 #
-# The run directory holds plan.md and plan/phases/<nn>-<slug>.md. The lint reads only those files.
+# The run directory holds plan.md and plan/phases/<nn>-<slug>.md. It also checks referenced phase objectives.
 # It checks structure, never content: the plan review owns content. Exit 0 when every check passes.
 # Otherwise it exits 1 and prints one line per failed check:
 #
@@ -14,7 +14,7 @@
 #
 # Checks: summary-input, plan-sections, phase-sections, phase-link, phase-unlisted, ledger-sum,
 # ledger-disposition, placeholder, step-command, undo-empty, phase-order, verify-dry-run, run-dry-run-audit, blocks-depends, precondition-step, delivery-column, delivery-value, alone-evidence, stacked-evidence, pr-table, pr-body-check, branch-check, copies-check, target-line,
-# deciding-line, push-gate, retirement-hits, touched-code.
+# deciding-line, push-gate, retirement-hits, touched-code, context-flag, effect-check.
 
 if [ "$#" -ne 1 ] || [ ! -d "$1" ]; then
     echo 'Usage: plan-lint.sh <run directory>' >&2
@@ -182,6 +182,7 @@ ledger=$(body "$plan" 'Copy ledger' | awk -F'|' -v phases="$phase_numbers" "$FEN
             next
         }
         if (disp !~ /^[0-9][0-9]$/) { print "disposition\t" line "\twant one phase number, left open or not applied: cleared by row <n>, got: " disp; next }
+        if ((disp in known) && copies > 0) print "effect\t" disp
         if (!(disp in known)) print "disposition\t" line "\tphase " disp " has no document"
     }
     END { print "total\t" total + 0; print "rows\t" (rows > 2 ? rows - 2 : 0) }')
@@ -201,6 +202,38 @@ elif [ -z "$affected" ]; then
 elif [ "$total" != "$affected" ]; then
     fail ledger-sum plan.md "ledger copies sum to $total, the Summary says $affected"
 fi
+
+# Compare each capture with the literal declaration path in the Run table. Join continued
+# commands first, then isolate each command from chains and Markdown table cells.
+context=$(body "$plan" Run | awk -F'`' '/^\| Comparison context \|/ {print $2; exit}')
+case "$context" in
+    .zazzles/ephemeral/*/comparison-context.json) ;;
+    *) fail context-flag plan.md 'the Run table must name the run comparison-context.json in backticks' ;;
+esac
+for file in plan.md $phase_files; do
+    if ! awk -v context="$context" '
+        function check(line,    parts,n,j,words,m,k,seen) {
+            n = split(line, parts, /[;&|`#]/)
+            for (j = 1; j <= n; j++) {
+                gsub(/["\047]/, "", parts[j])
+                if (parts[j] !~ /(^|[[:space:]\/])(audit|\$ZAZZLES_AUDIT)[[:space:]]+run([[:space:]]|$)/) continue
+                sub(/^.*(audit|\$ZAZZLES_AUDIT)[[:space:]]+run[[:space:]]*/, "", parts[j])
+                if (parts[j] ~ /^(-h|--help)([[:space:]]|$)/) continue
+                m = split(parts[j], words, /[[:space:]]+/); seen = 0
+                for (k = 1; k <= m; k++) {
+                    if (words[k] == "--comparison-context" && words[k+1] == context) seen++
+                    else if (words[k] == "--comparison-context=" context) seen++
+                    else if (words[k] ~ /^--comparison-context(=|$)/) bad = 1
+                }
+                if (seen != 1) bad = 1
+            }
+        }
+        /\\[[:space:]]*$/ { sub(/\\[[:space:]]*$/, " "); prefix = prefix $0; next }
+        {check(prefix $0); prefix = ""}
+        END {check(prefix); exit bad}' "$dir/$file"; then
+        fail context-flag "$file" 'each audit capture must use the declaration recorded in Run'
+    fi
+done
 
 # run-dry-run-audit: the Run table has the Dry-run audit row.
 if ! body "$plan" Run | grep -q '^| Dry-run audit |'; then
@@ -370,6 +403,32 @@ for file in plan.md $phase_files; do
         grep -E '(^|[^A-Za-z0-9_])<[A-Za-z][A-Za-z0-9 _./:-]*>' | grep -v '<https\{0,1\}:' | sed -n 1p)
     if [ -n "$hit" ]; then
         fail placeholder "$file" "unfilled placeholder at line ${hit%%:*}: ${hit#*:}"
+    fi
+done
+
+# A positive-copy ledger disposition requires its own reviewed objective. Each rendered
+# Verify command uses the reviewed file or a parent-bound copy in the phase attempt.
+for file in $phase_files; do
+    base=${file##*/}; number=${base%%-*}
+    [ "$number" != 00 ] && [ "$file" != "$last_file" ] || continue
+    verify=$(body "$dir/$file" Verify)
+    if printf '%s\n' "$ledger" | awk -F'\t' -v n="$number" '$1 == "effect" && $2 == n {found=1} END {exit !found}'; then
+        objective="$number-objective.json"
+        if [ ! -f "$dir/plan/phases/$objective" ] || ! printf '%s\n' "$verify" | awk -v obj="$objective" '
+            {gsub(/["\047]/, ""); n=split($0, cells, /[`;&|]/)
+             for (i=1; i<=n; i++) {
+                 if (cells[i] !~ /(^|[[:space:]\/])(audit|\$ZAZZLES_AUDIT) compare /) continue
+                 m=split(cells[i], words, /[[:space:]]+/)
+                 for (k=1; k<m; k++) if (words[k]=="--objective") {
+                     depth=split(words[k+1], path, "/")
+                     if (path[depth]==obj && path[depth-1] ~ /^(phases|phase-[0-9][0-9])$/) found=1
+                 }
+             }}
+            END {exit !found}'; then
+            fail effect-check "$file" 'Verify must compare with its phase objective, present beside the phase'
+        fi
+    elif ! printf '%s\n' "$verify" | grep -Eq '^No objective: .+'; then
+        fail effect-check "$file" 'state why this phase has no ledger clears in a No objective line'
     fi
 done
 

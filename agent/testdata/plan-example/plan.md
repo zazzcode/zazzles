@@ -70,7 +70,8 @@ Shared files: 01, 02, 04 and 05 all change `package-lock.json`, and 01, 04 and 0
 | Starting commit and base branch | `4be1f20` on `main` |
 | Audit binary | `/opt/zazzles/bin/audit`, audit `0.1.0-dev`, sha256 `d41f0c9a77e2` (first 12 hex digits) |
 | Coverage and run conditions | Advisory sources: all selected; usage scan complete; vendored contents not inspected; no project is left out |
-| Audit command | `"$ZAZZLES_AUDIT" run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-start`, with `NVD_API_KEY` read from the environment and checked by `test -n "$NVD_API_KEY"` |
+| Comparison context | `.zazzles/ephemeral/2026-12-09-1/comparison-context.json` copied from [the declaration](evidence/comparison-context.json) before capture |
+| Audit command | `"$ZAZZLES_AUDIT" run --comparison-context .zazzles/ephemeral/2026-12-09-1/comparison-context.json --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-start`, with `NVD_API_KEY` read from the environment and checked by `test -n "$NVD_API_KEY"` |
 | Tool and runtime versions | npm 12.2.0, node 22.11.0 (the project's `.nvmrc`) |
 | Release-age policy | Effective 1440 minutes (`zazzles-floor`); declared none |
 | Upgrade posture | `living` (default; the config has no `upgrades` key) |

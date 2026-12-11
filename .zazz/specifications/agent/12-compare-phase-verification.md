@@ -185,6 +185,26 @@ Run the gates in the test strategy, fill the acceptance record and change log, a
 reproduction check. No live registry, application run or paid call.
 ```
 
+## Acceptance record
+
+- AC1–4, 7–8: installed authoring, verification, review and closeout guidance, public contract
+  and example checks exercised by the named Go tests. Five worked bounded phases and two final
+  comparisons were replayed with synthetic npm states and offline detector output.
+- AC5–6: the example passes plan-lint. Mutations remove or replace a capture declaration,
+  introduce a second capture, remove or substitute a phase objective and remove a no-clear
+  reason. Each fails with its own lint diagnostic.
+- AC9: the built CLI accepts the example declaration and objective shape; self-compare stays
+  open, the wrong parent exits 2, feed omission holds, and a met target with a new advisory
+  has one regression. The saved zazz-board pair has 45 → 34 affected copies. An independent
+  baseline-range and after-lockfile check identified eleven locations and 53 advisory targets.
+  The bounded result is met with zero regressions and zero undecided transitions, on
+  `before_predicate_clears`. Overall status is partial. Comparison ID:
+  `x-0dd5ce5ef558adb945750b6d24362391b0b9897cb6a79ba9da8c3b1b65af5964`.
+
+- Engineering gates passed with Go 1.27.3: changed-Go formatting, vet, build and the complete
+  Agent and Audit race suite with fresh counts, both Markdown lints, installer and plan-lint
+  tests. The CLI consumer tests ran with the built binary. No live application trial ran.
+
 ## Implementation and review change log
 
 2026-12-10 — Drafted. Ordered below Agent 11 because both edit the same installed skill files.
@@ -192,3 +212,6 @@ reproduction check. No live registry, application run or paid call.
 2026-12-10 — Independent contract review resolved. Bound objectives to actual phase parents,
 made global holds and threshold exceptions testable, identified the capture and replay evidence,
 and extended scope to installed execution, verification and closeout instructions.
+
+2026-12-10 — Implemented phase and final comparison evidence, updated series contract §8,
+retained native and reproduction checks, and bumped the installed asset version to 0.2.0-dev.

@@ -80,11 +80,15 @@ Dry run: passed, see [output](../../evidence/dry-run/dry-run-05.txt).
 | Install | `npm ci` | exit 0 |
 | Unit tests | `npm test` | same as baseline: 148 passing |
 | Key present | `test -n "$NVD_API_KEY" && echo set` | `set` |
-| Audit run | `"$ZAZZLES_AUDIT" run --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-05-attempt-1` | exit 0 |
+| Audit run | `"$ZAZZLES_AUDIT" run --comparison-context .zazzles/ephemeral/2026-12-09-1/comparison-context.json --target . --scope all --package-freshness --remediation-facts --no-input --out .zazzles/ephemeral/2026-12-09-1/audit-05-attempt-1` | exit 0 |
 | Keyed audit | `grep -c '"keyed": *true' .zazzles/ephemeral/2026-12-09-1/audit-05-attempt-1/raw/run.json` | `1` |
 | Audit of this commit | `ZAZZLES_AUDIT=/opt/zazzles/bin/audit sh .zazzles/runs/2026-12-09-1/evidence/harness/compare.sh .zazzles/ephemeral/2026-12-09-1/audit-05-attempt-1 .zazzles/runs/2026-12-09-1/evidence/dry-run/copies-05.txt .zazzles/runs/2026-12-09-1/evidence/dry-run/digest-05.md .zazzles/runs/2026-12-09-1/evidence/run/phase-05/notes.txt` | three lines: `copies 1`, `copy set matches`, `recommendation drift: none`; the saved list is `copies-05.txt` |
+| Bind objective | `sh .zazzles/runs/2026-12-09-1/evidence/harness/bind-objective.sh .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1 .zazzles/runs/2026-12-09-1/plan/phases/05-objective.json .zazzles/runs/2026-12-09-1/evidence/run/phase-05/05-objective.json` | exit 0 on the verified parent |
+| Effect objective | `"$ZAZZLES_AUDIT" compare --before .zazzles/ephemeral/2026-12-09-1/audit-04-attempt-1 --after .zazzles/ephemeral/2026-12-09-1/audit-05-attempt-1 --objective .zazzles/runs/2026-12-09-1/evidence/run/phase-05/05-objective.json --format summary > .zazzles/runs/2026-12-09-1/evidence/run/phase-05/objective-summary.json` | exit 0, then check the saved summary |
+| Decide objective | `sh .zazzles/runs/2026-12-09-1/evidence/harness/check-effect.sh .zazzles/runs/2026-12-09-1/evidence/run/phase-05/objective-summary.json` | `met_in_compared_state`, zero regressions and zero inconclusive transitions |
 
-Audit result after this phase: rows cleared #6, #7; copies open 1.
+Audit result after this phase: Worked synthetic comparison_id `x-0e089a982cae168e5237c16aa0d819c943fd26c304bf4edba93df91944f491b0`, complete and met; copies cleared 2, remaining 1, new 0. No record units. Save the execution's own IDs.
+
 
 ## If a step fails
 
@@ -122,6 +126,9 @@ git log -1 --format=%h
 Expected result: the last command prints `7d3e6c8`, the previous phase's commit. When Undo runs before the tag exists, the tag command prints nothing (no tag to remove); when it runs before the pull request branch exists, the branch commands print nothing.
 
 ## Checkpoint
+
+Before returning from the cut, repeat Verify with the actual cut-parent and branch audit,
+a freshly bound objective and the branch-specific expectations; retain separate receipts.
 
 Tag: `zazzles/2026-12-09-1/05`. Pull request branch `zazzles/2026-12-09-1-05-overrides`, base `main`; expectations: the alone-run, `evidence/dry-run/alone-05/`. After the serial commit, Verify and tag, cut the branch, apply the phase there, verify with those expectations, and return to the serial run branch:
 

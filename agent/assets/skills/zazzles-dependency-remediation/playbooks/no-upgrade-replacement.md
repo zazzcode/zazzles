@@ -80,6 +80,6 @@ investigation. Record any approved interim mitigation with the remaining exposur
    dependencies, broader configuration changes or missing evidence through plan change.
 4. **Verify and review.** Follow `process/06-verify.md`. Repeat the behavior checks, build, suite
    and relevant packaging or deployment checks. Confirm every targeted path is removed or reaches
-   its documented state, compare same-scope advisories and aliases, and list any remaining copies
+   its documented state, check the same-scope effect objective, and list any remaining copies
    and their owners. Include the replacement design, before-and-after behavior proof, dependency
    graph delta and rollback in the standalone refactor PR package. Draft publication and review follow-up control publication.

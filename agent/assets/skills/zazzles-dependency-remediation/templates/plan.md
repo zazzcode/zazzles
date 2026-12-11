@@ -1,6 +1,6 @@
 # <target> remediation plan
 
-Run `<run-id>`. Write every cell; rules for each section are in `process/03-plan.md`.
+Run `<run-id>`. See `process/03-plan.md`.
 
 ## Summary
 
@@ -57,17 +57,18 @@ Base branch: <base>. Branch names: <rule>. Shared files: <pairs of parallel phas
 | Expected results hold for | <registry and advisory data as of the plan time> |
 | Plan time | <date and time with offset> |
 | Audited revision | <commit> |
-| Starting commit and base branch | <commit and the branch it came from> |
-| Audit binary | <path, version line and sha256 of the audit build> |
+| Starting commit and base branch | <commit and branch> |
+| Audit binary | <path, version and SHA-256> |
 | Coverage and run conditions | <skipped sources, partial copies, usage scan, vendored contents, uncovered projects> |
+| Comparison context | <run declaration path or Audit unavailable reason> |
 | Audit command | <command, with the NVD key read from the environment> |
-| Tool and runtime versions | <package manager, node, versions used> |
+| Tool and runtime versions | <resolver and runtime versions> |
 | Release-age policy | <effective minimum and source> |
 | Upgrade posture | <living or frozen; config or default> |
 | Installed framework revision | <revision; the SHA-256 of each rule file used when rules are read from elsewhere; a planner that finds a rule file changed since it started finishes on the revision it started with and says so> |
 | Request mode and publication | <just do it or review the plan first; draft grant given or not, quoting the request> |
 | Writes outside the checkout | <caches, images, temporary files, and what teardown leaves> |
-| Dry-run audit | <path of the saved dry-run digest.md, or why the audit could not be run> |
+| Dry-run audit | <saved digest path or reason unavailable> |
 
 ## Decisions taken on a default
 

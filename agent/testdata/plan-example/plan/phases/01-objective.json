@@ -1,0 +1,31 @@
+{
+  "schema": "zazzles.audit.comparison-objective/v1",
+  "kind": "bounded",
+  "before_id": "s-0010f1a94292dfe3118cbfa0e52f467712728b3613a582004ea2e0e3085527f6",
+  "projects": [
+    {
+      "dir": ".",
+      "ecosystem": "npm",
+      "members": [
+        "."
+      ]
+    }
+  ],
+  "scope": "all",
+  "targets": [
+    {
+      "dir": ".",
+      "ecosystem": "npm",
+      "unit": "copy",
+      "id": "c-aeda6e3f02",
+      "advisory": "npm-advisory:2002@npm/left-pad"
+    },
+    {
+      "dir": ".",
+      "ecosystem": "npm",
+      "unit": "copy",
+      "id": "c-4cf5ae73c0",
+      "advisory": "npm-advisory:2002@npm/left-pad"
+    }
+  ]
+}

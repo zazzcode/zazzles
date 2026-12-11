@@ -709,7 +709,7 @@ func TestCheapestRouteFirst(t *testing.T) {
 func TestDryRunAudit(t *testing.T) {
 	plan := normalized(t, leadSkill, "process/03-plan.md")
 	for _, want := range []string{"audit command of `## Run` on the disposable copy", "as the prediction",
-		"the plan follows the dry-run audit", "the final verification phase compares against this dry-run digest",
+		"the plan follows the dry-run audit", "The reproduction check uses the dry-run digest's copy list",
 		"predictions stay those of the starting digest", "Dry-run audit"} {
 		if !strings.Contains(plan, want) {
 			t.Errorf("process/03-plan.md must state %q", want)
@@ -866,8 +866,8 @@ func TestExpectedResultsAreWhatCommandsPrint(t *testing.T) {
 
 func TestFinalVerificationComparison(t *testing.T) {
 	mustState(t, leadSkill, "process/03-plan.md",
-		"compares the copy set (expected empty or the left-open lines) and the package manager's own audit",
-		"a digest of zero copies needs no row comparison", "`Copies: partial (<reason>)`")
+		"`bounded` and `threshold`",
+		"`severity_floor` of `high`", "`Copies: partial (<reason>)`")
 	final := examplePhase(t, "06-final-verification.md")
 	if !strings.Contains(final, "compare.sh") || strings.Contains(final, "row by row") {
 		t.Error("the example final verification must compare the copy set with the harness script, not row by row")
@@ -1207,7 +1207,7 @@ func TestUndoIsNeverTheAnswerToAFailedPrecondition(t *testing.T) {
 func TestCommitVerifyCheckpointOrder(t *testing.T) {
 	mustState(t, leadSkill, "guides/phase-writing.md",
 		"The last step of a change phase commits the phase's files",
-		"`## Verify` runs on that commit and its last row is the audit of that commit compared with the saved per-phase copy list (`copies.txt`)",
+		"`## Verify` runs on that commit and records its comparison ID",
 		"`## Checkpoint` is the tag, the saved description and, when granted, the push and draft pull request",
 		"returns the branch to the previous commit of the branch and removes the tag if made",
 		"When Verify fails after the commit: run `## Undo`, then stop and report")
@@ -1778,9 +1778,9 @@ func TestRunLocalHarness(t *testing.T) {
 }
 
 // Execution round 2 (08 Section 13).
-func TestCopySetIsTheDecidingComparison(t *testing.T) {
+func TestCopySetIsTheReproductionCheck(t *testing.T) {
 	mustState(t, leadSkill, "process/03-plan.md",
-		"The deciding comparison after a phase, on any branch, and in the final verification, is the set of affected copies (package, version, scope and worst severity of each) in the audit of that commit against the list the dry run saved for the same state (`copies.txt` beside the saved digest")
+		"The reproduction check compares the affected copy set with the saved dry-run list")
 	mustState(t, leadSkill, "guides/phase-writing.md",
 		"the planner writes the list from the bundle with `audit query deps` and `audit query dep <ID>`", "a small run-local script kept in the harness",
 		"the same script produces the executor's list",
@@ -1835,7 +1835,7 @@ func TestSelfContainedBlocksAndAdvisories(t *testing.T) {
 		"a long-running check is started as the document writes it and waited for; the document gives the completion marker to wait on (a file or a final line)",
 		"A new advisory on an already-affected copy does not change the copy set unless it raises the worst severity",
 		"the package manager's own audit totals (where the project snapshots them) are a project check under (c)",
-		"an unchanged copy set with a changed advisory count is reported as drift")
+		"a new advisory stops the effect check even when the copy set matches")
 	mustState(t, "zazzles-remediation-plan-review", "SKILL.md", "no phase's deciding comparison includes forward recommendations",
 		"each resolving command has the early hash line", "drift is written by a command")
 }

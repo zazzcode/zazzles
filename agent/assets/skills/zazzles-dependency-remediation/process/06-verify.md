@@ -35,18 +35,9 @@ Also run the ecosystem's native audit in both scopes, all dependencies and produ
 save the raw output beside the enriched audit. Native and enriched results count different
 things. Report each with its unit and keep their severity counts in separate rows.
 
-For every targeted package list each installed path with its version before and after. A finding
-is cleared only when no installed path remains affected in the audited scope. When a fixed copy
-sits beside an affected copy, record the finding as partially fixed and name the remaining path
-and its controlling parent. Treat a missing or null alias list as empty, and keep records that
-have no fix target in the comparison.
-
-Map each targeted advisory's IDs and aliases to its package, project and affected workspace or
-resolution. Record each target as `cleared` or `remaining` from comparable results. List every
-advisory present after and absent before, or record `none`. Compare IDs and aliases as the same
-advisory so a renamed record cannot look like clearance or a new finding. Record missing coverage
-or unclear identity explicitly. For a moved affected copy, record the original and new paths,
-versions, scope and controlling parent. An existing advisory at the destination remains open
-even when the overall count falls. Incomplete or unavailable audit evidence leaves the change not
-verified. Record the overall result in the specification, item run log and PR package. State when
-build and audit are the only verification available under an approved manual strategy.
+Use the effect check in `guides/phase-writing.md` on the executed parent and candidate
+with the approved objective. Map each disposition to its comparison ID, advisory row and copy
+or record precision. Name remaining affected paths and controlling parents, including each moved affected copy and its original and new paths. Keep records without fix targets. Cite whole-project new and undecided rows and
+label weaker live-feed clears. Save the verdict in the specification, item run log and PR
+package. Without Audit, save native evidence and record `Not verified: audit compare unavailable`.
+State when build and audit are the only verification available under an approved manual strategy.

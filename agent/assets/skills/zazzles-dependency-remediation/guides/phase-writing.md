@@ -66,9 +66,7 @@ the columns `Location`, `Weakness`, `Known from`, `Fix size` and `Disposition` (
 - `## Depends on` lists functional prerequisites (what the phase needs to work), not the printed
   order; when an earlier independent phase is held, the Lead re-runs the dry run for the held order
   (`process/03-plan.md`).
-- The last step of a change phase commits the phase's files. `## Verify` runs on that commit and its
-  last row is the audit of that commit compared with the saved per-phase copy list (`copies.txt`), then ends
-  with the audit result after the phase (rows cleared, copies open). `## Checkpoint` is the tag, the
+- The last step of a change phase commits the phase's files. `## Verify` runs on that commit and records its comparison ID after the effect and reproduction checks. `## Checkpoint` is the tag, the
   saved description and, when granted, the push and draft pull request. `## Undo` returns the branch to
   the previous commit of the branch and removes the tag if made.
 - `## If a step fails` names, for each step, whether the checkout has been changed by then.
@@ -94,7 +92,60 @@ the commit step, and its tag still marks the checkpoint.
 
 ## The audit comparison and what stale means
 
-The deciding comparison of a phase is the set of affected copies: the planner writes the list from the
+### Effect check
+
+Review the intended targets beside the phase in plan/phases/<nn>-objective.json. Use a bounded
+objective for every promised clear. Each target fixes the project directory, ecosystem, unit
+(copy or record), baseline ID and advisory key. Obtain these from the parent audit's query and
+descriptive self-comparison. Verify the actual parent revision, lockfiles, capture lineage,
+scope and the full target identities against the approved branch-specific dry run before changing
+anything. On serial, parallel, stacked or retried execution, self-compare the actual parent bundle
+and set only `before_id` in an attempt-local copy of the reviewed objective. If a key disappeared,
+changed identity or resolves ambiguously, stop and replan. Preserve the reviewed plan bytes.
+
+Run `audit compare --before BEFORE --after AFTER --objective OBJECTIVE --format summary`.
+Use the executed audit of the actual parent for BEFORE and this commit's audit for AFTER.
+Exit 2 means a bad request, exit 3 invalid evidence. Both stop the phase. Exit 0 only produces
+the answer. Read status, binding and deciding coverage before counts. Require bound evidence,
+complete deciding coverage, `objective_result.result` equal to `met_in_compared_state`, zero
+`objective_result.regressions` and zero `counts.advisory_transitions.whole.inconclusive`.
+An open objective or new advisory stops execution. A no-clear dependency change states why it
+has no objective and runs a descriptive comparison with complete status, bound evidence and
+zero whole new and inconclusive transitions. A test-only phase names its deciding tests.
+
+An inconclusive verdict, incomparable sides, incomplete deciding coverage or any undecided row
+holds the phase. Report `Not verified` with Audit's reason and row IDs to the Lead. This includes
+ambiguous_lineage, ambiguous_replacement, binding_conflict, environment_unobserved, severity_unknown,
+detector_version_changed, prerelease_successor, predicate_changed, feed_omission_same_version
+and binding_unbound. Preserve all other reasons. The summary samples at most eight IDs per category.
+Use the same arguments with `--row ID` in place of the format for one detail, or `--format jsonl`
+to collect every deciding ID when the sample is insufficient. Report a run-level reason directly
+if it has no row. Save evidence separately; quote IDs in the phase.
+
+Record `comparison_id`, status, objective result, regressions and whole cleared, remaining and new
+counts by unit (copy and record separately). Report advisory transitions separately: a unit may
+remain affected after one of its advisories clears. Label `before_predicate_clears` as the weaker
+live-feed `+before_predicate` basis. Without Audit, retain native output and record
+`Not verified: audit compare unavailable`.
+
+### Final objectives
+
+The last phase runs the recorded capture command into a fresh folder. Compare the starting audit
+with this final audit under separate `bounded` and `threshold` objectives. The bounded objective
+contains every promised ledger target mapped to the original baseline and must be met. Omit it
+when the plan promises no clears. The threshold objective lists every audited project and member,
+with scope `all` and a `severity_floor` of `high`. Apply the phase's binding, coverage, regression
+and undecided-row checks to both. Require the threshold to be met unless every qualifying
+high/critical affected unit exactly matches a named, approved left-open route. For an open
+threshold, inspect the complete advisory detail stream, after-side band and affected units;
+a new advisory, missing route, unknown severity or unmatched unit stops verification. Reconcile
+moderate/low residuals separately with their reasons. Check the reproduction list and cross-check
+a clean result with the package manager's own audit, including any `Copies: partial (<reason>)`
+condition.
+
+### Reproduction check
+
+Compare the executed copy set with the saved dry-run list: the planner writes the list from the
 bundle with `audit query deps` and `audit query dep <ID>` (the copy lines carry `name`, `version`,
 `scope` and `band`; `audit query advisories` caps its copies and is not used), through a small
 run-local script kept in the harness (`evidence/harness/`), one sorted line per distinct copy; the same
@@ -108,8 +159,7 @@ to the phase's notes file by a command the phase gives (not by hand), and never 
 Undo. A drift that touches a target the plan itself pins for a later phase is reported to the Lead in
 the final report; the plan's pin stands, because it is what the dry run proved. An example of drift: the proposed version of a set member that a later phase applies moves to a release that passed the release-age floor after the dry run. A new advisory on an
 already-affected copy does not change the copy set unless it raises the worst severity; the package
-manager's own audit totals (where the project snapshots them) are a project check under (c), and an
-unchanged copy set with a changed advisory count is reported as drift.
+manager's own audit totals (where the project snapshots them) are a project check under (c), and a new advisory stops the effect check even when the copy set matches.
 
 Early check: immediately after each command that resolves dependencies (refresh, add, install with an
 edited manifest or override), the phase prints the lockfile hash and compares it with the dry run's, so a

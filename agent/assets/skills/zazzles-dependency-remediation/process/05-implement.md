@@ -27,7 +27,7 @@ phase and reports the step, the command, the output and the expected result. It 
 another command, a different version or a skipped check, and it never edits the phase document to
 fit what happened. Seeing a different resolution or a different audit count than the phase states is
 such a difference: the executor stops and reports it (never "close enough"), and the Lead re-runs the
-dry run and revises the plan. A recommendation drift (the audit's proposals for rows the phase has not applied) never stops a phase and is copied to the notes file as the phase says; only the lockfile, the set of affected copies or a project check stops it. The last step of the phase commits its files. `## Verify` runs on that
+dry run and revises the plan. A recommendation drift (the audit's proposals for rows the phase has not applied) never stops a phase and is copied to the notes file as the phase says; a lockfile, reproduction or project check mismatch stops it. Run the separate effect check in `guides/phase-writing.md` before checkpointing. The last step of the phase commits its files. `## Verify` runs on that
 commit: every check must give its expected result, including the audit of the commit. When Verify
 fails, run `## Undo`, then stop and report both numbers.
 

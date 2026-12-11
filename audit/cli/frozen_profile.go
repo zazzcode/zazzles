@@ -258,8 +258,10 @@ func readFrozenInput(contextFile string, env Env) (frozenInputSnapshot, *compare
 	if err != nil || digest(data) != origin.FeedFixtureSHA {
 		return snap, nil, "", frozenError("snapshot_digest_mismatch", "snapshot is unreadable or differs from its pin")
 	}
-	if compare.RejectDuplicateKeys(data) != nil || schema.Validate(schema.FrozenNPMInput, data, schema.Current) != nil ||
-		strictDecode(data, &snap) != nil {
+	if err := schema.Validate(schema.FrozenNPMInput, data, schema.Current); err != nil {
+		return snap, nil, "", frozenError("snapshot_invalid", err.Error())
+	}
+	if compare.RejectDuplicateKeys(data) != nil || strictDecode(data, &snap) != nil {
 		return snap, nil, "", frozenError("snapshot_invalid", "invalid frozen snapshot JSON")
 	}
 	if err := snap.validate(); err != nil {

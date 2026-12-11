@@ -193,7 +193,10 @@ function qualifyPNPM(serviceLog, peerFixture = false) {
     writeFileSync(join(side, '.git/HEAD'), parent + '\n')
   }
   const argv = ['pnpm', 'update', 'nc-fixture-alpha', '--lockfile-only', '--ignore-scripts', '--no-save']
+  const listTrialPaths = () => readdirSync(after, { recursive: true }).sort()
+  const sealedPaths = listTrialPaths()
   command(argv, join(after, member))
+  assert.deepEqual(listTrialPaths(), sealedPaths)
   const replacement = readFileSync(join(after, 'pnpm-lock.yaml'), 'utf8')
   assert.notEqual(replacement, baseline)
   assert.ok(replacement.startsWith(boot), 'pnpm rewrote the sealed boot graph')
@@ -209,12 +212,14 @@ function qualifyPNPM(serviceLog, peerFixture = false) {
   const receipts = [...observePNPM(`${name}-before-observe`, before, serviceLog),
     ...observePNPM(`${name}-after-observe`, after, serviceLog)]
   if (peerFixture) {
-    // The pinned detector emitted different raw pass bytes on independent
-    // reads of this sealed peer graph. Retain the materialization and pass
-    // receipts for diagnosis without claiming a frozen-source clearance.
+    const repeats = [...observePNPM(`${name}-before-repeat`, before, serviceLog),
+      ...observePNPM(`${name}-after-repeat`, after, serviceLog)]
+    const differed = repeats.some((pass, i) => pass.response_sha256 !== receipts[i].response_sha256)
     save(join(run, `${name}-receipt.json`), {
       recipe: argv, corpus_sha256: corpusSHA, before: sha(baseline), after: sha(replacement),
-      disposition: 'held', reason: 'peer_detector_response_unstable', receipts,
+      disposition: 'held',
+      reason: differed ? 'peer_detector_response_unstable' : 'peer_graph_qualification_pending',
+      receipts, repeats,
     })
     return
   }
@@ -271,6 +276,8 @@ try {
   for (const [version, route] of [[2, 'bulk'], [3, 'bulk'], [3, 'target']]) {
     await qualifyNPM(version, route, serviceLog)
   }
+  assert.deepEqual(readFileSync(join(run, 'npm-v3-bulk-input-after/package-lock.json')),
+    readFileSync(join(run, 'npm-v3-target-input-after/package-lock.json')))
   qualifyPNPM(serviceLog)
   qualifyPNPM(serviceLog, true)
   command(['tar', '-cf', join('/trial', 'evidence.tar'), '-C', '/trial', 'evidence'], run)

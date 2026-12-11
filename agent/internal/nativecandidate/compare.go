@@ -41,8 +41,6 @@ type ComparisonRef struct {
 	Result        string   `json:"result"`
 	Regressions   int      `json:"regressions"`
 	Inconclusive  int      `json:"inconclusive"`
-	Collateral    int      `json:"collateral,omitempty"`
-	Unattributed  int      `json:"unattributed,omitempty"`
 	Rows          []string `json:"rows"`
 	Reasons       []string `json:"reasons"`
 }
@@ -99,10 +97,18 @@ func digest(data []byte) string {
 }
 
 func (c AuditClient) Compare(ctx context.Context, pair AuditPair, beforeID string) (ComparisonRef, error) {
+	return c.compare(ctx, pair, beforeID, false)
+}
+
+func (c AuditClient) compare(ctx context.Context, pair AuditPair, beforeID string, requireZeroMovement bool) (ComparisonRef, error) {
 	data, err := c.output(ctx, pair, (16<<10)+1, "--format", "summary")
 	if err != nil {
 		return ComparisonRef{}, err
 	}
+	return decodeComparison(data, beforeID, requireZeroMovement)
+}
+
+func decodeComparison(data []byte, beforeID string, requireZeroMovement bool) (ComparisonRef, error) {
 	var s auditSummary
 	if err := json.Unmarshal(data, &s); err != nil {
 		return ComparisonRef{}, errors.New("invalid Audit summary")
@@ -118,18 +124,16 @@ func (c AuditClient) Compare(ctx context.Context, pair AuditPair, beforeID strin
 		!slices.Contains([]string{"met_in_compared_state", "open", "inconclusive"}, v.Result) {
 		return ComparisonRef{}, errors.New("incomplete bounded Audit verdict")
 	}
+	if requireZeroMovement {
+		for _, count := range []*int{v.Collateral, s.Movement.Collateral, s.Movement.Unattributed} {
+			if count == nil || *count != 0 {
+				return ComparisonRef{}, errors.New("bounded Audit verdict lacks explicit zero movement")
+			}
+		}
+	}
 	ref := ComparisonRef{Schema: s.Schema, Algorithm: s.Algorithm, BeforeID: s.BeforeID, AfterID: s.AfterID, ObjectiveID: s.ObjectiveID,
 		ComparisonID: s.ComparisonID, SummarySHA256: digest(data), DetailSHA256: s.DetailSHA256, Status: s.Status, Binding: s.Binding.Status,
 		Result: v.Result, Regressions: *v.Regressions, Inconclusive: *undecided, Rows: []string{}, Reasons: append(slices.Clone(v.Reasons), s.Binding.Reasons...)}
-	if v.Collateral != nil {
-		ref.Collateral = *v.Collateral
-	}
-	if s.Movement.Collateral != nil {
-		ref.Collateral = max(ref.Collateral, *s.Movement.Collateral)
-	}
-	if s.Movement.Unattributed != nil {
-		ref.Unattributed = *s.Movement.Unattributed
-	}
 	seen := make(map[string]bool)
 	for _, t := range v.Targets {
 		if t.RowID == "" && v.Result == "inconclusive" {

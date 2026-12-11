@@ -298,5 +298,12 @@ requires separate trusted SHA-256 anchors for isolation execution and the approv
 item. Promotion remains pending. The owner-requested VCX comparison follows
 Framework 11 acceptance.
 
+The standards review added explicit zero movement checks for exact apply and
+recovery tests for a conflict discovered after the first write. Reprovision the
+three fixture images and the matched npm Git parent from pinned inputs with the
+fixture builder. The pnpm peer probe saves same-state repeat passes. It retains
+a qualification hold when a repeat fails to reproduce the previously observed
+raw response drift.
+
 [Qualification fixture layout](../../../agent/testdata/native-candidate/README.md) ·
 [Exact apply architecture](../../architecture/remediation-skills.md#optional-native-candidate-helper)

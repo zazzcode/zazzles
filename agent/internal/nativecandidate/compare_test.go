@@ -12,6 +12,39 @@ import (
 	"testing"
 )
 
+func TestCandidateAuditContractMovementCounts(t *testing.T) {
+	id := strings.Repeat("a", 64)
+	for _, tc := range []struct {
+		name, objective, movement string
+		valid                     bool
+	}{
+		{"zero", `,"collateral":0`, `,"movement_counts":{"collateral":0,"unattributed":0}`, true},
+		{"missing objective collateral", "", `,"movement_counts":{"collateral":0,"unattributed":0}`, false},
+		{"null objective collateral", `,"collateral":null`, `,"movement_counts":{"collateral":0,"unattributed":0}`, false},
+		{"missing movement counts", `,"collateral":0`, "", false},
+		{"missing collateral count", `,"collateral":0`, `,"movement_counts":{"unattributed":0}`, false},
+		{"null unattributed count", `,"collateral":0`, `,"movement_counts":{"collateral":0,"unattributed":null}`, false},
+		{"negative collateral count", `,"collateral":0`, `,"movement_counts":{"collateral":-1,"unattributed":0}`, false},
+		{"positive unattributed count", `,"collateral":0`, `,"movement_counts":{"collateral":0,"unattributed":1}`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			doc := strings.NewReplacer("@", id, "OBJECTIVE", tc.objective, "MOVEMENT", tc.movement).Replace(`{
+				"schema":"zazzles.audit.comparison/v1","kind":"summary","algorithm":"audit-compare-1",
+				"before_id":"s-@","after_id":"s-@","objective_id":"o-@","comparison_id":"x-@","detail_sha256":"@",
+				"objective_result":{"kind":"bounded","result":"met_in_compared_state","regressions":0 OBJECTIVE},
+				"counts":{"advisory_transitions":{"whole":{"inconclusive":0}}} MOVEMENT
+			}`)
+			_, err := decodeComparison([]byte(doc), "s-"+id, true)
+			if (err == nil) != tc.valid {
+				t.Fatalf("exact apply eligibility = %v, want %v (%v)", err == nil, tc.valid, err)
+			}
+			if _, err := decodeComparison([]byte(doc), "s-"+id, false); err != nil {
+				t.Fatalf("existing held replay changed: %v", err)
+			}
+		})
+	}
+}
+
 // The synthetic nested copy stays vulnerable in base, upgrades in fix-one, and
 // loses its feed entry without changing version in feed-drop. The fixed state
 // also introduces an unrelated advisory; the phase must hold even if met.

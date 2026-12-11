@@ -99,9 +99,6 @@ func installReplacement(target *os.Root, from, to string) error {
 }
 
 func rollbackReplacements(target *os.Root, staged string, item Item, originals [][]byte, modes []uint32) error {
-	if err := verifyTransactionImages(target, item, true, true); err != nil {
-		return err
-	}
 	var failures []error
 	for i, change := range item.Changes {
 		data, err := readAt(target, change.Path, maxFileBytes)

@@ -14,7 +14,7 @@ import (
 )
 
 func TestCandidateExactApplyTransaction(t *testing.T) {
-	for _, name := range []string{"successful retry", "rollback", "interrupted", "conflicting edit", "sibling patch", "sibling after rollback", "concurrent callers"} {
+	for _, name := range []string{"successful retry", "rollback", "rollback with conflict", "interrupted", "conflicting edit", "sibling patch", "sibling after rollback", "concurrent callers"} {
 		t.Run(name, func(t *testing.T) {
 			target := t.TempDir()
 			journal := t.TempDir()
@@ -59,6 +59,23 @@ func TestCandidateExactApplyTransaction(t *testing.T) {
 			}
 			injected := errors.New("injected interruption")
 			switch name {
+			case "rollback with conflict":
+				err := run(first, func(written int) error {
+					if written == 1 {
+						write(paths[1], "external edit")
+					}
+					return nil
+				})
+				if err == nil || contents(paths[1]) != "external edit" {
+					t.Fatal("apply did not preserve the conflicting edit")
+				}
+				if contents(paths[0]) != before {
+					t.Fatal("apply failed to restore the uncontested input")
+				}
+				if _, err := os.Stat(filepath.Join(journal, "active")); err != nil {
+					t.Fatalf("apply lost the unresolved recovery journal: %v", err)
+				}
+				return
 			case "rollback", "sibling after rollback":
 				if err := run(first, func(written int) error {
 					if written == 1 {

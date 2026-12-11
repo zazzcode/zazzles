@@ -4,10 +4,50 @@ These cases use invented packages and advisory metadata. They exercise real pack
 managers and the public Audit CLI with no external network route. Keep the fetched
 tools and generated OCI images outside the tracked fixture tree.
 
-Build the cases on Linux arm64. Provision the package-manager artifacts during a
-separate acquisition step, record their digests and build with networking disabled.
-Use the `make-fixture.py` scripts to generate the frozen package catalogs, archives
-and corpus hashes. Include the matching Linux Audit binary in each fixture image.
+## Prepare the pinned inputs
+
+Use Docker with Linux arm64 execution, Python 3, OpenSSL, Git and the repository's
+Go toolchain with its module cache populated. Provision the artifacts separately
+from the trial. Make the three base images in the [Node](node/Dockerfile),
+[Python](python/Dockerfile) and [Composer](composer/Dockerfile) Dockerfiles
+available locally by their exact manifest digests.
+
+- Put the official Node archive and the exact npm registry tarballs for `npm`,
+  `pnpm`, and `@pnpm/exe.linux-arm64` in `ARTIFACTS/node`. The expected names
+  and SHA-256 digests are in [Node SHA256SUMS](node/SHA256SUMS).
+- Put the binary wheels for CPython 3.12 on Linux arm64 in
+  `ARTIFACTS/python/wheels`. The [wheel manifest](python/tools.txt) pins every
+  version and hash. During acquisition, use PyPI and the compatible
+  `manylinux_2_28_aarch64` platform with `pip download --only-binary=:all:
+  --require-hashes` and the manifest.
+- Put Composer 2.11.4 in `ARTIFACTS/php/composer.phar`. The Composer Dockerfile
+  checks its SHA-256 digest before any invocation.
+
+## Build and test offline
+
+Run from the repository root. Use an unused output directory for each build.
+The builder verifies the local bases and pinned artifacts, generates and hashes
+the synthetic corpora, builds the host and Linux Audit binaries, and captures
+the npm fixture on a new synthetic Git parent. Each image build and the capture
+run have networking disabled.
+
+```sh
+fixtures=agent/testdata/native-candidate
+sh "$fixtures/build.sh" "$artifacts" "$out"
+export ZAZZLES_AUDIT_BIN="$out/audit"
+export ZAZZLES_NATIVE_TEST_IMAGE=sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+export ZAZZLES_NATIVE_NODE_IMAGE="$(cat "$out/node-image-id")"
+export ZAZZLES_NATIVE_PYTHON_IMAGE="$(cat "$out/python-image-id")"
+export ZAZZLES_NATIVE_PHP_IMAGE="$(cat "$out/composer-image-id")"
+export ZAZZLES_NATIVE_NPM_IMAGE="$ZAZZLES_NATIVE_NODE_IMAGE"
+export ZAZZLES_NATIVE_NPM_EVIDENCE="$out/npm-capsule"
+go test -race ./agent/internal/nativecandidate ./agent/install \
+  -run 'Test(Candidate|Native|OCI|InstalledCandidate|Python)' -count=1 -v
+```
+
+Set `artifacts` and `out` to absolute paths before running the commands. The
+builder keeps the capture bundles, private CA and synthetic Git target under
+`out`. Keep that directory outside tracked files.
 
 | Image input | In-container entry point | Cases |
 | --- | --- | --- |
@@ -22,10 +62,7 @@ synthetic image. The Node image sets `/tmp` to the disposable trial directory fo
 the pnpm store lock. The PHP wrapper supplies the immutable file-only repository
 configuration to real Composer and its Audit scratch invocations.
 
-Set `ZAZZLES_NATIVE_NODE_IMAGE`, `ZAZZLES_NATIVE_PYTHON_IMAGE`, and
-`ZAZZLES_NATIVE_PHP_IMAGE` to the corresponding local immutable image IDs. Run
-the named native recipe tests with the existing OCI executor. The scripts emit
-the private audit evidence and assert their scenario ledgers before the tests
-check the returned comparison IDs. Provide the matched npm capture and image
-separately as `ZAZZLES_NATIVE_NPM_EVIDENCE` and `ZAZZLES_NATIVE_NPM_IMAGE` for
-the exact-apply fixture.
+The scripts emit private Audit evidence and check the expected changes and
+retained findings. The Go tests check the returned comparison IDs through the
+OCI executor. The exact-apply fixture copies the matched npm target and evidence
+into fresh scratch for each run.

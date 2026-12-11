@@ -162,11 +162,10 @@ func verifyQualification(ctx context.Context, client AuditClient, root *os.Root,
 		return nil, errors.New("qualification baseline is unresolved")
 	}
 	pair := AuditPair{Before: before, After: after, Objective: objective}
-	deciding, err := client.Compare(ctx, pair, req.BeforeID)
+	deciding, err := client.compare(ctx, pair, req.BeforeID, true)
 	if err != nil || !reflect.DeepEqual(deciding, q.Comparison) || deciding.Binding != "bound" ||
 		deciding.Status != "complete" || deciding.Result != "met_in_compared_state" ||
-		deciding.Regressions != 0 || deciding.Inconclusive != 0 ||
-		deciding.Collateral != 0 || deciding.Unattributed != 0 || len(deciding.Rows) == 0 {
+		deciding.Regressions != 0 || deciding.Inconclusive != 0 || len(deciding.Rows) == 0 {
 		return nil, errors.New("qualified comparison changed or does not meet the bounded objective")
 	}
 	for _, id := range deciding.Rows {

@@ -32,11 +32,23 @@ func advisoryKey(ecosystem, pkg, primary string) string {
 
 func newCatalog(ecosystem string, before, after *state) *catalog {
 	c := &catalog{ecosystem: ecosystem, entries: map[string]*entry{}, keys: [2]map[string]string{{}, {}}}
-	type node struct {
-		side int
-		adv  Advisory
+	byPkg := advisoryNodesByPackage(before, after)
+	for _, pkg := range slices.Sorted(maps.Keys(byPkg)) {
+		c.addPackageEntries(pkg, byPkg[pkg])
 	}
-	byPkg := map[string][]node{}
+	c.markIdentityAmbiguous()
+	return c
+}
+
+// advisoryNode is one merged advisory of one side, tagged with the side it came from.
+type advisoryNode struct {
+	side int
+	adv  Advisory
+}
+
+// advisoryNodesByPackage merges each side's advisories per package and primary ID, in sorted order.
+func advisoryNodesByPackage(before, after *state) map[string][]advisoryNode {
+	byPkg := map[string][]advisoryNode{}
 	for i, s := range []*state{before, after} {
 		if s == nil {
 			continue
@@ -59,79 +71,87 @@ func newCatalog(ecosystem string, before, after *state) *catalog {
 		}
 		for _, pkg := range slices.Sorted(maps.Keys(merged)) {
 			for _, primary := range slices.Sorted(maps.Keys(merged[pkg])) {
-				byPkg[pkg] = append(byPkg[pkg], node{i, *merged[pkg][primary]})
+				byPkg[pkg] = append(byPkg[pkg], advisoryNode{i, *merged[pkg][primary]})
 			}
 		}
 	}
-	for _, pkg := range slices.Sorted(maps.Keys(byPkg)) {
-		nodes := byPkg[pkg]
-		parent := make([]int, len(nodes))
-		for i := range parent {
-			parent[i] = i
+	return byPkg
+}
+
+// addPackageEntries groups one package's advisories by shared IDs and adds one entry per group,
+// or one alias_conflict entry per advisory when a group holds several on one side.
+func (c *catalog) addPackageEntries(pkg string, nodes []advisoryNode) {
+	ecosystem := c.ecosystem
+	parent := make([]int, len(nodes))
+	for i := range parent {
+		parent[i] = i
+	}
+	var find func(int) int
+	find = func(i int) int {
+		for parent[i] != i {
+			parent[i] = parent[parent[i]]
+			i = parent[i]
 		}
-		var find func(int) int
-		find = func(i int) int {
-			for parent[i] != i {
-				parent[i] = parent[parent[i]]
-				i = parent[i]
+		return i
+	}
+	owner := map[string]int{}
+	for i, n := range nodes {
+		for _, id := range n.adv.IDs {
+			if j, ok := owner[id]; ok {
+				parent[find(i)] = find(j)
+			} else {
+				owner[id] = i
 			}
-			return i
 		}
-		owner := map[string]int{}
-		for i, n := range nodes {
-			for _, id := range n.adv.IDs {
-				if j, ok := owner[id]; ok {
-					parent[find(i)] = find(j)
-				} else {
-					owner[id] = i
-				}
+	}
+	components := map[int][]int{}
+	for i := range nodes {
+		components[find(i)] = append(components[find(i)], i)
+	}
+	roots := make([]int, 0, len(components))
+	for r := range components {
+		roots = append(roots, r)
+	}
+	slices.Sort(roots)
+	for _, root := range roots {
+		members := components[root]
+		var sides [2][]int
+		for _, i := range members {
+			sides[nodes[i].side] = append(sides[nodes[i].side], i)
+		}
+		if len(sides[0]) <= 1 && len(sides[1]) <= 1 {
+			e := &entry{pkg: pkg}
+			if len(sides[0]) == 1 {
+				a := nodes[sides[0][0]].adv
+				e.before = &a
+				e.key = advisoryKey(ecosystem, pkg, model.PrimaryAdvisoryID(a.IDs))
 			}
-		}
-		components := map[int][]int{}
-		for i := range nodes {
-			components[find(i)] = append(components[find(i)], i)
-		}
-		roots := make([]int, 0, len(components))
-		for r := range components {
-			roots = append(roots, r)
-		}
-		slices.Sort(roots)
-		for _, root := range roots {
-			members := components[root]
-			var sides [2][]int
-			for _, i := range members {
-				sides[nodes[i].side] = append(sides[nodes[i].side], i)
-			}
-			if len(sides[0]) <= 1 && len(sides[1]) <= 1 {
-				e := &entry{pkg: pkg}
-				if len(sides[0]) == 1 {
-					a := nodes[sides[0][0]].adv
-					e.before = &a
+			if len(sides[1]) == 1 {
+				a := nodes[sides[1][0]].adv
+				e.after = &a
+				if e.key == "" {
 					e.key = advisoryKey(ecosystem, pkg, model.PrimaryAdvisoryID(a.IDs))
 				}
-				if len(sides[1]) == 1 {
-					a := nodes[sides[1][0]].adv
-					e.after = &a
-					if e.key == "" {
-						e.key = advisoryKey(ecosystem, pkg, model.PrimaryAdvisoryID(a.IDs))
-					}
-				}
-				c.add(e)
-				continue
 			}
-			for _, i := range members {
-				a := nodes[i].adv
-				e := &entry{pkg: pkg, ambiguous: "alias_conflict",
-					key: advisoryKey(ecosystem, pkg, model.PrimaryAdvisoryID(a.IDs)) + "#" + []string{"before", "after"}[nodes[i].side]}
-				if nodes[i].side == 0 {
-					e.before = &a
-				} else {
-					e.after = &a
-				}
-				c.add(e)
+			c.add(e)
+			continue
+		}
+		for _, i := range members {
+			a := nodes[i].adv
+			e := &entry{pkg: pkg, ambiguous: "alias_conflict",
+				key: advisoryKey(ecosystem, pkg, model.PrimaryAdvisoryID(a.IDs)) + "#" + []string{"before", "after"}[nodes[i].side]}
+			if nodes[i].side == 0 {
+				e.before = &a
+			} else {
+				e.after = &a
 			}
+			c.add(e)
 		}
 	}
+}
+
+// markIdentityAmbiguous flags before-only and after-only advisories of one package that share a title or URL.
+func (c *catalog) markIdentityAmbiguous() {
 	// A before-only and an after-only advisory of one package sharing a title or URL cannot be
 	// told apart from a renumbering without evidence: both are ambiguous.
 	for _, e := range c.entries {
@@ -147,7 +167,6 @@ func newCatalog(ecosystem string, before, after *state) *catalog {
 			}
 		}
 	}
-	return c
 }
 
 func (c *catalog) add(e *entry) {

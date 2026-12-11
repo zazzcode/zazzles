@@ -222,6 +222,22 @@ func loadSide(dir string) (*compare.Side, error) {
 	}
 	side := &compare.Side{AuditVersion: f.AuditVersion, Scope: f.Scope, FailOn: f.FailOn, AdvisoryDetails: f.AdvisoryDetails,
 		DiscoveryIncomplete: f.DiscoveryIncomplete}
+	findingsRef, err := readFindingsEvidence(q)
+	if err != nil {
+		return nil, err
+	}
+	side.Evidence = append(side.Evidence, findingsRef)
+	if f.Run != nil && f.Run.Options != nil {
+		side.EcosystemFilter = f.Run.Options.Ecosystems
+	}
+	if !q.hasRun {
+		return loadFindingsOnlySide(q, f, side, findingsRef)
+	}
+	return loadManifestSide(dir, q, f, side, findingsRef)
+}
+
+// readFindingsEvidence reads the findings file a comparison cites, by manifest digest when run.json records one.
+func readFindingsEvidence(q *queryBundle) (compare.Evidence, error) {
 	findingsName := advisoryEvidencePath
 	findingsBytes, err := q.files.Read(findingsName, schema.FindingsLimit)
 	if q.hasRun && q.m.AdvisoryEvidence != nil {
@@ -229,29 +245,31 @@ func loadSide(dir string) (*compare.Side, error) {
 		findingsBytes, err = q.load(findingsName, q.m.AdvisoryEvidence.SHA256, schema.FindingsLimit)
 	}
 	if err != nil {
-		return nil, fileFailure(findingsName, err)
+		return compare.Evidence{}, fileFailure(findingsName, err)
 	}
-	findingsRef := compare.Evidence{Path: findingsName, SHA256: digest(findingsBytes)}
-	side.Evidence = append(side.Evidence, findingsRef)
-	if f.Run != nil && f.Run.Options != nil {
-		side.EcosystemFilter = f.Run.Options.Ecosystems
-	}
-	if !q.hasRun {
-		side.Provenance = compare.ProvenanceFiles
-		side.Downgrades = append(side.Downgrades, "findings_only")
-		if f.Remediation != nil && f.Remediation.Path == companionName {
-			// loadCompanion checks the companion against the digest findings.json records.
-			if _, err := q.loadCompanion(); err != nil {
-				return nil, err
-			}
-			side.Evidence = append(side.Evidence, compare.Evidence{Path: companionName, SHA256: f.Remediation.SHA256})
+	return compare.Evidence{Path: findingsName, SHA256: digest(findingsBytes)}, nil
+}
+
+// loadFindingsOnlySide completes a side from a legacy bundle that has findings.json but no raw/run.json.
+func loadFindingsOnlySide(q *queryBundle, f model.Findings, side *compare.Side, findingsRef compare.Evidence) (*compare.Side, error) {
+	side.Provenance = compare.ProvenanceFiles
+	side.Downgrades = append(side.Downgrades, "findings_only")
+	if f.Remediation != nil && f.Remediation.Path == companionName {
+		// loadCompanion checks the companion against the digest findings.json records.
+		if _, err := q.loadCompanion(); err != nil {
+			return nil, err
 		}
-		for _, p := range f.Projects {
-			side.Projects = append(side.Projects, sideProject(p, findingsRef, nil))
-		}
-		side.ID = compare.SideID(side.Provenance, "", side.Evidence)
-		return side, nil
+		side.Evidence = append(side.Evidence, compare.Evidence{Path: companionName, SHA256: f.Remediation.SHA256})
 	}
+	for _, p := range f.Projects {
+		side.Projects = append(side.Projects, sideProject(p, findingsRef, nil))
+	}
+	side.ID = compare.SideID(side.Provenance, "", side.Evidence)
+	return side, nil
+}
+
+// loadManifestSide completes a side from a bundle with raw/run.json and its digest-checked raw evidence.
+func loadManifestSide(dir string, q *queryBundle, f model.Findings, side *compare.Side, findingsRef compare.Evidence) (*compare.Side, error) {
 	runBytes, err := q.files.Read("raw/run.json", schema.RunLimit)
 	if err != nil {
 		return nil, fileFailure("raw/run.json", err)
@@ -261,21 +279,7 @@ func loadSide(dir string) (*compare.Side, error) {
 	if q.old {
 		side.Downgrades = append(side.Downgrades, "legacy_layout")
 	}
-	// A current manifest omits the evaluator when candidate evaluation did not run, so absence alone
-	// is not a downgrade: Evaluator stays 0 and candidate_evaluation coverage reports it.
-	if m.CandidateEvaluationVersion != nil {
-		side.Evaluator = *m.CandidateEvaluationVersion
-		if side.Evaluator != recommendationEvaluator {
-			side.Downgrades = append(side.Downgrades, "legacy_evaluator_"+strconv.Itoa(side.Evaluator))
-		}
-	}
-	if m.Run != nil && m.Run.Options != nil {
-		side.EcosystemFilter = m.Run.Options.Ecosystems
-	}
-	if m.Run != nil {
-		options := m.Run.EffectiveAdvisoryOptions()
-		side.AdvisorySources, side.MinReleaseAge = options.Sources, options.MinReleaseAge
-	}
+	applyManifestOptions(side, m)
 	b, err := q.rawBundle(false)
 	if err != nil {
 		return nil, err
@@ -283,18 +287,8 @@ func loadSide(dir string) (*compare.Side, error) {
 	if m.Remediation != nil && m.Remediation.Path != "" {
 		side.Evidence = append(side.Evidence, compare.Evidence{Path: m.Remediation.Path, SHA256: m.Remediation.SHA256})
 	}
-	if ref := m.ComparisonContext; ref != nil {
-		data, err := q.load(ref.Path, ref.SHA256, contextLimit)
-		if err != nil {
-			return nil, err
-		}
-		capture, err := readCapture(data)
-		if err != nil {
-			return nil, bundleFailure("invalid", entry{"file", ref.Path}, entry{"message", err.Error()})
-		}
-		side.Capture = capture
-		side.CaptureEvidence = &compare.Evidence{Path: ref.Path, SHA256: ref.SHA256}
-		side.Evidence = append(side.Evidence, *side.CaptureEvidence)
+	if err := loadComparisonContext(q, m, side); err != nil {
+		return nil, err
 	}
 	if m.AdvisoryEvidence == nil {
 		// Without enrichment run.json records no findings.json digest, because the findings can be
@@ -324,6 +318,45 @@ func loadSide(dir string) (*compare.Side, error) {
 	side.Downgrades = slices.Compact(slices.Sorted(slices.Values(side.Downgrades)))
 	side.ID = compare.SideID(side.Provenance, side.RunSHA256, side.Evidence)
 	return side, nil
+}
+
+// applyManifestOptions copies the run manifest's evaluator, ecosystem filter and advisory options onto the side.
+func applyManifestOptions(side *compare.Side, m manifest) {
+	// A current manifest omits the evaluator when candidate evaluation did not run, so absence alone
+	// is not a downgrade: Evaluator stays 0 and candidate_evaluation coverage reports it.
+	if m.CandidateEvaluationVersion != nil {
+		side.Evaluator = *m.CandidateEvaluationVersion
+		if side.Evaluator != recommendationEvaluator {
+			side.Downgrades = append(side.Downgrades, "legacy_evaluator_"+strconv.Itoa(side.Evaluator))
+		}
+	}
+	if m.Run != nil && m.Run.Options != nil {
+		side.EcosystemFilter = m.Run.Options.Ecosystems
+	}
+	if m.Run != nil {
+		options := m.Run.EffectiveAdvisoryOptions()
+		side.AdvisorySources, side.MinReleaseAge = options.Sources, options.MinReleaseAge
+	}
+}
+
+// loadComparisonContext reads the digest-checked comparison capture, when the manifest references one, onto the side.
+func loadComparisonContext(q *queryBundle, m manifest, side *compare.Side) error {
+	ref := m.ComparisonContext
+	if ref == nil {
+		return nil
+	}
+	data, err := q.load(ref.Path, ref.SHA256, contextLimit)
+	if err != nil {
+		return err
+	}
+	capture, err := readCapture(data)
+	if err != nil {
+		return bundleFailure("invalid", entry{"file", ref.Path}, entry{"message", err.Error()})
+	}
+	side.Capture = capture
+	side.CaptureEvidence = &compare.Evidence{Path: ref.Path, SHA256: ref.SHA256}
+	side.Evidence = append(side.Evidence, *side.CaptureEvidence)
+	return nil
 }
 
 func sideProject(p model.Project, findingsRef compare.Evidence, pr *projectRun) compare.Project {

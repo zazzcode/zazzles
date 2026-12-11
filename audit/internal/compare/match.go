@@ -80,7 +80,15 @@ func (b *builder) transitions() {
 // else is a removal, a new installation or an ambiguous group; nothing is paired by position,
 // nearest version or count.
 func matchCopies(before, after []*unit, afterComplete bool) []group {
-	var groups []group
+	groups, rb, ra := matchAnchors(before, after)
+	for _, g := range lineageComponents(rb, ra) {
+		groups = append(groups, classifyComponent(g, afterComplete)...)
+	}
+	return groups
+}
+
+// matchAnchors pairs units by a corroborated anchor and returns those groups plus the units left unpaired.
+func matchAnchors(before, after []*unit) (groups []group, rb, ra []*unit) {
 	usedB, usedA := map[*unit]bool{}, map[*unit]bool{}
 	anchors := map[string]*unit{}
 	for _, a := range after {
@@ -97,7 +105,6 @@ func matchCopies(before, after []*unit, afterComplete bool) []group {
 			usedB[b], usedA[a] = true, true
 		}
 	}
-	var rb, ra []*unit
 	for _, u := range before {
 		if !usedB[u] {
 			rb = append(rb, u)
@@ -108,6 +115,11 @@ func matchCopies(before, after []*unit, afterComplete bool) []group {
 			ra = append(ra, u)
 		}
 	}
+	return groups, rb, ra
+}
+
+// lineageComponents joins unpaired units that share a declaring parent into groups, in first-seen order.
+func lineageComponents(rb, ra []*unit) []*group {
 	supported := func(x, y *unit) bool {
 		if x.peers != y.peers || x.bundled != y.bundled {
 			return false
@@ -155,35 +167,41 @@ func matchCopies(before, after []*unit, afterComplete bool) []group {
 			g.after = append(g.after, ra[i-len(rb)])
 		}
 	}
+	out := make([]*group, 0, len(order))
 	for _, root := range order {
-		g := components[root]
-		switch {
-		case len(g.before) == 1 && len(g.after) == 1:
-			g.basis = "lineage"
-		case len(g.before) == 1 && len(g.after) == 0 && afterComplete:
-			g.basis = "route_removed"
-		case len(g.before) >= 1 && len(g.after) == 0:
-			g.basis = "unmatched"
-		case len(g.before) == 0 && len(g.after) == 1:
-			g.basis = "new_install"
-		case len(g.before) == 0:
-			g.basis = "new_install"
-		default:
-			g.basis = "ambiguous"
-		}
-		if g.basis == "unmatched" && len(g.before) > 1 || g.basis == "new_install" && len(g.after) > 1 {
-			// Unrelated copies of one package share no lineage: report them one by one.
-			for _, u := range g.before {
-				groups = append(groups, group{before: []*unit{u}, basis: map[bool]string{true: "route_removed", false: "unmatched"}[afterComplete]})
-			}
-			for _, u := range g.after {
-				groups = append(groups, group{after: []*unit{u}, basis: "new_install"})
-			}
-			continue
-		}
-		groups = append(groups, *g)
+		out = append(out, components[root])
 	}
-	return groups
+	return out
+}
+
+// classifyComponent sets a lineage component's basis, or splits unrelated copies into one group each.
+func classifyComponent(g *group, afterComplete bool) []group {
+	switch {
+	case len(g.before) == 1 && len(g.after) == 1:
+		g.basis = "lineage"
+	case len(g.before) == 1 && len(g.after) == 0 && afterComplete:
+		g.basis = "route_removed"
+	case len(g.before) >= 1 && len(g.after) == 0:
+		g.basis = "unmatched"
+	case len(g.before) == 0 && len(g.after) == 1:
+		g.basis = "new_install"
+	case len(g.before) == 0:
+		g.basis = "new_install"
+	default:
+		g.basis = "ambiguous"
+	}
+	if g.basis == "unmatched" && len(g.before) > 1 || g.basis == "new_install" && len(g.after) > 1 {
+		// Unrelated copies of one package share no lineage: report them one by one.
+		var groups []group
+		for _, u := range g.before {
+			groups = append(groups, group{before: []*unit{u}, basis: map[bool]string{true: "route_removed", false: "unmatched"}[afterComplete]})
+		}
+		for _, u := range g.after {
+			groups = append(groups, group{after: []*unit{u}, basis: "new_install"})
+		}
+		return groups
+	}
+	return []group{*g}
 }
 
 // reparent folds removed routes and unmatched new copies of one package into one ambiguous

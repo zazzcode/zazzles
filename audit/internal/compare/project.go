@@ -177,99 +177,12 @@ func associate(pair *Pair, meta *rowMeta, r *Row) {
 	switch r.Kind {
 	case KindAdvisory:
 		if pair.Objective.Kind == "bounded" {
-			r.Association = AssocCollateral
-			for _, t := range pair.Objective.Targets {
-				unitKey := pair.Targets[t.Key()]
-				if ProjectKey(t.Dir, t.Ecosystem) != pp.Key || r.Advisory == nil || !namesAdvisory(r.Advisory.IDs, t.Ecosystem, r.Subject, t.Advisory) {
-					continue
-				}
-				for _, u := range meta.before {
-					if u.key == unitKey && meta.entry != nil && meta.entry.before != nil && namesAdvisory(meta.entry.before.IDs, t.Ecosystem, meta.entry.pkg, t.Advisory) {
-						r.Association = AssocObjective
-						r.ObjectiveKeys = append(r.ObjectiveKeys, t.Key())
-					}
-				}
-			}
-			r.ObjectiveKeys = sortedUnique(r.ObjectiveKeys)
+			associateBounded(pair, meta, r)
 			return
 		}
-		// An unknown band is not below the floor: it could lie at or above it.
-		unknownBand := pair.Objective.Kind == "threshold" && (meta.entry == nil || meta.entry.band() == "unknown")
-		if pair.Objective.Kind == "threshold" && !unknownBand && severityRank[meta.entry.band()] < severityRank[pair.Objective.SeverityFloor] {
-			r.Association = AssocCollateral
-			return
-		}
-		selected, unknown := false, false
-		var keys []string
-		for side, units := range [][]*unit{meta.before, meta.after} {
-			for _, u := range units {
-				sel, known, k := selectedUnit(pair, pp, stateFor(pp, side), u)
-				selected = selected || sel
-				unknown = unknown || !known
-				keys = append(keys, k...)
-			}
-		}
-		switch {
-		case selected && unknownBand:
-			r.Association = AssocUnknown
-			r.Reasons = sortedUnique(append(r.Reasons, "severity_unknown"))
-		case selected:
-			r.Association = AssocObjective
-		case unknown:
-			r.Association = AssocUnknown
-		default:
-			r.Association = AssocCollateral
-		}
-		r.ObjectiveKeys = sortedUnique(keys)
-		if selected && len(meta.before) == 1 && len(meta.after) == 1 && meta.before[0].precision == PrecisionCopy {
-			was, is := exclusive(pp, meta.before[0]), exclusive(pp, meta.after[0])
-			label := map[[2]bool]string{{true, true}: "selected_exclusive", {false, false}: "selected_shared",
-				{false, true}: "shared_to_exclusive", {true, false}: "exclusive_to_shared"}[[2]bool{was, is}]
-			r.Reasons = sortedUnique(append(r.Reasons, label))
-		}
+		associateAdvisory(pair, meta, r)
 	case KindMovement:
-		if pp == nil || pp.Requested == nil {
-			r.Association = AssocCollateral
-			return
-		}
-		if meta.owned {
-			// A manifest or declaration change belongs to the member whose manifest holds it.
-			r.Association = AssocCollateral
-			if slices.Contains(pp.Requested, meta.owner) && (pair.Objective.Scope != "prod" || !meta.ownerDev) {
-				r.Association, r.ObjectiveKeys = AssocObjective, []string{"member|" + pp.Key + "|" + meta.owner}
-			}
-			return
-		}
-		selected, attributed := false, false
-		var keys []string
-		for side, nodes := range meta.nodes {
-			s := stateFor(pp, side)
-			for _, location := range nodes {
-				if s.inv == nil || s.inv.MemberReason != "" {
-					continue
-				}
-				reach := s.inv.Reach[location]
-				if s.inv.Reach == nil && len(s.p.Graph.WorkspaceMembers) == 0 {
-					reach = []memberReach{{Dir: ".", Scope: s.p.Graph.Nodes[location].Scope}}
-				}
-				for _, m := range reach {
-					attributed = true
-					if slices.Contains(pp.Requested, m.Dir) && (pair.Objective.Scope != "prod" || m.Scope == "prod") {
-						selected = true
-						keys = append(keys, "member|"+pp.Key+"|"+m.Dir)
-					}
-				}
-			}
-		}
-		switch {
-		case selected:
-			r.Association = AssocObjective
-		case attributed:
-			r.Association = AssocCollateral
-		default:
-			r.Association = AssocUnattributed
-		}
-		r.ObjectiveKeys = sortedUnique(keys)
+		associateMovement(pair, meta, r)
 	default:
 		if pp == nil || pp.Requested != nil {
 			r.Association = AssocObjective
@@ -277,6 +190,111 @@ func associate(pair *Pair, meta *rowMeta, r *Row) {
 			r.Association = AssocCollateral
 		}
 	}
+}
+
+// associateBounded ties an advisory row to the bounded objective targets it names, else collateral.
+func associateBounded(pair *Pair, meta *rowMeta, r *Row) {
+	pp := meta.pp
+	r.Association = AssocCollateral
+	for _, t := range pair.Objective.Targets {
+		unitKey := pair.Targets[t.Key()]
+		if ProjectKey(t.Dir, t.Ecosystem) != pp.Key || r.Advisory == nil || !namesAdvisory(r.Advisory.IDs, t.Ecosystem, r.Subject, t.Advisory) {
+			continue
+		}
+		for _, u := range meta.before {
+			if u.key == unitKey && meta.entry != nil && meta.entry.before != nil && namesAdvisory(meta.entry.before.IDs, t.Ecosystem, meta.entry.pkg, t.Advisory) {
+				r.Association = AssocObjective
+				r.ObjectiveKeys = append(r.ObjectiveKeys, t.Key())
+			}
+		}
+	}
+	r.ObjectiveKeys = sortedUnique(r.ObjectiveKeys)
+}
+
+// associateAdvisory ties an advisory row to a severity-threshold or all-advisories objective by band and selected units.
+func associateAdvisory(pair *Pair, meta *rowMeta, r *Row) {
+	pp := meta.pp
+	// An unknown band is not below the floor: it could lie at or above it.
+	unknownBand := pair.Objective.Kind == "threshold" && (meta.entry == nil || meta.entry.band() == "unknown")
+	if pair.Objective.Kind == "threshold" && !unknownBand && severityRank[meta.entry.band()] < severityRank[pair.Objective.SeverityFloor] {
+		r.Association = AssocCollateral
+		return
+	}
+	selected, unknown := false, false
+	var keys []string
+	for side, units := range [][]*unit{meta.before, meta.after} {
+		for _, u := range units {
+			sel, known, k := selectedUnit(pair, pp, stateFor(pp, side), u)
+			selected = selected || sel
+			unknown = unknown || !known
+			keys = append(keys, k...)
+		}
+	}
+	switch {
+	case selected && unknownBand:
+		r.Association = AssocUnknown
+		r.Reasons = sortedUnique(append(r.Reasons, "severity_unknown"))
+	case selected:
+		r.Association = AssocObjective
+	case unknown:
+		r.Association = AssocUnknown
+	default:
+		r.Association = AssocCollateral
+	}
+	r.ObjectiveKeys = sortedUnique(keys)
+	if selected && len(meta.before) == 1 && len(meta.after) == 1 && meta.before[0].precision == PrecisionCopy {
+		was, is := exclusive(pp, meta.before[0]), exclusive(pp, meta.after[0])
+		label := map[[2]bool]string{{true, true}: "selected_exclusive", {false, false}: "selected_shared",
+			{false, true}: "shared_to_exclusive", {true, false}: "exclusive_to_shared"}[[2]bool{was, is}]
+		r.Reasons = sortedUnique(append(r.Reasons, label))
+	}
+}
+
+// associateMovement ties a movement row to the requested workspace members that reach its nodes.
+func associateMovement(pair *Pair, meta *rowMeta, r *Row) {
+	pp := meta.pp
+	if pp == nil || pp.Requested == nil {
+		r.Association = AssocCollateral
+		return
+	}
+	if meta.owned {
+		// A manifest or declaration change belongs to the member whose manifest holds it.
+		r.Association = AssocCollateral
+		if slices.Contains(pp.Requested, meta.owner) && (pair.Objective.Scope != "prod" || !meta.ownerDev) {
+			r.Association, r.ObjectiveKeys = AssocObjective, []string{"member|" + pp.Key + "|" + meta.owner}
+		}
+		return
+	}
+	selected, attributed := false, false
+	var keys []string
+	for side, nodes := range meta.nodes {
+		s := stateFor(pp, side)
+		for _, location := range nodes {
+			if s.inv == nil || s.inv.MemberReason != "" {
+				continue
+			}
+			reach := s.inv.Reach[location]
+			if s.inv.Reach == nil && len(s.p.Graph.WorkspaceMembers) == 0 {
+				reach = []memberReach{{Dir: ".", Scope: s.p.Graph.Nodes[location].Scope}}
+			}
+			for _, m := range reach {
+				attributed = true
+				if slices.Contains(pp.Requested, m.Dir) && (pair.Objective.Scope != "prod" || m.Scope == "prod") {
+					selected = true
+					keys = append(keys, "member|"+pp.Key+"|"+m.Dir)
+				}
+			}
+		}
+	}
+	switch {
+	case selected:
+		r.Association = AssocObjective
+	case attributed:
+		r.Association = AssocCollateral
+	default:
+		r.Association = AssocUnattributed
+	}
+	r.ObjectiveKeys = sortedUnique(keys)
 }
 
 func tallyAdd(t *Tally, lu *ledgerUnit) {
@@ -512,6 +530,18 @@ func verdict(d *Delta, s Summary) *ObjectiveResult {
 		res.Result, res.Reasons = "inconclusive", []string{"incomparable"}
 		return res
 	}
+	unresolved := unresolvedObjectiveReasons(d)
+	if o.Kind == "bounded" {
+		boundedVerdict(d, res, unresolved)
+		return res
+	}
+	selectionVerdict(d, s, res, unresolved)
+	return res
+}
+
+// unresolvedObjectiveReasons lists binding, project and coverage gaps that stop the objective from being met.
+func unresolvedObjectiveReasons(d *Delta) []string {
+	pair := d.Pair
 	var unresolved []string
 	if pair.Binding.Status != "bound" {
 		unresolved = append(unresolved, "binding_"+pair.Binding.Status)
@@ -528,53 +558,60 @@ func verdict(d *Delta, s Summary) *ObjectiveResult {
 			unresolved = append(unresolved, c.Dimension+"_"+c.Status)
 		}
 	}
-	if o.Kind == "bounded" {
-		open := false
-		for _, t := range o.Targets {
-			tr := TargetResult{Key: t.Key(), Outcome: OutcomeInconclusive}
-			matched := false
-			for _, r := range d.Rows {
-				if r.Kind != KindAdvisory || !slices.Contains(r.ObjectiveKeys, t.Key()) {
-					continue
-				}
-				outcome := r.Outcome
-				if outcome == OutcomeCleared && t.Unit == "copy" && r.Precision != PrecisionCopy {
-					outcome = OutcomeInconclusive
-					unresolved = append(unresolved, "copy_proof_required")
-				}
-				// Rows of one target that disagree never resolve to the more favourable one: a
-				// remaining row keeps it open, any other disagreement leaves it inconclusive.
-				switch {
-				case !matched:
-					tr.Outcome, tr.RowID = outcome, r.ID
-				case outcome == tr.Outcome:
-				case outcome == OutcomeRemaining:
-					tr.Outcome, tr.RowID = outcome, r.ID
-				case tr.Outcome != OutcomeRemaining:
-					tr.Outcome = OutcomeInconclusive
-					unresolved = append(unresolved, "target_rows_disagree")
-				}
-				matched = true
+	return unresolved
+}
+
+// boundedVerdict resolves each bounded target from its advisory rows and sets the objective result.
+func boundedVerdict(d *Delta, res *ObjectiveResult, unresolved []string) {
+	o := d.Pair.Objective
+	open := false
+	for _, t := range o.Targets {
+		tr := TargetResult{Key: t.Key(), Outcome: OutcomeInconclusive}
+		matched := false
+		for _, r := range d.Rows {
+			if r.Kind != KindAdvisory || !slices.Contains(r.ObjectiveKeys, t.Key()) {
+				continue
 			}
-			switch tr.Outcome {
-			case OutcomeRemaining:
-				open = true
-			case OutcomeInconclusive:
-				unresolved = append(unresolved, "target_inconclusive")
+			outcome := r.Outcome
+			if outcome == OutcomeCleared && t.Unit == "copy" && r.Precision != PrecisionCopy {
+				outcome = OutcomeInconclusive
+				unresolved = append(unresolved, "copy_proof_required")
 			}
-			res.Targets = append(res.Targets, tr)
+			// Rows of one target that disagree never resolve to the more favourable one: a
+			// remaining row keeps it open, any other disagreement leaves it inconclusive.
+			switch {
+			case !matched:
+				tr.Outcome, tr.RowID = outcome, r.ID
+			case outcome == tr.Outcome:
+			case outcome == OutcomeRemaining:
+				tr.Outcome, tr.RowID = outcome, r.ID
+			case tr.Outcome != OutcomeRemaining:
+				tr.Outcome = OutcomeInconclusive
+				unresolved = append(unresolved, "target_rows_disagree")
+			}
+			matched = true
 		}
-		switch {
-		case open:
-			res.Result = "open"
-		case len(unresolved) != 0:
-			res.Result = "inconclusive"
-		default:
-			res.Result = "met_in_compared_state"
+		switch tr.Outcome {
+		case OutcomeRemaining:
+			open = true
+		case OutcomeInconclusive:
+			unresolved = append(unresolved, "target_inconclusive")
 		}
-		res.Reasons = sortedUnique(unresolved)
-		return res
+		res.Targets = append(res.Targets, tr)
 	}
+	switch {
+	case open:
+		res.Result = "open"
+	case len(unresolved) != 0:
+		res.Result = "inconclusive"
+	default:
+		res.Result = "met_in_compared_state"
+	}
+	res.Reasons = sortedUnique(unresolved)
+}
+
+// selectionVerdict sets the result of a threshold or all-advisories objective from the selected-unit tallies.
+func selectionVerdict(d *Delta, s Summary, res *ObjectiveResult, unresolved []string) {
 	var copySel, recordSel *Tally = s.Counts.Copy.Selected, s.Counts.Record.Selected
 	if s.Counts.Copy.SelectedReason == "member_attribution_unavailable" {
 		unresolved = append(unresolved, "member_attribution_unavailable")
@@ -610,7 +647,6 @@ func verdict(d *Delta, s Summary) *ObjectiveResult {
 		res.Result = "met_in_compared_state"
 	}
 	res.Reasons = sortedUnique(unresolved)
-	return res
 }
 
 func examples(rows []*Row) Examples {

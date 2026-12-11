@@ -208,9 +208,7 @@ func (b *builder) decideBound(g group, e *entry, inBefore, inAfter bool) outcome
 	if len(g.before) != 0 && g.before[0].precision == PrecisionRecord || len(g.after) != 0 && g.after[0].precision == PrecisionRecord {
 		prec = PrecisionRecord
 	}
-	inconclusive := func(reasons ...string) outcome {
-		return outcome{result: OutcomeInconclusive, basis: g.basis, precision: PrecisionInconclusive, reasons: reasons}
-	}
+	inconclusive := g.inconclusive
 	if g.reparented {
 		return inconclusive("ambiguous_lineage", "ambiguous_replacement")
 	}
@@ -221,42 +219,65 @@ func (b *builder) decideBound(g group, e *entry, inBefore, inAfter bool) outcome
 		return inconclusive(e.ambiguous)
 	}
 	if !inBefore {
-		// The advisory affects an after unit only.
-		var pred *unit
-		if len(g.before) == 1 {
-			pred = g.before[0]
-		}
-		switch {
-		case !b.comparable:
-			return inconclusive()
-		case pred == nil && (g.basis == "new_install" || g.basis == "same_version_new_report"):
-			if !b.pp.Before.complete {
-				return inconclusive("baseline_incomplete")
-			}
-			if g.basis == "same_version_new_report" {
-				return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{"newly_reported"}}
-			}
-			return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{"remediation_regression", "new_install"}}
-		case pred == nil:
-			return inconclusive("baseline_incomplete")
-		case pred.unknown:
-			return inconclusive("before_unit_unknown")
-		case pred.version == g.after[0].version:
-			return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{"newly_reported"}}
-		default:
-			return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{"remediation_regression"}}
-		}
+		return b.decideAfterOnly(g, prec)
 	}
 	if len(g.after) == 0 {
-		switch {
-		case g.basis != "route_removed" && g.basis != "record_removed":
-			return inconclusive("after_graph_incomplete")
-		case !b.comparable:
-			return inconclusive()
-		default:
-			return outcome{result: OutcomeCleared, basis: g.basis, precision: prec, reasons: []string{"route_removed"}}
-		}
+		return b.decideRemoved(g, prec)
 	}
+	return b.decideCopy(g, e, inAfter, prec)
+}
+
+// inconclusive builds an inconclusive outcome for the group with the given reasons.
+func (g group) inconclusive(reasons ...string) outcome {
+	return outcome{result: OutcomeInconclusive, basis: g.basis, precision: PrecisionInconclusive, reasons: reasons}
+}
+
+// decideAfterOnly decides an advisory that affects an after unit only: new, or inconclusive.
+func (b *builder) decideAfterOnly(g group, prec string) outcome {
+	inconclusive := g.inconclusive
+	// The advisory affects an after unit only.
+	var pred *unit
+	if len(g.before) == 1 {
+		pred = g.before[0]
+	}
+	switch {
+	case !b.comparable:
+		return inconclusive()
+	case pred == nil && (g.basis == "new_install" || g.basis == "same_version_new_report"):
+		if !b.pp.Before.complete {
+			return inconclusive("baseline_incomplete")
+		}
+		if g.basis == "same_version_new_report" {
+			return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{"newly_reported"}}
+		}
+		return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{"remediation_regression", "new_install"}}
+	case pred == nil:
+		return inconclusive("baseline_incomplete")
+	case pred.unknown:
+		return inconclusive("before_unit_unknown")
+	case pred.version == g.after[0].version:
+		return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{"newly_reported"}}
+	default:
+		return outcome{result: OutcomeNew, basis: g.basis, precision: prec, reasons: []string{"remediation_regression"}}
+	}
+}
+
+// decideRemoved decides an advisory whose group has no after unit: a removed route or an incomplete after graph.
+func (b *builder) decideRemoved(g group, prec string) outcome {
+	inconclusive := g.inconclusive
+	switch {
+	case g.basis != "route_removed" && g.basis != "record_removed":
+		return inconclusive("after_graph_incomplete")
+	case !b.comparable:
+		return inconclusive()
+	default:
+		return outcome{result: OutcomeCleared, basis: g.basis, precision: prec, reasons: []string{"route_removed"}}
+	}
+}
+
+// decideCopy decides an advisory present before with an after unit: remaining, or cleared by the before predicate.
+func (b *builder) decideCopy(g group, e *entry, inAfter bool, prec string) outcome {
+	inconclusive := g.inconclusive
 	a, before := g.after[0], g.before[0]
 	switch {
 	case inAfter:
@@ -275,6 +296,12 @@ func (b *builder) decideBound(g group, e *entry, inBefore, inAfter bool) outcome
 	case prec == PrecisionRecord && slices.Contains(b.pp.After.p.Provided, a.name):
 		return inconclusive("replaced_or_provided")
 	}
+	return b.decidePredicate(g, e, before.version, a.version, prec)
+}
+
+// decidePredicate evaluates the before predicate against the successor version and picks the clearing basis.
+func (b *builder) decidePredicate(g group, e *entry, beforeVersion, afterVersion string, prec string) outcome {
+	inconclusive := g.inconclusive
 	matcher := matcherFor(b.pp.Ecosystem)
 	var predicate *Advisory
 	if e != nil {
@@ -283,7 +310,7 @@ func (b *builder) decideBound(g group, e *entry, inBefore, inAfter bool) outcome
 	if predicate == nil {
 		return inconclusive("predicate_unavailable")
 	}
-	verdict, supported := evaluate(matcher, b.pp.Ecosystem, predicate, before.version, a.version)
+	verdict, supported := evaluate(matcher, b.pp.Ecosystem, predicate, beforeVersion, afterVersion)
 	switch {
 	case !supported:
 		return inconclusive("predicate_unsupported")
@@ -297,10 +324,10 @@ func (b *builder) decideBound(g group, e *entry, inBefore, inAfter bool) outcome
 		// Owner decision (2026-12-10): on a live feed a complete fix stops the advisory from being
 		// reported, so nothing evidences its range in the changed state. The successor is outside
 		// the range the baseline recorded, a complete comparable after pass no longer reports it,
-		// and the version changed (an unchanged version is feed_omission_same_version above; an
-		// ambiguous advisory identity returned earlier). That
-		// clears on its own, weaker basis, so a reader can tell it from a frozen or two-sided
-		// clear. It is wrong only if the feed drops the advisory while widening its range.
+		// and the version changed (an unchanged version is feed_omission_same_version in
+		// decideCopy; an ambiguous advisory identity returned in decideBound). That clears on its
+		// own, weaker basis, so a reader can tell it from a frozen or two-sided clear. It is wrong
+		// only if the feed drops the advisory while widening its range.
 		return outcome{result: OutcomeCleared, basis: g.basis + "+before_predicate", precision: prec,
 			reasons: []string{"successor_outside_before_predicate"}}
 	}

@@ -17,24 +17,10 @@ type located struct{ location, version string }
 func (b *builder) movementRows() (added, removed int, known bool) {
 	pp := b.pp
 	bs, as := pp.Before, pp.After
-	m := &b.d.movement
 	if bs.p.Graph == nil || as.p.Graph == nil {
 		return 0, 0, false
 	}
-	byName := func(s *state) map[string][]located {
-		out := map[string][]located{}
-		for location, node := range s.p.Graph.Nodes {
-			if node.Name == "" {
-				continue
-			}
-			out[node.Name] = append(out[node.Name], located{location, node.Version})
-		}
-		for name := range out {
-			slices.SortFunc(out[name], func(x, y located) int { return cmp.Compare(x.location, y.location) })
-		}
-		return out
-	}
-	bn, an := byName(bs), byName(as)
+	bn, an := packagesByName(bs), packagesByName(as)
 	names := map[string]bool{}
 	for n := range bn {
 		names[n] = true
@@ -49,66 +35,17 @@ func (b *builder) movementRows() (added, removed int, known bool) {
 	moved := 0
 	for _, name := range slices.Sorted(maps.Keys(names)) {
 		before, after := bn[name], an[name]
-		var reasons []string
-		versions := func(list []located) []string {
-			var v []string
-			for _, l := range list {
-				v = append(v, l.version)
-			}
-			return sortedUnique(v)
-		}
-		locations := func(list []located) []string {
-			var v []string
-			for _, l := range list {
-				v = append(v, l.location)
-			}
-			return sortedUnique(v)
-		}
-		switch {
-		case len(before) == 0:
-			reasons = append(reasons, "package_added")
-			m.PackagesAdded++
-		case len(after) == 0:
-			reasons = append(reasons, "package_removed")
-			m.PackagesRemoved++
-		default:
-			if !slices.Equal(versions(before), versions(after)) {
-				reasons = append(reasons, "version_changed")
-				m.VersionsChanged++
-			}
-			if !slices.Equal(locations(before), locations(after)) && precision == PrecisionCopy {
-				reasons = append(reasons, "placement_moved")
-				m.PlacementsMoved++
-			}
-			if len(reasons) == 0 && !slices.Equal(before, after) {
-				reasons = append(reasons, "version_changed")
-				m.VersionsChanged++
-			}
-		}
+		reasons := b.movementReasons(before, after, precision)
 		if len(reasons) == 0 {
 			continue
 		}
 		moved++
-		row := Row{Precision: precision, Reasons: reasons}
-		meta := &rowMeta{}
-		for _, l := range before {
-			row.Before.Units = append(row.Before.Units, RowUnit{ID: "node:" + l.location, Location: l.location, Name: name, Version: l.version,
-				Scope: bs.p.Graph.Nodes[l.location].Scope, Members: []string{}})
-			meta.nodes[0] = append(meta.nodes[0], l.location)
-		}
-		for _, l := range after {
-			row.After.Units = append(row.After.Units, RowUnit{ID: "node:" + l.location, Location: l.location, Name: name, Version: l.version,
-				Scope: as.p.Graph.Nodes[l.location].Scope, Members: []string{}})
-			meta.nodes[1] = append(meta.nodes[1], l.location)
-		}
-		row.Before.Present, row.After.Present = len(before) != 0, len(after) != 0
-		row.Refs = append(lockRefs(bs, "package:"+name), lockRefs(as, "package:"+name)...)
-		b.d.addRow(pp, KindMovement, name, []string{"package:" + name}, row, meta)
+		b.packageMovementRow(name, before, after, reasons, precision)
 	}
 	b.declarationRows(precision)
 	b.inputRows()
 	if moved == 0 && bs.p.Lock != nil && as.p.Lock != nil && bs.p.Lock.SHA256 != as.p.Lock.SHA256 {
-		m.ByteOnlyChanges++
+		b.d.movement.ByteOnlyChanges++
 		b.d.addRow(pp, KindMovement, "lockfile", []string{"lock:" + bs.p.LockTarget}, Row{Precision: precision,
 			Reasons: []string{"byte_only_change"}, Before: RowSide{Present: true, Value: bs.p.Lock.SHA256},
 			After: RowSide{Present: true, Value: as.p.Lock.SHA256}, Refs: append(lockRefs(bs, "lockfile"), lockRefs(as, "lockfile")...)}, nil)
@@ -116,6 +53,90 @@ func (b *builder) movementRows() (added, removed int, known bool) {
 	if !bs.p.EdgesAvailable || !as.p.EdgesAvailable {
 		return 0, 0, false
 	}
+	added, removed = edgeDelta(bs, as)
+	return added, removed, true
+}
+
+// packagesByName lists each named package's installed copies sorted by location.
+func packagesByName(s *state) map[string][]located {
+	out := map[string][]located{}
+	for location, node := range s.p.Graph.Nodes {
+		if node.Name == "" {
+			continue
+		}
+		out[node.Name] = append(out[node.Name], located{location, node.Version})
+	}
+	for name := range out {
+		slices.SortFunc(out[name], func(x, y located) int { return cmp.Compare(x.location, y.location) })
+	}
+	return out
+}
+
+// movementReasons names how one package's copies changed and counts the change in the movement summary.
+func (b *builder) movementReasons(before, after []located, precision string) []string {
+	m := &b.d.movement
+	var reasons []string
+	versions := func(list []located) []string {
+		var v []string
+		for _, l := range list {
+			v = append(v, l.version)
+		}
+		return sortedUnique(v)
+	}
+	locations := func(list []located) []string {
+		var v []string
+		for _, l := range list {
+			v = append(v, l.location)
+		}
+		return sortedUnique(v)
+	}
+	switch {
+	case len(before) == 0:
+		reasons = append(reasons, "package_added")
+		m.PackagesAdded++
+	case len(after) == 0:
+		reasons = append(reasons, "package_removed")
+		m.PackagesRemoved++
+	default:
+		if !slices.Equal(versions(before), versions(after)) {
+			reasons = append(reasons, "version_changed")
+			m.VersionsChanged++
+		}
+		if !slices.Equal(locations(before), locations(after)) && precision == PrecisionCopy {
+			reasons = append(reasons, "placement_moved")
+			m.PlacementsMoved++
+		}
+		if len(reasons) == 0 && !slices.Equal(before, after) {
+			reasons = append(reasons, "version_changed")
+			m.VersionsChanged++
+		}
+	}
+	return reasons
+}
+
+// packageMovementRow adds the movement row of one changed package.
+func (b *builder) packageMovementRow(name string, before, after []located, reasons []string, precision string) {
+	pp := b.pp
+	bs, as := pp.Before, pp.After
+	row := Row{Precision: precision, Reasons: reasons}
+	meta := &rowMeta{}
+	for _, l := range before {
+		row.Before.Units = append(row.Before.Units, RowUnit{ID: "node:" + l.location, Location: l.location, Name: name, Version: l.version,
+			Scope: bs.p.Graph.Nodes[l.location].Scope, Members: []string{}})
+		meta.nodes[0] = append(meta.nodes[0], l.location)
+	}
+	for _, l := range after {
+		row.After.Units = append(row.After.Units, RowUnit{ID: "node:" + l.location, Location: l.location, Name: name, Version: l.version,
+			Scope: as.p.Graph.Nodes[l.location].Scope, Members: []string{}})
+		meta.nodes[1] = append(meta.nodes[1], l.location)
+	}
+	row.Before.Present, row.After.Present = len(before) != 0, len(after) != 0
+	row.Refs = append(lockRefs(bs, "package:"+name), lockRefs(as, "package:"+name)...)
+	b.d.addRow(pp, KindMovement, name, []string{"package:" + name}, row, meta)
+}
+
+// edgeDelta counts dependency edges present only after and only before.
+func edgeDelta(bs, as *state) (added, removed int) {
 	edgeSet := func(s *state) map[string]bool {
 		out := map[string]bool{}
 		for _, e := range s.p.Graph.Edges {
@@ -138,7 +159,7 @@ func (b *builder) movementRows() (added, removed int, known bool) {
 			removed++
 		}
 	}
-	return added, removed, true
+	return added, removed
 }
 
 // declarationRows reports manifest declarations added, removed or with a changed range.

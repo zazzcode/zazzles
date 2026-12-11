@@ -75,18 +75,33 @@ func detectionComplete(p *Project) (bool, []string) {
 	return len(reasons) == 0, reasons
 }
 
+// coverageDim is one coverage dimension's status and the reasons behind it.
+type coverageDim struct {
+	name, status string
+	reasons      []string
+}
+
 // coverageRows records each dimension's status and decides whether detection is comparable.
 func (b *builder) coverageRows() {
 	pp := b.pp
-	bp, ap := pp.Before.p, pp.After.p
-	type dim struct {
-		name, status string
-		reasons      []string
+	dims := []coverageDim{b.detectionDim(), graphDim(pp), memberDim(pp), releaseDim(pp), b.enrichmentDim(), b.candidateDim(), b.sourceDim()}
+	for _, x := range dims {
+		reasons := sortedUnique(x.reasons)
+		b.d.coverage = append(b.d.coverage, Coverage{Project: pp.Key, Dimension: x.name, Status: x.status, Reasons: reasons})
+		if x.status == "complete" {
+			continue
+		}
+		b.d.addRow(pp, KindCoverage, x.name, []string{"dimension:" + x.name}, Row{Precision: PrecisionInconclusive, Reasons: reasons,
+			Before: RowSide{Present: true}, After: RowSide{Present: true, Value: x.status}}, nil)
 	}
-	var dims []dim
+}
+
+// detectionDim decides whether detection is comparable and records why when it is not.
+func (b *builder) detectionDim() coverageDim {
+	bp, ap := b.pp.Before.p, b.pp.After.p
 	okB, whyB := detectionComplete(bp)
 	okA, whyA := detectionComplete(ap)
-	det := dim{name: "detection", status: "complete"}
+	det := coverageDim{name: "detection", status: "complete"}
 	for _, r := range whyB {
 		det.reasons = append(det.reasons, "before_"+r)
 	}
@@ -112,8 +127,12 @@ func (b *builder) coverageRows() {
 		b.comparable = false
 		b.why = append(b.why, "detection_not_comparable")
 	}
-	dims = append(dims, det)
-	graph := dim{name: "graph", status: "complete"}
+	return det
+}
+
+// graphDim reports whether each side's dependency graph is complete.
+func graphDim(pp *ProjectPair) coverageDim {
+	graph := coverageDim{name: "graph", status: "complete"}
 	for i, s := range []*state{pp.Before, pp.After} {
 		label := []string{"before", "after"}[i]
 		switch {
@@ -140,8 +159,13 @@ func (b *builder) coverageRows() {
 			graph.reasons = append(graph.reasons, label+"_edges_unavailable")
 		}
 	}
-	dims = append(dims, graph)
-	member := dim{name: "member_reach", status: "complete"}
+	return graph
+}
+
+// memberDim reports whether workspace member reach is available and the member universe unchanged.
+func memberDim(pp *ProjectPair) coverageDim {
+	bp, ap := pp.Before.p, pp.After.p
+	member := coverageDim{name: "member_reach", status: "complete"}
 	for i, s := range []*state{pp.Before, pp.After} {
 		if s.inv != nil && s.inv.MemberReason != "" {
 			member.status = "unavailable"
@@ -157,43 +181,51 @@ func (b *builder) coverageRows() {
 			member.status = "changed"
 		}
 	}
-	dims = append(dims, member)
-	release := dim{name: "release_evidence", status: "complete"}
+	return member
+}
+
+// releaseDim reports whether release-age evidence is captured and consistent.
+func releaseDim(pp *ProjectPair) coverageDim {
+	bp, ap := pp.Before.p, pp.After.p
+	release := coverageDim{name: "release_evidence", status: "complete"}
 	switch {
 	case bp.ReleaseAge != ap.ReleaseAge:
 		release.status, release.reasons = "changed", []string{"release_age_policy_changed"}
 	case bp.ReleaseAge == "" && (pp.Ecosystem == "npm" || pp.Ecosystem == "pnpm"):
 		release.status, release.reasons = "unavailable", []string{"release_age_policy_not_captured"}
 	}
-	dims = append(dims, release)
-	enrich := dim{name: "enrichment", status: "complete"}
+	return release
+}
+
+// enrichmentDim reports whether both sides used the same advisory enrichment.
+func (b *builder) enrichmentDim() coverageDim {
+	enrich := coverageDim{name: "enrichment", status: "complete"}
 	if b.d.Pair.Before.AdvisoryDetails != b.d.Pair.After.AdvisoryDetails ||
 		!slices.Equal(sortedUnique(b.d.Pair.Before.AdvisorySources), sortedUnique(b.d.Pair.After.AdvisorySources)) {
 		enrich.status, enrich.reasons = "changed", []string{"enrichment_sources_changed"}
 	}
-	dims = append(dims, enrich)
-	candidate := dim{name: "candidate_evaluation", status: "complete"}
+	return enrich
+}
+
+// candidateDim reports whether both sides ran the same candidate evaluator.
+func (b *builder) candidateDim() coverageDim {
+	candidate := coverageDim{name: "candidate_evaluation", status: "complete"}
 	switch {
 	case b.d.Pair.Before.Evaluator != b.d.Pair.After.Evaluator:
 		candidate.status, candidate.reasons = "changed", []string{"evaluator_changed"}
 	case b.d.Pair.Before.Evaluator == 0:
 		candidate.status, candidate.reasons = "unavailable", []string{"candidate_evaluation_not_run"}
 	}
-	dims = append(dims, candidate)
-	source := dim{name: "source", status: "complete"}
+	return candidate
+}
+
+// sourceDim reports whether the two sides share a frozen source.
+func (b *builder) sourceDim() coverageDim {
+	source := coverageDim{name: "source", status: "complete"}
 	if !b.d.Pair.Frozen {
 		source.status, source.reasons = "partial", []string{"no_common_frozen_source"}
 	}
-	dims = append(dims, source)
-	for _, x := range dims {
-		reasons := sortedUnique(x.reasons)
-		b.d.coverage = append(b.d.coverage, Coverage{Project: pp.Key, Dimension: x.name, Status: x.status, Reasons: reasons})
-		if x.status == "complete" {
-			continue
-		}
-		b.d.addRow(pp, KindCoverage, x.name, []string{"dimension:" + x.name}, Row{Precision: PrecisionInconclusive, Reasons: reasons,
-			Before: RowSide{Present: true}, After: RowSide{Present: true, Value: x.status}}, nil)
-	}
+	return source
 }
 
 // missingScopePasses reports a scope pass one side ran successfully and the other did not.

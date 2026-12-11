@@ -506,6 +506,7 @@ func TestSetupGuide(t *testing.T) {
 	install(t, target, assets, "--harness", "agents,claude")
 	files := tree(t, target)
 	guide := files[".zazzles/SETUP.md"]
+	contains(t, guide, "Composer 2.11.4", "pip-audit 2.10.1", "filelock", "OSV-Scanner 2.7.1", "audit tools")
 	quickStart, _, ok := strings.Cut(guide, "## 1. What you need")
 	if !ok {
 		t.Fatal("setup guide must include the manual steps")

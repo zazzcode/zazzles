@@ -36,6 +36,19 @@ tools available. Use an existing Dependency Audit `findings.json`, or create one
 the `audit` command in step 8. Use the same coding tool locally and in the cloud so its
 sessions look in the same project skill folder.
 
+### PHP and Python audit tools
+
+| Project input | Tools to put on the trusted PATH used by Audit |
+| --- | --- |
+| PHP with `composer.json` and `composer.lock` | PHP CLI with JSON, OpenSSL and cURL, plus **Composer 2.11.4** for remediation work. Bound capture was qualified on PHP 8.6.0. |
+| Python with pinned requirements and no supported lockfile | An isolated environment with **pip-audit 2.10.1** and `filelock`. Python 3.12 is the tested interpreter. |
+| Python with `uv.lock`, `poetry.lock`, `Pipfile.lock`, `pdm.lock` or `pylock.toml` | **OSV-Scanner 2.7.1**. Audit reads the existing lock directly. |
+
+Provision the detector for each project input. Run `audit tools` in the same
+shell as the audit and check the detector version and flag support. A supported Python lockfile
+takes precedence over requirements in the same directory. For metadata-only projects, obtain a
+reviewed lockfile or exact pins. An existing audit bundle can be read without running a detector.
+
 ### Prepare the test environment
 
 Identify a repeatable operation that exercises the dependency, such as a login followed

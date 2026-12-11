@@ -18,7 +18,7 @@ type trial = facts.RecommendationTrial
 func (b *projectBuilder) alternatives(r *row) ([]Alternative, []string) {
 	s := r.subject
 	projected := projectedAlternatives(s.rec)
-	if r.own == nil && len(b.higher[r.id]) == 0 && len(projected) == 0 {
+	if r.own == nil && len(b.higher[r.id]) == 0 && len(projected) == 0 && !hasIntroductions(s.rec) {
 		return nil, nil
 	}
 	target := ""
@@ -27,15 +27,29 @@ func (b *projectBuilder) alternatives(r *row) ([]Alternative, []string) {
 	}
 	var out []Alternative
 	var notes []string
+	rec := s.rec
+	held := map[string][]string{}
+	if rec != nil {
+		for _, trial := range rec.Evaluated {
+			if slices.Contains(trial.Held, reasonIntroducesAffected) {
+				held[trial.Target] = trial.Blockers
+			}
+		}
+	}
 	written := map[string]bool{target: true}
 	add := func(a Alternative) {
 		if a.Target == "" || written[a.Target] {
 			return
 		}
+		if blockers, unsafe := held[a.Target]; unsafe {
+			if a.Reason != reasonIntroducesAffected {
+				return
+			}
+			a.Blockers = blockers
+		}
 		written[a.Target] = true
 		out = append(out, a)
 	}
-	rec := s.rec
 	for _, a := range projected {
 		if a.Kind == "within_line" {
 			add(b.alternative(r, alternativeWithin, a.Target, a.Coverage, code(a.Reason), a.Covered))
@@ -82,6 +96,23 @@ func (b *projectBuilder) alternatives(r *row) ([]Alternative, []string) {
 	}
 	for _, step := range b.higher[r.id] {
 		add(b.alternative(r, alternativeFull, step.Target, coverageUnknown, "", -1))
+	}
+	if rec != nil {
+		for _, trial := range rec.Evaluated {
+			if _, unsafe := held[trial.Target]; !unsafe {
+				continue
+			}
+			kind := alternativeFull
+			if sameLine(s.installed, trial.Target) {
+				kind = alternativeWithin
+			}
+			change := b.policy.ChangeSize(s.installed, trial.Target)
+			if change == "" {
+				change = changeUnknown
+			}
+			add(Alternative{Kind: kind, Target: trial.Target, Change: change,
+				Status: coverageUnknown, Reason: reasonIntroducesAffected})
+		}
 	}
 	out = b.nearestFullCoverage(out, projected)
 	// Rule: a planner can act only on a clean alternative, so one that introduces affected
@@ -188,6 +219,12 @@ func projectedAlternatives(rec *facts.Recommendation) []facts.RecommendationAlte
 		}
 	}
 	return out
+}
+
+func hasIntroductions(rec *facts.Recommendation) bool {
+	return rec != nil && slices.ContainsFunc(rec.Evaluated, func(t facts.RecommendationTrial) bool {
+		return slices.Contains(t.Held, reasonIntroducesAffected)
+	})
 }
 
 // unusable reports an alternative a planner cannot act on as it stands.

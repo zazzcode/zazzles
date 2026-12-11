@@ -1,0 +1,10 @@
+{
+  "dependencies": [
+    {
+      "name": "acme-library",
+      "version": "1.0.0",
+      "vulns": [{"id": "PYSEC-2099-101", "fix_versions": ["1.1.0"], "aliases": []}]
+    }
+  ],
+  "fixes": []
+}

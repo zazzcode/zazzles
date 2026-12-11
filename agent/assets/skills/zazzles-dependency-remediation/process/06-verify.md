@@ -35,8 +35,10 @@ Also run the ecosystem's native audit in both scopes, all dependencies and produ
 save the raw output beside the enriched audit. Native and enriched results count different
 things. Report each with its unit and keep their severity counts in separate rows.
 
-Use the effect check in `guides/phase-writing.md` on the executed parent and candidate
-with the approved objective. Map each disposition to its comparison ID, advisory row and copy
+Use the resolved lockfile gate in `guides/phase-writing.md` on the executed parent and candidate
+with the approved objective. Verify the revision and lockfile hash for each checkout. Hold
+promotion when a frozen source or any other deciding evidence is missing. Map each disposition
+to its comparison ID, advisory row and copy
 or record precision. Name remaining affected paths and controlling parents, including each moved affected copy and its original and new paths. Keep records without fix targets. Cite whole-project new and undecided rows and
 label weaker live-feed clears. Save the verdict in the specification, item run log and PR
 package. Without Audit, save native evidence and record `Not verified: audit compare unavailable`.

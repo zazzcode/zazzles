@@ -57,7 +57,7 @@ func (b *projectBuilder) records() ([]Record, string) {
 			continue
 		}
 		r := b.deps[rec.ID]
-		if !r.removed && (InDecisionSet(*rec, runtimeOrder, runtimeRecord) || len(b.higher[r.id]) > 0) {
+		if !r.removed && (InDecisionSet(*rec, runtimeOrder, runtimeRecord) || len(b.higher[r.id]) > 0 || hasIntroductions(r.subject.rec)) {
 			alternatives, notes := b.alternatives(r)
 			rec.Alternatives = alternatives
 			rec.Notes = appendUnique(rec.Notes, notes...)

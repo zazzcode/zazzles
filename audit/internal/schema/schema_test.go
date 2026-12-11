@@ -17,7 +17,7 @@ import (
 const testdata = "../../testdata"
 
 // currentEvaluator mirrors the audit's candidate evaluator version for mode selection.
-const currentEvaluator = 10
+const currentEvaluator = 11
 
 // TestGoldensValidate checks every golden and sample JSON under audit/testdata that carries one
 // of the four schema identifiers, and the legacy and evaluator-4 bundles in legacy mode.

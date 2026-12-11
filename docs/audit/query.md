@@ -202,7 +202,7 @@ same bytes, wherever the folders are copied.
 ```
 
 ```text
-audit compare --before DIR --after DIR [--objective FILE] [--format summary|jsonl] [--row ID]
+audit compare --before DIR --after DIR [--objective FILE] [--format summary|jsonl] [--row ID | --gate]
 ```
 
 | Flag | Meaning |
@@ -212,6 +212,7 @@ audit compare --before DIR --after DIR [--objective FILE] [--format summary|json
 | `--objective <file>` | A comparison objective (below). Without one the comparison is descriptive |
 | `--format summary\|jsonl` | One summary line, the default, or the summary followed by every detail row |
 | `--row <id>` | Print one detail row by its `r-` ID; takes no `--format` |
+| `--gate` | Apply the resolved lockfile promotion gate to the comparison |
 
 ### Capture context
 
@@ -223,7 +224,8 @@ digest), the `runtime` and platform matrix, and the `evidence_origin` (`public_r
 digest, the fixture file and request/response receipts). It cannot supply counts, matches,
 aliases or coverage. When `feed_fixture_file` names the fixture (absolute, or relative to the
 declaration), the run hashes the file itself, refuses a digest that differs from
-`feed_fixture_sha256` (exit 2) and saves the digest it observed, never the path.
+`feed_fixture_sha256` (exit 2) and saves the digest it observed. A frozen capture also hashes
+the running Audit executable into `audit_build_sha256`.
 The run saves it with what the audit observed itself (tool versions, pass results, scope,
 threshold, release-age settings, discovery) and a path/role/size/SHA-256 inventory of the
 regular input files, hashed before and after the audit, in `raw/comparison-context.json`, bound
@@ -337,7 +339,27 @@ advisories with one fixed is still affected.
 Read `status`, `binding` and `coverage` before any count, and each row's `precision` before
 crediting a clear. Retrieve the rows behind a number with `--row` or `--format jsonl`; the
 summary line of `--format jsonl` is byte-identical to the default output and each detail line to
-its `--row` answer. `audit run --fail-on` remains the separate whole-project gate.
+its `--row` answer. `audit run --fail-on` evaluates the configured severity floor for one capture.
+
+### Resolved lockfile promotion gate
+
+Capture the parent and the exact resolved candidate in whole-workspace scope (`--scope all`,
+without ecosystem filters) using the same executable, detector versions and frozen feed.
+Retain the feed file and the request/response receipts. Use `--offline --no-cache` to keep
+advisory enrichment out of the frozen comparison. Verify the checkout revisions and lockfile
+hashes against the reviewed phase before running the gate.
+
+Run `audit compare --before BEFORE --after AFTER --gate --objective OBJECTIVE`. Use a bounded
+objective for the phase's approved findings and a separate threshold objective for the final
+severity decision. Either objective can use production scope while the gate still checks the
+whole workspace for new or inconclusive advisory transitions and expanded production reach of an
+existing affected dependency. It also holds on incomplete or mismatched evidence, a changed
+unaudited pnpm bootstrap document, or an open objective. A descriptive gate can verify a
+dependency change with no promised clears. Its success certifies the evidence and regression
+checks. Use a separate threshold to decide whether the remaining findings block release.
+
+The gate writes the standard summary or JSONL to stdout. On a hold it sends
+`{"error":"promotion_held","reasons":[...]}` to stderr and exits 4. Keep both streams.
 
 ### Limits and errors
 
@@ -347,7 +369,8 @@ and digest checks of `audit query`.
 
 | Code | Meaning |
 | ---: | --- |
-| 0 | Compared, including a `partial` or `incomparable` result |
+| 0 | Compared in descriptive mode, or passed when `--gate` is supplied |
 | 2 | Usage error, unknown row, unreadable objective path, objective syntax or an objective that does not resolve against the baseline |
 | 3 | Invalid, tampered, unsafe, over-limit or unsupported input: a digest mismatch, swapped companion, symbolic link, truncated file, duplicate project, unknown schema major, an objective over 1 MiB or a detail limit |
+| 4 | The comparison was computed and `--gate` held promotion |
 

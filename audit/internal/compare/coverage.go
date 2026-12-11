@@ -267,6 +267,7 @@ func (b *builder) projectPolicyRows() {
 		{"runtime", bp.Runtime, ap.Runtime},
 		{"detector", bp.Tool + " " + bp.ToolVersion, ap.Tool + " " + ap.ToolVersion},
 		{"lock_role", bp.LockTarget, ap.LockTarget},
+		{"unaudited_lock_document", bp.UnauditedLockSHA256, ap.UnauditedLockSHA256},
 	} {
 		if s.before == s.after {
 			continue

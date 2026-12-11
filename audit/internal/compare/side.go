@@ -40,7 +40,9 @@ type Project struct {
 	// Lock is the saved authoritative lockfile or pin snapshot; LockTarget its target path.
 	Lock       *Evidence
 	LockTarget string
-	Passes     []Pass
+	// UnauditedLockSHA256 identifies pnpm's separate package-manager bootstrap document.
+	UnauditedLockSHA256 string
+	Passes              []Pass
 	// ReleaseAge and Runtime are canonical encodings of the release-age policy and the
 	// environment slice (Python markers, PHP platform); empty when not evidenced.
 	ReleaseAge string
@@ -158,6 +160,7 @@ type Observed struct {
 	SourceLimitations []string          `json:"source_limitations"`
 	// FeedFixtureSHA256 is the digest Audit computed itself from the declared fixture file.
 	FeedFixtureSHA256 string `json:"feed_fixture_sha256,omitempty"`
+	AuditBuildSHA256  string `json:"audit_build_sha256,omitempty"`
 }
 
 // ObservedProject is one project's observed capture.

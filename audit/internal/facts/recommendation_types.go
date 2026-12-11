@@ -31,6 +31,8 @@ type Recommendation struct {
 	// Projection is present when the selected target rests on a projected tree.
 	Projection       *RecommendationProjection `json:"projection,omitempty"`
 	searchIncomplete bool
+	// introduced is the affected dependency a held trial would bring in.
+	introduced *Introduced
 	// changed and resolved record the releases the chosen plan installs, so next steps are
 	// judged on the graph the plan produces.
 	changed  map[string]releaseChoice

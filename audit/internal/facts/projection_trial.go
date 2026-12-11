@@ -241,7 +241,8 @@ func (s *coordinatedSearch) projectionCandidates(item Recommendation) []projecti
 
 // projectionTriggered reports whether a trial's held codes call for a projection of the release.
 func (s *coordinatedSearch) projectionTriggered(version string, release Release, held []string) bool {
-	return slices.ContainsFunc(held, func(code string) bool { return slices.Contains(projectionTriggers, code) }) &&
+	return !slices.Contains(held, introducesAffected) &&
+		slices.ContainsFunc(held, func(code string) bool { return slices.Contains(projectionTriggers, code) }) &&
 		!s.peerRouteHeld(version, release)
 }
 

@@ -56,6 +56,8 @@ def target_key(t):
 
 def compare(args, name, before, after, objective=None):
     command = [str(args.audit), "compare", "--before", str(before), "--after", str(after), "--format", "summary"]
+    if name != "parent":
+        command.append("--gate")
     if objective is not None:
         path = args.out / (name + "-objective.json")
         path.write_bytes(encoded(objective))
@@ -64,6 +66,9 @@ def compare(args, name, before, after, objective=None):
     if run.returncode:
         (args.out / (name + "-error.json")).write_bytes(run.stderr)
         err = document(run.stderr)
+        if run.returncode == 4 and err.get("error") == "promotion_held":
+            (args.out / (name + "-summary.json")).write_bytes(run.stdout)
+            raise Hold(f"{name}: {', '.join(err['reasons'])}")
         limit = CAP_ERROR.fullmatch(err.get("message", ""))
         if (objective is not None and run.returncode == 3 and err.get("error") == "comparison_limit"
                 and limit and int(limit[1]) > SUMMARY_LIMIT):
@@ -139,8 +144,6 @@ def verify(args):
         require(identity(summary["objective_id"], "o-") and verdict["kind"] == "bounded"
                 and verdict["result"] == "met_in_compared_state" and zero(verdict["regressions"]),
                 f"{name}: objective open, inconclusive or regressed")
-        # A met public bounded verdict accounts for project-specific deciding coverage.
-        # The summary may also expose a weaker source or an excluded installation model.
         results = verdict["targets"]
         expected = {target_key(t) for t in subset}
         require(len(results) == len(subset) and {r["key"] for r in results} == expected

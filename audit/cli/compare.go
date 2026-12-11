@@ -19,12 +19,16 @@ import (
 	"github.com/zazzcode/zazzles/audit/internal/facts"
 	"github.com/zazzcode/zazzles/audit/internal/model"
 	"github.com/zazzcode/zazzles/audit/internal/parse/composer"
+	"github.com/zazzcode/zazzles/audit/internal/parse/pnpm"
 	"github.com/zazzcode/zazzles/audit/internal/parse/python"
 	"github.com/zazzcode/zazzles/audit/internal/schema"
+	"gopkg.in/yaml.v3"
 )
 
 // compareUsage is the command line of audit compare.
-const compareUsage = "usage: audit compare --before DIR --after DIR [--objective FILE] [--format summary|jsonl] [--row ID]"
+const compareUsage = "usage: audit compare --before DIR --after DIR [--objective FILE] [--format summary|jsonl] [--row ID | --gate]"
+
+const exitPromotionHeld = 4
 
 // objectiveLimit bounds the objective file a caller supplies.
 const objectiveLimit = 1 << 20
@@ -40,6 +44,7 @@ func compareCommand(args []string, stdout, stderr io.Writer) int {
 	fs.StringVar(&objective, "objective", "", "objective JSON file keyed to the baseline")
 	fs.StringVar(&format, "format", "summary", "summary or jsonl")
 	fs.StringVar(&row, "row", "", "print one detail row by ID")
+	gate := fs.Bool("gate", false, "hold promotion unless the resolved lockfiles pass frozen-source verification")
 	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
 		return compareFailure(stderr, usageFailure("usage", compareUsage))
 	}
@@ -50,6 +55,8 @@ func compareCommand(args []string, stdout, stderr io.Writer) int {
 		return compareFailure(stderr, usageFailure("usage", "--format is summary or jsonl"))
 	case row != "" && explicitlySet(fs, "format"):
 		return compareFailure(stderr, usageFailure("usage", "--row prints one detail object and takes no --format"))
+	case row != "" && *gate:
+		return compareFailure(stderr, usageFailure("usage", "--gate evaluates the whole comparison and takes no --row"))
 	}
 	var o *compare.Objective
 	var canonical []byte
@@ -76,7 +83,7 @@ func compareCommand(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return compareFailure(stderr, sideFailure("after", err))
 	}
-	result, err := runCompare(bs, as, o, canonical)
+	result, holds, err := runCompare(bs, as, o, canonical, *gate)
 	if err != nil {
 		return compareFailure(stderr, err)
 	}
@@ -104,32 +111,44 @@ func compareCommand(args []string, stdout, stderr io.Writer) int {
 	if _, err := stdout.Write(out.Bytes()); err != nil {
 		return operational(stderr, err)
 	}
+	if len(holds) != 0 {
+		diagnostic, _ := json.Marshal(struct {
+			Error   string   `json:"error"`
+			Reasons []string `json:"reasons"`
+		}{"promotion_held", holds})
+		fmt.Fprintln(stderr, string(diagnostic))
+		return exitPromotionHeld
+	}
 	return exitOK
 }
 
 // runCompare binds, compares and renders two loaded sides.
-func runCompare(before, after *compare.Side, o *compare.Objective, canonical []byte) (*compare.Result, error) {
+func runCompare(before, after *compare.Side, o *compare.Objective, canonical []byte, gate bool) (*compare.Result, []string, error) {
 	pair, err := compare.Bind(before, after, o, canonical)
 	if err != nil {
 		var ie *compare.InputError
 		if errors.As(err, &ie) {
-			return nil, bundleFailure(ie.Code, entry{"message", ie.Message})
+			return nil, nil, bundleFailure(ie.Code, entry{"message", ie.Message})
 		}
-		return nil, objectiveFailure(err)
+		return nil, nil, objectiveFailure(err)
 	}
 	delta, err := compare.Compare(pair)
 	if err != nil {
-		return nil, bundleFailure("comparison_failed", entry{"message", err.Error()})
+		return nil, nil, bundleFailure("comparison_failed", entry{"message", err.Error()})
 	}
 	result, err := compare.Render(delta)
 	if err != nil {
 		var le *compare.LimitError
 		if errors.As(err, &le) {
-			return nil, bundleFailure("comparison_limit", entry{"message", le.Message})
+			return nil, nil, bundleFailure("comparison_limit", entry{"message", le.Message})
 		}
-		return nil, err
+		return nil, nil, err
 	}
-	return result, nil
+	var holds []string
+	if gate {
+		holds = delta.PromotionHolds(result.Summary)
+	}
+	return result, holds, nil
 }
 
 func compareFailure(stderr io.Writer, err error) int {
@@ -418,6 +437,21 @@ func readGraph(b bundle, i int, p model.Project, scope string, sp *compare.Proje
 			return
 		}
 		sp.Graph, sp.GraphReason, sp.EdgesAvailable = graph, "", true
+		if p.Ecosystem == "pnpm" && pr.Lock != nil {
+			docs, err := pnpm.SelectLockDocuments(b.Raw[pr.Lock.Path])
+			if err != nil {
+				sp.GraphReason = "lockfile_documents_unavailable"
+				return
+			}
+			if docs.Boot != nil {
+				data, err := yaml.Marshal(docs.Boot)
+				if err != nil {
+					sp.GraphReason = "bootstrap_document_unavailable"
+					return
+				}
+				sp.UnauditedLockSHA256 = digest(data)
+			}
+		}
 	case p.Ecosystem == "php":
 		if pr.Lock == nil || pr.Composer == nil {
 			sp.GraphReason = "declarations_unavailable"

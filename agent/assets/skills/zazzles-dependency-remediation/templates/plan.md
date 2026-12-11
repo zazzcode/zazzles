@@ -61,6 +61,7 @@ Base branch: <base>. Branch names: <rule>. Shared files: <pairs of parallel phas
 | Audit binary | <path, version and SHA-256> |
 | Coverage and run conditions | <coverage, gaps, run conditions> |
 | Comparison context | <path or unavailable reason> |
+| Resolved lockfile gate | Required |
 | Objective <filename> | `<SHA-256>` |
 | Audit command | <command, with the NVD key read from the environment> |
 | Tool and runtime versions | <resolver and runtime versions> |

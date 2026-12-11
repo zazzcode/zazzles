@@ -13,9 +13,15 @@ generated; the tests in `audit/cli/compare_test.go` and `audit/internal/compare`
 | `npm/fix-one` | `a`'s nested `vuln` becomes 1.1.0; `c@1.1.0` moves `clean` to 2.0.0, affected by advisory B (`>=2.0.0`) |
 | `pnpm/workspace-oracle/{before,after}` | Audit 14's workspace-services extended: dual-document lock, zero-hit importer `apps/c`, workspace link closure, a peer whose host moves, shared and exclusive copies |
 | `composer/record/{before,after}` | `acme/lib` 1.1.0 → 1.2.0 past advisory `>=1.0.0,<1.2.0`; the dev advisory on `acme/devtool` stays |
+| `python/{before,after}` | A resolved pip pin moves past its fix. A missing report at the old pin and a detector version change hold promotion |
 | `contexts/*.json` | `--comparison-context` declarations, evidence origin `saved_outputs` |
 | `golden/*.jsonl` | Full `--format jsonl` streams of three reviewer cases (regenerate with `go test ./audit/cli -run TestCompareReviewerGoldens -update`) |
 | `vectors.json` | Identity vectors computed by an independent implementation |
+
+`TestResolvedGate` exercises the saved-pair gate with npm, pnpm, pip-audit and Composer.
+It checks for whole-workspace regressions outside the bounded objective, mismatched feed or
+build evidence, a changed pnpm bootstrap document, a missing advisory at the same Python pin,
+and a still-open Composer objective.
 
 ## Answer keys
 

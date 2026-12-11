@@ -255,12 +255,17 @@ func hashInputs(target string, projects []projectRun) (map[string][]compare.Obse
 }
 
 // recordCapture saves the sanitized capture and binds it in run.json.
-func (b *bundle) recordCapture(declared *compare.Context, fixture string, pre, post map[string][]compare.ObservedInput, f model.Findings) error {
+func (b *bundle) recordCapture(declared *compare.Context, fixture string, pre, post map[string][]compare.ObservedInput, f model.Findings, executablePath func() (string, error)) error {
 	m := &b.Manifest
 	observed := compare.Observed{AuditVersion: m.AuditVersion, Evaluator: recommendationEvaluator, AssessedAt: m.GeneratedAt,
 		Scope: m.Scope, FailOn: m.FailOn, EcosystemFilter: append([]string{}, m.EcosystemFilter...), Discovery: "complete",
 		InputsStable: true, Projects: []compare.ObservedProject{}, SourceLimitations: append([]string{}, f.Limits...),
 		FeedFixtureSHA256: fixture}
+	if fixture != "" {
+		if executable, err := executablePath(); err == nil {
+			observed.AuditBuildSHA256, _ = hashFixture(executable)
+		}
+	}
 	if m.DiscoveryIncomplete {
 		observed.Discovery = "partial"
 	}

@@ -184,7 +184,7 @@ func TestCompareReviewerGoldens(t *testing.T) {
 	}
 	check("node-exact-clear", base, auditFixture(t, "npm/fix-one", "npm"))
 	check("node-feed-omission", base, auditFixture(t, "npm/feed-drop", "npm"))
-	check("composer-record-clear", composerBundle(t, "before", 1, 1, false), composerBundle(t, "after", 1, 0, false))
+	check("composer-record-clear", composerBundle(t, "before", 1, 1, false, "--ecosystems", "php"), composerBundle(t, "after", 1, 0, false, "--ecosystems", "php"))
 }
 
 // TestCompareBuiltCommand drives one positive and each exit through the built binary, not the

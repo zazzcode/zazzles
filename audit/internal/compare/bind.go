@@ -192,7 +192,8 @@ func sideLabel(side, before *Side) string {
 // output. Supplied text alone never verifies a feed.
 func frozen(before, after *Side) bool {
 	for _, side := range []*Side{before, after} {
-		if side.Capture == nil || side.Capture.Declared.EvidenceOrigin.FeedFixtureSHA == "" ||
+		if side.Capture == nil || side.Capture.Declared.EvidenceOrigin.Class != "frozen_fixture" ||
+			side.Capture.Declared.EvidenceOrigin.FeedFixtureSHA == "" ||
 			side.Capture.Observed.FeedFixtureSHA256 != side.Capture.Declared.EvidenceOrigin.FeedFixtureSHA {
 			return false
 		}

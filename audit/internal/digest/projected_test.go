@@ -222,3 +222,27 @@ func TestDigestIntroducesNoteNeedsAlternative(t *testing.T) {
 		t.Fatalf("note without the alternative it refers to: notes %v alternatives %v", lib.Notes, lib.Alternatives)
 	}
 }
+
+func TestDigestHoldsAlternativeThatIntroducesAffectedChild(t *testing.T) {
+	f := newFixture(t)
+	f.confirm = &allConfirmed
+	f.declare("zz-lib", "1.0.0", "prod", "1.0.0")
+	f.affected(loc("zz-lib"), "zz-lib", "1.0.0", "prod", "high", "zz-lib")
+	rec := f.rec("rec-lib", "zz-lib", "candidate-found", loc("zz-lib"))
+	rec.Alternatives = []facts.RecommendationAlternative{
+		{Kind: "minimum", Target: "1.0.1", ChangeSize: "patch", Coverage: "complete", Covered: 1},
+	}
+	const blocker = "1.0.1 introduces zz-child@1.0.2 (GHSA-test-child)"
+	rec.Evaluated = []facts.RecommendationTrial{{
+		Target: "1.0.1", Status: "none-available", Coverage: "unknown", Eligibility: "eligible",
+		Held: []string{reasonIntroducesAffected}, Blockers: []string{blocker},
+	}}
+	f.action("direct-upgrade", "zz-lib", loc("zz-lib"), "1.0.0", "1.0.2", "patch", "rec-lib")
+	f.cover(loc("zz-lib"))
+	lib := byID(built(t, f.input()).Records)["dep:package.json:zz-lib"]
+	if len(lib.Alternatives) != 1 || lib.Alternatives[0].Target != "1.0.1" ||
+		lib.Alternatives[0].Reason != reasonIntroducesAffected || lib.Alternatives[0].Clears != 0 ||
+		!slices.Equal(lib.Alternatives[0].Blockers, []string{blocker}) || !strings.Contains(entryText(lib, view{}, nil, false), blocker) {
+		t.Fatalf("held alternative lost its warning: %+v", lib.Alternatives)
+	}
+}

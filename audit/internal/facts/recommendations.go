@@ -204,6 +204,18 @@ func (s *coordinatedSearch) choose() Recommendation {
 	if resolved.Status == candidateFound {
 		return resolved
 	}
+	// Preserve a known unsafe trial when resolving another edge was required to reach it.
+	held := make(map[string]RecommendationTrial)
+	for _, trial := range resolved.Evaluated {
+		if slices.Contains(trial.Held, introducesAffected) {
+			held[trial.Target] = trial
+		}
+	}
+	for i, trial := range evidenced.Evaluated {
+		if resolution, ok := held[trial.Target]; ok {
+			evidenced.Evaluated[i] = resolution
+		}
+	}
 	return evidenced
 }
 
@@ -555,7 +567,7 @@ func (s *coordinatedSearch) clearsController(result Recommendation) bool {
 // trial records an evaluated release with the selectors that excluded it.
 func (s *coordinatedSearch) trial(target string, result Recommendation) RecommendationTrial {
 	trial := recommendationTrial(target, result)
-	trial.Blockers = s.blocked[target]
+	trial.Blockers = slices.Concat(s.blocked[target], trial.Blockers)
 	return trial
 }
 
@@ -570,9 +582,17 @@ func recommendationTrial(target string, result Recommendation) RecommendationTri
 		}
 	}
 	slices.Sort(held)
+	var blockers []string
+	if item := result.introduced; item != nil {
+		blocker := target + " introduces " + item.Name + "@" + item.Version
+		if len(item.AdvisoryIDs) > 0 {
+			blocker += " (" + strings.Join(item.AdvisoryIDs, ", ") + ")"
+		}
+		blockers = []string{blocker}
+	}
 	return RecommendationTrial{
 		Target: target, Status: result.Status, Coverage: result.Coverage, Eligibility: result.Eligibility,
-		Covered: len(result.Covered), Held: slices.Compact(held), owners: result.owners,
+		Covered: len(result.Covered), Held: slices.Compact(held), Blockers: blockers, owners: result.owners,
 	}
 }
 

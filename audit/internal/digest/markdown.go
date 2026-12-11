@@ -651,6 +651,11 @@ func entryText(r Record, v view, orderOf map[string]int, commandOnly bool) strin
 	if r.Leaves != nil && r.Leaves.Copies > 0 {
 		parts = append(parts, fmt.Sprintf("Leaves %d (see Left open).", r.Leaves.Copies))
 	}
+	for _, alternative := range r.Alternatives {
+		if len(alternative.Blockers) > 0 {
+			parts = append(parts, "Held upgrade "+strings.Join(spans(alternative.Blockers), ", ")+".")
+		}
+	}
 	if len(r.Notes) > 0 {
 		parts = append(parts, "Notes: "+strings.Join(spans(r.Notes), ", ")+".")
 	}

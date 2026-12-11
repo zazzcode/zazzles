@@ -106,8 +106,9 @@ func (s *coordinatedSearch) planFor(changed map[string]releaseChoice) Recommenda
 		result.ReleaseEvidence = append(result.ReleaseEvidence, s.releaseEvidence(node, choice))
 	}
 	for _, edge := range resolutions {
-		if status, reason := s.resolvedAdvisories(edge); status != clears {
-			return s.holdAdvisory(result, status, reason)
+		if introduced := s.affectedResolution(edge); introduced != nil {
+			result.introduced = introduced
+			return s.holdAdvisory(result, rejected, introducesAffected)
 		}
 		resolution := RecommendationAction{Action: dependencyResolution, Package: edge.Name, Location: edge.From, Declaration: edge.Range}
 		if version, release, ok := s.expectedVersion(edge.Name, edge.Range); ok {
@@ -138,6 +139,18 @@ func (s *coordinatedSearch) planFor(changed map[string]releaseChoice) Recommenda
 				result.ConditionalCopies++
 			}
 		} else {
+			if introduced, reason := s.retargetedMemberRisk(s.graph.nodes[copy.Location], selected, changed, entry.Becomes); reason != "" {
+				result.Covered = []RecommendationCopy{}
+				result.Remaining = []RecommendationCopy{}
+				result.Actions = result.Actions[:1]
+				result.ConditionalCopies = 0
+				result.introduced = introduced
+				status := rejected
+				if reason == projectionIncomplete || reason == projectionSelector {
+					status = unknown
+				}
+				return s.holdAdvisory(result, status, reason)
+			}
 			result.Remaining = append(result.Remaining, entry)
 			if result.Reason == "" {
 				result.Reason = entry.Reason
@@ -400,40 +413,33 @@ func eligibilityOutcome(eligibility string) string {
 // the selector admits in a locked copy's release evidence. A resolved dependency must not
 // install a release that the audit already knows is affected.
 func (s *coordinatedSearch) resolvedAdvisories(edge Edge) (string, string) {
+	if s.affectedResolution(edge) != nil {
+		return rejected, "affected_release"
+	}
+	return clears, ""
+}
+
+func (s *coordinatedSearch) affectedResolution(edge Edge) *Introduced {
 	name, selector := s.constraint(edge.Name, edge.Range)
-	expected := strings.TrimSpace(strings.TrimPrefix(selector, "="))
+	expected := strings.TrimSpace(strings.TrimLeft(selector, "="))
 	if !s.validVersion(expected) {
-		expected = ""
 		if _, found, known := s.lockedResolution(name, []string{selector}); found && known {
 			// The package manager keeps the locked copy, so the plan installs nothing new here.
 			// An affected kept copy stays in its own remaining entry; it does not hold the plan.
-			return clears, ""
+			return nil
 		}
-		for _, location := range s.graph.byName[name] {
-			if expected != "" {
-				break
-			}
-			node := s.graph.nodes[location]
-			if !node.Public {
-				continue
-			}
-			snapshot := s.snapshot(node)
-			versions := s.versions(snapshot)
-			for i := len(versions) - 1; i >= 0 && expected == ""; i-- {
-				if match, known := s.match(versions[i], selector); known && match && s.policy.Stable(versions[i]) {
-					expected = versions[i]
-				}
-			}
-			break
+		var known bool
+		expected, _, known = s.expectedVersion(name, selector)
+		if !known {
+			return nil
 		}
+	} else if admitted, known := s.match(expected, selector); !known || !admitted {
+		return nil
 	}
-	if expected == "" {
-		return clears, ""
+	if expected != "" {
+		return s.affectedIntroduction(name, expected)
 	}
-	if status, reason := s.proposedAdvisories(Node{Name: name}, expected); status == rejected {
-		return status, reason
-	}
-	return clears, ""
+	return nil
 }
 
 // lockedResolution returns the highest locked version of a package that satisfies every

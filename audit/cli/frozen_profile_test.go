@@ -154,6 +154,26 @@ func TestFrozenProfilePublicRoundTrip(t *testing.T) {
 			{name: "incomplete graph", reason: "graph", changeTree: func(tree string) {
 				editFrozenProfileTree(t, tree, ".", "frozen-missing", "1.0.0", false, true)
 			}},
+			{name: "manifest does not match upgraded lock", reason: "npm manifest and lock disagree", changeTree: func(tree string) {
+				original := filepath.Join("..", "testdata", frozenProfileFixture, "start", "package.json")
+				put(t, filepath.Join(tree, "package.json"), get(t, original))
+			}},
+			{name: "upgrade violates persisted selector", reason: "resolved version violates its declared selector", changeTree: func(tree string) {
+				original := filepath.Join("..", "testdata", frozenProfileFixture, "start", "package.json")
+				put(t, filepath.Join(tree, "package.json"), get(t, original))
+				lockPath := filepath.Join(tree, "package-lock.json")
+				var lock map[string]any
+				if err := json.Unmarshal(get(t, lockPath), &lock); err != nil {
+					t.Fatal(err)
+				}
+				entries := lock["packages"].(map[string]any)
+				entry := entries[""].(map[string]any)
+				entry["dependencies"].(map[string]any)["frozen-risk"] = "1.0.0"
+				writeJSON(t, lockPath, lock)
+			}},
+			{name: "alternative authoritative lock", reason: "input_inventory_changed", changeTree: func(tree string) {
+				put(t, filepath.Join(tree, "npm-shrinkwrap.json"), get(t, filepath.Join(tree, "package-lock.json")))
+			}},
 			{name: "unsupported ecosystem", reason: "unsupported ecosystem in whole-workspace capture", changeTree: func(tree string) {
 				put(t, filepath.Join(tree, "requirements.txt"), []byte("synthetic-package==1.0.0\n"))
 			}},

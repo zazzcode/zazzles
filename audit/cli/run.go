@@ -167,7 +167,7 @@ func runCommand(args []string, env Env, stdout, stderr io.Writer) int {
 		return operational(stderr, err)
 	}
 	if export != nil {
-		if err := export.write(out, b); err != nil {
+		if err := export.write(out, target, b); err != nil {
 			return frozenProfileFailure(stderr, err)
 		}
 	}

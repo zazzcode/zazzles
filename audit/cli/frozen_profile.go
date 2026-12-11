@@ -94,7 +94,7 @@ func prepareFrozenExport(dir, source, pin, target, out string) (*frozenExportPla
 	return &frozenExportPlan{dest: dest, raw: raw, feed: feed}, nil
 }
 
-func (plan *frozenExportPlan) write(out string, b bundle) error {
+func (plan *frozenExportPlan) write(out, target string, b bundle) error {
 	baseline, err := loadSide(out)
 	if err != nil {
 		return frozenError("start_reconciliation_failed", "start bundle did not validate")
@@ -110,7 +110,7 @@ func (plan *frozenExportPlan) write(out string, b bundle) error {
 		CatalogSHA256: digest(plan.raw), Catalog: plan.raw,
 	}
 	for i, project := range baseline.Projects {
-		if err := plan.reconcile(b, i, project, baseline.Capture); err != nil {
+		if err := plan.reconcile(b, i, target, project, baseline.Capture); err != nil {
 			return err
 		}
 		snapshot.Projects = append(snapshot.Projects, frozenInputProject{project.Dir, project.Members})
@@ -134,7 +134,7 @@ func (plan *frozenExportPlan) write(out string, b bundle) error {
 	return nil
 }
 
-func (plan *frozenExportPlan) reconcile(b bundle, i int, project compare.Project, capture *compare.Capture) error {
+func (plan *frozenExportPlan) reconcile(b bundle, i int, target string, project compare.Project, capture *compare.Capture) error {
 	pr := b.Manifest.Projects[i]
 	fail := func() error {
 		return frozenError("start_reconciliation_failed", "saved npm audit passes do not match the frozen catalog at "+project.Dir)
@@ -149,6 +149,9 @@ func (plan *frozenExportPlan) reconcile(b bundle, i int, project compare.Project
 	if observed.Dir != project.Dir || observed.ToolVersion != project.ToolVersion ||
 		!frozenObservedLock(observed.Inputs, project.LockTarget, digest(lock)) {
 		return fail()
+	}
+	if err := verifyFrozenManifests(target, project.Dir, project.Members, observed.Inputs, lock); err != nil {
+		return err
 	}
 	for _, pass := range pr.Passes {
 		if pass.Reason != "" || pass.Exit != 0 && pass.Exit != 1 || pass.Scope != "all" && pass.Scope != "prod" {
@@ -201,9 +204,42 @@ func frozenObservedLock(inputs []compare.ObservedInput, name, pin string) bool {
 	if slices.ContainsFunc(inputs, func(input compare.ObservedInput) bool { return input.State == "unsupported" }) {
 		return false
 	}
+	if slices.ContainsFunc(inputs, func(input compare.ObservedInput) bool {
+		return input.Role == "lock" && input.Path != name && input.State != "absent"
+	}) {
+		return false
+	}
 	return slices.ContainsFunc(inputs, func(input compare.ObservedInput) bool {
 		return input.Path == name && input.Role == "lock" && input.State == "present" && input.SHA256 == pin
 	})
+}
+
+func verifyFrozenManifests(target, dir string, members []string, observed []compare.ObservedInput, lock []byte) error {
+	root, err := os.OpenRoot(target)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	manifests := make(map[string][]byte, len(members))
+	for _, member := range members {
+		name := filepath.ToSlash(filepath.Join(dir, member, "package.json"))
+		file, err := openRegular(root.Lstat, root.Open, name)
+		if err != nil {
+			return frozenError("input_inventory_changed", "authoritative npm manifest unavailable")
+		}
+		bytes, err := readBounded(file, copyFileLimit)
+		file.Close()
+		if err != nil || !slices.ContainsFunc(observed, func(input compare.ObservedInput) bool {
+			return input.Path == name && input.State == "present" && input.SHA256 == digest(bytes)
+		}) {
+			return frozenError("input_inventory_changed", "authoritative npm manifest changed")
+		}
+		manifests[member] = bytes
+	}
+	if err := compare.ValidateFrozenNPMDeclarations(lock, manifests); err != nil {
+		return frozenError("input_inventory_changed", err.Error())
+	}
+	return nil
 }
 
 func (s frozenInputSnapshot) validate() error {
@@ -375,8 +411,12 @@ func populateFrozenProject(b *bundle, i int, target string, s frozenInputSnapsho
 	p.Tool.Version = s.StartCapture.Observed.Projects[i].ToolVersion
 	name := run.LockName("npm")
 	lock, err := run.ReadRegular(filepath.Join(target, p.Dir, name))
-	if err != nil || !frozenObservedLock(pre[compare.ProjectKey(p.Dir, p.Ecosystem)], filepath.ToSlash(filepath.Join(p.Dir, name)), digest(lock)) {
+	observed := pre[compare.ProjectKey(p.Dir, p.Ecosystem)]
+	if err != nil || !frozenObservedLock(observed, filepath.ToSlash(filepath.Join(p.Dir, name)), digest(lock)) {
 		return frozenError("input_inventory_changed", "authoritative npm lock unavailable at "+p.Dir)
+	}
+	if err := verifyFrozenManifests(target, p.Dir, p.Workspaces, observed, lock); err != nil {
+		return err
 	}
 	b.addLock(i, name, lock)
 	for _, scope := range scopes("all") {

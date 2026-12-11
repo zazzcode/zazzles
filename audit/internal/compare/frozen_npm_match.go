@@ -170,6 +170,12 @@ func frozenCopies(lock []byte, members []string) ([]facts.Located, error) {
 		if e.Reason != "" && e.ExcludedBy == "" {
 			return nil, fmt.Errorf("unproven frozen npm dependency graph: %s", e.Reason)
 		}
+		if e.To != "" && e.ExcludedBy == "" {
+			matched, known := npm.MatchRange(graph.Nodes[e.To].Version, e.Range)
+			if !known || !matched {
+				return nil, errors.New("frozen npm resolved version violates its declared selector")
+			}
+		}
 	}
 	located := facts.Locate(graph, ".", "npm", names)
 	if len(located.Gaps) > 0 || !located.RoutesComplete || located.MemberReason != "" {
@@ -201,6 +207,50 @@ func frozenCopies(lock []byte, members []string) ([]facts.Located, error) {
 }
 
 var frozenInstallFields = []string{"name", "version", "resolved", "link", "dev", "extraneous", "inBundle", "os", "cpu", "dependencies", "devDependencies", "optionalDependencies", "peerDependencies", "peerDependenciesMeta"}
+
+// ValidateFrozenNPMDeclarations proves the lock describes the dependencies in
+// each current root and workspace manifest. Match separately verifies each edge
+// resolves within its declared selector.
+func ValidateFrozenNPMDeclarations(lock []byte, manifests map[string][]byte) error {
+	var body struct {
+		Packages map[string]map[string]json.RawMessage `json:"packages"`
+	}
+	if json.Unmarshal(lock, &body) != nil {
+		return errors.New("unreadable npm declaration inventory")
+	}
+	sections := []string{"dependencies", "devDependencies", "optionalDependencies", "peerDependencies", "peerDependenciesMeta"}
+	for _, member := range slices.Sorted(maps.Keys(manifests)) {
+		location := member
+		if member == "." {
+			location = ""
+		}
+		var manifest map[string]json.RawMessage
+		data := manifests[member]
+		locked := body.Packages[location]
+		if RejectDuplicateKeys(data) != nil || json.Unmarshal(data, &manifest) != nil ||
+			manifest == nil || locked == nil || !frozenLockFields(manifest, sections) {
+			return errors.New("unproven npm workspace declaration")
+		}
+		for _, section := range sections {
+			current, ok := frozenDeclarationSection(manifest[section])
+			saved, valid := frozenDeclarationSection(locked[section])
+			if !ok || !valid || !maps.EqualFunc(current, saved, func(a, b json.RawMessage) bool {
+				return sameFrozenJSON(a, b)
+			}) {
+				return fmt.Errorf("npm manifest and lock disagree on %s", section)
+			}
+		}
+	}
+	return nil
+}
+
+func frozenDeclarationSection(data json.RawMessage) (fields map[string]json.RawMessage, valid bool) {
+	if data == nil {
+		return nil, true
+	}
+	err := json.Unmarshal(data, &fields)
+	return fields, err == nil && fields != nil
+}
 
 // npm lock readers use Go's case-insensitive struct decoding. Reject fields whose
 // spelling could shadow an inventory-bearing field, including an explicit null.

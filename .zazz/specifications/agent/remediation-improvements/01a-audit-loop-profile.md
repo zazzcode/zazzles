@@ -91,3 +91,8 @@ The start command pins a separately acquired, explicitly complete npm catalog wi
 `--frozen-catalog` and `--frozen-catalog-sha256`. An ordinary npm audit report can
 reconcile the original lock. It cannot establish negative coverage for unseen versions.
 This profile holds any source that lacks affirmative package and version coverage.
+
+Independent verification also established that a lock can claim a clear while its manifest
+still requires the affected version. Baseline export and local replay now verify the root
+and member declarations, the resolved versions and the authoritative lock choice before
+matching advisories.

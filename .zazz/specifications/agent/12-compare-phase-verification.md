@@ -57,35 +57,42 @@ fix what the plan says and break nothing?".
    `--comparison-context` with that file: the baseline, every dry-run audit and every executed
    phase audit. The declaration holds no secret; the skill writes no token, `.env` value or
    registry credential into it.
-2. **Phase objective.** Each change phase carries a `bounded` objective file beside its document
-   (`plan/phases/<nn>-objective.json`). Its targets are the copies and advisories the phase's
-   ledger lines say it clears, as baseline copy or record IDs with advisory keys, read from the
-   baseline audit with `audit query`. A phase that clears nothing (removal of an unused package
-   with no advisories, a test phase) has no objective and says so.
-3. **Phase effect check.** `## Verify` runs `audit compare --before <previous audit> --after
-   <this phase's audit> --objective <phase objective> --format summary`. The previous audit is
-   the executed audit of the phase before, or the baseline for the first change phase. The
-   phase passes the check when `objective_result.result` is `met_in_compared_state` and
-   `regressions` is 0. It quotes `status`, the objective result, the cleared, remaining and new
-   counts, and each `before_predicate_clears` reason. Rows are fetched with `--row ID` only to
-   explain a failure.
-4. **Holds.** `open` stops the phase like a stale result (a), (b) or (c). `inconclusive`, or a
-   met result whose summary carries an undecided row (`ambiguous_lineage`,
-   `ambiguous_replacement`, `binding_conflict`, `environment_unobserved`, `severity_unknown`,
-   `detector_version_changed`, `prerelease_successor`, `predicate_changed`,
-   `feed_omission_same_version`, `binding_unbound`), marks the phase `Not verified: <reason>`
-   and is reported to the Lead with the row IDs. Neither is ever counted as cleared.
+2. **Phase objective.** The approved plan fixes the set of target keys (dir, ecosystem, unit,
+   ID and advisory) and the selected projects/members/scope. Resolve them from Audit evidence,
+   retaining copy versus record precision. The serial, parallel and stacked executions each use
+   the audit of their actual branch parent. Before the change, self-compare that saved parent
+   to obtain its exact `before_id`; materialize the phase objective in attempt evidence from
+   the reviewed objective beside the phase. Only the side ID can be rebound, after verifying
+   the expected parent and target identities. Missing, ambiguous or changed keys require replan.
+   Never mutate the reviewed plan or use a serial objective on a different cut without rebinding.
+3. **Phase effect check.** Read the summary for the actual before/after pair with that bounded
+   objective. Require a bound pair, complete deciding coverage, `met_in_compared_state`,
+   zero `objective_result.regressions` and zero whole inconclusive advisory transitions.
+   For a dependency change with no promised clears, state the reason, omit the objective, and
+   compare descriptively: require complete status, bound evidence and zero whole new or
+   inconclusive transitions. A tests-only phase promises no clear. Report whole copy and
+   record counts separately from advisory transitions; a partial advisory fix may leave a
+   unit affected. Cite the comparison ID and label `before_predicate_clears` as weaker.
+4. **Holds.** Exit 0 means computed, not passed. Exits 2 and 3 stop on invalid request or
+   evidence. An open phase objective or regression stops execution. Inconclusive verdicts,
+   incomparable pairs, incomplete deciding coverage or *any* undecided row produce
+   `Not verified: <reason>`. Examples include ambiguous_lineage, ambiguous_replacement,
+   binding_conflict, environment_unobserved, severity_unknown, detector_version_changed,
+   prerelease_successor, predicate_changed, feed_omission_same_version and binding_unbound.
+   Preserve unrecognized reasons. Inspect summary first; example IDs are capped at eight.
+   When necessary stream the same objective with `--format jsonl` for all affected IDs;
+   use `--row` for selected detail. Quote run-level reasons when no row exists.
 5. **Reproduction check.** The copy-set check against the dry run's `copies.txt` stays, under
    that name, as the stale test (b). It no longer supports any `Clears` claim.
 6. **Phase claims.** `Audit result after this phase` states the comparison's cleared and
    remaining counts and its comparison ID, not digest differences. A `+before_predicate` clear is
    labelled as the weaker live-feed basis.
 7. **Final verification.** The final phase runs two comparisons of the baseline audit with the
-   final audit, one per objective (`audit compare` takes one): a `bounded` objective of every
-   ledger line the plan says it clears, which must be met, and a `threshold` objective with
-   `severity_floor` `high` and scope `all`. The threshold is met unless the plan leaves a critical
+   final audit, one per nonempty objective (`audit compare` takes one): a `bounded` objective of every
+   ledger line the plan says it clears, which must be met (omit it for zero targets), and a `threshold` objective with
+   `severity_floor` `high`, every project and member, and scope `all`. The threshold is met unless the plan leaves a critical
    or high copy open with a named route ([severity rule](../../../agent/assets/skills/zazzles-dependency-remediation/process/03-plan.md));
-   then it is `open`, and its remaining rows must be exactly those left-open lines. Left-open
+   then it is `open`, and its qualifying high/critical affected units must match exactly those approved routes. Left-open
    moderate and low lines appear as remaining with their stated reason.
    The package manager's own audit remains the cross-check of a clean result.
 8. **Without Audit.** Contract §8's hand comparison is replaced. Without the `audit` command a
@@ -95,7 +102,7 @@ fix what the plan says and break nothing?".
    the plan has a ledger line for it with one disposition: a phase that removes the stale member
    lockfile (when the owner's lockfile covers the member), or `left open` with the reason. It is
    never silent.
-10. **Reading cost.** The planner and executor read the summary first. The phase document quotes
+10. **Reading cost.** The planner and executor read the summary first. On holds or approved deferrals, retrieve all deciding row IDs even when examples are truncated. The phase document quotes
     the comparison ID and row IDs, never inlined rows.
 
 ## Scope
@@ -105,8 +112,9 @@ fix what the plan says and break nothing?".
 | `L/guides/phase-writing.md` | Rules 2–6 and 10; "The audit comparison and what stale means" splits into the effect check and the reproduction check |
 | `L/process/03-plan.md` | Rules 1, 7 and 9 in Run, Dry run, Final verification and the sign-off checklist |
 | `L/templates/plan-phase.md`, `L/templates/plan.md` | Effect-check row, objective file, comparison-context line in `## Run` |
-| `L/guides/audit-digest.md`, `L/ecosystems/{npm,pnpm,python,composer}.md` | The capture flag and the resolver and runtime each declaration names |
-| `L/scripts/plan-lint.sh` | New checks `effect-check` (each change phase with ledger clears names its objective and a compare command) and `context-flag` (every audit command in the plan passes `--comparison-context`); `copies-check` keeps its reproduction role |
+| Execution, verification, closeout and PR review guides/playbooks | Replace manual advisory matching and copy-set-only pass rules with the same effect check |
+| `L/guides/audit-digest.md`, `L/ecosystems/{npm,pnpm,python,composer}.md` | The capture flag and resolver/runtime. Use the common guide for Python/Composer until Framework 11 adds its cards |
+| `L/scripts/plan-lint.sh` | New checks `effect-check` (each change phase with ledger clears names its objective and a compare command) and `context-flag` (each capture invocation (including wrapped lines and multiple commands) passes `--comparison-context`); `copies-check` keeps its reproduction role |
 | `R/SKILL.md` | The "Audit comparison" row checks effect objectives and hold handling |
 | `agent/testdata/plan-example/**` | Objective files, context declaration, compare commands; harness keeps `copies.sh` and `compare.sh` as the reproduction check |
 | `agent/{assets,plan_contract}_test.go` | Tests below |
@@ -139,24 +147,28 @@ the native candidate helper (Agent 11); live application runs, delivery reposito
    the threshold-high and bounded objectives and cross-checks with the native audit.
 5. (`TestCaptureContextEverywhere`, plan-lint `context-flag` with a mutation) Every audit command
    in the example plan passes `--comparison-context`; removing one fails lint.
-6. (plan-lint `effect-check` with a mutation) A change phase with ledger clears and no objective
+6. (plan-lint `effect-check` with missing/wrong objective path mutations) A change phase with ledger clears and no objective
    fails lint; a phase that clears nothing passes with its stated reason.
 7. (`TestMemberLockfileLedgerLine`) The plan process requires a ledger line for an unaudited member
    lockfile limit.
 8. (`TestNoHandComparison`) Contract §8 and the installed assets contain no hand comparison of
    advisory IDs; without Audit the effect is `Not verified`.
 9. (Real-CLI check, `ZAZZLES_AUDIT_BIN` set, else skip with the reason recorded) The example's
-   objective and context files are accepted by the built `audit` binary: a self-compare of a
-   saved Audit fixture bundle under the example's objective shape exits 0 and is not met, and
-   the zazz-board baseline-to-phase01 bundles from the Audit 15 validation give
-   `met_in_compared_state` for a bounded objective naming eleven of the copies phase01 cleared.
+   capture declaration is accepted by an offline fixture audit, its bounded objective shape is
+   accepted on the actual side and rejected on a different side, and self-compare is open with
+   zero clears. Exercise a met objective with a regression and a feed-omission hold. Replay the
+   saved Audit 16 zazz-board baseline/phase01 bundles (45→34) using eleven independently
+   identified cleared copies; do not infer identities from subtraction. Record the precise
+   missing saved inputs if the historical evidence cannot be replayed. Never synthesize an owner receipt.
 
 ## Test strategy
 
-Offline Go tests over the installed assets and the plan example, plan-lint mutations, and a
-real-CLI check against saved bundles. Gates: changed-Go formatting, `go vet ./agent/...`,
-`go test -race ./agent/... -count=1`, `go run ./tools/mdlint -all agent/assets`, diff Markdown lint,
-installer tests. No live registry, no application run, no paid call.
+Record red before changing assets. Test target rebinding, hold and no-target paths, scope and
+severity reconciliation, separately labelled copy/record/advisory counts, and missing/wrong
+objective or capture flags through the installed plan lint. Use offline fake package managers
+with the real Audit CLI. Format changed Go files only. Run vet, race tests (-count=1) and build
+over ./agent/... and ./audit/..., mdlint over agent/assets and the diff from origin/stage's merge
+base, plus installer and plan-lint tests. No live application run or paid call.
 
 ## Implementation prompt
 
@@ -176,3 +188,7 @@ reproduction check. No live registry, application run or paid call.
 ## Implementation and review change log
 
 2026-12-10 — Drafted. Ordered below Agent 11 because both edit the same installed skill files.
+
+2026-12-10 — Independent contract review resolved. Bound objectives to actual phase parents,
+made global holds and threshold exceptions testable, identified the capture and replay evidence,
+and extended scope to installed execution, verification and closeout instructions.

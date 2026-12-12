@@ -29,6 +29,16 @@ clearing and latest supported stable releases on the same base. Compare caller
 edits, runtime, tests, risk and release policy. Offer both choices to the owner.
 Approve one exact choice. Separate alternative drafts require separate authority.
 
+## Check the test runner before comparing upgrades
+
+Introduce an intentionally wrong ordinary assertion in an isolated control
+and check the outer command's exit status. Some task runners keep going and
+exit successfully after a failed assertion. Restore normal failure propagation
+and repeat the control before trusting a green run. For a renderer migration,
+test existing escaping at the route and template boundaries, including
+development-only content. For a watcher, verify both a selected change and
+an ignored file with the actual installed tool.
+
 ## Select the ecosystem
 
 - **Python**. Match the [lock producer and marker environment](ecosystems.md#python).

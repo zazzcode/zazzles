@@ -436,6 +436,23 @@ outcome for the independently re-audited copy and association counts.
 Review holds, remaining and new exposures, and inconclusive transitions
 before choosing a candidate. The report always returns `complete: false`.
 
+## Check hosted execution
+
+After each draft update, check both workflow runs and individual jobs.
+Prepare the [two CI inputs](../../agent/assets/remediate/references/ci.md#input-example)
+from the intended scope and a fresh host readback. Verify loaded profiles,
+test totals and the actual checkout. Recheck the base after the last job.
+
+```sh
+"$tool" ci "$work/plan.json" "$work/observed.json" > "$work/ci-result.json" &&
+  jq -e '.status == "match" and (.issues | length == 0)' "$work/ci-result.json"
+```
+
+For example, if a push ran the server tests and the PR skipped them, keep
+both jobs in the plan. Inspect the PR step condition and restore execution.
+A matching subset leaves the rest of the matrix open. Check startup failures,
+required artifacts and skip counts separately.
+
 ## Review a stack
 
 Follow the installed [branch management guide](../../agent/assets/remediate/references/stack.md)

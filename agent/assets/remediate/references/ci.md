@@ -54,3 +54,74 @@ review, verify dependent branches and watch fresh hosted checks. On the draft,
 record the cause, baseline evidence, fix, test counts, unresolved checks and
 links. Report local success, hosted success and actual delivery separately.
 A passing build alone grants no release authority.
+
+## Reconcile saved job evidence
+
+Run `./.zazzles/bin/remediate ci PLAN.json OBSERVED.json`. Prepare the plan
+from repository policy and workflow definitions. Pin the current run and
+attempt from the event history. Record observations separately from the
+provider's job steps, checkout logs and test summaries. Keep raw logs and
+credentials out of both files. See the [input example](#input-example).
+
+- Inspect the event history as well as the PR checks. A workflow that failed
+  to start can have no check row. Keep unsupported events, artifact checks,
+  skip policy and external integrations on a separate checklist.
+- Expand each expected job name with its matrix values. If names collide in
+  one workflow and event, resolve the ambiguity before using the command.
+  Compare fork and upstream selections for each trigger. A matrix that starts
+  jobs but skips all their steps wastes capacity and can hide missing tests.
+  Check protections before changing names. Keep every executing platform.
+- Pin a push to its head. For a PR, verify the current base, head and tested
+  checkout independently. Read the actual checkout commit from each job.
+  A merge ref can change while the candidate stays fixed.
+- Require installation and the actual test step where applicable. Count
+  passing and failing tests at one level, excluding suite containers.
+  Record each loaded profile separately. Never substitute an intended profile
+  name for proof of loading. Keep skips, retries and rejected results visible.
+- Treat a nonzero exit as an input or execution error. Check JSON
+  `status` even on exit zero. Resolve every `hold` issue and recheck both
+  inputs. A `match` covers only the supplied jobs and claims.
+
+### Input example
+
+For one PR job, the plan is a JSON object like this one. Replace all example
+pins with observations. For a push, omit `base` and `pull_request`, use
+`event` of `push` and set `tested` to `head`.
+
+```json
+{
+  "repository": "owner/app",
+  "head": "1111111111111111111111111111111111111111",
+  "jobs": [{
+    "workflow": ".github/workflows/ci.yml",
+    "event": "pull_request",
+    "name": "server (ubuntu-latest, 24)",
+    "run_id": 120, "attempt": 2, "pull_request": 17,
+    "base": "2222222222222222222222222222222222222222",
+    "tested": "3333333333333333333333333333333333333333",
+    "kind": "test", "steps": ["Install", "Test"],
+    "profiles": ["default", "custom"]
+  }]
+}
+```
+
+Use the same structure for the observation with independently read identity
+fields. Replace the last two job lines starting at `kind` with these fields.
+
+```json
+{
+  "conclusion": "success",
+  "steps": [
+    {"name": "Install", "conclusion": "success"},
+    {"name": "Test", "conclusion": "success"}
+  ],
+  "tests": {"passed": 9, "failed": 0},
+  "profiles": [
+    {"configuration": "default", "passed": 4, "failed": 0},
+    {"configuration": "custom", "passed": 5, "failed": 0}
+  ]
+}
+```
+
+Omit both `profiles` fields for unprofiled jobs. For a build or lint job,
+use `kind` of `non_test`, select meaningful steps and omit counts and profiles.

@@ -72,12 +72,12 @@ locks and installs. Follow the [draft PR review checklist](stack.md#draft-pr-rev
 
 ### Check the evaluated runtime
 
-- Check each project's runtime assessment even when the plan has no actions.
-  Before adopting advice, compare the recorded runtime source and evaluated
-  version with the independently measured release in each target environment,
-  its effective runtime selectors and explicit support promises. An unbound
-  runtime or a declared compatibility floor leaves the deployed release
-  unverified. Record the measured release and floor separately. Follow the
+- Check the runtime assessment for each project and scope even when the plan
+  has no actions. Before adopting advice, compare the recorded runtime source
+  and evaluated version with the independently measured release in each target
+  environment, its effective runtime selectors and explicit support promises.
+  Record the measured release separately from a declared compatibility floor.
+  Treat an unbound runtime as an assumption of the assessment. Follow the
   [runtime verification procedure](runtimes.md#establish-which-releases-are-in-use-or-supported).
 - Check the evaluated and measured releases against platform constraints and
   minimum runtime versions of locked and proposed packages. Keep a compatible,

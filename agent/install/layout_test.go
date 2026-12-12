@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -169,17 +170,78 @@ func TestInstallTargetLayoutRejectsUnsafePaths(t *testing.T) {
 	}
 }
 
-func TestTargetLayoutRefusesLegacyIgnoreWithDifferentMode(t *testing.T) {
-	dir, source := t.TempDir(), fixtureSource(t)
-	writeFixture(t, dir, ignore, oldIgnoreRules, 0o600)
-	invokeFailure(t, source, dir, ignore, "install", "--detected")
-	assertContents(t, dir, ignore, oldIgnoreRules)
-	info, err := os.Lstat(filepath.Join(dir, ignore))
-	if err != nil || info.Mode().Perm() != 0o600 {
-		t.Fatalf("legacy ignore mode changed: %v, %v", info, err)
+func TestTargetLayoutIgnoreModeDiagnostic(t *testing.T) {
+	const currentRules = oldIgnoreRules + "/ephemeral/\n"
+	const changedRules = currentRules + "# private fixture rule\n"
+	const modeConflict = ".zazzles/.gitignore has mode 0600, expected 0644 for managed ignore rules"
+	const contentConflict = ".zazzles/.gitignore conflicts with managed ignore rules"
+	for _, tc := range []struct {
+		name, rules, wantError string
+		mode                   fs.FileMode
+	}{
+		{"current restrictive", currentRules, modeConflict, 0o600},
+		{"legacy restrictive", oldIgnoreRules, modeConflict, 0o600},
+		{"changed restrictive", changedRules, contentConflict, 0o600},
+		{"changed standard", changedRules, contentConflict, 0o644},
+		{"current standard", currentRules, "", 0o644},
+		{"legacy standard", oldIgnoreRules, "", 0o644},
+	} {
+		for _, action := range []string{"install", "rollback"} {
+			t.Run(action+"/"+tc.name, func(t *testing.T) {
+				dir, source := t.TempDir(), fixtureSource(t)
+				var manifest string
+				if action == "rollback" {
+					invoke(t, source, dir, "install", "--detected")
+					writeFixture(t, source, "agent/assets/remediate/references/recovery.md", "# Updated recovery\n", 0o644)
+					invoke(t, source, dir, "install", "--detected")
+					manifest = readFixture(t, dir, manifestPath)
+				}
+				writeFixture(t, dir, ignore, tc.rules, tc.mode)
+				chmodFixture(t, dir, ignore, tc.mode)
+				for _, dryRun := range []bool{true, false} {
+					args := []string{action, "--detected"}
+					if dryRun {
+						args = append(args, "--dry-run")
+					}
+					if tc.wantError == "" {
+						invoke(t, source, dir, args...)
+					} else {
+						var out strings.Builder
+						err := run(args, source, dir, fakeBuild, &out)
+						if err == nil || err.Error() != tc.wantError || out.Len() != 0 {
+							t.Errorf("%v error = %v, output = %q, want only %q", args, err, out.String(), tc.wantError)
+						}
+					}
+					if dryRun || tc.wantError != "" {
+						assertLayoutIgnore(t, dir, tc.rules, tc.mode)
+						if action == "rollback" {
+							assertContents(t, dir, manifestPath, manifest)
+						} else {
+							for _, path := range []string{stateDir, targetRuns, targetEphemeral} {
+								assertAbsent(t, dir, path)
+							}
+						}
+					}
+				}
+				if tc.wantError == "" {
+					assertLayoutIgnore(t, dir, currentRules, 0o644)
+					invoke(t, source, dir, "verify", "--detected")
+				}
+			})
+		}
 	}
-	assertAbsent(t, dir, targetRuns)
-	assertAbsent(t, dir, targetEphemeral)
+}
+
+func assertLayoutIgnore(t *testing.T, dir, rules string, mode fs.FileMode) {
+	t.Helper()
+	assertContents(t, dir, ignore, rules)
+	info, err := os.Lstat(filepath.Join(dir, ignore))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode() != mode {
+		t.Fatalf("%s mode = %v, want %v", ignore, info.Mode(), mode)
+	}
 }
 
 func TestTargetLayoutRechecksIgnoreBeforeWriting(t *testing.T) {

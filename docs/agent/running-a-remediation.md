@@ -11,12 +11,33 @@ Audit capture and comparison with a synthetic detector, feed, and behavior
 observations. The operator steps below use your own authorized artifacts
 and `jq` to pass JSON between commands.
 
+## Check runtime support before selecting packages
+
+Start every dependency run with the [runtime lifecycle check](../../agent/assets/remediate/references/runtimes.md).
+Check Node.js, Python and PHP even with zero package findings.
+Record the original runtime, lock, audit and behavior before changing them.
+
+| Evidence at intake | Next step |
+|---|---|
+| End-of-life runtime or support promise | Upgrade first. Include changes required to run the application on a maintained release. |
+| Compatible release receiving active or security fixes | Keep it and proceed with package trials. |
+| Only a range, a floating image or an unrelated local tool is known | Resolve the actual target. Report remaining uncertainty for that environment. |
+
+For example, a current local interpreter cannot establish which runtime
+a container uses. Inspect the image and run the checks under the selected
+runtime. Repeat both audit scopes, package resolution and behavior checks
+on the new baseline and compare the final head to the original.
+For a runtime-only change, follow the [draft workflow](#work-in-draft-prs)
+without inventing a package finding or starting an empty signed objective.
+Keep runtime evidence separate from advisory counts and signed decisions.
+
 ## Prepare both captures
 
 Use a trusted installation. From the application repository, set `repo`
 to its physical Git root, `work` to a private directory outside the project,
 and `tool` and `audit` to the absolute paths of the installed launchers.
-Set `base` and `trial` to full commit IDs. Prepare the trial as one commit
+After the [runtime check](#check-runtime-support-before-selecting-packages),
+set `base` and `trial` to full commit IDs. Prepare the trial as one commit
 directly on the base in an isolated environment and make its Git object
 available in the repository. Preserve the trial's resolver, runtime and test
 artifacts with their SHA-256 digests in a private evidence directory.
@@ -135,24 +156,6 @@ run="$work/run"
 head=$(jq -er '.Head' "$work/initial.json")
 "$tool" status "$run" "$head"
 ```
-
-## Check runtime support before selecting packages
-
-Start every dependency run with the [runtime lifecycle check](../../agent/assets/remediate/references/runtimes.md).
-Check Node.js, Python and PHP even if the audit finds no affected packages.
-Record the original runtime, lock, audit and behavior before changing them.
-
-| Evidence at intake | Next step |
-|---|---|
-| End-of-life runtime or support promise | Upgrade first. Include changes required to run the application on a maintained release. |
-| Compatible release receiving active or security fixes | Keep it and proceed with package trials. |
-| Only a range, a floating image or an unrelated local tool is known | Resolve the actual target. Report remaining uncertainty for that environment. |
-
-For example, a current local interpreter cannot establish which runtime
-a container uses. Inspect the image and run the checks under the selected
-runtime. Repeat both audit scopes, package resolution and behavior checks
-on the new baseline and compare the final head to the original.
-Keep runtime evidence separate from advisory counts and signed decisions.
 
 ## Work in draft PRs
 

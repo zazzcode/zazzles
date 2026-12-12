@@ -58,7 +58,7 @@ copy of the original plan. Each observation includes the actual four layer
 fields plus `repository` and `head_repository` (both owner/repo), positive
 `number`, `state` of `open` and `draft` of true. Run the same command. Require
 `matched_readback`. Never derive observed values from the plan. This checks
-same-repository drafts only. Check CI and re-audit each exact published head.
+same-repository drafts only. Follow [CI diagnosis](ci.md) and re-audit each exact published head.
 
 If a parent changes or is merged by the owner, fetch its new base, verify
 ownership and reassess each dependent diff. Rebuild affected layers in order,

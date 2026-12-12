@@ -24,6 +24,7 @@ const usage = `remediate commands
   inventory REPOSITORY REVISION BUNDLE
   inspect REQUEST.json
   stack REPOSITORY PLAN.json
+  trials REPOSITORY PLAN.json
   outcome REPOSITORY BEFORE.json AFTER.json
   discover BEFORE_BUNDLE AFTER_BUNDLE
   objective REQUEST.json BEFORE_ID
@@ -96,6 +97,8 @@ func execute(args []string, in io.Reader) (any, error) {
 			return control.Read(f, args[2])
 		case "stack":
 			return request(args[2], func(p intake.StackPlan) (intake.StackReport, error) { return intake.CheckStack(f, p) })
+		case "trials":
+			return trials(f, args[2])
 		case "discover":
 			before, after, err := comparison.Discover(f, args[2])
 			return map[string]string{"before_id": before, "after_id": after}, err

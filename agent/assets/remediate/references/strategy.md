@@ -17,6 +17,7 @@ Use [branch management](stack.md) to separate migrations from compatible work.
 Next consider a bounded [caller or runtime migration](migration.md). Check the actual
 runtime and platform. Changing an engines declaration cannot establish compatibility.
 Test removal of obsolete overrides separately before retaining a refresh.
+Establish a [CI control](ci.md) on the parent and watch every corrected draft.
 
 For abandoned components or no viable clearing release, compare removal, maintained
 alternatives, platform facilities and owned code. Inspect Audit publication facts.
@@ -46,7 +47,9 @@ targeted trial so both comparisons start from the same versions.
   paths and a reviewed diff. Distinguish residual advisories from a failed run.
   Native totals use different units from Audit. Never treat them as clearance.
 
-Record the trial commit. Re-audit both scopes and run `outcome` on each pair
-of inventory requests against the same baseline. Compare remaining production
+Record each trial commit and re-audit both scopes. Run
+[`trials REPO PLAN.json`](control.md#compare-trials) on the saved inventory
+requests. Check which original associations only one trial cleared.
+Compare remaining production
 and development exposure, introduced findings, caller changes and test results.
 Combine compatible improvements in a fresh trial and verify the combined result.

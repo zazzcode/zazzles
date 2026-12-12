@@ -11,6 +11,7 @@ describe incomplete evidence.
 | `inventory REPO SHA BUNDLE` | Generate the combined capture request from the committed Git inventory. |
 | `inspect REQUEST` | Validate both scopes and report keys, coverage, strategy and associations. |
 | `outcome REPO BEFORE AFTER` | Compare both inventory requests, including locked versions, affected copies and holds. |
+| `trials REPO PLAN.json` | Compare saved native manager and targeted trials against one pinned baseline. |
 | `stack REPO PLAN` | Check [branch relationships](stack.md) and optional saved draft observations. |
 | `discover BEFORE AFTER` | Obtain Audit side IDs from two saved bundles. |
 | `objective REQUEST BEFORE_ID` then `pin OBJECTIVE` | Generate and identify the full bounded objective. |
@@ -26,3 +27,21 @@ describe incomplete evidence.
 Read [record formats](records.md) when preparing inputs. Never paste a private
 seed into a prompt, plan, command argument or event. Verify actor identity outside
 the repository before accepting a public key.
+
+## Compare trials
+
+Supply a `baseline` inventory path and a nonempty `trials` array. Each entry
+requires a unique `label`, a `kind` of `native` or `targeted`, and a `candidate`
+inventory path. Relative paths resolve from the plan directory. Bind each captured
+candidate to the same baseline. Each trial needs a distinct full revision.
+
+Optionally supply both `first_draft_utc` and `published_commit`. Use an RFC3339
+UTC timestamp at or after baseline capture and the exact candidate revision.
+Read `first_draft.source` as `provided`. It describes the supplied observation.
+`elapsed_capture_seconds` comes from the bound Audit assessment times.
+
+Review each trial's `outcome` and `outcome.comparison.holds` in label order.
+`exclusive_clear_keys` lists exact original associations only that trial
+cleared among the supplied trials. A single trial has an empty exclusive list.
+Retain native manager proposal counts with their resolver evidence. The
+report always returns `complete: false`.

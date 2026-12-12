@@ -38,7 +38,7 @@ func TestSkillStructure(t *testing.T) {
 			"guides/usage-inventory.md", "guides/checkpoints.md", "guides/untrusted-input.md", "guides/roles.md", "guides/pr-topology.md",
 			"guides/guardrails.md", "guides/run-authority.md", "guides/parallel-work.md",
 			"ecosystems/npm.md", "ecosystems/pnpm.md", "templates/plan.md", "templates/plan-phase.md", "templates/run-log.md", "templates/handoff-prompt.md",
-			"guides/audit-digest.md", "guides/gate-evidence.md", "scripts/plan-lint.sh",
+			"guides/audit-digest.md", "guides/gate-evidence.md", "guides/strategy-lookup.md", "scripts/plan-lint.sh",
 			"templates/investigation-report.md", "templates/closeout-report.md", "templates/phase-timing.md",
 		},
 		"zazzles-remediation-plan-review": {"SKILL.md"},
@@ -59,8 +59,16 @@ func TestSkillStructure(t *testing.T) {
 				}
 			}
 			router := readAsset(t, skill, "SKILL.md")
+			var strategyLookup string
+			if skill == leadSkill {
+				strategyLookup = readAsset(t, skill, "guides/strategy-lookup.md")
+			}
 			for _, file := range files {
-				if file != "SKILL.md" && !strings.Contains(router, "`"+file+"`") {
+				reference := "`" + file + "`"
+				if file == "SKILL.md" || strings.Contains(router, reference) {
+					continue
+				}
+				if !strings.HasPrefix(file, "playbooks/") || !strings.Contains(strategyLookup, reference) {
 					t.Errorf("router does not name %s", file)
 				}
 			}

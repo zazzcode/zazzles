@@ -3,7 +3,8 @@
 ## Planning card
 
 Applies when a session starts, reruns, compares or retains an audit. A planning session that
-receives verified findings never loads this playbook. One that must run the starting audit
+receives verified findings can read only [When re-audit is unavailable](#when-re-audit-is-unavailable)
+to preflight a deciding gate. One that must run the starting audit
 (`process/01-intake.md`) or a same-scope refresh reads the whole file: Run the starting audit,
 [Before a run](#before-a-run) and [After a run](#after-a-run) hold the command, output-directory,
 project-selection and artifact-coverage rules. Per-phase after-audits belong to execution.
@@ -92,10 +93,27 @@ Use this when no verified starting audit exists, before the scope questions are 
    copies are not audit output.
 5. Record the exact invocation and tool version. Repeat the recorded command and change only
    the destination when re-auditing the same target and scope. Write command and redirected
-   console logs beside the destination so it starts empty. A fresh output directory avoids
-   mixing evidence from different revisions. Offline enrichment does not establish that the
-   package manager can complete its native advisory query offline. Record the package-manager
-   exit and require audited workspace status before interpreting zero results.
+   console logs beside the fresh destination. Record the package-manager exit and require
+   audited workspace status before interpreting zero results.
+
+## When re-audit is unavailable
+
+Before drafting detailed phase commands, check that each deciding audit can run with the pinned
+tool, lockfile format, workspace scope, advisory source and the run's data-sharing permissions.
+Enrichment offline mode alone leaves the package manager free to query a remote advisory service.
+Verify the native tool's actual source and network behavior before using it for a local-only run.
+Try a supported local comparison with a qualified pinned source under the run's existing authority.
+
+If the gate still cannot run, keep the reason and exact missing proof with the affected item.
+Continue permitted trials in a disposable copy and keep independent work moving. A local comparison
+against saved advisory ranges can support candidate selection when it reproduces the baseline and
+identifies both lockfiles, workspaces, scopes and matched ranges. Record that delta separately from
+verified clears. New advisory discovery needs its own evidence. For unversioned or bundled
+copies, qualify the installed artifact under Packaging inputs and artifact identity in
+`guides/gate-evidence.md`. Carry missing coverage forward and hold promotion until the
+deciding gate is satisfied.
+Reuse the held item's receipts during review and closeout. Retry the unavailable gate when its
+tool, source, coverage or authorization changes.
 
 ## After a run
 

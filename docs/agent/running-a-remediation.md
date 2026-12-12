@@ -100,9 +100,9 @@ Execute <plan.md path> on zazzcode/vuln-nextjs-fixed. Just do it: clear every in
 production and development dependency finding across all audited workspaces, including
 intentional teaching pins. Retire their scenario expectations in reviewed items, preserve
 ordinary app behavior, and keep zazzcode/vuln-nextjs as the reference lab. Verify native and
-Zazzles audits, known bundled copies and functional checks. Record blockers with evidence and
-continue independent items. You may open draft pull requests. Finish with the reviewed
-closeout and exact final revision.
+Zazzles audits with the configured advisory services, known bundled copies and functional
+checks. Keep audit evidence local. Record blockers with evidence and continue independent
+items. Finish with the reviewed closeout and exact final revision. You may open draft pull requests.
 ```
 
 **Review the plan first.** Start from the request that created the plan without the stop. The
@@ -111,7 +111,8 @@ agent stops once after the reviewed plan, you read it and reply, and it then run
 ```text
 Use zazzles-dependency-remediation with <findings.json path>. Remediate zazzcode/vuln-nextjs-fixed
 as in my plan request, but review the plan first: stop once the reviewed plan is ready, and after
-I approve it run to the end. You may open draft pull requests.
+I approve it run to the end. Use the configured advisory services and keep audit evidence local.
+You may open draft pull requests.
 ```
 
 Delete the last sentence of the prompt to keep everything on local branches; the run then ends
@@ -124,6 +125,13 @@ and supply the configured Code Scan findings for the remediated revision. Use th
 delivery target and exception choices. See [Code Scan and code remediation](remediation-program.md#code-scan-and-code-remediation).
 
 ## 1. Audit the checkout
+
+Allow the package manager and Zazzles Audit to reach the project's configured registry and
+advisory services for standard remediation. A native audit such as `pnpm audit` sends the
+resolved dependency inventory to the service for matching. Capture all-dependency and
+production-only native results for the baseline and candidate. Keep the reports, lockfiles
+and logs local. Full remediation requires a comparable audit. An environment without advisory
+access needs a qualified local matcher for the same ecosystem and scope to promote a candidate.
 
 Step zero of every run is a [Dependency Audit](../audit/README.md) of the code as it is now. The
 agent finds the `audit` command, checks that it really is Zazzles Dependency Audit, and runs it
@@ -340,6 +348,12 @@ the checkout's input inventory and uses the image's pinned driver for resolution
 checks. It keeps verified batches and splits a rejected batch into smaller trials. The first
 qualified route is a single npm root with a lockfile-only refresh. Parent upgrades and
 overrides are held for their own approved workflow.
+
+If the batch loop cannot handle the lockfile, workspace or change, the agent uses the ordinary
+remediation workflow for that ecosystem. Before writing detailed phases, it checks whether the
+required audit is supported and permitted. In a local-only run, a comparison against the saved
+advisory ranges can help select a candidate while the fresh audit or artifact checks are held.
+The run reports the preview delta and the evidence still needed for promotion. [Strategy lookup](../../agent/assets/skills/zazzles-dependency-remediation/guides/strategy-lookup.md)
 
 ```sh
 ZAZZLES_AUDIT_BIN="$trusted_audit" ZAZZLES_BATCH_IMAGE_ID="$approved_image_id" \

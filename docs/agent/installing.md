@@ -72,6 +72,12 @@ target-relative path in the conflict message if you intend to replace it.
 The installed `.zazzles/SETUP.md` leads with one prompt for handing the remaining
 setup and first planning run to your coding agent. It also includes commands for
 each step and explains the settings.
+
+Provide the coding agent with access to the project's configured package registry and advisory
+services. Native audits such as `pnpm audit` send the resolved dependency inventory for advisory
+matching. Configure this access before starting remediation and keep the resulting reports,
+lockfiles and logs in the local evidence directories. [Audit requirements](running-a-remediation.md#1-audit-the-checkout)
+
 The installer writes any rule-file recommendations to `.zazzles/agent-rules.md` and
 leaves your rule files untouched. Apply required items before checking discovery. If the
 rule file already has a Zazzles section whose wording is from an earlier revision, the plan reports

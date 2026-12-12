@@ -36,6 +36,18 @@ tools available. Use an existing Dependency Audit `findings.json`, or create one
 the `audit` command in step 8. Use the same coding tool locally and in the cloud so its
 sessions look in the same project skill folder.
 
+### Enable advisory access
+
+For a standard remediation, allow the project's package manager and Zazzles Audit to reach
+the configured registry and advisory services. A native audit such as `pnpm audit` sends the
+resolved dependency inventory to its configured service for matching. Keep the resulting
+reports, lockfiles and logs in the ignored run directories. Run the native audit for all
+dependencies and for production only, including during candidate verification.
+
+Full remediation requires a comparable baseline and candidate audit. If advisory access is
+unavailable, restore it or provide a qualified local matcher for the same ecosystem and scope
+before approving a candidate.
+
 ### PHP and Python audit tools
 
 | Project input | Tools to put on the trusted PATH used by Audit |
@@ -175,14 +187,14 @@ There are two ways to run a remediation. Open a session at the repository root a
 requests if you grant it. You hear from it again at pull request review.
 
 ```text
-Use zazzles-dependency-remediation. Remediate every finding in this repository, production and development, including teaching pins. Just do it: plan, fix and review on your own and stop only for the exceptions in the skill. You may open draft pull requests.
+Use zazzles-dependency-remediation. Remediate every finding in this repository, production and development, including teaching pins. Just do it: plan, fix and review on your own and stop only for the exceptions in the skill. Use the project's configured advisory services for native and Zazzles audits. Keep audit evidence local. You may open draft pull requests.
 ```
 
 **Review the plan first.** The agent stops once, after the independently reviewed plan is ready.
 You read it and reply. It then runs the approved plan to the end with no further stops.
 
 ```text
-Use zazzles-dependency-remediation. Remediate every finding in this repository, production and development, including teaching pins. Review the plan first: stop once the reviewed plan is ready, and after I approve it run to the end. You may open draft pull requests.
+Use zazzles-dependency-remediation. Remediate every finding in this repository, production and development, including teaching pins. Review the plan first: stop once the reviewed plan is ready, and after I approve it run to the end. Use the project's configured advisory services for native and Zazzles audits. Keep audit evidence local. You may open draft pull requests.
 ```
 
 Delete the last sentence of either prompt to keep everything on local branches; the agent then

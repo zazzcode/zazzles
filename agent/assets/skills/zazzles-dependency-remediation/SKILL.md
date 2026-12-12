@@ -62,6 +62,7 @@ closeout, run-log or handoff templates, or the delivery and review skills.
 | Trigger | Load |
 | --- | --- |
 | A remediation request, delegated authority, a teaching exception or advance answers | `guides/run-authority.md` |
+| Choosing a remediation route or recovering from a failure | `guides/strategy-lookup.md` |
 | Reaching a checkpoint, recording the objective, or reading settings | `guides/checkpoints.md` |
 | Running a starting audit or a same-scope refresh, or retaining audit evidence (never when verified findings are supplied) | `playbooks/audit-evidence.md` (whole file) |
 | Planning any item whose playbook is listed below | The playbook's Planning card only: read from `## Planning card` to the line saying a planning session stops reading, and print no further; the rows below apply to specify and implement |
@@ -71,11 +72,6 @@ closeout, run-log or handoff templates, or the delivery and review skills.
 | An intentional dependency or code vulnerability in the delivery target | `playbooks/teaching-scenario-retirement.md` (Planning card only while planning) |
 | Planning the checks, or before the first change | `playbooks/regression-baseline.md` |
 | Missing behavior proof for an upgrade or replacement | `playbooks/test-work-item.md` |
-| An eligible patch or minor upgrade | `playbooks/tier-1-minor-bump.md` |
-| A major or breaking change with compatible app behavior and existing runtime | `playbooks/compatible-major-upgrade.md` |
-| A pinned, bundled, nested or shared-parent copy a plain refresh cannot clear | `playbooks/parent-upgrade.md` |
-| No suitable maintained upgrade, or the committer rejects the upgrade | `playbooks/no-upgrade-replacement.md` |
-| The Audit runtime baseline moves to a supported runtime line | `playbooks/runtime-upgrade.md` |
 | Writing the plan | `templates/plan.md`, `templates/plan-phase.md` and `guides/phase-writing.md`, each when its document is written; then `scripts/plan-lint.sh` on the run directory |
 | Gate evidence at execution, or a combined re-audit | `guides/gate-evidence.md`, the named section only |
 | Recording a parent group's investigation | `templates/investigation-report.md` |

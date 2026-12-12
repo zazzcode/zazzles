@@ -25,15 +25,11 @@ identity in `guides/gate-evidence.md` throughout item and combined verification.
 
 When the specification requires a fresh audit, replay the starting audit's recorded command using
 the phase document's `## Verify` and Candidate re-audit in `guides/gate-evidence.md`.
-Follow `playbooks/audit-evidence.md` for isolation, selection checks and retention.
+Follow `playbooks/audit-evidence.md` for isolation, selection, retention and unavailable gates.
 Keep readable reports and checked archives under `.zazzles/runs/<run-id>/items/<item-id>/`.
-Use the ecosystem's native audit when Dependency Audit is absent and save the raw evidence. Inspect structured status and coverage
-and the package manager's exit convention. Distinguish a report containing advisories from a failed
-or partial audit.
-
-Also run the ecosystem's native audit in both scopes, all dependencies and production only, and
-save the raw output beside the enriched audit. Native and enriched results count different
-things. Report each with its unit and keep their severity counts in separate rows.
+Where authorized, run the native audit for all dependencies and production only and preserve its
+raw output, even when Dependency Audit is unavailable. Inspect audited status, coverage and the
+package manager's exit convention. Report native and enriched results with their own count units.
 
 Use the resolved lockfile gate in `guides/phase-writing.md` on the executed parent and candidate
 with the approved objective. Verify the revision and lockfile hash for each checkout. Hold

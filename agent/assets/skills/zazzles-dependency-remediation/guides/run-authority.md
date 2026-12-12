@@ -12,6 +12,15 @@ request, closeout) always run; they are agent reviews, not human stops. Read the
 action, target, scopes and limits. Record the words that authorize the run and the starting
 revision in the context and plan.
 
+## Advisory access
+
+Standard remediation includes the package manager's native advisory queries and Zazzles Audit
+against the project's configured services. Allow the dependency inventory required by those
+queries and keep reports, lockfiles and run logs in local evidence. Record the services and any
+explicit limits at intake. If access is restricted, use a qualified local matcher for the same
+ecosystem and scope or hold promotion pending a comparable audit. Continue independent work
+and keep bounded previews available for review.
+
 ## Two ways to run a remediation
 
 | Mode | What happens |

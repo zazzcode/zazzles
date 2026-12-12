@@ -175,6 +175,11 @@ both numbers; it is never explained away.
 
 ## Dry run
 
+Preflight the deciding audit before writing detailed phase commands. Use When re-audit is
+unavailable in `playbooks/audit-evidence.md` if the tool, source or run authority blocks it.
+Write the held order and the evidence needed to lift each hold. Spend dry-run effort on viable
+routes and useful disposable previews for the residual work.
+
 Before the plan is frozen, run every command of every phase once, in order, in a disposable copy of
 the checkout at the starting commit outside the target (a `git clone` into a temporary directory),
 with the project's own install policy and the release-age policy of `## Run`. The dry run covers each

@@ -145,6 +145,22 @@ findings or unreviewed changes. A successful local result allows preparation of
 a draft packet. Independent packet review and a separate owner grant precede
 read-only host preflight.
 
+## CI evidence
+
+The read-only `ci` command compares a reviewed job plan with a separate
+provider observation. It matches jobs by workflow path, event and expanded
+name, then checks the run, attempt, tested revision and applicable PR pins.
+This prevents an earlier push from satisfying the PR obligation. A green
+job with a skipped required step stays held. Test jobs require positive
+passes and zero failures. When profiles are selected, their actual names
+must cover the selection exactly and their counts must sum to the job totals.
+
+The operator establishes the expected matrix and verifies the origin of the
+inputs. Missing host events, undisclosed retries, required artifacts and
+skipped test policy need separate inspection. See the
+[operator procedure](running-a-remediation.md#check-hosted-execution).
+The comparison cannot advance the signed journal or publish a change.
+
 ## Coverage limits
 
 The local run supports saved Audit evidence for the qualified npm and pnpm

@@ -23,6 +23,11 @@ func TestInstallDraftImplementationGuidance(t *testing.T) {
 			"independent agent review", "fixes", "re-review", "final head"}},
 	}
 	for _, dir := range []string{skillDir, guidesDir} {
+		for _, entry := range []string{"/SKILL.md", "/references/dependencies.md"} {
+			checks = append(checks, guidanceCheck{dir + entry,
+				[]string{"without waiting for owner approval", "unless stricter instructions apply",
+					"independent agent review", "fixes", "final head", "draft", "signed"}})
+		}
 		checks = append(checks, guidanceCheck{dir + "/references/migration.md",
 			[]string{"independent review", "proposal", "owner approval", "signed", "draft"}})
 		for _, card := range []string{"stack", "strategy"} {

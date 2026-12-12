@@ -4,6 +4,15 @@ Each case needs a positive control, a failing control and an assertion about pro
 side effects. Preserve the fixture ID, command, expected decision, actual outcome,
 receipt and reviewed revision. All cases below are requirements awaiting verification.
 
+## Documentation gate for every milestone
+
+Changes to architecture, commands, algorithms, authority or evidence must update the
+[contributor guide](../../../../docs/agent/workflow-preview.md), the affected design
+contract and the installed agent instructions in the same milestone. Verify command examples
+against the shipped interface, run installation and rollback checks, and distinguish implemented
+automation from external handoffs. Include both dependency and Code Scan scenarios when
+a shared boundary changes. Review documentation with the implementation before cutover.
+
 ## Field regressions
 
 Use all 19 [field cases with expected observations](../framework-improvements/06-regression-plan.md).

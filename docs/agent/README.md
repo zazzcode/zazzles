@@ -23,6 +23,8 @@ carries out the approved items. [From audit to fixed dependencies](../dependency
 explains that split and the three rule layers: package-manager behavior and framework, plugin and
 runtime conventions in Audit, and remediation guidance in the skill's ecosystem guides and playbooks.
 
+For the opt-in redesign, see the [workflow architecture, contributor guide and automation examples](workflow-preview.md).
+
 ## Glossary
 
 Other pages link here instead of redefining these terms.

@@ -58,8 +58,9 @@ ID. Application files, branch and ignored evidence remained in place.
 - The complete public comparison reported 109 cleared advisory transitions and no new
   or inconclusive transitions in compared state. A one-target objective passed the
   workflow verifier. The 109-target bounded summary required 21,026 bytes against the
-  upstream 16,384-byte cap. With the full objective ID pinned, Agent verified 54 and 55
-  targets on the same pair and reconciled all 109 in one repeatable receipt. Reusing
+  upstream 16,384-byte cap. The initial split verified 54 and 55 targets. Relationship-aware
+  packing verified 60 and 49 on the same pair. Each workspace retained its own Next.js
+  declaration and related children. All 109 targets mapped to paths and reconciled. Reusing
   the single-target ID was rejected. Common frozen source coverage remains incomplete.
 - Disposable copies used Node 24.21.0 and pnpm 11.25.0. Frozen offline installs with
   scripts disabled passed. Lint passed on each revision with its own ESLint version.

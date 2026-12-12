@@ -1,5 +1,12 @@
 # Proposed architecture and shared implementation contract
 
+## Implemented interfaces
+
+The [contributor guide](../../../../docs/agent/workflow-preview.md) owns the current
+command sequence, relationship algorithm, evidence limits and source boundaries.
+The [installed automation router](../../../../agent/assets/workflow-preview/skills/zazzles-remediation-workflow-preview/automation.md)
+owns unattended routing. Keep both aligned with the [documentation gate](acceptance.md).
+
 ## Authority and execution
 
 The user's existing coding agent is the Lead. It interprets project intent, selects

@@ -90,7 +90,7 @@ func parseObjective(raw []byte) (boundedObjective, error) {
 		}
 	}
 	slices.SortFunc(o.Projects, func(a, b auditSelection) int { return cmp.Compare(a.Ecosystem+":"+a.Dir, b.Ecosystem+":"+b.Dir) })
-	slices.SortFunc(o.Targets, func(a, b auditTarget) int { return cmp.Compare(a.key(), b.key()) })
+	sortTargets(o.Targets)
 	for i, t := range o.Targets {
 		if !projects[t.Ecosystem+":"+t.Dir] || (t.Unit != "copy" && t.Unit != "record") || t.ID == "" || t.Advisory == "" {
 			return o, errors.New("invalid or unselected objective target")
@@ -120,6 +120,20 @@ func (o boundedObjective) identity() (objectiveIdentity, []byte) {
 	return pin, raw
 }
 
+func pinnedObjective(raw []byte, r CompareRequest) (boundedObjective, error) {
+	o, err := parseObjective(raw)
+	if err != nil {
+		return o, err
+	}
+	pin, _ := o.identity()
+	expected := slices.Clone(r.Targets)
+	slices.Sort(expected)
+	if pin.ID != r.ObjectiveID || o.Before != r.BeforeID || !slices.Equal(pin.Keys, expected) {
+		return o, errors.New("objective differs from pinned identity or target set")
+	}
+	return o, nil
+}
+
 func compareObjective(r CompareRequest, compare func(string) ([]byte, error)) (ComparisonReceipt, error) {
 	// The overflow diagnostic carries no objective ID. Give Audit the same
 	// immutable input we will use to reconstruct the parent pin on overflow.
@@ -138,31 +152,40 @@ func compareObjective(r CompareRequest, compare func(string) ([]byte, error)) (C
 		return ComparisonReceipt{}, err
 	}
 	data, err := compare(parent)
-	if err == nil {
-		return qualifyComparison(r, data)
+	splitNeeded := errors.Is(err, nativecandidate.ErrSummaryOverflow)
+	var result ComparisonReceipt
+	if !splitNeeded {
+		if err != nil {
+			return ComparisonReceipt{}, err
+		}
+		result, err = qualifyComparison(r, data)
+		if err != nil || r.Manifest == "" {
+			return result, err
+		}
 	}
-	if !errors.Is(err, nativecandidate.ErrSummaryOverflow) {
-		return ComparisonReceipt{}, err
-	}
-	o, err := parseObjective(raw)
+	o, err := pinnedObjective(raw, r)
 	if err != nil {
 		return ComparisonReceipt{}, err
 	}
-	pin, _ := o.identity()
-	expected := slices.Clone(r.Targets)
-	slices.Sort(expected)
-	if pin.ID != r.ObjectiveID || o.Before != r.BeforeID || !slices.Equal(pin.Keys, expected) {
-		return ComparisonReceipt{}, errors.New("overflowed objective differs from pinned identity or target set")
+	graph, digest, err := savedRelationships(r, o)
+	if err != nil && r.Manifest != "" {
+		return ComparisonReceipt{}, err
 	}
-	result := ComparisonReceipt{Before: r.BeforeID, After: r.AfterID, Objective: r.ObjectiveID}
-	// Depth-first traversal keeps the canonical order and only one detail stream live.
+	if err == nil {
+		result.Relationships = graph.describe(r, o, digest)
+	}
+	if !splitNeeded {
+ result.Relationships.evaluate(o,result.Targets)
+		return result, nil
+	}
+	result.Before, result.After, result.Objective = r.BeforeID, r.AfterID, r.ObjectiveID
+	// Depth-first traversal retains only one detail stream at a time.
 	var split func([]auditTarget) error
 	split = func(targets []auditTarget) error {
 		if len(targets) < 2 {
 			return errors.New("single target exceeds Audit summary limit; retain evidence and request a larger Audit output format")
 		}
-		mid := len(targets) / 2
-		for _, group := range [][]auditTarget{targets[:mid], targets[mid:]} {
+		for _, group := range graph.divide(targets) {
 			part := o
 			part.Targets = group
 			child, raw := part.identity()
@@ -197,10 +220,14 @@ func compareObjective(r CompareRequest, compare func(string) ([]byte, error)) (C
 	if err := split(o.Targets); err != nil {
 		return ComparisonReceipt{}, err
 	}
+	slices.Sort(result.Targets)
+	expected := slices.Clone(r.Targets)
+	slices.Sort(expected)
 	if !slices.Equal(result.Targets, expected) {
 		return ComparisonReceipt{}, errors.New("incomplete objective partition")
 	}
-	manifest, _ := json.Marshal(result)
+	result.Relationships.evaluate(o,result.Targets)
+ manifest, _ := json.Marshal(result)
 	result.Evidence = hash(manifest)
 	result.Comparison = "agent-partition-v1-" + result.Evidence
 	return result, nil

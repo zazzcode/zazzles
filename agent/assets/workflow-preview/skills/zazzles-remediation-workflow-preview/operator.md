@@ -17,6 +17,7 @@ native-candidate workflow sign --run RUN --pin PIN --head HEAD \
   --input EVENT.json --key PRIVATE_SEED >SIGNED.json
 native-candidate workflow record --run RUN --pin PIN --input SIGNED.json
 native-candidate workflow audit-objective --input OBJECTIVE.json
+native-candidate workflow audit-relationships --input BASELINE.json
 native-candidate workflow audit-compare --input COMPARISON.json
 ```
 
@@ -29,6 +30,11 @@ Review the bounded objective before comparing. Use `audit-objective` to compute 
 `objective_id` and `expected_targets`. Check these against the intended findings and pin
 them in the comparison request with `before_bundle`, `after_bundle`, `objective_file`
 (absolute paths), `before_id` and `after_id`. Computing a pin does not verify clearance.
+
+For the pretrial [dependency loop](dependency-loop.md), BASELINE.json contains the
+same before and objective fields plus `before_manifest_sha256` from the qualified
+intake bundle. Omit both after fields. Use the same manifest pin for comparison
+when you need the relationship report. The normal comparison can run without graph hints.
 
 If Audit reports a v1 summary overflow, Agent divides the targets automatically. Each
 part must independently pass on the same evidence. Retain the entire

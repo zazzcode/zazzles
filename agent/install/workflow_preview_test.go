@@ -23,6 +23,12 @@ func TestInstallWorkflowPreviewRoundTrip(t *testing.T) {
 	if !slices.Contains(m.Skills, name) || !slices.Contains(m.Skills, "zazzles-dependency-remediation") {
 		t.Fatalf("preview should install alongside the legacy entry point: %v", m.Skills)
 	}
+	for _, card := range []string{"automation.md", "dependency-loop.md", "code-scan-loop.md"} {
+		data, err := os.ReadFile(filepath.Join(target, filepath.Dir(skillPath), card))
+		if err != nil || len(data) == 0 {
+			t.Fatalf("missing installed automation guidance %s: %v", card, err)
+		}
+	}
 	invoke(t, target, "", 0, "--verify")
 	put(t, target, ".zazzles/runs/rebuild/events.json", "progress")
 	put(t, target, ".agents/skills/"+name+"/operator-notes.txt", "local guidance")

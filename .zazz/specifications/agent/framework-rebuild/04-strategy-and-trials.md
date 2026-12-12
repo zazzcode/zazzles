@@ -15,6 +15,14 @@ and the [migration inventory](migration.md) for compatibility obligations. Apply
 linked [acceptance cases](acceptance.md) that name this unit. A hold carries owner,
 evidence, failed alternatives, recovery action and a retry trigger.
 
+Expose a read-only dependency relationship report before trials. Bind it to the exact
+objective, baseline side and saved run. Index affected copies by project and ID. Preserve
+every observed manifest and declaring package, including shared children. Intersect
+direct upgrade recommendations with path-backed copy references. Report reachable and
+projected copies separately. A verified candidate may report which groups were tested
+together. Membership gives no clearance, causal attribution or execution authority.
+Reject mismatched requested evidence. Missing hints leave ordinary verification available.
+
 ## Acceptance and implementation order
 
 1. Add the failing `StrategyIndex, CommonBaseTrials` synthetic case for the negative control described below.
@@ -30,6 +38,8 @@ behavior, and an independent review verifies the exact candidate. Preserve the p
 entry points while the [cutover](12-cutover.md) prerequisites are pending.
 
 ## Change log
+
+- 2026-12-12. Owner requested reusable relationship discovery and grouping in Go.
 
 - 2026-12-12. Defined implementation scope, ordering and verification for the redesign.
 

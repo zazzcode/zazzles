@@ -22,6 +22,7 @@ type AuditTool struct {
 }
 
 type CompareRequest struct {
+	Manifest    string   `json:"before_manifest_sha256,omitempty"`
 	Before      string   `json:"before_bundle"`
 	After       string   `json:"after_bundle"`
 	Objective   string   `json:"objective_file"`
@@ -32,15 +33,16 @@ type CompareRequest struct {
 }
 
 type ComparisonReceipt struct {
-	Parts      []ComparisonReceipt `json:"parts,omitempty"`
-	whole      string
-	Comparison string   `json:"comparison_id"`
-	Before     string   `json:"before_id"`
-	After      string   `json:"after_id"`
-	Objective  string   `json:"objective_id"`
-	Targets    []string `json:"verified_targets"`
-	Evidence   string   `json:"evidence"`
-	Audit      string   `json:"audit_sha256"`
+	Relationships *RelationshipReport `json:"relationships,omitempty"`
+	Parts         []ComparisonReceipt `json:"parts,omitempty"`
+	whole         string
+	Comparison    string   `json:"comparison_id"`
+	Before        string   `json:"before_id"`
+	After         string   `json:"after_id"`
+	Objective     string   `json:"objective_id"`
+	Targets       []string `json:"verified_targets"`
+	Evidence      string   `json:"evidence"`
+	Audit         string   `json:"audit_sha256"`
 }
 
 type objectiveTarget struct {

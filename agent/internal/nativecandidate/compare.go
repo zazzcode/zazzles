@@ -317,3 +317,9 @@ func (c AuditClient) Row(ctx context.Context, pair AuditPair, id string) (AuditR
 	}
 	return row, nil
 }
+
+// BaselineSummary resolves the public side ID without requiring a candidate or
+// asking Audit to serialize the bounded objective.
+func (c AuditClient) BaselineSummary(ctx context.Context, bundle string) ([]byte, error) {
+	return c.runAudit(ctx, (16<<10)+1, false, []string{"compare", "--before", bundle, "--after", bundle, "--format", "summary"})
+}

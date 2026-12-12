@@ -139,7 +139,7 @@ func Run(ctx context.Context, args []string, out, diagnostic io.Writer) int {
 		if err == nil {
 			result, err = InspectIntake(ctx, trustedAudit(), request)
 		}
-	case "audit-objective", "audit-compare":
+	case "audit-objective", "audit-relationships", "audit-compare":
 		if *input == "" || *run != "" || *pin != "" || *head != "" || *key != "" {
 			fmtUsage(diagnostic)
 			return 2
@@ -150,7 +150,9 @@ func Run(ctx context.Context, args []string, out, diagnostic io.Writer) int {
 		}
 		var request CompareRequest
 		request, err = readFile[CompareRequest](*input)
-		if err == nil {
+		if err == nil && command == "audit-relationships" {
+			result, err = discoverRelationships(ctx, trustedAudit(), request)
+		} else if err == nil {
 			result, err = VerifyComparison(ctx, trustedAudit(), request)
 		}
 	case "init":
@@ -193,7 +195,7 @@ func trustedAudit() AuditTool {
 }
 
 func fmtUsage(out io.Writer) {
-	_, _ = io.WriteString(out, "usage: native-candidate workflow actor|init|status|sign|record|audit-intake|audit-objective|audit-compare|behavior-plan|behavior-check|native-apply|native-proposal|draft-package|draft-check [--run DIR] [--pin SHA256] [--head SHA256] [--input FILE] [--key SEED] [--actor ID --role ROLE]\n")
+	_, _ = io.WriteString(out, "usage: native-candidate workflow actor|init|status|sign|record|audit-intake|audit-objective|audit-relationships|audit-compare|behavior-plan|behavior-check|native-apply|native-proposal|draft-package|draft-check [--run DIR] [--pin SHA256] [--head SHA256] [--input FILE] [--key SEED] [--actor ID --role ROLE]\n")
 }
 
 func control(action, run, pin, head, input, key string) (any, error) {

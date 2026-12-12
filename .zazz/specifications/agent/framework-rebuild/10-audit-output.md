@@ -10,7 +10,7 @@ does not grant authority over applications or remote delivery.
 
 Consume the existing public Audit v1 summary and detail stream once per successful comparison. Verify exact target keys,
 row references, count, whole-project outcomes and detail digest. Preserve lower-confidence
-observations and higher-confidence holds separately. On a confirmed v1 summary overflow only, bisect canonical
+observations and higher-confidence holds separately. On a confirmed v1 summary overflow only, partition canonical
 bounded targets while preserving every project, member, scope, and both pinned sides.
 Expose a local objective identity command so the operator can pin the full request even
 when Audit cannot print its summary. Require the exact original identity and key set.
@@ -22,6 +22,14 @@ Use the [architecture](architecture.md) for shared evidence and authority bounda
 and the [migration inventory](migration.md) for compatibility obligations. Apply the
 linked [acceptance cases](acceptance.md) that name this unit. A hold carries owner,
 evidence, failed alternatives, recovery action and a retry trigger.
+
+Prefer intact projects, workspaces, connected declaration groups, shared candidates and
+installed units in that order. Pack intact groups deterministically by estimated bytes.
+Descend to a finer level only after Audit rejects the enclosing group for summary size.
+Retain canonical ordering within requests and compare the sorted union to the parent.
+Test permuted input, multi-parent paths, identical names across manifests, candidate
+subsets, absent or corrupted evidence, oversized families and unchanged ordinary results.
+Replay the full saved objective and check actual placement of both workspace families.
 
 ## Acceptance and implementation order
 
@@ -43,6 +51,8 @@ Exercise the 109-target case, altered parent identity, nested splits, second-chi
 and ordinary unsplit output. Verify deterministic replay and no changes to Audit or Code Scan.
 
 ## Change log
+
+- 2026-12-12. Owner requested reusable relationship discovery and grouping in Go.
 
 - 2026-12-12. Owner requested recovery from the public summary cap in Agent.
 

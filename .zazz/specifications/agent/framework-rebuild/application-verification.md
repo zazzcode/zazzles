@@ -2,14 +2,13 @@
 
 Preserve user workspaces and use private, disposable project copies at exact
 commits. Publish drafts only for explicitly authorized targets. Never merge
-or close them. Keep the framework draft against stage separate. Implement
-lessons from the first two applications before starting NodeGoat. Resume
-the second set separately.
+or close them. Keep the framework draft against stage separate. Apply lessons from each
+application before proceeding to the next set.
 
 ## Acceptance contract
 
-1. Establish independent before and after observations for the Next.js,
-   NodeGoat and Juice Shop fixtures. Pin revisions, project inventories,
+1. Establish independent before and after observations for each
+   authorized application. Pin revisions, project inventories,
    declared selectors and installed locks. Perform real isolated dependency
    changes and run the relevant installation and application checks. Measure
    both detector scopes. Separate actual version transitions from advisory

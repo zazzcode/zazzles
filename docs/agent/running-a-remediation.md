@@ -441,7 +441,9 @@ before choosing a candidate. The report always returns `complete: false`.
 After each draft update, check both workflow runs and individual jobs.
 Prepare the [two CI inputs](../../agent/assets/remediate/references/ci.md#input-example)
 from the intended scope and a fresh host readback. Verify loaded profiles,
-test totals and the actual checkout. Recheck the base after the last job.
+test totals and the actual checkout. Set optional job limits `min_passed`
+and `max_skipped` from the reviewed baseline. Supply the observed `skipped`
+total when applying a cap. Recheck the base after the last job.
 
 ```sh
 "$tool" ci "$work/plan.json" "$work/observed.json" > "$work/ci-result.json" &&
@@ -451,7 +453,7 @@ test totals and the actual checkout. Recheck the base after the last job.
 For example, if a push ran the server tests and the PR skipped them, keep
 both jobs in the plan. Inspect the PR step condition and restore execution.
 A matching subset leaves the rest of the matrix open. Check startup failures,
-required artifacts and skip counts separately.
+required artifacts and the reasons for each skip separately.
 
 ## Review a stack
 

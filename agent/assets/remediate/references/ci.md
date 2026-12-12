@@ -65,7 +65,7 @@ credentials out of both files. See the [input example](#input-example).
 
 - Inspect the event history as well as the PR checks. A workflow that failed
   to start can have no check row. Keep unsupported events, artifact checks,
-  skip policy and external integrations on a separate checklist.
+  skip reasons and external integrations on a separate checklist.
 - Expand each expected job name with its matrix values. If names collide in
   one workflow and event, resolve the ambiguity before using the command.
   Compare fork and upstream selections for each trigger. A matrix that starts
@@ -78,6 +78,13 @@ credentials out of both files. See the [input example](#input-example).
   passing and failing tests at one level, excluding suite containers.
   Record each loaded profile separately. Never substitute an intended profile
   name for proof of loading. Keep skips, retries and rejected results visible.
+- For test jobs, set an optional positive `min_passed` and nonnegative
+  `max_skipped` independently. Choose job limits from reviewed baseline
+  evidence before evaluating the candidate. Investigate differences across
+  events. Never lower the floor to accommodate a failing run.
+  A skip ceiling requires an observed `tests.skipped` count. If any profile
+  reports skips, supply every profile count and the matching job total.
+  Check individual test identities and skip reasons separately.
 - Treat a nonzero exit as an input or execution error. Check JSON
   `status` even on exit zero. Resolve every `hold` issue and recheck both
   inputs. A `match` covers only the supplied jobs and claims.
@@ -100,7 +107,7 @@ pins with observations. For a push, omit `base` and `pull_request`, use
     "base": "2222222222222222222222222222222222222222",
     "tested": "3333333333333333333333333333333333333333",
     "kind": "test", "steps": ["Install", "Test"],
-    "profiles": ["default", "custom"]
+    "min_passed": 9, "max_skipped": 1, "profiles": ["default", "custom"]
   }]
 }
 ```
@@ -115,10 +122,10 @@ fields. Replace the last two job lines starting at `kind` with these fields.
     {"name": "Install", "conclusion": "success"},
     {"name": "Test", "conclusion": "success"}
   ],
-  "tests": {"passed": 9, "failed": 0},
+  "tests": {"passed": 9, "failed": 0, "skipped": 1},
   "profiles": [
-    {"configuration": "default", "passed": 4, "failed": 0},
-    {"configuration": "custom", "passed": 5, "failed": 0}
+    {"configuration": "default", "passed": 4, "failed": 0, "skipped": 0},
+    {"configuration": "custom", "passed": 5, "failed": 0, "skipped": 1}
   ]
 }
 ```
